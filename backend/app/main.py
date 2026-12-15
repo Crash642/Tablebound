@@ -5,6 +5,7 @@ No app is created at import time, so importing this module (e.g. in tests) never
 Roles (ADR-0003, ADR-0005):
   main listener (127.0.0.1)  loopback client -> GM; WS role=display -> public view only
   LAN listener (explicit)    only paired devices with a token -> role of the device (remote)
+  WS role=player (loopback only, like gm) -> player view: public table + adventure node (ADR-0008)
 """
 
 from __future__ import annotations
@@ -37,6 +38,9 @@ from app.services.commands import (
     GM, CommandIn, CommandService, Principal, RevisionConflict, SessionNotFound, dumps, new_id,
 )
 from app.services.handlers import HANDLERS
+from app.adventure.handlers import ADVENTURE_HANDLERS, list_saves
+from app.adventure.scenario import scenario_titles
+from app.adventure.views import player_view
 from app.services.guard import LOOPBACK_HOSTS, LocalGuard
 from app.services.lan import LanServer, is_lan, qr_svg
 from app.storage.db import (
@@ -56,7 +60,9 @@ def _is_loopback(host: str | None) -> bool:
 
 class CampaignCreate(BaseModel):
     name: str = Field(min_length=1, max_length=80)
-    template: Literal["empty", "demo"] = "empty"
+    template: Literal["empty", "demo", "adventure"] = "empty"
+    scenario: str = Field("black_tower", pattern=r"^[A-Za-z0-9_\-]{1,64}$")  # template=adventure only
+    mode: Literal["turns", "free"] = "turns"
 
 
 class LanToggle(BaseModel):
@@ -73,7 +79,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
                allowed_hosts: frozenset[str] = LOOPBACK_HOSTS) -> FastAPI:
     data_dir = Path(data_dir or config.DATA_DIR)
     sm = make_sessionmaker(data_dir)
-    service = CommandService(sm, HANDLERS, rng or system_rng())
+    service = CommandService(sm, HANDLERS | ADVENTURE_HANDLERS, rng or system_rng())
     auth = AuthService(sm)
     hub = Hub()
     lock = asyncio.Lock()
@@ -87,7 +93,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
             raise RuntimeError(f"setup command {type_} rejected: {res.error}")
         return res.data or {}
 
-    def create_campaign(name: str, template: str) -> str:
+    def create_campaign(name: str, template: str, scenario: str = "black_tower", mode: str = "turns") -> str:
         sid = new_id()[:12]
         state = SessionState(name=name.strip())
         with sm() as db:
@@ -95,6 +101,8 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
             db.commit()
         if template == "demo":
             build_demo(lambda t, p: run_setup(sid, t, p))
+        elif template == "adventure":
+            run_setup(sid, "adv.start", {"scenario": scenario, "mode": mode})
         return sid
 
     def get_setting(key: str) -> str | None:
@@ -180,7 +188,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
     async def campaign_create(body: CampaignCreate, request: Request):
         need(request, "gm")
         async with lock:
-            sid = await asyncio.to_thread(create_campaign, body.name, body.template)
+            sid = await asyncio.to_thread(create_campaign, body.name, body.template, body.scenario, body.mode)
         return {"id": sid}
 
     @app.post("/api/campaigns/{sid}/activate")
@@ -202,6 +210,23 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
     def public_state(sid: str, request: Request):
         need_main(request)
         return dumps(public_view(load(sid)))
+
+    @app.get("/api/sessions/{sid}/player-state")
+    def player_state(sid: str, request: Request):
+        need(request, "gm")  # loopback only: the players sit at this computer (ADR-0008)
+        return player_view(load(sid))
+
+    @app.get("/api/sessions/{sid}/adventure/saves")
+    def adventure_saves(sid: str, request: Request):
+        need(request, "gm")
+        load(sid)
+        with sm() as db:
+            return {"slots": list_saves(db, sid)}
+
+    @app.get("/api/adventures")
+    def adventures(request: Request):
+        need(request, "gm")
+        return {"adventures": scenario_titles()}
 
     @app.get("/api/sessions/{sid}/remote-state")
     def remote_state(sid: str, request: Request):
@@ -366,8 +391,8 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
     async def ws(websocket: WebSocket, sid: str, role: str = "display"):
         lan_conn = is_lan(websocket.scope)
         host = websocket.client.host if websocket.client else None
-        if role not in ("gm", "display", "remote") or (lan_conn and role != "remote") \
-                or (role == "gm" and not _is_loopback(host)):
+        if role not in ("gm", "display", "remote", "player") or (lan_conn and role != "remote") \
+                or (role in ("gm", "player") and not _is_loopback(host)):
             await websocket.close(code=4403)
             return
         try:

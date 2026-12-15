@@ -168,7 +168,9 @@ def test_invitation_requires_lan_enabled(api):
 
 
 def test_unknown_role_and_session_ws_rejected(api):
-    for url in (f"/ws/sessions/{api.sid}?role=admin", f"/ws/sessions/{api.sid}?role=player", "/ws/sessions/nope?role=display"):
+    # role=player was reserved in M1; since G1 it is accepted on loopback only (ADR-0008,
+    # tests/test_adventure_api.py checks the LAN refusal).
+    for url in (f"/ws/sessions/{api.sid}?role=admin", "/ws/sessions/nope?role=player", "/ws/sessions/nope?role=display"):
         with pytest.raises(WebSocketDisconnect):
             with api.c.websocket_connect(url) as ws:
                 ws.receive_json()

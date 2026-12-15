@@ -420,9 +420,9 @@ def story_configure(ctx: Ctx, s: SessionState, p: StoryConfigure) -> None:
     s.executed = {k: v for k, v in s.executed.items() if k in keep}
 
 
-def execute_event(ctx: Ctx, s: SessionState, e: EventDef, cause: str) -> str:
-    """Apply all actions of one event atomically (any failure rejects the whole command)."""
-    for a in e.actions:
+def apply_actions(ctx: Ctx, s: SessionState, actions: list) -> None:
+    """Shared by story events and the adventure engine (ADR-0008)."""
+    for a in actions:
         if a.type in ("fog.reveal_region", "fog.hide_region"):
             _fog_region(ctx, s, a.scene_id, a.region_id, "reveal" if a.type == "fog.reveal_region" else "hide")
         elif a.type in ("token.show", "token.hide"):
@@ -434,6 +434,11 @@ def execute_event(ctx: Ctx, s: SessionState, e: EventDef, cause: str) -> str:
             s.blackout = True
         elif a.type == "flag.set":
             s.story.flags[a.name] = a.value
+
+
+def execute_event(ctx: Ctx, s: SessionState, e: EventDef, cause: str) -> str:
+    """Apply all actions of one event atomically (any failure rejects the whole command)."""
+    apply_actions(ctx, s, e.actions)
     exec_id = new_id()
     ctx.db.add(EventExecutionRow(
         execution_id=exec_id, session_id=ctx.session_id, definition_id=e.id, triggering_command_id=ctx.command_id,
@@ -514,8 +519,10 @@ def _publish_roll(ctx: Ctx, s: SessionState, r: RollResult) -> None:
                            result_json=r.model_dump_json(), created_at=r.created_at))
     ctx.data["roll"] = r.model_dump()
     audience = {"gm", "remote"}
-    if r.visibility == "public" and not s.blackout:  # blackout has priority: nothing on the table
-        audience.add("display")
+    if r.visibility == "public":
+        audience.add("player")  # the players' own screen (G1); blackout only darkens the table
+        if not s.blackout:  # blackout has priority: nothing on the table
+            audience.add("display")
     ctx.live.append(Live(frozenset(audience), {"type": "dice", "roll": r.model_dump()}))
 
 

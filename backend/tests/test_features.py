@@ -266,7 +266,7 @@ def test_migration_from_m0_keeps_data_and_backs_up(data_dir):
         old = c.post(f"{a.base}/commands", json={"command_id": "old-command-0001", "type": "blackout.set", "payload": {"on": True}}).json()
         assert old["revision"] == 7 and a.state()["blackout"] is False
         a.ok("token.create", {"scene_id": "demo-crypt", "token": {"pos_map_px": {"x": 1, "y": 1}}})
-    backups = list((data_dir / "backups").glob("tabletop-*-before-v1.db"))
+    backups = list((data_dir / "backups").glob("tabletop-*-before-v*.db"))  # named after the target version
     assert len(backups) == 1
     with sqlite3.connect(backups[0]) as b:
         assert b.execute("SELECT revision FROM sessions").fetchone() == (7,)
@@ -297,3 +297,26 @@ def test_fog_rev_is_monotonic_even_when_undo_reuses_versions(api):
     fogs.append(api.state()["scenes"][sid]["fog"])
     assert fogs[1]["version"] < fogs[0]["version"] and fogs[2]["version"] == fogs[0]["version"]  # reused
     assert fogs[0]["rev"] < fogs[1]["rev"] < fogs[2]["rev"]
+
+
+def test_migration_v1_to_v2_adds_save_slots_and_backs_up(data_dir):
+    """An M1 database (schema 1, no adventure_saves) upgrades in place with a backup (G1)."""
+    import sqlite3
+
+    from sqlalchemy import create_engine, inspect
+
+    from app.storage.migrations import LATEST
+
+    with LoopbackClient(create_app(data_dir)) as c:
+        sid = Api(c).sid
+    db = data_dir / "tabletop.db"
+    with sqlite3.connect(db) as conn:  # roll the file back to what M1 wrote
+        conn.execute("DROP TABLE adventure_saves")
+        conn.execute("UPDATE schema_version SET version = 1")
+    with LoopbackClient(create_app(data_dir)) as c:
+        a = Api(c)
+        assert a.sid == sid and a.state()["adventure"] is None  # old snapshots load unchanged
+    assert "adventure_saves" in inspect(create_engine(f"sqlite:///{db}")).get_table_names()
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT version FROM schema_version").fetchone()[0] == LATEST == 2
+    assert len(list((data_dir / "backups").glob("tabletop-*-before-v2.db"))) == 1

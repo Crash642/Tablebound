@@ -122,6 +122,18 @@ class PairingCodeRow(Base):
     used: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
 
+class AdventureSaveRow(Base):
+    """Manual save slot of an adventure: full snapshot + the current fog masks (ADR-0008)."""
+
+    __tablename__ = "adventure_saves"
+    session_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    slot: Mapped[int] = mapped_column(Integer, primary_key=True)
+    label: Mapped[str] = mapped_column(String(160), nullable=False)
+    state_json: Mapped[str] = mapped_column(Text, nullable=False)
+    fog_json: Mapped[str] = mapped_column(Text, nullable=False)  # {scene_id: base64 png}
+    created_at: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
 def utcnow() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 

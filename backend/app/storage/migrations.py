@@ -14,7 +14,7 @@ from typing import Callable
 
 from sqlalchemy import Engine, inspect, text
 
-LATEST = 1
+LATEST = 2
 
 
 def _m1(engine: Engine) -> None:
@@ -39,7 +39,14 @@ def _m1(engine: Engine) -> None:
     Base.metadata.create_all(engine)
 
 
-MIGRATIONS: dict[int, Callable[[Engine], None]] = {1: _m1}
+def _m2(engine: Engine) -> None:
+    """G1: adventure save slots (new table only; snapshots gain an optional field)."""
+    from app.storage.db import Base
+
+    Base.metadata.create_all(engine)
+
+
+MIGRATIONS: dict[int, Callable[[Engine], None]] = {1: _m1, 2: _m2}
 
 
 def _current_version(engine: Engine) -> int | None:

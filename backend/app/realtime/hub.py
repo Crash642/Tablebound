@@ -23,7 +23,7 @@ QUEUE_MAX = 200
 @dataclass(eq=False)
 class Conn:
     ws: WebSocket
-    role: str  # gm | display | remote
+    role: str  # gm | display | remote | player
     session_id: str
     device_id: str | None = None
     display_info: dict[str, Any] | None = None
@@ -36,6 +36,9 @@ def view_for(role: str, state: SessionState) -> dict[str, Any]:
         return state.model_dump(mode="json")
     if role == "remote":
         return remote_view(state).model_dump(mode="json")
+    if role == "player":
+        from app.adventure.views import player_view
+        return player_view(state)
     return public_view(state).model_dump(mode="json")
 
 

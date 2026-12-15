@@ -7,7 +7,7 @@ Role views are the ONLY way state leaves the server for non-GM roles:
   gm      -> full SessionState
   display -> public_view()  (published scene, visible tokens, no story/events/regions)
   remote  -> remote_view()  (GM remote: stage, allowed events, blackout; no map data)
-  player  -> reserved for G1/M3 (both participants are players, no GM functions)
+  player  -> player_view() in app.adventure.views (G1: public map + current adventure node, ADR-0008)
 """
 
 from __future__ import annotations
@@ -15,6 +15,8 @@ from __future__ import annotations
 from typing import Annotated, Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.adventure.model import AdventureState
 
 ID = r"^[A-Za-z0-9_\-]{1,64}$"
 HEX = r"^#[0-9a-fA-F]{6}$"
@@ -190,6 +192,7 @@ class SessionState(Strict):
     events: list[EventDef] = Field(default_factory=list, max_length=500)
     executed: dict[str, str] = Field(default_factory=dict)  # one-shot event id -> execution id
     dice: DiceSettings = Field(default_factory=DiceSettings)
+    adventure: AdventureState | None = None  # G1: progress of a built-in adventure (ADR-0008)
 
 
 # --- Role views -----------------------------------------------------------------
