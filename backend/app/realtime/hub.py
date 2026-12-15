@@ -33,7 +33,8 @@ class Conn:
 
 def view_for(role: str, state: SessionState) -> dict[str, Any]:
     if role == "gm":
-        return state.model_dump(mode="json")
+        from app.domain.state import gm_view
+        return gm_view(state)  # identical to the full state except for blind campaigns (N5)
     if role == "remote":
         return remote_view(state).model_dump(mode="json")
     if role == "player":

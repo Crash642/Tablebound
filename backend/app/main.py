@@ -80,6 +80,15 @@ class DocIn(BaseModel):
     doc: dict
 
 
+class GenPreview(BaseModel):
+    request: dict
+    seeds: list[int] = Field(min_length=1, max_length=20)
+
+
+class Reveal(BaseModel):
+    confirm: bool
+
+
 class SetStart(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     version: int = Field(ge=1)
@@ -360,7 +369,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
     @app.get("/api/sessions/{sid}/state")
     def gm_state(sid: str, request: Request):
         need(request, "gm")
-        return dumps(load(sid))
+        return view_for("gm", load(sid))
 
     @app.get("/api/sessions/{sid}/public-state")
     def public_state(sid: str, request: Request):
@@ -424,8 +433,10 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
     @app.get("/api/sessions/{sid}/scenes/{scene_id}/fog.png")
     def fog_png(sid: str, scene_id: str, request: Request):
         need_main(request)
-        sc = load(sid).scenes.get(scene_id)
-        if sc is None:
+        st = load(sid)
+        sc = st.scenes.get(scene_id)
+        blind_hidden = st.content_lock is not None and st.content_lock.blind and scene_id != st.published_scene_id
+        if sc is None or blind_hidden:  # N5: a scene still ahead of a blind adventure does not exist here
             raise HTTPException(404, "Сцена не найдена")
         with sm() as db:
             row = db.get(FogMaskRow, (sid, scene_id, sc.fog.version))
@@ -676,6 +687,78 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
             return _err(404, "unknown_draft", "Черновик не найден")
         except CompileError as e:
             return _problems_resp(e)
+
+    # --- N5 generator + blind start ---------------------------------------------------------------
+    @app.post("/api/generator/preview")
+    async def generator_preview(body: GenPreview, request: Request):
+        """AUTHOR surface: several seeds side by side, full documents and reports."""
+        author(request)
+        from app.content.generator import GenerationError, generate, summary
+
+        def run():
+            out = []
+            for seed in body.seeds:
+                try:
+                    g = generate(library, {**body.request, "seed": seed})
+                    out.append({"seed": seed, "ok": True, "summary": summary(g["doc"]), "doc": g["doc"],
+                                "report": g["report"], "attempt": g["attempt"]})
+                except GenerationError as e:
+                    out.append({"seed": seed, "ok": False, "problems": [p.model_dump() for p in e.problems],
+                                "attempts": e.attempts})
+            return out
+        return {"variants": await asyncio.to_thread(run)}
+
+    @app.post("/api/generator/draft")
+    async def generator_draft(body: DocIn, request: Request):
+        """AUTHOR surface: keep one generated variant as an ordinary editable draft."""
+        author(request)
+        from app.content.generator import GenerationError, generate
+        try:
+            g = await asyncio.to_thread(generate, library, body.doc)
+        except GenerationError as e:
+            return _problems_resp(e)
+        d = await asyncio.to_thread(authoring.save_draft, library, None, g["doc"], "generator")
+        return {**d, "report": g["report"], "seed": g["seed"]}
+
+    @app.post("/api/generator/blind")
+    async def generator_blind(body: DocIn, request: Request):
+        """BLIND path: public parameters in, a campaign id out. The scenario, its seed and the
+        validation report stay on the server; the response carries no title, node or map name."""
+        author(request)
+        import secrets as _secrets
+        from app.content.generator import GenerationError, generate
+        params = dict(body.doc)
+        params.setdefault("seed", _secrets.randbelow(2**31 - 1))
+        try:
+            g = await asyncio.to_thread(generate, library, params)
+        except GenerationError as e:  # refusals describe the request, never a generated scenario
+            return _problems_resp(e)
+        d = await asyncio.to_thread(authoring.save_draft, library, None, g["doc"], "generator", True)
+        try:
+            pub = await asyncio.to_thread(authoring.publish_draft, library, d["id"])
+        except Exception:
+            return _err(500, "blind_publish_failed", "Не удалось подготовить приключение")
+        async with lock:
+            sid = await asyncio.to_thread(create_campaign, "Приключение-сюрприз", "adventure", pub["scenario_id"],
+                                          "free", False)
+        return {"campaign_id": sid, "draft_id": d["id"], "public": {
+            "context": g["doc"]["context"], "length": params.get("length", 4),
+            "difficulty": params.get("difficulty", "normal")}}
+
+    @app.post("/api/authoring/scenarios/{draft_id}/reveal")
+    def draft_reveal(draft_id: str, body: Reveal, request: Request):
+        """Explicit author action: show the full blind scenario (it stays revealed)."""
+        author(request)
+        if not body.confirm:
+            return _err(400, "confirm_required", "Раскрытие требует явного подтверждения")
+        from app.storage.db import ScenarioDraftRow
+        with sm() as db:
+            row = db.get(ScenarioDraftRow, draft_id)
+            if row is None:
+                return _err(404, "unknown_draft", "Черновик не найден")
+            row.blind = 0
+            db.commit()
+            return {"id": row.id, "doc": json.loads(row.doc_json), "problems": json.loads(row.problems_json)}
 
     # --- LAN & GM remote ----------------------------------------------------------------
     def lan_status() -> dict:

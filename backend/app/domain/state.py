@@ -207,6 +207,7 @@ class ContentLock(Strict):
     assets: dict[str, LockedAsset] = Field(default_factory=dict)
     allowed_maps: list[str] = Field(default_factory=list, max_length=500)  # refs usable for scenes
     allowed_entities: list[str] = Field(default_factory=list, max_length=2000)  # refs usable for tokens
+    blind: bool = False  # N5: generated "surprise" adventure — client surfaces get the blind GM view
 
 
 class SessionState(Strict):
@@ -339,3 +340,24 @@ def remote_view(s: SessionState) -> RemoteState:
             for e in s.events if e.remote
         ],
     )
+
+
+BLIND_HIDDEN = "Скрыто до раскрытия"
+
+
+def gm_view(s: SessionState) -> dict:
+    """What the GM surfaces (REST /state, WS snapshots, conflict snapshots) receive.
+
+    Ordinary campaigns: the full state, as before. Blind campaigns (N5): only what is already on
+    the table — the published scene, the adventure's past/current state — and no list of the maps,
+    regions, pinned refs or anything else of the scenario still ahead. This protects client
+    surfaces and casual viewing; the local owner can still read the database (trusted host)."""
+    data = s.model_dump(mode="json")
+    if s.content_lock is None or not s.content_lock.blind:
+        return data
+    keep = {s.published_scene_id} - {None}
+    data["scenes"] = {k: v for k, v in data["scenes"].items() if k in keep}
+    data["working_scene_id"] = s.published_scene_id
+    data["content_lock"] = {"source": "blind", "blind": True}
+    data["blind"] = True
+    return data

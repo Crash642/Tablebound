@@ -197,6 +197,9 @@ def publish_draft(lib, draft_id: str) -> dict[str, Any]:
         rep, probs = analyze(scn)
         if probs:
             raise CompileError(probs)
+        if row.blind:  # the players see a neutral title; the real one stays on the author surface
+            scn_json["title"] = "Приключение-сюрприз"
+            lock.blind = True
         ctl = control_playthrough(scn)
         if not ctl["ok"]:
             raise CompileError([Problem(path="nodes", code="control_failed",
