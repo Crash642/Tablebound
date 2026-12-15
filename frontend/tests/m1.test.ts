@@ -103,7 +103,7 @@ describe('client state rules', () => {
     scenes: { s1: {
       id: 's1', name: 'Секретное имя', asset_id: null, map_url: '/m.png', map_w_px: 100, map_h_px: 100, grid,
       placement: { scale_mode: 'true', cell_mm: 25.4, rotation: 0, center_mm: { x: 0, y: 0 }, anchor_map_px: { x: 0, y: 0 } },
-      fog: { enabled: true, version: 3, rev: 5 },
+      fog: { enabled: true, version: 3, rev: 5, closed_rev: 5 },
       tokens: { a: { id: 'a', label: 'Герой', pos_map_px: { x: 1, y: 1 }, size_mm: 25, color: '#ffffff', hidden: false },
                 b: { id: 'b', label: 'Засада', pos_map_px: { x: 1, y: 1 }, size_mm: 25, color: '#ffffff', hidden: true } },
       regions: { r: { id: 'r', name: 'Тайник', x_map_px: 0, y_map_px: 0, w_map_px: 1, h_map_px: 1 } },

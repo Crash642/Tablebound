@@ -104,7 +104,9 @@ class Ctx:
             return fog.new_mask(scene.map_w_px, scene.map_h_px)
         return row.png
 
-    def fog_commit(self, scene: Scene, png: bytes) -> None:
+    def fog_commit(self, scene: Scene, png: bytes, opening: bool = False) -> None:
+        """opening=True only for a change that can ONLY reveal (reveal brush/rect/region, reset to
+        revealed); anything else counts as closing (Fog.closed_rev)."""
         last = self.db.scalar(select(func.max(FogMaskRow.version)).where(
             FogMaskRow.session_id == self.session_id, FogMaskRow.scene_id == scene.id)) or 0
         v = last + 1
@@ -114,6 +116,8 @@ class Ctx:
             FogMaskRow.version <= v - FOG_HISTORY))
         scene.fog.version = v
         scene.fog.rev += 1
+        if not opening:
+            scene.fog.closed_rev = scene.fog.rev
 
     def fog_undo(self, scene: Scene) -> None:
         prev = self.db.scalar(select(func.max(FogMaskRow.version)).where(
@@ -126,6 +130,7 @@ class Ctx:
             FogMaskRow.version == scene.fog.version))
         scene.fog.version = prev
         scene.fog.rev += 1
+        scene.fog.closed_rev = scene.fog.rev  # undoing a reveal hides
 
     def fog_drop_scene(self, scene_id: str) -> None:
         self.db.execute(delete(FogMaskRow).where(

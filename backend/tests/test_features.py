@@ -89,6 +89,21 @@ def test_fog_reveal_hide_undo_reset(api):
     assert _alpha_at(api.c, api.base, sid, 0.5, 0.5) == 255
 
 
+def test_fog_closed_rev_marks_every_change_that_may_hide(api):
+    """A-06: clients may bridge a loading mask with an older one only after pure reveals."""
+    sid = api.scene_by_name("Склеп")["id"]
+    fog_of = lambda: api.state()["scenes"][sid]["fog"]  # noqa: E731
+    rect = {"scene_id": sid, "x_map_px": 0, "y_map_px": 0, "w_map_px": 50, "h_map_px": 50}
+    closed = fog_of()["closed_rev"]
+    for mode, payload in [("fog.rect", rect | {"mode": "reveal"}), ("fog.reset", {"scene_id": sid, "revealed": True})]:
+        api.ok(mode, payload)
+        assert fog_of()["closed_rev"] == closed < fog_of()["rev"]  # reveals keep it
+    for mode, payload in [("fog.rect", rect | {"mode": "hide"}), ("fog.undo", {"scene_id": sid}),
+                          ("fog.reset", {"scene_id": sid, "revealed": False})]:
+        api.ok(mode, payload)
+        assert fog_of()["closed_rev"] == fog_of()["rev"], mode  # anything that may hide moves it
+
+
 def test_fog_undo_history_is_bounded_and_eventually_empty(api):
     sid = api.scene_by_name("Руины")["id"]
     for i in range(3):

@@ -58,6 +58,8 @@ export interface Fog {
   version: number;
   /** Monotonic change counter: ordering and cache-busting key for the fog overlay. */
   rev: number;
+  /** rev of the last change that may have hidden something: no older mask may stand in. */
+  closed_rev: number;
 }
 
 export interface Scene {

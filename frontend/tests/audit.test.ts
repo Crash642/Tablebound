@@ -44,9 +44,11 @@ describe('А-06: fog mask is fail-closed', () => {
     expect(chooseFog(cached(k, 5), k, 5, false)).toBe('mask@5');
   });
 
-  it('keeps the previous mask only while the current one is loading', () => {
-    expect(chooseFog(cached(k, 4), k, 5, true)).toBe('mask@4'); // inside the stale window: no flicker
-    expect(chooseFog(cached(k, 4), k, 5, false)).toBeNull(); // window over or load failed: black table
+  it('keeps the previous mask only while the current one is loading, and only after reveals', () => {
+    expect(chooseFog(cached(k, 4), k, 5, true, 4)).toBe('mask@4'); // 5 only revealed: a more closed mask may stay
+    expect(chooseFog(cached(k, 4), k, 5, false, 4)).toBeNull(); // window over or load failed: black table
+    expect(chooseFog(cached(k, 4), k, 5, true, 5)).toBeNull(); // 5 hid something: never the more open mask
+    expect(chooseFog(cached(k, 3), k, 6, true, 4)).toBeNull(); // a hide happened between 3 and 6
   });
 
   it('never reuses a mask of another scene or another campaign with the same scene id', () => {

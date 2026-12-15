@@ -123,6 +123,35 @@ test('А-06: the table goes dark instead of keeping a more revealed fog mask whe
   await close();
 });
 
+test('А-06: while a slow mask loads, a hide goes dark at once; a reveal may keep the more closed mask', async ({ browser }) => {
+  const { gm, dispCtx, close } = await gmAndDisplay(browser);
+  const display = await dispCtx.newPage();
+  await display.goto('/display');
+  await gm.getByTestId('publish').click();
+  await gm.getByTestId('blackout').click();
+  const vault = { x: 1750, y: 1150 }, hall = { x: 385, y: 280 };
+  await gm.getByTestId('region-reveal-Хранилище').click();
+  await expect.poll(() => mapLum(display, hall.x, hall.y)).toBeGreaterThan(60);
+  await expect.poll(() => mapLum(display, vault.x, vault.y)).toBeGreaterThan(30);
+
+  // every new mask now takes 2.5 s to arrive (slow disk/CPU), longer than the 1.5 s stale window
+  await dispCtx.route('**/fog.png*', async (r) => {
+    await new Promise((f) => setTimeout(f, 2500));
+    await r.continue().catch(() => {});
+  });
+  await gm.getByTestId('region-hide-Хранилище').click();
+  // the older mask is MORE open: it must not stand in even briefly — dark well before the window ends
+  await expect.poll(() => mapLum(display, vault.x, vault.y), { timeout: 700 }).toBe(0);
+  await expect.poll(() => mapLum(display, hall.x, hall.y), { timeout: 5000 }).toBeGreaterThan(60); // new mask arrived
+  expect(await mapLum(display, vault.x, vault.y)).toBe(0);
+
+  await gm.getByTestId('region-reveal-Хранилище').click(); // a reveal: the older, more closed mask may stay meanwhile
+  await display.waitForTimeout(500);
+  expect(await mapLum(display, hall.x, hall.y)).toBeGreaterThan(60); // no black flash on a reveal
+  await expect.poll(() => mapLum(display, vault.x, vault.y), { timeout: 5000 }).toBeGreaterThan(30);
+  await close();
+});
+
 test('M1-12: a map that failed to load once is loaded again without a page reload', async ({ browser }) => {
   const { gm, dispCtx, close } = await gmAndDisplay(browser);
   let failMap = true;

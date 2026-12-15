@@ -45,7 +45,8 @@ export function fogUrl(sessionId: string, sceneId: string, rev: number): string 
  * scene + monotonic `rev` (the mask `version` goes back on undo). A failed load is retried
  * with backoff; until the current mask arrives the table shows no map.
  */
-export function useFogImage(sessionId: string | null, sceneId: string | null, rev: number, enabled: boolean) {
+export function useFogImage(sessionId: string | null, sceneId: string | null, rev: number, enabled: boolean,
+  closedRev = rev) {
   const key = fogKey(sessionId, sceneId);
   const [fog, setFog] = useState<CachedFog<HTMLImageElement> | null>(null);
   const [closed, setClosed] = useState<string | null>(null); // tag whose previous mask may no longer show
@@ -75,7 +76,7 @@ export function useFogImage(sessionId: string | null, sceneId: string | null, re
       window.clearTimeout(expire);
     };
   }, [key, sessionId, sceneId, rev, enabled]);
-  return chooseFog(fog, key, rev, closed !== fogTag(key, rev));
+  return chooseFog(fog, key, rev, closed !== fogTag(key, rev), closedRev);
 }
 
 export interface ProjectionInfo {
@@ -130,7 +131,8 @@ export function ProjectionCanvas(props: {
   const proj = useProjection(state, outW, outH);
   const scene = state?.scene ?? null;
   const mapUrl = scene?.map_url ?? null;
-  const fog = useFogImage(props.sessionId, scene?.id ?? null, scene?.fog.rev ?? 0, !!scene?.fog.enabled);
+  const fog = useFogImage(props.sessionId, scene?.id ?? null, scene?.fog.rev ?? 0, !!scene?.fog.enabled,
+    scene?.fog.closed_rev ?? scene?.fog.rev ?? 0);
   const [staticVersion, setStaticVersion] = useState(0);
   const [glEpoch, setGlEpoch] = useState(0); // bumped when a lost WebGL context is restored (audit А-10)
 

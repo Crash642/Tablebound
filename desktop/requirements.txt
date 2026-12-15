@@ -1,10 +1,20 @@
-# Desktop packaging (G0.P spike) — installed on top of backend/requirements.lock into desktop/.venv.
-# Licences: pywebview BSD-3-Clause, pythonnet MIT, PyInstaller GPL-2.0 with bootloader exception
-# (the built app is not GPL-bound), see THIRD_PARTY_NOTICES.md.
-pywebview==6.2.1
-pythonnet==3.2.1
-clr_loader==0.3.1
-proxy_tools==0.1.0
+# Desktop packaging lock (G0.P) — every package installed into desktop/.venv on top of
+# backend/requirements.lock, pinned exactly (pip freeze, 2026-12-15, Python 3.14.0, Windows x64).
+#   py -3.14 -m venv desktop\.venv
+#   desktop\.venv\Scripts\python -m pip install -r backend\requirements.lock -r desktop\requirements.txt
+# Shipped inside the app: pywebview, pythonnet, clr_loader, cffi, pycparser, proxy_tools, bottle.
+# Build only: pyinstaller (+hooks), altgraph, pefile, pywin32-ctypes, setuptools.
+# Licences: THIRD_PARTY_NOTICES.md.
+altgraph==0.17.5
 bottle==0.13.5
+cffi==2.1.1
+clr_loader==0.3.1
+pefile==2024.8.26
+proxy_tools==0.1.0
+pycparser==3.12
 pyinstaller==6.22.3
 pyinstaller-hooks-contrib==2026.11
+pythonnet==3.2.1
+pywebview==6.2.1
+pywin32-ctypes==0.2.3
+setuptools==84.2.1

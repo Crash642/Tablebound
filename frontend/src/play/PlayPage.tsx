@@ -62,7 +62,7 @@ export function PlayPage() {
     <div className="play">
       {state.adventure && !wantNew
         ? <Game st={state} adv={state.adventure} sessionId={sessionId} run={run} rolls={tray.rolls} />
-        : <Start current={sessionId} onSwitch={(from) => setLeaveFrom(from)} onStay={() => {
+        : <Start current={sessionId} dark={state.table.blackout} onSwitch={(from) => setLeaveFrom(from)} onStay={() => {
           setWantNew(false);
           history.replaceState(null, '', '/play');
         }} />}
@@ -76,10 +76,11 @@ export function PlayPage() {
 
 interface Campaign { id: string; name: string; adventure: boolean }
 
-function Start({ current, onSwitch, onStay }: {
-  current: string | null; onSwitch: (from: string | null) => void; onStay: () => void;
+function Start({ current, dark, onSwitch, onStay }: {
+  current: string | null; dark: boolean; onSwitch: (from: string | null) => void; onStay: () => void;
 }) {
   const [mode, setMode] = useState<'turns' | 'free'>('turns');
+  const [showTable, setShowTable] = useState(false); // only asked while the table is dark
   const [list, setList] = useState<{ title: string; id: string }[]>([]);
   const [saved, setSaved] = useState<Campaign[]>([]);
   const [busy, setBusy] = useState(false);
@@ -97,7 +98,9 @@ function Start({ current, onSwitch, onStay }: {
     try {
       const r = await fetch('/api/campaigns', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: scenario.title, template: 'adventure', scenario: scenario.id, mode }),
+        // A blackout that is on stays on unless the user explicitly allows showing the table.
+        body: JSON.stringify({ name: scenario.title, template: 'adventure', scenario: scenario.id, mode,
+          show_table: !dark || showTable }),
       });
       if (r.ok) await activate((await r.json()).id);
     } finally {
@@ -132,6 +135,13 @@ function Start({ current, onSwitch, onStay }: {
             {mode === 'turns' ? 'Герои действуют поочерёдно.' : 'Любой герой действует, когда хочет.'}
           </span>
         </div>
+        {dark && (
+          <label className="play-dark-choice">
+            <input type="checkbox" checked={showTable} onChange={(e) => setShowTable(e.target.checked)}
+              data-testid="show-table" />
+            Стол сейчас затемнён. Показать карту на столе и на этом экране в новой игре
+          </label>
+        )}
         {list.map((s) => (
           <button key={s.id} className="primary wide" disabled={busy} onClick={() => begin(s)} data-testid={`start-${s.id}`}>
             Начать: {s.title}
@@ -246,6 +256,13 @@ function Game(props: {
         </p>
       </aside>
       <main className="play-main">
+        {props.st.table.blackout && (
+          <div className="play-dark" role="status" data-testid="play-dark">
+            Стол затемнён — карта скрыта на проекторе и здесь.
+            <button onClick={() => confirm('Показать стол игрокам?') && props.run('blackout.set', { on: false })}
+              data-testid="play-show-table">Показать стол</button>
+          </div>
+        )}
         <div className="play-map" style={{ aspectRatio: `${props.st.table.projection.table_w_mm} / ${props.st.table.projection.table_h_mm}` }}>
           <ProjectionCanvas state={table} sessionId={props.sessionId} rolls={props.rolls}
             outW={MAP_W} outH={Math.round(MAP_W * props.st.table.projection.table_h_mm / props.st.table.projection.table_w_mm)}

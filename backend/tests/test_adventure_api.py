@@ -28,7 +28,8 @@ class PlayApi(Api):
 
 @pytest.fixture
 def adv(api):
-    r = api.c.post("/api/campaigns", json={"name": "Сигнал", "template": "adventure", "mode": "free"})
+    r = api.c.post("/api/campaigns", json={"name": "Сигнал", "template": "adventure", "mode": "free",
+                                           "show_table": True})  # the user allowed showing the table
     assert r.status_code == 200, r.text
     sid = r.json()["id"]
     assert api.c.post(f"/api/campaigns/{sid}/activate").status_code == 200
@@ -262,6 +263,14 @@ def test_scenario_owned_structure_is_protected_play_is_not(adv):
     adv.ok("scene.rename", {"scene_id": "hall", "name": "Зал"})
     r, _ = choose(adv, "to_door")
     assert r["status"] == "committed"
+
+
+def test_new_game_shows_the_table_only_with_explicit_permission(api):
+    """G1-02: creating a new game never lifts a blackout on its own."""
+    for show, dark in ((False, True), (True, False)):
+        r = api.c.post("/api/campaigns", json={"name": "N", "template": "adventure", "show_table": show})
+        sid = r.json()["id"]
+        assert api.c.get(f"/api/sessions/{sid}/state").json()["blackout"] is dark
 
 
 def test_unknown_scenario_rejected(api):

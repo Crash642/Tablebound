@@ -97,6 +97,10 @@ class Fog(Strict):
     # Monotonic change counter (bumped by every fog change, undo included): clients order and
     # cache-bust by this, never by `version`.
     rev: int = 0
+    # rev of the last change that may have HIDDEN something (hide, reset, undo, load...). While
+    # the current mask loads, a client may keep showing an older mask only if it is at least this
+    # rev, i.e. everything since then only revealed: a hidden area never stays visible (A-06).
+    closed_rev: int = 0
 
 
 class Scene(Strict):

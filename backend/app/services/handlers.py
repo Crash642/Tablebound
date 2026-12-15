@@ -245,7 +245,7 @@ class FogPaint(_P):
 def fog_paint(ctx: Ctx, s: SessionState, p: FogPaint) -> None:
     sc = _scene(s, p.scene_id)
     ctx.fog_commit(sc, fog.paint(ctx.fog_png(sc), sc.map_w_px, sc.map_h_px, p.mode,
-                                 [(v.x, v.y) for v in p.points], p.radius_map_px))
+                                 [(v.x, v.y) for v in p.points], p.radius_map_px), opening=p.mode == "reveal")
 
 
 class FogRect(_P):
@@ -260,7 +260,7 @@ class FogRect(_P):
 def fog_rect(ctx: Ctx, s: SessionState, p: FogRect) -> None:
     sc = _scene(s, p.scene_id)
     ctx.fog_commit(sc, fog.rect(ctx.fog_png(sc), sc.map_w_px, sc.map_h_px, p.mode,
-                                p.x_map_px, p.y_map_px, p.w_map_px, p.h_map_px))
+                                p.x_map_px, p.y_map_px, p.w_map_px, p.h_map_px), opening=p.mode == "reveal")
 
 
 def _fog_region(ctx: Ctx, s: SessionState, scene_id: str, region_id: str, mode: Mode) -> None:
@@ -269,7 +269,7 @@ def _fog_region(ctx: Ctx, s: SessionState, scene_id: str, region_id: str, mode: 
     if r is None:
         raise Rejected("unknown_region", "Область не найдена")
     ctx.fog_commit(sc, fog.rect(ctx.fog_png(sc), sc.map_w_px, sc.map_h_px, mode,
-                                r.x_map_px, r.y_map_px, r.w_map_px, r.h_map_px))
+                                r.x_map_px, r.y_map_px, r.w_map_px, r.h_map_px), opening=mode == "reveal")
 
 
 class FogRegion(_P):
@@ -289,7 +289,7 @@ class FogReset(_P):
 
 def fog_reset(ctx: Ctx, s: SessionState, p: FogReset) -> None:
     sc = _scene(s, p.scene_id)
-    ctx.fog_commit(sc, fog.new_mask(sc.map_w_px, sc.map_h_px, revealed=p.revealed))
+    ctx.fog_commit(sc, fog.new_mask(sc.map_w_px, sc.map_h_px, revealed=p.revealed), opening=p.revealed)
 
 
 def fog_undo(ctx: Ctx, s: SessionState, p: SceneRef) -> None:

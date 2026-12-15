@@ -47,7 +47,7 @@ export function MapEditor(props: {
   const [hover, setHover] = useState<Vec2 | null>(null);
   const dragRef = useRef<Drag | null>(null);
   const flushTimer = useRef<number | undefined>(undefined);
-  const fog = useFogImage(ctx.sessionId, scene.id, scene.fog.rev, scene.fog.enabled);
+  const fog = useFogImage(ctx.sessionId, scene.id, scene.fog.rev, scene.fog.enabled, scene.fog.closed_rev);
   const spaceDown = useRef(false);
 
   const M = sceneMapToTable(scene, ctx.state.projection);

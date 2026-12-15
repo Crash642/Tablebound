@@ -10,9 +10,17 @@ import { offlineGuard } from './helpers';
 const PYTHON = process.env.TABLETOP_PYTHON
   ?? (process.platform === 'win32' ? '..\\backend\\.venv\\Scripts\\python' : '../backend/.venv/bin/python');
 
+/** While the table is dark, a new game shows it only with the explicit permission (G1-02). */
+async function allowTable(page: Page) {
+  await expect(page.getByTestId('start-black_tower')).toBeVisible();
+  const show = page.getByTestId('show-table');
+  if (await show.isVisible()) await show.check();
+}
+
 async function newAdventure(page: Page, mode: 'turns' | 'free' = 'turns') {
   await page.goto('/play?new');
   await page.getByTestId(`mode-${mode}`).click();
+  await allowTable(page);
   await page.getByTestId('start-black_tower').click();
   await expect(page.getByTestId('node-title')).toHaveText('Двор у башни');
 }
@@ -27,7 +35,9 @@ test('short path: actions, turn order, map on the monitor, projector shows only 
   await expect(page).toHaveURL(/\/play$/);
   await page.goto('/play?new'); // a previous test may have left an adventure active
   await page.getByTestId('mode-turns').click();
+  await allowTable(page);
   await page.getByTestId('start-black_tower').click();
+  await expect(page.getByTestId('play-dark')).toHaveCount(0); // permitted: the table is shown
   await expect(page.getByTestId('node-title')).toHaveText('Двор у башни');
   await expect(page.getByTestId('turn')).toContainText('Тарн');
 

@@ -57,11 +57,13 @@ No third-party source code is vendored into this repository. Dependencies are in
 | clr_loader | 0.3.1 | MIT |
 | proxy_tools | 0.1.0 | MIT |
 | bottle | 0.13.5 | MIT |
+| cffi | 2.1.1 | MIT-0 |
+| pycparser | 3.12 | BSD-3-Clause |
 | Microsoft.Web.WebView2 SDK (Core/WinForms DLLs, WebView2Loader), bundled by pywebview | — | BSD-3-Clause (Microsoft) |
 | CPython runtime, bundled by PyInstaller | 3.14.0 | PSF-2.0 |
 | PyInstaller bootloader | 6.22.3 | GPL-2.0-or-later with the bootloader exception (programs built with it may use any license) |
 
-The WebView2 Runtime itself is part of Windows and is not redistributed. Build tools not shipped: PyInstaller (same license as above), Inno Setup 7.1.1 (Inno Setup License, permits use for commercial and non-commercial installers).
+The WebView2 Runtime itself is part of Windows and is not redistributed. Build tools not shipped: PyInstaller (same license as above), pyinstaller-hooks-contrib (GPL-2.0 / Apache-2.0), altgraph (MIT), pefile (MIT), pywin32-ctypes (BSD-3-Clause), setuptools (MIT), Inno Setup 7.1.1 (Inno Setup License, permits use for commercial and non-commercial installers).
 
 ## Development and testing only (not shipped)
 

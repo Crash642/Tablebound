@@ -210,6 +210,7 @@ def adv_load(ctx: Ctx, s: SessionState, p: Slot) -> None:
             ctx.fog_commit(sc, base64.b64decode(fogs[sid]))
         else:
             sc.fog.rev += 1
+        sc.fog.closed_rev = sc.fog.rev  # a load may hide anything
     s.fog_rev_floor = max([floor, *(sc.fog.rev for sc in s.scenes.values())])
     ctx.data["slot"] = {"slot": p.slot, "label": row.label}
 

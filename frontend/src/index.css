@@ -187,3 +187,6 @@ body.remote-body { background: var(--bg); }
   .play-grid { grid-template-columns: 1fr; height: auto; }
   .play-left { border-right: 0; }
 }
+.play-dark-choice { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.play-dark { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 8px; padding: 8px 12px;
+  border: 1px solid var(--warn); border-radius: 8px; color: var(--warn); }

@@ -63,6 +63,9 @@ class CampaignCreate(BaseModel):
     template: Literal["empty", "demo", "adventure"] = "empty"
     scenario: str = Field("black_tower", pattern=r"^[A-Za-z0-9_\-]{1,64}$")  # template=adventure only
     mode: Literal["turns", "free"] = "turns"
+    # The user's explicit permission to show the table in the new game (template=adventure).
+    # Without it the new campaign stays dark, like every fresh campaign.
+    show_table: bool = False
 
 
 class LanToggle(BaseModel):
@@ -93,7 +96,8 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
             raise RuntimeError(f"setup command {type_} rejected: {res.error}")
         return res.data or {}
 
-    def create_campaign(name: str, template: str, scenario: str = "black_tower", mode: str = "turns") -> str:
+    def create_campaign(name: str, template: str, scenario: str = "black_tower", mode: str = "turns",
+                        show_table: bool = False) -> str:
         if template == "adventure":  # validate first: a bad scenario must not leave an empty campaign (G1-01)
             try:
                 load_scenario(scenario)
@@ -109,9 +113,10 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
                 build_demo(lambda t, p: run_setup(sid, t, p))
             elif template == "adventure":
                 run_setup(sid, "adv.start", {"scenario": scenario, "mode": mode})
-                # «Новая игра» is the user's explicit choice to show the table: the only place an
-                # adventure lifts the blackout. Restart and load never do (audit G1-02).
-                run_setup(sid, "blackout.set", {"on": False})
+                # Lifted only with the user's explicit permission to show the table (audit G1-02):
+                # a blackout the user has on stays on in the new game unless they said otherwise.
+                if show_table:
+                    run_setup(sid, "blackout.set", {"on": False})
         except Exception:
             with sm() as db:  # no half-built ghost campaign (G1-01)
                 db.execute(delete(SessionRow).where(SessionRow.id == sid))
@@ -207,7 +212,8 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
     async def campaign_create(body: CampaignCreate, request: Request):
         need(request, "gm")
         async with lock:
-            sid = await asyncio.to_thread(create_campaign, body.name, body.template, body.scenario, body.mode)
+            sid = await asyncio.to_thread(create_campaign, body.name, body.template, body.scenario, body.mode,
+                                          body.show_table)
         return {"id": sid}
 
     @app.post("/api/campaigns/{sid}/activate")
