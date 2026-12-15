@@ -106,20 +106,26 @@ export function useSession<R extends Role>(role: R, opts: Options = {}) {
     setState(null);
     let stop = false;
     let retry: number | undefined;
+    let heard = Date.now(); // last message from the server: a silent socket is a dead one
     const connect = () => {
       const proto = location.protocol === 'https:' ? 'wss' : 'ws';
       const ws = new WebSocket(`${proto}://${location.host}/ws/sessions/${sessionId}?role=${role}`);
       wsRef.current = ws;
       setStatus('connecting');
       ws.onopen = () => {
+        heard = Date.now();
         if (role === 'remote') ws.send(JSON.stringify({ type: 'auth', token: remoteToken.get() ?? '' }));
-        setStatus('online');
+        // Not 'online' yet: only the first authorized snapshot makes the screen current (MOBILE-01).
         optsRef.current.onOpen?.(ws);
       };
       ws.onmessage = (ev) => {
         if (stop || sidRef.current !== sessionId) return; // late message of a campaign we already left
+        heard = Date.now();
         const msg = JSON.parse(ev.data);
-        if (msg.type === 'state') setState((cur) => newer(cur as never, msg.state) as StateFor<R>);
+        if (msg.type === 'state') {
+          setState((cur) => newer(cur as never, msg.state) as StateFor<R>);
+          setStatus('online');
+        }
         else if (msg.type === 'displays') setDisplays(msg.displays);
         else if (msg.type === 'active_changed') {
           stop = true;
@@ -151,7 +157,18 @@ export function useSession<R extends Role>(role: R, opts: Options = {}) {
     };
     connect();
     const ping = window.setInterval(() => {
-      if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send('{"type":"ping"}');
+      const ws = wsRef.current;
+      if (ws?.readyState !== WebSocket.OPEN) return;
+      // Half-open connection (phone asleep, Wi-Fi changed): no pong for two rounds -> reconnect.
+      if (Date.now() - heard > 35000) {
+        // A dead socket may take minutes to report onclose: drop it and reconnect now.
+        ws.onclose = null;
+        ws.onmessage = null;
+        ws.close();
+        setStatus('offline');
+        window.clearTimeout(retry);
+        retry = window.setTimeout(reconnect, 0);
+      } else ws.send('{"type":"ping"}');
     }, 15000);
     return () => {
       stop = true;

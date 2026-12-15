@@ -114,8 +114,7 @@ def adv_start(ctx: Ctx, s: SessionState, p: AdvStart) -> None:
     build_maps(ctx, s, scn)
     st, out = engine.start(scn, p.mode)
     s.adventure = st
-    s.blackout = False
-    s.test_pattern = False
+    s.test_pattern = False  # blackout is never lifted here: only an explicit user action does (G1-02)
     _apply(ctx, s, out)
 
 
@@ -184,7 +183,8 @@ def adv_save(ctx: Ctx, s: SessionState, p: Slot) -> None:
     ctx.data["slot"] = {"slot": p.slot, "label": label, "created_at": row.created_at}
 
 
-KEEP_ON_LOAD = ("revision", "projection")  # calibration belongs to the room, not to the save
+# The room, not the save: calibration, the safety blackout (G1-02) and the fog rev floor (G1-07).
+KEEP_ON_LOAD = ("revision", "projection", "blackout", "test_pattern", "fog_rev_floor")
 
 
 def adv_load(ctx: Ctx, s: SessionState, p: Slot) -> None:
@@ -196,17 +196,21 @@ def adv_load(ctx: Ctx, s: SessionState, p: Slot) -> None:
         raise Rejected("bad_save", "В слоте нет приключения")
     _scn(saved.adventure.scenario_id)
     fogs: dict[str, str] = json.loads(row.fog_json)
-    floors = {sid: sc.fog.rev for sid, sc in s.scenes.items()}
+    floor = max([s.fog_rev_floor, *(sc.fog.rev for sc in s.scenes.values())])
     for sid in set(s.scenes) - set(saved.scenes):
         ctx.fog_drop_scene(sid)
     for f in SessionState.model_fields:
         if f not in KEEP_ON_LOAD:
             setattr(s, f, getattr(saved, f))
     for sid, sc in s.scenes.items():
-        # Fog revisions only grow: a client must never reuse a mask cached before the load.
-        sc.fog.rev = max(sc.fog.rev, floors.get(sid, 0))
+        # Fog revisions only grow, also for a scene the load brings back after it was dropped:
+        # a client must never reuse a mask cached under the same (scene, rev).
+        sc.fog.rev = max(sc.fog.rev, floor)
         if sid in fogs:
             ctx.fog_commit(sc, base64.b64decode(fogs[sid]))
+        else:
+            sc.fog.rev += 1
+    s.fog_rev_floor = max([floor, *(sc.fog.rev for sc in s.scenes.values())])
     ctx.data["slot"] = {"slot": p.slot, "label": row.label}
 
 
@@ -218,10 +222,12 @@ def list_saves(db, session_id: str) -> list[dict]:
 
 ADVENTURE_HANDLERS: dict[str, Spec] = {
     "adv.start": Spec(AdvStart, adv_start, PLAY),
-    "adv.choose": Spec(AdvChoose, adv_choose, PLAY),
-    "adv.use": Spec(AdvUse, adv_use, PLAY),
-    "adv.give": Spec(AdvGive, adv_give, PLAY),
-    "adv.recover": Spec(Empty, adv_recover, PLAY),
+    # Player intents must name the state they were made on (G1-04): a click from before a
+    # restart/load/other tab gets 409 instead of acting in a game the player did not see.
+    "adv.choose": Spec(AdvChoose, adv_choose, PLAY, observed=True),
+    "adv.use": Spec(AdvUse, adv_use, PLAY, observed=True),
+    "adv.give": Spec(AdvGive, adv_give, PLAY, observed=True),
+    "adv.recover": Spec(Empty, adv_recover, PLAY, observed=True),
     "adv.save": Spec(Slot, adv_save, PLAY),
-    "adv.load": Spec(Slot, adv_load, PLAY),
+    "adv.load": Spec(Slot, adv_load, PLAY, observed=True),
 }

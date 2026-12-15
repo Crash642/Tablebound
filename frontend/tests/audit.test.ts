@@ -4,7 +4,7 @@
  * А-04 (campaign switch while offline) is covered end-to-end in e2e/tests/audit.spec.ts.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { chooseFog, fogKey, fogRetryDelay, fogTag, type CachedFog } from '../src/renderer/fogChoice';
+import { chooseFog, fogKey, fogRetryDelay, fogTag, frameKnown, type CachedFog } from '../src/renderer/fogChoice';
 import { Warp } from '../src/renderer/warp';
 import { newId } from '../src/state/session';
 
@@ -70,6 +70,17 @@ describe('А-06: fog mask is fail-closed', () => {
 
   it('retries with bounded exponential backoff', () => {
     expect([0, 1, 2, 3, 4, 10].map(fogRetryDelay)).toEqual([500, 1000, 2000, 4000, 5000, 5000]);
+  });
+
+  it('an unknown frame is never shown: the output is cleared, the table canvas not sampled', () => {
+    const fogged = { blackout: false, scene: { fog: { enabled: true } } };
+    expect(frameKnown(fogged, true, false)).toBe(false); // fog failed / loading past the stale window
+    expect(frameKnown(fogged, false, true)).toBe(false); // map not loaded (audit M1-12)
+    expect(frameKnown(fogged, true, true)).toBe(true);
+    expect(frameKnown({ ...fogged, blackout: true }, true, true)).toBe(false);
+    expect(frameKnown({ blackout: false, scene: { fog: { enabled: false } } }, true, false)).toBe(true);
+    expect(frameKnown({ blackout: false, scene: null }, false, false)).toBe(true); // empty table is known
+    expect(frameKnown(null, true, true)).toBe(false);
   });
 });
 

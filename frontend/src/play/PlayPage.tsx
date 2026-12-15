@@ -16,6 +16,7 @@ const STAT_SHORT: Record<string, string> = { sila: 'Сил', lovk: 'Лов', raz
 const MAP_W = 1600; // device px of the flat map canvas (CSS scales it)
 
 type Send = (type: string, payload: object) => Promise<CommandResult>;
+const OBSERVED = new Set(['adv.choose', 'adv.use', 'adv.give', 'adv.recover', 'adv.load']);
 
 export function PlayPage() {
   const tray = useDiceTray();
@@ -35,11 +36,19 @@ export function PlayPage() {
     setWantNew(false);
     history.replaceState(null, '', '/play');
   }
+  const seen = state?.revision;
   const run: Send = useCallback(async (type, payload) => {
-    const r = await send(type, payload);
-    if (r.status !== 'committed') setToast(r.error?.message ?? 'Не удалось выполнить действие');
+    if (status !== 'online') { // a stale screen must not act (audit MOBILE-01)
+      setToast('Нет связи с сервером — действие не выполнено');
+      return { command_id: '', status: 'rejected', revision: -1, error: { code: 'offline', message: 'offline' } };
+    }
+    // Player intents carry the revision the player saw: a click on a game that has since
+    // been restarted, loaded or changed in another tab is refused, not applied (audit G1-04).
+    const r = await send(type, payload, OBSERVED.has(type) ? seen : undefined);
+    if (r.error?.code === 'revision_conflict') setToast('Игра уже изменилась — действие не выполнено, экран обновлён');
+    else if (r.status !== 'committed') setToast(r.error?.message ?? 'Не удалось выполнить действие');
     return r;
-  }, [send]);
+  }, [send, status, seen]);
   useEffect(() => {
     if (!toast) return;
     const t = window.setTimeout(() => setToast(null), 4000);

@@ -14,6 +14,16 @@ from app.storage.db import DiceRollRow
 from tests.conftest import Api, LoopbackClient, cmd
 
 SCN = load_scenario("black_tower")
+OBSERVED = {"adv.choose", "adv.use", "adv.give", "adv.recover", "adv.load"}
+
+
+class PlayApi(Api):
+    """Like /play: player intents carry the revision the player saw (audit G1-04)."""
+
+    def post(self, type_, payload=None, **kw):
+        if type_ in OBSERVED and "expected_revision" not in kw:
+            kw["expected_revision"] = self.state()["revision"]
+        return super().post(type_, payload, **kw)
 
 
 @pytest.fixture
@@ -22,7 +32,7 @@ def adv(api):
     assert r.status_code == 200, r.text
     sid = r.json()["id"]
     assert api.c.post(f"/api/campaigns/{sid}/activate").status_code == 200
-    return Api(api.c)
+    return PlayApi(api.c)
 
 
 def view(a: Api):
@@ -68,7 +78,8 @@ def test_choice_commits_moves_tokens_and_reveals(adv):
 def test_check_roll_is_server_side_recorded_and_idempotent(adv):
     choose(adv, "to_door")
     node = adv.state()["adventure"]["node_id"]
-    c = cmd("adv.choose", {"node_id": node, "choice_id": "lock", "hero_id": "mira"})
+    c = cmd("adv.choose", {"node_id": node, "choice_id": "lock", "hero_id": "mira"},
+            expected_revision=adv.state()["revision"])
     before = dice_rows(adv)
     r1 = adv.c.post(f"{adv.base}/commands", json=c).json()
     rev = adv.state()["revision"]
@@ -91,10 +102,22 @@ def test_stale_node_and_rule_errors_are_rejected_without_change(adv):
     assert adv.state()["revision"] == rev
 
 
+def test_intent_from_before_restart_is_refused(adv):
+    """G1-04: same node and choice after a restart is still a click on a game that is gone."""
+    body = {"node_id": "yard", "choice_id": "campfire", "hero_id": "tarn"}
+    r = adv.c.post(f"{adv.base}/commands", json=cmd("adv.choose", body))  # no observed revision
+    assert r.json()["error"]["code"] == "revision_required"
+    seen = adv.state()["revision"]
+    adv.ok("adv.start", {"scenario": "black_tower", "mode": "free"})  # restart: node is yard again
+    r = adv.c.post(f"{adv.base}/commands", json=cmd("adv.choose", body, expected_revision=seen))
+    assert r.status_code == 409
+    assert "tonic" not in adv.state()["adventure"]["heroes"]["tarn"]["items"]
+
+
 def test_turns_mode_enforced_by_server(api):
     sid = api.c.post("/api/campaigns", json={"name": "Т", "template": "adventure", "mode": "turns"}).json()["id"]
     api.c.post(f"/api/campaigns/{sid}/activate")
-    a = Api(api.c)
+    a = PlayApi(api.c)
     r = a.post("adv.choose", {"node_id": "yard", "choice_id": "campfire", "hero_id": "mira"})
     assert r["error"]["code"] == "not_your_turn"
     assert a.post("adv.choose", {"node_id": "yard", "choice_id": "campfire", "hero_id": "tarn"})["status"] == "committed"
@@ -166,10 +189,12 @@ def test_save_load_restores_progress_fog_and_keeps_calibration(adv):
     prof["table_w_mm"] = 1000
     adv.ok("projection.set", prof)
     rev_fog = adv.state()["scenes"]["ruins"]["fog"]["rev"]
+    adv.ok("blackout.set", {"on": True})
     adv.ok("adv.load", {"slot": 1})
     st = adv.state()
     assert st["adventure"]["node_id"] == "yard" and "tonic" in st["adventure"]["heroes"]["mira"]["items"]
     assert st["projection"]["table_w_mm"] == 1000  # calibration is not part of a save
+    assert st["blackout"] is True  # G1-02: a load never lifts the safety blackout
     assert st["scenes"]["ruins"]["fog"]["rev"] > rev_fog  # clients cannot reuse a cached mask
     assert adv.c.get(f"{adv.base}/scenes/ruins/fog.png").content == fog_before
     slots = adv.c.get(f"{adv.base}/adventure/saves").json()["slots"]
@@ -187,13 +212,13 @@ def test_save_survives_restart(data_dir):
         a = Api(c)
         sid = c.post("/api/campaigns", json={"name": "S", "template": "adventure"}).json()["id"]
         c.post(f"/api/campaigns/{sid}/activate")
-        a = Api(c)
+        a = PlayApi(c)
         a.post("adv.choose", {"node_id": "yard", "choice_id": "to_door", "hero_id": "tarn"})
         a.ok("adv.save", {"slot": 2})
         a.post("adv.choose", {"node_id": "door", "choice_id": "back", "hero_id": "mira"})
     app2 = create_app(data_dir, rng=seeded_rng(2))
     with LoopbackClient(app2) as c:
-        a = Api(c)
+        a = PlayApi(c)
         assert a.sid == sid
         assert a.state()["adventure"]["node_id"] == "yard"  # autosaved progress
         a.ok("adv.load", {"slot": 2})
@@ -203,14 +228,47 @@ def test_save_survives_restart(data_dir):
 def test_restart_adventure_reuses_scenes_and_bumps_fog(adv):
     choose(adv, "to_door")
     rev = adv.state()["scenes"]["ruins"]["fog"]["rev"]
+    adv.ok("blackout.set", {"on": True})
     adv.ok("adv.start", {"scenario": "black_tower", "mode": "turns"})
     st = adv.state()
+    assert st["blackout"] is True  # G1-02: a restart never lifts the safety blackout
     assert st["adventure"]["node_id"] == "yard" and st["adventure"]["mode"] == "turns"
     assert st["scenes"]["ruins"]["fog"]["rev"] > rev
     assert st["scenes"]["ruins"]["tokens"]["tarn"]["pos_map_px"]["x"] == 3.5 * 70
 
 
+def test_scene_restored_by_load_never_reuses_a_fog_rev(adv):
+    """G1-07: a scene dropped by one load and brought back by another gets a fresh fog rev."""
+    adv.ok("adv.save", {"slot": 1})
+    extra = adv.ok("scene.create", {"name": "Extra", "demo": "crypt"})["data"]["scene_id"]
+    adv.ok("adv.save", {"slot": 2})
+    adv.ok("fog.reset", {"scene_id": extra, "revealed": True})
+    issued = adv.state()["scenes"][extra]["fog"]["rev"]
+    adv.ok("adv.load", {"slot": 1})
+    assert extra not in adv.state()["scenes"]
+    adv.ok("adv.load", {"slot": 2})
+    assert adv.state()["scenes"][extra]["fog"]["rev"] > issued
+
+
+def test_scenario_owned_structure_is_protected_play_is_not(adv):
+    """G1-05: the GM cannot break what the adventure refers to; ordinary play stays free."""
+    for t, p in [("scene.delete", {"scene_id": "hall"}),
+                 ("region.delete", {"scene_id": "ruins", "region_id": next(iter(SCN.map["ruins"].regions))}),
+                 ("token.delete", {"scene_id": "ruins", "token_id": "tarn"}),
+                 ("scene.update", {"scene_id": "hall", "grid": {"map_cell_px": 50}})]:
+        assert adv.post(t, p)["error"]["code"] == "scenario_owned", t
+    adv.ok("token.update", {"scene_id": "ruins", "token_id": "raven", "patch": {"hidden": False}})
+    adv.ok("scene.update", {"scene_id": "hall", "grid": {"map_cell_px": 70, "opacity": 0.2}})
+    adv.ok("scene.rename", {"scene_id": "hall", "name": "Зал"})
+    r, _ = choose(adv, "to_door")
+    assert r["status"] == "committed"
+
+
 def test_unknown_scenario_rejected(api):
+    count = len(api.c.get("/api/campaigns").json()["campaigns"])
+    r = api.c.post("/api/campaigns", json={"name": "X", "template": "adventure", "scenario": "nope"})
+    assert r.status_code == 422  # G1-01: a clear error, and no empty ghost campaign
+    assert len(api.c.get("/api/campaigns").json()["campaigns"]) == count
     r = api.post("adv.start", {"scenario": "nope"})
     assert r["error"]["code"] == "bad_scenario"
     r = api.c.get("/api/adventures").json()

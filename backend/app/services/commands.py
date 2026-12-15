@@ -140,6 +140,8 @@ class Spec:
     payload: type[BaseModel]
     fn: Handler
     roles: frozenset[str] = frozenset({"gm"})
+    # The command must carry expected_revision: the state the player acted on (audit G1-04).
+    observed: bool = False
 
 
 def payload_hash(cmd: CommandIn) -> str:
@@ -194,6 +196,8 @@ class CommandService:
                     raise Rejected("unknown_command", f"Неизвестная команда {cmd.type}")
                 if principal.role not in spec.roles:
                     raise Rejected("forbidden", "Команда недоступна для этой роли")
+                if spec.observed and cmd.expected_revision is None:
+                    raise Rejected("revision_required", "Команда должна указывать версию состояния, которую видел игрок")
                 try:
                     payload = spec.payload.model_validate(cmd.payload)
                 except ValidationError as e:

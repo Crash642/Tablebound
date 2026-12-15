@@ -147,10 +147,14 @@ def test_downed_hero_skipped_and_defeat_recovery():
     assert st.status == "defeated" and engine.available(SCN, st) == []
     with pytest.raises(EngineError):
         engine.choose(SCN, st, "lock", "tarn", fixed())
-    engine.recover(SCN, st)
+    out = engine.recover(SCN, st)
     assert st.status == "playing" and st.node_id == "yard" and st.defeats == 1
-    # rest node heals fully after the half-health wake-up
-    assert st.heroes["tarn"].hp == 10 and st.heroes["mira"].hp == 8
+    # audit G1-03: recovery gives half HP even at a rest node (the full heal is for reaching it)
+    assert st.heroes["tarn"].hp == 5 and st.heroes["mira"].hp == 4
+    # ...and puts both heroes back on the checkpoint's starting places
+    spawn = SCN.map["ruins"].tokens
+    placed = {op.token: (op.x, op.y) for kind, op in out.ops if kind == "place"}
+    assert placed == {h: (spawn[h].x, spawn[h].y) for h in ("tarn", "mira")}
 
 
 def test_recover_half_hp_rounded_up_at_non_rest_checkpoint():

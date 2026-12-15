@@ -78,8 +78,10 @@ test('wrong hero in turn mode is refused with a readable message; free mode lets
   // the server is the authority: a direct command with the wrong hero in turns mode is refused
   await newAdventure(page, 'turns');
   const sid = (await (await page.request.get('/api/active')).json()).session_id;
+  const seen = (await (await page.request.get(`/api/sessions/${sid}/player-state`)).json()).revision;
   const r = await page.request.post(`/api/sessions/${sid}/commands`, {
-    data: { command_id: `e2e${Date.now()}`, type: 'adv.choose', payload: { node_id: 'yard', choice_id: 'campfire', hero_id: 'mira' } },
+    data: { command_id: `e2e${Date.now()}`, type: 'adv.choose', expected_revision: seen,
+      payload: { node_id: 'yard', choice_id: 'campfire', hero_id: 'mira' } },
   });
   expect((await r.json()).error.code).toBe('not_your_turn');
 });

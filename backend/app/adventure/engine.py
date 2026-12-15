@@ -133,7 +133,9 @@ def _run(scn: Scenario, st: AdventureState, effects: list, actor: str, out: Outc
     return None
 
 
-def _enter(scn: Scenario, st: AdventureState, node_id: str, out: Outcome) -> None:
+def _enter(scn: Scenario, st: AdventureState, node_id: str, out: Outcome, rest: bool = True) -> None:
+    """rest=False: waking up after a defeat. The checkpoint stays a checkpoint, but its full
+    heal is the reward for reaching it, not for losing (G1_RULES: recovery gives half HP)."""
     node = scn.node[node_id]
     st.node_id = node_id
     if node.map is not None:
@@ -145,6 +147,7 @@ def _enter(scn: Scenario, st: AdventureState, node_id: str, out: Outcome) -> Non
         _run(scn, st, list(node.on_enter), st.active, out)
     if node.rest:
         st.checkpoint = node_id
+    if node.rest and rest:
         if any(hs.hp < scn.hero[h].hp for h, hs in st.heroes.items()):
             for h, hs in st.heroes.items():
                 hs.hp = scn.hero[h].hp
@@ -274,7 +277,13 @@ def recover(scn: Scenario, st: AdventureState) -> Outcome:
     st.active = scn.heroes[0].id
     _log(st, "system", "Герои приходят в себя у места отдыха.")
     out = Outcome()
-    _enter(scn, st, st.checkpoint, out)
+    node = scn.node[st.checkpoint]
+    if node.map is not None:  # back to the checkpoint's starting places (on_enter runs only once)
+        spawn = scn.map[node.map].tokens
+        for h in st.heroes:
+            if h in spawn:
+                out.ops.append(("place", EPlace(do="place", map=node.map, token=h, x=spawn[h].x, y=spawn[h].y)))
+    _enter(scn, st, st.checkpoint, out, rest=False)
     return out
 
 

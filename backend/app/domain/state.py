@@ -193,6 +193,9 @@ class SessionState(Strict):
     executed: dict[str, str] = Field(default_factory=dict)  # one-shot event id -> execution id
     dice: DiceSettings = Field(default_factory=DiceSettings)
     adventure: AdventureState | None = None  # G1: progress of a built-in adventure (ADR-0008)
+    # Highest fog rev ever issued in this campaign, kept across save loads: a scene restored
+    # from a save must never reuse a (scene, rev) pair a client may have cached (audit G1-07).
+    fog_rev_floor: int = Field(0, ge=0)
 
 
 # --- Role views -----------------------------------------------------------------

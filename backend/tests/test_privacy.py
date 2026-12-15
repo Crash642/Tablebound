@@ -167,6 +167,21 @@ def test_invitation_requires_lan_enabled(api):
     assert r.status_code == 409 and r.json()["error"]["code"] == "lan_off"
 
 
+def test_remote_commands_only_reach_the_active_campaign(api, lan_client, paired):
+    """G1-06: the global remote stays paired across campaigns, but a delayed command for a
+    campaign that is no longer active is refused instead of changing it in the background."""
+    headers, _, _ = paired
+    old = api.sid
+    new = api.c.post("/api/campaigns", json={"name": "B"}).json()["id"]
+    api.c.post(f"/api/campaigns/{new}/activate")
+    rev = api.state()["revision"]
+    r = lan_client.post(f"/api/sessions/{old}/commands", headers=headers, json=cmd("dice.roll", {"sides": 6}))
+    assert r.status_code == 409 and r.json()["error"]["code"] == "campaign_changed"
+    assert api.state()["revision"] == rev  # api is still bound to the old campaign id
+    r = lan_client.post(f"/api/sessions/{new}/commands", headers=headers, json=cmd("dice.roll", {"sides": 6}))
+    assert r.json()["status"] == "committed"
+
+
 def test_unknown_role_and_session_ws_rejected(api):
     # role=player was reserved in M1; since G1 it is accepted on loopback only (ADR-0008,
     # tests/test_adventure_api.py checks the LAN refusal).
@@ -204,6 +219,13 @@ def test_real_lan_listener_start_stop(data_dir):
         assert c.post("/api/lan", json={"enabled": False}).json()["enabled"] is False
         with socket.socket() as s:  # the listener is really gone: its port can be bound again
             s.bind(("127.0.0.1", port))
+        # M1-11: a port taken by another program is a readable 409; the PC keeps working
+        with socket.socket() as busy:
+            busy.bind(("127.0.0.1", port))
+            busy.listen()
+            r = c.post("/api/lan", json={"enabled": True})
+            assert r.status_code == 409 and r.json()["error"]["code"] == "lan_failed"
+            assert c.get("/api/health").status_code == 200 and c.get("/api/lan").json()["enabled"] is False
 
 
 # --- browser-borne attacks on the loopback GM (LocalGuard) ---------------------------------

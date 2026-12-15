@@ -10,7 +10,7 @@ import { invert, projectionMatrices, rescaleForOutput, type Mat3 } from '../cali
 import type { ProjectionProfile, PublicState } from '../shared/protocol';
 import { drawDice, rollAlpha, type ActiveRoll } from './dice';
 import { renderTable, tablePxPerMm } from './renderTable';
-import { chooseFog, fogKey, fogRetryDelay, fogTag, FOG_STALE_MS, type CachedFog } from './fogChoice';
+import { chooseFog, fogKey, fogRetryDelay, fogTag, FOG_STALE_MS, frameKnown, type CachedFog } from './fogChoice';
 import { Warp } from './warp';
 
 const imageCache = new Map<string, Promise<HTMLImageElement>>();
@@ -25,7 +25,13 @@ export function loadImage(url: string, cache = true): Promise<HTMLImageElement> 
       img.onerror = () => reject(new Error(`image ${url}`));
       img.src = url;
     });
-    if (cache) imageCache.set(url, p);
+    if (cache) {
+      imageCache.set(url, p);
+      // A failed load is not cached forever (audit M1-12): the next request tries again.
+      p.catch(() => {
+        if (imageCache.get(url) === p) imageCache.delete(url);
+      });
+    }
   }
   return p;
 }
@@ -136,13 +142,24 @@ export function ProjectionCanvas(props: {
   useEffect(() => {
     if (!mapUrl) return;
     let live = true;
-    loadImage(mapUrl).then((el) => live && setImg({ url: mapUrl, el }), () => {});
+    let retry: number | undefined;
+    let attempt = 0;
+    const load = () => loadImage(mapUrl).then(
+      (el) => live && setImg({ url: mapUrl, el }),
+      () => { // temporary failure: retry with backoff while this map is still the current one
+        if (live) retry = window.setTimeout(load, fogRetryDelay(attempt++));
+      },
+    );
+    load();
     return () => {
       live = false;
+      window.clearTimeout(retry);
     };
   }, [mapUrl]);
 
-  const visible = !!state && !state.blackout;
+  const mapReady = !!img && img.url === mapUrl;
+  // Unknown frame (map/fog not loaded, blackout, no state): explicit black output (audit А-06).
+  const visible = frameKnown(state, mapReady, fog !== null);
 
   // Static layer: only when something it depends on changes.
   useEffect(() => {
@@ -158,7 +175,7 @@ export function ProjectionCanvas(props: {
         table.height = th;
       }
     }
-    renderTable(table, state, { map: img && img.url === mapUrl ? img.el : null, fog });
+    renderTable(table, state, { map: mapReady && img ? img.el : null, fog });
     setStaticVersion((v) => v + 1);
     const info: ProjectionInfo = { mismatch: proj.mismatch, geometryError: proj.error, mode: warpRef.current.mode };
     const last = infoRef.current;
@@ -168,7 +185,7 @@ export function ProjectionCanvas(props: {
       props.onInfo?.(info);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, proj, img, mapUrl, fog, outW, outH, glEpoch]);
+  }, [state, proj, img, mapReady, fog, outW, outH, glEpoch]);
 
   // Present: static layer alone, or static + dice in a frame loop while dice are on the table.
   useEffect(() => {

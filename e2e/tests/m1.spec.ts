@@ -186,6 +186,17 @@ test('phone remote: QR pairing over LAN, control, revocation', async ({ browser,
   await phone.getByTestId('dice-roll').click();
   await expect(phone.getByTestId('roll-line').first()).toContainText('1d20');
 
+  // No connection: the last state stays readable but nothing can be sent from it (audit MOBILE-01)
+  await gm.getByTestId('tab-phone').click();
+  await gm.getByTestId('lan-toggle').click();
+  await expect(gm.getByTestId('lan-toggle')).not.toBeChecked();
+  await expect(phone.getByTestId('remote-stale')).toBeVisible();
+  await expect(phone.getByTestId('remote-blackout')).toBeDisabled();
+  await expect(phone.getByTestId('dice-roll')).toBeDisabled();
+  await gm.getByTestId('lan-toggle').click();
+  await expect(phone.getByTestId('remote-blackout')).toBeEnabled({ timeout: 10_000 }); // after a fresh snapshot
+  await expect(phone.getByTestId('remote-stale')).toBeHidden();
+
   // Revocation cuts the phone off immediately
   await gm.getByTestId('tab-phone').click();
   await gm.locator('[data-testid^=revoke-]').first().click();

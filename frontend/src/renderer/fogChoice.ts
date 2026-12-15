@@ -32,6 +32,23 @@ export function chooseFog<T>(cached: CachedFog<T> | null, key: string | null, re
   return allowPrevious ? cached.el : null;
 }
 
+/**
+ * May the output show the composed table at all? False = the renderer clears the output to
+ * black WITHOUT sampling the table canvas (audit А-06): an unknown frame is never shown,
+ * whatever the canvas → texture path of the GPU/driver does with a stale snapshot. Dice and
+ * the test pattern are not drawn over an unknown frame either. A table with no scene is known
+ * (black, dice allowed).
+ */
+export function frameKnown(
+  s: { blackout: boolean; scene: { fog: { enabled: boolean } } | null } | null,
+  mapReady: boolean,
+  fogReady: boolean,
+): boolean {
+  if (!s || s.blackout) return false;
+  if (!s.scene) return true;
+  return mapReady && (!s.scene.fog.enabled || fogReady);
+}
+
 /** Retry delay after the n-th failed load (0-based): 0.5 s, 1 s, 2 s, 4 s, then 5 s. */
 export function fogRetryDelay(attempt: number): number {
   return Math.min(5000, 500 * 2 ** attempt);

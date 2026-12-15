@@ -123,6 +123,23 @@ test('А-06: the table goes dark instead of keeping a more revealed fog mask whe
   await close();
 });
 
+test('M1-12: a map that failed to load once is loaded again without a page reload', async ({ browser }) => {
+  const { gm, dispCtx, close } = await gmAndDisplay(browser);
+  let failMap = true;
+  await dispCtx.route('**/demo/**', (r) => (failMap ? r.fulfill({ status: 503, body: 'busy' }) : r.continue()));
+  const display = await dispCtx.newPage();
+  await display.goto('/display');
+  await gm.getByTestId('publish').click();
+  await gm.getByTestId('blackout').click();
+  const vault = { x: 1750, y: 1150 };
+  await gm.getByTestId('region-reveal-Хранилище').click();
+  await display.waitForTimeout(1500);
+  expect(await mapLum(display, vault.x, vault.y)).toBe(0); // no map yet: black, not a broken frame
+  failMap = false; // the server answers again: the retry shows the map without a reload or a new command
+  await expect.poll(() => mapLum(display, vault.x, vault.y), { timeout: 10_000 }).toBeGreaterThan(30);
+  await close();
+});
+
 test('А-10: after a WebGL context loss and restore the static table is drawn again', async ({ browser }) => {
   const { gm, dispCtx, close } = await gmAndDisplay(browser);
   const display = await dispCtx.newPage();

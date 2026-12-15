@@ -166,8 +166,34 @@ def _scene_refs(s: SessionState, scene_id: str) -> bool:
     return False
 
 
+def _owned(s: SessionState) -> dict:
+    """Maps of the running adventure by scene id: their scenes, regions, tokens and grid are
+    referenced by the scenario and must not be deleted or rescaled (audit G1-05). Ordinary
+    play (moving tokens, fog, publishing, renaming) stays free."""
+    if s.adventure is None:
+        return {}
+    from app.adventure.scenario import ScenarioError, load_scenario  # no import cycle at load time
+    try:
+        return {m.id: m for m in load_scenario(s.adventure.scenario_id).maps}
+    except ScenarioError:
+        return {}
+
+
+def _protect(s: SessionState, scene_id: str, what: str, key: str | None = None) -> None:
+    m = _owned(s).get(scene_id)
+    if m is None or (what == "region" and key not in m.regions) or (what == "token" and key not in m.tokens):
+        return
+    raise Rejected("scenario_owned", {
+        "scene": "Эта сцена нужна приключению — её нельзя удалить",
+        "grid": "Сетка этой сцены задана приключением — её нельзя менять",
+        "region": "Эта область нужна приключению — её нельзя удалить",
+        "token": "Этот маркер нужен приключению — его нельзя удалить (можно скрыть)",
+    }[what])
+
+
 def scene_delete(ctx: Ctx, s: SessionState, p: SceneRef) -> None:
     _scene(s, p.scene_id)
+    _protect(s, p.scene_id, "scene")
     if s.published_scene_id == p.scene_id:
         raise Rejected("scene_published", "Нельзя удалить опубликованную сцену")
     if _scene_refs(s, p.scene_id):
@@ -187,6 +213,8 @@ class SceneUpdate(_P):
 def scene_update(ctx: Ctx, s: SessionState, p: SceneUpdate) -> None:
     sc = _scene(s, p.scene_id)
     if p.grid is not None:
+        if p.grid.map_cell_px != sc.grid.map_cell_px:
+            _protect(s, p.scene_id, "grid")
         sc.grid = p.grid
     if p.placement is not None:
         sc.placement = p.placement
@@ -336,6 +364,7 @@ class TokenRef(_P):
 def token_delete(ctx: Ctx, s: SessionState, p: TokenRef) -> None:
     sc = _scene(s, p.scene_id)
     _token(sc, p.token_id)
+    _protect(s, p.scene_id, "token", p.token_id)
     for e in s.events:
         if any(getattr(a, "token_id", None) == p.token_id for a in e.actions):
             raise Rejected("token_in_use", "Маркер используется в событиях сюжета")
@@ -371,6 +400,7 @@ def region_delete(ctx: Ctx, s: SessionState, p: RegionRef) -> None:
     sc = _scene(s, p.scene_id)
     if p.region_id not in sc.regions:
         raise Rejected("unknown_region", "Область не найдена")
+    _protect(s, p.scene_id, "region", p.region_id)
     for e in s.events:
         if any(getattr(a, "region_id", None) == p.region_id for a in e.actions):
             raise Rejected("region_in_use", "Область используется в событиях сюжета")

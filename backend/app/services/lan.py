@@ -10,6 +10,7 @@ LAN is off after every restart; paired devices stay valid until revoked.
 from __future__ import annotations
 
 import asyncio
+import os
 import socket
 from typing import Any
 
@@ -57,34 +58,57 @@ class LanServer:
         self.app, self.host, self.port = app, host, port
         self._server: uvicorn.Server | None = None
         self._task: asyncio.Task | None = None
+        self._switch = asyncio.Lock()  # enable/disable never interleave
 
     @property
     def running(self) -> bool:
         return self._server is not None
 
+    def _bind(self) -> socket.socket:
+        """Bind ourselves: uvicorn exits the process (SystemExit) on a busy port (audit M1-11)."""
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            if os.name == "nt":  # nobody may share or steal the port while we listen
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            else:
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sock.bind((self.host or "0.0.0.0", self.port))
+        except OSError as e:
+            sock.close()
+            raise OSError(f"Порт {self.port} для локальной сети занят другой программой. "
+                          f"Закройте её или задайте другой порт (TABLETOP_LAN_PORT).") from e
+        return sock
+
     async def start(self) -> None:
-        if self.running:
-            return
-        config = uvicorn.Config(mark_lan(self.app), host=self.host, port=self.port, lifespan="off",
-                                log_level="warning", ws="websockets")
-        config.load()
-        server = uvicorn.Server(config)
-        server.lifespan = config.lifespan_class(config)
-        await server.startup()  # no signal handlers here: the main server owns Ctrl+C
-        if server.should_exit:
-            raise OSError(f"Не удалось открыть порт {self.port} для локальной сети")
-        self._server = server
-        self._task = asyncio.create_task(server.main_loop())
+        async with self._switch:
+            if self.running:
+                return
+            sock = self._bind()
+            config = uvicorn.Config(mark_lan(self.app), host=self.host, port=self.port, lifespan="off",
+                                    log_level="warning", ws="websockets")
+            config.load()
+            server = uvicorn.Server(config)
+            server.lifespan = config.lifespan_class(config)
+            try:
+                await server.startup(sockets=[sock])  # no signal handlers: the main server owns Ctrl+C
+            except SystemExit:
+                server.should_exit = True
+            if server.should_exit:
+                sock.close()
+                raise OSError(f"Не удалось открыть порт {self.port} для локальной сети")
+            self._server = server
+            self._task = asyncio.create_task(server.main_loop())
 
     async def stop(self) -> None:
-        server, task = self._server, self._task
-        self._server = self._task = None
-        if server is None:
-            return
-        server.should_exit = True
-        if task is not None:
-            await task
-        await server.shutdown()
+        async with self._switch:
+            server, task = self._server, self._task
+            self._server = self._task = None
+            if server is None:
+                return
+            server.should_exit = True
+            if task is not None:
+                await task
+            await server.shutdown()
 
     def urls(self) -> list[str]:
         hosts = local_ipv4() if self.host in ("0.0.0.0", "") else [self.host]

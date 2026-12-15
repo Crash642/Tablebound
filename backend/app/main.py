@@ -24,7 +24,7 @@ from fastapi import FastAPI, File, HTTPException, Request, UploadFile, WebSocket
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app import config
 from app.demo import build_demo
@@ -39,7 +39,7 @@ from app.services.commands import (
 )
 from app.services.handlers import HANDLERS
 from app.adventure.handlers import ADVENTURE_HANDLERS, list_saves
-from app.adventure.scenario import scenario_titles
+from app.adventure.scenario import ScenarioError, load_scenario, scenario_titles
 from app.adventure.views import player_view
 from app.services.guard import LOOPBACK_HOSTS, LocalGuard
 from app.services.lan import LanServer, is_lan, qr_svg
@@ -94,15 +94,29 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
         return res.data or {}
 
     def create_campaign(name: str, template: str, scenario: str = "black_tower", mode: str = "turns") -> str:
+        if template == "adventure":  # validate first: a bad scenario must not leave an empty campaign (G1-01)
+            try:
+                load_scenario(scenario)
+            except ScenarioError as e:
+                raise HTTPException(422, f"Сценарий недоступен: {e}") from None
         sid = new_id()[:12]
         state = SessionState(name=name.strip())
         with sm() as db:
             db.add(SessionRow(id=sid, revision=0, state_json=state.model_dump_json()))
             db.commit()
-        if template == "demo":
-            build_demo(lambda t, p: run_setup(sid, t, p))
-        elif template == "adventure":
-            run_setup(sid, "adv.start", {"scenario": scenario, "mode": mode})
+        try:
+            if template == "demo":
+                build_demo(lambda t, p: run_setup(sid, t, p))
+            elif template == "adventure":
+                run_setup(sid, "adv.start", {"scenario": scenario, "mode": mode})
+                # «Новая игра» is the user's explicit choice to show the table: the only place an
+                # adventure lifts the blackout. Restart and load never do (audit G1-02).
+                run_setup(sid, "blackout.set", {"on": False})
+        except Exception:
+            with sm() as db:  # no half-built ghost campaign (G1-01)
+                db.execute(delete(SessionRow).where(SessionRow.id == sid))
+                db.commit()
+            raise
         return sid
 
     def get_setting(key: str) -> str | None:
@@ -241,6 +255,12 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
     async def command(sid: str, cmd: CommandIn, request: Request):
         p = need(request, "gm", "remote")
         async with lock:  # commit + broadcast in one critical section => ordered delivery
+            # The global phone remote controls the ACTIVE campaign only: a delayed or queued command
+            # for a campaign that was switched away from is refused (audit G1-06). Checked under the
+            # same lock as activation, so no switch can slip in between.
+            if p.role == "remote" and sid != get_setting("active_session"):
+                return JSONResponse(status_code=409, content={"error": {
+                    "code": "campaign_changed", "message": "Кампания сменилась — команда не выполнена"}})
             try:
                 result, state, changed, live = await asyncio.to_thread(service.apply, sid, cmd, p)
             except RevisionConflict as c:

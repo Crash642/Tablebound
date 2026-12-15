@@ -121,6 +121,9 @@ body.remote-body { background: var(--bg); }
 .remote { max-width: 520px; margin: 0 auto; padding: 10px 14px 90px; font-size: 16px; }
 .remote-empty { padding: 32px 18px; }
 .remote-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.remote-controls { border: 0; padding: 0; margin: 0; min-width: 0; }
+.remote-controls:disabled { opacity: 0.55; }
+.remote-stale { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--warn); border-radius: 8px; color: var(--warn); }
 .remote h3 { font-size: 13px; text-transform: uppercase; color: var(--muted); margin: 16px 0 6px; }
 .remote button { padding: 10px 12px; font-size: 16px; }
 .remote button.wide { display: block; width: 100%; margin: 6px 0; text-align: left; }

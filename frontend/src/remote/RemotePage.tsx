@@ -58,9 +58,27 @@ function RemoteConsole({ onUnpaired }: { onUnpaired: () => void }) {
   useEffect(() => {
     if (status === 'unauthorized') onUnpaired();
   }, [status, onUnpaired]);
-  useEffect(() => {
+  // A new campaign starts clean (MOBILE-02): reset while rendering the switch, not after it.
+  const [rollsFor, setRollsFor] = useState(sessionId);
+  if (rollsFor !== sessionId) {
+    setRollsFor(sessionId);
+    setRolls([]);
+    setNote(null);
+  }
+  useEffect(() => { // a late history answer of the previous campaign is aborted and dropped
     if (!sessionId) return;
-    apiFetch(`/api/sessions/${sessionId}/dice?limit=8`, {}, true).then((r) => r.json()).then((b) => setRolls(b.rolls), () => {});
+    const ctl = new AbortController();
+    apiFetch(`/api/sessions/${sessionId}/dice?limit=8`, { signal: ctl.signal }, true).then((r) => r.json()).then(
+      (b: { rolls: RollResult[] }) => {
+        if (ctl.signal.aborted) return;
+        setRolls((live) => { // rolls that arrived live meanwhile stay; one entry per roll id
+          const ids = new Set(live.map((r) => r.id));
+          return [...live, ...b.rolls.filter((r) => !ids.has(r.id))].slice(0, 8);
+        });
+      },
+      () => {},
+    );
+    return () => ctl.abort();
   }, [sessionId]);
   useEffect(() => {
     if (!note) return;
@@ -80,8 +98,15 @@ function RemoteConsole({ onUnpaired }: { onUnpaired: () => void }) {
     <div className="remote">
       <header className="remote-bar">
         <strong>{s.campaign}</strong>
-        <span className={`pill ${status}`}>{status === 'online' ? 'связь есть' : 'нет связи'}</span>
+        <span className={`pill ${status}`}>{status === 'online' ? 'связь есть' : status === 'connecting' ? 'подключение…' : 'нет связи'}</span>
       </header>
+      {status !== 'online' && (
+        <p className="remote-stale" role="status" data-testid="remote-stale">
+          Показано последнее известное состояние. Управление недоступно до восстановления связи.
+        </p>
+      )}
+      {/* Controls act only on a current, authorized snapshot (audit MOBILE-01). */}
+      <fieldset className="remote-controls" disabled={status !== 'online'}>
       <button className={`blackout-big ${s.blackout ? 'on' : ''}`} data-testid="remote-blackout"
         onClick={() => act('blackout.set', { on: !s.blackout }, s.blackout ? 'Показать стол игрокам?' : undefined)}>
         {s.blackout ? 'Стол затемнён — показать' : 'Затемнить стол'}
@@ -109,6 +134,7 @@ function RemoteConsole({ onUnpaired }: { onUnpaired: () => void }) {
         <DiceRoller send={send} onError={setNote} compact />
         {rolls.map((r, i) => <RollLine key={r.id} r={r} highlight={i === 0} />)}
       </section>
+      </fieldset>
       {note && <div className="toast ok" role="status">{note}</div>}
     </div>
   );
