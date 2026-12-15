@@ -1,0 +1,10 @@
+# Desktop packaging (G0.P spike) — installed on top of backend/requirements.lock into desktop/.venv.
+# Licences: pywebview BSD-3-Clause, pythonnet MIT, PyInstaller GPL-2.0 with bootloader exception
+# (the built app is not GPL-bound), see THIRD_PARTY_NOTICES.md.
+pywebview==6.2.1
+pythonnet==3.2.1
+clr_loader==0.3.1
+proxy_tools==0.1.0
+bottle==0.13.5
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11

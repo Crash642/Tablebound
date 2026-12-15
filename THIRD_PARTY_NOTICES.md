@@ -48,6 +48,21 @@ No third-party source code is vendored into this repository. Dependencies are in
 | opentelemetry-api | 1.46.1 | Apache-2.0 |
 | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause |
 
+## Windows desktop build only (`desktop/`, inside the installer)
+
+| Package | Version | License |
+|---|---|---|
+| pywebview | 6.2.1 | BSD-3-Clause |
+| pythonnet | 3.2.1 | MIT |
+| clr_loader | 0.3.1 | MIT |
+| proxy_tools | 0.1.0 | MIT |
+| bottle | 0.13.5 | MIT |
+| Microsoft.Web.WebView2 SDK (Core/WinForms DLLs, WebView2Loader), bundled by pywebview | — | BSD-3-Clause (Microsoft) |
+| CPython runtime, bundled by PyInstaller | 3.14.0 | PSF-2.0 |
+| PyInstaller bootloader | 6.22.3 | GPL-2.0-or-later with the bootloader exception (programs built with it may use any license) |
+
+The WebView2 Runtime itself is part of Windows and is not redistributed. Build tools not shipped: PyInstaller (same license as above), Inno Setup 7.1.1 (Inno Setup License, permits use for commercial and non-commercial installers).
+
 ## Development and testing only (not shipped)
 
 | Package | Version | License |
@@ -69,7 +84,7 @@ Python and Node.js themselves are required at runtime and are distributed under 
 
 | Asset | Origin | License |
 |---|---|---|
-| `assets/demo/crypt.png`, `assets/demo/ruins.png` | Generated procedurally by `scripts/make_demo_map.py` for this project; no third-party artwork | MIT, as part of Tablebound |
+| `assets/demo/crypt.png`, `ruins.png`, `tower_hall.png`, `archive.png`, `beacon.png` | Generated procedurally by `scripts/make_demo_map.py` for this project; no third-party artwork | MIT, as part of Tablebound |
 | `frontend/public/favicon.svg` | Drawn for this project | MIT, as part of Tablebound |
 | `assets/branding/tablebound-cover.jpg` | AI-generated concept artwork made for this repository (ChatGPT image generation); no third-party characters, franchises or artwork requested; see `assets/branding/README.md` | Distributed with Tablebound under MIT to the extent the project holds rights in it |
 | Demo campaign texts (`backend/app/demo.py`) | Written for this project | MIT, as part of Tablebound |

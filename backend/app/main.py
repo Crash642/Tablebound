@@ -148,6 +148,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
         active_session()  # first run: create the demo campaign
         yield
         await lan.stop()
+        sm.kw["bind"].dispose()  # close SQLite connections: the WAL is checkpointed on exit
 
     app = FastAPI(title="Tablebound", version="0.1.0", lifespan=lifespan)
     app.add_middleware(LocalGuard, allowed_hosts=allowed_hosts)  # DNS rebinding + cross-site requests

@@ -10,6 +10,7 @@ __pycache__/
 # node
 node_modules/
 dist/
+/desktop/build/
 frontend/test-results/
 e2e/test-results/
 e2e/playwright-report/

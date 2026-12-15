@@ -1,0 +1,219 @@
+"""Tablebound desktop launcher — G0.P packaging spike (ADR-0010, docs/PACKAGING_SPIKE.md).
+
+One process: the FastAPI backend on a free loopback port in a background thread, and the
+UI in system WebView2 windows (pywebview). Closing the main window closes the projector
+window and stops the backend: no process stays behind and the port is released.
+
+    launcher.py                      normal start
+    launcher.py --selftest [--screen N] [--no-gpu]
+                                     open main + projector windows, record WebGL2/renderer,
+                                     screens and timings, close everything, write
+                                     <data dir>/selftest.json, exit 0 if all checks passed
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+import socket
+import sys
+import threading
+import time
+import urllib.request
+from pathlib import Path
+
+T0 = time.perf_counter()
+
+
+def _args() -> argparse.Namespace:
+    p = argparse.ArgumentParser(prog="Tablebound")
+    p.add_argument("--selftest", action="store_true", help="automatic packaging check, then exit")
+    p.add_argument("--screen", type=int, default=None, help="monitor index for the projector window")
+    p.add_argument("--no-gpu", action="store_true", help="force software rendering in WebView2")
+    return p.parse_args()
+
+
+ARGS = _args()
+if ARGS.no_gpu:  # must be set before WebView2 starts
+    os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = "--disable-gpu"
+
+if not getattr(sys, "frozen", False):  # running from the repo: import the backend package
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
+
+from app import config  # noqa: E402  (after sys.path / env setup)
+
+DATA_DIR = config.DATA_DIR
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+LOG = DATA_DIR / "launcher.log"
+logging.basicConfig(filename=LOG, level=logging.INFO, encoding="utf-8",
+                    format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("launcher")
+if sys.stdout is None or sys.stderr is None:  # windowed exe: no console, uvicorn must not write to None
+    _sink = open(LOG, "a", encoding="utf-8")  # noqa: SIM115  (lives for the whole process)
+    sys.stdout = sys.stdout or _sink
+    sys.stderr = sys.stderr or _sink
+
+
+def elapsed() -> float:
+    return round(time.perf_counter() - T0, 3)
+
+
+class Backend:
+    """uvicorn in a thread, on a socket we bind ourselves (no port race, no SystemExit)."""
+
+    def __init__(self) -> None:
+        import uvicorn
+
+        from app.main import create_app
+
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        self.sock.bind(("127.0.0.1", 0))
+        self.port = self.sock.getsockname()[1]
+        cfg = uvicorn.Config(create_app(), log_config=None, log_level="warning", ws="websockets")
+        self.server = uvicorn.Server(cfg)
+        self.thread = threading.Thread(target=self.server.run, kwargs={"sockets": [self.sock]},
+                                       name="backend", daemon=True)
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.port}"
+
+    def start(self, timeout: float = 30) -> None:
+        self.thread.start()
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            try:
+                with urllib.request.urlopen(f"{self.url}/api/health", timeout=1) as r:
+                    if r.status == 200:
+                        return
+            except OSError:
+                time.sleep(0.05)
+        raise RuntimeError("backend did not start")
+
+    def stop(self, timeout: float = 15) -> bool:
+        self.server.should_exit = True
+        self.thread.join(timeout)
+        return not self.thread.is_alive()
+
+
+def port_free(port: int) -> bool:
+    with socket.socket() as s:
+        try:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            s.bind(("127.0.0.1", port))
+            return True
+        except OSError:
+            return False
+
+
+WEBGL_PROBE = """(() => {
+  const c = document.createElement('canvas');
+  const gl = c.getContext('webgl2');
+  const out = { webgl2: !!gl, ua: navigator.userAgent, inner: [innerWidth, innerHeight],
+                screen: [screen.width, screen.height], dpr: devicePixelRatio,
+                canvas: !!document.querySelector('[data-testid=projection-canvas]') };
+  if (gl) {
+    const d = gl.getExtension('WEBGL_debug_renderer_info');
+    out.renderer = d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+  }
+  return out;
+})()"""
+
+
+def main() -> int:
+    import webview
+
+    log.info("start frozen=%s data=%s no_gpu=%s", config.FROZEN, DATA_DIR, ARGS.no_gpu)
+    backend = Backend()
+    backend.start()
+    report: dict = {"frozen": config.FROZEN, "no_gpu": ARGS.no_gpu, "port": backend.port,
+                    "t_backend_ready_s": elapsed()}
+    log.info("backend on %s after %.2fs", backend.url, report["t_backend_ready_s"])
+
+    projectors: list = []
+
+    class Api:  # exposed to the page as window.pywebview.api (G0 will call it from the menu)
+        def screens(self) -> list[dict]:
+            return [{"index": i, "x": s.x, "y": s.y, "width": s.width, "height": s.height}
+                    for i, s in enumerate(webview.screens)]
+
+        def open_projector(self, index: int | None = None):
+            screens = webview.screens
+            i = len(screens) - 1 if index is None else max(0, min(int(index), len(screens) - 1))
+            w = webview.create_window("Tablebound — проектор", f"{backend.url}/display", screen=screens[i],
+                                      fullscreen=True, background_color="#000000")
+            projectors.append(w)
+            return w
+
+    api = Api()
+    main_win = webview.create_window("Tablebound", f"{backend.url}/", js_api=api, width=1400, height=900,
+                                     min_size=(1000, 650), background_color="#111111")
+
+    def on_main_closed() -> None:
+        for w in list(projectors):
+            try:
+                w.destroy()
+            except Exception:  # already closed by the user
+                pass
+
+    main_win.events.closed += on_main_closed
+
+    def selftest() -> None:
+        try:
+            main_win.events.loaded.wait(60)
+            report["t_main_loaded_s"] = elapsed()
+            report["main"] = main_win.evaluate_js(WEBGL_PROBE)
+            report["screens"] = api.screens()
+            proj = api.open_projector(ARGS.screen)
+            proj.events.loaded.wait(60)
+            time.sleep(2)  # first snapshot and first frame
+            report["t_projector_loaded_s"] = elapsed()
+            report["projector"] = proj.evaluate_js(WEBGL_PROBE)
+            report["projector_screen"] = ARGS.screen if ARGS.screen is not None else len(webview.screens) - 1
+            with urllib.request.urlopen(f"{backend.url}/api/adventures", timeout=5) as r:  # bundled content
+                report["adventures"] = [a["id"] for a in json.load(r)["adventures"]]
+            with urllib.request.urlopen(f"{backend.url}/assets/demo/ruins.png", timeout=5) as r:
+                report["demo_map_bytes"] = len(r.read())
+        except Exception as e:  # recorded, the checks below fail
+            log.exception("selftest")
+            report["error"] = repr(e)
+        finally:
+            main_win.destroy()
+
+    webview.start(selftest if ARGS.selftest else None, gui="edgechromium", private_mode=False,
+                  storage_path=str(DATA_DIR / "webview"))
+
+    t_close = time.perf_counter()
+    report["backend_stopped"] = backend.stop()
+    report["t_shutdown_s"] = round(time.perf_counter() - t_close, 3)
+    report["port_released"] = port_free(backend.port)
+    wal = DATA_DIR / "tabletop.db-wal"
+    report["wal_bytes_after_exit"] = wal.stat().st_size if wal.exists() else 0
+    log.info("stopped: %s", report)
+    if not ARGS.selftest:
+        return 0
+    m, p = report.get("main") or {}, report.get("projector") or {}
+    report["checks"] = checks = {
+        "main_webgl2": bool(m.get("webgl2")),
+        "projector_webgl2": bool(p.get("webgl2")),
+        "projector_canvas": bool(p.get("canvas")),
+        "projector_fullscreen": bool(p.get("inner")) and p["inner"] == p.get("screen"),
+        "content_bundled": "black_tower" in report.get("adventures", []) and report.get("demo_map_bytes", 0) > 0,
+        "backend_stopped": report["backend_stopped"],
+        "port_released": report["port_released"],
+    }
+    (DATA_DIR / "selftest.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    return 0 if all(checks.values()) else 1
+
+
+if __name__ == "__main__":
+    try:
+        code = main()
+    except Exception:
+        log.exception("fatal")
+        code = 2
+    logging.shutdown()
+    os._exit(code)  # pythonnet/WebView2 threads must not keep the process alive
