@@ -745,6 +745,32 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
             "context": g["doc"]["context"], "length": params.get("length", 4),
             "difficulty": params.get("difficulty", "normal")}}
 
+    @app.post("/api/ai/draft")
+    async def ai_draft(body: DocIn, request: Request):
+        """Opt-in local-model drafting (N6). Off unless TABLEBOUND_AI_URL + TABLEBOUND_AI_MODEL point to an
+        OpenAI-compatible runtime on this computer. Produces a DRAFT only (publish is the usual step)."""
+        author(request)
+        from app.content import ai
+        url, model = os.environ.get("TABLEBOUND_AI_URL"), os.environ.get("TABLEBOUND_AI_MODEL")
+        provider = getattr(app.state, "ai_provider", None)  # tests inject a fake
+        if provider is None:
+            if not (url and model):
+                return _err(409, "ai_disabled", "Локальная модель не настроена")
+            try:
+                provider = ai.LoopbackOpenAIProvider(url, model)
+            except ai.ProviderError as e:
+                return _err(409, e.code, str(e))
+        try:
+            g = await asyncio.to_thread(ai.ai_generate, library, provider, body.doc)
+        except ai.AiRefused as e:
+            return JSONResponse(status_code=422, content={
+                "error": {"code": "ai_refused", "message": "Черновик от модели не прошёл проверку", "params": {}},
+                "problems": [p.model_dump() for p in e.problems],
+                "attempts": [{"n": a.n, "stage": a.stage, "problems": a.problems[:5]} for a in e.attempts]})
+        d = await asyncio.to_thread(authoring.save_draft, library, None, g["doc"], "ai")
+        return {**d, "report": g["report"], "attempts": [{"n": a.n, "stage": a.stage, "latency_s": round(a.latency_s, 2)}
+                                                         for a in g["attempts"]]}
+
     @app.post("/api/authoring/scenarios/{draft_id}/reveal")
     def draft_reveal(draft_id: str, body: Reveal, request: Request):
         """Explicit author action: show the full blind scenario (it stays revealed)."""
