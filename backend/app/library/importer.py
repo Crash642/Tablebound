@@ -274,10 +274,15 @@ def uses_of(lib: Library, pack_id: str, version: str) -> list[str]:
 
 
 def remove_pack(lib: Library, pack_id: str, version: str) -> None:
-    users = uses_of(lib, pack_id, version)
-    if users:
-        raise ImportError_([_p(f"{pack_id}@{version}", "in_use", f"версия закреплена: {', '.join(users[:5])}")])
-    with lib.lock, lib.sm() as db:
+    with lib.lock:  # check and delete under the lock publications take too: no pin can appear in between
+        users = uses_of(lib, pack_id, version)
+        if users:
+            raise ImportError_([_p(f"{pack_id}@{version}", "in_use", f"версия закреплена: {', '.join(users[:5])}")])
+        _remove_unlocked(lib, pack_id, version)
+
+
+def _remove_unlocked(lib: Library, pack_id: str, version: str) -> None:
+    with lib.sm() as db:
         row = db.get(PackRow, (pack_id, version))
         if row is None:
             raise ImportError_([_p(f"{pack_id}@{version}", "unknown_pack", "пакет не установлен")])

@@ -102,7 +102,7 @@ def save_set(lib, set_id: str | None, raw: Any) -> dict[str, Any]:
 
 
 def publish_set(lib, set_id: str) -> dict[str, Any]:
-    with lib.sm() as db:
+    with lib.lock, lib.sm() as db:  # installed-check and version write atomic w.r.t. pack removal
         row = db.get(TableSetRow, set_id)
         if row is None:
             raise KeyError(set_id)
@@ -156,6 +156,10 @@ def _draft_problems(lib, raw: Any, draft_id: str, db=None) -> tuple[list[Problem
     return probs, {"scenario": scn_json, "lock": lock, "analysis": rep.as_dict(), "parsed": scn}, None
 
 
+class BlindDraft(Exception):
+    """A blind draft is touched only by the blind path until the owner reveals it."""
+
+
 def save_draft(lib, draft_id: str | None, raw: Any, origin: str = "author", blind: bool = False) -> dict[str, Any]:
     with lib.sm() as db:
         now = utcnow()
@@ -168,6 +172,8 @@ def save_draft(lib, draft_id: str | None, raw: Any, origin: str = "author", blin
             row = db.get(ScenarioDraftRow, draft_id)
             if row is None:
                 raise KeyError(draft_id)
+            if row.blind:
+                raise BlindDraft(draft_id)
         probs, _, _ = _draft_problems(lib, raw, draft_id, db)
         title = raw.get("title") if isinstance(raw, dict) and isinstance(raw.get("title"), str) else "Черновик"
         row.title, row.doc_json = title[:80] or "Черновик", json.dumps(raw, ensure_ascii=False)
@@ -176,12 +182,15 @@ def save_draft(lib, draft_id: str | None, raw: Any, origin: str = "author", blin
     return {"id": draft_id, "problems": _probs(probs)}
 
 
-def publish_draft(lib, draft_id: str) -> dict[str, Any]:
-    """Validate, analyse, replay a control path on the real engine, then write ONE immutable version."""
-    with lib.sm() as db:
+def publish_draft(lib, draft_id: str, *, blind_path: bool = False) -> dict[str, Any]:
+    """Validate, analyse, replay a control path on the real engine, then write ONE immutable version.
+    The library lock is held so a pinned pack version cannot be removed between check and write."""
+    with lib.lock, lib.sm() as db:
         row = db.get(ScenarioDraftRow, draft_id)
         if row is None:
             raise KeyError(draft_id)
+        if row.blind and not blind_path:  # its report (path to the ending) would be a spoiler (QA F3)
+            raise BlindDraft(draft_id)
         raw = json.loads(row.doc_json)
         n = (db.scalar(select(func.max(ScenarioVersionRow.n)).where(ScenarioVersionRow.draft_id == draft_id)) or 0) + 1
         sid = f"u_{draft_id[3:]}_v{n}"

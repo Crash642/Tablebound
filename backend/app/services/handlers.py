@@ -145,6 +145,10 @@ def _library_map(s: SessionState, ref: str) -> tuple[str, int, int, int]:
         if a is None or a.sha256 != pin.sha256:
             raise Rejected("map_unavailable", "Закреплённая версия карты недоступна")
         return a.url(), pin.width_px, pin.height_px, pin.cell_px
+    from app.library import registry
+    lib = registry.current()
+    if lib is None or lib.locked(lock, ref) is None:
+        raise Rejected("map_unavailable", "Закреплённая версия карты недоступна")
     return f"/api/library/blob/{pin.sha256}", pin.width_px, pin.height_px, pin.cell_px
 
 

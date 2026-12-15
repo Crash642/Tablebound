@@ -98,7 +98,8 @@ def test_nc402_nc405_fix_publish_play_to_ending_save_restart_restore(c, night_ap
     rep = pub["report"]
     assert rep["analysis"]["complete"] and rep["analysis"]["endings_reachable"] == ["end"]
     assert rep["analysis"]["unreachable"] == [] and rep["analysis"]["soft_locks"] == []
-    assert rep["control"]["ending"] == "end" and "hp/defeat" in rep["analysis"]["limits"]
+    assert rep["control"]["ending"] == "end" and "turn order and positions not modelled" in rep["analysis"]["limits"]
+    assert rep["analysis"]["hp_model"] in ("none", "exact_hp", "defeat_overapprox")
     r = campaign(c, sid_scn)
     assert r.status_code == 200, r.text
     camp = r.json()["id"]

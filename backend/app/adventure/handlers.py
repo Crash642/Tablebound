@@ -123,6 +123,10 @@ def adv_start(ctx: Ctx, s: SessionState, p: AdvStart) -> None:
     if s.content_lock is not None and s.content_lock.source.startswith("tableset:"):
         # a free-table set campaign stays inside its set: a scenario cannot swap the lock under it
         raise Rejected("not_in_set", "В кампании набора нельзя запустить приключение")
+    if s.content_lock is not None and (lock is None or lock.source != s.content_lock.source):
+        # a campaign bound to one published scenario (incl. blind) keeps it: swapping would drop the
+        # pins of scenes already on the table and lift blind protection (QA F1)
+        raise Rejected("locked_campaign", "Кампания закреплена за своим приключением: начните новую кампанию")
     if lock is not None:
         s.content_lock = lock
     build_maps(ctx, s, scn)

@@ -189,6 +189,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m app.content.demo_runner")
     ap.add_argument("--out", required=True, type=Path)
     a = ap.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):  # redirected output on Windows is cp1251 by default
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     a.out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="tablebound-demo-") as tmp:
         return run(a.out, Path(tmp) / "data")

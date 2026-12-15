@@ -110,7 +110,8 @@ class LoopbackOpenAIProvider:
         parts: list[str] = []
         usage: dict[str, Any] = {}
         try:
-            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            # no proxy: HTTP_PROXY / system proxy would carry the prompt off this machine (QA F4)
+            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=timeout_s) as resp:
                 for raw in resp:
                     if cancel is not None and cancel.is_set():
                         raise ProviderError("cancelled", "отменено")

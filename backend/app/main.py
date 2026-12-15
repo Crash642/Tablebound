@@ -676,6 +676,8 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
             return await asyncio.to_thread(authoring.save_draft, library, draft_id, body.doc)
         except KeyError:
             return _err(404, "unknown_draft", "Черновик не найден")
+        except authoring.BlindDraft:
+            return _err(403, "blind", "Содержимое скрыто до явного раскрытия")
 
     @app.post("/api/authoring/scenarios/{draft_id}/publish")
     async def draft_publish(draft_id: str, request: Request):
@@ -685,6 +687,8 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
             return await asyncio.to_thread(authoring.publish_draft, library, draft_id)
         except KeyError:
             return _err(404, "unknown_draft", "Черновик не найден")
+        except authoring.BlindDraft:
+            return _err(403, "blind", "Содержимое скрыто до явного раскрытия")
         except CompileError as e:
             return _problems_resp(e)
 
@@ -735,7 +739,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
             return _problems_resp(e)
         d = await asyncio.to_thread(authoring.save_draft, library, None, g["doc"], "generator", True)
         try:
-            pub = await asyncio.to_thread(authoring.publish_draft, library, d["id"])
+            pub = await asyncio.to_thread(lambda: authoring.publish_draft(library, d["id"], blind_path=True))
         except Exception:
             return _err(500, "blind_publish_failed", "Не удалось подготовить приключение")
         async with lock:
