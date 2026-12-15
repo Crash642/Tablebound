@@ -1,4 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { freshCampaign } from './helpers';
+
+test.beforeEach(async ({ request }) => {
+  await freshCampaign(request);
+});
 
 /** Centre pixel of the projector canvas (WebGL2 with preserveDrawingBuffer). */
 async function centerPixel(page: Page): Promise<number[]> {
@@ -22,12 +27,15 @@ test('GM + display: publish, blackout sync, reload keeps blackout, no GM data on
 
   await gm.goto('/gm');
   await display.goto('/display');
+  await gm.getByTestId('tab-calibration').click();
   await expect(gm.getByText('Экран 1: 1280×720')).toBeVisible();
 
   // Initially dark (blackout is a persisted server flag)
   expect(await centerPixel(display)).toEqual([0, 0, 0, 255]);
 
+  await gm.getByTestId('tab-map').click();
   await gm.getByTestId('publish').click();
+  await gm.getByTestId('tab-calibration').click();
   // Server-confirmed checkbox: click once, then wait for the state pushed back over WS.
   await gm.getByTestId('test-pattern').click();
   await expect(gm.getByTestId('test-pattern')).toBeChecked();
@@ -58,7 +66,7 @@ test('GM + display: publish, blackout sync, reload keeps blackout, no GM data on
     () =>
       new Promise<{ opened: boolean; messages: number }>((resolve) => {
         let opened = false, messages = 0;
-        const ws = new WebSocket(`ws://${location.host}/ws/sessions/main?role=admin`);
+        const ws = new WebSocket(`ws://${location.host}/ws/sessions/x?role=admin`);
         ws.onopen = () => (opened = true);
         ws.onmessage = () => messages++;
         ws.onclose = () => resolve({ opened, messages });
@@ -72,12 +80,14 @@ test('GM + display: publish, blackout sync, reload keeps blackout, no GM data on
 
 test('invalid calibration is rejected with a readable error, profile unchanged', async ({ page }) => {
   await page.goto('/gm');
-  const before = await (await page.request.get('/api/sessions/main/state')).json();
+  await page.getByTestId('tab-calibration').click();
+  const sid = (await (await page.request.get('/api/active')).json()).session_id;
+  const before = await (await page.request.get(`/api/sessions/${sid}/state`)).json();
   // Move corner 3 (BR) to x=0 → collapses onto BL side → invalid quad
   const brX = page.locator('table.corners tr').nth(2).locator('input').first();
   await brX.fill('0');
   await brX.press('Enter');
   await expect(page.getByTestId('toast')).toContainText('Калибровка отклонена');
-  const after = await (await page.request.get('/api/sessions/main/state')).json();
+  const after = await (await page.request.get(`/api/sessions/${sid}/state`)).json();
   expect(after.projection).toEqual(before.projection);
 });

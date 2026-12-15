@@ -1,8 +1,10 @@
-"""Generate the original synthetic demo map: assets/demo/crypt.png.
+"""Generate the original synthetic demo maps in assets/demo/:
 
-2100×1400 px, 70 px per cell (30×20 cells). Deterministic (fixed seed), drawn
-procedurally with Pillow — no third-party artwork. Keep the size in sync with
-_demo_state() in backend/app/main.py.
+- crypt.png  2100×1400 px (30×20 cells)
+- ruins.png  1680×1120 px (24×16 cells)
+
+70 px per cell. Deterministic (fixed seeds), drawn procedurally with Pillow — no
+third-party artwork. Keep sizes in sync with DEMO_MAPS in backend/app/demo.py.
 
 Run: backend/.venv/Scripts/python scripts/make_demo_map.py
 """
@@ -91,5 +93,43 @@ def main() -> None:
     print(f"wrote {OUT} {img.size}")
 
 
+def ruins() -> None:
+    """Overgrown courtyard with broken walls and the stump of a black tower (G1 foreshadowing)."""
+    rnd = random.Random(1216)
+    w, h = 24, 16
+    img = Image.new("RGB", (w * CELL, h * CELL), (58, 82, 46))
+    d = ImageDraw.Draw(img)
+    for _ in range(26000):  # grass
+        x, y = rnd.randrange(w * CELL), rnd.randrange(h * CELL)
+        g = rnd.randrange(-14, 14)
+        d.line((x, y, x + rnd.randrange(-2, 3), y - rnd.randrange(2, 6)), fill=(62 + g, 92 + g, 48 + g))
+    # dirt path to the tower
+    for i in range(40):
+        t = i / 39
+        cx, cy = (2 + 16 * t) * CELL, (13 - 6 * t) * CELL
+        r = rnd.randrange(38, 52)
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(112 + rnd.randrange(-8, 8), 96, 70))
+    # broken courtyard walls (gaps are intentional)
+    stone = (128, 124, 116)
+    for x0, y0, x1, y1 in [(1, 1, 7, 1), (9, 1, 15, 1), (1, 1, 1, 6), (1, 9, 1, 15), (1, 15, 6, 15), (10, 15, 15, 15), (15, 1, 15, 4)]:
+        d.rectangle((x0 * CELL - 9, y0 * CELL - 9, x1 * CELL + 9, y1 * CELL + 9), fill=stone, outline=(80, 76, 70), width=3)
+    for _ in range(30):  # rubble
+        x, y = rnd.randrange(2, 22) * CELL + rnd.randrange(70), rnd.randrange(2, 15) * CELL + rnd.randrange(70)
+        r = rnd.randrange(6, 16)
+        d.ellipse((x - r, y - r, x + r, y + r), fill=(110, 106, 98), outline=(70, 66, 60))
+    # tower base: dark octagon
+    cx, cy, R = 19 * CELL, 7.5 * CELL, 3.6 * CELL
+    import math
+    pts = [(cx + R * math.cos(math.pi / 8 + k * math.pi / 4), cy + R * math.sin(math.pi / 8 + k * math.pi / 4)) for k in range(8)]
+    d.polygon(pts, fill=(34, 32, 40), outline=(14, 12, 18), width=8)
+    inner = [(cx + (x - cx) * 0.72, cy + (y - cy) * 0.72) for x, y in pts]
+    d.polygon(inner, fill=(52, 48, 60))
+    d.rectangle((cx - 0.5 * CELL, cy + 2.4 * CELL, cx + 0.5 * CELL, cy + 3.2 * CELL), fill=(52, 48, 60))  # doorway
+    out = OUT.parent / "ruins.png"
+    img.save(out, optimize=True)
+    print(f"wrote {out} {img.size}")
+
+
 if __name__ == "__main__":
     main()
+    ruins()

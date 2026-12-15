@@ -3,8 +3,8 @@
  * Pass 2 (warp.ts) maps that texture onto projector pixels via the calibration homography.
  * Nothing here knows about the projector, the GM viewport or CSS sizes.
  */
-import { fitScale, mapToTable, type Mat3 } from '../calibration/geometry';
-import type { ProjectionProfile, PublicState, Scene } from '../shared/protocol';
+import { apply, fitScale, mapToTable, type Mat3 } from '../calibration/geometry';
+import type { ProjectionProfile, PublicScene, PublicState } from '../shared/protocol';
 
 const MAX_TEX = 4096;
 
@@ -15,7 +15,7 @@ export function tablePxPerMm(p: ProjectionProfile): number {
 }
 
 /** map px → table mm for a scene; "fit" mode replaces the physical cell scale (not true scale!). */
-export function sceneMapToTable(scene: Scene, p: ProjectionProfile): Mat3 {
+export function sceneMapToTable(scene: Pick<PublicScene, 'placement' | 'grid' | 'map_w_px' | 'map_h_px'>, p: ProjectionProfile): Mat3 {
   const pl = scene.placement;
   if (pl.scale_mode === 'fit') {
     const s = fitScale(scene.map_w_px, scene.map_h_px, pl.rotation, p.table_w_mm, p.table_h_mm);
@@ -29,7 +29,14 @@ function setMat(ctx: CanvasRenderingContext2D, k: number, m: Mat3) {
   ctx.setTransform(k * m[0], k * m[3], k * m[1], k * m[4], k * m[2], k * m[5]);
 }
 
-export function renderTable(canvas: HTMLCanvasElement, state: PublicState | null, mapImage: HTMLImageElement | null): void {
+export interface TableImages {
+  map: HTMLImageElement | null;
+  /** RGBA fog overlay for the CURRENT fog version (opaque = hidden); null = not loaded yet. */
+  fog: HTMLImageElement | null;
+}
+
+/** Static table layer. The map is never drawn while its fog is enabled but not loaded (no flash of hidden areas). */
+export function renderTable(canvas: HTMLCanvasElement, state: PublicState | null, images: TableImages): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -38,12 +45,13 @@ export function renderTable(canvas: HTMLCanvasElement, state: PublicState | null
   if (!state || state.blackout) return;
   const p = state.projection;
   const k = canvas.width / p.table_w_mm;
-  if (state.scene && mapImage) drawScene(ctx, k, state.scene, p, mapImage);
+  const sc = state.scene;
+  if (sc && images.map && (!sc.fog.enabled || images.fog)) drawScene(ctx, k, sc, p, images.map, sc.fog.enabled ? images.fog : null);
   if (state.test_pattern) drawTestPattern(ctx, k, p);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
-function drawScene(ctx: CanvasRenderingContext2D, k: number, scene: Scene, p: ProjectionProfile, img: HTMLImageElement) {
+function drawScene(ctx: CanvasRenderingContext2D, k: number, scene: PublicScene, p: ProjectionProfile, img: HTMLImageElement, fog: HTMLImageElement | null) {
   const M = sceneMapToTable(scene, p);
   setMat(ctx, k, M);
   ctx.imageSmoothingQuality = 'high';
@@ -51,23 +59,69 @@ function drawScene(ctx: CanvasRenderingContext2D, k: number, scene: Scene, p: Pr
 
   const g = scene.grid;
   if (g.kind === 'square' && g.opacity > 0) {
-    const mmPerPx = Math.hypot(M[0], M[3]);
-    ctx.strokeStyle = `rgba(0,0,0,${g.opacity})`;
-    ctx.lineWidth = 0.5 / mmPerPx; // 0.5 mm physical line width
-    ctx.beginPath();
-    const c = g.map_cell_px;
-    const x0 = g.origin_map_px.x - Math.floor(g.origin_map_px.x / c) * c;
-    const y0 = g.origin_map_px.y - Math.floor(g.origin_map_px.y / c) * c;
-    for (let x = x0; x <= scene.map_w_px + 1e-6; x += c) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, scene.map_h_px);
-    }
-    for (let y = y0; y <= scene.map_h_px + 1e-6; y += c) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(scene.map_w_px, y);
-    }
-    ctx.stroke();
+    drawGrid(ctx, scene, 0.5 / Math.hypot(M[0], M[3])); // 0.5 mm physical line width
   }
+  if (fog) {
+    ctx.imageSmoothingEnabled = true; // the mask is lower-res: smooth edges instead of blocks
+    ctx.drawImage(fog, 0, 0, scene.map_w_px, scene.map_h_px);
+  }
+  ctx.setTransform(k, 0, 0, k, 0, 0); // tokens: physical size in table mm regardless of map scale
+  for (const t of scene.tokens) {
+    const c = apply(M, t.pos_map_px);
+    drawToken(ctx, c.x, c.y, t.size_mm, t.color, t.label);
+  }
+}
+
+/** Grid lines in MAP space; `lineWidth` in map px. Shared by the projector and the GM editor. */
+export function drawGrid(ctx: CanvasRenderingContext2D, scene: Pick<PublicScene, 'grid' | 'map_w_px' | 'map_h_px'>, lineWidth: number) {
+  const g = scene.grid;
+  if (g.kind !== 'square' || g.opacity <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = g.opacity;
+  ctx.strokeStyle = g.color;
+  ctx.lineWidth = lineWidth;
+  ctx.beginPath();
+  const c = g.map_cell_px;
+  const x0 = g.origin_map_px.x - Math.floor(g.origin_map_px.x / c) * c;
+  const y0 = g.origin_map_px.y - Math.floor(g.origin_map_px.y / c) * c;
+  for (let x = x0; x <= scene.map_w_px + 1e-6; x += c) {
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, scene.map_h_px);
+  }
+  for (let y = y0; y <= scene.map_h_px + 1e-6; y += c) {
+    ctx.moveTo(0, y);
+    ctx.lineTo(scene.map_w_px, y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** A token disc of `diameter` units in the current transform (mm on the table). */
+export function drawToken(ctx: CanvasRenderingContext2D, x: number, y: number, diameter: number, color: string, label: string, dashed = false) {
+  const r = diameter / 2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.globalAlpha = dashed ? 0.5 : 1;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = Math.max(0.6, diameter * 0.06);
+  ctx.strokeStyle = '#fff';
+  if (dashed) ctx.setLineDash([diameter * 0.15, diameter * 0.1]);
+  ctx.stroke();
+  if (label) {
+    ctx.setLineDash([]);
+    ctx.font = `bold ${Math.max(3.5, diameter * 0.22)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.lineWidth = Math.max(0.5, diameter * 0.05);
+    ctx.strokeStyle = '#000';
+    ctx.fillStyle = '#fff';
+    ctx.strokeText(label, x, y + r + diameter * 0.06);
+    ctx.fillText(label, x, y + r + diameter * 0.06);
+  }
+  ctx.restore();
 }
 
 const CORNER_COLORS = ['#ff4d4d', '#4dff6a', '#4d8cff', '#ffd84d'];

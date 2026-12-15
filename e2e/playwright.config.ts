@@ -21,7 +21,8 @@ export default defineConfig({
   webServer: {
     command: `..\\backend\\.venv\\Scripts\\python -m uvicorn app.main:create_app --factory --app-dir ../backend --host 127.0.0.1 --port ${PORT}`,
     url: `http://127.0.0.1:${PORT}/api/health`,
-    env: { TABLETOP_DATA_DIR: RUN_DIR },
+    // LAN listener on loopback only: tests exercise the real second listener without exposing this machine.
+    env: { TABLETOP_DATA_DIR: RUN_DIR, TABLETOP_LAN_HOST: '127.0.0.1', TABLETOP_LAN_PORT: String(PORT + 1) },
     reuseExistingServer: false,
   },
 });

@@ -1,49 +1,122 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CommandResult, DisplayInfo, PublicState, SessionState } from '../shared/protocol';
+import type {
+  CommandResult, DisplayInfo, LiveMessage, PublicState, RemoteState, SessionState,
+} from '../shared/protocol';
 
-export type ConnStatus = 'connecting' | 'online' | 'offline';
-const SESSION = 'main';
+export type ConnStatus = 'connecting' | 'online' | 'offline' | 'unauthorized';
+export type Role = 'gm' | 'display' | 'remote';
+type StateFor<R> = R extends 'gm' ? SessionState : R extends 'remote' ? RemoteState : PublicState;
 
-function newId(): string {
+const TOKEN_KEY = 'tabletop.remote.token';
+
+export function newId(): string {
   return crypto.randomUUID().replaceAll('-', '');
 }
 
-type StateFor<R> = R extends 'gm' ? SessionState : PublicState;
+export const remoteToken = {
+  get: (): string | null => localStorage.getItem(TOKEN_KEY),
+  set: (t: string) => localStorage.setItem(TOKEN_KEY, t),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+};
+
+/** fetch with the device token for the remote role (never put tokens into URLs). */
+export function apiFetch(path: string, init: RequestInit = {}, withToken = false): Promise<Response> {
+  const headers = new Headers(init.headers);
+  const t = withToken ? remoteToken.get() : null;
+  if (t) headers.set('Authorization', `Bearer ${t}`);
+  return fetch(path, { ...init, headers });
+}
+
+/** Keep only the newest snapshot: a late or duplicated message must never roll the view back. */
+export function newer<T extends { revision: number }>(cur: T | null, next: T): T {
+  return cur && cur.revision > next.revision ? cur : next;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+interface Options {
+  onOpen?: (ws: WebSocket) => void;
+  onLive?: (m: LiveMessage) => void;
+}
 
 /**
- * Live session subscription. The server decides what the role may see; on every
- * (re)connect it pushes a full snapshot, so reload/reconnect never needs replay.
+ * Live subscription to the ACTIVE campaign. The server decides what the role may see; on
+ * every (re)connect it pushes a full snapshot, so reload/reconnect needs no replay — and
+ * ephemeral messages (dice, event notices) are never re-sent.
  */
-export function useSession<R extends 'gm' | 'display'>(role: R, onOpen?: (ws: WebSocket) => void) {
+export function useSession<R extends Role>(role: R, opts: Options = {}) {
+  const [sessionId, setSessionId] = useState<string | null>(null);
   const [state, setState] = useState<StateFor<R> | null>(null);
   const [status, setStatus] = useState<ConnStatus>('connecting');
   const [displays, setDisplays] = useState<DisplayInfo[]>([]);
   const wsRef = useRef<WebSocket | null>(null);
-  const onOpenRef = useRef(onOpen);
+  const optsRef = useRef(opts);
+  const sidRef = useRef<string | null>(null);
   useEffect(() => {
-    onOpenRef.current = onOpen;
+    optsRef.current = opts;
   });
 
+  // Resolve which campaign is active (and, for the remote, that the token is still valid).
   useEffect(() => {
+    let stop = false;
+    let timer: number | undefined;
+    const resolve = async () => {
+      try {
+        const res = role === 'remote' ? await apiFetch('/api/remote/me', {}, true) : await fetch('/api/active');
+        if (res.status === 401 || res.status === 403) {
+          if (!stop) setStatus('unauthorized');
+          return;
+        }
+        const body = await res.json();
+        if (!stop) setSessionId(body.session_id);
+      } catch {
+        if (!stop) {
+          setStatus('offline');
+          timer = window.setTimeout(resolve, 1000);
+        }
+      }
+    };
+    resolve();
+    return () => {
+      stop = true;
+      window.clearTimeout(timer);
+    };
+  }, [role]);
+
+  useEffect(() => {
+    if (!sessionId) return;
+    sidRef.current = sessionId;
+    setState(null);
     let stop = false;
     let retry: number | undefined;
     const connect = () => {
       const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-      const ws = new WebSocket(`${proto}://${location.host}/ws/sessions/${SESSION}?role=${role}`);
+      const ws = new WebSocket(`${proto}://${location.host}/ws/sessions/${sessionId}?role=${role}`);
       wsRef.current = ws;
       setStatus('connecting');
       ws.onopen = () => {
+        if (role === 'remote') ws.send(JSON.stringify({ type: 'auth', token: remoteToken.get() ?? '' }));
         setStatus('online');
-        onOpenRef.current?.(ws);
+        optsRef.current.onOpen?.(ws);
       };
       ws.onmessage = (ev) => {
         const msg = JSON.parse(ev.data);
-        if (msg.type === 'state') setState(msg.state);
+        if (msg.type === 'state') setState((cur) => newer(cur as never, msg.state) as StateFor<R>);
         else if (msg.type === 'displays') setDisplays(msg.displays);
+        else if (msg.type === 'active_changed') {
+          stop = true;
+          ws.close();
+          setSessionId(msg.session_id);
+        } else if (msg.type === 'dice' || msg.type === 'event_executed') optsRef.current.onLive?.(msg);
       };
-      ws.onclose = () => {
-        setStatus('offline'); // keep last good state on screen
-        if (!stop) retry = window.setTimeout(connect, 1000);
+      ws.onclose = (ev) => {
+        if (ev.code === 4401) {
+          setStatus('unauthorized');
+          return; // token revoked or invalid: do not hammer the server
+        }
+        if (stop) return;
+        setStatus('offline'); // keep the last good state on screen
+        retry = window.setTimeout(connect, 1000);
       };
     };
     connect();
@@ -56,23 +129,43 @@ export function useSession<R extends 'gm' | 'display'>(role: R, onOpen?: (ws: We
       window.clearInterval(ping);
       wsRef.current?.close();
     };
-  }, [role]);
+  }, [role, sessionId]);
 
-  const send = useCallback(async (type: string, payload: object): Promise<CommandResult> => {
-    const res = await fetch(`/api/sessions/${SESSION}/commands`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ command_id: newId(), type, payload }),
-    });
-    if (res.status === 409) {
-      const body = await res.json();
-      setState(body.state);
-      return { command_id: '', status: 'rejected', revision: body.state.revision, error: body.error };
-    }
-    if (!res.ok)
-      return { command_id: '', status: 'rejected', revision: -1, error: { code: `http_${res.status}`, message: await res.text() } };
-    return res.json();
-  }, []);
+  /**
+   * Send a command. A network failure is retried with the SAME command_id, so the server
+   * applies it at most once (and returns the original result, e.g. the same dice values).
+   */
+  const send = useCallback(
+    async (type: string, payload: object, expectedRevision?: number): Promise<CommandResult> => {
+      const sid = sidRef.current;
+      const fail = (code: string, message: string): CommandResult => ({
+        command_id: '', status: 'rejected', revision: -1, error: { code, message },
+      });
+      if (!sid) return fail('offline', 'Нет связи с сервером');
+      const body = JSON.stringify({ command_id: newId(), type, payload, expected_revision: expectedRevision ?? null });
+      for (let attempt = 0; ; attempt++) {
+        let res: Response;
+        try {
+          res = await apiFetch(`/api/sessions/${sid}/commands`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
+          }, role === 'remote');
+        } catch {
+          if (attempt >= 3) return fail('offline', 'Нет связи с сервером — команда не отправлена');
+          await sleep(400 * (attempt + 1));
+          continue;
+        }
+        if (res.status === 409) {
+          const b = await res.json();
+          setState((cur) => newer(cur as never, b.state) as StateFor<R>);
+          return { command_id: '', status: 'rejected', revision: b.state.revision, error: b.error };
+        }
+        if (res.status === 401) setStatus('unauthorized');
+        if (!res.ok) return fail(`http_${res.status}`, await res.text());
+        return res.json();
+      }
+    },
+    [role],
+  );
 
-  return { state, status, displays, send, ws: wsRef };
+  return { sessionId, state, status, displays, send, ws: wsRef };
 }

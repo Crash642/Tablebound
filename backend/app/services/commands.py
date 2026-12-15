@@ -1,21 +1,51 @@
 """Validated, idempotent, revision-checked state changes.
 
-Every trigger source (GM dashboard now; remote/story engine later) goes through
-CommandService.apply — nothing writes to the renderer directly.
+Every trigger source (GM dashboard, GM remote, story engine; later players/AI) goes
+through CommandService.apply — nothing writes to a renderer directly.
+
+Guarantees (tested in tests/test_commands_reliability.py):
+- one command = one SQLite transaction: snapshot, side tables (fog, dice, executions)
+  and the command record commit together or not at all;
+- a repeated command_id returns the stored result (incl. dice values) without
+  re-applying and without re-emitting live events (no second animation);
+- the same command_id with a different payload is refused (command_id_reused);
+- expected_revision mismatch -> RevisionConflict (HTTP 409 + snapshot);
+- the role comes from the server-side Principal, never from the payload.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import threading
-from typing import Any, Callable
+import uuid
+from dataclasses import dataclass, field
+from typing import Any, Callable, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.domain.geometry import QuadError, projection_matrix
-from app.domain.state import Grid, MapPlacement, ProjectionProfile, SessionState
-from app.storage.db import CommandRow, SessionRow, utcnow
+from app.domain import fog
+from app.domain.dice import Rng
+from app.domain.state import Scene, SessionState
+from app.storage.db import CommandRow, FogMaskRow, SessionRow, utcnow
+
+Role = Literal["gm", "remote", "display", "player"]
+FOG_HISTORY = 50
+
+
+@dataclass(frozen=True)
+class Principal:
+    role: Role
+    device_id: str | None = None
+
+    @property
+    def name(self) -> str:
+        return self.role if self.device_id is None else f"{self.role}:{self.device_id}"
+
+
+GM = Principal("gm")
 
 
 class CommandIn(BaseModel):
@@ -31,11 +61,16 @@ class CommandResult(BaseModel):
     status: str  # committed | rejected
     revision: int
     error: dict[str, str] | None = None
+    data: dict[str, Any] | None = None
 
 
 class RevisionConflict(Exception):
     def __init__(self, state: SessionState):
         self.state = state
+
+
+class SessionNotFound(Exception):
+    pass
 
 
 class Rejected(Exception):
@@ -44,131 +79,162 @@ class Rejected(Exception):
         self.code, self.message = code, message
 
 
-class _P(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+@dataclass
+class Live:
+    """Ephemeral message sent once after commit (never part of snapshots or retries)."""
+
+    audience: frozenset[str]
+    msg: dict[str, Any]
 
 
-class FlagPayload(_P):
-    on: bool
+@dataclass
+class Ctx:
+    db: Session
+    session_id: str
+    command_id: str
+    principal: Principal
+    rng: Rng
+    data: dict[str, Any] = field(default_factory=dict)
+    live: list[Live] = field(default_factory=list)
+
+    # --- fog storage (versioned masks in map space) ---------------------------
+    def fog_png(self, scene: Scene) -> bytes:
+        row = self.db.get(FogMaskRow, (self.session_id, scene.id, scene.fog.version))
+        if row is None:  # no mask yet: start fully hidden
+            return fog.new_mask(scene.map_w_px, scene.map_h_px)
+        return row.png
+
+    def fog_commit(self, scene: Scene, png: bytes) -> None:
+        last = self.db.scalar(select(func.max(FogMaskRow.version)).where(
+            FogMaskRow.session_id == self.session_id, FogMaskRow.scene_id == scene.id)) or 0
+        v = last + 1
+        self.db.add(FogMaskRow(session_id=self.session_id, scene_id=scene.id, version=v, png=png))
+        self.db.execute(delete(FogMaskRow).where(
+            FogMaskRow.session_id == self.session_id, FogMaskRow.scene_id == scene.id,
+            FogMaskRow.version <= v - FOG_HISTORY))
+        scene.fog.version = v
+        scene.fog.rev += 1
+
+    def fog_undo(self, scene: Scene) -> None:
+        prev = self.db.scalar(select(func.max(FogMaskRow.version)).where(
+            FogMaskRow.session_id == self.session_id, FogMaskRow.scene_id == scene.id,
+            FogMaskRow.version < scene.fog.version))
+        if prev is None:
+            raise Rejected("nothing_to_undo", "Нечего отменять")
+        self.db.execute(delete(FogMaskRow).where(
+            FogMaskRow.session_id == self.session_id, FogMaskRow.scene_id == scene.id,
+            FogMaskRow.version == scene.fog.version))
+        scene.fog.version = prev
+        scene.fog.rev += 1
+
+    def fog_drop_scene(self, scene_id: str) -> None:
+        self.db.execute(delete(FogMaskRow).where(
+            FogMaskRow.session_id == self.session_id, FogMaskRow.scene_id == scene_id))
 
 
-class SceneRef(_P):
-    scene_id: str
+Handler = Callable[[Ctx, SessionState, Any], None]
 
 
-class SceneUpdate(_P):
-    scene_id: str
-    grid: Grid | None = None
-    placement: MapPlacement | None = None
+@dataclass(frozen=True)
+class Spec:
+    payload: type[BaseModel]
+    fn: Handler
+    roles: frozenset[str] = frozenset({"gm"})
 
 
-def _projection_set(s: SessionState, p: ProjectionProfile) -> None:
-    try:
-        projection_matrix(p.table_w_mm, p.table_h_mm, p.output_w_px, p.output_h_px,
-                          [(c.x, c.y) for c in p.corners_px])
-    except QuadError as e:
-        raise Rejected(f"quad_{e.code}", "Неверные углы калибровки; сохранённый профиль не изменён") from e
-    s.projection = p
+def payload_hash(cmd: CommandIn) -> str:
+    raw = json.dumps({"t": cmd.type, "p": cmd.payload}, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def _scene(s: SessionState, scene_id: str):
-    sc = s.scenes.get(scene_id)
-    if sc is None:
-        raise Rejected("unknown_scene", "Сцена не найдена")
-    return sc
-
-
-def _scene_update(s: SessionState, p: SceneUpdate) -> None:
-    sc = _scene(s, p.scene_id)
-    if p.grid is not None:
-        sc.grid = p.grid
-    if p.placement is not None:
-        sc.placement = p.placement
-
-
-def _scene_publish(s: SessionState, p: SceneRef) -> None:
-    _scene(s, p.scene_id)
-    s.published_scene_id = p.scene_id  # blackout is NOT lifted implicitly
-
-
-def _scene_select(s: SessionState, p: SceneRef) -> None:
-    _scene(s, p.scene_id)
-    s.working_scene_id = p.scene_id  # does not change what the display shows
-
-
-def _set_blackout(s: SessionState, p: FlagPayload) -> None:
-    s.blackout = p.on
-
-
-def _set_test_pattern(s: SessionState, p: FlagPayload) -> None:
-    s.test_pattern = p.on
-
-
-HANDLERS: dict[str, tuple[type[BaseModel], Callable[[SessionState, Any], None]]] = {
-    "projection.set": (ProjectionProfile, _projection_set),
-    "blackout.set": (FlagPayload, _set_blackout),
-    "test_pattern.set": (FlagPayload, _set_test_pattern),
-    "scene.update": (SceneUpdate, _scene_update),
-    "scene.publish": (SceneRef, _scene_publish),
-    "scene.select_working": (SceneRef, _scene_select),
-}
+def new_id() -> str:
+    return uuid.uuid4().hex
 
 
 class CommandService:
-    def __init__(self, sm: sessionmaker[Session], initial: Callable[[], SessionState]):
+    def __init__(self, sm: sessionmaker[Session], handlers: dict[str, Spec], rng: Rng):
         self._sm = sm
-        self._initial = initial
+        self._handlers = handlers
+        self.rng = rng
         self._lock = threading.Lock()
 
     def load(self, session_id: str) -> SessionState:
         with self._sm() as db:
             row = db.get(SessionRow, session_id)
             if row is None:
-                state = self._initial()
-                db.add(SessionRow(id=session_id, revision=state.revision, state_json=state.model_dump_json()))
-                db.commit()
-                return state
+                raise SessionNotFound(session_id)
             return SessionState.model_validate_json(row.state_json)
 
-    def apply(self, session_id: str, cmd: CommandIn) -> tuple[CommandResult, SessionState, bool]:
-        """Returns (result, current state, changed). Raises RevisionConflict."""
-        self.load(session_id)  # ensure the session row exists
+    def apply(self, session_id: str, cmd: CommandIn, principal: Principal
+              ) -> tuple[CommandResult, SessionState, bool, list[Live]]:
+        """Returns (result, current state, changed, live events). Raises RevisionConflict/SessionNotFound."""
+        h = payload_hash(cmd)
         with self._lock, self._sm() as db:
-            prev = db.get(CommandRow, (session_id, cmd.command_id))
             row = db.get(SessionRow, session_id)
+            if row is None:
+                raise SessionNotFound(session_id)
             state = SessionState.model_validate_json(row.state_json)
-            if prev is not None:  # retry: same answer, no second application
-                return CommandResult.model_validate_json(prev.result_json), state, False
+
+            prev = db.get(CommandRow, (session_id, cmd.command_id))
+            if prev is not None:
+                if prev.payload_hash is not None and prev.payload_hash != h:
+                    return self._reject_unstored(cmd, state, "command_id_reused",
+                                                 "Этот command_id уже использован для другой команды"), state, False, []
+                return CommandResult.model_validate_json(prev.result_json), state, False, []
             if cmd.expected_revision is not None and cmd.expected_revision != state.revision:
                 raise RevisionConflict(state)
 
             new = state.model_copy(deep=True)
+            ctx = Ctx(db=db, session_id=session_id, command_id=cmd.command_id, principal=principal, rng=self.rng)
             try:
-                if cmd.type not in HANDLERS:
+                spec = self._handlers.get(cmd.type)
+                if spec is None:
                     raise Rejected("unknown_command", f"Неизвестная команда {cmd.type}")
-                model, fn = HANDLERS[cmd.type]
+                if principal.role not in spec.roles:
+                    raise Rejected("forbidden", "Команда недоступна для этой роли")
                 try:
-                    payload = model.model_validate(cmd.payload)
+                    payload = spec.payload.model_validate(cmd.payload)
                 except ValidationError as e:
-                    raise Rejected("invalid_payload", str(e.errors()[0].get("msg", "invalid"))) from e
-                fn(new, payload)
-                SessionState.model_validate(new.model_dump())  # whole-state invariant check
+                    err = e.errors()[0]
+                    loc = ".".join(str(x) for x in err.get("loc", ()))
+                    raise Rejected("invalid_payload", f"{loc}: {err.get('msg', 'invalid')}".strip(": ")) from e
+                spec.fn(ctx, new, payload)
+                new = SessionState.model_validate(new.model_dump())  # whole-state invariants
             except Rejected as r:
+                db.rollback()  # discard side-table writes (fog, dice, executions) of this command
                 result = CommandResult(command_id=cmd.command_id, status="rejected", revision=state.revision,
                                        error={"code": r.code, "message": r.message})
-                db.add(CommandRow(session_id=session_id, command_id=cmd.command_id, type=cmd.type,
-                                  revision=state.revision, result_json=result.model_dump_json(), created_at=utcnow()))
+                self._record(db, session_id, cmd, h, principal, state.revision, result)
                 db.commit()
-                return result, state, False
+                return result, state, False, []
+            except ValidationError as e:  # handler produced an invalid state
+                db.rollback()
+                result = CommandResult(command_id=cmd.command_id, status="rejected", revision=state.revision,
+                                       error={"code": "invalid_state", "message": str(e.errors()[0].get("msg"))})
+                self._record(db, session_id, cmd, h, principal, state.revision, result)
+                db.commit()
+                return result, state, False, []
 
             new.revision = state.revision + 1
+            row = db.get(SessionRow, session_id)
             row.revision = new.revision
             row.state_json = new.model_dump_json()
-            result = CommandResult(command_id=cmd.command_id, status="committed", revision=new.revision)
-            db.add(CommandRow(session_id=session_id, command_id=cmd.command_id, type=cmd.type,
-                              revision=new.revision, result_json=result.model_dump_json(), created_at=utcnow()))
-            db.commit()  # state + command record in one transaction
-            return result, new, True
+            result = CommandResult(command_id=cmd.command_id, status="committed", revision=new.revision,
+                                   data=ctx.data or None)
+            self._record(db, session_id, cmd, h, principal, new.revision, result)
+            db.commit()
+            return result, new, True, ctx.live
+
+    @staticmethod
+    def _reject_unstored(cmd: CommandIn, state: SessionState, code: str, msg: str) -> CommandResult:
+        return CommandResult(command_id=cmd.command_id, status="rejected", revision=state.revision,
+                             error={"code": code, "message": msg})
+
+    @staticmethod
+    def _record(db: Session, sid: str, cmd: CommandIn, h: str, p: Principal, rev: int, result: CommandResult) -> None:
+        db.add(CommandRow(session_id=sid, command_id=cmd.command_id, type=cmd.type, revision=rev,
+                          result_json=result.model_dump_json(), created_at=utcnow(), payload_hash=h,
+                          initiator=p.name))
 
 
 def dumps(obj: BaseModel) -> Any:

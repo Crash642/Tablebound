@@ -2,16 +2,21 @@
  * The single projector renderer, used by both /display and the GM split preview.
  * Backing store = output device pixels (outW × outH); CSS size is the caller's
  * business and never affects table or calibration math.
+ *
+ * Layers (all in table mm, then warped): map → grid → fog → tokens → test pattern → dice.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { invert, projectionMatrices, rescaleForOutput, type Mat3 } from '../calibration/geometry';
-import type { PublicState } from '../shared/protocol';
+import type { ProjectionProfile, PublicState } from '../shared/protocol';
+import { drawDice, rollAlpha, type ActiveRoll } from './dice';
 import { renderTable, tablePxPerMm } from './renderTable';
 import { Warp } from './warp';
 
 const imageCache = new Map<string, Promise<HTMLImageElement>>();
-function loadImage(url: string): Promise<HTMLImageElement> {
-  let p = imageCache.get(url);
+
+/** Map images are immutable per URL (content-addressed assets / demo files): cache them. */
+export function loadImage(url: string, cache = true): Promise<HTMLImageElement> {
+  let p = cache ? imageCache.get(url) : undefined;
   if (!p) {
     p = new Promise((resolve, reject) => {
       const img = new Image();
@@ -19,9 +24,35 @@ function loadImage(url: string): Promise<HTMLImageElement> {
       img.onerror = () => reject(new Error(`image ${url}`));
       img.src = url;
     });
-    imageCache.set(url, p);
+    if (cache) imageCache.set(url, p);
   }
   return p;
+}
+
+export function fogUrl(sessionId: string, sceneId: string, rev: number): string {
+  return `/api/sessions/${sessionId}/scenes/${sceneId}/fog.png?rev=${rev}`;
+}
+
+/**
+ * Fog mask for the scene. While a newer revision of the same scene loads, the previous
+ * mask stays (no flicker on every brush stroke); a late response for an OLDER revision is
+ * dropped; a mask of another scene is never reused. Ordering uses the monotonic `rev`
+ * (the mask `version` goes back on undo).
+ */
+export function useFogImage(sessionId: string | null, sceneId: string | null, rev: number, enabled: boolean) {
+  const [fog, setFog] = useState<{ scene: string; rev: number; el: HTMLImageElement } | null>(null);
+  useEffect(() => {
+    if (!sessionId || !sceneId || !enabled) return;
+    let live = true;
+    loadImage(fogUrl(sessionId, sceneId, rev), false).then(
+      (el) => live && setFog((cur) => (cur && cur.scene === sceneId && cur.rev > rev ? cur : { scene: sceneId, rev, el })),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [sessionId, sceneId, rev, enabled]);
+  return fog && fog.scene === sceneId ? fog.el : null;
 }
 
 export interface ProjectionInfo {
@@ -31,33 +62,53 @@ export interface ProjectionInfo {
   mode: 'webgl2' | 'canvas2d' | null;
 }
 
-export function useProjection(state: PublicState | null, outW: number, outH: number) {
-  return useMemo(() => {
-    if (!state) return { tableToProj: null, projToTable: null, mismatch: false, error: null as string | null };
-    const p = state.projection;
-    const m = projectionMatrices(p);
-    if ('error' in m) return { tableToProj: null, projToTable: null, mismatch: false, error: m.error };
-    const mismatch = outW !== p.output_w_px || outH !== p.output_h_px;
-    const H: Mat3 = mismatch ? rescaleForOutput(m.tableToProjector, p, { w: outW, h: outH }) : m.tableToProjector;
-    return { tableToProj: H, projToTable: invert(H), mismatch, error: null };
-  }, [state, outW, outH]);
+export interface OutputTransform {
+  tableToProj: Mat3 | null;
+  projToTable: Mat3 | null;
+  mismatch: boolean;
+  error: string | null;
+}
+
+/**
+ * Table mm → actual output device px. `outW/outH` are DEVICE pixels (CSS px × devicePixelRatio),
+ * so the same physical output gives the same matrix at any dpr.
+ */
+export function outputTransform(p: ProjectionProfile, outW: number, outH: number): OutputTransform {
+  const m = projectionMatrices(p);
+  if ('error' in m) return { tableToProj: null, projToTable: null, mismatch: false, error: m.error };
+  const mismatch = outW !== p.output_w_px || outH !== p.output_h_px;
+  const H: Mat3 = mismatch ? rescaleForOutput(m.tableToProjector, p, { w: outW, h: outH }) : m.tableToProjector;
+  return { tableToProj: H, projToTable: invert(H), mismatch, error: null };
+}
+
+export function useProjection(state: PublicState | null, outW: number, outH: number): OutputTransform {
+  return useMemo(
+    () => (state ? outputTransform(state.projection, outW, outH) : { tableToProj: null, projToTable: null, mismatch: false, error: null }),
+    [state, outW, outH],
+  );
 }
 
 export function ProjectionCanvas(props: {
   state: PublicState | null;
+  sessionId: string | null;
   outW: number;
   outH: number;
+  rolls?: ActiveRoll[];
   style?: React.CSSProperties;
   onInfo?: (i: ProjectionInfo) => void;
 }) {
-  const { state, outW, outH } = props;
+  const { state, outW, outH, rolls } = props;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const warpRef = useRef<Warp | null>(null);
   const tableRef = useRef<HTMLCanvasElement | null>(null);
+  const composeRef = useRef<HTMLCanvasElement | null>(null);
   const infoRef = useRef<ProjectionInfo | null>(null);
   const [img, setImg] = useState<{ url: string; el: HTMLImageElement } | null>(null);
   const proj = useProjection(state, outW, outH);
-  const mapUrl = state?.scene?.map_url ?? null;
+  const scene = state?.scene ?? null;
+  const mapUrl = scene?.map_url ?? null;
+  const fog = useFogImage(props.sessionId, scene?.id ?? null, scene?.fog.rev ?? 0, !!scene?.fog.enabled);
+  const [staticVersion, setStaticVersion] = useState(0);
 
   useEffect(() => {
     if (!mapUrl) return;
@@ -68,6 +119,9 @@ export function ProjectionCanvas(props: {
     };
   }, [mapUrl]);
 
+  const visible = !!state && !state.blackout;
+
+  // Static layer: only when something it depends on changes.
   useEffect(() => {
     const canvas = canvasRef.current!;
     if (!warpRef.current) warpRef.current = new Warp(canvas);
@@ -81,24 +135,62 @@ export function ProjectionCanvas(props: {
         table.height = th;
       }
     }
-    const image = img && img.url === mapUrl ? img.el : null;
-    renderTable(table, state, image);
-    warpRef.current.draw(
-      table,
-      state && !state.blackout ? proj.projToTable : null,
-      state?.projection.table_w_mm ?? 1,
-      state?.projection.table_h_mm ?? 1,
-      state && !state.blackout ? proj.tableToProj : null,
-    );
-    // Report only on change: a fresh object every frame would re-render the parent in a loop.
+    renderTable(table, state, { map: img && img.url === mapUrl ? img.el : null, fog });
+    setStaticVersion((v) => v + 1);
     const info: ProjectionInfo = { mismatch: proj.mismatch, geometryError: proj.error, mode: warpRef.current.mode };
     const last = infoRef.current;
+    // Report only on change: a fresh object every frame would re-render the parent in a loop.
     if (!last || last.mismatch !== info.mismatch || last.geometryError !== info.geometryError || last.mode !== info.mode) {
       infoRef.current = info;
       props.onInfo?.(info);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, proj, img, mapUrl, outW, outH]);
+  }, [state, proj, img, mapUrl, fog, outW, outH]);
+
+  // Present: static layer alone, or static + dice in a frame loop while dice are on the table.
+  useEffect(() => {
+    const warp = warpRef.current, table = tableRef.current;
+    if (!warp || !table) return;
+    if (!state) {
+      warp.draw(table, null, 1, 1, null); // black until the first snapshot
+      return;
+    }
+    const present = (src: HTMLCanvasElement) =>
+      warp.draw(src, visible ? proj.projToTable : null, state.projection.table_w_mm, state.projection.table_h_mm,
+        visible ? proj.tableToProj : null);
+    const active = visible ? (rolls ?? []) : [];
+    if (!active.some((r) => rollAlpha(r, performance.now()) > 0)) {
+      present(table);
+      return;
+    }
+    if (!composeRef.current) composeRef.current = document.createElement('canvas');
+    const comp = composeRef.current;
+    let raf = 0;
+    let last = 0;
+    const frame = (now: number) => {
+      if (now - last >= 33) { // ~30 fps is plenty for a table and halves texture uploads
+        last = now;
+        if (comp.width !== table.width || comp.height !== table.height) {
+          comp.width = table.width;
+          comp.height = table.height;
+        }
+        const ctx = comp.getContext('2d')!;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(table, 0, 0);
+        const k = table.width / state.projection.table_w_mm;
+        ctx.setTransform(k, 0, 0, k, 0, 0);
+        const any = drawDice(ctx, active, now, state.projection.table_w_mm, state.projection.table_h_mm);
+        present(comp);
+        if (!any) {
+          present(table);
+          return;
+        }
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [staticVersion, rolls, visible, proj, state]);
 
   return <canvas ref={canvasRef} width={outW} height={outH} style={props.style} data-testid="projection-canvas" />;
 }

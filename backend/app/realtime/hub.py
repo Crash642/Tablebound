@@ -1,46 +1,110 @@
-"""WebSocket fan-out. The role is decided by the server at connect time, never by message content."""
+"""WebSocket fan-out. The role is decided by the server at connect time, never by message content.
+
+Ordering: broadcasts are enqueued while the command lock is held, and each connection
+has one FIFO queue drained by one sender task, so every client sees revisions in
+commit order. A client that cannot keep up (queue full) is disconnected; on reconnect
+it receives a full snapshot (no replay of ephemeral messages such as dice animations).
+"""
 
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Callable
 
 from fastapi import WebSocket
 
-from app.domain.state import SessionState, public_view
+from app.domain.state import SessionState, public_view, remote_view
 
-Role = Literal["gm", "display"]
+QUEUE_MAX = 200
 
 
 @dataclass(eq=False)
 class Conn:
     ws: WebSocket
-    role: Role
+    role: str  # gm | display | remote
     session_id: str
+    device_id: str | None = None
     display_info: dict[str, Any] | None = None
+    queue: asyncio.Queue = field(default_factory=lambda: asyncio.Queue(QUEUE_MAX))
+    sender: asyncio.Task | None = None
+
+
+def view_for(role: str, state: SessionState) -> dict[str, Any]:
+    if role == "gm":
+        return state.model_dump(mode="json")
+    if role == "remote":
+        return remote_view(state).model_dump(mode="json")
+    return public_view(state).model_dump(mode="json")
 
 
 @dataclass
 class Hub:
     conns: set[Conn] = field(default_factory=set)
 
-    def message_for(self, role: Role, state: SessionState) -> dict[str, Any]:
-        body = state.model_dump(mode="json") if role == "gm" else public_view(state).model_dump(mode="json")
-        return {"type": "state", "role": role, "state": body}
+    async def attach(self, c: Conn) -> None:
+        self.conns.add(c)
+        c.sender = asyncio.create_task(self._drain(c))
 
-    async def _send(self, c: Conn, msg: dict[str, Any]) -> None:
+    async def detach(self, c: Conn) -> None:
+        self.conns.discard(c)
+        if c.sender:
+            c.sender.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await c.sender
+
+    async def _drain(self, c: Conn) -> None:
         try:
-            await c.ws.send_json(msg)
+            while True:
+                msg = await c.queue.get()
+                if msg is None:
+                    await c.ws.close(code=4401)
+                    return
+                await c.ws.send_json(msg)
         except Exception:
             self.conns.discard(c)
 
-    async def broadcast_state(self, session_id: str, state: SessionState) -> None:
-        targets = [c for c in self.conns if c.session_id == session_id]
-        await asyncio.gather(*(self._send(c, self.message_for(c.role, state)) for c in targets))
+    def send(self, c: Conn, msg: dict[str, Any] | None) -> None:
+        try:
+            c.queue.put_nowait(msg)
+        except asyncio.QueueFull:
+            self.conns.discard(c)
+            with contextlib.suppress(Exception):
+                c.sender and c.sender.cancel()
+            asyncio.create_task(self._close(c))
 
-    async def broadcast_displays(self, session_id: str) -> None:
+    @staticmethod
+    async def _close(c: Conn) -> None:
+        with contextlib.suppress(Exception):
+            await c.ws.close(code=1013)
+
+    def state_message(self, role: str, state: SessionState) -> dict[str, Any]:
+        return {"type": "state", "role": role, "state": view_for(role, state)}
+
+    def broadcast_state(self, session_id: str, state: SessionState) -> None:
+        for c in list(self.conns):
+            if c.session_id == session_id:
+                self.send(c, self.state_message(c.role, state))
+
+    def broadcast_live(self, session_id: str, audience: frozenset[str], msg: dict[str, Any]) -> None:
+        for c in list(self.conns):
+            if c.session_id == session_id and c.role in audience:
+                self.send(c, msg)
+
+    def broadcast_all(self, msg: dict[str, Any], where: Callable[[Conn], bool] = lambda c: True) -> None:
+        for c in list(self.conns):
+            if where(c):
+                self.send(c, msg)
+
+    def broadcast_displays(self, session_id: str) -> None:
         infos = [c.display_info for c in self.conns
                  if c.session_id == session_id and c.role == "display" and c.display_info]
-        gms = [c for c in self.conns if c.session_id == session_id and c.role == "gm"]
-        await asyncio.gather(*(self._send(c, {"type": "displays", "displays": infos}) for c in gms))
+        for c in list(self.conns):
+            if c.session_id == session_id and c.role == "gm":
+                self.send(c, {"type": "displays", "displays": infos})
+
+    def revoke_device(self, device_id: str) -> None:
+        for c in list(self.conns):
+            if c.device_id == device_id:
+                self.send(c, None)  # sentinel: close after already-queued messages

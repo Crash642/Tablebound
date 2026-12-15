@@ -2,7 +2,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { DisplayPage } from './display/DisplayPage';
 import { GmPage } from './gm/GmPage';
+import { HomePage } from './home/HomePage';
 import './index.css';
+import { RemotePage } from './remote/RemotePage';
 
 function Root() {
   const path = location.pathname.replace(/\/+$/, '');
@@ -10,10 +12,15 @@ function Root() {
     document.body.classList.add('display-body');
     return <DisplayPage />;
   }
-  if (path === '' || path === '/gm') return <GmPage />;
+  if (path === '/gm') return <GmPage />;
+  if (path === '/remote') {
+    document.body.classList.add('remote-body');
+    return <RemotePage />;
+  }
+  if (path === '') return <HomePage />;
   return (
     <p style={{ padding: 24 }}>
-      Неизвестный адрес. Откройте <a href="/gm">/gm</a> или <a href="/display">/display</a>.
+      Неизвестный адрес. Откройте <a href="/">начальную страницу</a>.
     </p>
   );
 }

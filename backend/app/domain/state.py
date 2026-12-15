@@ -1,14 +1,23 @@
-"""Session state (GM-trusted) and its public projection for the display.
+"""Campaign session state (GM-trusted) and the per-role views derived from it.
 
-All coordinates carry their space in the field name: *_mm = table space,
-*_map_px = map (source image) space, *_px in ProjectionProfile = output device px.
+Coordinate space is part of every field name: *_mm = table space, *_map_px = map
+(source image) space, *_px in ProjectionProfile = output device px.
+
+Role views are the ONLY way state leaves the server for non-GM roles:
+  gm      -> full SessionState
+  display -> public_view()  (published scene, visible tokens, no story/events/regions)
+  remote  -> remote_view()  (GM remote: stage, allowed events, blackout; no map data)
+  player  -> reserved for G1/M3 (both participants are players, no GM functions)
 """
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field
+
+ID = r"^[A-Za-z0-9_\-]{1,64}$"
+HEX = r"^#[0-9a-fA-F]{6}$"
 
 
 class Strict(BaseModel):
@@ -16,8 +25,8 @@ class Strict(BaseModel):
 
 
 class Vec(Strict):
-    x: float = Field(allow_inf_nan=False)
-    y: float = Field(allow_inf_nan=False)
+    x: float = Field(allow_inf_nan=False, ge=-1e6, le=1e6)
+    y: float = Field(allow_inf_nan=False, ge=-1e6, le=1e6)
 
 
 def _full_output(w: int, h: int) -> list[Vec]:
@@ -25,7 +34,7 @@ def _full_output(w: int, h: int) -> list[Vec]:
 
 
 class ProjectionProfile(Strict):
-    """Table (mm) → projector (device px). Corners: TL, TR, BR, BL of the measured table rectangle."""
+    """Table (mm) -> projector (device px). Corners: TL, TR, BR, BL of the measured table rectangle."""
 
     id: str = "default"
     name: str = Field("Стол по умолчанию", max_length=80)
@@ -43,6 +52,11 @@ class Grid(Strict):
     map_cell_px: float = Field(70, gt=2, le=2000)
     origin_map_px: Vec = Field(default_factory=lambda: Vec(x=0, y=0))
     opacity: float = Field(0.5, ge=0, le=1)
+    color: str = Field("#000000", pattern=HEX)
+    snap: bool = True
+    # "1 cell = 5 ft" — game units for the ruler; physical size comes from MapPlacement.cell_mm.
+    units_per_cell: float = Field(5, gt=0, le=10000)
+    unit_name: str = Field("фт", max_length=12)
 
 
 class MapPlacement(Strict):
@@ -53,17 +67,117 @@ class MapPlacement(Strict):
     anchor_map_px: Vec = Field(default_factory=lambda: Vec(x=0, y=0))
 
 
+class Token(Strict):
+    id: str = Field(pattern=ID)
+    label: str = Field("", max_length=40)
+    pos_map_px: Vec
+    # Physical diameter at true scale (miniature base sizes 25/32/40 mm are common).
+    size_mm: float = Field(25, ge=5, le=300)
+    color: str = Field("#d94a4a", pattern=HEX)
+    hidden: bool = False
+
+
+class Region(Strict):
+    """Named rectangle in map space; GM-only, used by fog buttons and events."""
+
+    id: str = Field(pattern=ID)
+    name: str = Field(max_length=60)
+    x_map_px: float = Field(allow_inf_nan=False)
+    y_map_px: float = Field(allow_inf_nan=False)
+    w_map_px: float = Field(gt=0, allow_inf_nan=False)
+    h_map_px: float = Field(gt=0, allow_inf_nan=False)
+
+
+class Fog(Strict):
+    enabled: bool = True
+    # Current mask version in table fog_masks (0 = none yet). Goes DOWN on undo and can be reused.
+    version: int = 0
+    # Monotonic change counter (bumped by every fog change, undo included): clients order and
+    # cache-bust by this, never by `version`.
+    rev: int = 0
+
+
 class Scene(Strict):
-    id: str
+    id: str = Field(pattern=ID)
     name: str = Field(max_length=80)
+    asset_id: str | None = None
     map_url: str | None = None
-    map_w_px: int = Field(gt=0)
-    map_h_px: int = Field(gt=0)
+    map_w_px: int = Field(gt=0, le=20000)
+    map_h_px: int = Field(gt=0, le=20000)
     grid: Grid = Field(default_factory=Grid)
     placement: MapPlacement = Field(default_factory=MapPlacement)
+    fog: Fog = Field(default_factory=Fog)
+    tokens: dict[str, Token] = Field(default_factory=dict)
+    regions: dict[str, Region] = Field(default_factory=dict)
+
+
+# --- Story & events -------------------------------------------------------------
+
+class ActRevealRegion(Strict):
+    type: Literal["fog.reveal_region", "fog.hide_region"]
+    scene_id: str
+    region_id: str
+
+
+class ActToken(Strict):
+    type: Literal["token.show", "token.hide"]
+    scene_id: str
+    token_id: str
+
+
+class ActPublish(Strict):
+    """Explicitly allowed scene switch. Never lifts blackout."""
+
+    type: Literal["scene.publish"]
+    scene_id: str
+
+
+class ActBlackout(Strict):
+    """Only ON exists: no event can lift a blackout implicitly."""
+
+    type: Literal["blackout.on"]
+
+
+class ActFlag(Strict):
+    type: Literal["flag.set"]
+    name: str = Field(pattern=ID)
+    value: bool | int | str
+
+
+Action = Annotated[Union[ActRevealRegion, ActToken, ActPublish, ActBlackout, ActFlag], Field(discriminator="type")]
+
+
+class EventDef(Strict):
+    id: str = Field(pattern=ID)
+    name: str = Field(max_length=80)
+    scene_id: str | None = None  # None = global; otherwise available only while this scene is on the table
+    beat_ids: list[str] = Field(default_factory=list, max_length=50)  # empty = any story beat
+    actions: list[Action] = Field(min_length=1, max_length=20)
+    one_shot: bool = True
+    remote: bool = True  # visible/triggerable from the GM remote
+    confirm: bool = False  # remote asks "are you sure?" before sending
+
+
+class Beat(Strict):
+    id: str = Field(pattern=ID)
+    name: str = Field(max_length=80)
+    next: list[str] = Field(default_factory=list, max_length=20)
+    on_enter: list[str] = Field(default_factory=list, max_length=20)  # event ids, run in order
+
+
+class Story(Strict):
+    beats: list[Beat] = Field(default_factory=list, max_length=200)
+    current_beat_id: str | None = None
+    flags: dict[str, bool | int | str] = Field(default_factory=dict)
+
+
+class DiceSettings(Strict):
+    animate: bool = True
+    duration_s: float = Field(8, ge=2, le=60)
 
 
 class SessionState(Strict):
+    name: str = Field("Кампания", max_length=80)
     revision: int = 0
     # Persisted server flag: the display stays dark until explicitly lifted.
     blackout: bool = True
@@ -72,6 +186,23 @@ class SessionState(Strict):
     scenes: dict[str, Scene] = Field(default_factory=dict)
     working_scene_id: str | None = None
     published_scene_id: str | None = None
+    story: Story = Field(default_factory=Story)
+    events: list[EventDef] = Field(default_factory=list, max_length=500)
+    executed: dict[str, str] = Field(default_factory=dict)  # one-shot event id -> execution id
+    dice: DiceSettings = Field(default_factory=DiceSettings)
+
+
+# --- Role views -----------------------------------------------------------------
+
+class PublicScene(Strict):
+    id: str
+    map_url: str | None
+    map_w_px: int
+    map_h_px: int
+    grid: Grid
+    placement: MapPlacement
+    fog: Fog
+    tokens: list[Token]
 
 
 class PublicState(Strict):
@@ -81,17 +212,82 @@ class PublicState(Strict):
     blackout: bool
     test_pattern: bool
     projection: ProjectionProfile
-    scene: Scene | None
+    scene: PublicScene | None
+    dice: DiceSettings
 
 
 def public_view(s: SessionState) -> PublicState:
     scene = None
-    if not s.blackout and s.published_scene_id is not None:
-        scene = s.scenes.get(s.published_scene_id)
+    if not s.blackout and s.published_scene_id is not None and s.published_scene_id in s.scenes:
+        sc = s.scenes[s.published_scene_id]
+        scene = PublicScene(
+            id=sc.id, map_url=sc.map_url, map_w_px=sc.map_w_px, map_h_px=sc.map_h_px,
+            grid=sc.grid, placement=sc.placement, fog=sc.fog,
+            tokens=[t for t in sc.tokens.values() if not t.hidden],
+        )
     return PublicState(
+        revision=s.revision, blackout=s.blackout, test_pattern=s.test_pattern and not s.blackout,
+        projection=s.projection, scene=scene, dice=s.dice,
+    )
+
+
+def event_consequential(e: EventDef) -> bool:
+    return any(a.type in ("scene.publish", "fog.reveal_region", "token.show") for a in e.actions)
+
+
+def event_status(s: SessionState, e: EventDef) -> Literal["available", "done", "unavailable"]:
+    if e.one_shot and e.id in s.executed:
+        return "done"
+    if e.scene_id is not None and e.scene_id != s.published_scene_id:
+        return "unavailable"
+    if e.beat_ids and s.story.current_beat_id not in e.beat_ids:
+        return "unavailable"
+    return "available"
+
+
+def beat_by_id(s: SessionState, beat_id: str | None) -> Beat | None:
+    return next((b for b in s.story.beats if b.id == beat_id), None)
+
+
+class RemoteEvent(Strict):
+    id: str
+    name: str
+    status: Literal["available", "done", "unavailable"]
+    confirm: bool
+    consequential: bool
+
+
+class RemoteBeat(Strict):
+    id: str
+    name: str
+
+
+class RemoteState(Strict):
+    """GM remote (phone): controls only — no map, fog, tokens, regions or hidden events."""
+
+    revision: int
+    campaign: str
+    blackout: bool
+    published_scene: str | None
+    current_beat: RemoteBeat | None
+    transitions: list[RemoteBeat]
+    events: list[RemoteEvent]
+
+
+def remote_view(s: SessionState) -> RemoteState:
+    cur = beat_by_id(s, s.story.current_beat_id)
+    names = {b.id: b.name for b in s.story.beats}
+    pub = s.scenes.get(s.published_scene_id) if s.published_scene_id else None
+    return RemoteState(
         revision=s.revision,
+        campaign=s.name,
         blackout=s.blackout,
-        test_pattern=s.test_pattern and not s.blackout,
-        projection=s.projection,
-        scene=scene,
+        published_scene=pub.name if pub else None,
+        current_beat=RemoteBeat(id=cur.id, name=cur.name) if cur else None,
+        transitions=[RemoteBeat(id=b, name=names.get(b, b)) for b in (cur.next if cur else [])],
+        events=[
+            RemoteEvent(id=e.id, name=e.name, status=event_status(s, e), confirm=e.confirm,
+                        consequential=event_consequential(e))
+            for e in s.events if e.remote
+        ],
     )

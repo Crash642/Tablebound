@@ -1,11 +1,16 @@
-"""SQLite persistence: transactional session snapshot + command history (no full event sourcing, see ADR-0002)."""
+"""SQLite persistence: transactional campaign snapshot + command history + side tables.
+
+Large or growing data lives in its own tables, not in the snapshot:
+fog masks (small PNG blobs per version), dice rolls, event executions.
+Map images live as files in data/assets (only metadata here). See ADR-0002, ADR-0004.
+"""
 
 from __future__ import annotations
 
 from datetime import datetime, timezone
 from pathlib import Path
 
-from sqlalchemy import Integer, String, Text, create_engine
+from sqlalchemy import Integer, LargeBinary, String, Text, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 
@@ -14,6 +19,8 @@ class Base(DeclarativeBase):
 
 
 class SessionRow(Base):
+    """One campaign and its live play state."""
+
     __tablename__ = "sessions"
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     revision: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -30,14 +37,109 @@ class CommandRow(Base):
     revision: Mapped[int] = mapped_column(Integer, nullable=False)
     result_json: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[str] = mapped_column(String(32), nullable=False)
+    # sha256 of type+payload: the same command_id with a different payload is refused.
+    payload_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    initiator: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+
+class AppSetting(Base):
+    __tablename__ = "app_settings"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class AssetRow(Base):
+    __tablename__ = "assets"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)  # sha256 hex (dedupe key)
+    filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    mime: Mapped[str] = mapped_column(String(32), nullable=False)
+    width: Mapped[int] = mapped_column(Integer, nullable=False)
+    height: Mapped[int] = mapped_column(Integer, nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    rel_path: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
+class FogMaskRow(Base):
+    __tablename__ = "fog_masks"
+    session_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    scene_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    png: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+
+
+class DiceRollRow(Base):
+    __tablename__ = "dice_rolls"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    session_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    command_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    visibility: Mapped[str] = mapped_column(String(8), nullable=False)
+    result_json: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
+class EventExecutionRow(Base):
+    __tablename__ = "event_executions"
+    execution_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    session_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    definition_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    triggering_command_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    initiator: Mapped[str] = mapped_column(String(64), nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)  # committed (rejected ones are not stored)
+    cause: Mapped[str] = mapped_column(String(32), nullable=False)  # manual | story_beat.entered:<id>
+    created_at: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
+class ProjectionProfileRow(Base):
+    """Saved calibration profiles per physical table, shared by all campaigns."""
+
+    __tablename__ = "projection_profiles"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    profile_json: Mapped[str] = mapped_column(Text, nullable=False)
+    updated_at: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
+class DeviceRow(Base):
+    """Paired LAN devices (GM remote now; players later). Only a hash of the token is stored."""
+
+    __tablename__ = "devices"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(60), nullable=False)
+    role: Mapped[str] = mapped_column(String(16), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    created_at: Mapped[str] = mapped_column(String(32), nullable=False)
+    last_seen_at: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    revoked: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class PairingCodeRow(Base):
+    __tablename__ = "pairing_codes"
+    code_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    role: Mapped[str] = mapped_column(String(16), nullable=False)
+    expires_at: Mapped[str] = mapped_column(String(32), nullable=False)
+    used: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
 
 def utcnow() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
 
 def make_sessionmaker(data_dir: Path) -> sessionmaker[Session]:
+    from app.storage.migrations import migrate
+
     data_dir.mkdir(parents=True, exist_ok=True)
-    engine = create_engine(f"sqlite:///{data_dir / 'tabletop.db'}", connect_args={"check_same_thread": False})
-    Base.metadata.create_all(engine)
+    db_path = data_dir / "tabletop.db"
+    engine = create_engine(f"sqlite:///{db_path}", connect_args={"check_same_thread": False, "timeout": 15})
+
+    @event.listens_for(engine, "connect")
+    def _pragmas(conn, _):  # durability + sane concurrency for a local single-writer app
+        cur = conn.cursor()
+        cur.execute("PRAGMA journal_mode=WAL")
+        cur.execute("PRAGMA synchronous=FULL")
+        cur.execute("PRAGMA foreign_keys=ON")
+        cur.close()
+
+    migrate(engine, db_path, data_dir / "backups")
     return sessionmaker(engine, expire_on_commit=False)

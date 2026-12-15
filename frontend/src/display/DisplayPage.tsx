@@ -1,9 +1,10 @@
 /**
  * /display — the clean projector output. No panels, no cursor, no GM data
- * (the server only ever sends the public DTO to this role).
+ * (the server only ever sends the public DTO and public dice to this role).
  */
 import { useEffect, useState } from 'react';
 import { ProjectionCanvas } from '../renderer/ProjectionCanvas';
+import { useDiceTray } from '../renderer/useDiceTray';
 import { useSession } from '../state/session';
 
 function deviceSize() {
@@ -18,7 +19,17 @@ function report(ws: WebSocket) {
 
 export function DisplayPage() {
   const [size, setSize] = useState(deviceSize);
-  const { state, status, ws } = useSession('display', report);
+  const tray = useDiceTray();
+  const { state, status, ws, sessionId } = useSession('display', {
+    onOpen: report,
+    // `state` is read when the message arrives (after render), i.e. the latest snapshot.
+    onLive: (m) => m.type === 'dice' && tray.add(m.roll, state?.dice),
+  });
+  const blackout = state?.blackout ?? true;
+  const { clear } = tray;
+  useEffect(() => {
+    if (blackout) clear(); // blackout wins: dice never reappear after it is lifted
+  }, [blackout, clear]);
 
   useEffect(() => {
     const onResize = () => {
@@ -34,8 +45,16 @@ export function DisplayPage() {
       className="display-root"
       onDoubleClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
     >
-      <ProjectionCanvas state={state} outW={size.w} outH={size.h} style={{ width: '100vw', height: '100vh', display: 'block' }} />
+      <ProjectionCanvas
+        state={state}
+        sessionId={sessionId}
+        rolls={tray.rolls}
+        outW={size.w}
+        outH={size.h}
+        style={{ width: '100vw', height: '100vh', display: 'block' }}
+      />
       {status === 'offline' && <div className="display-offline" title="Нет связи с сервером; показано последнее состояние" />}
+      {!state && status !== 'offline' && <div className="display-hint">Ожидание пульта ведущего…</div>}
     </div>
   );
 }

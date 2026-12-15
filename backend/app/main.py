@@ -1,38 +1,50 @@
 """FastAPI entry point: `uvicorn app.main:create_app --factory` (see scripts/run.ps1).
 
 No app is created at import time, so importing this module (e.g. in tests) never touches data/.
+
+Roles (ADR-0003, ADR-0005):
+  main listener (127.0.0.1)  loopback client -> GM; WS role=display -> public view only
+  LAN listener (explicit)    only paired devices with a token -> role of the device (remote)
 """
 
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import ipaddress
+import json
+import os
+import re
+from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+from sqlalchemy import select
 
 from app import config
-from app.domain.state import MapPlacement, Scene, SessionState, Vec, public_view
-from app.realtime.hub import Conn, Hub
-from app.services.commands import CommandIn, CommandService, RevisionConflict, dumps
-from app.storage.db import make_sessionmaker
+from app.demo import build_demo
+from app.domain import fog
+from app.domain.dice import Rng, system_rng
+from app.domain.state import SessionState, public_view, remote_view
+from app.realtime.hub import Conn, Hub, view_for
+from app.services import assets as asset_svc
+from app.services.auth import AuthService
+from app.services.commands import (
+    GM, CommandIn, CommandService, Principal, RevisionConflict, SessionNotFound, dumps, new_id,
+)
+from app.services.handlers import HANDLERS
+from app.services.guard import LOOPBACK_HOSTS, LocalGuard
+from app.services.lan import LanServer, is_lan, qr_svg
+from app.storage.db import (
+    AppSetting, AssetRow, DiceRollRow, EventExecutionRow, FogMaskRow, ProjectionProfileRow, SessionRow,
+    make_sessionmaker,
+)
 
-
-def _demo_state() -> SessionState:
-    """Initial session: the original synthetic demo map (scripts/make_demo_map.py), dark display."""
-    w, h, cell = 2100, 1400, 70
-    scene = Scene(
-        id="demo-crypt",
-        name="Демо: склеп",
-        map_url="/assets/demo/crypt.png",
-        map_w_px=w,
-        map_h_px=h,
-        placement=MapPlacement(center_mm=Vec(x=450, y=250), anchor_map_px=Vec(x=w / 2, y=h / 2)),
-    )
-    scene.grid.map_cell_px = cell
-    return SessionState(scenes={scene.id: scene}, working_scene_id=scene.id)
+ASSET_ID = re.compile(r"^[0-9a-f]{64}$")
 
 
 def _is_loopback(host: str | None) -> bool:
@@ -42,89 +54,377 @@ def _is_loopback(host: str | None) -> bool:
         return host == "testclient"  # Starlette TestClient
 
 
-def create_app(data_dir: Path | None = None) -> FastAPI:
-    app = FastAPI(title="Tabletop Engine", version="0.0.1")
-    service = CommandService(make_sessionmaker(data_dir or config.DATA_DIR), _demo_state)
+class CampaignCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    template: Literal["empty", "demo"] = "empty"
+
+
+class LanToggle(BaseModel):
+    enabled: bool
+
+
+class PairIn(BaseModel):
+    code: str = Field(min_length=8, max_length=100)
+    name: str = Field("Телефон", max_length=60)
+
+
+def create_app(data_dir: Path | None = None, rng: Rng | None = None,
+               lan_host: str | None = None, lan_port: int | None = None,
+               allowed_hosts: frozenset[str] = LOOPBACK_HOSTS) -> FastAPI:
+    data_dir = Path(data_dir or config.DATA_DIR)
+    sm = make_sessionmaker(data_dir)
+    service = CommandService(sm, HANDLERS, rng or system_rng())
+    auth = AuthService(sm)
     hub = Hub()
     lock = asyncio.Lock()
-    app.state.service, app.state.hub = service, hub
+    assets_dir = data_dir / "assets"
 
-    def require_gm(request: Request) -> None:
-        # M0/M1: GM = the local machine. LAN remote access gets its own token scheme (M1-14).
-        if not _is_loopback(request.client.host if request.client else None):
-            raise HTTPException(403, "GM access is local-only")
+    # --- campaigns --------------------------------------------------------------
+    def run_setup(sid: str, type_: str, payload: dict) -> dict:
+        res, _, _, _ = service.apply(sid, CommandIn(command_id=new_id(), type=type_, payload=payload),
+                                     Principal("gm", "setup"))
+        if res.status != "committed":
+            raise RuntimeError(f"setup command {type_} rejected: {res.error}")
+        return res.data or {}
 
+    def create_campaign(name: str, template: str) -> str:
+        sid = new_id()[:12]
+        state = SessionState(name=name.strip())
+        with sm() as db:
+            db.add(SessionRow(id=sid, revision=0, state_json=state.model_dump_json()))
+            db.commit()
+        if template == "demo":
+            build_demo(lambda t, p: run_setup(sid, t, p))
+        return sid
+
+    def get_setting(key: str) -> str | None:
+        with sm() as db:
+            row = db.get(AppSetting, key)
+            return row.value if row else None
+
+    def set_setting(key: str, value: str) -> None:
+        with sm() as db:
+            row = db.get(AppSetting, key)
+            if row is None:
+                db.add(AppSetting(key=key, value=value))
+            else:
+                row.value = value
+            db.commit()
+
+    def active_session() -> str:
+        sid = get_setting("active_session")
+        with sm() as db:
+            if sid and db.get(SessionRow, sid):
+                return sid
+            first = db.scalar(select(SessionRow.id).order_by(SessionRow.id))
+        sid = first or create_campaign("Демо: склеп и руины", "demo")
+        set_setting("active_session", sid)
+        return sid
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        active_session()  # first run: create the demo campaign
+        yield
+        await lan.stop()
+
+    app = FastAPI(title="Tabletop Engine", version="0.1.0", lifespan=lifespan)
+    app.add_middleware(LocalGuard, allowed_hosts=allowed_hosts)  # DNS rebinding + cross-site requests
+    lan = LanServer(app, host=lan_host or os.environ.get("TABLETOP_LAN_HOST", "0.0.0.0"),
+                    port=lan_port or int(os.environ.get("TABLETOP_LAN_PORT", "8001")))
+    app.state.service, app.state.hub, app.state.auth, app.state.lan = service, hub, auth, lan
+
+    # --- principals ---------------------------------------------------------------
+    def principal_http(request: Request) -> Principal | None:
+        if is_lan(request.scope):
+            h = request.headers.get("authorization", "")
+            return auth.resolve(h[7:].strip() if h.lower().startswith("bearer ") else None)
+        return GM if _is_loopback(request.client.host if request.client else None) else None
+
+    def need(request: Request, *roles: str) -> Principal:
+        p = principal_http(request)
+        if p is None:
+            raise HTTPException(401, "Требуется сопряжение устройства")
+        if p.role not in roles:
+            raise HTTPException(403, "Недостаточно прав")
+        return p
+
+    def need_main(request: Request) -> None:
+        if is_lan(request.scope):
+            raise HTTPException(403, "Недоступно по локальной сети")
+
+    def load(sid: str) -> SessionState:
+        try:
+            return service.load(sid)
+        except SessionNotFound:
+            raise HTTPException(404, "Кампания не найдена") from None
+
+    # --- basic ---------------------------------------------------------------------
     @app.get("/api/health")
     def health():
         return {"status": "ok", "protocol": config.PROTOCOL_VERSION}
 
+    @app.get("/api/active")
+    def active(request: Request):
+        need_main(request)
+        return {"session_id": active_session()}
+
+    @app.get("/api/campaigns")
+    def campaigns(request: Request):
+        need(request, "gm")
+        with sm() as db:
+            rows = db.scalars(select(SessionRow)).all()
+            out = [{"id": r.id, "name": json.loads(r.state_json).get("name", r.id), "revision": r.revision} for r in rows]
+        return {"active": active_session(), "campaigns": sorted(out, key=lambda c: c["name"])}
+
+    @app.post("/api/campaigns")
+    async def campaign_create(body: CampaignCreate, request: Request):
+        need(request, "gm")
+        async with lock:
+            sid = await asyncio.to_thread(create_campaign, body.name, body.template)
+        return {"id": sid}
+
+    @app.post("/api/campaigns/{sid}/activate")
+    async def campaign_activate(sid: str, request: Request):
+        need(request, "gm")
+        load(sid)
+        async with lock:
+            set_setting("active_session", sid)
+            hub.broadcast_all({"type": "active_changed", "session_id": sid})
+        return {"active": sid}
+
+    # --- state views ----------------------------------------------------------------
     @app.get("/api/sessions/{sid}/state")
     def gm_state(sid: str, request: Request):
-        require_gm(request)
-        return dumps(service.load(sid))
+        need(request, "gm")
+        return dumps(load(sid))
 
     @app.get("/api/sessions/{sid}/public-state")
-    def public_state(sid: str):
-        return dumps(public_view(service.load(sid)))
+    def public_state(sid: str, request: Request):
+        need_main(request)
+        return dumps(public_view(load(sid)))
+
+    @app.get("/api/sessions/{sid}/remote-state")
+    def remote_state(sid: str, request: Request):
+        need(request, "gm", "remote")
+        return dumps(remote_view(load(sid)))
 
     @app.post("/api/sessions/{sid}/commands")
     async def command(sid: str, cmd: CommandIn, request: Request):
-        require_gm(request)
-        async with lock:
+        p = need(request, "gm", "remote")
+        async with lock:  # commit + broadcast in one critical section => ordered delivery
             try:
-                result, state, changed = service.apply(sid, cmd)
+                result, state, changed, live = await asyncio.to_thread(service.apply, sid, cmd, p)
             except RevisionConflict as c:
                 return JSONResponse(status_code=409, content={
-                    "error": {"code": "revision_conflict", "message": "Состояние изменилось; получите snapshot"},
-                    "state": dumps(c.state)})
-        if changed:
-            await hub.broadcast_state(sid, state)
+                    "error": {"code": "revision_conflict", "message": "Состояние изменилось; получен актуальный снимок"},
+                    "state": view_for(p.role, c.state)})
+            except SessionNotFound:
+                raise HTTPException(404, "Кампания не найдена") from None
+            if changed:
+                hub.broadcast_state(sid, state)
+                for lv in live:
+                    hub.broadcast_live(sid, lv.audience, lv.msg)
         return dumps(result)
 
+    @app.get("/api/sessions/{sid}/scenes/{scene_id}/fog.png")
+    def fog_png(sid: str, scene_id: str, request: Request):
+        need_main(request)
+        sc = load(sid).scenes.get(scene_id)
+        if sc is None:
+            raise HTTPException(404, "Сцена не найдена")
+        with sm() as db:
+            row = db.get(FogMaskRow, (sid, scene_id, sc.fog.version))
+            png = row.png if row else fog.new_mask(sc.map_w_px, sc.map_h_px)
+        return Response(fog.to_rgba_overlay(png), media_type="image/png", headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/sessions/{sid}/dice")
+    def dice_history(sid: str, request: Request, limit: int = 30):
+        need(request, "gm", "remote")
+        with sm() as db:
+            rows = db.scalars(select(DiceRollRow).where(DiceRollRow.session_id == sid)
+                              .order_by(DiceRollRow.created_at.desc()).limit(max(1, min(limit, 200)))).all()
+            return {"rolls": [json.loads(r.result_json) for r in rows]}
+
+    @app.get("/api/sessions/{sid}/events/log")
+    def event_log(sid: str, request: Request, limit: int = 50):
+        p = need(request, "gm", "remote")
+        st = load(sid)
+        visible = {e.id: e.name for e in st.events if p.role == "gm" or e.remote}
+        with sm() as db:
+            rows = db.scalars(select(EventExecutionRow).where(EventExecutionRow.session_id == sid)
+                              .order_by(EventExecutionRow.created_at.desc()).limit(max(1, min(limit, 500)))).all()
+            return {"executions": [
+                {"execution_id": r.execution_id, "event_id": r.definition_id, "name": visible[r.definition_id],
+                 "cause": r.cause, "initiator": r.initiator, "revision": r.revision, "created_at": r.created_at}
+                for r in rows if r.definition_id in visible]}
+
+    # --- assets & profiles -----------------------------------------------------------
+    @app.post("/api/assets")
+    async def asset_upload(request: Request, file: UploadFile = File(...)):
+        need(request, "gm")
+        try:
+            data = await asset_svc.read_limited(file)
+            row = await asyncio.to_thread(asset_svc.store, sm, assets_dir, file.filename or "map", data)
+        except asset_svc.AssetError as e:
+            return JSONResponse(status_code=e.status, content={"error": {"code": e.code, "message": e.message}})
+        return {"id": row.id, "width": row.width, "height": row.height, "filename": row.filename}
+
+    @app.get("/api/assets")
+    def asset_list(request: Request):
+        need(request, "gm")
+        with sm() as db:
+            return {"assets": [{"id": a.id, "filename": a.filename, "width": a.width, "height": a.height}
+                               for a in db.scalars(select(AssetRow).order_by(AssetRow.created_at.desc()))]}
+
+    @app.get("/api/assets/{asset_id}")
+    def asset_get(asset_id: str, request: Request):
+        need_main(request)
+        if not ASSET_ID.match(asset_id):
+            raise HTTPException(404, "Не найдено")
+        with sm() as db:
+            row = db.get(AssetRow, asset_id)
+        if row is None:
+            raise HTTPException(404, "Не найдено")
+        try:
+            path = asset_svc.path_of(assets_dir, row)
+        except asset_svc.AssetError:
+            raise HTTPException(404, "Не найдено") from None
+        if not path.is_file():
+            raise HTTPException(404, "Файл карты отсутствует на диске")
+        return FileResponse(path, media_type=row.mime, headers={"Cache-Control": "private, max-age=86400, immutable"})
+
+    @app.get("/api/projection-profiles")
+    def profiles(request: Request):
+        need(request, "gm")
+        with sm() as db:
+            return {"profiles": [{"id": r.id, "name": r.name, "updated_at": r.updated_at, **json.loads(r.profile_json)}
+                                 for r in db.scalars(select(ProjectionProfileRow).order_by(ProjectionProfileRow.name))]}
+
+    # --- LAN & GM remote ----------------------------------------------------------------
+    def lan_status() -> dict:
+        return {"enabled": lan.running, "port": lan.port, "urls": lan.urls() if lan.running else []}
+
+    @app.get("/api/lan")
+    def lan_get(request: Request):
+        need(request, "gm")
+        need_main(request)
+        return lan_status()
+
+    @app.post("/api/lan")
+    async def lan_set(body: LanToggle, request: Request):
+        need(request, "gm")
+        need_main(request)
+        try:
+            await (lan.start() if body.enabled else lan.stop())
+        except OSError as e:
+            return JSONResponse(status_code=409, content={"error": {"code": "lan_failed", "message": str(e)}})
+        return lan_status()
+
+    @app.post("/api/remote/invitations")
+    def invite(request: Request):
+        need(request, "gm")
+        need_main(request)
+        if not lan.running:
+            return JSONResponse(status_code=409, content={"error": {
+                "code": "lan_off", "message": "Сначала включите доступ по локальной сети"}})
+        code, expires = auth.create_pairing("remote")
+        urls = [f"{u}/remote#pair={code}" for u in lan.urls()]
+        return {"expires_at": expires, "urls": urls, "qr_svg": qr_svg(urls[0]) if urls else None}
+
+    @app.get("/api/remote/devices")
+    def devices(request: Request):
+        need(request, "gm")
+        return {"devices": auth.devices()}
+
+    @app.delete("/api/remote/devices/{device_id}")
+    def revoke(device_id: str, request: Request):
+        need(request, "gm")
+        need_main(request)
+        if not auth.revoke(device_id):
+            raise HTTPException(404, "Устройство не найдено")
+        hub.revoke_device(device_id)
+        return {"revoked": device_id}
+
+    @app.post("/api/remote/pair")
+    def pair(body: PairIn):
+        res = auth.pair(body.code, body.name)
+        if res is None:
+            return JSONResponse(status_code=403, content={"error": {
+                "code": "bad_code", "message": "Код недействителен или устарел — попросите новый QR"}})
+        return {"device_id": res[0], "token": res[1]}
+
+    @app.get("/api/remote/me")
+    def remote_me(request: Request):
+        p = need(request, "remote", "gm")
+        return {"device_id": p.device_id, "role": p.role, "session_id": active_session()}
+
+    # --- WebSocket ------------------------------------------------------------------------
     @app.websocket("/ws/sessions/{sid}")
     async def ws(websocket: WebSocket, sid: str, role: str = "display"):
-        if role not in ("gm", "display"):
-            await websocket.close(code=4400)
-            return
-        if role == "gm" and not _is_loopback(websocket.client.host if websocket.client else None):
+        lan_conn = is_lan(websocket.scope)
+        host = websocket.client.host if websocket.client else None
+        if role not in ("gm", "display", "remote") or (lan_conn and role != "remote") \
+                or (role == "gm" and not _is_loopback(host)):
             await websocket.close(code=4403)
             return
-        await websocket.accept()
-        conn = Conn(ws=websocket, role=role, session_id=sid)  # type: ignore[arg-type]
-        hub.conns.add(conn)
         try:
-            await websocket.send_json({"type": "hello", "protocol": config.PROTOCOL_VERSION, "role": role})
-            await websocket.send_json(hub.message_for(conn.role, service.load(sid)))
+            service.load(sid)
+        except SessionNotFound:
+            await websocket.close(code=4404)
+            return
+        await websocket.accept()
+        device_id = None
+        if role == "remote":  # token in the first message, never in the URL (URLs end up in logs)
+            try:
+                msg = await asyncio.wait_for(websocket.receive_json(), timeout=5)
+            except Exception:
+                await websocket.close(code=4401)
+                return
+            p = auth.resolve(msg.get("token")) if isinstance(msg, dict) and msg.get("type") == "auth" else None
+            if p is None or p.role != "remote":
+                await websocket.close(code=4401)
+                return
+            device_id = p.device_id
+        conn = Conn(ws=websocket, role=role, session_id=sid, device_id=device_id)
+        async with lock:  # snapshot and attach atomically: no broadcast can be missed or reordered
+            await hub.attach(conn)
+            hub.send(conn, {"type": "hello", "protocol": config.PROTOCOL_VERSION, "role": role})
+            hub.send(conn, hub.state_message(role, service.load(sid)))
             if role == "gm":
-                await hub.broadcast_displays(sid)
+                hub.broadcast_displays(sid)
+        try:
             while True:
                 msg = await websocket.receive_json()
+                if not isinstance(msg, dict):
+                    continue
                 if role == "display" and msg.get("type") == "display_info":
                     conn.display_info = {k: msg.get(k) for k in ("width", "height", "dpr", "label")}
-                    await hub.broadcast_displays(sid)
+                    hub.broadcast_displays(sid)
                 elif msg.get("type") == "ping":
-                    await websocket.send_json({"type": "pong"})
-        except (WebSocketDisconnect, ValueError):
+                    hub.send(conn, {"type": "pong"})
+        except (WebSocketDisconnect, ValueError, RuntimeError):
             pass
         finally:
-            hub.conns.discard(conn)
+            await hub.detach(conn)
             if role == "display":
-                await hub.broadcast_displays(sid)
+                hub.broadcast_displays(sid)
+            with contextlib.suppress(Exception):
+                await websocket.close()
 
+    # --- static ---------------------------------------------------------------------------
     if config.DEMO_ASSETS_DIR.exists():
         app.mount("/assets/demo", StaticFiles(directory=config.DEMO_ASSETS_DIR), name="demo")
 
     if config.FRONTEND_DIST.exists():
-        app.mount("/static-app", StaticFiles(directory=config.FRONTEND_DIST), name="dist")
+        dist = config.FRONTEND_DIST.resolve()
 
-        @app.get("/{path:path}")
+        @app.get("/{path:path}", include_in_schema=False)
         def spa(path: str):
-            f = (config.FRONTEND_DIST / path).resolve()
-            if path and f.is_file() and config.FRONTEND_DIST.resolve() in f.parents:
+            if path.startswith(("api/", "ws/")):
+                raise HTTPException(404, "Не найдено")
+            f = (dist / path).resolve()
+            if path and f.is_file() and dist in f.parents:
                 return FileResponse(f)
-            return FileResponse(config.FRONTEND_DIST / "index.html")
+            return FileResponse(dist / "index.html", headers={"Cache-Control": "no-cache"})
 
     return app
-
-
-

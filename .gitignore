@@ -16,3 +16,4 @@ e2e/playwright-report/
 .env
 /e2e/.tmp-data/
 /.playwright-mcp/
+/.claude/settings.local.json

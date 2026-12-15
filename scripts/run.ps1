@@ -1,11 +1,26 @@
 ﻿# Start Tabletop Engine locally: backend serves API, WebSocket and the built frontend.
-# Usage: powershell -ExecutionPolicy Bypass -File scripts\run.ps1
+# Usage: powershell -ExecutionPolicy Bypass -File scripts\run.ps1 [-Open]
+param([switch]$Open, [int]$Port = 8000)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $py = Join-Path $root 'backend\.venv\Scripts\python.exe'
-if (-not (Test-Path $py)) { throw "Не найдено виртуальное окружение: $py. См. README, раздел «Установка»." }
-if (-not (Test-Path (Join-Path $root 'frontend\dist\index.html'))) {
-    Write-Warning 'Нет frontend\dist — выполните: cd frontend; npm ci; npm run build'
+if (-not (Test-Path $py)) { throw "Не найдено окружение Python. Запустите start.bat (или scripts\setup.ps1)." }
+if (-not (Test-Path (Join-Path $root 'frontend\dist\index.html'))) { throw 'Интерфейс не собран. Запустите start.bat (или scripts\setup.ps1).' }
+$busy = Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
+if ($busy) {
+    Write-Host "Порт $Port уже занят — возможно, Tabletop Engine уже запущен. Открываю его."
+    Start-Process "http://127.0.0.1:$Port/"
+    exit 0
 }
-Write-Host 'Tabletop Engine: http://127.0.0.1:8000/gm  (проектор: /display)'
-& $py -m uvicorn app.main:create_app --factory --app-dir (Join-Path $root 'backend') --host 127.0.0.1 --port 8000
+$url = "http://127.0.0.1:$Port/"
+Write-Host "Tabletop Engine: $url  (закройте это окно, чтобы остановить)"
+if ($Open) {
+    # open the browser once the server answers
+    Start-Job -ArgumentList $url -ScriptBlock {
+        param($u)
+        for ($i = 0; $i -lt 60; $i++) {
+            try { Invoke-WebRequest "$($u)api/health" -UseBasicParsing -TimeoutSec 1 | Out-Null; Start-Process $u; return } catch { Start-Sleep -Milliseconds 500 }
+        }
+    } | Out-Null
+}
+& $py -m uvicorn app.main:create_app --factory --app-dir (Join-Path $root 'backend') --host 127.0.0.1 --port $Port --log-level warning
