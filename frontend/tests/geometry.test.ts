@@ -44,6 +44,20 @@ describe('projection (table mm → projector px)', () => {
     expect(p.x).toBeCloseTo((1820 * 2) / 3, 6);
     expect(p.y).toBeCloseTo((1030 * 2) / 3, 6);
   });
+
+  it('rescale to an odd window aspect is uniform and centred (cells stay square)', () => {
+    const c = fixture.projection_valid[0];
+    const m = projectionMatrices(c);
+    if ('error' in m) throw new Error(m.error);
+    const ratio = (M: typeof m.tableToProjector) => {
+      const a = apply(M, { x: 0, y: 0 }), b = apply(M, { x: 25.4, y: 0 }), d = apply(M, { x: 0, y: 25.4 });
+      return distance(a, b) / distance(a, d);
+    };
+    const H = rescaleForOutput(m.tableToProjector, c, { w: 1000, h: 1000 });
+    expect(ratio(H)).toBeCloseTo(ratio(m.tableToProjector), 9); // cell aspect preserved
+    const a = apply(H, { x: 0, y: 0 });
+    expect(a.y).toBeCloseTo((1000 - 1080 * (1000 / 1920)) / 2, 6);
+  });
 });
 
 describe('map placement (map px → table mm)', () => {

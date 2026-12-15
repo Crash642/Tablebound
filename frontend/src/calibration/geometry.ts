@@ -180,12 +180,15 @@ export function projectionMatrices(g: ProjectionGeometry): ProjectionMatrices | 
 }
 
 /**
- * When the real output size differs from the profile's, scale the projector side
- * proportionally so geometry stays self-consistent; the profile is then flagged
- * "needs verification" because physical scale is no longer guaranteed.
+ * When the real output size differs from the profile's, fit the profile frame into
+ * the actual output with a UNIFORM scale, centred (letterbox), so shapes and cell
+ * squareness survive an odd window aspect. The profile is then flagged "needs
+ * verification" because physical scale is no longer guaranteed.
  */
 export function rescaleForOutput(H: Mat3, profile: { output_w_px: number; output_h_px: number }, actual: { w: number; h: number }): Mat3 {
-  return mul(scale(actual.w / profile.output_w_px, actual.h / profile.output_h_px), H);
+  const s = Math.min(actual.w / profile.output_w_px, actual.h / profile.output_h_px);
+  const ox = (actual.w - profile.output_w_px * s) / 2, oy = (actual.h - profile.output_h_px * s) / 2;
+  return mul(translate(ox, oy), mul(scale(s), H));
 }
 
 // ---------------------------------------------------------------------------
