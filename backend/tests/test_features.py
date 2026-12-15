@@ -327,11 +327,13 @@ def test_migration_v1_to_v2_adds_save_slots_and_backs_up(data_dir):
     db = data_dir / "tabletop.db"
     with sqlite3.connect(db) as conn:  # roll the file back to what M1 wrote
         conn.execute("DROP TABLE adventure_saves")
+        conn.execute("DROP TABLE saves")
+        conn.execute("DROP TABLE campaign_meta")
         conn.execute("UPDATE schema_version SET version = 1")
     with LoopbackClient(create_app(data_dir)) as c:
         a = Api(c)
         assert a.sid == sid and a.state()["adventure"] is None  # old snapshots load unchanged
     assert "adventure_saves" in inspect(create_engine(f"sqlite:///{db}")).get_table_names()
     with sqlite3.connect(db) as conn:
-        assert conn.execute("SELECT version FROM schema_version").fetchone()[0] == LATEST == 2
-    assert len(list((data_dir / "backups").glob("tabletop-*-before-v2.db"))) == 1
+        assert conn.execute("SELECT version FROM schema_version").fetchone()[0] == LATEST
+    assert len(list((data_dir / "backups").glob(f"tabletop-*-before-v{LATEST}.db"))) == 1

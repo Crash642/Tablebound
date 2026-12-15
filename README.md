@@ -71,13 +71,13 @@ These are original maps bundled with the demo campaign. The cover at the top is 
 | M0 | Geometry, single-monitor prototype, core state | Implemented |
 | M1 | Maps, grids, fog, tokens, dice, events and phone remote | Release candidate `m1-rc1`; hardware acceptance pending |
 | M1.5 | Hardware-free development and QA: virtual projector on the production renderer, independent math references, recovery and long-run tests, single-monitor play, first-connection wizard | Planned; the parts needed for the gift release are part of R1 |
-| G0 | Application shell: main menu, mode selection, session setup, settings, saves, pause menu; Windows installer without Python/Node | Approved; implementation starts after an independent G1 audit |
+| G0 | Application shell: main menu, mode selection, session setup, settings, saves, pause menu; Windows installer without Python/Node | In progress: packaging prototype accepted; technical base (localization, settings, hardware profiles, campaign metadata, shared saves) done; screens wait for design approval |
 | A1 | Asset library & content packs (manifest, licences, fallbacks, ID-only selection for the AI); original Dark Fantasy pack for the first campaign | Approved; hybrid assets (CC0/CC-BY, original AI art, procedural effects); mass production waits for style approval |
 | AV | Basic sound engine and simple procedural effects (moved forward from M2 for the gift release) | Approved, planned |
 | R1 | Gift release: audited G1 + shell + assets + sound, two playtests, installer; physical projector acceptance is handed to the recipient as a checklist and does not block the release | Planned |
 | G1 | Original one-to-two-player co-op adventure with save/resume | Implemented (G1.0–G1.5); live playtest (G1.6) pending |
 | M2 | Tactical tools, advanced effects and animated maps (basic sound and effects move to AV) | After R1 |
-| M3 | Local player clients and modular rules | Planned |
+| M3 | Local player clients and modular rules | Planned; a minimal hero-phone companion for the adventure is tentatively part of R1 (ADR-0011), full M3 is not |
 | M4 | Optional AI Game Master using local models (LM Studio / Ollama) | Planned |
 
 The first standalone adventure is meant to be approachable, short and atmospheric, not a massive CRPG. Both people should be able to play as heroes without taking turns being the GM. It must remain playable without internet or AI.

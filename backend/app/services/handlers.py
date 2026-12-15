@@ -12,11 +12,12 @@ from app.domain import fog
 from app.domain.dice import ManualRoll, RollRequest, RollResult, roll_values
 from app.domain.geometry import QuadError, projection_matrix
 from app.domain.state import (
-    Beat, DiceSettings, EventDef, Grid, MapPlacement, ProjectionProfile, Region, Scene, SessionState, Token, Vec,
-    event_status,
+    ID, Beat, DiceSettings, EventDef, Grid, MapPlacement, ProjectionProfile, Region, Scene, SessionState, Token,
+    Vec, event_status,
 )
+from app.services import hardware
 from app.services.commands import Ctx, Live, Rejected, Spec, new_id
-from app.storage.db import AssetRow, DiceRollRow, EventExecutionRow, ProjectionProfileRow, utcnow
+from app.storage.db import AssetRow, DiceRollRow, EventExecutionRow, utcnow
 
 GM_ONLY = frozenset({"gm"})
 GM_REMOTE = frozenset({"gm", "remote"})
@@ -51,9 +52,6 @@ def campaign_rename(ctx: Ctx, s: SessionState, p: Name) -> None:
     s.name = p.name.strip()
 
 
-GEOMETRY = ("table_w_mm", "table_h_mm", "output_w_px", "output_h_px", "corners_px")
-
-
 def _check_profile(p: ProjectionProfile) -> None:
     try:
         projection_matrix(p.table_w_mm, p.table_h_mm, p.output_w_px, p.output_h_px, [(c.x, c.y) for c in p.corners_px])
@@ -61,11 +59,18 @@ def _check_profile(p: ProjectionProfile) -> None:
         raise Rejected(f"quad_{e.code}", "Неверные углы калибровки; сохранённый профиль не изменён") from e
 
 
+# Calibration commands change the ACTIVE hardware profile (G0.3): a profile row in
+# projection_profiles, never the campaign snapshot. The profile is shared by every campaign that
+# refers to it. The command still bumps the campaign revision so open screens get the new view.
+
 def projection_set(ctx: Ctx, s: SessionState, p: ProjectionProfile) -> None:
     _check_profile(p)
-    changed = any(getattr(p, f) != getattr(s.projection, f) for f in GEOMETRY)
+    cur = s.projection
+    changed = not hardware.same_geometry(p, cur)
     # Any geometric change invalidates a ruler check; the client cannot claim verification here.
-    p.physically_verified = False if changed else s.projection.physically_verified
+    p.physically_verified = False if changed else cur.physically_verified
+    p.id = cur.id  # edits the active profile; "save as" is projection.save_profile
+    hardware.store(ctx.db, p)
     s.projection = p
 
 
@@ -75,31 +80,34 @@ class Verified(_P):
 
 def projection_mark_verified(ctx: Ctx, s: SessionState, p: Verified) -> None:
     s.projection.physically_verified = p.verified
+    hardware.store(ctx.db, s.projection)
+
+
+def _activate(ctx: Ctx, s: SessionState, prof: ProjectionProfile) -> None:
+    """An explicit choice in this campaign: it becomes the active profile and the campaign's own."""
+    hardware.link_campaign(ctx.db, ctx.session_id, prof.id)
+    ctx.on_commit.append(lambda: ctx.hw.set_active(prof.id))
+    s.projection = prof
 
 
 def projection_save_profile(ctx: Ctx, s: SessionState, p: Name) -> None:
-    pid = s.projection.id if s.projection.id != "default" else new_id()[:12]
+    pid = s.projection.id if s.projection.id != hardware.BUILTIN_ID else new_id()[:12]
     prof = s.projection.model_copy(update={"id": pid, "name": p.name.strip()})
-    row = ctx.db.get(ProjectionProfileRow, pid)
-    if row is None:
-        ctx.db.add(ProjectionProfileRow(id=pid, name=prof.name, profile_json=prof.model_dump_json(), updated_at=utcnow()))
-    else:
-        row.name, row.profile_json, row.updated_at = prof.name, prof.model_dump_json(), utcnow()
-    s.projection = prof
+    hardware.store(ctx.db, prof)
+    _activate(ctx, s, prof)
     ctx.data["profile_id"] = pid
 
 
 class ProfileRef(_P):
-    profile_id: str
+    profile_id: str = Field(pattern=ID)
 
 
 def projection_load_profile(ctx: Ctx, s: SessionState, p: ProfileRef) -> None:
-    row = ctx.db.get(ProjectionProfileRow, p.profile_id)
-    if row is None:
+    prof = hardware.get(ctx.db, p.profile_id)
+    if prof is None:
         raise Rejected("unknown_profile", "Профиль не найден")
-    prof = ProjectionProfile.model_validate_json(row.profile_json)
     _check_profile(prof)
-    s.projection = prof
+    _activate(ctx, s, prof)
 
 
 def blackout_set(ctx: Ctx, s: SessionState, p: Flag) -> None:

@@ -6,8 +6,6 @@ M1 action code, records check rolls like any other roll and persists save slots.
 
 from __future__ import annotations
 
-import base64
-import json
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -19,12 +17,13 @@ from app.demo import DEMO_MAPS
 from app.domain import fog
 from app.domain.dice import RollRequest, RollResult, roll_values
 from app.domain.state import ID, Region, SessionState, Token, Vec
+from app.services import saves
+from app.storage.db import utcnow
 from app.services.commands import Ctx, Rejected, Spec, new_id
 from app.services.handlers import SceneCreate, _publish_roll, _scene, _token, apply_actions, make_scene
-from app.storage.db import AdventureSaveRow, utcnow
 
 PLAY = frozenset({"gm", "player"})
-SLOTS = 3
+SLOTS = 3  # = saves.MANUAL_SLOTS
 
 
 class _P(BaseModel):
@@ -165,7 +164,7 @@ def adv_recover(ctx: Ctx, s: SessionState, p: Empty) -> None:
     _apply(ctx, s, _engine(lambda: engine.recover(scn, st)))
 
 
-# --- save slots -----------------------------------------------------------------------------
+# --- save slots (stored in the shared saves since schema 3, app.services.saves) ------------
 
 class Slot(_P):
     slot: int = Field(ge=1, le=SLOTS)
@@ -173,52 +172,30 @@ class Slot(_P):
 
 def adv_save(ctx: Ctx, s: SessionState, p: Slot) -> None:
     st, scn = _adv(s)
-    fogs = {sc.id: base64.b64encode(ctx.fog_png(sc)).decode() for sc in s.scenes.values()}
-    label = f"{scn.node[st.node_id].title}"
-    row = ctx.db.get(AdventureSaveRow, (ctx.session_id, p.slot))
-    if row is None:
-        row = AdventureSaveRow(session_id=ctx.session_id, slot=p.slot)
-        ctx.db.add(row)
-    row.label, row.state_json, row.fog_json, row.created_at = label, s.model_dump_json(), json.dumps(fogs), utcnow()
-    ctx.data["slot"] = {"slot": p.slot, "label": label, "created_at": row.created_at}
+    row = saves.write(ctx, s, "manual", p.slot, scn.node[st.node_id].title)
+    ctx.data["slot"] = {"slot": p.slot, "label": row.label, "created_at": row.created_at}
 
 
-# The room, not the save: calibration, the safety blackout (G1-02) and the fog rev floor (G1-07).
-KEEP_ON_LOAD = ("revision", "projection", "blackout", "test_pattern", "fog_rev_floor")
+# Kept for reference: the room and safety fields a load never changes (see app.services.saves).
+KEEP_ON_LOAD = saves.KEEP_ON_LOAD
 
 
 def adv_load(ctx: Ctx, s: SessionState, p: Slot) -> None:
-    row = ctx.db.get(AdventureSaveRow, (ctx.session_id, p.slot))
+    row = saves.slot_row(ctx.db, ctx.session_id, p.slot)
     if row is None:
         raise Rejected("empty_slot", "Слот пуст")
     saved = SessionState.model_validate_json(row.state_json)
     if saved.adventure is None:
         raise Rejected("bad_save", "В слоте нет приключения")
     _scn(saved.adventure.scenario_id)
-    fogs: dict[str, str] = json.loads(row.fog_json)
-    floor = max([s.fog_rev_floor, *(sc.fog.rev for sc in s.scenes.values())])
-    for sid in set(s.scenes) - set(saved.scenes):
-        ctx.fog_drop_scene(sid)
-    for f in SessionState.model_fields:
-        if f not in KEEP_ON_LOAD:
-            setattr(s, f, getattr(saved, f))
-    for sid, sc in s.scenes.items():
-        # Fog revisions only grow, also for a scene the load brings back after it was dropped:
-        # a client must never reuse a mask cached under the same (scene, rev).
-        sc.fog.rev = max(sc.fog.rev, floor)
-        if sid in fogs:
-            ctx.fog_commit(sc, base64.b64decode(fogs[sid]))
-        else:
-            sc.fog.rev += 1
-        sc.fog.closed_rev = sc.fog.rev  # a load may hide anything
-    s.fog_rev_floor = max([floor, *(sc.fog.rev for sc in s.scenes.values())])
+    saves.restore(ctx, s, row)
     ctx.data["slot"] = {"slot": p.slot, "label": row.label}
 
 
 def list_saves(db, session_id: str) -> list[dict]:
-    rows = db.query(AdventureSaveRow).filter(AdventureSaveRow.session_id == session_id).all()
-    by = {r.slot: {"slot": r.slot, "label": r.label, "created_at": r.created_at} for r in rows}
-    return [by.get(i, {"slot": i, "label": None, "created_at": None}) for i in range(1, SLOTS + 1)]
+    """The G1 view of the manual slots (GET /adventure/saves), unchanged since schema 2."""
+    return [{"slot": r["slot"], "label": r["label"], "created_at": r["created_at"]}
+            for r in saves.listing(db, session_id)["manual"]]
 
 
 ADVENTURE_HANDLERS: dict[str, Spec] = {

@@ -188,6 +188,9 @@ class SessionState(Strict):
     # Persisted server flag: the display stays dark until explicitly lifted.
     blackout: bool = True
     test_pattern: bool = False
+    # The ACTIVE hardware profile, injected on every load (app.services.hardware). Since schema 3
+    # it is never stored in a snapshot or a save (snapshot_json); old snapshots that still carry
+    # one are read, and their copy is ignored.
     projection: ProjectionProfile = Field(default_factory=ProjectionProfile)
     scenes: dict[str, Scene] = Field(default_factory=dict)
     working_scene_id: str | None = None
@@ -200,6 +203,11 @@ class SessionState(Strict):
     # Highest fog rev ever issued in this campaign, kept across save loads: a scene restored
     # from a save must never reuse a (scene, rev) pair a client may have cached (audit G1-07).
     fog_rev_floor: int = Field(0, ge=0)
+
+
+def snapshot_json(s: SessionState) -> str:
+    """What is persisted for a campaign or a save: everything but the room's calibration."""
+    return s.model_dump_json(exclude={"projection"})
 
 
 # --- Role views -----------------------------------------------------------------

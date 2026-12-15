@@ -123,7 +123,8 @@ class PairingCodeRow(Base):
 
 
 class AdventureSaveRow(Base):
-    """Manual save slot of an adventure: full snapshot + the current fog masks (ADR-0008)."""
+    """G1 save slots (schema 2). Since schema 3 the slots live in `saves`; migration v3 copies
+    them there and leaves this table untouched as a fallback. Nothing writes to it any more."""
 
     __tablename__ = "adventure_saves"
     session_id: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -131,6 +132,38 @@ class AdventureSaveRow(Base):
     label: Mapped[str] = mapped_column(String(160), nullable=False)
     state_json: Mapped[str] = mapped_column(Text, nullable=False)
     fog_json: Mapped[str] = mapped_column(Text, nullable=False)  # {scene_id: base64 png}
+    created_at: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
+class CampaignMetaRow(Base):
+    """What the shell knows about a campaign beyond its play state (G0.4, ADR-0010)."""
+
+    __tablename__ = "campaign_meta"
+    session_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    mode: Mapped[str] = mapped_column(String(16), nullable=False)  # adventure | table | sandbox
+    scenario_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # A reference to a hardware profile, never a copy of it (ADR-0010, clarification 1).
+    projection_profile_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    last_setup_json: Mapped[str | None] = mapped_column(Text, nullable=True)  # last session setup (G0.5)
+    created_at: Mapped[str] = mapped_column(String(32), nullable=False)
+    last_played_at: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
+class SaveRow(Base):
+    """Every kind of save of every campaign (G0.8): manual slots, the quick save, the autosave ring.
+
+    state_json is a snapshot without calibration; fog_json holds the current masks {scene_id: b64}.
+    """
+
+    __tablename__ = "saves"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    session_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)  # manual | quick | auto
+    slot: Mapped[int] = mapped_column(Integer, nullable=False)  # manual: 1..N; quick and auto: 0
+    label: Mapped[str] = mapped_column(String(160), nullable=False)
+    schema: Mapped[int] = mapped_column(Integer, nullable=False)  # database schema the snapshot was written by
+    state_json: Mapped[str] = mapped_column(Text, nullable=False)
+    fog_json: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[str] = mapped_column(String(32), nullable=False)
 
 

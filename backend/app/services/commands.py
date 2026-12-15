@@ -28,7 +28,8 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.domain import fog
 from app.domain.dice import Rng
-from app.domain.state import Scene, SessionState
+from app.domain.state import Scene, SessionState, snapshot_json
+from app.services.hardware import Hardware
 from app.storage.db import CommandRow, FogMaskRow, SessionRow, utcnow
 
 Role = Literal["gm", "remote", "display", "player"]
@@ -94,8 +95,11 @@ class Ctx:
     command_id: str
     principal: Principal
     rng: Rng
+    hw: Hardware = field(default_factory=Hardware)
     data: dict[str, Any] = field(default_factory=dict)
     live: list[Live] = field(default_factory=list)
+    # Run only after the transaction committed (in-memory server state, e.g. the active profile).
+    on_commit: list[Callable[[], None]] = field(default_factory=list)
 
     # --- fog storage (versioned masks in map space) ---------------------------
     def fog_png(self, scene: Scene) -> bytes:
@@ -159,18 +163,25 @@ def new_id() -> str:
 
 
 class CommandService:
-    def __init__(self, sm: sessionmaker[Session], handlers: dict[str, Spec], rng: Rng):
+    def __init__(self, sm: sessionmaker[Session], handlers: dict[str, Spec], rng: Rng,
+                 hw: Hardware | None = None):
         self._sm = sm
         self._handlers = handlers
         self.rng = rng
+        self.hw = hw or Hardware()
         self._lock = threading.Lock()
+
+    def _read(self, db: Session, row: SessionRow) -> SessionState:
+        state = SessionState.model_validate_json(row.state_json)
+        state.projection = self.hw.active(db)  # calibration is the room's, not the campaign's (G0.3)
+        return state
 
     def load(self, session_id: str) -> SessionState:
         with self._sm() as db:
             row = db.get(SessionRow, session_id)
             if row is None:
                 raise SessionNotFound(session_id)
-            return SessionState.model_validate_json(row.state_json)
+            return self._read(db, row)
 
     def apply(self, session_id: str, cmd: CommandIn, principal: Principal
               ) -> tuple[CommandResult, SessionState, bool, list[Live]]:
@@ -180,7 +191,7 @@ class CommandService:
             row = db.get(SessionRow, session_id)
             if row is None:
                 raise SessionNotFound(session_id)
-            state = SessionState.model_validate_json(row.state_json)
+            state = self._read(db, row)
 
             prev = db.get(CommandRow, (session_id, cmd.command_id))
             if prev is not None:
@@ -194,7 +205,8 @@ class CommandService:
                 raise RevisionConflict(state)
 
             new = state.model_copy(deep=True)
-            ctx = Ctx(db=db, session_id=session_id, command_id=cmd.command_id, principal=principal, rng=self.rng)
+            ctx = Ctx(db=db, session_id=session_id, command_id=cmd.command_id, principal=principal, rng=self.rng,
+                      hw=self.hw)
             try:
                 spec = self._handlers.get(cmd.type)
                 if spec is None:
@@ -229,11 +241,13 @@ class CommandService:
             new.revision = state.revision + 1
             row = db.get(SessionRow, session_id)
             row.revision = new.revision
-            row.state_json = new.model_dump_json()
+            row.state_json = snapshot_json(new)
             result = CommandResult(command_id=cmd.command_id, status="committed", revision=new.revision,
                                    data=ctx.data or None)
             self._record(db, session_id, cmd, h, principal, new.revision, result)
             db.commit()
+            for fn in ctx.on_commit:
+                fn()
             return result, new, True, ctx.live
 
     @staticmethod

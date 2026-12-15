@@ -23,16 +23,20 @@ from typing import Literal
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import delete, select
 
 from app import config
 from app.demo import build_demo
 from app.domain import fog
 from app.domain.dice import Rng, system_rng
-from app.domain.state import SessionState, public_view, remote_view
+from app.domain.state import SessionState, public_view, remote_view, snapshot_json
 from app.realtime.hub import Conn, Hub, view_for
 from app.services import assets as asset_svc
+from app.services import campaigns as campaign_svc
+from app.services import hardware as hw_svc
+from app.services import saves as save_svc
+from app.services import settings as settings_svc
 from app.services.auth import AuthService
 from app.services.commands import (
     GM, CommandIn, CommandService, Principal, RevisionConflict, SessionNotFound, dumps, new_id,
@@ -68,6 +72,19 @@ class CampaignCreate(BaseModel):
     show_table: bool = False
 
 
+class CampaignCopy(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=80)
+
+
+class CampaignProfile(BaseModel):
+    profile_id: str | None = Field(None, pattern=r"^[A-Za-z0-9_\-]{1,64}$")  # None = no own profile
+
+
+def _err(status: int, code: str, message: str, **params) -> JSONResponse:
+    """Errors carry a code (+ params) the client translates; message is the Russian fallback (G0.1)."""
+    return JSONResponse(status_code=status, content={"error": {"code": code, "message": message, "params": params}})
+
+
 class LanToggle(BaseModel):
     enabled: bool
 
@@ -82,7 +99,8 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
                allowed_hosts: frozenset[str] = LOOPBACK_HOSTS) -> FastAPI:
     data_dir = Path(data_dir or config.DATA_DIR)
     sm = make_sessionmaker(data_dir)
-    service = CommandService(sm, HANDLERS | ADVENTURE_HANDLERS, rng or system_rng())
+    hw = hw_svc.Hardware()
+    service = CommandService(sm, HANDLERS | ADVENTURE_HANDLERS | save_svc.SAVE_HANDLERS, rng or system_rng(), hw)
     auth = AuthService(sm)
     hub = Hub()
     lock = asyncio.Lock()
@@ -106,7 +124,9 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
         sid = new_id()[:12]
         state = SessionState(name=name.strip())
         with sm() as db:
-            db.add(SessionRow(id=sid, revision=0, state_json=state.model_dump_json()))
+            db.add(SessionRow(id=sid, revision=0, state_json=snapshot_json(state)))
+            campaign_svc.create_meta(db, sid, "adventure" if template == "adventure" else "table",
+                                     scenario if template == "adventure" else None)
             db.commit()
         try:
             if template == "demo":
@@ -119,7 +139,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
                     run_setup(sid, "blackout.set", {"on": False})
         except Exception:
             with sm() as db:  # no half-built ghost campaign (G1-01)
-                db.execute(delete(SessionRow).where(SessionRow.id == sid))
+                campaign_svc.remove(db, sid)
                 db.commit()
             raise
         return sid
@@ -146,11 +166,20 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
             first = db.scalar(select(SessionRow.id).order_by(SessionRow.id))
         sid = first or create_campaign("Демо: склеп и руины", "demo")
         set_setting("active_session", sid)
+        start_campaign(sid)
         return sid
+
+    def start_campaign(sid: str) -> None:
+        """A campaign becomes the one being played: its hardware profile by the priority chain
+        (campaign -> global default -> built-in; G0.3) and its 'last played' time (G0.4)."""
+        with sm() as db:
+            hw.resolve(db, sid)
+            campaign_svc.touch(db, sid)
+            db.commit()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        active_session()  # first run: create the demo campaign
+        start_campaign(active_session())  # first run: create the demo campaign
         yield
         await lan.stop()
         sm.kw["bind"].dispose()  # close SQLite connections: the WAL is checkpointed on exit
@@ -200,12 +229,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
     def campaigns(request: Request):
         need(request, "gm")
         with sm() as db:
-            rows = db.scalars(select(SessionRow)).all()
-            out = []
-            for r in rows:
-                st = json.loads(r.state_json)
-                out.append({"id": r.id, "name": st.get("name", r.id), "revision": r.revision,
-                            "adventure": st.get("adventure") is not None})
+            out = campaign_svc.describe(db)
         return {"active": active_session(), "campaigns": sorted(out, key=lambda c: c["name"])}
 
     @app.post("/api/campaigns")
@@ -222,8 +246,95 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
         load(sid)
         async with lock:
             set_setting("active_session", sid)
+            await asyncio.to_thread(start_campaign, sid)
             hub.broadcast_all({"type": "active_changed", "session_id": sid})
         return {"active": sid}
+
+    @app.post("/api/campaigns/{sid}/copy")
+    async def campaign_copy(sid: str, body: CampaignCopy, request: Request):
+        need(request, "gm")
+        need_main(request)
+        st = load(sid)
+        name = (body.name or f"{st.name} (копия)")[:80].strip()
+        async with lock:
+            def run() -> str:
+                with sm() as db:
+                    new = campaign_svc.copy(db, sid, name)
+                    db.commit()
+                    return new
+            new = await asyncio.to_thread(run)
+        return {"id": new}
+
+    @app.delete("/api/campaigns/{sid}")
+    async def campaign_delete(sid: str, request: Request):
+        """Deletes the campaign with its saves and history; profiles and settings stay (G0-07).
+        Deleting the active campaign makes another one active (or the demo, if none is left)."""
+        need(request, "gm")
+        need_main(request)
+        load(sid)
+        async with lock:
+            def run() -> None:
+                with sm() as db:
+                    campaign_svc.remove(db, sid)
+                    db.commit()
+            await asyncio.to_thread(run)
+            if get_setting("active_session") == sid:
+                new = await asyncio.to_thread(active_session)
+                hub.broadcast_all({"type": "active_changed", "session_id": new})
+        return {"deleted": sid, "active": get_setting("active_session")}
+
+    @app.put("/api/campaigns/{sid}/profile")
+    async def campaign_profile(sid: str, body: CampaignProfile, request: Request):
+        """Link the campaign to a hardware profile (a reference, never a copy)."""
+        need(request, "gm")
+        need_main(request)
+        load(sid)
+        with sm() as db:
+            if body.profile_id is not None and hw_svc.get(db, body.profile_id) is None:
+                return _err(422, "unknown_profile", "Профиль не найден", profile_id=body.profile_id)
+            campaign_svc.ensure_meta(db, sid).projection_profile_id = body.profile_id
+            db.commit()
+        return {"id": sid, "projection_profile_id": body.profile_id}
+
+    # --- settings (G0.2): this computer's, loopback only --------------------------------
+    @app.get("/api/settings")
+    def settings_get(request: Request):
+        need(request, "gm")
+        need_main(request)
+        with sm() as db:
+            return settings_svc.load(db).dump()
+
+    @app.put("/api/settings")
+    async def settings_put(request: Request):
+        need(request, "gm")
+        need_main(request)
+        try:
+            body = await request.json()
+            if not isinstance(body, dict):
+                raise ValueError("object expected")
+            new = settings_svc.AppSettings.model_validate(settings_svc.upgrade(body))
+        except ValidationError as e:
+            err = e.errors()[0]
+            field = ".".join(str(x) for x in err.get("loc", ()))
+            return _err(422, "invalid_settings", f"Неверное значение настройки {field}", field=field)
+        except ValueError:
+            return _err(422, "invalid_settings", "Неверный формат настроек", field="")
+        with sm() as db:
+            if hw_svc.get(db, new.hardware.default_profile_id) is None:
+                return _err(422, "unknown_profile", "Профиль не найден", profile_id=new.hardware.default_profile_id)
+            settings_svc.store(db, new)
+            db.commit()
+        return new.dump()
+
+    @app.post("/api/settings/reset")
+    def settings_reset(request: Request):
+        """Back to defaults. Campaigns, saves and hardware profiles are not touched."""
+        need(request, "gm")
+        need_main(request)
+        with sm() as db:
+            settings_svc.store(db, settings_svc.AppSettings())
+            db.commit()
+            return settings_svc.load(db).dump()
 
     # --- state views ----------------------------------------------------------------
     @app.get("/api/sessions/{sid}/state")
@@ -247,6 +358,13 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
         load(sid)
         with sm() as db:
             return {"slots": list_saves(db, sid)}
+
+    @app.get("/api/sessions/{sid}/saves")
+    def saves_list(sid: str, request: Request):
+        need(request, "gm")
+        load(sid)
+        with sm() as db:
+            return save_svc.listing(db, sid)
 
     @app.get("/api/adventures")
     def adventures(request: Request):
@@ -280,6 +398,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
                 hub.broadcast_state(sid, state)
                 for lv in live:
                     hub.broadcast_live(sid, lv.audience, lv.msg)
+                await asyncio.to_thread(save_svc.autosave_if_due, sm, sid)  # G0.8 ring, by play time
         return dumps(result)
 
     @app.get("/api/sessions/{sid}/scenes/{scene_id}/fog.png")
@@ -353,8 +472,9 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
     def profiles(request: Request):
         need(request, "gm")
         with sm() as db:
-            return {"profiles": [{"id": r.id, "name": r.name, "updated_at": r.updated_at, **json.loads(r.profile_json)}
-                                 for r in db.scalars(select(ProjectionProfileRow).order_by(ProjectionProfileRow.name))]}
+            rows = db.scalars(select(ProjectionProfileRow).order_by(ProjectionProfileRow.name)).all()
+            return {"active": hw.active_id, "profiles": [
+                {**json.loads(r.profile_json), "id": r.id, "name": r.name, "updated_at": r.updated_at} for r in rows]}
 
     # --- LAN & GM remote ----------------------------------------------------------------
     def lan_status() -> dict:

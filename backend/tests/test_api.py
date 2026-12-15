@@ -123,19 +123,24 @@ def test_campaigns_create_and_activate(api):
 
 
 def test_projection_profiles_and_verified_flag(api):
-    api.ok("projection.mark_verified", {"verified": True})
+    """Calibration lives in hardware profiles (G0.3, ADR-0010 clarification 1): an edit changes the
+    active profile itself, "save" makes a named copy active, "load" switches the active profile."""
+    api.ok("projection.mark_verified", {"verified": True})  # the built-in default becomes a stored row
     assert api.state()["projection"]["physically_verified"] is True
     pid = api.ok("projection.save_profile", {"name": "Гостиная"})["data"]["profile_id"]
     p = api.state()["projection"]
+    assert p["id"] == pid and p["physically_verified"] is True
     p.pop("physically_verified")
     p["corners_px"][0]["x"] += 10
     api.ok("projection.set", p)
     assert api.state()["projection"]["physically_verified"] is False  # geometry changed -> needs re-check
-    profiles = api.c.get("/api/projection-profiles").json()["profiles"]
-    assert [x["name"] for x in profiles] == ["Гостиная"]
-    api.ok("projection.load_profile", {"profile_id": pid})
+    body = api.c.get("/api/projection-profiles").json()
+    by = {x["id"]: x for x in body["profiles"]}
+    assert body["active"] == pid and set(by) == {"default", pid}
+    assert by[pid]["corners_px"][0]["x"] == p["corners_px"][0]["x"] and by[pid]["physically_verified"] is False
+    api.ok("projection.load_profile", {"profile_id": "default"})
     s = api.state()["projection"]
-    assert s["corners_px"][0]["x"] == p["corners_px"][0]["x"] - 10 and s["physically_verified"] is True
+    assert s["id"] == "default" and s["corners_px"][0]["x"] == p["corners_px"][0]["x"] - 10 and s["physically_verified"]
 
 
 def test_grid_settings_saved_per_scene(api):  # M1-04
