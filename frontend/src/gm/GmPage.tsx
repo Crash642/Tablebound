@@ -57,7 +57,7 @@ export function GmPage() {
   }, [send, notify]);
 
   if (!state || !sessionId) {
-    const text = status === 'offline' ? 'Нет связи с сервером. Запущен ли Tabletop Engine?'
+    const text = status === 'offline' ? 'Нет связи с сервером. Запущен ли Tablebound?'
       : status === 'unauthorized' ? 'Пульт ведущего открывается только на компьютере ведущего. С телефона используйте QR-код.'
       : 'Подключение…';
     return <div className="gm-loading">{text}</div>;
@@ -67,7 +67,7 @@ export function GmPage() {
   return (
     <div className="gm">
       <header className="gm-bar">
-        <strong>Tabletop Engine</strong>
+        <strong>Tablebound</strong>
         <CampaignPicker ctx={ctx} />
         <span className={`pill ${status}`}>{status === 'online' ? 'связь есть' : status === 'offline' ? 'нет связи' : 'подключение'}</span>
         <span className="pill" data-testid="revision" title="Номер версии состояния; всё сохраняется автоматически">рев. {state.revision} · сохранено</span>

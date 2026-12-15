@@ -3,7 +3,7 @@ export function HomePage() {
   const openDisplay = () => window.open('/display', 'tabletop-display', 'popup,width=960,height=540');
   return (
     <div className="home">
-      <h1>Tabletop Engine</h1>
+      <h1>Tablebound</h1>
       <p className="lead">Карта на столе через проектор — или просто во втором окне, если проектора нет.</p>
       <ol className="steps">
         <li>

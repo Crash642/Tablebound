@@ -1,4 +1,4 @@
-﻿# Start Tabletop Engine locally: backend serves API, WebSocket and the built frontend.
+﻿# Start Tablebound locally: backend serves API, WebSocket and the built frontend.
 # Usage: powershell -ExecutionPolicy Bypass -File scripts\run.ps1 [-Open]
 param([switch]$Open, [int]$Port = 8000)
 $ErrorActionPreference = 'Stop'
@@ -8,12 +8,12 @@ if (-not (Test-Path $py)) { throw "Не найдено окружение Python
 if (-not (Test-Path (Join-Path $root 'frontend\dist\index.html'))) { throw 'Интерфейс не собран. Запустите start.bat (или scripts\setup.ps1).' }
 $busy = Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
 if ($busy) {
-    Write-Host "Порт $Port уже занят — возможно, Tabletop Engine уже запущен. Открываю его."
+    Write-Host "Порт $Port уже занят — возможно, Tablebound уже запущен. Открываю его."
     Start-Process "http://127.0.0.1:$Port/"
     exit 0
 }
 $url = "http://127.0.0.1:$Port/"
-Write-Host "Tabletop Engine: $url  (закройте это окно, чтобы остановить)"
+Write-Host "Tablebound: $url  (закройте это окно, чтобы остановить)"
 if ($Open) {
     # open the browser once the server answers
     Start-Job -ArgumentList $url -ScriptBlock {

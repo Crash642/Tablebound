@@ -17,3 +17,35 @@ e2e/playwright-report/
 /e2e/.tmp-data/
 /.playwright-mcp/
 /.claude/settings.local.json
+# local databases and user data anywhere
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+# secrets
+.env.*
+!.env.example
+# tool caches, reports, temp files
+.ruff_cache/
+.mypy_cache/
+coverage/
+*.log
+*.tmp
+*.zip
+# AI model weights (M4 is optional; models are never part of the repo)
+/models/
+*.gguf
+*.safetensors
+*.onnx
+*.pt
+*.pth
+*.ckpt
+# editor / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+# private product specification (kept out of the public repo)
+/TABLETOP_ENGINE_SPEC.md

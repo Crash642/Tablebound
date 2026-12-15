@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Tabletop Engine
+title Tablebound
 cd /d "%~dp0"
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\setup.ps1
 if errorlevel 1 (

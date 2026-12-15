@@ -127,7 +127,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
         yield
         await lan.stop()
 
-    app = FastAPI(title="Tabletop Engine", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="Tablebound", version="0.1.0", lifespan=lifespan)
     app.add_middleware(LocalGuard, allowed_hosts=allowed_hosts)  # DNS rebinding + cross-site requests
     lan = LanServer(app, host=lan_host or os.environ.get("TABLETOP_LAN_HOST", "0.0.0.0"),
                     port=lan_port or int(os.environ.get("TABLETOP_LAN_PORT", "8001")))
