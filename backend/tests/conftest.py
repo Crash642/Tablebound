@@ -90,3 +90,43 @@ def paired(api, lan_client):
     assert r.status_code == 200, r.text
     body = r.json()
     return {"Authorization": f"Bearer {body['token']}"}, body["device_id"], body["token"]
+
+
+@pytest.fixture(scope="session")
+def night_packs_template(tmp_path_factory):
+    """Night slice: both procedural demo packs imported ONCE through the real importer; tests copy
+    the resulting data dir (decoding every image again per test would only cost time)."""
+    from app.library import importer
+    from app.library.fixtures import build_pack
+
+    base = tmp_path_factory.mktemp("lib_template")
+    app = create_app(base / "data")
+    with LoopbackClient(app):
+        for w in ("fantasy", "scifi"):
+            importer.import_pack(app.state.library, build_pack(base / "src", w))
+    return base / "data"
+
+
+@pytest.fixture
+def night_app(data_dir, night_packs_template):
+    """A fresh app on a copy of the template data dir (packs installed, demo campaign active)."""
+    import shutil
+    shutil.copytree(night_packs_template, data_dir, dirs_exist_ok=True)
+    return create_app(data_dir, rng=seeded_rng(7))
+
+
+@pytest.fixture
+def lan_client_for():
+    """(LAN-marked client, paired remote headers) for any app instance."""
+    opened = []
+
+    def make(app):
+        lan = TestClient(mark_lan(app))
+        lan.__enter__()
+        opened.append(lan)
+        code, _ = app.state.auth.create_pairing("remote")
+        tok = lan.post("/api/remote/pair", json={"code": code, "name": "Телефон"}).json()["token"]
+        return lan, {"Authorization": f"Bearer {tok}"}
+    yield make
+    for x in opened:
+        x.__exit__(None, None, None)

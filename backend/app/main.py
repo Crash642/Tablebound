@@ -45,7 +45,8 @@ from app.services.commands import (
 )
 from app.services.handlers import HANDLERS
 from app.adventure.handlers import ADVENTURE_HANDLERS, list_saves
-from app.adventure.scenario import ScenarioError, load_scenario, scenario_titles
+from app.adventure.scenario import ScenarioError, load_scenario, scenario_titles, set_user_loader
+from app.content import authoring
 from app.adventure.views import player_view
 from app.services.guard import LOOPBACK_HOSTS, LocalGuard
 from app.services.lan import LanServer, is_lan, qr_svg
@@ -72,6 +73,16 @@ class CampaignCreate(BaseModel):
     # The user's explicit permission to show the table in the new game (template=adventure).
     # Without it the new campaign stays dark, like every fresh campaign.
     show_table: bool = False
+
+
+class DocIn(BaseModel):
+    """Authoring documents (table set / scenario draft): validated by app.content, not here."""
+    doc: dict
+
+
+class SetStart(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    version: int = Field(ge=1)
 
 
 class CampaignCopy(BaseModel):
@@ -105,6 +116,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
     library = lib_registry.Library(sm, data_dir)
     lib_registry.set_current(library)
     lib_import.recover(library)  # interrupted pack imports are rolled back before anything reads the index
+    set_user_loader(authoring.user_loader(library))  # published user scenarios (u_...) for adv.start
     service = CommandService(sm, HANDLERS | ADVENTURE_HANDLERS | save_svc.SAVE_HANDLERS, rng or system_rng(), hw)
     auth = AuthService(sm)
     hub = Hub()
@@ -120,14 +132,14 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
         return res.data or {}
 
     def create_campaign(name: str, template: str, scenario: str = "black_tower", mode: str = "turns",
-                        show_table: bool = False) -> str:
+                        show_table: bool = False, lock=None, first_map: str | None = None) -> str:
         if template == "adventure":  # validate first: a bad scenario must not leave an empty campaign (G1-01)
             try:
                 load_scenario(scenario)
             except ScenarioError as e:
                 raise HTTPException(422, f"Сценарий недоступен: {e}") from None
         sid = new_id()[:12]
-        state = SessionState(name=name.strip())
+        state = SessionState(name=name.strip(), content_lock=lock)  # lock: a set-bound campaign (N3)
         with sm() as db:
             db.add(SessionRow(id=sid, revision=0, state_json=snapshot_json(state)))
             campaign_svc.create_meta(db, sid, "adventure" if template == "adventure" else "table",
@@ -136,6 +148,8 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
         try:
             if template == "demo":
                 build_demo(lambda t, p: run_setup(sid, t, p))
+            elif first_map is not None:
+                run_setup(sid, "scene.create", {"name": "Карта", "library_ref": first_map})
             elif template == "adventure":
                 run_setup(sid, "adv.start", {"scenario": scenario, "mode": mode})
                 # Lifted only with the user's explicit permission to show the table (audit G1-02):
@@ -556,6 +570,112 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
             raise HTTPException(404, "Не найдено")
         return FileResponse(a.path, media_type=a.mime or "application/octet-stream",
                             headers={"Cache-Control": "private, max-age=86400, immutable"})
+
+    # --- N3/N4 authoring (night slice): GM on this computer only; never to LAN/players ---------------
+    def _problems_resp(e) -> JSONResponse:
+        return JSONResponse(status_code=422, content={"error": {"code": "invalid", "message": "Есть ошибки",
+                                                                "params": {}}, "problems": [p.model_dump() for p in e.problems]})
+
+    def author(request: Request) -> None:
+        need(request, "gm")
+        need_main(request)
+
+    @app.get("/api/tablesets")
+    def tablesets_list(request: Request):
+        author(request)
+        from app.storage.db import TableSetRow, TableSetVersionRow
+        with sm() as db:
+            rows = db.scalars(select(TableSetRow).order_by(TableSetRow.created_at)).all()
+            vers = db.execute(select(TableSetVersionRow.set_id, TableSetVersionRow.n)).all()
+        return {"sets": [{"id": r.id, "title": r.title, "problems": json.loads(r.problems_json),
+                          "versions": sorted(n for sid, n in vers if sid == r.id)} for r in rows]}
+
+    @app.post("/api/tablesets")
+    async def tableset_create(body: DocIn, request: Request):
+        author(request)
+        return await asyncio.to_thread(authoring.save_set, library, None, body.doc)
+
+    @app.put("/api/tablesets/{set_id}")
+    async def tableset_edit(set_id: str, body: DocIn, request: Request):
+        author(request)
+        try:
+            return await asyncio.to_thread(authoring.save_set, library, set_id, body.doc)
+        except KeyError:
+            return _err(404, "unknown_set", "Набор не найден")
+
+    @app.post("/api/tablesets/{set_id}/publish")
+    async def tableset_publish(set_id: str, request: Request):
+        author(request)
+        from app.content.compose import CompileError
+        try:
+            return await asyncio.to_thread(authoring.publish_set, library, set_id)
+        except KeyError:
+            return _err(404, "unknown_set", "Набор не найден")
+        except CompileError as e:
+            return _problems_resp(e)
+
+    @app.post("/api/tablesets/{set_id}/start")
+    async def tableset_start(set_id: str, body: SetStart, request: Request):
+        """A new campaign bound to ONE published set version (atomic: a refusal leaves nothing)."""
+        author(request)
+        try:
+            doc, clock = authoring.set_version(library, set_id, body.version)
+        except KeyError:
+            return _err(404, "unknown_set_version", "Версия набора не найдена")
+        missing = authoring.check_lock_installed(library, clock)
+        if missing:
+            from app.content.compose import CompileError
+            return _problems_resp(CompileError(missing))
+        async with lock:
+            sid = await asyncio.to_thread(create_campaign, body.name, "empty", lock=clock, first_map=doc.maps[0])
+        return {"id": sid, "set": set_id, "version": body.version}
+
+    @app.get("/api/authoring/scenarios")
+    def drafts_list(request: Request):
+        author(request)
+        from app.storage.db import ScenarioDraftRow, ScenarioVersionRow
+        with sm() as db:
+            rows = db.scalars(select(ScenarioDraftRow).order_by(ScenarioDraftRow.created_at)).all()
+            vers = db.execute(select(ScenarioVersionRow.draft_id, ScenarioVersionRow.scenario_id)).all()
+        return {"drafts": [{"id": r.id, "title": r.title if not r.blind else "Приключение-сюрприз",
+                            "origin": r.origin, "blind": bool(r.blind), "problems": len(json.loads(r.problems_json)),
+                            "published": sorted(s for d, s in vers if d == r.id)} for r in rows]}
+
+    @app.post("/api/authoring/scenarios")
+    async def draft_create(body: DocIn, request: Request):
+        author(request)
+        return await asyncio.to_thread(authoring.save_draft, library, None, body.doc)
+
+    @app.get("/api/authoring/scenarios/{draft_id}")
+    def draft_get(draft_id: str, request: Request):
+        author(request)
+        from app.storage.db import ScenarioDraftRow
+        with sm() as db:
+            row = db.get(ScenarioDraftRow, draft_id)
+            if row is None:
+                return _err(404, "unknown_draft", "Черновик не найден")
+            if row.blind:  # N5: content stays hidden until the owner explicitly reveals it
+                return _err(403, "blind", "Содержимое скрыто до явного раскрытия")
+            return {"id": row.id, "doc": json.loads(row.doc_json), "problems": json.loads(row.problems_json)}
+
+    @app.put("/api/authoring/scenarios/{draft_id}")
+    async def draft_edit(draft_id: str, body: DocIn, request: Request):
+        author(request)
+        try:
+            return await asyncio.to_thread(authoring.save_draft, library, draft_id, body.doc)
+        except KeyError:
+            return _err(404, "unknown_draft", "Черновик не найден")
+
+    @app.post("/api/authoring/scenarios/{draft_id}/publish")
+    async def draft_publish(draft_id: str, request: Request):
+        author(request)
+        from app.content.compose import CompileError
+        try:
+            return await asyncio.to_thread(authoring.publish_draft, library, draft_id)
+        except KeyError:
+            return _err(404, "unknown_draft", "Черновик не найден")
+        except CompileError as e:
+            return _problems_resp(e)
 
     # --- LAN & GM remote ----------------------------------------------------------------
     def lan_status() -> dict:

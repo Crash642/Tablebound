@@ -34,22 +34,10 @@ class Dice:
         return self.q.popleft()
 
 
-@pytest.fixture(scope="module")
-def installed_template(tmp_path_factory):
-    """Both demo packs imported once through the real importer; each test gets a copy."""
-    base = tmp_path_factory.mktemp("lib_template")
-    app = create_app(base / "data")
-    with LoopbackClient(app):
-        for w in ("fantasy", "scifi"):
-            importer.import_pack(app.state.library, build_pack(base / "src", w))
-    app.state.service._sm.kw["bind"].dispose()
-    return base / "data"
-
-
 @pytest.fixture
-def world(data_dir, installed_template):
+def world(data_dir, night_packs_template):
     import shutil
-    shutil.copytree(installed_template, data_dir, dirs_exist_ok=True)
+    shutil.copytree(night_packs_template, data_dir, dirs_exist_ok=True)
     dice = Dice()
     app = create_app(data_dir, rng=dice)
     with LoopbackClient(app) as c:

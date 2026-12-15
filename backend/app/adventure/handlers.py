@@ -120,6 +120,9 @@ def _reveal(scene_id: str, region_id: str):
 def adv_start(ctx: Ctx, s: SessionState, p: AdvStart) -> None:
     scn = _scn(p.scenario)
     lock = scenario_lock(p.scenario)  # user scenarios: library versions pinned at publication
+    if s.content_lock is not None and s.content_lock.source.startswith("tableset:"):
+        # a free-table set campaign stays inside its set: a scenario cannot swap the lock under it
+        raise Rejected("not_in_set", "В кампании набора нельзя запустить приключение")
     if lock is not None:
         s.content_lock = lock
     build_maps(ctx, s, scn)

@@ -262,6 +262,14 @@ def uses_of(lib: Library, pack_id: str, version: str) -> list[str]:
         for sid, raw in db.execute(select(SaveRow.id, SaveRow.state_json)).all():
             if needle in raw.replace(" ", ""):
                 out.append(f"save:{sid}")
+        from app.storage.db import ScenarioVersionRow, TableSetVersionRow
+        for sid, n, raw in db.execute(select(TableSetVersionRow.set_id, TableSetVersionRow.n,
+                                             TableSetVersionRow.lock_json)).all():
+            if needle in raw.replace(" ", ""):
+                out.append(f"tableset:{sid}@{n}")
+        for sid, raw in db.execute(select(ScenarioVersionRow.scenario_id, ScenarioVersionRow.lock_json)).all():
+            if needle in raw.replace(" ", ""):
+                out.append(f"scenario:{sid}")
     return out
 
 

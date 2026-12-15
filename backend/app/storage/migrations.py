@@ -14,7 +14,7 @@ from typing import Callable
 
 from sqlalchemy import Engine, inspect, text
 
-LATEST = 4
+LATEST = 5
 
 
 def _m1(engine: Engine) -> None:
@@ -131,7 +131,14 @@ def _m4(engine: Engine) -> None:
     Base.metadata.create_all(engine)
 
 
-MIGRATIONS: dict[int, Callable[[Engine], None]] = {1: _m1, 2: _m2, 3: _m3, 4: _m4}
+def _m5(engine: Engine) -> None:
+    """N3/N4 (night slice): table sets and user scenarios (drafts + immutable versions); new tables only."""
+    from app.storage.db import Base
+
+    Base.metadata.create_all(engine)
+
+
+MIGRATIONS: dict[int, Callable[[Engine], None]] = {1: _m1, 2: _m2, 3: _m3, 4: _m4, 5: _m5}
 
 
 def _current_version(engine: Engine) -> int | None:
