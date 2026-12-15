@@ -1,0 +1,16 @@
+# external reference repositories — never part of the build
+/references/
+# runtime data
+/data/
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# node
+node_modules/
+dist/
+frontend/test-results/
+e2e/test-results/
+e2e/playwright-report/
+.env
