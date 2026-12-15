@@ -71,6 +71,8 @@ These are original maps bundled with the demo campaign. The cover at the top is 
 | M0 | Geometry, single-monitor prototype, core state | Implemented |
 | M1 | Maps, grids, fog, tokens, dice, events and phone remote | Release candidate `m1-rc1`; hardware acceptance pending |
 | M1.5 | Hardware-free development and QA: virtual projector on the production renderer, independent math references, recovery and long-run tests, single-monitor play, first-connection wizard | Planned, in parallel with G1 |
+| G0 | Application shell: main menu, mode selection, session setup, settings, saves, pause menu; Windows installer without Python/Node | Proposed, awaiting approval |
+| A1 | Asset library & content packs (manifest, licences, fallbacks, ID-only selection for the AI); original Dark Fantasy pack for the first campaign | Proposed; asset production waits for style approval |
 | G1 | Original one-to-two-player co-op adventure with save/resume | Implemented (G1.0–G1.5); live playtest (G1.6) pending |
 | M2 | Tactical tools, dynamic effects, sound and animated maps | Planned |
 | M3 | Local player clients and modular rules | Planned |

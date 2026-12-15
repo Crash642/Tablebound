@@ -138,3 +138,8 @@ SQLite `data/tabletop.db` (переопределяется `TABLETOP_DATA_DIR`)
 - `app/adventure/views.py` — `player_view`.
 - Слоты сохранения — таблица `adventure_saves` (схема v2).
 - Клиент: `frontend/src/play/` — экран «Играть»; карта рисуется тем же `ProjectionCanvas` с плоским профилем (`flat.ts`), калибровка на сервере не меняется.
+
+## Предложенные подсистемы (на согласовании)
+
+- **Оболочка приложения (G0)** — главное меню, режимы, подготовка сессии, настройки, пауза, общие сохранения, пять уровней хранения (настройки / оборудование / кампании / сохранения / состояние сессии), desktop-упаковка. [G0_APP_SHELL.md](G0_APP_SHELL.md), [ADR-0010](ADR/0010-application-shell-and-packaging.md).
+- **Asset Library & Content Packs (A1)** — пакеты с `manifest.json`, идентификаторы `<pack>:<asset>`, проверка целостности, совместимости и лицензий, fallback, подбор по тегам для AI без путей к файлам. [ADR-0009](ADR/0009-asset-library-content-packs.md), [ASSET_PLAN.md](ASSET_PLAN.md).
