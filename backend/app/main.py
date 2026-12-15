@@ -526,6 +526,13 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
         return {"profile": profile, "capabilities": capabilities.public_catalog(profile),
                 "families": capabilities.FAMILIES}
 
+    @app.get("/api/library/templates")
+    def library_templates(request: Request):
+        need(request, "gm")
+        need_main(request)
+        from app.content.templates import public_templates
+        return {"templates": public_templates()}
+
     @app.delete("/api/library/packs/{pack_id}/{version}")
     async def library_remove(pack_id: str, version: str, request: Request):
         need(request, "gm")
