@@ -32,6 +32,8 @@ from app.domain import fog
 from app.domain.dice import Rng, system_rng
 from app.domain.state import SessionState, public_view, remote_view, snapshot_json
 from app.realtime.hub import Conn, Hub, view_for
+from app.library import importer as lib_import
+from app.library import registry as lib_registry
 from app.services import assets as asset_svc
 from app.services import campaigns as campaign_svc
 from app.services import hardware as hw_svc
@@ -100,6 +102,9 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
     data_dir = Path(data_dir or config.DATA_DIR)
     sm = make_sessionmaker(data_dir)
     hw = hw_svc.Hardware()
+    library = lib_registry.Library(sm, data_dir)
+    lib_registry.set_current(library)
+    lib_import.recover(library)  # interrupted pack imports are rolled back before anything reads the index
     service = CommandService(sm, HANDLERS | ADVENTURE_HANDLERS | save_svc.SAVE_HANDLERS, rng or system_rng(), hw)
     auth = AuthService(sm)
     hub = Hub()
@@ -189,6 +194,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
     lan = LanServer(app, host=lan_host or os.environ.get("TABLETOP_LAN_HOST", "0.0.0.0"),
                     port=lan_port or int(os.environ.get("TABLETOP_LAN_PORT", "8001")))
     app.state.service, app.state.hub, app.state.auth, app.state.lan = service, hub, auth, lan
+    app.state.library = library
 
     # --- principals ---------------------------------------------------------------
     def principal_http(request: Request) -> Principal | None:
@@ -475,6 +481,74 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
             rows = db.scalars(select(ProjectionProfileRow).order_by(ProjectionProfileRow.name)).all()
             return {"active": hw.active_id, "profiles": [
                 {**json.loads(r.profile_json), "id": r.id, "name": r.name, "updated_at": r.updated_at} for r in rows]}
+
+    # --- library (A1 night slice): GM/author surfaces on the main listener only ----------------
+    @app.get("/api/library/packs")
+    def library_packs(request: Request):
+        need(request, "gm")
+        need_main(request)
+        from app.storage.db import PackRow
+        with sm() as db:
+            rows = db.scalars(select(PackRow).order_by(PackRow.id, PackRow.installed_at)).all()
+            out = [{"id": r.id, "version": r.version, "enabled": bool(r.enabled), "installed_at": r.installed_at,
+                    "title": json.loads(r.manifest_json).get("title"), "in_use": lib_import.uses_of(library, r.id, r.version)}
+                   for r in rows]
+        return {"packs": [{"id": lib_registry.CORE, "version": lib_registry.CORE_VERSION, "builtin": True}] + out}
+
+    @app.get("/api/library/search")
+    def library_search(request: Request, category: str | None = None, context: str | None = None,
+                       tags_any: str = "", tags_all: str = "", limit: int = 50):
+        need(request, "gm")
+        need_main(request)
+        items = library.search(category=category, context=context, limit=limit,
+                               tags_any=tuple(t for t in tags_any.split(",") if t),
+                               tags_all=tuple(t for t in tags_all.split(",") if t))
+        return {"assets": [a.public() for a in items]}
+
+    @app.get("/api/library/assets/{ref}")
+    def library_asset(ref: str, request: Request, version: str | None = None):
+        """Author view of one resource: metadata, licence and provenance — never the file path."""
+        need(request, "gm")
+        need_main(request)
+        a = library.get(ref, version=version)
+        if a is None or a.meta.get("fallback_only"):
+            return _err(404, "unknown_asset", "Ресурс не найден")
+        return {**a.public(), "license": a.meta.get("license"), "provenance": a.meta.get("provenance"),
+                "fallback": a.meta.get("fallback"), "sha256": a.sha256}
+
+    @app.get("/api/library/capabilities/{profile}")
+    def library_capabilities(profile: str, request: Request):
+        need(request, "gm")
+        need_main(request)
+        from app.content import capabilities
+        if profile not in capabilities.PROFILES:
+            return _err(404, "unknown_profile", "Нет такого профиля правил")
+        return {"profile": profile, "capabilities": capabilities.public_catalog(profile),
+                "families": capabilities.FAMILIES}
+
+    @app.delete("/api/library/packs/{pack_id}/{version}")
+    async def library_remove(pack_id: str, version: str, request: Request):
+        need(request, "gm")
+        need_main(request)
+        try:
+            await asyncio.to_thread(lib_import.remove_pack, library, pack_id, version)
+        except lib_import.ImportError_ as e:
+            pr = e.problems[0]
+            return _err(409 if pr.code == "in_use" else 404, pr.code, pr.message)
+        return {"removed": f"{pack_id}@{version}"}
+
+    @app.get("/api/library/blob/{sha}")
+    def library_blob(sha: str, request: Request):
+        """Files by content hash only (opaque: no pack, asset name or path in the URL). Same
+        audience as uploaded maps: the main listener; LAN clients never get files."""
+        need_main(request)
+        if not ASSET_ID.match(sha):
+            raise HTTPException(404, "Не найдено")
+        a = library.by_sha(sha)
+        if a is None or a.path is None or not a.path.is_file():
+            raise HTTPException(404, "Не найдено")
+        return FileResponse(a.path, media_type=a.mime or "application/octet-stream",
+                            headers={"Cache-Control": "private, max-age=86400, immutable"})
 
     # --- LAN & GM remote ----------------------------------------------------------------
     def lan_status() -> dict:

@@ -7,9 +7,11 @@ e.g. ``nodes[gate].choices[force].success[1]: узел «gatee» не найде
 from __future__ import annotations
 
 import json
+from contextvars import ContextVar
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated, Literal, Union
+from typing import Annotated, Any, Callable, Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, ValidationError, model_validator
 
@@ -81,7 +83,8 @@ class TokenDef(_S):
 class MapDef(_S):
     id: Key
     name: str = Field(max_length=80)
-    image: str  # key of a built-in map (app.demo.DEMO_MAPS)
+    image: str | None = None  # legacy: key of a built-in map (app.demo.DEMO_MAPS)
+    asset: str | None = None  # A1.6: library ref "<pack>:<asset>" of category map (exactly one of the two)
     regions: dict[Key, tuple[int, int, int, int]] = Field(default_factory=dict)  # cells x0,y0,x1,y1 (end-exclusive)
     tokens: dict[Key, TokenDef] = Field(default_factory=dict)
     reveal: list[Key] = Field(default_factory=list)  # regions visible from the start
@@ -252,12 +255,10 @@ class Scenario(_S):
         heroes = {h.id: h for h in self.heroes}
         maps = {m.id: m for m in self.maps}
 
-        from app.demo import DEMO_MAPS  # late import: demo has no dependency on adventure
-
         for m in self.maps:
-            img = DEMO_MAPS.get(m.image)
+            img, why = map_geometry(m)
             if img is None:
-                errs.append(f"maps[{m.id}].image: встроенная карта «{m.image}» не найдена")
+                errs.append(f"maps[{m.id}].{'asset' if m.asset else 'image'}: {why}")
                 continue
             for r, (x0, y0, x1, y1) in m.regions.items():
                 if not (0 <= x0 < x1 and 0 <= y0 < y1 and x1 * img.cell <= img.w and y1 * img.cell <= img.h):
@@ -341,6 +342,51 @@ class Scenario(_S):
         return self
 
 
+@dataclass(frozen=True)
+class MapGeom:
+    w: int
+    h: int
+    cell: int
+    url: str | None
+    ref: str | None = None
+    sha256: str | None = None
+
+
+# The content lock of the scenario being parsed/started (user scenarios pin library versions).
+CURRENT_LOCK: ContextVar[Any] = ContextVar("CURRENT_LOCK", default=None)
+
+
+def map_geometry(m: "MapDef") -> tuple[MapGeom | None, str]:
+    """Geometry of a scenario map: built-in key (legacy) or library ref, pinned version if a lock
+    is active. Never a substitute map: an unknown or unpinned ref is an error."""
+    from app.demo import DEMO_MAPS  # late import: demo has no dependency on adventure
+
+    if (m.image is None) == (m.asset is None):
+        return None, "укажите ровно одно: image (встроенная карта) или asset (ресурс библиотеки)"
+    if m.image is not None:
+        d = DEMO_MAPS.get(m.image)
+        return (MapGeom(d.w, d.h, d.cell, d.url), "") if d else (None, f"встроенная карта «{m.image}» не найдена")
+    from app.library import registry
+    lib = registry.current()
+    lock = CURRENT_LOCK.get()
+    if lock is not None:  # a bound session/scenario: only its pinned refs, only the pinned version
+        if m.asset not in lock.assets:
+            return None, f"ресурс {m.asset} не входит в закреплённый состав"
+        a = lib.locked(lock, m.asset) if lib else None
+        if a is None:
+            return None, f"закреплённая версия {m.asset} больше не установлена"
+    else:
+        if not m.asset.startswith("tb.core:"):
+            return None, f"ресурс {m.asset} без закрепления версии (lock) — сценарий не опубликован"
+        a = lib.get(m.asset) if lib else None
+        if a is None:
+            return None, f"ресурс {m.asset} не установлен"
+    g = a.meta.get("map")
+    if a.category != "map" or not g:
+        return None, f"ресурс {m.asset} не карта"
+    return MapGeom(g["width_px"], g["height_px"], g["cell_px"], a.url(), m.asset, a.sha256), ""
+
+
 def _all_effects(n: Node) -> list:
     out = list(n.on_enter)
     for c in n.choices:
@@ -367,8 +413,40 @@ def available_scenarios() -> list[str]:
     return sorted(p.stem for p in SCENARIO_DIR.glob("*.json"))
 
 
-@lru_cache(maxsize=8)
+# Published user scenarios (N4): id prefix -> loader returning (compiled JSON, content lock or None).
+# Registered by create_app; built-in scenarios never go through it.
+USER_PREFIX = "u_"
+_user_loader: Callable[[str], tuple[str, Any]] | None = None
+
+
+def set_user_loader(fn: Callable[[str], tuple[str, Any]] | None) -> None:
+    global _user_loader
+    _user_loader = fn
+    load_scenario.cache_clear()
+
+
+def scenario_lock(scenario_id: str) -> Any:
+    """The content lock of a published user scenario (None for built-in ones)."""
+    if scenario_id.startswith(USER_PREFIX) and _user_loader is not None:
+        try:
+            return _user_loader(scenario_id)[1]
+        except KeyError:
+            return None
+    return None
+
+
+@lru_cache(maxsize=32)
 def load_scenario(scenario_id: str) -> Scenario:
+    if scenario_id.startswith(USER_PREFIX) and _user_loader is not None:
+        try:
+            raw, lock = _user_loader(scenario_id)
+        except KeyError:
+            raise ScenarioError(f"Сценарий «{scenario_id}» не найден") from None
+        token = CURRENT_LOCK.set(lock)
+        try:
+            return parse_scenario(raw)
+        finally:
+            CURRENT_LOCK.reset(token)
     if scenario_id not in available_scenarios():
         raise ScenarioError(f"Сценарий «{scenario_id}» не найден")
     return parse_scenario((SCENARIO_DIR / f"{scenario_id}.json").read_text(encoding="utf-8"))

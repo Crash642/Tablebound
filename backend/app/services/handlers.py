@@ -124,13 +124,39 @@ class SceneCreate(_P):
     name: str = Field(min_length=1, max_length=80)
     asset_id: str | None = Field(None, pattern=r"^[0-9a-f]{64}$")
     demo: str | None = None
+    library_ref: str | None = Field(None, max_length=140)  # A1: map from the library, by ref only
     map_cell_px: float | None = Field(None, gt=2, le=2000)
 
 
+def _library_map(s: SessionState, ref: str) -> tuple[str, int, int, int]:
+    """A library map for a scene: only in a library-bound campaign, only an allowed ref, only the
+    pinned version (A1.5). The URL is opaque (content hash): no pack, asset name or path leaks."""
+    lock = s.content_lock
+    if lock is None:
+        raise Rejected("library_requires_lock", "Карты библиотеки — только в кампании набора или сценария")
+    if ref not in lock.allowed_maps or ref not in lock.assets:
+        raise Rejected("not_in_set", "Этой карты нет в наборе кампании")
+    pin = lock.assets[ref]
+    if pin.category != "map" or not (pin.width_px and pin.height_px and pin.cell_px):
+        raise Rejected("not_a_map", "Ресурс не карта")
+    if ref.startswith("tb.core:"):
+        from app.library import registry
+        a = registry.current().get(ref) if registry.current() else None
+        if a is None or a.sha256 != pin.sha256:
+            raise Rejected("map_unavailable", "Закреплённая версия карты недоступна")
+        return a.url(), pin.width_px, pin.height_px, pin.cell_px
+    return f"/api/library/blob/{pin.sha256}", pin.width_px, pin.height_px, pin.cell_px
+
+
 def make_scene(ctx: Ctx, s: SessionState, p: SceneCreate, scene_id: str | None = None) -> Scene:
-    if (p.asset_id is None) == (p.demo is None):
-        raise Rejected("invalid_payload", "Укажите ровно одно: asset_id или demo")
-    if p.asset_id:
+    if sum(x is not None for x in (p.asset_id, p.demo, p.library_ref)) != 1:
+        raise Rejected("invalid_payload", "Укажите ровно одно: asset_id, demo или library_ref")
+    if s.content_lock is not None and p.library_ref is None:
+        # a library-bound campaign uses only its pinned set: no uploads, no demo maps behind its back
+        raise Rejected("not_in_set", "В кампании набора — только карты набора")
+    if p.library_ref:
+        url, w, h, cell = _library_map(s, p.library_ref)
+    elif p.asset_id:
         a = ctx.db.get(AssetRow, p.asset_id)
         if a is None:
             raise Rejected("unknown_asset", "Файл карты не найден")
@@ -142,7 +168,7 @@ def make_scene(ctx: Ctx, s: SessionState, p: SceneCreate, scene_id: str | None =
         url, w, h, cell = d.url, d.w, d.h, d.cell
     sid = scene_id or new_id()[:12]
     sc = Scene(
-        id=sid, name=p.name.strip(), asset_id=p.asset_id, map_url=url, map_w_px=w, map_h_px=h,
+        id=sid, name=p.name.strip(), asset_id=p.asset_id, map_url=url, map_w_px=w, map_h_px=h, library_ref=p.library_ref,
         grid=Grid(map_cell_px=cell),
         placement=MapPlacement(center_mm=Vec(x=s.projection.table_w_mm / 2, y=s.projection.table_h_mm / 2),
                                anchor_map_px=Vec(x=w / 2, y=h / 2)),
@@ -321,6 +347,7 @@ class TokenNew(_P):
     size_mm: float = Field(25, ge=5, le=300)
     color: str = Field("#d94a4a", pattern=r"^#[0-9a-fA-F]{6}$")
     hidden: bool = False
+    entity_ref: str | None = Field(None, max_length=140)
 
 
 class TokenCreate(_P):
@@ -332,6 +359,11 @@ def token_create(ctx: Ctx, s: SessionState, p: TokenCreate) -> None:
     sc = _scene(s, p.scene_id)
     if len(sc.tokens) >= 500:
         raise Rejected("too_many_tokens", "Слишком много маркеров на сцене")
+    ref = p.token.entity_ref
+    if ref is not None and (s.content_lock is None or ref not in s.content_lock.allowed_entities):
+        # only a set-bound campaign has entities, and only those of its pinned set (checked here,
+        # on the server: a direct API call cannot mix in another world's entity)
+        raise Rejected("not_in_set", "Этого объекта нет в наборе кампании")
     tid = new_id()[:12]
     sc.tokens[tid] = Token(id=tid, **p.token.model_dump())
     ctx.data["token_id"] = tid

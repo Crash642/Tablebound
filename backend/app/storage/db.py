@@ -167,6 +167,48 @@ class SaveRow(Base):
     created_at: Mapped[str] = mapped_column(String(32), nullable=False)
 
 
+class PackRow(Base):
+    """Installed content pack versions (A1.2). Versions live side by side (ADR-0009 clarification 4)."""
+
+    __tablename__ = "packs"
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    version: Mapped[str] = mapped_column(String(20), primary_key=True)
+    source: Mapped[str] = mapped_column(String(16), nullable=False)  # user (built-in tb.core is virtual)
+    manifest_json: Mapped[str] = mapped_column(Text, nullable=False)
+    manifest_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    dir: Mapped[str] = mapped_column(String(200), nullable=False)  # relative to <data>/packs
+    enabled: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    installed_at: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
+class LibraryAssetRow(Base):
+    """Index of every resource of every installed pack version: a cache of the manifests."""
+
+    __tablename__ = "library_assets"
+    pack_id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    version: Mapped[str] = mapped_column(String(20), primary_key=True)
+    asset_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    category: Mapped[str] = mapped_column(String(20), nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    file: Mapped[str] = mapped_column(String(200), nullable=False)  # relative path from the manifest
+    mime: Mapped[str] = mapped_column(String(40), nullable=False)
+    meta_json: Mapped[str] = mapped_column(Text, nullable=False)  # title, tags, context, map, license, ...
+
+
+class PackImportRow(Base):
+    """Import journal (ADR-0009 clarification 5): staging -> verified -> installed | failed."""
+
+    __tablename__ = "pack_imports"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    status: Mapped[str] = mapped_column(String(12), nullable=False)
+    pack_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    version: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    staging_dir: Mapped[str] = mapped_column(String(200), nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[str] = mapped_column(String(32), nullable=False)
+    updated_at: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
 def utcnow() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 

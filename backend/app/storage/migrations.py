@@ -14,7 +14,7 @@ from typing import Callable
 
 from sqlalchemy import Engine, inspect, text
 
-LATEST = 3
+LATEST = 4
 
 
 def _m1(engine: Engine) -> None:
@@ -123,7 +123,15 @@ def _m3(engine: Engine) -> None:
                     {"id": f"m3-{sid}-{slot}"[:64], "s": sid, "slot": slot, "label": label, "sj": sj, "fj": fj, "at": at})
 
 
-MIGRATIONS: dict[int, Callable[[Engine], None]] = {1: _m1, 2: _m2, 3: _m3}
+def _m4(engine: Engine) -> None:
+    """A1 (night slice): content pack index and import journal; new tables only. Snapshots gain the
+    optional `content_lock` field, absent in old ones."""
+    from app.storage.db import Base
+
+    Base.metadata.create_all(engine)
+
+
+MIGRATIONS: dict[int, Callable[[Engine], None]] = {1: _m1, 2: _m2, 3: _m3, 4: _m4}
 
 
 def _current_version(engine: Engine) -> int | None:
