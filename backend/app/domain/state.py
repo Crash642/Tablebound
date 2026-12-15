@@ -21,7 +21,7 @@ HEX = r"^#[0-9a-fA-F]{6}$"
 
 
 class Strict(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
 
 class Vec(Strict):

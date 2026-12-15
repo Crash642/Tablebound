@@ -248,7 +248,7 @@ function RegionsSection({ ctx, scene }: { ctx: GmCtx; scene: Scene }) {
         <div key={r.id} className="row">
           <span className="grow">{r.name}</span>
           <button onClick={() => ctx.run('fog.region', { scene_id: scene.id, region_id: r.id, mode: 'reveal' })} data-testid={`region-reveal-${r.name}`}>открыть</button>
-          <button onClick={() => ctx.run('fog.region', { scene_id: scene.id, region_id: r.id, mode: 'hide' })}>скрыть</button>
+          <button onClick={() => ctx.run('fog.region', { scene_id: scene.id, region_id: r.id, mode: 'hide' })} data-testid={`region-hide-${r.name}`}>скрыть</button>
           <button title="Удалить область" onClick={() => window.confirm(`Удалить область «${r.name}»?`) && ctx.run('region.delete', { scene_id: scene.id, region_id: r.id })}>✕</button>
         </div>
       ))}

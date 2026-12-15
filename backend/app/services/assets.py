@@ -9,10 +9,13 @@ from __future__ import annotations
 import hashlib
 import io
 import os
+import time
+import uuid
 from pathlib import Path
 
 from fastapi import UploadFile
 from PIL import Image, UnidentifiedImageError
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.storage.db import AssetRow, utcnow
@@ -66,18 +69,41 @@ def store(sm: sessionmaker[Session], assets_dir: Path, filename: str, data: byte
     ext, mime = FORMATS[fmt]
     assets_dir.mkdir(parents=True, exist_ok=True)
     target = assets_dir / f"{sha}.{ext}"
-    if not target.exists():
-        tmp = target.with_suffix(".tmp")
-        tmp.write_bytes(data)
-        os.replace(tmp, target)
+    if not _is_intact(target, sha):
+        # unique temp name per upload: concurrent uploads of the same file never share it (audit А-09)
+        tmp = assets_dir / f".{sha}.{uuid.uuid4().hex}.tmp"
+        try:
+            tmp.write_bytes(data)
+            for attempt in range(50):
+                try:
+                    os.replace(tmp, target)
+                    break
+                except PermissionError:  # Windows: a concurrent upload is replacing/reading the same target
+                    if _is_intact(target, sha):
+                        break  # the other upload already placed identical bytes
+                    if attempt == 49:
+                        raise
+                    time.sleep(0.01)
+        finally:
+            tmp.unlink(missing_ok=True)
     with sm() as db:
         row = db.get(AssetRow, sha)
         if row is None:
-            row = AssetRow(id=sha, filename=Path(filename or "map").name[:255], mime=mime, width=w, height=h,
-                           size_bytes=len(data), rel_path=target.name, created_at=utcnow())
-            db.add(row)
-            db.commit()
+            db.add(AssetRow(id=sha, filename=Path(filename or "map").name[:255], mime=mime, width=w, height=h,
+                            size_bytes=len(data), rel_path=target.name, created_at=utcnow()))
+            try:
+                db.commit()
+            except IntegrityError:  # registered by a concurrent upload of the same file
+                db.rollback()
+            row = db.get(AssetRow, sha)
         return row
+
+
+def _is_intact(path: Path, sha: str) -> bool:
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest() == sha
+    except OSError:
+        return False
 
 
 def path_of(assets_dir: Path, row: AssetRow) -> Path:

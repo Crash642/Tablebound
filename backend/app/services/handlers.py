@@ -23,7 +23,7 @@ GM_REMOTE = frozenset({"gm", "remote"})
 
 
 class _P(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
 
 class Flag(_P):
@@ -223,10 +223,10 @@ def fog_paint(ctx: Ctx, s: SessionState, p: FogPaint) -> None:
 class FogRect(_P):
     scene_id: str
     mode: Mode
-    x_map_px: float
-    y_map_px: float
-    w_map_px: float = Field(gt=0)
-    h_map_px: float = Field(gt=0)
+    x_map_px: float = Field(ge=-1e6, le=1e6)
+    y_map_px: float = Field(ge=-1e6, le=1e6)
+    w_map_px: float = Field(gt=0, le=1e6)
+    h_map_px: float = Field(gt=0, le=1e6)
 
 
 def fog_rect(ctx: Ctx, s: SessionState, p: FogRect) -> None:
@@ -344,10 +344,10 @@ def token_delete(ctx: Ctx, s: SessionState, p: TokenRef) -> None:
 
 class RegionNew(_P):
     name: str = Field(min_length=1, max_length=60)
-    x_map_px: float
-    y_map_px: float
-    w_map_px: float = Field(gt=0)
-    h_map_px: float = Field(gt=0)
+    x_map_px: float = Field(ge=-1e6, le=1e6)
+    y_map_px: float = Field(ge=-1e6, le=1e6)
+    w_map_px: float = Field(gt=0, le=1e6)
+    h_map_px: float = Field(gt=0, le=1e6)
 
 
 class RegionCreate(_P):
@@ -440,8 +440,10 @@ def execute_event(ctx: Ctx, s: SessionState, e: EventDef, cause: str) -> str:
         initiator=ctx.principal.name, revision=s.revision + 1, status="committed", cause=cause, created_at=utcnow()))
     if e.one_shot:
         s.executed[e.id] = exec_id
-    ctx.live.append(Live(GM_REMOTE, {"type": "event_executed", "event_id": e.id, "name": e.name,
-                                     "execution_id": exec_id, "cause": cause}))
+    # A hidden (non-remote) event is GM-only on every channel, live messages included (audit А-02).
+    ctx.live.append(Live(GM_REMOTE if e.remote else GM_ONLY,
+                         {"type": "event_executed", "event_id": e.id, "name": e.name,
+                          "execution_id": exec_id, "cause": cause}))
     return exec_id
 
 
@@ -490,7 +492,9 @@ def story_advance(ctx: Ctx, s: SessionState, p: StoryAdvance) -> None:
         if e.scene_id is not None and e.scene_id != s.published_scene_id and not any(
                 a.type == "scene.publish" and a.scene_id == e.scene_id for a in e.actions):
             continue
-        ran.append(execute_event(ctx, s, e, f"story_beat.entered:{p.to_beat_id}"))
+        exec_id = execute_event(ctx, s, e, f"story_beat.entered:{p.to_beat_id}")
+        if ctx.principal.role == "gm" or e.remote:  # the caller learns only what it may see
+            ran.append(exec_id)
     ctx.data["executions"] = ran
 
 

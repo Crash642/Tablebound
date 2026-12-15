@@ -42,8 +42,10 @@ def view_for(role: str, state: SessionState) -> dict[str, Any]:
 @dataclass
 class Hub:
     conns: set[Conn] = field(default_factory=set)
+    loop: asyncio.AbstractEventLoop | None = None  # the loop that owns the queues
 
     async def attach(self, c: Conn) -> None:
+        self.loop = asyncio.get_running_loop()
         self.conns.add(c)
         c.sender = asyncio.create_task(self._drain(c))
 
@@ -105,6 +107,22 @@ class Hub:
                 self.send(c, {"type": "displays", "displays": infos})
 
     def revoke_device(self, device_id: str) -> None:
+        """Drops what is still queued for the device (it may be private) and closes the
+        socket; the connection gets no further broadcasts. Safe to call from any thread:
+        off the owning loop the work is handed over with call_soon_threadsafe (audit А-03)."""
+        try:
+            running = asyncio.get_running_loop()
+        except RuntimeError:
+            running = None
+        if self.loop is not None and running is not self.loop and not self.loop.is_closed():
+            self.loop.call_soon_threadsafe(self._revoke_now, device_id)
+            return
+        self._revoke_now(device_id)
+
+    def _revoke_now(self, device_id: str) -> None:
         for c in list(self.conns):
             if c.device_id == device_id:
-                self.send(c, None)  # sentinel: close after already-queued messages
+                self.conns.discard(c)
+                while not c.queue.empty():
+                    c.queue.get_nowait()
+                c.queue.put_nowait(None)  # sentinel: close with 4401

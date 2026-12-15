@@ -9,8 +9,14 @@ type StateFor<R> = R extends 'gm' ? SessionState : R extends 'remote' ? RemoteSt
 
 const TOKEN_KEY = 'tabletop.remote.token';
 
+/**
+ * 128-bit random hex id. Uses crypto.getRandomValues, which browsers provide on plain-HTTP
+ * LAN pages too; crypto.randomUUID exists only in secure contexts, so the phone remote
+ * served over http://192.168.x.y could not send any command (audit А-01). Never Math.random.
+ */
 export function newId(): string {
-  return crypto.randomUUID().replaceAll('-', '');
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 }
 
 export const remoteToken = {
@@ -33,6 +39,21 @@ export function newer<T extends { revision: number }>(cur: T | null, next: T): T
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export type ActiveResult = { sessionId: string } | 'unauthorized' | 'offline';
+
+/** Which campaign is active right now (for the remote: also checks the device token). */
+export async function fetchActive(role: Role): Promise<ActiveResult> {
+  try {
+    const res = role === 'remote' ? await apiFetch('/api/remote/me', {}, true) : await fetch('/api/active');
+    if (res.status === 401 || res.status === 403) return 'unauthorized';
+    if (!res.ok) return 'offline';
+    const body = await res.json();
+    return typeof body.session_id === 'string' ? { sessionId: body.session_id } : 'offline';
+  } catch {
+    return 'offline';
+  }
+}
 
 interface Options {
   onOpen?: (ws: WebSocket) => void;
@@ -61,20 +82,13 @@ export function useSession<R extends Role>(role: R, opts: Options = {}) {
     let stop = false;
     let timer: number | undefined;
     const resolve = async () => {
-      try {
-        const res = role === 'remote' ? await apiFetch('/api/remote/me', {}, true) : await fetch('/api/active');
-        if (res.status === 401 || res.status === 403) {
-          if (!stop) setStatus('unauthorized');
-          return;
-        }
-        const body = await res.json();
-        if (!stop) setSessionId(body.session_id);
-      } catch {
-        if (!stop) {
-          setStatus('offline');
-          timer = window.setTimeout(resolve, 1000);
-        }
-      }
+      const r = await fetchActive(role);
+      if (stop) return;
+      if (r === 'unauthorized') setStatus('unauthorized');
+      else if (r === 'offline') {
+        setStatus('offline');
+        timer = window.setTimeout(resolve, 1000);
+      } else setSessionId(r.sessionId);
     };
     resolve();
     return () => {
@@ -100,6 +114,7 @@ export function useSession<R extends Role>(role: R, opts: Options = {}) {
         optsRef.current.onOpen?.(ws);
       };
       ws.onmessage = (ev) => {
+        if (stop || sidRef.current !== sessionId) return; // late message of a campaign we already left
         const msg = JSON.parse(ev.data);
         if (msg.type === 'state') setState((cur) => newer(cur as never, msg.state) as StateFor<R>);
         else if (msg.type === 'displays') setDisplays(msg.displays);
@@ -116,8 +131,20 @@ export function useSession<R extends Role>(role: R, opts: Options = {}) {
         }
         if (stop) return;
         setStatus('offline'); // keep the last good state on screen
-        retry = window.setTimeout(connect, 1000);
+        retry = window.setTimeout(reconnect, 1000);
       };
+    };
+    // The GM may have switched campaigns while this window was cut off; active_changed was
+    // missed, so ask again before reconnecting instead of reusing the old id (audit А-04).
+    const reconnect = async () => {
+      const r = await fetchActive(role);
+      if (stop) return;
+      if (r === 'unauthorized') setStatus('unauthorized');
+      else if (r === 'offline') retry = window.setTimeout(reconnect, 1000);
+      else if (r.sessionId !== sessionId) {
+        stop = true;
+        setSessionId(r.sessionId);
+      } else connect();
     };
     connect();
     const ping = window.setInterval(() => {
@@ -138,6 +165,7 @@ export function useSession<R extends Role>(role: R, opts: Options = {}) {
   const send = useCallback(
     async (type: string, payload: object, expectedRevision?: number): Promise<CommandResult> => {
       const sid = sidRef.current;
+      const current = () => sidRef.current === sid; // answers for a campaign we left are dropped
       const fail = (code: string, message: string): CommandResult => ({
         command_id: '', status: 'rejected', revision: -1, error: { code, message },
       });
@@ -152,11 +180,12 @@ export function useSession<R extends Role>(role: R, opts: Options = {}) {
         } catch {
           if (attempt >= 3) return fail('offline', 'Нет связи с сервером — команда не отправлена');
           await sleep(400 * (attempt + 1));
+          if (!current()) return fail('campaign_changed', 'Кампания сменилась — команда не отправлена');
           continue;
         }
         if (res.status === 409) {
           const b = await res.json();
-          setState((cur) => newer(cur as never, b.state) as StateFor<R>);
+          if (current()) setState((cur) => newer(cur as never, b.state) as StateFor<R>);
           return { command_id: '', status: 'rejected', revision: b.state.revision, error: b.error };
         }
         if (res.status === 401) setStatus('unauthorized');

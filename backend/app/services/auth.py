@@ -12,7 +12,7 @@ import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.services.commands import Principal
@@ -41,18 +41,36 @@ class AuthService:
         return code, expires
 
     def pair(self, code: str, name: str) -> tuple[str, str] | None:
-        """Returns (device_id, token) or None for an unknown/expired/used code."""
+        """Returns (device_id, token) or None for an unknown/expired/used code.
+
+        The code is consumed by one conditional UPDATE (used=0 and not expired) and the
+        device is created in the same transaction, so concurrent requests with one QR
+        code yield exactly one device (audit А-08).
+        """
+        h = _h(code)
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         with self._sm() as db:
-            row = db.get(PairingCodeRow, _h(code))
-            if row is None or row.used or datetime.fromisoformat(row.expires_at) < datetime.now(timezone.utc):
+            consumed = db.execute(
+                update(PairingCodeRow)
+                .where(PairingCodeRow.code_hash == h, PairingCodeRow.used == 0, PairingCodeRow.expires_at >= now)
+                .values(used=1))
+            if consumed.rowcount != 1:
+                db.rollback()
                 return None
-            row.used = 1
+            role = db.get(PairingCodeRow, h).role
             token = secrets.token_urlsafe(32)
             device_id = secrets.token_hex(6)
-            db.add(DeviceRow(id=device_id, name=(name.strip() or "Телефон")[:60], role=row.role,
+            db.add(DeviceRow(id=device_id, name=(name.strip() or "Телефон")[:60], role=role,
                              token_hash=_h(token), created_at=utcnow(), revoked=0))
             db.commit()
             return device_id, token
+
+    def is_active(self, device_id: str | None) -> bool:
+        if device_id is None:
+            return True
+        with self._sm() as db:
+            row = db.get(DeviceRow, device_id)
+            return row is not None and not row.revoked
 
     def resolve(self, token: str | None) -> Principal | None:
         if not token or len(token) > 200:

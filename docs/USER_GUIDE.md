@@ -44,8 +44,6 @@ For physical dice, tick **Ввести с настоящих кубиков** (E
 
 ## Experimental phone remote
 
-> **Known issue (not fixed yet):** on a real phone over Wi-Fi, pairing can succeed while the buttons send nothing, because the page is served over plain HTTP and a browser API the remote relies on is unavailable there. Until the fix lands, run the session from the PC console.
-
 The phone and PC must use the same trusted local Wi-Fi. In **Телефон** (Phone), explicitly enable LAN access, generate a QR code and open it on the phone. The pairing code is intended to be single-use and valid for 10 minutes. Allow firewall access only for a trusted private network. Do not forward the port from a router or use public Wi-Fi.
 
 Verify blackout, a story action and dice before using the remote at a table. If pairing succeeds but actions fail, or displays disagree, use the PC console instead. Real phone acceptance is pending. Revoke the device and disable LAN when finished. Do not give the GM remote to a player who should not see privileged state.

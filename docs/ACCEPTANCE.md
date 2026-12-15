@@ -29,7 +29,7 @@
 | AC-13 | Битый или большой файл | авто | `be/test_features.py::test_asset_upload_rejections`, `test_asset_too_large`, `test_asset_oversized_dimensions`; `e2e/m1.spec.ts` (ошибка в интерфейсе) |
 | AC-14 | Без интернета | авто (част.) | e2e перехватывает все запросы к не-loopback адресам — их ноль (GM, display, телефон). Запуск при физически отключённой сети не проверялся |
 | AC-15 | FPS/latency, длительная сессия | част. + **HW pending** | `e2e/perf.spec.ts` (ориентировочно, headless): команда → display p50 ≈ 3 мс, p95 ≈ 4 мс; главный поток не блокируется во время кубиков (rAF 61/с). Длительная сессия и замеры на целевом ПК с проектором не выполнялись |
-| AC-16 | Телефон по QR, событие | авто (эмуляция) + **HW pending**; **блокируется дефектом А-01** ([план](IMPLEMENTATION_PLAN.md)) | `e2e/m1.spec.ts` «phone remote» — реальный LAN-слушатель на 127.0.0.1, мобильный viewport, без внешних запросов. Настоящий телефон в Wi‑Fi не проверялся |
+| AC-16 | Телефон по QR, событие | авто (эмуляция) + **HW pending**; e2e на незащищённом HTTP-origin (`e2e/audit.spec.ts`, А-01) | `e2e/m1.spec.ts` «phone remote» — реальный LAN-слушатель на 127.0.0.1, мобильный viewport, без внешних запросов. Настоящий телефон в Wi‑Fi не проверялся |
 | AC-17 | Переход этапа | авто | `be/test_reliability.py::test_story_stage_entry_runs_once_and_stale_tap_rejected`, `e2e/m1.spec.ts` |
 | AC-18 | Повтор с телефона, обрыв | авто (част.) | повторы и reconnect — `be/test_reliability.py`; устаревшее нажатие — `wrong_stage`. Обрыв Wi‑Fi на реальном телефоне — HW |
 | AC-19 | Неверный токен, запрещённое событие, неверный этап | авто | `be/test_privacy.py` (токены, отзыв, скрытые события, роли), `be/test_reliability.py` |

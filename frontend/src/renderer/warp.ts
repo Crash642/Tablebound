@@ -34,19 +34,41 @@ export class Warp {
   readonly mode: 'webgl2' | 'canvas2d';
   private canvas: HTMLCanvasElement;
 
-  constructor(canvas: HTMLCanvasElement) {
+  private readonly onRestored?: () => void;
+  private readonly onLost = (e: Event) => e.preventDefault(); // lets the browser restore the context
+  private readonly onRestoredEvt = () => {
+    this.init();
+    this.onRestored?.(); // GPU resources are new and empty: the owner must draw the current frame again
+  };
+
+  /** onRestored: called after a lost context was restored; redraw the last state (audit А-10). */
+  constructor(canvas: HTMLCanvasElement, onRestored?: () => void) {
     this.canvas = canvas;
+    this.onRestored = onRestored;
     const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true });
     if (gl) {
       this.mode = 'webgl2';
       this.gl = gl;
       this.init();
-      canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
-      canvas.addEventListener('webglcontextrestored', () => this.init());
+      canvas.addEventListener('webglcontextlost', this.onLost);
+      canvas.addEventListener('webglcontextrestored', this.onRestoredEvt);
     } else {
       this.mode = 'canvas2d';
       this.ctx2d = canvas.getContext('2d');
     }
+  }
+
+  /** Release listeners and GPU objects (component unmount). */
+  dispose() {
+    this.canvas.removeEventListener('webglcontextlost', this.onLost);
+    this.canvas.removeEventListener('webglcontextrestored', this.onRestoredEvt);
+    const gl = this.gl;
+    if (gl && !gl.isContextLost()) {
+      if (this.tex) gl.deleteTexture(this.tex);
+      if (this.prog) gl.deleteProgram(this.prog);
+    }
+    this.tex = null;
+    this.prog = null;
   }
 
   private init() {

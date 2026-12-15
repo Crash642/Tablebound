@@ -177,9 +177,11 @@ class CommandService:
 
             prev = db.get(CommandRow, (session_id, cmd.command_id))
             if prev is not None:
-                if prev.payload_hash is not None and prev.payload_hash != h:
+                # A stored result is handed back only to the same principal for the same command
+                # (audit А-05). Legacy rows without hash/initiator cannot be verified: never replayed.
+                if prev.payload_hash != h or prev.initiator != principal.name:
                     return self._reject_unstored(cmd, state, "command_id_reused",
-                                                 "Этот command_id уже использован для другой команды"), state, False, []
+                                                 "Этот command_id уже использован"), state, False, []
                 return CommandResult.model_validate_json(prev.result_json), state, False, []
             if cmd.expected_revision is not None and cmd.expected_revision != state.revision:
                 raise RevisionConflict(state)

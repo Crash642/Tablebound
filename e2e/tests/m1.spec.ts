@@ -1,42 +1,10 @@
-import { devices, expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { freshCampaign } from './helpers';
+import { devices, expect, test, type Page } from '@playwright/test';
+import { freshCampaign, mapLum, offlineGuard } from './helpers';
 
 /**
  * M1 end-to-end on one monitor: GM page + /display window (+ a phone context over the
  * real LAN listener, bound to 127.0.0.1 in tests). Pixel checks read the projector canvas.
  */
-
-// Demo placement: true scale, 70 px cells = 25.4 mm, map anchor (1050,700) at table centre (450,250);
-// default profile 900×500 mm → 1920×1080; display window 1280×720 → uniform factor 2/3.
-function mapToDisplayPx(x: number, y: number) {
-  const mm = { x: 450 + (x - 1050) * (25.4 / 70), y: 250 + (y - 700) * (25.4 / 70) };
-  return { x: Math.round(((mm.x * 1920) / 900) * (2 / 3)), y: Math.round(((mm.y * 1080) / 500) * (2 / 3)) };
-}
-
-async function pixel(page: Page, x: number, y: number): Promise<number[]> {
-  return page.evaluate(([px, py]) => {
-    const c = document.querySelector('[data-testid=projection-canvas]') as HTMLCanvasElement;
-    const gl = c.getContext('webgl2')!;
-    const out = new Uint8Array(4);
-    gl.readPixels(px, c.height - 1 - py, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, out);
-    return [...out];
-  }, [x, y]);
-}
-const lum = (p: number[]) => p[0] + p[1] + p[2];
-const mapLum = (page: Page, x: number, y: number) => {
-  const d = mapToDisplayPx(x, y);
-  return pixel(page, d.x, d.y).then(lum);
-};
-
-/** Any request to a non-loopback host is recorded and aborted (offline guarantee). */
-async function offlineGuard(ctx: BrowserContext, external: string[]) {
-  await ctx.route('**/*', (route) => {
-    const host = new URL(route.request().url()).hostname;
-    if (host === '127.0.0.1' || host === 'localhost') return route.continue();
-    external.push(route.request().url());
-    return route.abort();
-  });
-}
 
 function collectFrames(page: Page) {
   const frames: Record<string, unknown>[] = [];

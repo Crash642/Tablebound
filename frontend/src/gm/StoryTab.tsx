@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { eventStatus, type Action, type Beat, type EventDef, type SessionState } from '../shared/protocol';
 import type { GmCtx } from './ui';
+import { newId } from '../state/session';
 
 const STATUS: Record<string, string> = { available: 'доступно', done: 'выполнено', unavailable: 'недоступно' };
 
@@ -104,7 +105,7 @@ function StoryPlay({ ctx, liveTick }: { ctx: GmCtx; liveTick: number }) {
 
 // --- editor -----------------------------------------------------------------------------------
 
-const rid = (p: string) => `${p}-${crypto.randomUUID().slice(0, 8)}`;
+const rid = (p: string) => `${p}-${newId().slice(0, 8)}`;
 
 const ACTION_LABELS: Record<Action['type'], string> = {
   'fog.reveal_region': 'Открыть область',

@@ -10,6 +10,7 @@ import { invert, projectionMatrices, rescaleForOutput, type Mat3 } from '../cali
 import type { ProjectionProfile, PublicState } from '../shared/protocol';
 import { drawDice, rollAlpha, type ActiveRoll } from './dice';
 import { renderTable, tablePxPerMm } from './renderTable';
+import { chooseFog, fogKey, fogRetryDelay, fogTag, FOG_STALE_MS, type CachedFog } from './fogChoice';
 import { Warp } from './warp';
 
 const imageCache = new Map<string, Promise<HTMLImageElement>>();
@@ -34,25 +35,41 @@ export function fogUrl(sessionId: string, sceneId: string, rev: number): string 
 }
 
 /**
- * Fog mask for the scene. While a newer revision of the same scene loads, the previous
- * mask stays (no flicker on every brush stroke); a late response for an OLDER revision is
- * dropped; a mask of another scene is never reused. Ordering uses the monotonic `rev`
- * (the mask `version` goes back on undo).
+ * Fog mask for the scene, fail-closed (see fogChoice.ts, audit А-06). Keyed by campaign +
+ * scene + monotonic `rev` (the mask `version` goes back on undo). A failed load is retried
+ * with backoff; until the current mask arrives the table shows no map.
  */
 export function useFogImage(sessionId: string | null, sceneId: string | null, rev: number, enabled: boolean) {
-  const [fog, setFog] = useState<{ scene: string; rev: number; el: HTMLImageElement } | null>(null);
+  const key = fogKey(sessionId, sceneId);
+  const [fog, setFog] = useState<CachedFog<HTMLImageElement> | null>(null);
+  const [closed, setClosed] = useState<string | null>(null); // tag whose previous mask may no longer show
   useEffect(() => {
-    if (!sessionId || !sceneId || !enabled) return;
+    if (!key || !sessionId || !sceneId || !enabled) return;
+    const tag = fogTag(key, rev);
     let live = true;
-    loadImage(fogUrl(sessionId, sceneId, rev), false).then(
-      (el) => live && setFog((cur) => (cur && cur.scene === sceneId && cur.rev > rev ? cur : { scene: sceneId, rev, el })),
-      () => {},
-    );
+    let retry: number | undefined;
+    let attempt = 0;
+    const expire = window.setTimeout(() => live && setClosed(tag), FOG_STALE_MS);
+    const load = () => {
+      loadImage(fogUrl(sessionId, sceneId, rev), false).then(
+        (el) => {
+          if (live) setFog((cur) => (cur && cur.key === key && cur.rev > rev ? cur : { key, rev, el }));
+        },
+        () => {
+          if (!live) return;
+          setClosed(tag); // fail closed at once, keep retrying in the background
+          retry = window.setTimeout(load, fogRetryDelay(attempt++));
+        },
+      );
+    };
+    load();
     return () => {
       live = false;
+      window.clearTimeout(retry);
+      window.clearTimeout(expire);
     };
-  }, [sessionId, sceneId, rev, enabled]);
-  return fog && fog.scene === sceneId ? fog.el : null;
+  }, [key, sessionId, sceneId, rev, enabled]);
+  return chooseFog(fog, key, rev, closed !== fogTag(key, rev));
 }
 
 export interface ProjectionInfo {
@@ -109,6 +126,12 @@ export function ProjectionCanvas(props: {
   const mapUrl = scene?.map_url ?? null;
   const fog = useFogImage(props.sessionId, scene?.id ?? null, scene?.fog.rev ?? 0, !!scene?.fog.enabled);
   const [staticVersion, setStaticVersion] = useState(0);
+  const [glEpoch, setGlEpoch] = useState(0); // bumped when a lost WebGL context is restored (audit А-10)
+
+  useEffect(() => () => {
+    warpRef.current?.dispose();
+    warpRef.current = null;
+  }, []);
 
   useEffect(() => {
     if (!mapUrl) return;
@@ -124,7 +147,7 @@ export function ProjectionCanvas(props: {
   // Static layer: only when something it depends on changes.
   useEffect(() => {
     const canvas = canvasRef.current!;
-    if (!warpRef.current) warpRef.current = new Warp(canvas);
+    if (!warpRef.current) warpRef.current = new Warp(canvas, () => setGlEpoch((n) => n + 1));
     if (!tableRef.current) tableRef.current = document.createElement('canvas');
     const table = tableRef.current;
     if (state) {
@@ -145,7 +168,7 @@ export function ProjectionCanvas(props: {
       props.onInfo?.(info);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, proj, img, mapUrl, fog, outW, outH]);
+  }, [state, proj, img, mapUrl, fog, outW, outH, glEpoch]);
 
   // Present: static layer alone, or static + dice in a frame loop while dice are on the table.
   useEffect(() => {

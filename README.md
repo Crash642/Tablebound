@@ -120,14 +120,7 @@ Tablebound is for a trusted local setup, not an internet-hosted multi-user servi
 
 ### Known issues
 
-An independent review of M1 (2026-12-15) found defects that are **not fixed yet**. They are scheduled before the G1 adventure is integrated. The ones you may notice:
-
-- **Phone remote over Wi-Fi.** Pairing can succeed while the buttons send nothing: command IDs rely on a browser API that is unavailable on plain-HTTP LAN pages. Use the PC console until this is fixed.
-- **Hidden story events** can be revealed to a paired phone through a live notification.
-- **Switching the active campaign** while a window is reconnecting can leave that window on the wrong campaign.
-- **Fog of war.** A very small fog rectangle on a large map can fail with a server error. If a new fog mask fails to load, the display can keep showing the previous, more revealed mask.
-
-The full list with priorities is in the [implementation plan](docs/IMPLEMENTATION_PLAN.md).
+An independent review of M1 (2026-12-15) found ten defects (phone remote over plain-HTTP Wi-Fi, hidden story events reaching the phone, campaign switching while offline, fog edge cases, pairing and upload races, WebGL context restore). **All are fixed** and covered by regression tests; see the [implementation plan](docs/IMPLEMENTATION_PLAN.md). What remains unverified is real hardware: a physical projector, a real phone on Wi-Fi, a clean Windows install and multi-hour sessions.
 
 ## License
 

@@ -30,6 +30,9 @@ export function DisplayPage() {
   useEffect(() => {
     if (blackout) clear(); // blackout wins: dice never reappear after it is lifted
   }, [blackout, clear]);
+  useEffect(() => {
+    clear(); // another campaign: rolls of the previous one never finish on this table (audit А-04)
+  }, [sessionId, clear]);
 
   useEffect(() => {
     const onResize = () => {

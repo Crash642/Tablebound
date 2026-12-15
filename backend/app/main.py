@@ -337,12 +337,15 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
         return {"devices": auth.devices()}
 
     @app.delete("/api/remote/devices/{device_id}")
-    def revoke(device_id: str, request: Request):
+    async def revoke(device_id: str, request: Request):
         need(request, "gm")
         need_main(request)
-        if not auth.revoke(device_id):
+        if not await asyncio.to_thread(auth.revoke, device_id):
             raise HTTPException(404, "Устройство не найдено")
-        hub.revoke_device(device_id)
+        # Hub state belongs to the event loop (audit А-03); under the command lock no command of
+        # this device can be in flight while its connections are cut.
+        async with lock:
+            hub.revoke_device(device_id)
         return {"revoked": device_id}
 
     @app.post("/api/remote/pair")
@@ -387,6 +390,11 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
             device_id = p.device_id
         conn = Conn(ws=websocket, role=role, session_id=sid, device_id=device_id)
         async with lock:  # snapshot and attach atomically: no broadcast can be missed or reordered
+            # Revocation takes this lock too: a token checked before a revocation that won the
+            # race must not attach afterwards (audit А-03).
+            if not await asyncio.to_thread(auth.is_active, device_id):
+                await websocket.close(code=4401)
+                return
             await hub.attach(conn)
             hub.send(conn, {"type": "hello", "protocol": config.PROTOCOL_VERSION, "role": role})
             hub.send(conn, hub.state_message(role, service.load(sid)))

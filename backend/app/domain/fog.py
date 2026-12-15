@@ -8,6 +8,7 @@ converted here, so callers never see mask pixels.
 from __future__ import annotations
 
 import io
+import math
 from typing import Literal, Sequence
 
 from PIL import Image, ImageDraw
@@ -23,6 +24,13 @@ def mask_scale(map_w: int, map_h: int) -> float:
 def _size(map_w: int, map_h: int) -> tuple[int, int]:
     s = mask_scale(map_w, map_h)
     return max(1, round(map_w * s)), max(1, round(map_h * s))
+
+
+def _axes(img: Image.Image, map_w: int, map_h: int) -> tuple[float, float]:
+    """Per-axis map->mask scale. Renderers stretch the mask over the whole map
+    (drawImage(mask, 0, 0, map_w, map_h)), so map edges must land on mask edges even
+    when rounding made the mask aspect differ slightly from the map's."""
+    return img.width / map_w, img.height / map_h
 
 
 def _png(img: Image.Image) -> bytes:
@@ -44,32 +52,52 @@ def new_mask(map_w: int, map_h: int, revealed: bool = False) -> bytes:
 def paint(png: bytes, map_w: int, map_h: int, mode: Mode, points: Sequence[tuple[float, float]], radius_map_px: float) -> bytes:
     """Brush stroke: circles at points joined by thick lines (a batch of one drag)."""
     img = _open(png)
-    s = mask_scale(map_w, map_h)
+    sx, sy = _axes(img, map_w, map_h)
     d = ImageDraw.Draw(img)
     v = 255 if mode == "reveal" else 0
-    r = max(0.5, radius_map_px * s)
-    pts = [(x * s, y * s) for x, y in points]
+    rx, ry = max(0.5, radius_map_px * sx), max(0.5, radius_map_px * sy)
+    pts = [(x * sx, y * sy) for x, y in points]
     for i, (x, y) in enumerate(pts):
-        d.ellipse((x - r, y - r, x + r, y + r), fill=v)
+        d.ellipse((x - rx, y - ry, x + rx, y + ry), fill=v)
         if i:
-            d.line((pts[i - 1], (x, y)), fill=v, width=max(1, round(2 * r)))
+            d.line((pts[i - 1], (x, y)), fill=v, width=max(1, round(rx + ry)))
     return _png(img)
+
+
+def rect_mask_px(mask_w: int, mask_h: int, sx: float, sy: float,
+                 x: float, y: float, w: float, h: float) -> tuple[int, int, int, int] | None:
+    """Map-px rectangle -> inclusive mask-px bounds, or None if it misses the mask.
+
+    Semantics: every mask pixel the rectangle touches is covered, so any non-empty
+    intersection with the map changes at least one pixel (a 1x1 map-px rectangle on a
+    12000 px map is smaller than one mask pixel). Raises ValueError on non-finite input.
+    """
+    if not all(math.isfinite(v) for v in (x, y, w, h)) or w <= 0 or h <= 0:
+        raise ValueError("rectangle must be finite with positive size")
+    x0, y0 = math.floor(x * sx), math.floor(y * sy)
+    x1, y1 = math.ceil((x + w) * sx) - 1, math.ceil((y + h) * sy) - 1
+    x1, y1 = max(x1, x0), max(y1, y0)
+    if x1 < 0 or y1 < 0 or x0 >= mask_w or y0 >= mask_h:
+        return None
+    return max(x0, 0), max(y0, 0), min(x1, mask_w - 1), min(y1, mask_h - 1)
 
 
 def rect(png: bytes, map_w: int, map_h: int, mode: Mode, x: float, y: float, w: float, h: float) -> bytes:
     img = _open(png)
-    s = mask_scale(map_w, map_h)
-    ImageDraw.Draw(img).rectangle((x * s, y * s, (x + w) * s - 1, (y + h) * s - 1), fill=255 if mode == "reveal" else 0)
+    box = rect_mask_px(img.width, img.height, *_axes(img, map_w, map_h), x, y, w, h)
+    if box is None:
+        return png  # entirely outside the map: nothing to change
+    ImageDraw.Draw(img).rectangle(box, fill=255 if mode == "reveal" else 0)
     return _png(img)
 
 
 def revealed_at(png: bytes, map_w: int, map_h: int, x: float, y: float) -> bool:
     """Test helper and future rule hook: is map point (x, y) revealed?"""
     img = _open(png)
-    s = mask_scale(map_w, map_h)
-    px, py = int(x * s), int(y * s)
-    if not (0 <= px < img.width and 0 <= py < img.height):
+    sx, sy = _axes(img, map_w, map_h)
+    if not (0 <= x < map_w and 0 <= y < map_h):
         return False
+    px, py = min(int(x * sx), img.width - 1), min(int(y * sy), img.height - 1)
     return img.getpixel((px, py)) >= 128
 
 
