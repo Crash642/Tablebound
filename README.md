@@ -69,7 +69,8 @@ These are original maps bundled with the demo campaign. The cover at the top is 
 | Milestone | Focus | Status |
 | --- | --- | --- |
 | M0 | Geometry, single-monitor prototype, core state | Implemented |
-| M1 | Maps, grids, fog, tokens, dice, events and phone remote | Preview / validation |
+| M1 | Maps, grids, fog, tokens, dice, events and phone remote | Release candidate `m1-rc1`; hardware acceptance pending |
+| M1.5 | Hardware-free development and QA: virtual projector on the production renderer, independent math references, recovery and long-run tests, single-monitor play, first-connection wizard | Planned, in parallel with G1 |
 | G1 | Original one-to-two-player co-op adventure with save/resume | Next |
 | M2 | Tactical tools, dynamic effects, sound and animated maps | Planned |
 | M3 | Local player clients and modular rules | Planned |
