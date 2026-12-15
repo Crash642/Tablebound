@@ -181,7 +181,11 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
         need(request, "gm")
         with sm() as db:
             rows = db.scalars(select(SessionRow)).all()
-            out = [{"id": r.id, "name": json.loads(r.state_json).get("name", r.id), "revision": r.revision} for r in rows]
+            out = []
+            for r in rows:
+                st = json.loads(r.state_json)
+                out.append({"id": r.id, "name": st.get("name", r.id), "revision": r.revision,
+                            "adventure": st.get("adventure") is not None})
         return {"active": active_session(), "campaigns": sorted(out, key=lambda c: c["name"])}
 
     @app.post("/api/campaigns")

@@ -133,3 +133,54 @@ body.remote-body { background: var(--bg); }
   .gm-panel { width: 320px; }
   .mini-preview { width: 200px; }
 }
+
+/* --- /play: G1 adventure on one computer --- */
+.play-loading { padding: 32px; color: var(--muted); }
+.play-start { max-width: 640px; margin: 0 auto; padding: 32px 24px; }
+.play-start h3 { font-size: 13px; text-transform: uppercase; color: var(--muted); margin: 22px 0 6px; }
+.play-start button.wide, .play button.wide { display: block; width: 100%; margin: 6px 0; text-align: left; padding: 10px 12px; font-size: 15px; }
+.play-grid { display: grid; grid-template-columns: minmax(340px, 440px) 1fr; height: 100vh; }
+.play-left { overflow-y: auto; padding: 12px 14px 60px; border-right: 1px solid var(--line); background: var(--panel); }
+.play-title { display: flex; gap: 8px; align-items: center; justify-content: space-between; color: var(--muted); }
+.scene-card h2 { margin: 10px 0 4px; font-size: 22px; }
+.scene-card p { margin: 0 0 8px; font-size: 15px; line-height: 1.55; }
+.actor-row { margin-top: 10px; }
+.choices { list-style: none; padding: 0; margin: 6px 0 12px; display: flex; flex-direction: column; gap: 6px; }
+.choice { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; padding: 9px 10px; font-size: 15px; }
+.choice-key { width: 22px; height: 22px; border-radius: 50%; background: #ffffff14; display: grid; place-items: center; font-size: 12px; flex: none; }
+.choice-icon { width: 20px; text-align: center; flex: none; }
+.banner { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
+.banner.bad { border-color: var(--err); }
+.banner.good { border-color: var(--ok); }
+.banner.bitter { border-color: var(--warn); }
+.banner h2 { margin: 0 0 6px; }
+.heroes { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.hero { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.hero.active { border-color: var(--accent); }
+.hero.down { opacity: .6; }
+.stat { font-size: 12px; color: var(--muted); }
+.hp { position: relative; height: 18px; background: #2a1a1a; border-radius: 4px; overflow: hidden; margin: 4px 0; }
+.hp > div { position: absolute; inset: 0 auto 0 0; background: #8a2f2a; transition: width .3s; }
+.hp > span { position: relative; font-size: 12px; padding-left: 6px; }
+.items { list-style: none; padding: 0; margin: 4px 0 0; font-size: 13px; }
+.items li { display: flex; gap: 6px; align-items: center; padding: 2px 0; }
+.items button { padding: 1px 8px; font-size: 12px; }
+.saves, .rules { border-top: 1px solid var(--line); padding: 8px 0; }
+.saves summary, .rules summary { cursor: pointer; font-weight: 600; }
+.rules ul { padding-left: 18px; margin: 6px 0; font-size: 13px; }
+.play-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 10px 14px; gap: 10px; }
+.play-map { width: 100%; max-height: 66vh; background: #000; outline: 1px solid var(--line); margin: 0 auto; }
+.adv-log { flex: 1; min-height: 120px; overflow-y: auto; font-size: 14px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.adv-log p { margin: 4px 0; }
+.adv-log .log-story { color: var(--text); }
+.adv-log .log-action { color: var(--accent); }
+.adv-log .log-effect { color: var(--muted); }
+.adv-log .log-system { color: var(--warn); }
+.roll-chip { display: inline-block; font-weight: 700; margin-right: 6px; padding: 0 6px; border-radius: 4px; }
+.roll-chip.ok { background: #1f4a33; }
+.roll-chip.fail { background: #4a2420; }
+.play-offline { position: fixed; top: 8px; right: 8px; background: #7a2a26; padding: 4px 10px; border-radius: 6px; font-size: 12px; }
+@media (max-width: 900px) {
+  .play-grid { grid-template-columns: 1fr; height: auto; }
+  .play-left { border-right: 0; }
+}

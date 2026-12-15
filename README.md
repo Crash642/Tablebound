@@ -20,14 +20,14 @@ Tablebound turns a simple game night into something a little more magical: lay o
 A laptop runs the game; an optional projector places the map onto the table. No camera, tracking hardware, account or cloud service is required. You can also use two windows on a single monitor.
 
 > [!NOTE]
-> **Development preview (M1).** The tabletop tools are implemented; hardening and physical projector/phone testing are still in progress. The standalone co-operative adventure and local AI Game Master are future milestones, not ready-to-play features. The current UI is in Russian.
+> **Development preview (M1).** The tabletop tools are implemented; hardening and physical projector/phone testing are still in progress. The co-operative adventure «Сигнал из Чёрной башни» is playable at `/play` but has not been playtested by real players yet; the local AI Game Master is a future milestone. The current UI is in Russian.
 
 ## Choose how to play
 
 | Mode | What it offers | Status |
 | --- | --- | --- |
 | **Tabletop** | Bring your own tabletop rules, maps, miniatures and a human GM | Available in preview |
-| **Adventure for two** | A short original story, two playable heroes, choices and dice checks — no dedicated GM | In development plan (G1) |
+| **Adventure for two** | A short original story, two playable heroes, choices and dice checks — no dedicated GM | Playable build (G1); live playtest pending |
 | **AI Game Master** | Optional local narration and NPC dialogue, with the game engine checking actions | Planned (M4) |
 
 ## What is inside
@@ -71,7 +71,7 @@ These are original maps bundled with the demo campaign. The cover at the top is 
 | M0 | Geometry, single-monitor prototype, core state | Implemented |
 | M1 | Maps, grids, fog, tokens, dice, events and phone remote | Release candidate `m1-rc1`; hardware acceptance pending |
 | M1.5 | Hardware-free development and QA: virtual projector on the production renderer, independent math references, recovery and long-run tests, single-monitor play, first-connection wizard | Planned, in parallel with G1 |
-| G1 | Original one-to-two-player co-op adventure with save/resume | Next |
+| G1 | Original one-to-two-player co-op adventure with save/resume | Implemented (G1.0–G1.5); live playtest (G1.6) pending |
 | M2 | Tactical tools, dynamic effects, sound and animated maps | Planned |
 | M3 | Local player clients and modular rules | Planned |
 | M4 | Optional AI Game Master using local models (LM Studio / Ollama) | Planned |

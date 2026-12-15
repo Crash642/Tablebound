@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Полное руководство на русском](USER_GUIDE.ru.md)
 
-Tablebound complements a physical tabletop session. A human GM manages the map and events while the group sees the published board. Use your own RPG rules and miniatures. The no-GM adventure for two players is a future milestone (G1), not part of this preview.
+Tablebound complements a physical tabletop session. A human GM manages the map and events while the group sees the published board. Use your own RPG rules and miniatures. A no-GM co-op adventure for two players is playable at **Play** on the start page (Russian text; not yet playtested by real players): pick turn-based or free mode, choose actions with buttons or keys 1–9, and optionally open the projector window, which receives only the map. Progress is saved after every action; three manual save slots are available.
 
 > **M1 development preview:** projector and phone features are implemented but physical hardware acceptance and stability work are pending. Verify the version before relying on it for a live session. The current UI labels are Russian; translations are provided below.
 

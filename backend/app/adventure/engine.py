@@ -216,8 +216,12 @@ def choose(scn: Scenario, st: AdventureState, choice_id: str, hero: str, roll: R
         r = CheckRoll(roll_id=roll_id, hero=hero, stat=stat, values=values, bonus=bonus, total=total, dc=dc,
                       success=ok)
         verdict = "успех" if ok else "провал"
-        _log(st, "check", f"{name}: {c.label} — {STAT_NAMES[stat]} {values[0]}+{values[1]}{bonus:+d} = {total} "
-                          f"против {dc}: {verdict}.", hero, r)
+        if values == [6, 6]:
+            verdict = "две шестёрки — успех"
+        elif values == [1, 1]:
+            verdict = "две единицы — провал"
+        _log(st, "check", f"{name}: {c.label}. {STAT_NAMES[stat]}: кубики {values[0]} и {values[1]}, бонус {bonus:+d}, "
+                          f"итог {total} против {dc} — {verdict}.", hero, r)
         target = _run(scn, st, list(c.success if ok else c.failure), hero, out)
     if target is not None and _able(st):
         _enter(scn, st, target, out)
@@ -279,7 +283,7 @@ def view(scn: Scenario, st: AdventureState, revision: int) -> AdventureView:
     end = scn.node[st.ending].ending if st.ending else None
     return AdventureView(
         revision=revision, scenario_title=scn.title, mode=st.mode, status=st.status,
-        node_title=node.title, node_text=node.text,
+        node_id=node.id, node_title=node.title, node_text=node.text,
         choices=[ViewChoice(id=c.id, label=c.label, kind=c.kind,
                             check=ViewCheck(stat=c.check.stat, stat_name=STAT_NAMES[c.check.stat], dc=c.check.dc)
                             if c.check else None)

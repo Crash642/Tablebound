@@ -104,6 +104,7 @@ class AdventureView(_S):
     scenario_title: str
     mode: str
     status: str
+    node_id: str  # the current node only (stale-click guard); never any other node
     node_title: str
     node_text: str
     choices: list[ViewChoice]

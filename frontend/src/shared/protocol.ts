@@ -238,3 +238,82 @@ export function eventStatus(s: SessionState, e: EventDef): EventStatus {
   if (e.beat_ids.length && !e.beat_ids.includes(s.story.current_beat_id ?? '')) return 'unavailable';
   return 'available';
 }
+
+// --- G1 adventure (role `player`, ADR-0008) -------------------------------------------------
+
+export type Stat = 'sila' | 'lovk' | 'razum';
+
+export interface CheckRoll {
+  roll_id: string;
+  hero: string;
+  stat: Stat;
+  values: number[];
+  bonus: number;
+  total: number;
+  dc: number;
+  success: boolean;
+}
+
+export interface AdvLogEntry {
+  n: number;
+  kind: 'story' | 'action' | 'check' | 'effect' | 'system';
+  text: string;
+  hero: string | null;
+  roll: CheckRoll | null;
+}
+
+export interface AdvChoice {
+  id: string;
+  label: string;
+  kind: 'move' | 'inspect' | 'check' | 'talk' | 'item';
+  check: { stat: Stat; stat_name: string; dc: number } | null;
+}
+
+export interface AdvItem {
+  id: string;
+  name: string;
+  desc: string;
+  kind: 'gear' | 'consumable' | 'key';
+  usable: boolean;
+}
+
+export interface AdvHero {
+  id: string;
+  name: string;
+  title: string;
+  stats: Record<Stat, number>;
+  hp: number;
+  max_hp: number;
+  down: boolean;
+  items: AdvItem[];
+}
+
+/** Only what the players may see now: no other nodes, targets or flags. */
+export interface AdventureView {
+  revision: number;
+  scenario_title: string;
+  mode: 'turns' | 'free';
+  status: 'playing' | 'defeated' | 'ended';
+  node_id: string;
+  node_title: string;
+  node_text: string;
+  choices: AdvChoice[];
+  heroes: AdvHero[];
+  active: string;
+  log: AdvLogEntry[];
+  ending: { title: string; text: string; kind: 'good' | 'bitter' } | null;
+  defeats: number;
+}
+
+export interface PlayerState {
+  revision: number;
+  campaign: string;
+  table: PublicState;
+  adventure: AdventureView | null;
+}
+
+export interface SaveSlot {
+  slot: number;
+  label: string | null;
+  created_at: string | null;
+}

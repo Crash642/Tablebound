@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
-  CommandResult, DisplayInfo, LiveMessage, PublicState, RemoteState, SessionState,
+  CommandResult, DisplayInfo, LiveMessage, PlayerState, PublicState, RemoteState, SessionState,
 } from '../shared/protocol';
 
 export type ConnStatus = 'connecting' | 'online' | 'offline' | 'unauthorized';
-export type Role = 'gm' | 'display' | 'remote';
-type StateFor<R> = R extends 'gm' ? SessionState : R extends 'remote' ? RemoteState : PublicState;
+export type Role = 'gm' | 'display' | 'remote' | 'player';
+type StateFor<R> = R extends 'gm' ? SessionState
+  : R extends 'remote' ? RemoteState
+  : R extends 'player' ? PlayerState
+  : PublicState;
 
 const TOKEN_KEY = 'tabletop.remote.token';
 
@@ -185,7 +188,8 @@ export function useSession<R extends Role>(role: R, opts: Options = {}) {
         }
         if (res.status === 409) {
           const b = await res.json();
-          if (current()) setState((cur) => newer(cur as never, b.state) as StateFor<R>);
+          // The player screen commands as the loopback GM; a 409 snapshot is the GM view, not ours.
+          if (current() && role !== 'player') setState((cur) => newer(cur as never, b.state) as StateFor<R>);
           return { command_id: '', status: 'rejected', revision: b.state.revision, error: b.error };
         }
         if (res.status === 401) setStatus('unauthorized');

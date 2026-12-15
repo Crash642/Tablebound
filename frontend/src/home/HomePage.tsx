@@ -5,6 +5,12 @@ export function HomePage() {
     <div className="home">
       <h1>Tablebound</h1>
       <p className="lead">Карта на столе через проектор — или просто во втором окне, если проектора нет.</p>
+      <div className="card play-card">
+        <strong>Играть вдвоём без ведущего</strong> — приключение «Сигнал из Чёрной башни» для двух героев за этим компьютером.
+        Можно одному за обоих; проектор не обязателен.
+        <div><a className="button primary" href="/play" data-testid="open-play">Играть</a></div>
+      </div>
+      <h3>Вести свою игру</h3>
       <ol className="steps">
         <li>
           <strong>Откройте пульт ведущего</strong> — здесь вы готовите карты, туман, маркеры, сюжет и бросаете кубики.

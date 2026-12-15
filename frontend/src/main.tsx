@@ -4,6 +4,7 @@ import { DisplayPage } from './display/DisplayPage';
 import { GmPage } from './gm/GmPage';
 import { HomePage } from './home/HomePage';
 import './index.css';
+import { PlayPage } from './play/PlayPage';
 import { RemotePage } from './remote/RemotePage';
 
 function Root() {
@@ -13,6 +14,7 @@ function Root() {
     return <DisplayPage />;
   }
   if (path === '/gm') return <GmPage />;
+  if (path === '/play') return <PlayPage />;
   if (path === '/remote') {
     document.body.classList.add('remote-body');
     return <RemotePage />;
