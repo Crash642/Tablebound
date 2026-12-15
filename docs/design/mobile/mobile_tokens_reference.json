@@ -1,0 +1,32 @@
+{
+  "schema": "tablebound.mobile.design-reference",
+  "version": "1.0",
+  "prototype": "TABLEBOUND_ADVENTURE_V5",
+  "status": "reference-not-production",
+  "colors": {
+    "background": "#F8F1E4", "text": "#342E25", "textSecondary": "#746753",
+    "accent": "#72482E", "divider": "#DFD2BD", "header": "#35433B",
+    "actionPrimary": "#415E48", "gold": "#E5BC77", "surface": "#E9DDC9",
+    "positiveSurface": "#DFE7D0", "positiveText": "#3C6549",
+    "negativeSurface": "#F0DECF", "negativeText": "#925D45"
+  },
+  "typography": {
+    "headingFamilyReference": "Georgia, serif",
+    "narrativeFamilyReference": "Georgia, serif",
+    "interfaceFamilyReference": "system-ui, sans-serif",
+    "sceneTitleCssPx": 29, "narrativeCssPx": [16, 18]
+  },
+  "geometryCssPx": {
+    "cardRadius": [16, 22], "sheetTopRadius": 28,
+    "actionCircleTypical": 76, "actionIconTypical": 47,
+    "actionCircleCompact": 67, "touchTargetGoal": [44, 48],
+    "typicalPadding": [12, 17], "typicalGap": [6, 12]
+  },
+  "constraints": {
+    "referencePhoneCssWidths": [320, 360, 390, 430],
+    "inventoryPosition": "next-to-hero-at-top",
+    "actionPosition": "bottom-thumb-zone",
+    "teamAndJournalPriority": "secondary",
+    "assetPolicy": "semantic-identifiers-replaceable-art"
+  }
+}

@@ -53,3 +53,5 @@ Thumbs.db
 review/
 # local dev data (docs/DEVELOPMENT.ru.md example)
 /.tmp-dev-data/
+# mobile design reference images/HTML: local until publication rights are confirmed (ADR-0011)
+/docs/design/mobile/reference/
