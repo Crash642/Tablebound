@@ -71,6 +71,7 @@ Python and Node.js themselves are required at runtime and are distributed under 
 |---|---|---|
 | `assets/demo/crypt.png`, `assets/demo/ruins.png` | Generated procedurally by `scripts/make_demo_map.py` for this project; no third-party artwork | MIT, as part of Tablebound |
 | `frontend/public/favicon.svg` | Drawn for this project | MIT, as part of Tablebound |
+| `assets/branding/tablebound-cover.jpg` | AI-generated concept artwork made for this repository (ChatGPT image generation); no third-party characters, franchises or artwork requested; see `assets/branding/README.md` | Distributed with Tablebound under MIT to the extent the project holds rights in it |
 | Demo campaign texts (`backend/app/demo.py`) | Written for this project | MIT, as part of Tablebound |
 
 No fonts, icon packs, sounds or game rules text from third parties are included. The UI uses system fonts.

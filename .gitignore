@@ -49,3 +49,6 @@ Thumbs.db
 .DS_Store
 # private product specification (kept out of the public repo)
 /TABLETOP_ENGINE_SPEC.md
+review/
+# local dev data (docs/DEVELOPMENT.ru.md example)
+/.tmp-dev-data/
