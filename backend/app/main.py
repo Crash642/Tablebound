@@ -55,6 +55,7 @@ from app.services.guard import LOOPBACK_HOSTS, LocalGuard
 from app.services.lan import LanServer, is_lan, qr_svg
 from app.storage import instance_lock
 from app.api import v2 as api_v2
+from app.api import media as api_media
 from app.store.db import open_store
 from app.storage.db import (
     AppSetting, AssetRow, DiceRollRow, EventExecutionRow, FogMaskRow, ProjectionProfileRow, SessionRow,
@@ -246,6 +247,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
 
     # rules v2 API; the prototype tabletop.db stays open by this process, so it cannot be archived while running
     app.include_router(api_v2.build_router(store2, principal_http, legacy_in_use=lambda name: name == "tabletop.db"))
+    app.include_router(api_media.build_router(store2, principal_http))  # optional local media pack
 
     def need_main(request: Request) -> None:
         if is_lan(request.scope):
