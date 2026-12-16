@@ -127,6 +127,11 @@ def adv_start(ctx: Ctx, s: SessionState, p: AdvStart) -> None:
         # a campaign bound to one published scenario (incl. blind) keeps it: swapping would drop the
         # pins of scenes already on the table and lift blind protection (QA F1)
         raise Rejected("locked_campaign", "Кампания закреплена за своим приключением: начните новую кампанию")
+    if lock is not None and s.content_lock is None and (s.scenes or s.adventure is not None):
+        # EV-05: a published user scenario binds its campaign to pinned library versions. An
+        # ordinary campaign that already has its own scenes/game is never rebound silently (that
+        # would stop the GM's own uploads); the scenario starts in a new campaign instead.
+        raise Rejected("needs_new_campaign", "Этот сценарий запускается в новой кампании")
     if lock is not None:
         s.content_lock = lock
     build_maps(ctx, s, scn)

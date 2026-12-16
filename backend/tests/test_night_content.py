@@ -58,6 +58,13 @@ def publish(lib, published, sid, doc):
 class Play(Api):
     OBS = {"adv.choose", "adv.use", "adv.give", "adv.recover", "adv.load"}
 
+    def __init__(self, client):
+        # A published user scenario starts in its own (new, empty) campaign: since follow-up EV-05
+        # it no longer silently rebinds the demo campaign, which already has GM scenes.
+        sid = client.post("/api/campaigns", json={"name": "Проба", "template": "empty", "mode": "free"}).json()["id"]
+        client.post(f"/api/campaigns/{sid}/activate")
+        super().__init__(client)
+
     def post(self, type_, payload=None, **kw):
         if type_ in self.OBS and "expected_revision" not in kw:
             kw["expected_revision"] = self.state()["revision"]
