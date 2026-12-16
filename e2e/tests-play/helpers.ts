@@ -1,0 +1,74 @@
+import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+/** Evidence screenshots (private, ignored): .night-development/2026-12-17/evidence/play_ui/ */
+export const SHOTS = process.env.PLAY_EVIDENCE_DIR ?? resolve(process.cwd(), '..', '.night-development', '2026-12-17', 'evidence', 'play_ui');
+mkdirSync(SHOTS, { recursive: true });
+
+export async function shot(page: Page, name: string) {
+  await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: false });
+}
+
+export const CHEST = 'world_object.container.chest';
+export const CRATE = 'world_object.container.crate_nailed';
+export const POTION = 'consumable.healing_potion.minor';
+export const ENEMY = 'enemy.bandit.thug';
+
+/**
+ * A small original test campaign published through the real store API (no mocks):
+ * a 8×6 hall, a chest with a minor healing potion next to the start, a nailed crate (forcing it is a
+ * meaningful check), optionally a bandit further away for the GM tests.
+ */
+export async function publishCampaign(request: APIRequestContext, tag: string, opts: { enemy?: boolean; maxHeroes?: number } = {}): Promise<{ id: string; name: string }> {
+  const stamp = `${tag}${Date.now() % 1000000}`;
+  const mapId = `play.map.${stamp}`, cid = `play.camp.${stamp}`, name = `Зал испытаний ${stamp}`;
+  const map = await request.post('/api/v2/maps', { data: { map: {
+    id: mapId, name: `Зал ${stamp}`, grid: { cols: 8, rows: 6, cell_px: 64 },
+    blocked: ['........', '........', '........', '........', '........', '........'],
+    points: [{ id: 'entry1', kind: 'entry', cell: { x: 0, y: 0 } }, { id: 'entry2', kind: 'entry', cell: { x: 0, y: 1 } }, { id: 'exit1', kind: 'exit', cell: { x: 7, y: 5 } }],
+  } } });
+  expect(map.status(), await map.text()).toBe(201);
+  const placements: Record<string, unknown>[] = [
+    { id: 'chest1', ref: CHEST, cell: { x: 2, y: 0 }, contents: [POTION], pinned: true },
+    { id: 'crate1', ref: CRATE, cell: { x: 1, y: 1 }, contents: [], pinned: true },
+  ];
+  if (opts.enemy) placements.push({ id: 'thug1', ref: ENEMY, cell: { x: 4, y: 1 }, pinned: true });
+  const camp = await request.post('/api/v2/campaigns', { data: { campaign: {
+    id: cid, name, premise: 'Публичная завязка испытательного зала.',
+    party: { min_heroes: 1, max_heroes: opts.maxHeroes ?? 2, allowed_classes: ['class.class.berserker', 'class.class.guardian', 'class.class.envoy'],
+      class_limits: { 'class.class.guardian': 1 },
+      hero_templates: ['hero_template.berserker.hillman', 'hero_template.guardian.bulwark', 'hero_template.envoy.minstrel'] },
+    scenes: [{ id: 's1', map_id: mapId, map_version: 1, name: 'Зал', role: 'start', placements },
+      { id: 's2', map_id: mapId, map_version: 1, name: 'Выход', role: 'terminal', outcome: 'victory' }],
+    transitions: [{ id: 't1', from_scene: 's1', from_point: 'exit1', to_scene: 's2', to_point: 'entry1' }],
+    start_scene: 's1', start_point: 'entry1',
+  } } });
+  expect(camp.status(), await camp.text()).toBe(201);
+  const pub = await request.post(`/api/v2/campaigns/${cid}/publish`);
+  expect(pub.status(), await pub.text()).toBe(201);
+  return { id: cid, name };
+}
+
+/** Click the centre of grid cell (x, y) of a play board (positions from the board's own data-* attributes). */
+export async function clickCell(board: Locator, x: number, y: number) {
+  await expect(board).toHaveAttribute('data-z', /\d/);
+  const z = Number(await board.getAttribute('data-z'));
+  const ox = Number(await board.getAttribute('data-ox'));
+  const oy = Number(await board.getAttribute('data-oy'));
+  await board.locator('canvas').click({ position: { x: ox + (x + 0.5) * 48 * z, y: oy + (y + 0.5) * 48 * z } });
+}
+
+export async function tapCell(board: Locator, x: number, y: number) {
+  const z = Number(await board.getAttribute('data-z'));
+  const ox = Number(await board.getAttribute('data-ox'));
+  const oy = Number(await board.getAttribute('data-oy'));
+  await board.locator('canvas').tap({ position: { x: ox + (x + 0.5) * 48 * z, y: oy + (y + 0.5) * 48 * z } });
+}
+
+/** The live view of a principal through the play API (computer = loopback, phone = bearer token). */
+export async function viewOf(request: APIRequestContext, pid: string, token?: string) {
+  const r = await request.get(`/api/v2/play/${pid}/view`, token ? { headers: { Authorization: `Bearer ${token}` } } : {});
+  expect(r.status(), await r.text()).toBe(200);
+  return (await r.json()) as { revision: number; status: string; view: Record<string, unknown> & { heroes: { id: string; pos: { x: number; y: number } }[] } };
+}

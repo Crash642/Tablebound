@@ -93,7 +93,7 @@ export function Statuses({ list, nameOf }: { list: CharView['statuses']; nameOf:
 // ------------------------------------------------------------------ inventory
 
 const SLOTS = ['weapon', 'armor', 'shield', 'accessory'] as const;
-const USABLE = new Set(['consumable', 'item', 'tool']);
+const USABLE = new Set(['consumable']);
 const EQUIPPABLE = new Set(['weapon', 'gear']);
 
 export function Inventory({ me, nameOf, cmd, canAct, big, target }: { me: MeView; nameOf: NameOf; cmd: Cmd; canAct: boolean; big?: boolean; target?: string | null }) {
@@ -187,7 +187,7 @@ function objActions(view: GameView, o: ObjView): string[] {
   if (fromServer) return fromServer;
   let list = OBJ_ACTIONS[o.subtype ?? ''] ?? ['use', 'search'];
   if (o.subtype === 'door') list = o.state === 'open' ? ['close'] : list.filter((a) => a !== 'close');
-  if (o.subtype === 'container' && o.state === 'open') list = list.filter((a) => a === 'search');
+  if (o.subtype === 'container' && o.state === 'open') list = [];
   return list;
 }
 

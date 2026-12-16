@@ -1,0 +1,25 @@
+import { defineConfig } from '@playwright/test';
+
+// Rules v2 play screens (PLAY-UI): solo PC, GM desktop, no-GM group with two emulated phones and the table
+// display. Production build served by the backend (run `npm run build` in frontend/ first). Own port and a
+// fresh throw-away data dir: the real data folder is never touched. Phones are Playwright device EMULATION
+// (viewport/touch/user agent), not real Android/iOS hardware.
+const PORT = 8050;
+const PYTHON = process.env.TABLETOP_PYTHON
+  ?? (process.platform === 'win32' ? '..\\backend\\.venv\\Scripts\\python' : '../backend/.venv/bin/python');
+const RUN_DIR = `.tmp-data/play-${process.env.E2E_RUN_ID ?? (process.env.E2E_RUN_ID = String(Date.now()))}`;
+
+export default defineConfig({
+  testDir: './tests-play',
+  workers: 1,
+  timeout: 120_000,
+  expect: { timeout: 10_000 },
+  use: { baseURL: `http://127.0.0.1:${PORT}`, viewport: { width: 1366, height: 768 } },
+  webServer: {
+    command: `${PYTHON} -m uvicorn app.main:create_app --factory --app-dir ../backend --host 127.0.0.1 --port ${PORT}`,
+    url: `http://127.0.0.1:${PORT}/api/health`,
+    env: { TABLETOP_DATA_DIR: RUN_DIR, TABLETOP_LAN_HOST: '127.0.0.1', TABLETOP_LAN_PORT: String(PORT + 1) },
+    reuseExistingServer: false,
+    timeout: 120_000,
+  },
+});
