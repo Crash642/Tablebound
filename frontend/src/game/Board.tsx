@@ -9,6 +9,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '../i18n';
+import { mediaObjectUrl } from './api';
 import type { CharView, GameView, ObjView } from './types';
 
 export interface Highlight { x: number; y: number; until: number }
@@ -26,6 +27,8 @@ export interface BoardProps {
   onCell?: (x: number, y: number) => void;
   testId?: string;
   className?: string;
+  /** called after every redraw with the canvas (the calibrated projector warps it onto the output) */
+  onDrawn?: (c: HTMLCanvasElement) => void;
 }
 
 const COLORS = {
@@ -49,15 +52,18 @@ function initials(name: string): string {
 }
 
 const imgCache = new Map<string, Promise<HTMLImageElement | null>>();
+/** Map image: a media-pack id (`/api/v2/media/{id}`, with the device token on a phone); a legacy
+ * content-addressed upload (64 hex) still comes from `/api/assets/{sha}`. Missing → no image, grid only. */
 function loadAsset(id: string): Promise<HTMLImageElement | null> {
   let p = imgCache.get(id);
   if (!p) {
-    p = new Promise((resolve) => {
+    const src = /^[0-9a-f]{64}$/.test(id) ? Promise.resolve(`/api/assets/${id}`) : mediaObjectUrl(id);
+    p = src.then((url) => url ? new Promise<HTMLImageElement | null>((resolve) => {
       const img = new Image();
       img.onload = () => resolve(img);
       img.onerror = () => resolve(null);
-      img.src = `/api/assets/${encodeURIComponent(id)}`;
-    });
+      img.src = url;
+    }) : null);
     imgCache.set(id, p);
   }
   return p;
@@ -71,7 +77,7 @@ export function cellAt(view: GameView, x: number, y: number): { chars: CharView[
   };
 }
 
-export function Board({ view, legal, selected, highlight, publicMode, activeId, meId, onCell, testId = 'board', className }: BoardProps) {
+export function Board({ view, legal, selected, highlight, publicMode, activeId, meId, onCell, testId = 'board', className, onDrawn }: BoardProps) {
   const t = useT();
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -83,6 +89,10 @@ export function Board({ view, legal, selected, highlight, publicMode, activeId, 
   const grid = view.scene?.grid ?? null;
   const cols = grid?.cols ?? 0, rows = grid?.rows ?? 0;
   const CELL = 48;
+  const onDrawnRef = useRef(onDrawn);
+  useEffect(() => {
+    onDrawnRef.current = onDrawn;
+  });
 
   useEffect(() => {
     const el = wrap.current;
@@ -172,6 +182,21 @@ export function Board({ view, legal, selected, highlight, publicMode, activeId, 
       const [x, y] = k.split(',').map(Number);
       g.fillStyle = COLORS.legal;
       g.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2);
+    }
+    // scene exits (view.exits: explored exit cells only; green = the way is open for someone, amber = closed)
+    for (const e of view.exits ?? []) {
+      if (e.x == null || e.y == null) continue;
+      g.strokeStyle = e.condition_met ? '#5fd38d' : '#f0a04b';
+      g.lineWidth = 3;
+      g.setLineDash([4, 3]);
+      g.strokeRect(e.x * CELL + 3, e.y * CELL + 3, CELL - 6, CELL - 6);
+      g.setLineDash([]);
+      g.beginPath();
+      const ax = e.x * CELL + CELL / 2, ay = e.y * CELL + CELL / 2;
+      g.moveTo(ax - 9, ay - 8);
+      g.lineTo(ax + 7, ay);
+      g.lineTo(ax - 9, ay + 8);
+      g.stroke();
     }
     // objects
     g.textAlign = 'center';
@@ -266,6 +291,7 @@ export function Board({ view, legal, selected, highlight, publicMode, activeId, 
       g.strokeRect(cursor.x * CELL + 4, cursor.y * CELL + 4, CELL - 8, CELL - 8);
     }
     g.restore();
+    onDrawnRef.current?.(c);
   }, [size, view, view2, grid, cols, rows, img, legalSet, explored, publicMode, activeId, meId, highlight, now, selected, cursor]);
 
   // ---- input

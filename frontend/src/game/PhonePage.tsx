@@ -16,7 +16,7 @@ import { HeroForm } from './HeroForm';
 import { SeatRow } from './Lobby';
 import { disableLibraryNames, useDefs } from './names';
 import {
-  Abilities, CellActions, charName, DialoguePanel, ErrorLine, HeroSheet, Inventory, LogList, PausePanel, PendingCheck, QuestList, TeamList, TurnBar,
+  Abilities, CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, Inventory, LogList, PausePanel, PendingCheck, QuestList, TeamList, TurnBar,
 } from './panels';
 import { defIds } from './SoloScreen';
 import type { GameHandle } from './useGame';
@@ -243,6 +243,7 @@ function PhoneHero({ g }: { g: GameHandle }) {
       <PendingCheck view={view} heroIds={[me.id]} cmd={cmd} nameOf={nameOf} />
       {view.pause && <PausePanel view={view} heroIds={[me.id]} cmd={cmd} logs={g.logs} />}
       <DialoguePanel view={view} cmd={cmd} />
+      <ChallengesPanel view={view} heroIds={[me.id]} cmd={cmd} />
       <main className="phone-body-main">
         {tab === 'map' && (
           <>

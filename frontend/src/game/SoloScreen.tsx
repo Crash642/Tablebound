@@ -7,7 +7,7 @@ import { useT } from '../i18n';
 import { Board } from './Board';
 import { useDefs } from './names';
 import {
-  Abilities, CellActions, DialoguePanel, ErrorLine, HeroSheet, Inventory, LogList, PausePanel, PendingCheck, QuestList, Tabs, TeamList, TurnBar,
+  Abilities, CellActions, ChallengesPanel, DialoguePanel, ErrorLine, HeroSheet, Inventory, LogList, PausePanel, PendingCheck, QuestList, Tabs, TeamList, TurnBar,
 } from './panels';
 import { SessionMenu, useEscapeMenu } from './SessionMenu';
 import type { GameView, MeView } from './types';
@@ -44,7 +44,12 @@ export function SoloScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const myTurn = !!activeMine && view?.turn.side === 'heroes';
   const blocked = !!view?.pause || !!view?.pending || !!view?.outcome;
   const canAct = myTurn && !blocked && !g.busy;
-  const legal = useMemo(() => (myTurn && hero && view?.legal_moves && view.viewer === hero.id ? view.legal_moves : []), [myTurn, hero, view]);
+  // per controlled hero when the view carries it (legal_moves_by_hero), else the single viewer's list
+  const legal = useMemo(() => {
+    if (!myTurn || !hero || !view) return [];
+    if (view.legal_moves_by_hero?.[hero.id]) return view.legal_moves_by_hero[hero.id];
+    return view.legal_moves && view.viewer === hero.id ? view.legal_moves : [];
+  }, [myTurn, hero, view]);
   const isLegal = !!sel && legal.some(([x, y]) => x === sel.x && y === sel.y);
   const target = useMemo(() => {
     if (!sel || !view) return null;
@@ -82,6 +87,7 @@ export function SoloScreen({ pid, g }: { pid: string; g: GameHandle }) {
         <ErrorLine err={g.lastError} onClose={g.clearError} />
         <PendingCheck view={view} heroIds={mine.map((m) => m.id)} cmd={cmd} nameOf={nameOf} />
         <DialoguePanel view={view} cmd={cmd} />
+        <ChallengesPanel view={view} heroIds={mine.map((m) => m.id)} cmd={cmd} />
         {hero && (
           <div className="row">
             <strong className="grow">{myTurn ? t('play.your_turn') : t('play.wait_turn')}</strong>

@@ -33,6 +33,21 @@ export interface CharView {
   engaged?: boolean;
   effective_stats?: Record<string, number>;
   defense?: number;
+  attacks?: EnemyAttack[];
+}
+
+/** gm_view enemies[i].attacks — the index is what manual `enemy_act {action:'attack', attack}` takes. */
+export interface EnemyAttack { index: number; name: string; stat: string; range: number; damage: unknown; accuracy?: number | null }
+
+/** hero_view objects[i].actions — judged by the engine with the same code as `interact`. */
+export interface ObjAction {
+  action: string;
+  kind: 'simple' | 'check';
+  stat: string | null;
+  difficulty: number | null;
+  needs_key: boolean;
+  available: boolean;
+  reason: string | null;
 }
 
 export interface MeView extends CharView {
@@ -61,6 +76,7 @@ export interface ObjView {
   contents?: string[];
   hidden?: boolean;
   removed?: boolean;
+  actions?: ObjAction[];
 }
 
 export interface GridView { cols: number; rows: number; cell_px: number; origin_x_px?: number; origin_y_px?: number }
@@ -78,7 +94,29 @@ export interface SceneView {
 export interface Pending { check: string; hero: string; kind: string; stat: string; target: number; modifier: number; dice: string }
 export interface MyPending { check: string; kind: string; stat: string; target: number; modifier: number; dice_count: number; dice_sides: number }
 
-export interface PauseView { kind: string; id: string; awaiting: string[]; data?: Record<string, unknown> }
+/** public/hero: {kind,id,awaiting,text?,text_id?,by?,to_scene_name?}; gm: the full pause incl. `data`. */
+export interface PauseView {
+  kind: string;
+  id: string;
+  awaiting: string[];
+  text?: string;
+  text_id?: string | null;
+  by?: string | null;
+  to_scene_name?: string | null;
+  data?: Record<string, unknown>;
+}
+
+export interface ExitView {
+  transition: string;
+  point: string;
+  x: number | null;
+  y: number | null;
+  to_scene_name: string | null;
+  condition_met: boolean;
+  to_scene?: string;
+}
+
+export interface NameEntry { name: string; icon?: string | null }
 
 export interface QuestView {
   id: string;
@@ -95,15 +133,40 @@ export interface QuestView {
 
 export interface LogEntry { seq: number; kind: string; audience?: string; data: Record<string, unknown> }
 
-export interface DialogueOptionView { id: string; text: string; available?: boolean; risky?: boolean; secret?: boolean }
+export interface DialogueOptionView { id: string; text: string; available?: boolean; risky?: boolean; secret?: boolean; reason?: string | null }
+/** world.dialogue (app.game.world_systems.world_view_fragments). */
 export interface DialogueView {
+  session: string;
+  step: string | number;
+  npc: string;
+  hero: string;
+  private: boolean;
+  awaiting_check: boolean;
+  speaker?: string | null;
+  text?: string | null;
+  options: DialogueOptionView[];
+}
+
+export interface NarrativeView { point: string; text_id?: string | null; text: string; audio?: string | null; awaiting: string[] }
+
+/** hero view: own challenges only; gm view: full records. */
+export interface ChallengeView {
   id: string;
-  step: number;
-  hero?: string;
-  npc?: string;
-  private?: boolean;
-  awaiting_check?: boolean;
-  render?: { speaker?: string; text?: string; options?: DialogueOptionView[] };
+  instruction: string;
+  status: string;
+  performer: string;
+  role?: 'performer' | 'judge';
+  can_vote?: boolean;
+  judges?: string[];
+  votes?: Record<string, boolean>;
+  self_confirm?: boolean;
+}
+
+export interface WorldView {
+  narrative: NarrativeView | null;
+  dialogue: DialogueView | null;
+  challenges: ChallengeView[];
+  event_pools?: Record<string, { order: string[]; cursor: number; cycle: number; used: string[]; exhausted: boolean }>;
 }
 
 /** public_view (+ hero_view / gm_view extras). */
@@ -128,21 +191,21 @@ export interface GameView {
   objects: ObjView[];
   quests: QuestView[];
   logs: LogEntry[];
+  exits?: ExitView[];
+  world?: WorldView | null;
+  /** definition ref -> {name, icon media id} for every ref the view itself carries */
+  names?: Record<string, NameEntry>;
   // hero_view
   viewer?: string;
   me?: MeView;
   legal_moves?: [number, number][];
   my_pending?: MyPending | null;
+  legal_moves_by_hero?: Record<string, [number, number][]>;
   // several heroes on one device (solo with 2+ heroes): own blocks without legal moves
   mine?: Record<string, MeView>;
   // gm_view
   enemy_control_requested?: 'auto' | 'manual' | null;
   state?: Record<string, unknown>;
-  // optional extras a later backend may add (shown when present, never invented)
-  dialogue?: DialogueView | null;
-  names?: Record<string, string>;
-  actions?: Record<string, string[]>;
-  prepared_events?: { id: string; name?: string }[];
   // GM remote phone (app/play/hub.py remote_block)
   remote?: {
     events: { id: string; name: string; category?: string }[];

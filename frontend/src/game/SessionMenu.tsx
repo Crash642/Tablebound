@@ -9,6 +9,7 @@ import { navigate } from '../app/router';
 import { describeError } from '../app/ui';
 import { useT } from '../i18n';
 import { play } from './api';
+import { loadTableSettings, patchTableSettings } from './settings';
 
 export function useEscapeMenu(): [boolean, (v: boolean) => void] {
   const [open, setOpen] = useState(false);
@@ -30,6 +31,7 @@ export function SessionMenu({ pid, revision, onClose, children }: { pid: string;
   const [confirmExit, setConfirmExit] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [calibrated, setCalibrated] = useState(() => loadTableSettings(pid).calibrated ?? false);
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => first.current?.focus(), []);
 
@@ -56,6 +58,12 @@ export function SessionMenu({ pid, revision, onClose, children }: { pid: string;
             <button className="primary" disabled={busy} onClick={() => void save()} data-testid="session-save">{t('session.save_finish')}</button>
             <button onClick={() => setConfirmExit(true)} data-testid="session-exit">{t('session.exit_nosave')}</button>
             <a className="button" href={`/table/${encodeURIComponent(pid)}`} target="tb-table" rel="noopener" data-testid="session-table">{t('session.open_table')}</a>
+            <label className="row small" title={t('session.calibrated_hint')}>
+              <input type="checkbox" checked={calibrated} onChange={(e) => {
+                setCalibrated(e.target.checked);
+                patchTableSettings(pid, { calibrated: e.target.checked });
+              }} data-testid="session-calibrated" /> {t('session.calibrated')}
+            </label>
             {children}
           </div>
         ) : (

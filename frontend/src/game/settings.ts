@@ -12,6 +12,8 @@ export interface TableSettings {
   death_mode: 'permadeath' | 'lenient';
   launch_mode?: string;
   blackout?: boolean;
+  /** warp the table display with the projector calibration profile (Settings → Projector) */
+  calibrated?: boolean;
 }
 
 const key = (pid: string) => `tb.v2.table.${pid}`;

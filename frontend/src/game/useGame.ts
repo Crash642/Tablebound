@@ -13,6 +13,9 @@ import type { CommandResult, LogEntry, StateResponse } from './types';
 export interface GameHandle {
   data: StateResponse | null;
   lobby: Lobby | null;
+  /** 'missing' = the playthrough has no lobby (created directly or by a Workshop test): play it as is. */
+  lobbyState: 'unknown' | 'present' | 'missing' | 'error';
+  lobbyError: ApiError | null;
   hello: { role: string; device_id: string | null; seat_id: string | null } | null;
   error: ApiError | null;
   live: LiveStatus;
@@ -29,7 +32,17 @@ const MAX_LOGS = 300;
 
 export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPoll?: boolean } = {}): GameHandle {
   const [data, setData] = useState<StateResponse | null>(null);
-  const [lb, setLobby] = useState<Lobby | null>(null);
+  const [lb, setLobbyRaw] = useState<Lobby | null>(null);
+  const [lobbyState, setLobbyState] = useState<GameHandle['lobbyState']>('unknown');
+  const [lobbyError, setLobbyError] = useState<ApiError | null>(null);
+  const setLobby = useCallback((l: Lobby | null) => {
+    setLobbyRaw(l);
+    if (l) {
+      setLobbyState('present');
+      setLobbyError(null);
+    }
+  }, []);
+  const testRef = useRef(false);
   const [hello, setHello] = useState<GameHandle['hello']>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [live, setLive] = useState<LiveStatus>('connecting');
@@ -43,7 +56,8 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
     if (s.id !== pidRef.current) return;
     if (s.revision < revRef.current) return;
     revRef.current = s.revision;
-    setData(s);
+    if (s.test) testRef.current = true;
+    setData(testRef.current && !s.test ? { ...s, test: true } : s);
     setError(null);
   }, []);
 
@@ -72,15 +86,26 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
     try {
       setLobby(await lobbyApi.get(id));
     } catch (e) {
-      if ((e as ApiError).status === 404) setLobby(null);
+      const err = e as ApiError;
+      setLobbyRaw(null);
+      if (err.status === 404) {
+        setLobbyState('missing');
+        setLobbyError(null);
+      } else {
+        setLobbyState('error');
+        setLobbyError(err);
+      }
     }
-  }, [opts.noPoll]);
+  }, [opts.noPoll, setLobby]);
 
   useEffect(() => {
     pidRef.current = pid;
     revRef.current = -1;
+    testRef.current = false;
     setData(null);
-    setLobby(null);
+    setLobbyRaw(null);
+    setLobbyState('unknown');
+    setLobbyError(null);
     setLogs([]);
     if (!pid) return;
     void refresh();
@@ -100,7 +125,7 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
         else if (m.type === 'error') setError(Object.assign(new Error(m.error.message), { code: m.error.code, status: 0, params: {}, missing: false, body: m }) as unknown as ApiError);
       },
     });
-  }, [pid, opts.as, opts.noPoll, refresh, refreshLobby, accept, addLogs]);
+  }, [pid, opts.as, opts.noPoll, refresh, refreshLobby, accept, addLogs, setLobby]);
 
   const command = useCallback(async (type: string, payload: Record<string, unknown> = {}) => {
     const id = pidRef.current;
@@ -123,5 +148,5 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
     }
   }, [accept, addLogs, refresh]);
 
-  return { data, lobby: lb, hello, error, live, logs, busy, lastError, refresh, refreshLobby, command, clearError: () => setLastError(null) };
+  return { data, lobby: lb, lobbyState, lobbyError, hello, error, live, logs, busy, lastError, refresh, refreshLobby, command, clearError: () => setLastError(null) };
 }

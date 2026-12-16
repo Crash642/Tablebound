@@ -6,6 +6,7 @@
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { call, V2 } from './api';
+import type { NameEntry } from './types';
 
 export interface DefInfo { id: string; name: string; kind?: string; subtype?: string | null; description?: string; slot?: string | null; icon?: string | null }
 
@@ -46,19 +47,29 @@ async function fetchDef(id: string): Promise<void> {
   }
 }
 
-export function useDefs(ids: string[], viewNames?: Record<string, string>): (id: string) => DefInfo {
+/** `view.names[ref]` is {name, icon}; tolerate a bare string from an older server, never render an object. */
+function viewName(viewNames: Record<string, NameEntry | string> | undefined, id: string): NameEntry | null {
+  const v = viewNames?.[id];
+  if (!v) return null;
+  if (typeof v === 'string') return { name: v };
+  if (typeof v === 'object' && typeof v.name === 'string') return { name: v.name, icon: typeof v.icon === 'string' ? v.icon : null };
+  return null;
+}
+
+export function useDefs(ids: string[], viewNames?: Record<string, NameEntry | string>): (id: string) => DefInfo {
   useSyncExternalStore((f) => (listeners.add(f), () => listeners.delete(f)), () => tick);
   const key = [...new Set(ids)].sort().join('|');
   const [, force] = useState(0);
   useEffect(() => {
     if (!libraryAllowed) return;
-    const missing = key.split('|').filter((id) => id && !cache.has(id) && !pending.has(id) && !viewNames?.[id]);
+    const missing = key.split('|').filter((id) => id && !cache.has(id) && !pending.has(id) && !viewName(viewNames, id));
     missing.forEach((id) => void fetchDef(id));
     if (missing.length) force((x) => x + 1);
   }, [key, viewNames]);
   return (id: string) => {
     const c = cache.get(id);
-    if (viewNames?.[id]) return { ...(c ?? { id }), id, name: viewNames[id] };
+    const v = viewName(viewNames, id);
+    if (v) return { ...(c ?? { id }), id, name: v.name, icon: v.icon ?? c?.icon ?? null };
     return c ?? { id, name: readable(id) };
   };
 }

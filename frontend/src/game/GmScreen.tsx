@@ -10,7 +10,7 @@ import { useT } from '../i18n';
 import { Board, cellAt } from './Board';
 import { useDefs } from './names';
 import {
-  CellActions, charName, DialoguePanel, ErrorLine, HeroSheet, LogList, PausePanel, PendingCheck, QuestList, Statuses, Tabs, TurnBar,
+  CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, LogList, PausePanel, PendingCheck, QuestList, Statuses, Tabs, TurnBar,
 } from './panels';
 import { SessionMenu, useEscapeMenu } from './SessionMenu';
 import { loadTableSettings, patchTableSettings } from './settings';
@@ -20,8 +20,8 @@ import type { GameHandle } from './useGame';
 interface PoolState { order?: string[]; cursor?: number; used?: string[]; exhausted?: boolean }
 
 export function upcomingEvents(view: GameView): { pool: string; id: string }[] {
-  if (view.prepared_events) return view.prepared_events.map((e) => ({ pool: '', id: e.id }));
-  const pools = ((view.state?.events as { pools?: Record<string, PoolState> } | undefined)?.pools) ?? {};
+  const pools: Record<string, PoolState> = view.world?.event_pools
+    ?? ((view.state?.events as { pools?: Record<string, PoolState> } | undefined)?.pools) ?? {};
   const out: { pool: string; id: string }[] = [];
   for (const [key, p] of Object.entries(pools)) {
     if (p.exhausted || !p.order) continue;
@@ -59,6 +59,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const requested = view.enemy_control_requested;
   const selChars = sel ? cellAt(view, sel.x, sel.y).chars : [];
   const selHero = selChars.find((c) => c.side === 'hero' && c.alive);
+  const atk = activeEnemy?.attacks?.some((x) => x.index === attackIdx) ? attackIdx : activeEnemy?.attacks?.[0]?.index ?? 0;
 
   const toggleBlackout = () => {
     const next = !blackout;
@@ -110,6 +111,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
           {view.pending && <PendingCheck view={view} heroIds={localHero ? [localHero.id] : []} cmd={cmd} nameOf={nameOf} />}
         </section>
         <DialoguePanel view={view} cmd={cmd} />
+        <ChallengesPanel view={view} heroIds={[]} gm cmd={cmd} />
         <section className="card-section" data-testid="gm-enemy-control">
           <h4>{t('gm.enemy_side')}</h4>
           <div className="row" role="group" aria-label={t('gm.enemy_side')}>
@@ -124,8 +126,12 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
               <strong>{t('gm.enemy_turn', { name: activeEnemy.name })}</strong>
               <div className="act-buttons">
                 <button disabled={!sel || g.busy} onClick={() => sel && void cmd('enemy_act', { enemy: activeEnemy.id, action: 'move', x: sel.x, y: sel.y })} data-testid="gm-enemy-move">{t('gm.enemy_move')}</button>
-                <label>{t('gm.attack_n')} <input className="num" type="number" min={0} max={16} value={attackIdx} onChange={(e) => setAttackIdx(Math.max(0, Number(e.target.value) || 0))} /></label>
-                <button disabled={!selHero || g.busy} onClick={() => selHero && void cmd('enemy_act', { enemy: activeEnemy.id, action: 'attack', target: selHero.id, attack: attackIdx })} data-testid="gm-enemy-attack">
+                {(activeEnemy.attacks?.length ?? 0) > 0 ? (
+                  <label>{t('gm.attack_pick')} <select value={atk} onChange={(e) => setAttackIdx(Number(e.target.value))} data-testid="gm-enemy-attack-select">
+                    {activeEnemy.attacks!.map((a) => <option key={a.index} value={a.index}>{t('gm.attack_option', { name: a.name, stat: t(`stat.${a.stat}`), range: a.range })}</option>)}
+                  </select></label>
+                ) : <span className="muted small">{t('gm.no_attacks')}</span>}
+                <button disabled={!selHero || g.busy || !(activeEnemy.attacks?.length ?? 0)} onClick={() => selHero && void cmd('enemy_act', { enemy: activeEnemy.id, action: 'attack', target: selHero.id, attack: atk })} data-testid="gm-enemy-attack">
                   {selHero ? t('gm.enemy_attack', { name: selHero.name }) : t('gm.enemy_attack_pick')}
                 </button>
                 <button disabled={g.busy} onClick={() => void cmd('enemy_act', { enemy: activeEnemy.id, action: 'end' })} data-testid="gm-enemy-end">{t('play.end_turn')}</button>

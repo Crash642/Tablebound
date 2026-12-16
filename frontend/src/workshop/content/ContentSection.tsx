@@ -80,7 +80,7 @@ function Items({ items }: { items: LibraryItem[] }) {
       {items.map((i) => (
         <li key={i.id}>
           <a href={`/workshop/content/${encodeURIComponent(i.id)}`} onClick={linkTo(`/workshop/content/${encodeURIComponent(i.id)}`)} className="item-link">
-            {i.icon ? <img className="item-icon" src={`/api/library/assets/${encodeURIComponent(i.icon)}`} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} /> : <span className="item-icon placeholder" aria-hidden="true" />}
+            {i.icon ? <img className="item-icon" src={`/api/v2/media/${encodeURIComponent(i.icon)}`} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} /> : <span className="item-icon placeholder" aria-hidden="true" />}
             <span className="item-name">{i.name}</span>
             <span className="muted">{t(`kind.${i.kind}`)}{i.subtype ? ` · ${i.subtype}` : ''}</span>
             {i.status && i.status !== 'supported' && <span className="pill warn">{t(`enum.def_status.${i.status}`)}</span>}

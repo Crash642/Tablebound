@@ -96,12 +96,13 @@ function LivePlaythrough({ pid, step, err }: { pid: string; step: 1 | 2; err: st
     return <Shell title={t('game.title')} back="/"><p className="muted" aria-busy="true">{g.error ? describeError(g.error) : t('common.loading')}</p></Shell>;
   }
   if (!view?.started) {
-    return (
-      <Shell title={t('lobby.title')} back="/">
-        {g.lobby ? <LobbyPage pid={pid} lb={g.lobby} step={step} initialErr={err} refresh={() => void g.refreshLobby()} />
-          : <p className="muted page-narrow" aria-busy="true">{t('common.loading')}</p>}
-      </Shell>
-    );
+    // a playthrough without a lobby (POST /playthroughs, Workshop test without heroes) cannot be set up here
+    let body;
+    if (g.lobby) body = <LobbyPage pid={pid} lb={g.lobby} step={step} initialErr={err} refresh={() => void g.refreshLobby()} />;
+    else if (g.lobbyState === 'missing') body = <div className="page-narrow notice err" role="alert" data-testid="game-error">{t('game.no_lobby_not_started')}</div>;
+    else if (g.lobbyState === 'error' && g.lobbyError) body = <div className="page-narrow notice err" role="alert" data-testid="game-error">{describeError(g.lobbyError)}</div>;
+    else body = <p className="muted page-narrow" aria-busy="true">{t('common.loading')}</p>;
+    return <Shell title={t('lobby.title')} back="/">{body}</Shell>;
   }
   const mode = g.data.mode || view.mode;
   if (mode === 'solo') return <SoloScreen pid={pid} g={g} />;

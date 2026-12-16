@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { errorText, useT } from '../i18n';
 import { cellAt } from './Board';
+import { DefIcon } from './Icon';
 import type { DefInfo } from './names';
 import type { CharView, GameView, LogEntry, MeView, ObjView } from './types';
 import { STAT_KEYS } from './types';
@@ -92,6 +93,12 @@ export function Statuses({ list, nameOf }: { list: CharView['statuses']; nameOf:
 
 // ------------------------------------------------------------------ inventory
 
+/** Translation with a readable fallback for codes the catalog does not know (engine-supplied action names). */
+function tOr(t: (k: string, p?: Record<string, string | number>) => string, key: string, fallback: string): string {
+  const v = t(key);
+  return v === key ? fallback.replace(/[_-]+/g, ' ') : v;
+}
+
 const SLOTS = ['weapon', 'armor', 'shield', 'accessory'] as const;
 const USABLE = new Set(['consumable']);
 const EQUIPPABLE = new Set(['weapon', 'gear']);
@@ -128,7 +135,7 @@ export function Inventory({ me, nameOf, cmd, canAct, big, target }: { me: MeView
           const equippable = !known || EQUIPPABLE.has(d.kind!);
           return (
             <li key={id} className="g-item" data-testid={`item-${id}`}>
-              <span className="g-item-icon" aria-hidden="true">{(d.name[0] ?? '?').toUpperCase()}</span>
+              <DefIcon name={d.name} icon={d.icon} />
               <div className="grow">
                 <strong>{d.name}</strong>{n > 1 && <span className="muted"> ×{n}</span>}
                 {d.description && <div className="muted small clamp">{d.description}</div>}
@@ -182,9 +189,8 @@ const OBJ_ACTIONS: Record<string, string[]> = {
   key: [],
 };
 
-function objActions(view: GameView, o: ObjView): string[] {
-  const fromServer = view.actions?.[o.id];
-  if (fromServer) return fromServer;
+/** Fallback only for views without the engine's per-object list (GM view, solo with several heroes). */
+function guessActions(o: ObjView): string[] {
   let list = OBJ_ACTIONS[o.subtype ?? ''] ?? ['use', 'search'];
   if (o.subtype === 'door') list = o.state === 'open' ? ['close'] : list.filter((a) => a !== 'close');
   if (o.subtype === 'container' && o.state === 'open') list = [];
@@ -209,14 +215,37 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf }: {
   );
   const items: ReactNode[] = [];
   if (legal) items.push(btn('move', t('play.act.move'), 'move', { hero: H, x: cell.x, y: cell.y }, true));
+  const actButtons = (o: ObjView) => {
+    if (!o.actions) return guessActions(o).map((a) => btn(`${a}-${o.id}`, t(`play.act.${a}`), 'interact', { hero: H, object: o.id, action: a }));
+    // the engine's own list: actions that do not exist in this state are hidden, the rest show why they are closed
+    return o.actions.filter((a) => a.reason !== 'not_available').map((a) => {
+      const hint = [a.kind === 'check' && a.stat ? `${t(`stat.${a.stat}`)}${a.difficulty != null ? ` ${a.difficulty}` : ''}` : '',
+        a.needs_key ? t('play.act_needs_key') : ''].filter(Boolean).join(' · ');
+      const why = a.available ? '' : errorText({ code: `play.${a.reason}`, message: a.reason ?? '' });
+      return (
+        <button key={`${a.action}-${o.id}`} disabled={!canAct || !a.available} title={why || undefined}
+          onClick={() => void cmd('interact', { hero: H, object: o.id, action: a.action })} data-testid={`act-${a.action}-${o.id}`} data-reason={a.reason ?? ''}>
+          {tOr(t, `play.act.${a.action}`, a.action)}{hint && <span className="muted small"> ({hint})</span>}
+        </button>
+      );
+    });
+  };
+  const exits = (view.exits ?? []).filter((e) => e.x === cell.x && e.y === cell.y);
+  for (const e of exits) {
+    items.push(
+      <div key={`exit-${e.transition}`} className="act-group" data-testid={`exit-${e.transition}`}>
+        <div><strong>{t('play.exit')}</strong> <span className="muted">{e.to_scene_name ?? t('play.exit_unknown')}{e.condition_met ? '' : ` · ${t('play.exit_closed')}`}</span></div>
+        <div className="act-buttons">{btn(`travel-${e.transition}`, t('play.act.travel'), 'travel', { hero: H, transition: e.transition }, e.condition_met)}</div>
+      </div>,
+    );
+  }
   for (const o of objs) {
-    const acts = objActions(view, o);
     items.push(
       <div key={o.id} className="act-group" data-testid={`obj-${o.id}`}>
         <div><strong>{o.name}</strong> <span className="muted">{o.subtype ? t(`play.subtype.${o.subtype}`) : t('play.loose_item')}{o.state !== 'default' ? ` · ${t(`play.state.${o.state}`)}` : ''}</span></div>
         {o.contents && o.contents.length > 0 && <div className="muted small">{t('play.contents', { items: o.contents.map((c) => nameOf(c).name).join(', ') })}</div>}
         <div className="act-buttons">
-          {acts.map((a) => btn(`${a}-${o.id}`, t(`play.act.${a}`), 'interact', { hero: H, object: o.id, action: a }))}
+          {actButtons(o)}
           {(o.kind === 'loose' || o.subtype === 'container' || o.subtype === 'key' || o.subtype === 'story_object') && !o.looted
             && btn(`take-${o.id}`, t('play.act.take'), 'take_item', { hero: H, object: o.id })}
         </div>
@@ -303,7 +332,7 @@ export function PausePanel({ view, heroIds, gm, cmd, logs, host }: { view: GameV
   const t = useT();
   const p = view.pause;
   if (!p) return null;
-  const text = (p.data?.text as string | undefined) ?? lastNarration(logs);
+  const text = p.text || view.world?.narrative?.text || (p.data?.text as string | undefined) || lastNarration(logs);
   const mine = gm ? p.awaiting.includes('gm') : heroIds.filter((h) => p.awaiting.includes(h));
   const canAck = gm ? p.awaiting.includes('gm') : (mine as string[]).length > 0;
   const ack = (accept: boolean) => {
@@ -313,7 +342,8 @@ export function PausePanel({ view, heroIds, gm, cmd, logs, host }: { view: GameV
   return (
     <section className={`pause-panel pause-${p.kind}`} data-testid="pause-panel" role="dialog" aria-label={t(`play.pause.${p.kind}`)}>
       <h3>{t(`play.pause.${p.kind}`)}</h3>
-      {text ? <p className="narrative" data-testid="narrative-text">{text}</p> : <p className="muted">{t('play.pause.no_text')}</p>}
+      {p.kind === 'transition' && p.to_scene_name && <p data-testid="pause-to-scene">{t('play.pause.to_scene', { name: p.to_scene_name })}</p>}
+      {text ? <p className="narrative" data-testid="narrative-text">{text}</p> : p.kind !== 'transition' && <p className="muted">{t('play.pause.no_text')}</p>}
       <div className="muted">{t('play.pause.awaiting', { who: p.awaiting.map((a) => (a === 'gm' ? t('play.gm') : charName(view, a))).join(', ') || '—' })}</div>
       <div className="row">
         {canAck && <button className="primary" onClick={() => ack(true)} data-testid="pause-ack" autoFocus>{p.kind === 'transition' ? t('play.pause.accept') : t('play.pause.continue')}</button>}
@@ -336,22 +366,58 @@ function lastNarration(logs: LogEntry[]): string | null {
 
 export function DialoguePanel({ view, cmd }: { view: GameView; cmd: Cmd }) {
   const t = useT();
-  const d = view.dialogue;
+  const d = view.world?.dialogue;
   if (!d) return null;
+  const step = Number(d.step);
   return (
     <section className="dialogue" data-testid="dialogue">
-      {d.render?.speaker && <strong>{d.render.speaker}</strong>}
-      {d.render?.text && <p className="narrative">{d.render.text}</p>}
+      <div className="muted small">{t('play.dialogue.with', { npc: charName(view, d.npc), hero: charName(view, d.hero) })}{d.private ? ` · ${t('play.dialogue.private')}` : ''}</div>
+      {d.speaker && <strong>{d.speaker}</strong>}
+      {d.text && <p className="narrative" data-testid="dialogue-text">{d.text}</p>}
+      {d.awaiting_check && <p className="muted">{t('play.dialogue.awaiting_check')}</p>}
       <ol className="dialogue-options">
-        {(d.render?.options ?? []).map((o) => (
+        {d.options.map((o) => (
           <li key={o.id}>
-            <button disabled={o.available === false || d.awaiting_check} onClick={() => void cmd('dialogue_choose', { session: d.id, step: d.step, option: o.id })} data-testid={`dlg-${o.id}`}>
+            <button disabled={o.available === false || d.awaiting_check} onClick={() => void cmd('dialogue_choose', { session: d.session, step, option: o.id })} data-testid={`dlg-${o.id}`}>
               {o.text}{o.risky && <span className="pill">{t('play.dialogue.risky')}</span>}{o.secret && <span className="pill">{t('play.dialogue.secret')}</span>}
             </button>
           </li>
         ))}
       </ol>
-      <button onClick={() => void cmd('dialogue_leave', { session: d.id })} data-testid="dlg-leave">{t('play.dialogue.leave')}</button>
+      <button disabled={d.awaiting_check} onClick={() => void cmd('dialogue_leave', { session: d.session })} data-testid="dlg-leave">{t('play.dialogue.leave')}</button>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ physical challenges (world.challenges)
+
+/** Hero devices: vote as a judge (or self-confirm), or decline as the performer. GM: vote/close. */
+export function ChallengesPanel({ view, heroIds, gm, cmd }: { view: GameView; heroIds: string[]; gm?: boolean; cmd: Cmd }) {
+  const t = useT();
+  const list = (view.world?.challenges ?? []).filter((c) => c.status === 'open');
+  if (!list.length) return null;
+  return (
+    <section className="challenges" data-testid="challenges">
+      <h4>{t('play.challenge.title')}</h4>
+      {list.map((c) => {
+        const judges = heroIds.filter((h) => c.can_vote && (c.judges ? c.judges.includes(h) || (c.self_confirm && c.performer === h) : true));
+        const voter = judges[0] ?? (c.can_vote ? heroIds[0] : undefined);
+        const gmJudge = gm && (c.judges ?? []).includes('gm') && !(c.votes && 'gm' in c.votes);
+        return (
+          <div key={c.id} className="act-group" data-testid={`challenge-${c.id}`}>
+            <p>{c.instruction}</p>
+            <div className="muted small">{t('play.challenge.performer', { name: charName(view, c.performer) })}</div>
+            <div className="act-buttons">
+              {(voter || gmJudge) && <>
+                <button className="primary" onClick={() => void cmd('challenge_vote', { challenge: c.id, verdict: true, ...(gmJudge ? {} : { judge: voter }) })} data-testid={`challenge-yes-${c.id}`}>{t('play.challenge.yes')}</button>
+                <button onClick={() => void cmd('challenge_vote', { challenge: c.id, verdict: false, ...(gmJudge ? {} : { judge: voter }) })} data-testid={`challenge-no-${c.id}`}>{t('play.challenge.no')}</button>
+              </>}
+              {!gm && heroIds.includes(c.performer) && <button onClick={() => void cmd('challenge_refuse', { challenge: c.id })} data-testid={`challenge-refuse-${c.id}`}>{t('play.challenge.refuse')}</button>}
+              {gm && <button onClick={() => void cmd('challenge_close', { challenge: c.id })} data-testid={`challenge-close-${c.id}`}>{t('play.challenge.close')}</button>}
+            </div>
+          </div>
+        );
+      })}
     </section>
   );
 }

@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '../i18n';
 import { Board, type Highlight } from './Board';
+import { ProjectorTable } from './CalibratedTable';
 import { loadTableSettings, type TableSettings } from './settings';
 import type { GameView } from './types';
 import { useGame } from './useGame';
@@ -17,6 +18,7 @@ export function TablePage({ pid }: { pid: string }) {
   const g = useGame(pid, { as: 'display', noPoll: true });
   const [settings, setSettings] = useState<TableSettings>(() => loadTableSettings(pid));
   const [hl, setHl] = useState<Highlight | null>(null);
+  const [cal, setCal] = useState<'calibrated' | 'no_profile' | null>(null);
   const prev = useRef<GameView | null>(null);
   const view = g.data?.state ?? null;
 
@@ -47,15 +49,22 @@ export function TablePage({ pid }: { pid: string }) {
   }, [hl]);
 
   const blackout = settings.blackout ?? false;
+  const board = (onDrawn?: (c: HTMLCanvasElement) => void) => view && (
+    <Board view={view} publicMode highlight={hl} activeId={view.turn.active} testId="table-board" onDrawn={onDrawn} />
+  );
   return (
     <div className="g-table" data-testid="table-display"
       onDoubleClick={() => (document.fullscreenElement ? void document.exitFullscreen() : void document.documentElement.requestFullscreen().catch(() => null))}>
-      {!blackout && view && <Board view={view} publicMode highlight={hl} activeId={view.turn.active} testId="table-board" />}
+      {!blackout && view && (settings.calibrated
+        ? <ProjectorTable onState={setCal} flat={board()} renderBoard={board} />
+        : board())}
+      {!blackout && settings.calibrated && cal === 'no_profile' && <div className="g-table-calnote" data-testid="table-calibration" data-state={cal}>{t('table.no_profile')}</div>}
+      {settings.calibrated && cal === 'calibrated' && <div className="g-sr" data-testid="table-calibration" data-state={cal} />}
       {blackout && <div className="g-blackout" data-testid="table-blackout" />}
       {!blackout && hl && <div className="g-sr" data-testid="table-highlight" data-x={hl.x} data-y={hl.y} />}
       {!blackout && view?.pause && (
         <div className="g-table-narrative" data-testid="table-narrative" role="status">
-          <p>{(view.pause.data?.text as string | undefined) ?? t(`play.pause.${view.pause.kind}`)}</p>
+          <p>{view.pause.text || view.world?.narrative?.text || (view.pause.kind === 'transition' && view.pause.to_scene_name ? t('play.pause.to_scene', { name: view.pause.to_scene_name }) : t(`play.pause.${view.pause.kind}`))}</p>
         </div>
       )}
       {!view && <div className="g-table-wait">{g.live === 'offline' ? t('table.offline') : t('table.waiting')}</div>}
