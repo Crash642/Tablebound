@@ -3,7 +3,9 @@ discards the copy and every side-table write of the command (see CommandService)
 
 from __future__ import annotations
 
-from typing import Literal
+import functools
+from dataclasses import replace
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -16,7 +18,7 @@ from app.domain.state import (
     Vec, event_status,
 )
 from app.services import hardware
-from app.services.commands import Ctx, Live, Rejected, Spec, new_id
+from app.services.commands import Ctx, Handler, Live, Rejected, Spec, new_id
 from app.storage.db import AssetRow, DiceRollRow, EventExecutionRow, utcnow
 
 GM_ONLY = frozenset({"gm"})
@@ -619,6 +621,39 @@ def dice_settings(ctx: Ctx, s: SessionState, p: DiceSettings) -> None:
     s.dice = p
 
 
+def _scene_ids(obj: Any) -> set[str]:
+    """Every `scene_id` named anywhere in a payload (incl. story events and their actions)."""
+    if isinstance(obj, dict):
+        out = {v for k, v in obj.items() if k == "scene_id" and isinstance(v, str)}
+        for v in obj.values():
+            out |= _scene_ids(v)
+        return out
+    if isinstance(obj, list):
+        return set().union(*(_scene_ids(v) for v in obj)) if obj else set()
+    return set()
+
+
+def blind_hidden_scenes(s: SessionState) -> set[str]:
+    """Scenes a blind adventure has not reached yet: every scene but the one on the table. The GM
+    view (domain.state.gm_view) already hides them; commands treat them as nonexistent too."""
+    if s.content_lock is None or not s.content_lock.blind:
+        return set()
+    return set(s.scenes) - {s.published_scene_id}
+
+
+def _blind_safe(fn: Handler) -> Handler:
+    """Follow-up T1 (EV-01): a direct GM command cannot publish, select, edit or fog a scene still
+    ahead of a blind adventure. The answer is the same as for an unknown id (no hint the id is
+    real). Engine transitions use apply_actions directly and are not affected."""
+    @functools.wraps(fn)
+    def guarded(ctx: Ctx, s: SessionState, p: BaseModel) -> None:
+        hidden = blind_hidden_scenes(s)
+        if hidden and _scene_ids(p.model_dump(mode="json")) & hidden:
+            raise Rejected("unknown_scene", "Сцена не найдена")
+        fn(ctx, s, p)
+    return guarded
+
+
 HANDLERS: dict[str, Spec] = {
     "campaign.rename": Spec(Name, campaign_rename),
     "projection.set": Spec(ProjectionProfile, projection_set),
@@ -652,3 +687,6 @@ HANDLERS: dict[str, Spec] = {
     "dice.record_manual": Spec(ManualRoll, dice_record_manual, GM_REMOTE),
     "dice.settings": Spec(DiceSettings, dice_settings),
 }
+
+# Every M1 command goes through the blind guard (a no-op for ordinary campaigns).
+HANDLERS = {k: replace(v, fn=_blind_safe(v.fn)) for k, v in HANDLERS.items()}
