@@ -33,6 +33,10 @@ from app.store.refs import def_refs, map_refs
 
 log = logging.getLogger("tablebound.store")
 
+# Hidden editor-test publications (api/v2_extra test-from-draft) live under this campaign_id prefix:
+# never in the launch catalog, never in a campaign's versions list (which filters by the exact id).
+TEST_VERSION_PREFIX = "__test__."
+
 
 def validate_campaign(data: Any) -> dict:
     if not isinstance(data, dict):
@@ -256,9 +260,14 @@ class Campaigns:
             return json.loads(r.data_json)
 
     def launch_catalog(self) -> list[dict]:
-        """Latest published version of every campaign as a public card + completion status."""
+        """Latest published version of every campaign as a public card + completion status.
+
+        `completion`: completed / in_progress / not_started (unchanged). `result` distinguishes the outcomes of
+        this campaign's (non-test) playthroughs: victory if any was won, else defeat if any was lost, else
+        never_finished if one was played without an outcome, else not_started; `results` counts them."""
         with self.store.sm() as db:
             latest = dict(db.execute(select(CampaignVersionRow.campaign_id, func.max(CampaignVersionRow.version))
+                                     .where(~CampaignVersionRow.campaign_id.startswith(TEST_VERSION_PREFIX, autoescape=True))
                                      .group_by(CampaignVersionRow.campaign_id)).all())
             out = []
             for cid, v in sorted(latest.items()):
@@ -266,10 +275,15 @@ class Campaigns:
                 card = json.loads(r.card_json)
                 plays = db.scalars(select(PlaythroughRow).where(PlaythroughRow.campaign_id == cid,
                                                                 PlaythroughRow.test == 0)).all()
-                done = any(json.loads(p.state_json).get("outcome") for p in plays)
+                outcomes = [json.loads(p.state_json).get("outcome") for p in plays]
+                done = any(outcomes)
                 saved = db.scalar(select(func.count()).select_from(PlaythroughSaveRow)
                                   .where(PlaythroughSaveRow.campaign_id == cid)) or 0
                 card["completion"] = "completed" if done else ("in_progress" if saved else "not_started")
+                results = {"victory": outcomes.count("victory"), "defeat": outcomes.count("defeat"),
+                           "never_finished": sum(1 for o in outcomes if o not in ("victory", "defeat"))}
+                card["results"] = results
+                card["result"] = next((k for k in ("victory", "defeat", "never_finished") if results[k]), "not_started")
                 card["versions"] = v
                 out.append(card)
             return out
