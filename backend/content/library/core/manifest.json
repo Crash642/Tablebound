@@ -1,5 +1,5 @@
 {
- "catalog_contract": "rules-v2/catalog@4b894f5",
+ "catalog_contract": "rules-v2/catalog@a73542a",
  "corpus_sha256": "8826e922b02c7d735cc5cae10d1cc070b46366df5a8046bda0fa74fa9013536d",
  "counts": {
   "ability": {

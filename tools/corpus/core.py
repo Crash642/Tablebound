@@ -13,7 +13,7 @@ import unicodedata
 from pathlib import Path
 
 GENERATOR_VERSION = "corpus-1.0.0"
-CATALOG_CONTRACT = "rules-v2/catalog@4b894f5"   # contract the records are written against
+CATALOG_CONTRACT = "rules-v2/catalog@a73542a"   # contract the records are written against
 DEFAULT_SEED = 1217
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9_.\-]{0,95}$")
