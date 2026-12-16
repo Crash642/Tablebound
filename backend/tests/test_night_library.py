@@ -452,3 +452,31 @@ def test_nc104_directory_junction_refused(lib, tmp_path):
     refuse(lib, src, "unsafe_path")
     no_leftovers(lib)
     assert outside.is_dir()  # the target was never touched
+
+
+def test_control_frozen_build_starts_the_decoder_in_its_own_mode(tmp_path, monkeypatch, capsys):
+    """Control fix (A1 in a PyInstaller build): sys.executable is the app there and refused `-I -c`
+    (argparse exit 2 -> every asset 'decoder_crashed'). Frozen: `<exe> --tb-decode <file>`, cwd = the
+    bundle, never the pack dir; the child keeps the full decode and the pixel limit."""
+    import sys
+
+    from app.library import decode as dec
+
+    png = tmp_path / "pack" / "a.png"
+    png.parent.mkdir()
+    Image.new("RGBA", (40, 30)).save(png)
+    exe = tmp_path / "bundle" / "Tablebound.exe"
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(exe))
+    argv, cwd = dec.child_command(png)
+    assert argv == [str(exe), dec.CHILD_FLAG, str(png)] and "-c" not in argv
+    assert cwd == str(exe.resolve().parent) and cwd != str(png.parent)
+    # the decoder mode itself (what the launcher calls before anything else)
+    assert dec.child_main(argv) == 0
+    out = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert out == {"ok": True, "mime": "image/png", "format": "PNG", "width": 40, "height": 30, "alpha": True}
+    bomb = tmp_path / "pack" / "b.png"
+    Image.new("1", (9000, 9000)).save(bomb, format="PNG")
+    dec.child_main([str(exe), dec.CHILD_FLAG, str(bomb)])
+    assert json.loads(capsys.readouterr().out.strip())["code"] == "too_many_pixels"
+    assert dec.child_main([str(exe), "--selftest"]) is None and dec.child_main([str(exe)]) is None

@@ -26,6 +26,15 @@ from pathlib import Path
 
 T0 = time.perf_counter()
 
+# Library media decoder (A1.4): the importer starts THIS exe as its separate decode process. Handled
+# before argparse, config, logging and any window: decode one file, print one JSON line, exit.
+if len(sys.argv) == 3 and sys.argv[1] == "--tb-decode":
+    if not getattr(sys, "frozen", False):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
+    from app.library.decode import child_main
+
+    sys.exit(child_main(sys.argv))
+
 
 def _args() -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="Tablebound")

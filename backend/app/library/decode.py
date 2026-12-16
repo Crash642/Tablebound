@@ -42,13 +42,35 @@ def _child(path: str) -> dict:
         return {"ok": False, "code": "undecodable", "message": f"{type(e).__name__}: {str(e)[:200]}"}
 
 
-def decode(path: Path, timeout: float = TIMEOUT_S) -> dict:
+CHILD_FLAG = "--tb-decode"  # frozen build: the app's own exe in decoder mode (see desktop/launcher.py)
+
+
+def child_command(path: Path) -> tuple[list[str], str]:
+    """argv and working directory of the decoder process. From source: this interpreter in isolated
+    mode (-I) with an explicit sys.path. Frozen (PyInstaller): sys.executable is the app itself and
+    knows no `-I -c`, so it is started in its decoder mode; it imports only from its own bundle.
+    Never the pack directory as cwd."""
+    if getattr(sys, "frozen", False):
+        return [sys.executable, CHILD_FLAG, str(path)], str(Path(sys.executable).resolve().parent)
     app_root = str(Path(__file__).resolve().parents[2])
     code = ("import sys, json; sys.path.insert(0, sys.argv[1]); from app.library.decode import _child;"
             "print(json.dumps(_child(sys.argv[2])))")
+    return [sys.executable, "-I", "-c", code, app_root, str(path)], app_root
+
+
+def child_main(argv: list[str]) -> int | None:
+    """Decoder mode of the frozen app: `<exe> --tb-decode <file>` -> one JSON line, exit 0.
+    Returns None when argv is not a decoder call (the app starts normally)."""
+    if len(argv) != 3 or argv[1] != CHILD_FLAG:
+        return None
+    print(json.dumps(_child(argv[2])), flush=True)
+    return 0
+
+
+def decode(path: Path, timeout: float = TIMEOUT_S) -> dict:
+    argv, cwd = child_command(path)
     try:
-        r = subprocess.run([sys.executable, "-I", "-c", code, app_root, str(path)], capture_output=True,
-                           timeout=timeout, cwd=app_root)
+        r = subprocess.run(argv, capture_output=True, timeout=timeout, cwd=cwd)
     except subprocess.TimeoutExpired:
         return {"ok": False, "code": "decode_timeout", "message": f"дольше {timeout} с"}
     out = r.stdout[:4096].decode("utf-8", "replace").strip().splitlines()
