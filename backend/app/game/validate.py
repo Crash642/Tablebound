@@ -164,12 +164,39 @@ def direct_refs(c: Campaign, maps: dict[str, MapDef]) -> set[str]:
     return out
 
 
+def party_defs(c: Campaign, catalog: Catalog) -> tuple[list[str], list[str]]:
+    """Classes and hero templates the lobby may offer (temporary documented default, integrator 17.12):
+
+    - ``party.allowed_classes`` empty -> every supported class compatible with the campaign setting;
+      otherwise the listed classes that exist, are classes and are supported;
+    - ``party.hero_templates`` empty -> every supported, setting-compatible template whose class is allowed;
+      otherwise the listed templates that exist and are supported.
+    """
+    def usable(d, kind):
+        return d is not None and d.kind == kind and d.status == "supported"
+    if c.party.allowed_classes:
+        classes = [x for x in c.party.allowed_classes if usable(catalog.defs.get(x), "class")]
+    else:
+        classes = sorted(d.id for d in catalog.defs.values()
+                         if usable(d, "class") and compatible_setting(d.setting, c.setting))
+    if c.party.hero_templates:
+        templates = [x for x in c.party.hero_templates if usable(catalog.defs.get(x), "hero_template")]
+    else:
+        allowed = set(classes)
+        templates = sorted(d.id for d in catalog.defs.values() if usable(d, "hero_template")
+                           and compatible_setting(d.setting, c.setting) and d.class_id in allowed)
+    return classes, templates
+
+
 def referenced_defs(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, *,
                     expand_groups: bool = True) -> tuple[set[str], set[str]]:
-    """(found, missing) definition ids reachable from the campaign, transitively through definitions."""
+    """(found, missing) definition ids reachable from the campaign, transitively through definitions.
+
+    Includes the lobby's classes/templates (``party_defs``) with their abilities and starting items."""
     found: set[str] = set()
     missing: set[str] = set()
-    todo = deque(sorted(direct_refs(c, maps)))
+    classes, templates = party_defs(c, catalog)
+    todo = deque(sorted(direct_refs(c, maps) | set(classes) | set(templates)))
     while todo:
         r = todo.popleft()
         if r in found or r in missing:
@@ -350,6 +377,13 @@ def _structure(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules
     for ht in c.party.hero_templates:
         if catalog.defs.get(ht) is None or catalog.defs[ht].kind != "hero_template":
             sink.add("error", "hero_template_missing", f"party rules name unknown hero template '{ht}'", None, ht)
+    classes, _ = party_defs(c, catalog)
+    if not classes:
+        if not any(d.kind == "class" and d.status == "supported" for d in catalog.defs.values()):
+            sink.add("error", "no_class", "the library has no supported class: no hero can be created")
+        elif c.kind == "story":
+            sink.add("warning", "no_class", f"no supported class is allowed for this {c.setting} campaign: "
+                     "the lobby will offer no class")
     # story ending
     if c.kind == "story" and not any(s.role == "terminal" or s.outcome is not None for s in c.scenes):
         sink.add("error", "no_terminal_scene", "a story campaign needs at least one terminal scene (outcome)")

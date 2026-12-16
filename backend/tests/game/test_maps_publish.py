@@ -139,3 +139,25 @@ def test_v1_preparation_flow_fill_then_publish():
     assert next(p for p in hall.placements if p.id == "chest").contents == ["gem.ruby"]
     key = next(p for p in hall.placements if p.ref == "key.red")
     assert key.cell.x < k["d"][0]
+
+
+def test_empty_party_lists_pin_all_supported_setting_classes_and_templates():
+    c, maps = _draft()
+    v = publish_campaign(c, maps, cat())
+    assert {"class.warden", "class.scout", "hero.old_warden", "potion.small"} <= set(v.defs)
+    assert not {"class.netrunner", "class.draft", "hero.runner"} & set(v.defs)   # gadget.laser is pinned as a fill.supplies member
+    # explicit lists are respected: only the listed class, templates of allowed classes only
+    c2 = c.model_copy(update={"party": c.party.model_copy(update={"allowed_classes": ["class.scout"]})})
+    v2 = publish_campaign(c2, maps, cat())
+    assert "class.scout" in v2.defs and "class.warden" not in v2.defs and "hero.old_warden" not in v2.defs
+
+
+def test_no_class_warning_and_error():
+    from app.game.validate import validate_campaign
+    c, maps = _draft()
+    scifi = c.model_copy(update={"setting": "western"})
+    iss = [i for i in validate_campaign(scifi, maps, cat()) if i.code == "no_class"]
+    assert [i.level for i in iss] == ["warning"]
+    bare = Catalog(defs={k: d for k, d in cat().defs.items() if d.kind != "class"})
+    iss = [i for i in validate_campaign(c, maps, bare) if i.code == "no_class"]
+    assert [i.level for i in iss] == ["error"]
