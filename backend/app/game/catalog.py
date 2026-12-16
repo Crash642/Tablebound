@@ -202,6 +202,7 @@ class ClassDef(DefBase):
     weapon_categories: list[Literal["melee", "ranged", "magic"]] = Field(default_factory=lambda: ["melee", "ranged", "magic"])
     starting_items: list[Ref] = Field(default_factory=list)
     hp_bonus: int = Field(default=0, ge=-5, le=10)
+    free_points: int = Field(default=0, ge=0, le=2)   # generalist: extra stat points the player places in the lobby
 
 
 class HeroTemplateDef(DefBase):
@@ -318,6 +319,7 @@ class WorldObjectDef(DefBase):
     fill_count: int = Field(default=0, ge=0, le=10)
     trap: list[Op] = Field(default_factory=list)                     # fires on entering the cell (trap subtype)
     trap_detect: CheckSpec | None = None
+    trap_save: CheckSpec | None = None     # system-digital save of the character who triggers it: success skips harm
     campaign_bound: bool = False
 
     @model_validator(mode="after")
@@ -356,6 +358,7 @@ class EventDef(DefBase):
     scope: Literal["global", "local", "any"] = "any"
     impact: float = Field(ge=0, le=10)     # filled/checked by autobalance from ops; drives stage-1 probability
     ops: list[Op]
+    save: CheckSpec | None = None          # per affected hero, system-digital: success skips harmful ops for that hero
     repeatable: bool = False
     contexts: list[str] = Field(default_factory=list)
 

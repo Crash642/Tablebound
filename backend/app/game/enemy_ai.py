@@ -10,6 +10,9 @@
 3. Pick one category with the server RNG (seeded, cursor in state), then a concrete
    option (uniform RNG among equal options). No legal weighted action -> the turn ends.
 
+Enemies avoid traps they can see (path preference) but a hidden armed trap on their
+path fires on them and stops them on its cell, like a hero.
+
 The profile is fixed by the definition: wounds never change weights or stats
 (changes only through prepared effects/events). Manual GM control uses the same
 ``move_to`` / ``do_attack`` / ``use_ability`` functions.
@@ -165,7 +168,7 @@ def take_turn(tx: "Tx", e: Character) -> None:
         key = (lambda c: (_min_dist(tx, c, heroes), c)) if cat == "advance" else (lambda c: (-_min_dist(tx, c, heroes), c))
         best = min(cells, key=key)
         move_to(tx, e, best)
-        if cat == "advance" and _weights(tx, e).get("attack", 0) > 0:
+        if cat == "advance" and e.alive and not tx.end_turn_requested and _weights(tx, e).get("attack", 0) > 0:
             follow = _attack_options(tx, e, e.pos.cell())
             if follow:
                 i, hid = _pick(tx, follow)
@@ -177,6 +180,8 @@ def take_turn(tx: "Tx", e: Character) -> None:
 
 
 def move_to(tx: "Tx", e: Character, goal: tuple[int, int]) -> None:
+    """Walk the path cell by cell; an armed trap on the way fires on the enemy and stops it there."""
+    from app.game.engine import _fire_trap, _trap_at
     sp = tx.space(e.id)
     start = e.pos.cell()
     if sp is None or start is None:
@@ -184,10 +189,19 @@ def move_to(tx: "Tx", e: Character, goal: tuple[int, int]) -> None:
     path = grid.find_path(sp, start, goal, tx.pt.turn.movement_left)
     if path is None:
         raise EngineReject("unreachable", "that cell cannot be reached")
-    e.pos = Pos(scene=e.pos.scene, x=goal[0], y=goal[1])
-    tx.pt.turn.movement_left -= len(path)
-    tx.log("enemy_moved", "gm" if tx.is_secret_char(e) else "all", enemy=e.id,
-           path=[list(start)] + [list(c) for c in path])
+    walked = [start]
+    trap = None
+    for cell in path:
+        e.pos = Pos(scene=e.pos.scene, x=cell[0], y=cell[1])
+        tx.pt.turn.movement_left -= 1
+        walked.append(cell)
+        trap = _trap_at(tx, cell)
+        if trap is not None:
+            break
+    tx.log("enemy_moved", "gm" if tx.is_secret_char(e) else "all", enemy=e.id, path=[list(c) for c in walked])
+    if trap is not None:
+        tx.pt.turn.movement_left = 0
+        _fire_trap(tx, e, trap)
 
 
 def do_attack(tx: "Tx", e: Character, target: Character, atk: Attack) -> None:

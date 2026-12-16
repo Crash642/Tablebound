@@ -92,6 +92,8 @@ class ObjectState(S):
     hidden: bool = False
     open_group: str | None = None
     removed: bool = False         # picked up / destroyed
+    opened: bool = False          # a successful open/search made the contents reachable
+    used_ops: list[int] = Field(default_factory=list)   # interaction indices whose ops were granted (once each)
 
 
 class SceneState(S):

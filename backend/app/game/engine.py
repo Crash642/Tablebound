@@ -153,6 +153,7 @@ class HeroSpec(S):
     class_id: str | None = None
     template_id: str | None = None
     base_stats: dict[Stat, int] | None = None
+    bonus: dict[Stat, int] = Field(default_factory=dict)   # generalist free points (ClassDef.free_points)
     controller: str | None = Field(default=None, max_length=64)
 
 
@@ -731,6 +732,14 @@ def _make_hero(tx: Tx, spec: HeroSpec, scene: str) -> Character:
     if stats is None:
         raise EngineReject("invalid_hero", "base stats are required")
     _validate_stats(ctx.ruleset, dict(stats))
+    stats = dict(stats)
+    if spec.bonus:
+        if any(v < 0 for v in spec.bonus.values()) or sum(spec.bonus.values()) > cls.free_points:
+            raise EngineReject("invalid_hero", f"this class gives {cls.free_points} free point(s)")
+        for s_, v in spec.bonus.items():
+            stats[s_] = stats.get(s_, 0) + v
+            if stats[s_] + cls.stat_mods.get(s_, 0) > ctx.ruleset.stats.effective_max:
+                raise EngineReject("invalid_hero", f"{s_} would exceed the effective maximum")
     items = list(cls.starting_items) + items
     max_hp = fx.max_hp_for(ctx, dict(stats), class_id)
     ch = Character(id=spec.id, side="hero", name=spec.name, ref=class_id, class_id=class_id,
@@ -1139,7 +1148,20 @@ def _fire_trap(tx: Tx, ch: Character, trap: ObjectState) -> None:
     if "triggered" in d.states:
         trap.state = "triggered"
     tx.log("trap_triggered", "all", hero=ch.id, object=trap.id, x=trap.x, y=trap.y)
-    fx.apply_ops(tx, d.trap, None, ch, trap.id, (trap.x, trap.y) if trap.x is not None else None)  # type: ignore[arg-type]
+    ops = list(d.trap)
+    if d.trap_save is not None:
+        # system-digital save of whoever triggered it (not an action: never ends the turn by itself)
+        eff = fx.effective_stats(tx.ctx, ch)
+        faces = tx.roll(tx.ctx.ruleset.dice.count, tx.ctx.ruleset.dice.sides)
+        total = sum(faces) + eff.get(d.trap_save.stat, 0)
+        target = tx.ctx.ruleset.target(d.trap_save.difficulty)
+        saved = total >= target
+        tx.log("trap_save", "all", character=ch.id, object=trap.id, stat=d.trap_save.stat, faces=faces,
+               total=total, target=target, success=saved)
+        if saved:
+            ops = [o for o in ops if o.op == "end_turn"]   # harm avoided; a prepared interrupt still applies
+    if ops:
+        fx.apply_ops(tx, ops, None, ch, trap.id, (trap.x, trap.y) if trap.x is not None else None)  # type: ignore[arg-type]
 
 
 def _scene_object(tx: Tx, obj_id: str, ch: Character) -> ObjectState:
@@ -1170,7 +1192,7 @@ def _h_interact(tx: Tx, cmd: InteractCmd) -> None:
         if not _condition_ok(tx, it.condition, ch):
             reason = reason or ("condition_unmet", "a requirement is not met")
             continue
-        grp = obj.open_group or it.open_group
+        grp = _group_for(obj, d, it)
         if grp and not _held_from_group(tx, ch, grp):
             reason = reason or ("needs_key", "you need a matching key")
             continue
@@ -1206,8 +1228,17 @@ def _h_interact(tx: Tx, cmd: InteractCmd) -> None:
     _interaction_success(tx, ch, obj, d, it)
 
 
+def _group_for(obj: ObjectState, d: WorldObjectDef, it: Interaction) -> str | None:
+    """A placement's open_group overrides the group of its unlock/open interactions (those that declare a group;
+    if the definition declares none at all, it applies to every unlock/open interaction)."""
+    if obj.open_group and it.action in ("unlock", "open"):
+        if it.open_group is not None or not any(x.open_group for x in d.interactions):
+            return obj.open_group
+    return it.open_group
+
+
 def _interaction_success(tx: Tx, ch: Character, obj: ObjectState, d: WorldObjectDef, it: Interaction) -> None:
-    grp = obj.open_group or it.open_group
+    grp = _group_for(obj, d, it)
     if it.consumes_key and grp:
         key = _held_from_group(tx, ch, grp)
         if key and key in ch.inventory:
@@ -1216,11 +1247,22 @@ def _interaction_success(tx: Tx, ch: Character, obj: ObjectState, d: WorldObject
     old = obj.state
     if it.to_state:
         obj.state = it.to_state
-    if it.action == "take" and d.portable:
-        obj.removed = True
-        tx.give_item(ch, obj.ref, obj.id)
+    if it.action in ("open", "search"):
+        obj.opened = True
     tx.log("interacted", "all", hero=ch.id, object=obj.id, action=it.action, from_state=old, state=obj.state)
-    if it.ops:
+    if it.action == "take":
+        if d.portable:
+            obj.removed = True
+            tx.give_item(ch, obj.ref, obj.id)
+        elif obj.contents:                      # 'take' on a container takes everything inside
+            taking = list(obj.contents)
+            obj.contents.clear()
+            obj.looted = True
+            for item in taking:
+                tx.give_item(ch, item, obj.id)
+    idx = d.interactions.index(it)
+    if it.ops and idx not in obj.used_ops:      # the ops of one interaction are granted once
+        obj.used_ops.append(idx)
         fx.apply_ops(tx, list(it.ops), ch, ch, obj.id, (obj.x, obj.y) if obj.x is not None else None)  # type: ignore[arg-type]
     tx.emit("object_interacted", hero=ch.id, object=obj.id, action=it.action, state=obj.state)
 
@@ -1242,7 +1284,12 @@ combat_mod.register_check_kind("interact", _interact_cont)
 
 
 def _container_open(d: WorldObjectDef, obj: ObjectState) -> bool:
-    return "open" not in d.states or obj.state == "open"
+    """Contents are reachable after a successful open/search, in a state an open/search leads to, or always when
+    the definition offers no open/search interaction at all."""
+    gates = [it for it in d.interactions if it.action in ("open", "search")]
+    if not gates:
+        return True
+    return obj.opened or any(it.to_state is not None and it.to_state == obj.state for it in gates)
 
 
 def _h_take_item(tx: Tx, cmd: TakeItemCmd) -> None:
