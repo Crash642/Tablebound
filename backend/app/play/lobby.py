@@ -1,0 +1,424 @@
+"""Pre-start lobby of a playthrough (master task §6.1 two steps, §3.3 class limits; ADR-0013).
+
+Step 1 (the computer: GM or no-GM host or solo player): hero count within the campaign party range, ONE dice
+mode for all heroes (digital | physical), death mode (permadeath | lenient, only if the campaign allows it),
+display on/off, figures virtual | physical. Nothing about balance or enemy behaviour is asked here.
+
+Step 2 (seats): every hero seat is claimed by one paired hero device (``device:<id>``) or, in solo, by the
+computer (``pc``). The owner picks a prepared hero template or creates a hero from an allowed class with a
+name, a short description and a legal base-stat allocation (validated here against the pinned ruleset and
+again by the engine at start). A limited class is taken by the FIRST valid confirmation (under the store
+writer lock, counted from confirmed seats); changing the class before start frees the old slot; a
+disconnect frees nothing. Every owner marks ready; ``start`` validates everything and issues the engine
+``start`` command (controller = ``device:<id>`` | ``pc``) with a deterministic command id, so a retried or
+concurrent start is applied once. After start the lobby is frozen: rules, dice, death and party never
+change again (the engine refuses a second ``start`` as well).
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from sqlalchemy import select, update
+
+from app.play.db import DeviceRow, LobbyRow, SeatRow
+from app.play.principal import PlayPrincipal
+from app.store.db import Store, utcnow
+from app.store.errors import Conflict, Invalid, NotFound, StoreError
+from app.store.playthroughs import Actor, PlayCommand, Playthroughs
+
+STATS = ("strength", "dexterity", "intellect", "endurance", "perception", "luck")
+
+
+class Forbidden(StoreError):
+    status = 403
+
+
+class LobbySettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    hero_count: int = Field(ge=1, le=8)
+    dice_mode: Literal["digital", "physical"] = "digital"
+    death_mode: Literal["permadeath", "lenient"] = "permadeath"
+    display: bool = False
+    figures: Literal["virtual", "physical"] = "virtual"
+
+
+class HeroDraft(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    template_id: str | None = Field(default=None, max_length=96)
+    class_id: str | None = Field(default=None, max_length=96)
+    name: str = Field(min_length=1, max_length=40)
+    description: str = Field(default="", max_length=500)
+    base_stats: dict[str, int] | None = None
+
+
+def _ruleset_stats(version: dict) -> dict:
+    from app.game.rules import load
+    r = load(version.get("ruleset") or "candidate-1").stats
+    return {"base_min": r.base_min, "base_max": r.base_max, "budget": r.budget, "stats": list(STATS)}
+
+
+def validate_stats(rules: dict, stats: dict[str, int]) -> None:
+    if set(stats) != set(STATS):
+        raise Invalid("invalid_stats", "Нужны все шесть характеристик", stats=list(STATS))
+    if any(not isinstance(v, int) or not rules["base_min"] <= v <= rules["base_max"] for v in stats.values()):
+        raise Invalid("invalid_stats", "Значение характеристики вне допустимого диапазона",
+                      min=rules["base_min"], max=rules["base_max"])
+    if sum(stats.values()) > rules["budget"]:
+        raise Invalid("stats_over_budget", "Сумма характеристик превышает бюджет", budget=rules["budget"])
+
+
+def auto_stats(rules: dict) -> dict[str, int]:
+    """A legal allocation spending the budget round-robin (test heroes; never a balance suggestion)."""
+    out = {s: rules["base_min"] for s in STATS}
+    left = rules["budget"] - sum(out.values())
+    while left > 0 and any(v < rules["base_max"] for v in out.values()):
+        for s in STATS:
+            if left > 0 and out[s] < rules["base_max"]:
+                out[s] += 1
+                left -= 1
+    return out
+
+
+def party_of(version: dict) -> dict:
+    camp = version.get("campaign") or {}
+    p = dict(camp.get("party") or {})
+    p.setdefault("min_heroes", 1)
+    p.setdefault("max_heroes", 2)
+    p.setdefault("allowed_classes", [])
+    p.setdefault("class_limits", {})
+    p.setdefault("hero_templates", [])
+    p.setdefault("modes", ["gm", "no_gm", "solo"])
+    p.setdefault("death_modes", ["permadeath", "lenient"])
+    return p
+
+
+def allowed_classes(version: dict) -> list[dict]:
+    defs = version.get("defs") or {}
+    party = party_of(version)
+    ids = party["allowed_classes"] or sorted(k for k, d in defs.items() if (d or {}).get("kind") == "class")
+    out = []
+    for cid in ids:
+        d = defs.get(cid) or {}
+        if d.get("kind") == "class" and d.get("status", "supported") == "supported":
+            out.append({"id": cid, "name": d.get("name", cid), "limit": party["class_limits"].get(cid)})
+    return out
+
+
+def allowed_templates(version: dict) -> list[dict]:
+    defs = version.get("defs") or {}
+    party = party_of(version)
+    classes = {c["id"] for c in allowed_classes(version)}
+    ids = party["hero_templates"] or sorted(k for k, d in defs.items() if (d or {}).get("kind") == "hero_template")
+    out = []
+    for tid in ids:
+        d = defs.get(tid) or {}
+        if d.get("kind") == "hero_template" and d.get("class_id") in classes:
+            out.append({"id": tid, "name": d.get("name", tid), "class_id": d.get("class_id"),
+                        "base_stats": dict(d.get("base_stats") or {}), "description": d.get("description", "")})
+    return out
+
+
+class Lobby:
+    def __init__(self, store: Store, plays: Playthroughs) -> None:
+        self.store = store
+        self.plays = plays
+
+    # ------------------------------------------------------------------ helpers
+    def _lobby(self, db, pid: str) -> LobbyRow:
+        r = db.get(LobbyRow, pid)
+        if r is None:
+            raise NotFound("lobby_not_found", "Лобби не найдено", id=pid)
+        return r
+
+    @staticmethod
+    def _open(r: LobbyRow) -> None:
+        if r.status != "open":
+            raise Conflict("lobby_started", "Игра уже началась: правила и состав больше не меняются")
+
+    def _seat(self, db, pid: str, seat: str) -> SeatRow:
+        s = db.get(SeatRow, (pid, seat))
+        if s is None:
+            raise NotFound("seat_not_found", "Нет такого места", seat=seat)
+        return s
+
+    @staticmethod
+    def _bump(r: LobbyRow) -> None:
+        r.revision += 1
+        r.updated_at = utcnow()
+
+    def exists(self, pid: str) -> bool:
+        with self.store.sm() as db:
+            return db.get(LobbyRow, pid) is not None
+
+    # ------------------------------------------------------------------ create / settings (step 1)
+    def create(self, campaign_id: str, version: int, mode: str) -> dict:
+        if mode not in ("gm", "no_gm", "solo"):
+            raise Invalid("bad_mode", "Неизвестный режим", mode=mode)
+        res = self.plays.create(campaign_id, version, mode)
+        pid = res["id"]
+        cv = self.plays.version_of(pid)
+        party = party_of(cv)
+        settings = LobbySettings(hero_count=party["min_heroes"],
+                                 death_mode="permadeath" if "permadeath" in party["death_modes"]
+                                 else party["death_modes"][0])
+        now = utcnow()
+        with self.store.lock, self.store.sm() as db:
+            db.add(LobbyRow(playthrough_id=pid, settings_json=settings.model_dump_json(), status="open", revision=0,
+                            created_at=now, updated_at=now))
+            for i in range(settings.hero_count):
+                db.add(SeatRow(playthrough_id=pid, seat_id=f"h{i + 1}", position=i, ready=0))
+            db.commit()
+        return {"playthrough_id": pid}
+
+    def update_settings(self, pid: str, who: PlayPrincipal, body: dict, expected_revision: int | None) -> None:
+        if who.kind != "pc":
+            raise Forbidden("forbidden", "Настройки партии меняет только компьютер ведущего/хоста")
+        try:
+            s = LobbySettings.model_validate(body)
+        except ValidationError as e:
+            raise Invalid("bad_settings", "Неверные настройки", detail=str(e.errors()[0].get("msg"))[:200]) from None
+        cv = self.plays.version_of(pid)
+        party = party_of(cv)
+        if not party["min_heroes"] <= s.hero_count <= party["max_heroes"]:
+            raise Invalid("party_size", "Количество героев вне диапазона кампании",
+                          min=party["min_heroes"], max=party["max_heroes"])
+        if s.death_mode not in party["death_modes"]:
+            raise Invalid("death_mode_not_allowed", "Кампания не допускает этот режим смерти", allowed=party["death_modes"])
+        with self.store.lock, self.store.sm() as db:
+            r = self._lobby(db, pid)
+            self._open(r)
+            if expected_revision is not None and expected_revision != r.revision:
+                raise Conflict("stale_lobby", "Лобби уже изменилось — обновите", revision=r.revision)
+            seats = list(db.scalars(select(SeatRow).where(SeatRow.playthrough_id == pid).order_by(SeatRow.position)))
+            for seat in seats[s.hero_count:]:
+                if seat.owner is not None:
+                    raise Conflict("seat_in_use", "Сначала освободите занятое место", seat=seat.seat_id)
+            for seat in seats[s.hero_count:]:
+                db.delete(seat)
+            for i in range(len(seats), s.hero_count):
+                db.add(SeatRow(playthrough_id=pid, seat_id=f"h{i + 1}", position=i, ready=0))
+            old = json.loads(r.settings_json)
+            if old != s.model_dump():
+                for seat in seats[: s.hero_count]:
+                    seat.ready = 0                 # everyone confirms the new rules again
+            r.settings_json = s.model_dump_json()
+            self._bump(r)
+            db.commit()
+
+    # ------------------------------------------------------------------ seats (step 2)
+    def _owner_check(self, who: PlayPrincipal, seat: SeatRow) -> None:
+        if seat.owner != who.label:
+            raise Forbidden("not_your_seat", "Это место занято другим участником", seat=seat.seat_id)
+
+    def _may_claim(self, who: PlayPrincipal, mode: str) -> None:
+        if who.kind == "hero":
+            return
+        if who.kind == "pc" and mode == "solo":
+            return
+        if who.kind == "pc":
+            raise Forbidden("phones_required", "В групповой игре каждый герой выбирается на своём телефоне")
+        raise Forbidden("forbidden", "Эта роль не занимает место героя")
+
+    def claim(self, pid: str, seat_id: str, who: PlayPrincipal) -> None:
+        info, _ = self.plays.load(pid)
+        self._may_claim(who, info["mode"])
+        with self.store.lock, self.store.sm() as db:
+            r = self._lobby(db, pid)
+            self._open(r)
+            seat = self._seat(db, pid, seat_id)
+            if seat.owner == who.label:
+                return                                           # idempotent (reconnect / retry)
+            if who.kind == "hero":
+                dev = db.get(DeviceRow, who.device_id)
+                if dev is None or dev.revoked or dev.playthrough_id != pid:
+                    raise Forbidden("forbidden", "Устройство не сопряжено с этой игрой")
+                if dev.seat_id is not None and dev.seat_id != seat_id:
+                    raise Conflict("device_has_seat", "Это устройство уже заняло другое место", seat=dev.seat_id)
+            res = db.execute(update(SeatRow).where(SeatRow.playthrough_id == pid, SeatRow.seat_id == seat_id,
+                                                   SeatRow.owner.is_(None)).values(owner=who.label))
+            if res.rowcount != 1:
+                db.rollback()
+                raise Conflict("seat_taken", "Место уже занято", seat=seat_id)
+            if who.kind == "hero":
+                db.execute(update(DeviceRow).where(DeviceRow.id == who.device_id).values(seat_id=seat_id))
+            self._bump(r)
+            db.commit()
+
+    def release(self, pid: str, seat_id: str, who: PlayPrincipal) -> None:
+        """The owner leaves the seat before start (or the computer frees it, e.g. for a lost phone)."""
+        with self.store.lock, self.store.sm() as db:
+            r = self._lobby(db, pid)
+            self._open(r)
+            seat = self._seat(db, pid, seat_id)
+            if seat.owner is None:
+                return
+            if who.kind != "pc":
+                self._owner_check(who, seat)
+            if seat.owner.startswith("device:"):
+                db.execute(update(DeviceRow).where(DeviceRow.id == seat.owner[7:], DeviceRow.playthrough_id == pid)
+                           .values(seat_id=None))
+            seat.owner, seat.hero_json, seat.class_id, seat.ready = None, None, None, 0
+            self._bump(r)
+            db.commit()
+
+    def set_hero(self, pid: str, seat_id: str, who: PlayPrincipal, body: dict) -> None:
+        try:
+            draft = HeroDraft.model_validate(body)
+        except ValidationError as e:
+            raise Invalid("invalid_hero", "Неверные данные героя", detail=str(e.errors()[0].get("msg"))[:200]) from None
+        cv = self.plays.version_of(pid)
+        rules = _ruleset_stats(cv)
+        classes = {c["id"]: c for c in allowed_classes(cv)}
+        templates = {t["id"]: t for t in allowed_templates(cv)}
+        stats = draft.base_stats
+        if draft.template_id:
+            t = templates.get(draft.template_id)
+            if t is None:
+                raise Invalid("template_not_allowed", "Этот готовый герой недоступен в кампании")
+            if draft.class_id and draft.class_id != t["class_id"]:
+                raise Invalid("invalid_hero", "Класс готового героя изменить нельзя")
+            class_id = t["class_id"]
+            stats = stats or t["base_stats"]
+        else:
+            if not draft.class_id or draft.class_id not in classes:
+                raise Invalid("class_not_allowed", "Этот класс недоступен в кампании")
+            class_id = draft.class_id
+            if stats is None:
+                raise Invalid("invalid_stats", "Распределите характеристики", budget=rules["budget"])
+        validate_stats(rules, dict(stats))
+        limit = party_of(cv)["class_limits"].get(class_id)
+        hero = {"template_id": draft.template_id, "class_id": class_id, "name": draft.name.strip(),
+                "description": draft.description.strip(), "base_stats": dict(stats)}
+        with self.store.lock, self.store.sm() as db:   # writer lock: the class-limit count and the write are atomic
+            r = self._lobby(db, pid)
+            self._open(r)
+            seat = self._seat(db, pid, seat_id)
+            self._owner_check(who, seat)
+            if limit is not None and seat.class_id != class_id:
+                taken = len(db.scalars(select(SeatRow.seat_id).where(
+                    SeatRow.playthrough_id == pid, SeatRow.class_id == class_id, SeatRow.seat_id != seat_id)).all())
+                if taken >= limit:
+                    raise Conflict("class_limit_reached", "Все места этого класса уже заняты", class_id=class_id,
+                                   limit=limit)
+            seat.hero_json = json.dumps(hero, ensure_ascii=False)
+            seat.class_id = class_id                      # the previous class (if any) is freed here
+            seat.ready = 0
+            self._bump(r)
+            db.commit()
+
+    def set_ready(self, pid: str, seat_id: str, who: PlayPrincipal, ready: bool) -> None:
+        with self.store.lock, self.store.sm() as db:
+            r = self._lobby(db, pid)
+            self._open(r)
+            seat = self._seat(db, pid, seat_id)
+            self._owner_check(who, seat)
+            if ready and not seat.hero_json:
+                raise Conflict("hero_missing", "Сначала выберите или создайте героя", seat=seat_id)
+            seat.ready = int(ready)
+            self._bump(r)
+            db.commit()
+
+    # ------------------------------------------------------------------ start
+    def problems(self, pid: str) -> list[dict]:
+        with self.store.sm() as db:
+            r = self._lobby(db, pid)
+            s = LobbySettings.model_validate_json(r.settings_json)
+            seats = list(db.scalars(select(SeatRow).where(SeatRow.playthrough_id == pid).order_by(SeatRow.position)))
+        out = []
+        if len(seats) != s.hero_count:
+            out.append({"code": "party_size"})
+        for seat in seats:
+            if seat.owner is None:
+                out.append({"code": "seat_free", "seat": seat.seat_id})
+            elif not seat.hero_json:
+                out.append({"code": "hero_missing", "seat": seat.seat_id})
+            elif not seat.ready:
+                out.append({"code": "not_ready", "seat": seat.seat_id})
+        return out
+
+    def start(self, pid: str, who: PlayPrincipal) -> dict:
+        if who.kind != "pc":
+            raise Forbidden("forbidden", "Игру запускает компьютер ведущего/хоста")
+        cv = self.plays.version_of(pid)
+        party = party_of(cv)
+        with self.store.lock:                 # RLock: the store command below re-enters it in this thread
+            with self.store.sm() as db:
+                r = self._lobby(db, pid)
+                status = r.status
+                s = LobbySettings.model_validate_json(r.settings_json)
+                seats = list(db.scalars(select(SeatRow).where(SeatRow.playthrough_id == pid)
+                                        .order_by(SeatRow.position)))
+            if status == "open":
+                problems = self.problems(pid)
+                if problems:
+                    raise Conflict("lobby_not_ready", "Не все места готовы", problems=problems)
+                counts: dict[str, int] = {}
+                for seat in seats:
+                    counts[seat.class_id or ""] = counts.get(seat.class_id or "", 0) + 1
+                for cid, n in counts.items():
+                    lim = party["class_limits"].get(cid)
+                    if lim is not None and n > lim:
+                        raise Conflict("class_limit_reached", "Превышен лимит класса", class_id=cid, limit=lim)
+            heroes = []
+            for seat in seats:
+                h = json.loads(seat.hero_json or "{}")
+                spec: dict[str, Any] = {"id": seat.seat_id, "name": h.get("name", seat.seat_id),
+                                        "base_stats": h.get("base_stats"), "controller": seat.owner}
+                if h.get("template_id"):
+                    spec["template_id"] = h["template_id"]
+                else:
+                    spec["class_id"] = h.get("class_id")
+                heroes.append(spec)
+            info, _ = self.plays.load(pid)
+            cmd = PlayCommand(command_id=f"lobbystart-{pid}"[:64], type="start", expected_revision=info["revision"],
+                              payload={"heroes": heroes, "dice_mode": s.dice_mode, "death_mode": s.death_mode})
+            if status != "open":
+                cmd = cmd.model_copy(update={"expected_revision": 0})   # replay of the stored start result
+            res = self.plays.apply(pid, cmd, Actor("gm"))
+            if res.get("status") != "committed":
+                err = res.get("error") or {}
+                raise Conflict(err.get("code", "start_refused"), err.get("message", "Старт отклонён"))
+            with self.store.sm() as db:
+                r = self._lobby(db, pid)
+                if r.status == "open":
+                    r.status = "started"
+                    self._bump(r)
+                    db.commit()
+            return res
+
+    # ------------------------------------------------------------------ views
+    def view(self, pid: str, who: PlayPrincipal, connected: set[str] | frozenset[str] = frozenset()) -> dict:
+        info, _ = self.plays.load(pid)
+        cv = self.plays.version_of(pid)
+        with self.store.sm() as db:
+            r = self._lobby(db, pid)
+            seats = list(db.scalars(select(SeatRow).where(SeatRow.playthrough_id == pid).order_by(SeatRow.position)))
+            settings, status, rev = json.loads(r.settings_json), r.status, r.revision
+        party = party_of(cv)
+        out_seats = []
+        for seat in seats:
+            mine = seat.owner is not None and seat.owner == who.label
+            h = json.loads(seat.hero_json) if seat.hero_json else None
+            hero = None
+            if h is not None:
+                hero = {"name": h["name"], "class_id": h["class_id"], "template_id": h.get("template_id"),
+                        "description": h.get("description", "")}
+                if mine or who.kind == "pc":
+                    hero["base_stats"] = h["base_stats"]
+            out_seats.append({
+                "seat": seat.seat_id, "position": seat.position, "claimed": seat.owner is not None, "mine": mine,
+                "owner_kind": None if seat.owner is None else ("pc" if seat.owner == "pc" else "device"),
+                "connected": seat.owner == "pc" or (seat.owner in connected if seat.owner else False),
+                "hero": hero, "ready": bool(seat.ready)})
+        camp = cv.get("campaign") or {}
+        return {"playthrough_id": pid, "mode": info["mode"], "status": status, "revision": rev,
+                "campaign": {"id": info["campaign_id"], "version": info["campaign_version"], "name": camp.get("name")},
+                "settings": settings,
+                "party": {"min_heroes": party["min_heroes"], "max_heroes": party["max_heroes"],
+                          "death_modes": party["death_modes"], "class_limits": party["class_limits"]},
+                "classes": allowed_classes(cv), "templates": allowed_templates(cv), "rules": _ruleset_stats(cv),
+                "seats": out_seats, "problems": self.problems(pid) if status == "open" else [],
+                "you": {"kind": who.kind, "seat": next((s["seat"] for s in out_seats if s["mine"]), None)}}

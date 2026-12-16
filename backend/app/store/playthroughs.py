@@ -141,6 +141,14 @@ def _dump(x: Any) -> Any:
     return x
 
 
+def default_installers() -> tuple:
+    try:
+        from app.game.world_systems import install_all
+    except ImportError:
+        return ()
+    return (install_all,)
+
+
 class EngineAdapter:
     """Binds the store to the CORE agent's pure engine (app.game.engine / state / views).
 
@@ -152,8 +160,10 @@ class EngineAdapter:
     Everything answers 501 (Gated) while a module is missing.
     """
 
-    def __init__(self, installers: tuple = ()) -> None:
-        self.installers = installers      # WORLD hook installers (events/quests/dialogue), passed to build_context
+    def __init__(self, installers: tuple | None = None) -> None:
+        # WORLD hook installers (events/quests/dialogue), passed to build_context; None = world_systems.install_all
+        # when that module exists (import guarded), so every route through the store uses the same world rules
+        self.installers = default_installers() if installers is None else installers
         self._ctx: dict[str, Any] = {}
 
     def _context(self, version: dict, feature: str) -> Any:

@@ -247,6 +247,8 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
 
     # rules v2 API; the prototype tabletop.db stays open by this process, so it cannot be archived while running
     app.include_router(api_v2.build_router(store2, principal_http, legacy_in_use=lambda name: name == "tabletop.db"))
+    app.include_router(__import__("app.api.v2_extra", fromlist=["build_router"]).build_router(store2, principal_http, hardware=hw))
+    app.include_router(__import__("app.api.play", fromlist=["build_router"]).build_router(store2, principal_http, lan=lan))
     app.include_router(api_media.build_router(store2, principal_http))  # optional local media pack
 
     def need_main(request: Request) -> None:

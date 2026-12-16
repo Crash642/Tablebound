@@ -1,0 +1,159 @@
+"""Role-filtered playthrough push over WebSocket ``/ws/v2/playthroughs/{pid}`` (ADR-0013).
+
+Connection
+  1. client connects; within 5 s it sends ``{"type": "auth", "token": <device token> | null, "as": "pc" | "display"}``.
+     LAN: a valid hero / gm_remote token bound to this playthrough is required (else close 4401); ``as`` is ignored.
+     Loopback without a token: ``as=display`` -> display (public view), otherwise the computer (``pc``).
+     Editor tests: only ``pc`` on loopback (else 4403). Unknown playthrough: 4404.
+  2. server sends ``hello``, then ``lobby`` (while a lobby exists) and the current ``view`` (reconnect = the
+     same, so a reconnecting phone gets its own seat back with the current pending check).
+Server -> client
+  {"type": "hello", "protocol": "play-1", "role", "playthrough_id", "device_id", "seat_id"}
+  {"type": "view", "revision", "status", "view", "log"}     # view = gm_view | public_view | hero_view (+ remote)
+  {"type": "lobby", "lobby"}                                # lobby view as this principal may see it
+  {"type": "result", "result"}                              # answer to a WS command (same shape as REST)
+  {"type": "error", "error": {"code", "message", "params"}}
+  {"type": "pong"}
+Client -> server
+  {"type": "command", "command": {"command_id", "type", "expected_revision", "payload"}}
+  {"type": "resync"}   {"type": "ping"}
+Revocation closes the socket with 4401. Pings, resyncs and idle never write to the database; views are sent
+only when the revision moved past what this connection already has (or on resync / reconnect).
+A light watcher reads only the revision column (1.5 s) so commands sent through other routes
+(/api/v2/playthroughs/...) are pushed too.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import threading
+from dataclasses import dataclass, field
+from typing import Any, Callable
+
+from app.play.principal import PlayPrincipal
+from app.store.playthroughs import Audience, Playthroughs, audience_for, visible_log
+
+PROTOCOL = "play-1"
+
+
+def audience_of(who: PlayPrincipal, info: dict, state: dict) -> Audience:
+    if who.kind == "display":
+        return Audience("public")
+    return audience_for(who.store_actor(), who.lan, info["mode"], info["test"], state)
+
+
+def remote_block(version: dict, state: dict) -> dict:
+    """Extra data for the GM remote: what it may trigger / acknowledge. GM-entitled, no full state dump."""
+    camp = version.get("campaign") or {}
+    defs = version.get("defs") or {}
+    scene = next((s for s in camp.get("scenes", []) if s.get("id") == state.get("scene")), None) or {}
+    pause = state.get("pause")
+    return {"events": [{"id": k, "name": d.get("name", k), "category": d.get("category")}
+                       for k, d in sorted(defs.items()) if (d or {}).get("kind") == "event"],
+            "triggers": [{"id": t.get("id"), "source": t.get("source")} for t in scene.get("triggers", [])],
+            "pause": {"kind": pause.get("kind"), "id": pause.get("id"), "awaiting": list(pause.get("awaiting") or [])}
+            if isinstance(pause, dict) else None,
+            "enemy_control": (state.get("enemy_control") or {}).get("mode"),
+            "enemy_control_requested": (state.get("enemy_control") or {}).get("requested")}
+
+
+def render(plays: Playthroughs, who: PlayPrincipal, info: dict, state: dict, version: dict,
+           log: list[dict] | None = None) -> dict:
+    aud = audience_of(who, info, state)
+    view = plays.viewer(state, version, aud)
+    if who.kind == "gm_remote" and info["mode"] == "gm" and not info["test"]:
+        view = dict(view, remote=remote_block(version, state))
+    return {"type": "view", "revision": info["revision"], "status": info["status"], "view": view,
+            "log": visible_log(log or [], aud)}
+
+
+@dataclass(eq=False)
+class PConn:
+    who: PlayPrincipal
+    pid: str
+    loop: asyncio.AbstractEventLoop
+    queue: asyncio.Queue = field(default_factory=asyncio.Queue)
+    last_revision: int = -1
+
+    def push(self, msg: dict) -> None:
+        try:
+            self.loop.call_soon_threadsafe(self.queue.put_nowait, msg)
+        except RuntimeError:      # loop closed: the connection is gone
+            pass
+
+
+class PlayHub:
+    def __init__(self, plays: Playthroughs, lobby_view: Callable[[str, PlayPrincipal, set[str]], dict | None]):
+        self.plays = plays
+        self.lobby_view = lobby_view
+        self._lock = threading.Lock()
+        self._conns: dict[str, set[PConn]] = {}
+
+    # ------------------------------------------------------------------ registry
+    def attach(self, c: PConn) -> None:
+        with self._lock:
+            self._conns.setdefault(c.pid, set()).add(c)
+
+    def detach(self, c: PConn) -> None:
+        with self._lock:
+            s = self._conns.get(c.pid)
+            if s is not None:
+                s.discard(c)
+                if not s:
+                    self._conns.pop(c.pid, None)
+
+    def conns(self, pid: str) -> list[PConn]:
+        with self._lock:
+            return list(self._conns.get(pid, ()))
+
+    def connected(self, pid: str) -> set[str]:
+        return {c.who.label for c in self.conns(pid) if c.who.is_device}
+
+    def close_device(self, device_id: str) -> None:
+        with self._lock:
+            targets = [c for s in self._conns.values() for c in s if c.who.device_id == device_id]
+        for c in targets:
+            c.push({"type": "_close", "code": 4401})
+
+    def close_playthrough(self, pid: str, code: int = 4410) -> None:
+        for c in self.conns(pid):
+            c.push({"type": "_close", "code": code})
+
+    # ------------------------------------------------------------------ push (any thread)
+    def snapshot_for(self, c: PConn, log: list[dict] | None = None) -> dict:
+        info, state = self.plays.load(c.pid)
+        version = self.plays.version_of(c.pid)
+        return render(self.plays, c.who, info, state, version, log)
+
+    def publish(self, pid: str, log: list[dict] | None = None, force: bool = False) -> None:
+        conns = self.conns(pid)
+        if not conns:
+            return
+        info, state = self.plays.load(pid)
+        version = self.plays.version_of(pid)
+        cache: dict[Any, dict] = {}
+        for c in conns:
+            if not force and info["revision"] <= c.last_revision:
+                continue
+            key = (c.who.kind, c.who.lan, c.who.device_id if c.who.kind != "pc" else None)
+            msg = cache.get(key)
+            if msg is None:
+                msg = cache[key] = render(self.plays, c.who, info, state, version, log)
+            c.last_revision = info["revision"]
+            c.push(msg)
+
+    def publish_lobby(self, pid: str) -> None:
+        conns = self.conns(pid)
+        if not conns:
+            return
+        online = self.connected(pid)
+        for c in conns:
+            lv = self.lobby_view(pid, c.who, online)
+            if lv is not None:
+                c.push({"type": "lobby", "lobby": lv})
+
+    def revision(self, pid: str) -> int | None:
+        from app.store.db import PlaythroughRow
+        with self.plays.store.sm() as db:
+            r = db.get(PlaythroughRow, pid)
+            return None if r is None else r.revision

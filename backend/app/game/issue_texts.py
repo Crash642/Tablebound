@@ -1,0 +1,161 @@
+"""Russian texts for machine issue codes (validator, publication, fill, autobalance, library validation).
+
+Every issue keeps its stable ``code``, its ``params`` and the English ``message``; the API adds a Russian
+``text`` from this table when the request asks for ``Accept-Language: ru`` (the UI may also translate by code
+itself). A template may use ``{param}`` placeholders; a missing parameter never breaks the text (it is left
+out), and an unknown code falls back to the English message.
+"""
+
+from __future__ import annotations
+
+import string
+from typing import Any
+
+RU: dict[str, str] = {
+    # --- campaign / map validation (app.game.validate, fill, publish)
+    "analysis_limit": "Анализ достижимости остановлен на пределе перебора — результат неполный",
+    "analysis_skipped": "Анализ достижимости пропущен: сначала исправьте структурные ошибки",
+    "area_in_wall": "Область целиком лежит в стенах",
+    "candidate_rejected": "Кандидат для группы отклонён",
+    "capacity_exceeded": "Превышена ёмкость сцены",
+    "class_missing": "Класс не найден в библиотеке",
+    "contents_unresolved": "Содержимое контейнера не определено",
+    "dependency_search": "Не найден путь к нужному предмету или условию",
+    "duplicate_name": "Название уже занято",
+    "duplicate_placement": "Два объекта сцены с одним идентификатором",
+    "duplicate_scene": "Две сцены с одним идентификатором",
+    "duplicate_transition": "Два перехода с одним идентификатором",
+    "empty_pool": "Пул пуст: в нём нет подходящих вариантов",
+    "event_kind": "В пуле событий находится не событие",
+    "geometry_not_verified": "У карты нет сетки: проверены только связи, не геометрия",
+    "give_item_empty": "Выдача предмета без предмета и группы",
+    "hero_template_missing": "Шаблон героя не найден",
+    "map_all_blocked": "Все клетки карты заблокированы",
+    "map_missing": "Для сцены нет карты",
+    "map_version_missing": "Нет нужной версии карты",
+    "no_entry_point": "На карте нет точки входа",
+    "no_scenes": "В кампании нет ни одной сцены",
+    "no_soft_lock": "Тупиков не найдено",
+    "no_terminal_reachable": "Ни один финал недостижим",
+    "no_terminal_scene": "Нет финальной сцены",
+    "open_group_invalid": "Группа открытия указана неверно",
+    "placement_in_wall": "Объект стоит в стене",
+    "placement_on_wall": "Объект стоит на заблокированной клетке",
+    "placement_outside_grid": "Объект за пределами сетки",
+    "placement_without_cell": "У объекта не указана клетка",
+    "point_in_wall": "Точка находится в стене",
+    "point_without_cell": "У точки не указана клетка",
+    "pool_candidates": "В пуле мало вариантов",
+    "quest_missing": "Задание не найдено",
+    "quest_never_activated": "Задание никогда не активируется",
+    "quest_reachable": "Задание выполнимо",
+    "quest_scene_missing": "Сцена задания не найдена",
+    "quest_slot_missing": "Нет места для цели задания",
+    "quest_target_before_activation": "Цель задания расходуется раньше, чем задание активируется",
+    "quest_unreachable": "Задание невыполнимо",
+    "ref_missing": "Ссылка на отсутствующее определение {ref}",
+    "region_in_wall": "Область лежит в стенах",
+    "region_inaccessible": "Область недостижима от входов",
+    "region_outside_grid": "Область выходит за пределы сетки",
+    "reserve_failed": "Не удалось разместить обязательный предмет",
+    "reserve_impossible": "Обязательный предмет разместить невозможно",
+    "ruleset_unknown": "Неизвестный набор правил",
+    "scene_missing": "Сцена не найдена",
+    "setting_mismatch": "Сеттинг определения не совпадает с сеттингом кампании",
+    "soft_lock": "Возможен тупик: прохождение может застрять",
+    "start_point_missing": "Нет стартовой точки",
+    "start_scene_missing": "Нет стартовой сцены",
+    "state_unknown": "Неизвестное состояние объекта",
+    "terminal_reachable": "Финал достижим",
+    "text_missing": "Не найден текст повествования",
+    "transition_point_missing": "У перехода нет точки",
+    "transition_scene_missing": "Переход ведёт в несуществующую сцену",
+    "trigger_area_missing": "Триггер ссылается на несуществующую область",
+    "trigger_object_missing": "Триггер ссылается на несуществующий объект",
+    "unsupported_definition": "Определение не поддерживается движком и не может войти в кампанию",
+    # --- library validation (app.api.v2_extra)
+    "schema_invalid": "Поле {field}: значение не подходит по схеме",
+    "invalid_definition": "Поле {field}: значение не подходит по схеме",
+    "id_exists": "Идентификатор {id} уже занят",
+    "id_kind_conflict": "Идентификатор {id} занят определением другого типа",
+    "new_version": "Сохранение создаст новую версию {id}",
+    "name_taken": "Название «{name}» уже занято",
+    "ref_not_supported": "Ссылка на определение {ref} со статусом «{status}»",
+    "status_not_supported": "Статус «{status}»: определение не попадёт в запускаемый контент",
+    # --- autobalance (app.game.autobalance)
+    "too_strong": "Слишком сильно для допустимого диапазона",
+    "too_weak": "Слишком слабо: почти бесполезно в игре",
+    "too_extreme": "Событие слишком сильное (влияние {impact}, допустимо до {max}): редкость не оправдывает разрушительный эффект",
+    "impact_out_of_range": "Влияние события больше {max}",
+    "impact_mismatch": "Указанное влияние {declared} не совпадает с расчётным {computed}",
+    "category_mismatch": "Операции не соответствуют категории события «{category}»",
+    "effect_unknown": "Эффекта {ref} нет в библиотеке",
+    "encounter_unknown": "Встречи {ref} нет в библиотеке",
+    "fake_risk": "Риск проваливается лишь в {p_fail} случаев — это не настоящий противовес",
+    "fake_counterweight": "Недостаток «{counterweight}» не действует в игре и не может быть компенсацией",
+    "needs_counterweight": "Нужен реальный противовес или более высокий уровень",
+    "risk_without_check": "Риску нужна проверка",
+    "heal_too_large": "Один предмет лечит не больше {max} ОЗ",
+    "melee_reach": "Оружие ближнего боя достаёт не дальше 2 клеток",
+    "weapon_stat_unusual": "Необычная характеристика для оружия категории «{category}»: {stat}",
+    "resist_without_effect": "Состояния «{canonical}» нет: иммунитет ничего не даёт",
+    "potency_mismatch": "Сила {declared} не совпадает со шкалой ({expected})",
+    "control_too_long": "Контроль длится {duration} ходов, максимум {max}",
+    "polarity_mode_mismatch": "Полярность эффекта не соответствует его действию",
+    "stun_exit_too_hard": "Слишком сложный выход из оглушения: возможна бесконечная цепочка",
+    "duration_long": "Длительность {duration} ходов — слишком долго для состояния",
+    "hero_checks_pointless": "Атака выше +8 или защита выше 14 делают проверки героев бессмысленными",
+    "threat_mismatch": "Сохранённая угроза {declared} отличается от расчётной {computed}",
+    "boss_not_bound": "Босс должен быть привязан к кампании",
+    "enemy_no_attack": "У врага нет атаки",
+    "unsupported_kind": "Автобаланс не поддерживает этот тип",
+    "out_of_engine_range": "Значения вне допустимых пределов движка",
+    "unknown_role": "Неизвестная роль",
+    "unknown_tier": "Неизвестный уровень",
+    "bad_request": "Недопустимый запрос",
+    "publish_refused": "Публикация отклонена проверкой",
+    "views_not_implemented": "Представление состояния пока недоступно",
+}
+
+
+class _Safe(dict):
+    def __missing__(self, key: str) -> str:
+        return ""
+
+
+def _fmt(v: Any) -> str:
+    if isinstance(v, float):
+        return f"{v:.0%}" if 0 < v < 1 else f"{v:g}"
+    if isinstance(v, (list, tuple)):
+        return ", ".join(map(str, v))
+    return str(v)
+
+
+def text(code: str, params: dict[str, Any] | None = None, lang: str = "ru", fallback: str = "") -> str:
+    """Localised text of an issue code; the English fallback when the language or code is unknown."""
+    if lang != "ru" or code not in RU:
+        return fallback or code
+    p = {k: _fmt(v) for k, v in (params or {}).items()}
+    out = string.Formatter().vformat(RU[code], (), _Safe(p))
+    return " ".join(out.replace("«»", "").split())
+
+
+def wants_ru(accept_language: str | None) -> bool:
+    """True when Accept-Language prefers Russian (first listed language)."""
+    if not accept_language:
+        return False
+    first = accept_language.split(",")[0].strip().lower()
+    return first.startswith("ru")
+
+
+def localize(issue: dict[str, Any], lang: str) -> dict[str, Any]:
+    """Issue dict -> the same dict with `params` (always) and a localised `text` (ru only)."""
+    out = dict(issue)
+    params = dict(out.get("params") or {})
+    for k in ("scene", "ref"):
+        if out.get(k) is not None and k not in params:
+            params[k] = out[k]
+    out["params"] = params
+    if lang == "ru":
+        out["text"] = text(out.get("code", ""), params, "ru", out.get("message", ""))
+    return out
