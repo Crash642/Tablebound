@@ -1,0 +1,310 @@
+/**
+ * Play-screen client for the rules-v2 play API (backend/app/api/play.py, `/api/v2/play`, ADR-0013) and
+ * its WebSocket `/ws/v2/playthroughs/{pid}` (app/play/hub.py, protocol play-1).
+ *
+ * - Every game command goes through `sendCommand`: one uuid `command_id` per user intent,
+ *   `expected_revision` from the last view; a network failure is retried with the SAME command_id
+ *   (the server answers the stored result, never a second effect); a 409 refreshes the view and the
+ *   command is re-sent once with the SAME command_id and the new revision (the server re-validates).
+ * - A paired phone authenticates with its device token (Authorization: Bearer); the token never goes
+ *   into a URL. The computer (loopback) needs no token.
+ * - Endpoints that this backend build does not have raise ApiError{missing:true}; screens say so.
+ */
+import { ApiError } from '../api/http';
+import type { CommandResult, GameView, LogEntry, StateResponse } from './types';
+
+export const V2 = '/api/v2';
+export const PLAY = '/api/v2/play';
+const enc = encodeURIComponent;
+
+// ------------------------------------------------------------------ device (phone) credentials
+
+const TOKEN_KEY = 'tb.v2.device';
+
+export interface DeviceCred { device_id: string; token: string; name?: string }
+
+export function deviceCred(): DeviceCred | null {
+  try {
+    const raw = localStorage.getItem(TOKEN_KEY);
+    return raw ? (JSON.parse(raw) as DeviceCred) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setDeviceCred(c: DeviceCred | null): void {
+  if (c) localStorage.setItem(TOKEN_KEY, JSON.stringify(c));
+  else localStorage.removeItem(TOKEN_KEY);
+}
+
+let useDeviceToken = false;
+/** Phone screens call this once: every request then carries the paired device token. */
+export function enableDeviceAuth(on: boolean): void {
+  useDeviceToken = on;
+}
+
+// ------------------------------------------------------------------ http
+
+function toError(status: number, body: unknown, path: string): ApiError {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const err = b.error as { code?: string; message?: string; params?: Record<string, string | number> } | undefined;
+  if (err && typeof err === 'object') return new ApiError(status, err.code ?? `http_${status}`, err.message ?? '', err.params ?? {}, false, body);
+  const detail = b.detail;
+  if ((status === 404 || status === 405) && (detail === undefined || detail === 'Not Found' || detail === 'Method Not Allowed')) {
+    return new ApiError(status, 'endpoint_missing', path, { path }, true, body);
+  }
+  if (Array.isArray(detail)) {
+    const first = detail[0] as { loc?: unknown[]; msg?: string } | undefined;
+    return new ApiError(status, 'invalid_request', `${(first?.loc ?? []).join('.')}: ${first?.msg ?? ''}`, {}, false, body);
+  }
+  if (detail && typeof detail === 'object') {
+    const d = detail as { code?: string; message?: string; params?: Record<string, string | number> };
+    return new ApiError(status, d.code ?? `http_${status}`, d.message ?? '', d.params ?? {}, false, body);
+  }
+  return new ApiError(status, `http_${status}`, typeof detail === 'string' ? detail : '', {}, false, body);
+}
+
+export async function call<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const cred = useDeviceToken ? deviceCred() : null;
+  if (cred) headers.Authorization = `Bearer ${cred.token}`;
+  let r: Response;
+  try {
+    r = await fetch(path, { method, signal, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch (e) {
+    if ((e as Error).name === 'AbortError') throw e;
+    throw new ApiError(0, 'offline', '', {}, false, null);
+  }
+  const text = await r.text();
+  let parsed: unknown = null;
+  if (text) {
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      parsed = text;
+    }
+  }
+  if (r.ok && typeof parsed === 'string' && parsed.trimStart().startsWith('<')) throw new ApiError(404, 'endpoint_missing', path, { path }, true, null);
+  if (!r.ok) throw toError(r.status, parsed, path);
+  return parsed as T;
+}
+
+// ------------------------------------------------------------------ ids
+
+/** 32 hex chars; crypto.getRandomValues works on plain-http LAN pages where randomUUID does not. */
+export function newCommandId(): string {
+  const b = new Uint8Array(16);
+  crypto.getRandomValues(b);
+  return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+// ------------------------------------------------------------------ play API (/api/v2/play)
+
+interface ViewBody { id: string; mode: string; test: boolean; status: string; revision: number; view: GameView | null }
+
+const toState = (b: ViewBody): StateResponse => ({
+  id: b.id, mode: b.mode, test: b.test, status: b.status, revision: b.revision, state: b.view, campaign_id: '', campaign_version: 0,
+});
+
+export const play = {
+  state: async (pid: string, signal?: AbortSignal) => toState(await call<ViewBody>('GET', `${PLAY}/${enc(pid)}/view`, undefined, signal)),
+  saveAndFinish: (pid: string, expected_revision?: number) =>
+    call<{ playthrough_id: string; revision: number; saved_at: string }>('POST', `${PLAY}/${enc(pid)}/save-and-finish`,
+      expected_revision === undefined ? {} : { expected_revision }),
+  resume: async (pid: string, discard_unsaved = false) => toState(await call<ViewBody>('POST', `${PLAY}/${enc(pid)}/resume`, { discard_unsaved })),
+  exit: (pid: string) => call<{ exited: string; saved: boolean }>('POST', `${PLAY}/${enc(pid)}/exit`, {}),
+};
+
+// ------------------------------------------------------------------ the one command helper
+
+export interface CommandOutcome {
+  result: CommandResult | null;
+  /** The newest view the server gave us on the way (409 body), if any. */
+  fresh: StateResponse | null;
+  error: ApiError | null;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Send one game command. `revision()` returns the revision of the view the user acted on.
+ * Network failures retry with the same command_id (idempotent); a 409 refreshes the view
+ * (`onFresh`) and re-sends once with the same command_id and the new revision.
+ */
+export async function sendCommand(pid: string, type: string, payload: Record<string, unknown>, revision: () => number,
+  onFresh?: (s: StateResponse) => void, commandId = newCommandId()): Promise<CommandOutcome> {
+  let rev = revision();
+  let fresh: StateResponse | null = null;
+  let staleRetried = false;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      const result = await call<CommandResult>('POST', `${PLAY}/${enc(pid)}/commands`,
+        { command_id: commandId, type, expected_revision: rev, payload });
+      return { result, fresh, error: null };
+    } catch (e) {
+      const err = e as ApiError;
+      if (err.status === 409 && err.code === 'stale_revision') {
+        try {
+          fresh = await play.state(pid);
+        } catch {
+          fresh = null;
+        }
+        if (fresh) onFresh?.(fresh);
+        const params = (err.body as { error?: { params?: { revision?: number } } })?.error?.params ?? {};
+        const newRev = fresh?.revision ?? params.revision;
+        if (staleRetried || typeof newRev !== 'number') return { result: null, fresh, error: err };
+        staleRetried = true;
+        rev = newRev;
+        continue;
+      }
+      if (err.code === 'offline' || err.status >= 502) {
+        await sleep(300 * (attempt + 1));
+        continue;
+      }
+      return { result: null, fresh, error: err };
+    }
+  }
+  return { result: null, fresh, error: new ApiError(0, 'offline', '', {}, false, null) };
+}
+
+// ------------------------------------------------------------------ live updates (WS play-1)
+
+export type LiveStatus = 'connecting' | 'live' | 'polling' | 'offline';
+
+export type LiveMessage =
+  | { type: 'hello'; role: string; playthrough_id: string; device_id: string | null; seat_id: string | null }
+  | { type: 'view'; revision: number; status: string; view: GameView | null; log: LogEntry[] }
+  | { type: 'lobby'; lobby: Lobby }
+  | { type: 'result'; result: CommandResult }
+  | { type: 'error'; error: { code: string; message: string } };
+
+/**
+ * Subscribe to a playthrough over WS (auth in the first message; token never in the URL).
+ * `as: 'display'` asks for the public table view (loopback only). When the socket cannot be opened,
+ * `poll` (if given) is called every `pollMs`; the table display passes none — it never falls back to a
+ * route that would return more than the public view.
+ */
+export function subscribe(pid: string, opts: {
+  as?: 'pc' | 'display'; onMessage: (m: LiveMessage) => void; onStatus: (s: LiveStatus) => void; poll?: () => void; pollMs?: number;
+}): () => void {
+  let closed = false;
+  let ws: WebSocket | null = null;
+  let pollId: number | undefined;
+  let retry: number | undefined;
+  let failures = 0;
+
+  const startPolling = () => {
+    if (closed) return;
+    if (!opts.poll) {
+      opts.onStatus('offline');
+      return;
+    }
+    if (pollId !== undefined) return;
+    opts.onStatus('polling');
+    pollId = window.setInterval(() => opts.poll?.(), opts.pollMs ?? 1500);
+  };
+  const stopPolling = () => {
+    if (pollId !== undefined) window.clearInterval(pollId);
+    pollId = undefined;
+  };
+
+  const open = () => {
+    if (closed) return;
+    if (pollId === undefined) opts.onStatus('connecting');
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    try {
+      ws = new WebSocket(`${proto}://${location.host}/ws/v2/playthroughs/${enc(pid)}`);
+    } catch {
+      startPolling();
+      return;
+    }
+    const sock = ws;
+    sock.onopen = () => {
+      const cred = useDeviceToken ? deviceCred() : null;
+      sock.send(JSON.stringify({ type: 'auth', token: cred?.token ?? null, as: opts.as ?? 'pc' }));
+    };
+    sock.onmessage = (ev) => {
+      let m: LiveMessage;
+      try {
+        m = JSON.parse(String(ev.data)) as LiveMessage;
+      } catch {
+        return;
+      }
+      if (m.type === 'hello') {
+        failures = 0;
+        stopPolling();
+        opts.onStatus('live');
+      }
+      if ((m as { type: string }).type !== 'pong') opts.onMessage(m);
+    };
+    sock.onclose = () => {
+      if (ws === sock) ws = null;
+      if (closed) return;
+      failures += 1;
+      startPolling();
+      retry = window.setTimeout(open, Math.min(10000, 700 * failures));
+    };
+  };
+  open();
+  const ping = window.setInterval(() => {
+    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'ping' }));
+  }, 20000);
+  return () => {
+    closed = true;
+    stopPolling();
+    window.clearTimeout(retry);
+    window.clearInterval(ping);
+    ws?.close();
+  };
+}
+
+// ------------------------------------------------------------------ lobby / pairing
+
+export interface LobbyHero { name: string; class_id: string; template_id?: string | null; description?: string; base_stats?: Record<string, number> }
+export interface LobbySeat {
+  seat: string;
+  position: number;
+  claimed: boolean;
+  mine: boolean;
+  owner_kind: 'pc' | 'device' | null;
+  connected: boolean;
+  hero: LobbyHero | null;
+  ready: boolean;
+}
+export interface LobbyClass { id: string; name: string; limit?: number | null }
+export interface LobbyTemplate { id: string; name: string; class_id: string; base_stats: Record<string, number>; description?: string }
+export interface LobbySettings { hero_count: number; dice_mode: 'digital' | 'physical'; death_mode: 'permadeath' | 'lenient'; display: boolean; figures: 'virtual' | 'physical' }
+
+export interface Lobby {
+  playthrough_id: string;
+  mode: 'gm' | 'no_gm' | 'solo';
+  status: 'open' | 'started' | string;
+  revision: number;
+  campaign: { id: string; version: number; name?: string };
+  settings: LobbySettings;
+  party: { min_heroes: number; max_heroes: number; death_modes: string[]; class_limits: Record<string, number> };
+  classes: LobbyClass[];
+  templates: LobbyTemplate[];
+  rules: { base_min: number; base_max: number; budget: number; stats: string[] };
+  seats: LobbySeat[];
+  problems: { code: string; seat?: string }[];
+  you: { kind: string; seat: string | null };
+}
+
+export interface Invite { code: string; role: string; expires_at: string; urls: string[]; qr_svg: string | null; lan_enabled: boolean }
+
+export const lobby = {
+  create: (campaign_id: string, version: number, mode: string) => call<Lobby>('POST', `${PLAY}/lobbies`, { campaign_id, version, mode }),
+  get: (pid: string, signal?: AbortSignal) => call<Lobby>('GET', `${PLAY}/${enc(pid)}/lobby`, undefined, signal),
+  settings: (pid: string, s: LobbySettings, expected_revision?: number) => call<Lobby>('PUT', `${PLAY}/${enc(pid)}/lobby/settings`, { ...s, expected_revision: expected_revision ?? null }),
+  invite: (pid: string, role: 'hero' | 'gm_remote') => call<Invite>('POST', `${PLAY}/${enc(pid)}/invitations`, { role }),
+  claim: (pid: string, seat: string) => call<Lobby>('POST', `${PLAY}/${enc(pid)}/seats/${enc(seat)}/claim`, {}),
+  release: (pid: string, seat: string) => call<Lobby>('POST', `${PLAY}/${enc(pid)}/seats/${enc(seat)}/release`, {}),
+  hero: (pid: string, seat: string, hero: Record<string, unknown>) => call<Lobby>('PUT', `${PLAY}/${enc(pid)}/seats/${enc(seat)}/hero`, hero),
+  ready: (pid: string, seat: string, ready: boolean) => call<Lobby>('POST', `${PLAY}/${enc(pid)}/seats/${enc(seat)}/ready`, { ready }),
+  start: (pid: string) => call<Lobby>('POST', `${PLAY}/${enc(pid)}/start`, {}),
+  devices: (pid: string) => call<{ devices: { id: string; name: string; role: string; connected: boolean }[] }>('GET', `${PLAY}/${enc(pid)}/devices`),
+  pair: (code: string, name: string) => call<{ device_id: string; token: string; playthrough_id: string; role: string }>('POST', `${PLAY}/pair`, { code, name }),
+  me: () => call<{ device_id: string | null; role: string; playthrough_id: string | null; seat_id: string | null }>('GET', `${PLAY}/me`),
+};

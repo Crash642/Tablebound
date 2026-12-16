@@ -1,11 +1,13 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './app/app.css';
-import { GamePlaceholder } from './app/GamePlaceholder';
 import { MainMenu } from './app/MainMenu';
 import { useRoute } from './app/router';
 import { StartGame } from './app/StartGame';
 import { DisplayPage } from './display/DisplayPage';
+import { GameRoute } from './game/GameRoute';
+import { PhonePage } from './game/PhonePage';
+import { TablePage } from './game/TablePage';
 import { GmPage } from './gm/GmPage';
 import { loadLanguage, useT } from './i18n';
 import './index.css';
@@ -34,7 +36,9 @@ function Root() {
   if (path === '/play') return <PlayPage />;
   if (path === '/') return <MainMenu />;
   if (path === '/start') return <StartGame />;
-  if (path === '/game') return <GamePlaceholder />;
+  if (path === '/game') return <GameRoute />;
+  if (parts[0] === 'table' && parts[1]) return <TablePage pid={parts[1]} />;
+  if (path === '/phone' || path === '/play/join') return <PhonePage />;
   if (parts[0] === 'workshop') return <WorkshopPage />;
   if (path === '/settings') return <SettingsPage />;
   return (

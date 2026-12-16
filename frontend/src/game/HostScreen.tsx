@@ -1,0 +1,56 @@
+/**
+ * No-GM group host on the PC (§6.2): the computer shows the same public table as the projector (the server
+ * gives the host the public view — never a hero's private data, never GM powers). Phones play the heroes.
+ * Escape: session menu with pairing (reconnect a phone), save and finish / exit, the table window.
+ */
+import { useState } from 'react';
+import { describeError } from '../app/ui';
+import { useT } from '../i18n';
+import { lobby as lobbyApi, type Invite } from './api';
+import { Board } from './Board';
+import { InviteCard } from './Lobby';
+import { useDefs } from './names';
+import { ErrorLine, LogList, PausePanel, PendingCheck, QuestList, TeamList, TurnBar } from './panels';
+import { SessionMenu, useEscapeMenu } from './SessionMenu';
+import type { GameHandle } from './useGame';
+
+export function HostScreen({ pid, g }: { pid: string; g: GameHandle }) {
+  const t = useT();
+  const [menu, setMenu] = useEscapeMenu();
+  const [invite, setInvite] = useState<Invite | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const view = g.data?.state ?? null;
+  const nameOf = useDefs(view ? view.heroes.map((h) => h.class_id ?? '').filter(Boolean) : [], view?.names);
+  if (!view) return <div className="g-loading" aria-busy="true">{t('common.loading')}</div>;
+  const cmd = (type: string, payload?: Record<string, unknown>) => g.command(type, payload);
+  return (
+    <div className="g-host" data-testid="host-screen">
+      <main className="g-map-area">
+        <TurnBar view={view}>
+          <span className="grow" />
+          <span className={`live live-${g.live}`} data-testid="live-status">{t(`play.live.${g.live}`)}</span>
+          <button onClick={() => setMenu(true)} data-testid="open-menu">{t('session.menu')}</button>
+        </TurnBar>
+        <Board view={view} activeId={view.turn.active} publicMode />
+        {view.pause && <div className="g-overlay"><PausePanel view={view} heroIds={[]} cmd={cmd} logs={g.logs} host /></div>}
+      </main>
+      <aside className="g-side">
+        <ErrorLine err={g.lastError} onClose={g.clearError} />
+        <PendingCheck view={view} heroIds={[]} cmd={cmd} nameOf={nameOf} />
+        <h4>{t('play.team')}</h4>
+        <TeamList view={view} nameOf={nameOf} />
+        <h4>{t('play.tab.quests')}</h4>
+        <QuestList view={view} />
+        <h4>{t('play.tab.log')}</h4>
+        <LogList view={view} logs={g.logs} nameOf={nameOf} />
+      </aside>
+      {menu && (
+        <SessionMenu pid={pid} revision={g.data?.revision ?? 0} onClose={() => setMenu(false)}>
+          <button onClick={() => lobbyApi.invite(pid, 'hero').then(setInvite, (e) => setErr(describeError(e)))} data-testid="host-invite">{t('lobby.invite_hero')}</button>
+          {invite && <InviteCard invite={invite} />}
+          {err && <div className="notice err">{err}</div>}
+        </SessionMenu>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,127 @@
+/**
+ * One live playthrough for a play screen: the role-filtered view pushed by the server (WS play-1, REST
+ * `/view` as the fallback for screens allowed to poll), the lobby while it exists, a command function
+ * that goes through `sendCommand`, the log entries this audience received (pushes + command answers;
+ * the view itself carries no history) and the live status. A view is replaced only by a newer or equal
+ * revision, so out-of-order answers never roll it back.
+ */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ApiError } from '../api/http';
+import { lobby as lobbyApi, play, sendCommand, subscribe, type LiveStatus, type Lobby } from './api';
+import type { CommandResult, LogEntry, StateResponse } from './types';
+
+export interface GameHandle {
+  data: StateResponse | null;
+  lobby: Lobby | null;
+  hello: { role: string; device_id: string | null; seat_id: string | null } | null;
+  error: ApiError | null;
+  live: LiveStatus;
+  logs: LogEntry[];
+  busy: boolean;
+  lastError: { code: string; message: string } | null;
+  refresh: () => Promise<void>;
+  refreshLobby: () => Promise<void>;
+  command: (type: string, payload?: Record<string, unknown>) => Promise<CommandResult | null>;
+  clearError: () => void;
+}
+
+const MAX_LOGS = 300;
+
+export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPoll?: boolean } = {}): GameHandle {
+  const [data, setData] = useState<StateResponse | null>(null);
+  const [lb, setLobby] = useState<Lobby | null>(null);
+  const [hello, setHello] = useState<GameHandle['hello']>(null);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [live, setLive] = useState<LiveStatus>('connecting');
+  const [logs, setLogs] = useState<LogEntry[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [lastError, setLastError] = useState<{ code: string; message: string } | null>(null);
+  const revRef = useRef(-1);
+  const pidRef = useRef(pid);
+
+  const accept = useCallback((s: StateResponse) => {
+    if (s.id !== pidRef.current) return;
+    if (s.revision < revRef.current) return;
+    revRef.current = s.revision;
+    setData(s);
+    setError(null);
+  }, []);
+
+  const addLogs = useCallback((entries: LogEntry[] | undefined) => {
+    if (!entries?.length) return;
+    setLogs((old) => {
+      const seen = new Set(old.map((e) => `${e.seq}:${e.kind}`));
+      const add = entries.filter((e) => !seen.has(`${e.seq}:${e.kind}`));
+      return add.length ? [...old, ...add].sort((a, b) => a.seq - b.seq).slice(-MAX_LOGS) : old;
+    });
+  }, []);
+
+  const refresh = useCallback(async () => {
+    const id = pidRef.current;
+    if (!id || opts.noPoll) return;
+    try {
+      accept(await play.state(id));
+    } catch (e) {
+      setError(e as ApiError);
+    }
+  }, [accept, opts.noPoll]);
+
+  const refreshLobby = useCallback(async () => {
+    const id = pidRef.current;
+    if (!id || opts.noPoll) return;
+    try {
+      setLobby(await lobbyApi.get(id));
+    } catch (e) {
+      if ((e as ApiError).status === 404) setLobby(null);
+    }
+  }, [opts.noPoll]);
+
+  useEffect(() => {
+    pidRef.current = pid;
+    revRef.current = -1;
+    setData(null);
+    setLobby(null);
+    setLogs([]);
+    if (!pid) return;
+    void refresh();
+    return subscribe(pid, {
+      as: opts.as,
+      onStatus: setLive,
+      poll: opts.noPoll ? undefined : () => {
+        void refresh();
+        void refreshLobby();
+      },
+      onMessage: (m) => {
+        if (m.type === 'hello') setHello({ role: m.role, device_id: m.device_id, seat_id: m.seat_id });
+        else if (m.type === 'view') {
+          addLogs(m.log);
+          accept({ id: pid, mode: m.view?.mode ?? '', test: false, status: m.status, revision: m.revision, state: m.view, campaign_id: '', campaign_version: 0 });
+        } else if (m.type === 'lobby') setLobby(m.lobby);
+        else if (m.type === 'error') setError(Object.assign(new Error(m.error.message), { code: m.error.code, status: 0, params: {}, missing: false, body: m }) as unknown as ApiError);
+      },
+    });
+  }, [pid, opts.as, opts.noPoll, refresh, refreshLobby, accept, addLogs]);
+
+  const command = useCallback(async (type: string, payload: Record<string, unknown> = {}) => {
+    const id = pidRef.current;
+    if (!id) return null;
+    setBusy(true);
+    setLastError(null);
+    try {
+      const out = await sendCommand(id, type, payload, () => Math.max(0, revRef.current), accept);
+      if (out.error) {
+        setLastError({ code: out.error.code, message: out.error.message });
+        return null;
+      }
+      const r = out.result!;
+      addLogs(r.log);
+      if (r.status === 'rejected') setLastError(r.error ?? { code: 'rejected', message: '' });
+      if (r.revision > revRef.current) await refresh();
+      return r;
+    } finally {
+      setBusy(false);
+    }
+  }, [accept, addLogs, refresh]);
+
+  return { data, lobby: lb, hello, error, live, logs, busy, lastError, refresh, refreshLobby, command, clearError: () => setLastError(null) };
+}

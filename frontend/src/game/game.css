@@ -1,0 +1,115 @@
+/* Play screens (rules v2): solo PC, GM desktop, host, table display, phone. Functional layout only. */
+
+.g-loading { padding: 24px; }
+.board { position: relative; flex: 1; min-height: 200px; min-width: 0; overflow: hidden; background: #14161b; border-radius: 6px; }
+.board canvas:focus-visible { outline: 2px solid var(--accent, #7fb2ff); outline-offset: -2px; }
+.board-empty, .board-nogrid { display: grid; place-items: center; padding: 24px; text-align: center; }
+.board-zoom { position: absolute; right: 6px; bottom: 6px; display: flex; flex-direction: column; gap: 4px; }
+.board-zoom button { width: 34px; height: 34px; padding: 0; font-size: 18px; opacity: .85; }
+
+.turn-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 8px; background: var(--panel, #1b1d23); border-bottom: 1px solid var(--line, #333); }
+.live { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line, #333); }
+.live-live { color: #5fd38d; border-color: #2f6b47; }
+.live-polling { color: #f0c04b; }
+.live-offline { color: #ff6b6b; border-color: #7a2b2b; }
+
+/* solo: 75 / 25 */
+.g-solo, .g-host { display: grid; grid-template-columns: minmax(0, 3fr) minmax(300px, 1fr); height: 100vh; }
+.g-map-area { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.g-side { overflow-y: auto; border-left: 1px solid var(--line, #333); padding: 8px 10px 40px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.g-overlay { position: absolute; inset: auto 16px 16px 16px; z-index: 5; }
+.g-tab-body { display: flex; flex-direction: column; gap: 8px; }
+.g-tabs { display: flex; gap: 2px; flex-wrap: wrap; border-bottom: 1px solid var(--line, #333); }
+.g-tabs button { border-radius: 6px 6px 0 0; padding: 5px 10px; }
+.g-tabs button.active { background: var(--accent, #7fb2ff); color: #0b0d12; border-color: var(--accent, #7fb2ff); }
+.badge { display: inline-block; min-width: 16px; margin-left: 4px; padding: 0 4px; border-radius: 8px; background: #e0524b; color: #fff; font-size: 11px; }
+.hero-switch button.active { background: var(--accent, #7fb2ff); color: #0b0d12; }
+
+/* GM */
+.g-gm { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(0, 2.6fr) minmax(260px, 1.1fr); height: 100vh; }
+.g-gm-info, .g-gm-actions { overflow-y: auto; padding: 8px 10px 40px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.g-gm-info { border-right: 1px solid var(--line, #333); }
+.g-gm-actions { border-left: 1px solid var(--line, #333); }
+.g-scene-name { margin: 0; font-size: 16px; }
+.enemy.dead, .hero-sheet.dead { opacity: .55; }
+@media (max-width: 1100px) {
+  .g-gm { grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); grid-template-rows: 60vh auto; height: auto; min-height: 100vh; }
+  .g-gm .g-map-area { grid-column: 1 / -1; grid-row: 1; }
+  .g-gm-info { grid-row: 2; border-right: none; }
+  .g-gm-actions { grid-row: 2; }
+  .g-solo, .g-host { grid-template-columns: 1fr; grid-template-rows: 62vh auto; height: auto; }
+  .g-side { border-left: none; }
+}
+
+/* panels */
+.hero-sheet { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--line, #333); border-radius: 8px; padding: 6px 8px; background: #191b20; }
+.g-hp { display: flex; align-items: center; gap: 8px; }
+.hp-bar { flex: 1; height: 10px; background: #3a1d1d; border-radius: 5px; overflow: hidden; }
+.hp-bar > div { height: 100%; background: #d4483f; transition: width .3s; }
+.g-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 8px; margin: 2px 0; }
+.g-stat { display: flex; justify-content: space-between; gap: 4px; }
+.g-stat dt { color: var(--muted, #999); font-size: 12px; }
+.g-stat dd { margin: 0; font-weight: 600; }
+.statuses { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.inventory h4, .abilities h4, .cell-actions h4 { margin: 6px 0 2px; }
+.equip-list, .g-items, .abilities ul, .team, .quests, .dialogue-options { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.slot { width: 90px; }
+.g-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid #262a33; }
+.g-item-icon { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 6px; background: #2b3140; font-weight: 700; }
+.inventory.big .g-item-icon { width: 52px; height: 52px; font-size: 24px; }
+.inventory.big .g-item button { min-height: 44px; }
+.act-group { border: 1px solid #2a2e38; border-radius: 6px; padding: 6px; margin: 4px 0; display: flex; flex-direction: column; gap: 4px; }
+.act-buttons { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.pending-check { border: 2px solid #f0c04b; border-radius: 8px; padding: 8px; background: #2a2414; display: flex; flex-direction: column; gap: 6px; }
+.face { width: 64px; font-size: 20px; text-align: center; }
+.pause-panel { border: 1px solid #7fb2ff; border-radius: 8px; padding: 10px 12px; background: #151b28f2; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 8px 30px #000a; }
+.pause-panel h3 { margin: 0; }
+.narrative { white-space: pre-wrap; font-size: 16px; line-height: 1.45; }
+.dialogue { border: 1px solid #c9a84a; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.dialogue-options button { width: 100%; text-align: left; }
+.team li.active { color: #f5c542; }
+.quests li.secret { border-left: 3px solid #b37cff; padding-left: 6px; }
+.g-log { list-style: none; padding: 0; margin: 0; font-size: 13px; display: flex; flex-direction: column; gap: 2px; max-height: 40vh; overflow-y: auto; }
+.small { font-size: 12px; }
+
+/* modal */
+.g-modal-back { position: fixed; inset: 0; background: #000b; display: grid; place-items: center; z-index: 50; }
+.g-modal { width: min(440px, 94vw); background: var(--panel, #1b1d23); border: 1px solid var(--line, #333); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.g-menu-buttons { display: flex; flex-direction: column; gap: 6px; }
+.g-menu-buttons > * { text-align: center; }
+
+/* lobby */
+.lobby fieldset { border: none; margin: 0; padding: 5px 0; }
+.seats { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+.invite { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.qr svg { width: 180px; height: 180px; background: #fff; border-radius: 6px; }
+.code { font-size: 20px; letter-spacing: .08em; user-select: all; }
+.hero-form { display: flex; flex-direction: column; gap: 6px; }
+.field-block { display: flex; flex-direction: column; gap: 2px; }
+
+/* table display */
+.g-table { position: fixed; inset: 0; background: #000; display: flex; }
+.g-table .board { border-radius: 0; background: #000; }
+.g-blackout { position: absolute; inset: 0; background: #000; }
+.g-table-narrative { position: absolute; left: 6%; right: 6%; bottom: 6%; background: #000c; border: 1px solid #555; border-radius: 10px; padding: 16px 22px; font-size: 22px; color: #eee; }
+.g-table-wait { margin: auto; color: #666; }
+.g-table-offline { position: absolute; top: 8px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: #c33; }
+.g-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* phone */
+.phone-screen { min-height: 100dvh; display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; max-width: 640px; margin: 0 auto; }
+.phone-screen button { min-height: 40px; }
+button.big { min-height: 48px; font-size: 17px; width: 100%; }
+.phone-pair form { display: flex; flex-direction: column; gap: 10px; }
+.phone-pair input { font-size: 18px; padding: 8px; }
+.phone-hero { padding-bottom: 120px; }
+.phone-top { position: sticky; top: 0; z-index: 3; background: var(--bg, #111); padding-bottom: 4px; display: flex; flex-direction: column; gap: 4px; }
+.phone-turn { padding: 6px 8px; border-radius: 6px; background: #1e2129; }
+.phone-turn.mine { background: #173322; border: 1px solid #2fd18b; }
+.phone-board { min-height: 46dvh; max-height: 62dvh; flex: none; height: 52dvh; }
+.phone-body-main { display: flex; flex-direction: column; gap: 8px; }
+.phone-end { position: fixed; left: 0; right: 0; bottom: 52px; padding: 6px 10px; background: linear-gradient(transparent, var(--bg, #111) 30%); max-width: 640px; margin: 0 auto; }
+.phone-nav { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--panel, #1b1d23); border-top: 1px solid var(--line, #333); max-width: 640px; margin: 0 auto; }
+.phone-nav button { border-radius: 0; border: none; min-height: 52px; font-size: 13px; padding: 2px; }
+.phone-nav button.active { background: var(--accent, #7fb2ff); color: #0b0d12; }
+@media (max-height: 600px) { .phone-board { height: 40dvh; min-height: 200px; } }
