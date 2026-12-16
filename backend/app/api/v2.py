@@ -3,8 +3,9 @@
 Principals come from the app's own resolver (main.py): a loopback client is the GM / trusted local author;
 a LAN request carries a paired device token and gets that device's role. Workshop, library, import/export,
 saves, legacy actions and playthrough lifecycle are GM-on-this-computer only (never over LAN). Playthrough
-state is role-filtered: the full state only to the GM of a GM-mode playthrough (or the author of an editor
-test); every other audience goes through app.game.views, and without it they get 501 — never the GM view.
+state is role-filtered by store.playthroughs.audience_for + app.game.views: the GM view only to the GM on this
+computer in a GM-mode playthrough (or the author of an editor test); a no-GM host sees the table, a solo PC its
+heroes, a paired device only the heroes it controls. Without app.game.views the answer is 501, never raw state.
 Errors: {"error": {"code", "message", "params"}} like the rest of the API.
 """
 
@@ -24,10 +25,9 @@ from app.store import legacy
 from app.store.campaigns import Campaigns
 from app.store.db import Store
 from app.store.errors import Gated, Invalid, StoreError
-from app.store.gates import require
 from app.store.library import Library
 from app.store.maps import Maps
-from app.store.playthroughs import Actor, PlayCommand, Playthroughs, StaleRevision, _call_flex
+from app.store.playthroughs import Actor, PlayCommand, Playthroughs, StaleRevision, audience_for, visible_log
 from app.store.transfer import MAX_PACKAGE_BYTES, Exporter, Importer
 
 
@@ -153,14 +153,7 @@ def build_router(store: Store, principal: Callable[[Request], Any], *,
         return Actor(p.role, getattr(p, "device_id", None)), is_lan(request.scope)
 
     def view(info: dict, state: dict, actor: Actor, lan: bool) -> dict:
-        if actor.role == "gm" and not lan and (info["mode"] == "gm" or info["test"]):
-            return state
-        fn = require("app.game.views", "view_for", "project", feature="ролевое представление состояния")
-        model = require("app.game.state", "Playthrough", feature="ролевое представление состояния")
-        audience = "table" if actor.role == "gm" else (f"device:{actor.device_id}" if actor.device_id else actor.role)
-        out = _call_flex(fn, model.model_validate(state), {"audience": audience, "role": actor.role,
-                                                            "device_id": actor.device_id})
-        return json.loads(out.model_dump_json()) if hasattr(out, "model_dump_json") else out
+        return plays.view(info, state, actor, lan)
 
     def view_or_none(info: dict, state: dict) -> dict:
         """After create/resume (already committed): the state if this audience may see it, else None."""
@@ -431,8 +424,8 @@ def build_router(store: Store, principal: Callable[[Request], Any], *,
                 e.view = None
             raise
         if res.get("log"):
-            full = actor.role == "gm" and not lan and (info["mode"] == "gm" or info["test"])
-            res = dict(res, log=[x for x in res["log"] if full or (x or {}).get("audience", "all") == "all"])
+            _, state = plays.load(pid)
+            res = dict(res, log=visible_log(res["log"], audience_for(actor, lan, info["mode"], info["test"], state)))
         return res
 
     @ep("post", "/playthroughs/{pid}/save-and-finish")

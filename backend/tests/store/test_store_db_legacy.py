@@ -225,3 +225,18 @@ def test_instance_lock_guards_the_new_file(tmp_path):
         if first.poll() is None:
             first.communicate("\n", timeout=60)
     assert first.returncode == 0
+
+
+def test_real_core_corpus_seeds_cleanly(tmp_path):
+    from app.store import library
+
+    if not library.CORE_DIR.is_dir():
+        pytest.skip("core corpus not generated in this checkout")
+    s = open_store(tmp_path)
+    try:
+        r = s.seed_report
+        assert r["imported"] > 0 and r["conflicts"] == [] and r["invalid"] == [], {k: r[k] for k in ("invalid",
+                                                                                                    "conflicts")}
+        assert library.Library(s).search()["total"] == r["imported"]
+    finally:
+        s.close()

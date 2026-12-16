@@ -9,6 +9,7 @@ maps agent's modules exist.
 from __future__ import annotations
 
 import hashlib
+import inspect
 import json
 import logging
 from typing import Any
@@ -188,13 +189,17 @@ class Campaigns:
         return {"ok": not any(i.get("level") == "error" for i in issues), "issues": issues}
 
     def publish(self, cid: str) -> dict:
-        fn = require("app.game.publish", "publish", feature="публикация кампании")
+        fn = require("app.game.publish", "publish_campaign", "publish", feature="публикация кампании")
         with self.store.sm() as db:
             r = self._row(db, cid)
             data, rev = json.loads(r.data_json), r.rev
             campaign, maps, catalog, ruleset = self._inputs(db, data)
+            nxt = (db.scalar(select(func.max(CampaignVersionRow.version))
+                             .where(CampaignVersionRow.campaign_id == cid)) or 0) + 1
+        params = inspect.signature(fn).parameters
+        kw = {k: v for k, v in {"ruleset": ruleset, "version": nxt}.items() if k in params}
         try:
-            cv = fn(campaign, maps, catalog, ruleset)
+            cv = fn(campaign, maps, catalog, **kw)
         except Exception as e:  # publish refuses invalid content by raising; nothing is stored
             issues = getattr(e, "issues", None)
             issues = [json.loads(i.model_dump_json()) if hasattr(i, "model_dump_json") else i

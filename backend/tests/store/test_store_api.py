@@ -28,11 +28,20 @@ def resolver(request: Request):
     return P(role, request.headers.get("x-device"))
 
 
+def fake_viewer(state, version, aud):
+    if aud.kind == "gm":
+        return state
+    out = {"counter": state["counter"], "audience": aud.kind}
+    if aud.kind == "heroes":
+        out["mine"] = list(aud.heroes)
+    return out
+
+
 @pytest.fixture
 def app(published):
     a = FastAPI()
-    a.include_router(build_router(published, resolver,
-                                  playthroughs=Playthroughs(published, reducer=fake_reducer, initializer=fake_init)))
+    a.include_router(build_router(published, resolver, playthroughs=Playthroughs(
+        published, reducer=fake_reducer, initializer=fake_init, viewer=fake_viewer)))
     return a
 
 
@@ -119,20 +128,21 @@ def test_playthrough_flow_and_errors(c):
     assert r.status_code == 200 and r.json()["status"] == "active"
 
 
-def test_player_roles_never_get_gm_view(c, monkeypatch):
-    import sys
-
-    monkeypatch.setitem(sys.modules, "app.game.views", None)
+def test_player_roles_never_get_gm_view(c):
     pid = c.post("/api/v2/playthroughs", json={"campaign_id": "camp.one", "version": 1, "mode": "gm"}).json()["id"]
+    assert "gm-only" in c.get(f"/api/v2/playthroughs/{pid}/state").text      # the GM of a GM-mode game
     pl = {"x-role": "player", "x-device": "d1"}
     r = c.get(f"/api/v2/playthroughs/{pid}/state", headers=pl)
-    assert r.status_code == 501 and "gm-only" not in r.text            # no views module -> no state at all
+    assert r.status_code == 200 and r.json()["state"]["audience"] == "public" and "gm-only" not in r.text
+    rem = c.get(f"/api/v2/playthroughs/{pid}/state", headers={"x-role": "remote", "x-device": "d2"})
+    assert "gm-only" not in rem.text                                         # today's remote pairing = player
     nogm = c.post("/api/v2/playthroughs", json={"campaign_id": "camp.one", "version": 1, "mode": "no_gm"}).json()
-    assert "gm-only" not in json.dumps(nogm)                            # the host of a no-GM game is not a GM
-    r = c.get(f"/api/v2/playthroughs/{nogm['id']}/state")
-    assert r.status_code == 501
+    assert "gm-only" not in json.dumps(nogm)                                 # the host of a no-GM game is not a GM
+    assert c.get(f"/api/v2/playthroughs/{nogm['id']}/state").json()["state"]["audience"] == "public"
+    solo = c.post("/api/v2/playthroughs", json={"campaign_id": "camp.one", "version": 1, "mode": "solo"}).json()
+    assert solo["state"] == {"counter": 0, "audience": "heroes", "mine": ["h0"]}
     assert c.get(f"/api/v2/playthroughs/{pid}/state", headers={"x-role": "none"}).status_code == 401
-    # player commands: their stored results never carry gm-audience log entries
+    # player commands: their results never carry gm-audience log entries
     r = c.post(f"/api/v2/playthroughs/{pid}/commands", headers=pl,
                json={"command_id": uuid.uuid4().hex, "type": "inc", "expected_revision": 0})
     assert [x["kind"] for x in r.json()["log"]] == ["inc"]
@@ -144,33 +154,32 @@ def test_player_roles_never_get_gm_view(c, monkeypatch):
         assert r.status_code == 403, url
 
 
-def test_views_module_used_for_players(c, monkeypatch):
+def test_device_sees_only_the_heroes_it_controls():
+    from app.store.playthroughs import Audience, audience_for
+
+    st = {"heroes": ["a", "b"], "characters": {"a": {"controller": "device:d1"}, "b": {"controller": "d2"}}}
+    assert audience_for(Actor("player", "d1"), True, "gm", False, st) == Audience("heroes", ("a",))
+    assert audience_for(Actor("remote", "d2"), True, "gm", False, st) == Audience("heroes", ("b",))
+    assert audience_for(Actor("player", "d9"), True, "gm", False, st) == Audience("public")
+    assert audience_for(Actor("gm"), True, "gm", False, st) == Audience("public")       # GM role over LAN
+    assert audience_for(Actor("gm"), False, "gm", False, st) == Audience("gm")
+    assert audience_for(Actor("gm"), False, "no_gm", False, st) == Audience("public")
+    assert audience_for(Actor("gm"), False, "solo", False, st) == Audience("heroes", ("a", "b"))
+    assert audience_for(Actor("gm"), False, "no_gm", True, st) == Audience("gm")        # editor test author
+
+
+def test_without_views_module_state_is_refused_not_leaked(published, monkeypatch):
     import sys
-    import types
 
-    from app.store import playthroughs as pt
-
-    seen = {}
-
-    class FakePT:
-        @staticmethod
-        def model_validate(state):
-            return state
-
-    def view_for(state, audience):
-        seen["audience"] = audience
-        return {"counter": state["counter"]}
-
-    views = types.ModuleType("app.game.views")
-    views.view_for = view_for
-    st = types.ModuleType("app.game.state")
-    st.Playthrough = FakePT
-    monkeypatch.setitem(sys.modules, "app.game.views", views)
-    monkeypatch.setitem(sys.modules, "app.game.state", st)
-    pid = c.post("/api/v2/playthroughs", json={"campaign_id": "camp.one", "version": 1, "mode": "gm"}).json()["id"]
-    r = c.get(f"/api/v2/playthroughs/{pid}/state", headers={"x-role": "player", "x-device": "d7"})
-    assert r.json()["state"] == {"counter": 0} and seen["audience"] == "device:d7"
-    assert pt  # imported for clarity of the patched modules
+    monkeypatch.setitem(sys.modules, "app.game.views", None)
+    a = FastAPI()
+    a.include_router(build_router(published, resolver, playthroughs=Playthroughs(
+        published, reducer=fake_reducer, initializer=fake_init)))
+    c = TestClient(a)
+    created = c.post("/api/v2/playthroughs", json={"campaign_id": "camp.one", "version": 1, "mode": "gm"}).json()
+    assert created["state"] is None and "gm-only" not in json.dumps(created)
+    r = c.get(f"/api/v2/playthroughs/{created['id']}/state", headers={"x-role": "player", "x-device": "d1"})
+    assert r.status_code == 501 and "gm-only" not in r.text
 
 
 def test_test_playthrough_hidden_from_players_and_lists(c):

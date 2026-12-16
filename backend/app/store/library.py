@@ -291,8 +291,12 @@ class Library:
     # ------------------------------------------------------------------ batch
     def plan_batch(self, db: Session, items: list[dict], *, skip_existing_ids: bool = False
                    ) -> tuple[list[dict], list[dict], list[dict]]:
-        """(accepted, conflicts, skipped) for already validated items; nothing is written."""
+        """(accepted, conflicts, skipped) for already validated items; nothing is written.
+        Two queries load the existing ids and current names; the unique indexes still decide at commit."""
         accepted, conflicts, skipped = [], [], []
+        all_ids = set(db.scalars(select(DefinitionRow.id).distinct()))
+        current = {r.norm_name: r for r in db.scalars(select(DefinitionRow).where(DefinitionRow.superseded == 0))}
+        cur_by_id = {r.id: r for r in current.values()}
         seen_names: dict[str, str] = {}
         seen_ids: set[str] = set()
         for d in items:
@@ -304,15 +308,15 @@ class Library:
                 conflicts.append({"id": d["id"], "name": d["name"], "code": "duplicate_name_in_batch",
                                   "existing": {"id": seen_names[n]}})
                 continue
-            if db.scalar(select(DefinitionRow.id).where(DefinitionRow.id == d["id"]).limit(1)) is not None:
+            if d["id"] in all_ids:
                 if skip_existing_ids:
                     skipped.append({"id": d["id"], "code": "id_exists"})
                     continue
-                cur = self._current(db, d["id"])
+                cur = cur_by_id.get(d["id"])
                 conflicts.append({"id": d["id"], "name": d["name"], "code": "id_exists",
                                   "existing": {"id": d["id"], "name": cur.name if cur else None}})
                 continue
-            row = self._by_name(db, d["name"])
+            row = current.get(n)
             if row is not None:
                 conflicts.append({"id": d["id"], "name": d["name"], "code": "name_taken",
                                   "existing": {"id": row.id, "name": row.name, "kind": row.kind}})
@@ -353,6 +357,8 @@ class Library:
             return report
         valid: list[dict] = []
         for path in sorted(core_dir.glob("*.json")):
+            if path.name == "manifest.json":   # corpus metadata, not definitions
+                continue
             report["files"] += 1
             try:
                 raw = json.loads(path.read_text(encoding="utf-8"))

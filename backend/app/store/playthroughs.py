@@ -13,18 +13,16 @@ write keeps the old save. The live state is never the resumable snapshot: comman
 leave the save untouched. resume() restores the save into the same playthrough (same heroes, same pinned
 version) under a new revision. Test playthroughs are never saved and never listed.
 
-The reducer is app.game.engine.apply (CORE agent). EngineReducer adapts it; until it exists commands answer 501.
-Tests inject a fake reducer/initializer.
+The reducer is app.game.engine.apply (CORE agent); EngineAdapter binds it (plus new_playthrough and the role
+views). A missing module answers 501. Tests inject a fake reducer / initializer / viewer.
 """
 
 from __future__ import annotations
 
 import hashlib
-import inspect
 import json
 import uuid
 from dataclasses import dataclass, field
-from functools import lru_cache
 from typing import Any, Callable, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -35,7 +33,7 @@ from app.store.db import (
     CampaignVersionRow, PlaythroughCommandRow, PlaythroughRow, PlaythroughSaveRow, Store, utcnow,
 )
 from app.store.errors import Conflict, Invalid, NotFound, StoreError
-from app.store.gates import optional_attr, require
+from app.store.gates import require
 
 MODES = ("gm", "no_gm", "solo")
 
@@ -72,6 +70,7 @@ class PlayCtx:
     command_id: str
     version: dict                                 # pinned CampaignVersion JSON
     test: bool
+    mode: str = "gm"
 
 
 class Reducer(Protocol):
@@ -79,6 +78,47 @@ class Reducer(Protocol):
 
 
 Initializer = Callable[[dict, dict, str, str, bool], dict]   # (version, setup, playthrough_id, mode, test) -> state
+
+
+@dataclass(frozen=True)
+class Audience:
+    """Who a state is rendered for: the GM (GM mode / editor test), the shared table, or specific heroes."""
+    kind: str                       # gm | public | heroes
+    heroes: tuple[str, ...] = ()
+
+
+Viewer = Callable[[dict, dict, Audience], dict]               # (state, version, audience) -> JSON view
+
+
+def controlled_heroes(state: dict, device_id: str | None) -> tuple[str, ...]:
+    """Heroes whose lobby controller is this paired device (Character.controller = device id or 'device:<id>')."""
+    if not device_id:
+        return ()
+    chars = state.get("characters") or {}
+    mine = {device_id, f"device:{device_id}"}
+    return tuple(h for h in state.get("heroes") or [] if (chars.get(h) or {}).get("controller") in mine)
+
+
+def audience_for(actor: Actor, lan: bool, mode: str, test: bool, state: dict) -> Audience:
+    """Privacy decision (master task §2.2). Only the GM on this computer in a GM-mode playthrough (or the
+    author of an editor test) gets the GM view. A no-GM host gets the table view, a solo PC its own heroes.
+    Every paired device - including today's `remote` pairing - is treated as a player: only the heroes it
+    controls, never the GM view (a dedicated GM-remote role does not exist in rules v2 yet)."""
+    if actor.role == "gm" and not lan:
+        if test or mode == "gm":
+            return Audience("gm")
+        if mode == "solo":
+            return Audience("heroes", tuple(state.get("heroes") or ()))
+        return Audience("public")
+    heroes = controlled_heroes(state, actor.device_id)
+    return Audience("heroes", heroes) if heroes else Audience("public")
+
+
+def visible_log(log: list[dict], audience: Audience) -> list[dict]:
+    if audience.kind == "gm":
+        return list(log)
+    allowed = {"all"} | {f"hero:{h}" for h in audience.heroes}
+    return [e for e in log if (e or {}).get("audience", "all") in allowed]
 
 
 class StaleRevision(StoreError):
@@ -96,73 +136,81 @@ def payload_hash(cmd: PlayCommand) -> str:
 
 
 def _dump(x: Any) -> Any:
-    if hasattr(x, "model_dump_json"):
-        return json.loads(x.model_dump_json())
+    if hasattr(x, "model_dump"):
+        return x.model_dump(mode="json")
     return x
 
 
-def _call_flex(fn: Callable, first: Any, avail: dict[str, Any]) -> Any:
-    """Call fn(first, **only the keyword arguments its signature names)."""
-    params = list(inspect.signature(fn).parameters.values())[1:]
-    if any(p.kind is p.VAR_KEYWORD for p in params):
-        return fn(first, **avail)
-    return fn(first, **{p.name: avail[p.name] for p in params if p.name in avail})
+class EngineAdapter:
+    """Binds the store to the CORE agent's pure engine (app.game.engine / state / views).
 
-
-@lru_cache(maxsize=32)
-def _version_model(raw: str) -> Any:
-    from app.game.world import CampaignVersion
-
-    return CampaignVersion.model_validate_json(raw)
-
-
-class EngineReducer:
-    """Adapter to app.game.engine.apply(state: Playthrough, command, ...) (CORE agent's module).
-
-    Keyword arguments are offered by name: command/cmd (dict {command_id,type,payload,actor}), actor,
-    version/cv/campaign_version (CampaignVersion), catalog, ruleset, test. The result may be an object with
-    `state` / `log` / `rejection` / `data`, a (state, log) tuple, or the new state; EngineReject -> rejection.
+    reducer:     engine.apply(Playthrough, command dict, EngineContext) -> Outcome(state, logs, rejection)
+    initializer: engine.new_playthrough(ctx, playthrough_id, mode, seed, test) -> lobby Playthrough
+                 (heroes join with the engine's `start` command, not here); editor tests use engine mode "test"
+    viewer:      views.gm_view / public_view / hero_view (the GM view never carries the RNG seed)
+    The server principal becomes an engine Actor here (never from the payload).
+    Everything answers 501 (Gated) while a module is missing.
     """
 
-    def __call__(self, state: dict, cmd: PlayCommand, actor: Actor, ctx: PlayCtx) -> Reduced:
+    def __init__(self, installers: tuple = ()) -> None:
+        self.installers = installers      # WORLD hook installers (events/quests/dialogue), passed to build_context
+        self._ctx: dict[str, Any] = {}
+
+    def _context(self, version: dict, feature: str) -> Any:
+        engine = require("app.game.engine", "build_context", feature=feature)
+        from app.game.world import CampaignVersion
+
+        key = f"{version.get('campaign_id')}@{version.get('version')}:{version.get('content_hash')}"
+        ctx = self._ctx.get(key)
+        if ctx is None:
+            mod = __import__("app.game.engine", fromlist=["Actor"])
+            ctx = engine(CampaignVersion.model_validate(version), mod.Actor("system"), installers=self.installers)
+            if len(self._ctx) > 32:
+                self._ctx.clear()
+            self._ctx[key] = ctx
+        return ctx
+
+    @staticmethod
+    def engine_actor(actor: Actor, mode: str, test: bool, state: dict) -> Any:
+        mod = require("app.game.engine", "Actor", feature="игровые команды")
+        if actor.role == "gm" and actor.device_id is None:
+            if test or mode == "gm":
+                return mod("gm")
+            if mode == "solo":
+                return mod("player", frozenset(state.get("heroes") or ()))
+            return mod("host")
+        return mod("player", frozenset(controlled_heroes(state, actor.device_id)))
+
+    def reduce(self, state: dict, cmd: "PlayCommand", actor: Actor, ctx: PlayCtx) -> Reduced:
         apply = require("app.game.engine", "apply", feature="игровые команды")
         model = require("app.game.state", "Playthrough", feature="игровые команды")
-        reject_exc = optional_attr("app.game.state", "EngineReject") or ()
-        cv = _version_model(json.dumps(ctx.version, sort_keys=True))
-        from app.game import rules as rules_mod
-        from app.game.catalog import Catalog
+        ectx = self._context(ctx.version, "игровые команды").as_actor(
+            self.engine_actor(actor, ctx.mode, ctx.test, state))
+        out = apply(model.model_validate(state), {"type": cmd.type, **cmd.payload}, ectx)
+        if out.rejection is not None:
+            return Reduced(rejected=(out.rejection.code, out.rejection.message))
+        return Reduced(state=_dump(out.state), log=[_dump(x) for x in out.logs])
 
-        c = {"command_id": cmd.command_id, "type": cmd.type, "payload": cmd.payload,
-             "actor": {"role": actor.role, "device_id": actor.device_id}}
-        avail = {"command": c, "cmd": c, "actor": c["actor"], "version": cv, "cv": cv, "campaign_version": cv,
-                 "catalog": Catalog.model_validate({"defs": cv.defs}),
-                 "ruleset": rules_mod.load(cv.ruleset), "test": ctx.test}
-        try:
-            res = _call_flex(apply, model.model_validate(state), avail)
-        except reject_exc as e:  # type: ignore[misc]
-            return Reduced(rejected=(getattr(e, "code", "rejected"), getattr(e, "message", str(e))))
-        rej = getattr(res, "rejection", None)
-        if rej is not None:
-            return Reduced(rejected=(getattr(rej, "code", "rejected"), getattr(rej, "message", "")))
-        if isinstance(res, tuple):
-            new, log = res[0], res[1] if len(res) > 1 else []
-            data = None
-        elif hasattr(res, "state") and not hasattr(res, "characters"):
-            new, log, data = res.state, getattr(res, "log", []), getattr(res, "data", None)
-        else:
-            new, log, data = res, [], None
-        return Reduced(state=_dump(new), data=_dump(data) if data else None, log=[_dump(x) for x in log or []])
+    def init(self, version: dict, setup: dict, pid: str, mode: str, test: bool) -> dict:
+        new = require("app.game.engine", "new_playthrough", feature="создание прохождения")
+        seed = require("app.game.dice", "new_seed", feature="создание прохождения")
+        ectx = self._context(version, "создание прохождения")
+        return _dump(new(ectx, pid, "test" if test else mode, seed(), test))
 
-
-def engine_initializer(version: dict, setup: dict, pid: str, mode: str, test: bool) -> dict:
-    fn = require("app.game.engine", "new_playthrough", "create_playthrough", "initial_state",
-                 feature="создание прохождения")
-    cv = _version_model(json.dumps(version, sort_keys=True))
-    from app.game import rules as rules_mod
-
-    avail = {"setup": setup, "playthrough_id": pid, "pid": pid, "id": pid, "mode": mode, "test": test,
-             "ruleset": rules_mod.load(cv.ruleset)}
-    return _dump(_call_flex(fn, cv, avail))
+    def view(self, state: dict, version: dict, audience: Audience) -> dict:
+        views = require("app.game.views", "gm_view", feature="ролевое представление состояния")
+        mod = __import__("app.game.views", fromlist=["public_view", "hero_view"])
+        model = require("app.game.state", "Playthrough", feature="ролевое представление состояния")
+        pt = model.model_validate(state)
+        ectx = self._context(version, "ролевое представление состояния")
+        if audience.kind == "gm":
+            return views(pt, ectx)
+        if audience.kind == "heroes" and len(audience.heroes) == 1:
+            return mod.hero_view(pt, ectx, audience.heroes[0])
+        out = mod.public_view(pt, ectx)
+        if audience.kind == "heroes":
+            out["mine"] = {h: mod.hero_view(pt, ectx, h)["me"] for h in audience.heroes}
+        return out
 
 
 # ---------------------------------------------------------------- public summaries
@@ -195,10 +243,20 @@ def pending_reason(state: dict) -> str | None:
 
 
 class Playthroughs:
-    def __init__(self, store: Store, reducer: Reducer | None = None, initializer: Initializer | None = None) -> None:
+    def __init__(self, store: Store, reducer: Reducer | None = None, initializer: Initializer | None = None,
+                 viewer: Viewer | None = None, engine: EngineAdapter | None = None) -> None:
         self.store = store
-        self.reducer: Reducer = reducer or EngineReducer()
-        self.initializer: Initializer = initializer or engine_initializer
+        self.engine = engine or EngineAdapter()
+        self.reducer: Reducer = reducer or self.engine.reduce
+        self.initializer: Initializer = initializer or self.engine.init
+        self.viewer: Viewer = viewer or self.engine.view
+
+    def view(self, info: dict, state: dict, actor: Actor, lan: bool) -> dict:
+        """The state as this principal may see it (never the GM view for a player / no-GM host)."""
+        aud = audience_for(actor, lan, info["mode"], info["test"], state)
+        with self.store.sm() as db:
+            version = self._version(db, info["campaign_id"], info["campaign_version"])
+        return self.viewer(state, version, aud)
 
     # ------------------------------------------------------------------ helpers
     def _row(self, db: Session, pid: str) -> PlaythroughRow:
@@ -292,7 +350,8 @@ class Playthroughs:
                 db.commit()
                 return result
             ctx = PlayCtx(playthrough_id=pid, command_id=cmd.command_id,
-                          version=self._version(db, r.campaign_id, r.campaign_version), test=bool(r.test))
+                          version=self._version(db, r.campaign_id, r.campaign_version), test=bool(r.test),
+                          mode=r.mode)
             out = self.reducer(json.loads(r.state_json), cmd, actor, ctx)   # gated errors propagate: nothing stored
             if out.rejected is not None or out.state is None:
                 code, msg = out.rejected or ("rejected", "")
