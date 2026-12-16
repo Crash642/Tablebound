@@ -24,23 +24,6 @@ from app.services.commands import Ctx, Rejected, Spec, new_id
 from app.services.handlers import SceneCreate, _publish_roll, _scene, _token, apply_actions, make_scene
 
 PLAY = frozenset({"gm", "player"})
-ACT = frozenset({"gm", "player", "hero"})  # follow-up E3: a hero phone acts for its own hero only
-
-
-def _actor(ctx: Ctx, s: SessionState, hero_id: str) -> None:
-    """Player actions: a paused session takes none; a hero phone acts only for the hero and the
-    campaign its seat is bound to (decided by the server, never by the payload)."""
-    if s.paused:
-        raise Rejected("paused", "Игра на паузе")
-    p = ctx.principal
-    if p.role == "hero" and (p.session_id != ctx.session_id or p.hero_id != hero_id):
-        raise Rejected("not_your_hero", "Этот телефон управляет другим героем")
-
-
-def _host(ctx: Ctx) -> None:
-    p = ctx.principal
-    if p.role == "hero" and (not p.host or p.session_id != ctx.session_id):
-        raise Rejected("not_host", "Только у хоста есть управление сессией")
 SLOTS = 3  # = saves.MANUAL_SLOTS
 
 
@@ -168,7 +151,6 @@ class AdvChoose(_P):
 
 def adv_choose(ctx: Ctx, s: SessionState, p: AdvChoose) -> None:
     st, scn = _adv(s)
-    _actor(ctx, s, p.hero_id)
     if p.node_id != st.node_id:
         raise Rejected("stale", "Сцена уже сменилась — экран обновлён")
     out = _engine(lambda: engine.choose(scn, st, p.choice_id, p.hero_id, _roller(ctx, s)))
@@ -183,7 +165,6 @@ class AdvUse(_P):
 
 def adv_use(ctx: Ctx, s: SessionState, p: AdvUse) -> None:
     st, scn = _adv(s)
-    _actor(ctx, s, p.hero_id)
     _apply(ctx, s, _engine(lambda: engine.use_item(scn, st, p.hero_id, p.item_id, p.target_id)))
 
 
@@ -195,7 +176,6 @@ class AdvGive(_P):
 
 def adv_give(ctx: Ctx, s: SessionState, p: AdvGive) -> None:
     st, scn = _adv(s)
-    _actor(ctx, s, p.hero_id)
     _engine(lambda: engine.give(scn, st, p.hero_id, p.item_id, p.to_id))
 
 
@@ -205,10 +185,6 @@ class Empty(_P):
 
 def adv_recover(ctx: Ctx, s: SessionState, p: Empty) -> None:
     st, scn = _adv(s)
-    if s.paused:
-        raise Rejected("paused", "Игра на паузе")
-    if ctx.principal.role == "hero" and ctx.principal.session_id != ctx.session_id:
-        raise Rejected("not_your_hero", "Этот телефон из другой кампании")
     _apply(ctx, s, _engine(lambda: engine.recover(scn, st)))
 
 
@@ -219,7 +195,6 @@ class Slot(_P):
 
 
 def adv_save(ctx: Ctx, s: SessionState, p: Slot) -> None:
-    _host(ctx)
     st, scn = _adv(s)
     row = saves.write(ctx, s, "manual", p.slot, scn.node[st.node_id].title)
     ctx.data["slot"] = {"slot": p.slot, "label": row.label, "created_at": row.created_at}
@@ -230,7 +205,6 @@ KEEP_ON_LOAD = saves.KEEP_ON_LOAD
 
 
 def adv_load(ctx: Ctx, s: SessionState, p: Slot) -> None:
-    _host(ctx)
     row = saves.slot_row(ctx.db, ctx.session_id, p.slot)
     if row is None:
         raise Rejected("empty_slot", "Слот пуст")
@@ -248,25 +222,14 @@ def list_saves(db, session_id: str) -> list[dict]:
             for r in saves.listing(db, session_id)["manual"]]
 
 
-class Pause(_P):
-    on: bool
-
-
-def session_pause(ctx: Ctx, s: SessionState, p: Pause) -> None:
-    """Follow-up E3: pause/resume (PC or host phone). Blocks new player actions only."""
-    _host(ctx)
-    s.paused = p.on
-
-
 ADVENTURE_HANDLERS: dict[str, Spec] = {
     "adv.start": Spec(AdvStart, adv_start, PLAY),
-    "session.pause": Spec(Pause, session_pause, ACT),
     # Player intents must name the state they were made on (G1-04): a click from before a
     # restart/load/other tab gets 409 instead of acting in a game the player did not see.
-    "adv.choose": Spec(AdvChoose, adv_choose, ACT, observed=True),
-    "adv.use": Spec(AdvUse, adv_use, ACT, observed=True),
-    "adv.give": Spec(AdvGive, adv_give, ACT, observed=True),
-    "adv.recover": Spec(Empty, adv_recover, ACT, observed=True),
-    "adv.save": Spec(Slot, adv_save, ACT),
-    "adv.load": Spec(Slot, adv_load, ACT, observed=True),
+    "adv.choose": Spec(AdvChoose, adv_choose, PLAY, observed=True),
+    "adv.use": Spec(AdvUse, adv_use, PLAY, observed=True),
+    "adv.give": Spec(AdvGive, adv_give, PLAY, observed=True),
+    "adv.recover": Spec(Empty, adv_recover, PLAY, observed=True),
+    "adv.save": Spec(Slot, adv_save, PLAY),
+    "adv.load": Spec(Slot, adv_load, PLAY, observed=True),
 }

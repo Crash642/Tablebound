@@ -597,7 +597,6 @@ def _publish_roll(ctx: Ctx, s: SessionState, r: RollResult) -> None:
     audience = {"gm", "remote"}
     if r.visibility == "public":
         audience.add("player")  # the players' own screen (G1); blackout only darkens the table
-        audience.add("hero")  # hero phones (follow-up E3) see public rolls like the players' screen
         if not s.blackout:  # blackout has priority: nothing on the table
             audience.add("display")
     ctx.live.append(Live(frozenset(audience), {"type": "dice", "roll": r.model_dump()}))

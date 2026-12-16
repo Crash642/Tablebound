@@ -122,21 +122,6 @@ class PairingCodeRow(Base):
     used: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
 
-class HeroSeatRow(Base):
-    """Follow-up E3: a phone bound to ONE hero of ONE campaign (schema 6). Created with the invitation
-    (device_id empty); the pairing that consumes the code fills device_id in the same transaction.
-    `host` is a separate, session-scoped capability (save / pause), never GM or author rights."""
-
-    __tablename__ = "hero_seats"
-    code_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
-    device_id: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
-    session_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
-    hero_id: Mapped[str] = mapped_column(String(64), nullable=False)
-    host: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    created_at: Mapped[str] = mapped_column(String(32), nullable=False)
-    revoked: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-
-
 class AdventureSaveRow(Base):
     """G1 save slots (schema 2). Since schema 3 the slots live in `saves`; migration v3 copies
     them there and leaves this table untouched as a fallback. Nothing writes to it any more."""

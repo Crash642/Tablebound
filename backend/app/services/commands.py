@@ -32,7 +32,7 @@ from app.domain.state import Scene, SessionState, snapshot_json
 from app.services.hardware import Hardware
 from app.storage.db import CommandRow, FogMaskRow, SessionRow, utcnow
 
-Role = Literal["gm", "remote", "display", "player", "hero"]
+Role = Literal["gm", "remote", "display", "player"]
 FOG_HISTORY = 50
 
 
@@ -40,10 +40,6 @@ FOG_HISTORY = 50
 class Principal:
     role: Role
     device_id: str | None = None
-    # role "hero" only (follow-up E3): the seat the server bound the device to, never from a payload
-    session_id: str | None = None
-    hero_id: str | None = None
-    host: bool = False
 
     @property
     def name(self) -> str:
