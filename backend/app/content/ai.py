@@ -271,13 +271,30 @@ USED_FIELDS = {
 }
 
 
+# Follow-up E1 (found on the small 4B model): text that is not words for players at all.
+_JSONISH = re.compile(r"^\s*[\[{].*[\"']\s*:", re.S)            # a JSON object/array as a line
+_PREFIX = re.compile(r"^[a-z_]{2,}:\S")                             # "maps:Погреб", "npcs:Староста"
+_IDENT = re.compile(r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$")             # "left", "talk", "square_to_forest"
+_PLACEHOLDER = re.compile(r"^[\W\d_]*$")                           # "1", "3", "—"
+_MIXED = re.compile(r"(?=[^\W\d_]*[а-яёА-ЯЁ])(?=[^\W\d_]*[A-Za-z])\b[^\W\d_]+\b")  # "реaktor"
+
+
 def technical_text(plan: AiPlan) -> list[Problem]:
     out: list[Problem] = []
 
     def look(path: str, text: str) -> None:
-        if text and _TECHNICAL.search(text):
+        if not text:
+            return
+        t = text.strip()
+        if _TECHNICAL.search(text) or _JSONISH.search(t) or _PREFIX.search(t) or _IDENT.fullmatch(t):
             out.append(Problem(path=path, code="technical_text",
-                               message="в тексте для игроков — ссылка, путь или адрес; нужны слова"))
+                               message="в тексте для игроков — ссылка, путь, адрес или служебное имя; нужны слова"))
+        elif _PLACEHOLDER.fullmatch(t):
+            out.append(Problem(path=path, code="placeholder_text",
+                               message="в тексте для игроков нет слов (только цифры или знаки); напишите фразу"))
+        elif _MIXED.search(t):
+            out.append(Problem(path=path, code="mixed_script",
+                               message="в слове смешаны русские и латинские буквы; напишите слово одним алфавитом"))
     look("title", plan.title)
     look("intro", plan.intro)
     for i, st in enumerate(plan.steps):

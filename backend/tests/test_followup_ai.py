@@ -129,3 +129,28 @@ def test_ev06_cosmetic_forks_are_marked_in_the_quality_notes(night_app):
     notes = g["report"]["quality"]
     assert [n["path"] for n in notes if n["code"] == "cosmetic_fork"] == [f"steps[{i}]" for i in forks]
     assert all(n["severity"] == "note" for n in notes)
+
+
+@pytest.mark.parametrize("field,value,code", [
+    ("label", "square", "technical_text"),            # 27B run 7: a map id as a button
+    ("label", "square_to_forest", "technical_text"),  # 4B run 8
+    ("label", "maps:Погреб", "technical_text"),       # 4B run 7
+    ("line", '[{"stat":"razum","success_text":"Вы получили совет."}]', "technical_text"),  # 4B run 3
+    ("line", "talk", "technical_text"),               # 4B run 2
+    ("line", "1", "placeholder_text"),                # 4B run 1
+    ("text", "Вам нужен доступ к реaktor.", "mixed_script"),  # 4B run 2
+])
+def test_e1_words_for_players_not_identifiers(night_app, field, value, code):
+    """Real small-model outputs that passed the T4 validator and would reach players verbatim."""
+    plan = json.loads(cleaned_run8())
+    plan["steps"][0] = {**plan["steps"][0], field: value}
+    probs = ai.technical_text(ai.AiPlan.model_validate(plan))
+    assert [p.code for p in probs] == [code], probs
+
+
+@pytest.mark.parametrize("value", ["Открыть погреб", "Спросить старосту о козе", "Ключ: старый, железный",
+                                   "Взять фонарь (2 шт.)", "Wi-Fi не ловит"])
+def test_e1_ordinary_player_text_still_passes(night_app, value):
+    plan = json.loads(cleaned_run8())
+    plan["steps"][0] = {**plan["steps"][0], "label": value}
+    assert ai.technical_text(ai.AiPlan.model_validate(plan)) == []
