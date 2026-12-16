@@ -83,7 +83,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
     if data_dir is None:  # the real data folder (desktop app, dev server): one TABLEBOUND per folder,
         instance_lock.acquire(config.DATA_DIR)  # taken before the store is opened or created
     data_dir = Path(data_dir or config.DATA_DIR)
-    store2 = open_store(data_dir)  # rules v2 format-2 store (tablebound2.db); the instance lock above covers it
+    store2 = open_store(data_dir, builtin=True)  # rules v2 format-2 store (tablebound2.db); the instance lock above covers it
     sm = store2.sm
     hw = hw_svc.Hardware()
     service = CommandService(sm, HANDLERS, rng or system_rng(), hw)

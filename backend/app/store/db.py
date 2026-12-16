@@ -23,6 +23,7 @@ Other modules may add their own tables on this engine (app.play.db, app.store.me
 
 from __future__ import annotations
 
+import logging
 import os
 import sqlite3
 import tempfile
@@ -185,6 +186,7 @@ class Store:
     sm: sessionmaker[Session]
     created: bool                      # True when this open created the file (first run of format 2)
     seed_report: dict = field(default_factory=dict)
+    builtin_report: dict = field(default_factory=dict)
     # One writer at a time inside the process (the instance lock gives one process per folder): no
     # SQLITE_BUSY_SNAPSHOT on read-then-write; the unique indexes stay the authority for uniqueness.
     lock: threading.RLock = field(default_factory=threading.RLock)
@@ -231,8 +233,12 @@ def inspect_file(path: Path) -> tuple[int, int] | None:
         return None
 
 
-def open_store(data_dir: Path | str, *, take_lock: bool = False, seed: bool = True) -> Store:
+def open_store(data_dir: Path | str, *, take_lock: bool = False, seed: bool = True,
+               builtin: bool = False) -> Store:
     """Open (or safely create) the format-2 store of a data folder.
+
+    builtin=True (the application does this) also publishes the built-in campaigns into a newly created,
+    seeded store; library-level callers and tests get the bare core seed.
 
     take_lock=True takes the one-instance-per-folder lock (app.storage.instance_lock) before the file is
     touched. An existing tablebound2.db that is not format 2 or has a newer schema is refused and left as is.
@@ -277,7 +283,22 @@ def open_store(data_dir: Path | str, *, take_lock: bool = False, seed: bool = Tr
             from app.store.library import Library
 
             store.seed_report = Library(store).seed_core()
+            if builtin:
+                store.builtin_report = _install_builtin(store)
     return store
+
+
+def _install_builtin(store: Store) -> dict:
+    """Built-in campaigns (Black Tower, demo adventures) published into a NEW store right after the core seed,
+    so the launch catalog of a clean data folder is not empty. Never blocks startup: a failure is logged and
+    reported; the store stays usable (the campaigns can be installed again later, the call is idempotent)."""
+    try:
+        from app.game.builtin_campaigns import install_builtin
+
+        return install_builtin(store)
+    except Exception as e:  # noqa: BLE001 - startup must survive a broken built-in folder
+        logging.getLogger("tablebound.store").exception("built-in campaigns not installed")
+        return {"error": type(e).__name__}
 
 
 def backup(store: Store, tag: str) -> Path:
