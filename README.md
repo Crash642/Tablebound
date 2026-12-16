@@ -20,7 +20,7 @@ Tablebound turns a simple game night into something a little more magical: lay o
 A laptop runs the game; an optional projector places the map onto the table. No camera, tracking hardware, account or cloud service is required. You can also use two windows on a single monitor.
 
 > [!NOTE]
-> **Development preview (M1).** The tabletop tools are implemented; hardening and physical projector/phone testing are still in progress. The co-operative adventure «Сигнал из Чёрной башни» is playable at `/play` but has not been playtested by real players yet; the local AI Game Master is a future milestone. The current UI is in Russian.
+> **Development preview (M1).** The tabletop tools are implemented; hardening and physical projector/phone testing are still in progress. The game now runs on a single rules engine (rules v2, [ADR-0012](docs/ADR/0012-rules-v2-single-engine.md)); the built-in campaign «Чёрная башня» is installed into a fresh data folder on first start and is started from the main menu. It has not been playtested by real players yet; the local AI Game Master is a future milestone. The current UI is in Russian.
 
 ## Choose how to play
 
@@ -105,7 +105,7 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 powershell -ExecutionPolicy Bypass -File scripts\run.ps1 -Open
 ```
 
-With the backend running, use `cd frontend; npm run dev` for hot reload (`http://127.0.0.1:5173/gm`).
+With the backend running, use `cd frontend; npm run dev` for hot reload (`http://127.0.0.1:5173/`).
 
 Tests from the repository root:
 
