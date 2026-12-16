@@ -15,6 +15,15 @@ Shapes (stable keys; a later privacy test can diff them):
                   heroes[...], enemies[...], npcs[...], objects[...], quests[...], logs[...]}
   hero_view   -> public_view + {viewer: hero_id, me{...}, legal_moves[[x,y]...], my_pending|None}
   gm_view     -> public_view-like keys with everything visible + {hidden flags, state (full dump without rng_seed)}
+
+Batch-4 additions (all role-filtered):
+  every view  -> world (app.game.world_systems.world_view_fragments for the role), names {ref: {name, icon}} for the
+                 definitions the view itself references, exits[...] of the current scene (explored exit cells only;
+                 target name only for scenes already entered; condition_met as a bare yes/no), pause.text for a
+                 narrative pause, pause.to_scene_name for a transition pause only when that scene was entered before.
+  hero_view   -> objects[i].actions = engine.interaction_options for the viewing hero (same legality code as
+                 ``interact``), legal_moves_by_hero {hero: cells} for every hero the device controls (solo: all).
+  gm_view     -> enemies[i].attacks [{index, name, stat, range, damage, accuracy}] for manual ``enemy_act``.
 """
 
 from __future__ import annotations
@@ -97,6 +106,93 @@ def _quest_visible(q: dict[str, Any], viewer: str) -> bool:
     return viewer.startswith("hero:") and q.get("hero") == viewer[5:]
 
 
+def _scene_name(ctx: "EngineContext", sid: str) -> str | None:
+    return next((sc.name for sc in ctx.version.campaign.scenes if sc.id == sid), None)
+
+
+def _entered(pt: Playthrough, sid: str) -> bool:
+    ss = pt.scenes.get(sid)
+    return bool(ss and ss.entered)
+
+
+def _pause_public(pt: Playthrough, ctx: "EngineContext") -> dict[str, Any] | None:
+    p = pt.pause
+    if p is None:
+        return None
+    out: dict[str, Any] = {"kind": p.kind, "id": p.id, "awaiting": list(p.awaiting)}
+    if p.kind == "narrative":          # the narration is public once it is activated
+        out.update(text_id=p.data.get("text_id"), text=p.data.get("text", ""))
+    elif p.kind == "transition":
+        t = next((t for t in ctx.version.campaign.transitions if t.id == p.id), None)
+        dest = None if t is None else (t.from_scene if p.data.get("reverse") else t.to_scene)
+        out["by"] = p.data.get("by")
+        out["to_scene_name"] = _scene_name(ctx, dest) if dest and _entered(pt, dest) else None
+    return out
+
+
+def _exits(pt: Playthrough, ctx: "EngineContext", viewer: str) -> list[dict[str, Any]]:
+    from app.game.engine import Tx, condition_ok
+    if pt.scene is None:
+        return []
+    m = ctx.map_for(ctx.scene_def(pt.scene))
+    pts = {p.id: p for p in m.points}
+    gm = viewer == "gm"
+    if viewer.startswith("hero:"):
+        judges = [pt.characters[viewer[5:]]]
+    else:
+        judges = [h for h in pt.hero_chars() if h.alive]
+    tx = Tx(pt, ctx)   # read-only use
+    out = []
+    for t in ctx.version.campaign.transitions:
+        if t.from_scene == pt.scene:
+            pid, dest = t.from_point, t.to_scene
+        elif t.two_way and t.to_scene == pt.scene:
+            pid, dest = t.to_point, t.from_scene
+        else:
+            continue
+        p = pts.get(pid)
+        cell = (p.cell.x, p.cell.y) if p is not None and p.cell is not None else None
+        if not gm and cell is not None and not _explored(pt, pt.scene, *cell):
+            continue
+        out.append({"transition": t.id, "point": pid, "x": cell[0] if cell else None, "y": cell[1] if cell else None,
+                    "to_scene_name": _scene_name(ctx, dest) if gm or _entered(pt, dest) else None,
+                    "condition_met": any(condition_ok(tx, t.condition, h) for h in judges) if judges
+                    else condition_ok(tx, t.condition, None),
+                    **({"to_scene": dest} if gm else {})})
+    return out
+
+
+def _names(ctx: "EngineContext", view: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    refs: set[str] = set()
+    people = list(view.get("heroes", [])) + list(view.get("enemies", [])) + list(view.get("npcs", []))
+    if view.get("me"):
+        people.append(view["me"])
+    for c in people:
+        refs.update(x for x in (c.get("ref"), c.get("class_id")) if x)
+        refs.update(v for v in (c.get("equipped") or {}).values() if v)
+        refs.update(st["effect"] for st in c.get("statuses", []) if st.get("effect"))
+    me = view.get("me") or {}
+    for key in ("inventory", "abilities", "permanent_effects"):
+        refs.update(me.get(key, []))
+    for o in view.get("objects", []):
+        refs.add(o["ref"])
+        refs.update(o.get("contents", []))
+    out = {}
+    for r in sorted(refs):
+        d = ctx.catalog.defs.get(r)
+        if d is not None:
+            out[r] = {"name": d.name, "icon": d.media.icon}
+    return out
+
+
+def _world(pt: Playthrough, role: str, hero_id: str | None = None) -> dict[str, Any] | None:
+    try:
+        from app.game.world_systems import world_view_fragments
+    except ImportError:  # pragma: no cover - WORLD modules absent
+        return None
+    return world_view_fragments(pt, role, hero_id)  # type: ignore[arg-type]
+
+
 def public_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] = (), _viewer: str = "public") -> dict[str, Any]:
     gm = _viewer == "gm"
     scene = None
@@ -130,7 +226,7 @@ def public_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] 
         "enemy_control": pt.enemy_control.mode, "round": pt.turn.round,
         "turn": {"side": pt.turn.side, "active": active,
                  "movement_left": pt.turn.movement_left if active != "hidden" else None},
-        "pause": {"kind": pt.pause.kind, "id": pt.pause.id, "awaiting": list(pt.pause.awaiting)} if pt.pause else None,
+        "pause": _pause_public(pt, ctx),
         "pending": pending,
         "scene": scene,
         "heroes": [_char_public(pt.characters[h]) for h in pt.heroes],
@@ -140,12 +236,18 @@ def public_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] 
         "quests": [{"id": k, **{kk: vv for kk, vv in v.items() if kk not in ("hero",) or gm}}
                    for k, v in sorted(pt.quests.items()) if _quest_visible(v, _viewer)],
         "logs": visible_logs(logs, _viewer if _viewer != "public" else "public"),
+        "exits": _exits(pt, ctx, _viewer),
     }
+    if _viewer == "public":
+        view["world"] = _world(pt, "public")
+        view["names"] = _names(ctx, view)
     return view
 
 
-def hero_view(pt: Playthrough, ctx: "EngineContext", hero_id: str, logs: Iterable[LogEntry] = ()) -> dict[str, Any]:
-    from app.game.engine import legal_moves
+def hero_view(pt: Playthrough, ctx: "EngineContext", hero_id: str, logs: Iterable[LogEntry] = (),
+              controlled: Iterable[str] | None = None) -> dict[str, Any]:
+    """``controlled``: heroes the viewing device controls (default: all heroes in solo, else only ``hero_id``)."""
+    from app.game.engine import interaction_options, legal_moves
     if hero_id not in pt.heroes:
         raise KeyError("unknown hero")
     view = public_view(pt, ctx, logs, _viewer=f"hero:{hero_id}")
@@ -165,6 +267,14 @@ def hero_view(pt: Playthrough, ctx: "EngineContext", hero_id: str, logs: Iterabl
         "controller": ch.controller,
     }
     view["legal_moves"] = [list(c) for c in legal_moves(pt, ctx, hero_id)]
+    if controlled is None:
+        controlled = list(pt.heroes) if pt.mode == "solo" else [hero_id]
+    mine = [h for h in dict.fromkeys([hero_id, *controlled]) if h in pt.heroes]
+    view["legal_moves_by_hero"] = {h: [list(c) for c in legal_moves(pt, ctx, h)] for h in mine}
+    for o in view["objects"]:
+        o["actions"] = interaction_options(pt, ctx, hero_id, o["id"])
+    view["world"] = _world(pt, "hero", hero_id)
+    view["names"] = _names(ctx, view)
     p = pt.pending
     view["my_pending"] = ({"check": p.id, "kind": p.kind, "stat": p.stat, "target": p.target, "modifier": p.modifier,
                            "dice_count": p.dice_count, "dice_sides": p.dice_sides}
@@ -178,7 +288,12 @@ def gm_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] = ()
         ch = pt.characters[e["id"]]
         e.update(hidden=ch.hidden, engaged=ch.engaged, effective_stats=fx.effective_stats(ctx, ch),
                  defense=fx.defense(ctx, ch))
+        body = getattr(ctx.catalog.defs.get(ch.ref), "body", None)
+        e["attacks"] = [{"index": i, "name": a.name, "stat": a.stat, "range": a.range, "damage": a.damage,
+                         "accuracy": a.accuracy} for i, a in enumerate(body.attacks)] if body else []
     view["pause"] = pt.pause.model_dump(mode="json") if pt.pause else None
     view["enemy_control_requested"] = pt.enemy_control.requested
     view["state"] = pt.model_dump(mode="json", exclude={"rng_seed"})
+    view["world"] = _world(pt, "gm")
+    view["names"] = _names(ctx, view)
     return view

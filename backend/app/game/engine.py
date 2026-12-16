@@ -645,6 +645,14 @@ def _held_from_group(tx: Tx, hero: Character, group: str) -> str | None:
     return None
 
 
+# public names for WORLD modules (world_ops, dialogue); the private spellings stay as aliases
+authorize_hero = _authorize_hero
+require_turn = _require_turn
+require_gm = _require_gm
+condition_ok = _condition_ok
+held_from_group = _held_from_group
+
+
 def _visible_target(tx: Tx, target_id: str) -> Character:
     ch = tx.pt.characters.get(target_id)
     if ch is None or not tx.in_scene(ch) or tx.is_secret_char(ch):
@@ -1202,21 +1210,17 @@ def _scene_object(tx: Tx, obj_id: str, ch: Character) -> ObjectState:
     return obj
 
 
-def _h_interact(tx: Tx, cmd: InteractCmd) -> None:
-    ch = _require_turn(tx, cmd.hero)
-    obj = _scene_object(tx, cmd.object, ch)
-    d = tx.ctx.catalog.get(obj.ref)
-    if not isinstance(d, WorldObjectDef):
-        raise EngineReject("no_such_action", "nothing to do with that except taking it")
-    cands = [(i, it) for i, it in enumerate(d.interactions) if it.action == cmd.action]
+def _select_interaction(tx: Tx, ch: Character, obj: ObjectState, d: WorldObjectDef,
+                        action: str) -> tuple[int, Interaction]:
+    """The interaction a hero would perform now, or the EngineReject explaining why not (read-only)."""
+    cands = [(i, it) for i, it in enumerate(d.interactions) if it.action == action]
     if not cands:
-        raise EngineReject("no_such_action", f"'{cmd.action}' is not possible here")
+        raise EngineReject("no_such_action", f"'{action}' is not possible here")
     cands = [(i, it) for i, it in cands if (not it.from_states or obj.state in it.from_states)
              and (it.to_state is None or it.to_state != obj.state)]
     if not cands:
-        raise EngineReject("not_available", f"'{cmd.action}' is not possible in the current state")
+        raise EngineReject("not_available", f"'{action}' is not possible in the current state")
     reason = None
-    chosen: tuple[int, Interaction] | None = None
     for i, it in cands:
         if not _condition_ok(tx, it.condition, ch):
             reason = reason or ("condition_unmet", "a requirement is not met")
@@ -1228,11 +1232,18 @@ def _h_interact(tx: Tx, cmd: InteractCmd) -> None:
         if it.check and it.check.tool_required and it.check.tool_group and not _held_from_group(tx, ch, it.check.tool_group):
             reason = reason or ("needs_tool", "you need a suitable tool")
             continue
-        chosen = (i, it)
-        break
-    if chosen is None:
-        assert reason is not None
-        raise EngineReject(*reason)
+        return i, it
+    assert reason is not None
+    raise EngineReject(*reason)
+
+
+def _h_interact(tx: Tx, cmd: InteractCmd) -> None:
+    ch = _require_turn(tx, cmd.hero)
+    obj = _scene_object(tx, cmd.object, ch)
+    d = tx.ctx.catalog.get(obj.ref)
+    if not isinstance(d, WorldObjectDef):
+        raise EngineReject("no_such_action", "nothing to do with that except taking it")
+    chosen = _select_interaction(tx, ch, obj, d, cmd.action)
     idx, it = chosen
     if cmd.action == "travel":
         _travel_from_object(tx, ch, obj)
@@ -1396,11 +1407,13 @@ def _h_use_item(tx: Tx, cmd: UseItemCmd) -> None:
         if tx.distance(ch.pos.cell(), t.pos.cell()) > d.attack.range:
             raise EngineReject("out_of_range", "the target is out of range")
         _consume(tx, ch, cmd.item)
+        tx.emit("item_used", hero=ch.id, item=cmd.item, target=t.id)
         combat_mod.attack_check(tx, ch, t, d.attack, cmd.item, list(d.ops))
         return
     target = _target_in_range(tx, ch, d.target, cmd.target, d.range)
     _consume(tx, ch, cmd.item)
     tx.log("item_used", "all", hero=ch.id, item=cmd.item, target=target.id if target else None)
+    tx.emit("item_used", hero=ch.id, item=cmd.item, target=target.id if target else None)
     if d.risk_check is not None:
         combat_mod.start_check(tx, ch, "use_item", d.risk_check.stat, tx.ctx.ruleset.target(d.risk_check.difficulty),
                                0, {"item": cmd.item, "target": target.id if target else None})
@@ -1799,6 +1812,51 @@ HANDLERS: dict[str, Callable[[Tx, Any], None]] = {
 
 
 # ====================================================================== queries used by views / AI
+
+def interaction_options(pt: Playthrough, ctx: EngineContext, hero_id: str, obj_id: str) -> list[dict[str, Any]]:
+    """Actions of one scene object for one hero, judged by the same code as ``interact`` (read-only).
+
+    Each entry: {action, kind: simple|check, stat, difficulty, needs_key, available, reason}. ``reason`` is the
+    rejection code the engine would give now (not_your_turn, too_far, not_available, condition_unmet,
+    needs_key, needs_tool, ...). Only states and requirements the hero could learn by trying are exposed:
+    never which key, the condition's content or anything hidden."""
+    sc = pt.scenes.get(pt.scene or "")
+    obj = sc.objects.get(obj_id) if sc else None
+    d = ctx.catalog.defs.get(obj.ref) if obj else None
+    if obj is None or obj.hidden or obj.removed or not isinstance(d, WorldObjectDef) or hero_id not in pt.characters:
+        return []
+    tx = Tx(pt, ctx)   # read-only use
+    ch = pt.characters[hero_id]
+    out: list[dict[str, Any]] = []
+    for action in dict.fromkeys(it.action for it in d.interactions):
+        first = next(it for it in d.interactions if it.action == action)
+        it_shown, reason = first, None
+        try:
+            if pt.outcome or pt.pause or pt.pending:
+                raise EngineReject("busy", "the game is waiting")
+            if not ch.alive:
+                raise EngineReject("dead", "a dead hero cannot act")
+            t = pt.turn
+            if t.side != "heroes" or t.active != hero_id or t.acted:
+                raise EngineReject("not_your_turn", "it is not this hero's turn")
+            if obj.x is not None and ch.pos.cell() is not None and tx.distance(ch.pos.cell(), (obj.x, obj.y)) > 1:
+                raise EngineReject("too_far", "the object is not adjacent")
+            _, it_shown = _select_interaction(tx, ch, obj, d, action)
+        except EngineReject as e:
+            reason = e.code
+            if reason in ("busy", "dead", "not_your_turn", "too_far"):
+                try:      # still tell whether the action exists in this state (what a look would show)
+                    _, it_shown = _select_interaction(tx, ch, obj, d, action)
+                except EngineReject as e2:
+                    if e2.code == "not_available":
+                        reason = "not_available"
+        chk = it_shown.check
+        out.append({"action": action, "kind": "check" if chk else "simple",
+                    "stat": chk.stat if chk else None, "difficulty": chk.difficulty if chk else None,
+                    "needs_key": bool(_group_for(obj, d, it_shown)),
+                    "available": reason is None, "reason": reason})
+    return out
+
 
 def legal_moves(pt: Playthrough, ctx: EngineContext, hero_id: str) -> list[tuple[int, int]]:
     """Cells the hero may end on now (empty when it is not their turn). Hidden things are ignored (no leaks)."""

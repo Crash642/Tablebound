@@ -385,6 +385,8 @@ class Objective(Strict):
     area: str | None = None
     flag: str | None = None
     instruction: str = Field(default="", max_length=400)   # real-world challenge text (safe, voluntary)
+    # real_world only: a lone hero without a GM may confirm the challenge themself (otherwise judges are needed)
+    self_confirm: bool = False
 
 
 class QuestDef(DefBase):
