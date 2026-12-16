@@ -88,7 +88,7 @@
   },
   "capacity": {
     "cells_per_container": 40,
-    "cells_per_enemy": 30,
+    "cells_per_enemy": 45,
     "cells_per_event_trigger": 60,
     "cells_per_reward": 50,
     "entry_reserve_radius": 1,
