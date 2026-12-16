@@ -1,13 +1,10 @@
-"""Validated, idempotent, revision-checked state changes.
+"""Validated, idempotent, revision-checked changes of the projection table session (calibration,
+blackout, test pattern). The rules-v2 game has its own command path (app.store.playthroughs).
 
-Every trigger source (GM dashboard, GM remote, story engine; later players/AI) goes
-through CommandService.apply — nothing writes to a renderer directly.
-
-Guarantees (tested in tests/test_commands_reliability.py):
-- one command = one SQLite transaction: snapshot, side tables (fog, dice, executions)
-  and the command record commit together or not at all;
-- a repeated command_id returns the stored result (incl. dice values) without
-  re-applying and without re-emitting live events (no second animation);
+Guarantees (tested in tests/test_table_session.py):
+- one command = one SQLite transaction: snapshot and the command record commit together or not at all;
+- a repeated command_id returns the stored result without re-applying and without re-emitting
+  live events;
 - the same command_id with a different payload is refused (command_id_reused);
 - expected_revision mismatch -> RevisionConflict (HTTP 409 + snapshot);
 - the role comes from the server-side Principal, never from the payload.
@@ -23,17 +20,14 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.domain import fog
 from app.domain.dice import Rng
-from app.domain.state import Scene, SessionState, snapshot_json
+from app.domain.state import SessionState, snapshot_json
 from app.services.hardware import Hardware
-from app.storage.db import CommandRow, FogMaskRow, SessionRow, utcnow
+from app.storage.db import CommandRow, SessionRow, utcnow
 
-Role = Literal["gm", "remote", "display", "player"]
-FOG_HISTORY = 50
+Role = Literal["gm", "remote", "display"]
 
 
 @dataclass(frozen=True)
@@ -100,45 +94,6 @@ class Ctx:
     live: list[Live] = field(default_factory=list)
     # Run only after the transaction committed (in-memory server state, e.g. the active profile).
     on_commit: list[Callable[[], None]] = field(default_factory=list)
-
-    # --- fog storage (versioned masks in map space) ---------------------------
-    def fog_png(self, scene: Scene) -> bytes:
-        row = self.db.get(FogMaskRow, (self.session_id, scene.id, scene.fog.version))
-        if row is None:  # no mask yet: start fully hidden
-            return fog.new_mask(scene.map_w_px, scene.map_h_px)
-        return row.png
-
-    def fog_commit(self, scene: Scene, png: bytes, opening: bool = False) -> None:
-        """opening=True only for a change that can ONLY reveal (reveal brush/rect/region, reset to
-        revealed); anything else counts as closing (Fog.closed_rev)."""
-        last = self.db.scalar(select(func.max(FogMaskRow.version)).where(
-            FogMaskRow.session_id == self.session_id, FogMaskRow.scene_id == scene.id)) or 0
-        v = last + 1
-        self.db.add(FogMaskRow(session_id=self.session_id, scene_id=scene.id, version=v, png=png))
-        self.db.execute(delete(FogMaskRow).where(
-            FogMaskRow.session_id == self.session_id, FogMaskRow.scene_id == scene.id,
-            FogMaskRow.version <= v - FOG_HISTORY))
-        scene.fog.version = v
-        scene.fog.rev += 1
-        if not opening:
-            scene.fog.closed_rev = scene.fog.rev
-
-    def fog_undo(self, scene: Scene) -> None:
-        prev = self.db.scalar(select(func.max(FogMaskRow.version)).where(
-            FogMaskRow.session_id == self.session_id, FogMaskRow.scene_id == scene.id,
-            FogMaskRow.version < scene.fog.version))
-        if prev is None:
-            raise Rejected("nothing_to_undo", "Нечего отменять")
-        self.db.execute(delete(FogMaskRow).where(
-            FogMaskRow.session_id == self.session_id, FogMaskRow.scene_id == scene.id,
-            FogMaskRow.version == scene.fog.version))
-        scene.fog.version = prev
-        scene.fog.rev += 1
-        scene.fog.closed_rev = scene.fog.rev  # undoing a reveal hides
-
-    def fog_drop_scene(self, scene_id: str) -> None:
-        self.db.execute(delete(FogMaskRow).where(
-            FogMaskRow.session_id == self.session_id, FogMaskRow.scene_id == scene_id))
 
 
 Handler = Callable[[Ctx, SessionState, Any], None]
@@ -224,7 +179,7 @@ class CommandService:
                 spec.fn(ctx, new, payload)
                 new = SessionState.model_validate(new.model_dump())  # whole-state invariants
             except Rejected as r:
-                db.rollback()  # discard side-table writes (fog, dice, executions) of this command
+                db.rollback()
                 result = CommandResult(command_id=cmd.command_id, status="rejected", revision=state.revision,
                                        error={"code": r.code, "message": r.message})
                 self._record(db, session_id, cmd, h, principal, state.revision, result)

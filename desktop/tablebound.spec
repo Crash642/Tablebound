@@ -8,8 +8,7 @@ ROOT = Path(SPECPATH).parent  # noqa: F821  (SPECPATH is set by PyInstaller)
 
 datas = [
     (str(ROOT / "frontend" / "dist"), "frontend/dist"),
-    (str(ROOT / "assets" / "demo"), "assets/demo"),
-    (str(ROOT / "backend" / "app" / "adventure" / "scenarios"), "app/adventure/scenarios"),
+    (str(ROOT / "backend" / "content" / "library"), "content/library"),  # core corpus seeded into tablebound2.db
     (str(ROOT / "LICENSE"), "."),
     (str(ROOT / "THIRD_PARTY_NOTICES.md"), "."),
 ]

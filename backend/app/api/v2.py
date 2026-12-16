@@ -110,8 +110,12 @@ def _err(status: int, code: str, message: str, **params: Any) -> JSONResponse:
 
 def build_router(store: Store, principal: Callable[[Request], Any], *,
                  playthroughs: Playthroughs | None = None,
-                 legacy_in_use: Callable[[str], bool] | None = None) -> APIRouter:
-    """principal(request) -> object with .role/.device_id, or None (unpaired LAN client)."""
+                 lobby_exists: Callable[[str], bool] | None = None) -> APIRouter:
+    """principal(request) -> object with .role/.device_id, or None (unpaired LAN client).
+
+    playthroughs: the app passes the play layer's store (app.api.play PlayService.plays) so this route applies
+    the same command policy (seat-owner-only physical roll, device roles); lobby_exists(pid) True means the
+    playthrough is started only through the lobby (POST /api/v2/play/{pid}/start), never through this route."""
     router = APIRouter(prefix="/api/v2")
     lib = Library(store)
     maps = Maps(store)
@@ -196,8 +200,7 @@ def build_router(store: Store, principal: Callable[[Request], Any], *,
     @ep("post", "/legacy/archive")
     def legacy_archive(body: ArchiveIn, request: Request):
         author(request)
-        busy = bool(legacy_in_use and legacy_in_use(body.name))
-        return legacy.archive(store.data_dir, body.name, confirm=body.confirm, in_use=busy)
+        return legacy.archive(store.data_dir, body.name, confirm=body.confirm)
 
     # ------------------------------------------------------------ library
     @ep("get", "/library/definitions")
@@ -415,6 +418,8 @@ def build_router(store: Store, principal: Callable[[Request], Any], *,
         info, _ = plays.load(pid)
         if info["test"] and (lan or actor.role != "gm"):
             raise _Denied(403, "forbidden", "Тестовое прохождение доступно только в Мастерской")
+        if cmd.type == "start" and not info["test"] and lobby_exists is not None and lobby_exists(pid):
+            raise _Denied(409, "use_lobby_start", "Игра запускается из лобби (POST /api/v2/play/{pid}/start)")
         try:
             res = plays.apply(pid, cmd, actor)
         except StaleRevision as e:

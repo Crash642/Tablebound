@@ -3,7 +3,8 @@
 No migration: the prototype file is only *reported* (presence, sizes, date). It is never opened as
 format 2, never converted, never modified and never deleted. The only action is an explicit, confirmed
 `archive`: the file (with its -wal/-shm companions) is RENAMED into `<data>/legacy-archive/<timestamp>/`.
-A file that is in use (the running prototype infrastructure still has it open) is refused unchanged.
+The app itself never opens the prototype file (all kept infrastructure runs on tablebound2.db), so it can be
+archived while the app runs; a file another program still holds open is refused unchanged (all-or-nothing).
 """
 
 from __future__ import annotations
@@ -46,7 +47,7 @@ def status(data_dir: Path | str) -> dict:
             "note": "Старая база прототипа не читается и не конвертируется; её можно только перенести в архив."}
 
 
-def archive(data_dir: Path | str, name: str, *, confirm: bool, in_use: bool = False) -> dict:
+def archive(data_dir: Path | str, name: str, *, confirm: bool) -> dict:
     """Rename the prototype file (+ companions) into legacy-archive/<timestamp>/. All-or-nothing."""
     data_dir = Path(data_dir)
     if name not in LEGACY_NAMES:
@@ -56,8 +57,6 @@ def archive(data_dir: Path | str, name: str, *, confirm: bool, in_use: bool = Fa
     src = data_dir / name
     if not src.is_file():
         raise NotFound("legacy_absent", "Старая база не найдена", name=name)
-    if in_use:
-        raise Conflict("legacy_in_use", "Старая база ещё используется программой; закройте её и повторите", name=name)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     root = data_dir / ARCHIVE_DIR
     root.mkdir(exist_ok=True)

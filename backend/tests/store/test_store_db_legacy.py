@@ -158,11 +158,15 @@ def test_archive_requires_confirmation_and_moves_only_by_rename(tmp_path):
         legacy.archive(tmp_path, "tabletop.db", confirm=True)
 
 
-def test_archive_refused_when_in_use(tmp_path):
+def test_archive_has_no_in_use_flag_any_more(tmp_path):
+    """The app no longer holds the prototype file open, so the archive call has no 'in use by the app'
+    switch; the only refusal left is a file another program really holds (next test)."""
+    import inspect
+
+    assert "in_use" not in inspect.signature(legacy.archive).parameters
     proto = _make_proto(tmp_path)
-    with pytest.raises(Conflict):
-        legacy.archive(tmp_path, "tabletop.db", confirm=True, in_use=True)
-    assert proto.exists()
+    res = legacy.archive(tmp_path, "tabletop.db", confirm=True)
+    assert not proto.exists() and res["files"][0] == "tabletop.db"
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows refuses to rename a file open in SQLite")

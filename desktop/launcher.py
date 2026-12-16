@@ -29,16 +29,6 @@ from pathlib import Path
 
 T0 = time.perf_counter()
 
-# Library media decoder (A1.4): the importer starts THIS exe as its separate decode process. Handled
-# before argparse, config, logging and any window: decode one file, print one JSON line, exit.
-if len(sys.argv) == 3 and sys.argv[1] == "--tb-decode":
-    if not getattr(sys, "frozen", False):
-        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
-    from app.library.decode import child_main
-
-    sys.exit(child_main(sys.argv))
-
-
 def _args() -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="Tablebound")
     p.add_argument("--selftest", action="store_true", help="automatic packaging check, then exit")
@@ -225,10 +215,8 @@ def main() -> int:
             report["t_projector_loaded_s"] = elapsed()
             report["projector"] = proj.evaluate_js(WEBGL_PROBE)
             report["projector_screen"] = ARGS.screen if ARGS.screen is not None else len(webview.screens) - 1
-            with urllib.request.urlopen(f"{backend.url}/api/adventures", timeout=5) as r:  # bundled content
-                report["adventures"] = [a["id"] for a in json.load(r)["adventures"]]
-            with urllib.request.urlopen(f"{backend.url}/assets/demo/ruins.png", timeout=5) as r:
-                report["demo_map_bytes"] = len(r.read())
+            with urllib.request.urlopen(f"{backend.url}/api/v2/store", timeout=5) as r:  # bundled core corpus
+                report["core_seed"] = (json.load(r).get("seed") or {})
         except Exception as e:  # recorded, the checks below fail
             log.exception("selftest")
             report["error"] = repr(e)
@@ -242,7 +230,7 @@ def main() -> int:
     report["backend_stopped"] = backend.stop()
     report["t_shutdown_s"] = round(time.perf_counter() - t_close, 3)
     report["port_released"] = port_free(backend.port)
-    wal = DATA_DIR / "tabletop.db-wal"
+    wal = DATA_DIR / "tablebound2.db-wal"
     report["wal_bytes_after_exit"] = wal.stat().st_size if wal.exists() else 0
     log.info("stopped: %s", report)
     if not ARGS.selftest:
@@ -253,7 +241,8 @@ def main() -> int:
         "projector_webgl2": bool(p.get("webgl2")),
         "projector_canvas": bool(p.get("canvas")),
         "projector_fullscreen": bool(p.get("inner")) and p["inner"] == p.get("screen"),
-        "content_bundled": "black_tower" in report.get("adventures", []) and report.get("demo_map_bytes", 0) > 0,
+        "content_bundled": bool(report.get("core_seed", {}).get("dir_present"))
+                           and report.get("core_seed", {}).get("imported", 0) > 0,
         "backend_stopped": report["backend_stopped"],
         "port_released": report["port_released"],
     }

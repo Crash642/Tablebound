@@ -15,7 +15,7 @@ from typing import Any, Callable
 
 from fastapi import WebSocket
 
-from app.domain.state import SessionState, public_view, remote_view
+from app.domain.state import SessionState, gm_view, public_view, remote_view
 
 QUEUE_MAX = 200
 
@@ -23,7 +23,7 @@ QUEUE_MAX = 200
 @dataclass(eq=False)
 class Conn:
     ws: WebSocket
-    role: str  # gm | display | remote | player
+    role: str  # gm | display | remote
     session_id: str
     device_id: str | None = None
     display_info: dict[str, Any] | None = None
@@ -33,13 +33,9 @@ class Conn:
 
 def view_for(role: str, state: SessionState) -> dict[str, Any]:
     if role == "gm":
-        from app.domain.state import gm_view
-        return gm_view(state)  # identical to the full state except for blind campaigns (N5)
+        return gm_view(state)
     if role == "remote":
         return remote_view(state).model_dump(mode="json")
-    if role == "player":
-        from app.adventure.views import player_view
-        return player_view(state)
     return public_view(state).model_dump(mode="json")
 
 

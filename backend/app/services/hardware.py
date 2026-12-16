@@ -1,14 +1,12 @@
 """Hardware profiles and the active profile (G0.3, ADR-0010 clarification 1).
 
-Calibration lives only in `projection_profiles`; campaign snapshots do not carry it. The
-**active** profile belongs to the running server (not to a campaign, not to a save) and is
-injected into every loaded SessionState as `projection`, so the GM and /display DTOs are
-unchanged.
+Calibration lives only in `projection_profiles`; the table session snapshot does not carry it. The
+**active** profile belongs to the running server and is injected into the loaded table SessionState as
+`projection`, so the calibration page and /display DTOs carry it. It never changes game outcomes.
 
-Priority when a campaign starts (activation, creation, server start):
-    explicit choice -> campaign profile -> global default (settings) -> built-in default.
-An explicit choice today is projection.load_profile / save_profile in the GM calibration tab;
-the session-setup screen (G0.6) will add one more.
+Priority at server start: explicit choice -> global default (settings) -> built-in default.
+An explicit choice (projection.load_profile / save_profile on the calibration page) also becomes the
+global default, so the calibration survives a restart.
 """
 
 from __future__ import annotations
@@ -19,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.domain.state import ProjectionProfile
 from app.services import settings as settings_svc
-from app.storage.db import CampaignMetaRow, ProjectionProfileRow, utcnow
+from app.storage.db import ProjectionProfileRow, utcnow
 
 BUILTIN_ID = "default"
 GEOMETRY = ("table_w_mm", "table_h_mm", "output_w_px", "output_h_px", "corners_px")
@@ -48,10 +46,12 @@ def store(db: Session, p: ProjectionProfile) -> None:
         row.name, row.profile_json, row.updated_at = p.name, p.model_dump_json(), utcnow()
 
 
-def link_campaign(db: Session, session_id: str, pid: str | None) -> None:
-    meta = db.get(CampaignMetaRow, session_id)
-    if meta is not None:
-        meta.projection_profile_id = pid
+def make_default(db: Session, pid: str) -> None:
+    """The computer's default profile (settings.hardware.default_profile_id)."""
+    cur = settings_svc.load(db)
+    if cur.hardware.default_profile_id != pid:
+        cur.hardware.default_profile_id = pid
+        settings_svc.store(db, cur)
 
 
 class Hardware:
@@ -72,11 +72,10 @@ class Hardware:
     def active(self, db: Session) -> ProjectionProfile:
         return get(db, self._active) or ProjectionProfile()
 
-    def resolve(self, db: Session, session_id: str, explicit: str | None = None) -> str:
+    def resolve(self, db: Session, explicit: str | None = None) -> str:
         """Pick the active profile by the priority chain and make it active."""
-        meta = db.get(CampaignMetaRow, session_id)
         default = settings_svc.load(db).hardware.default_profile_id
-        for pid in (explicit, meta.projection_profile_id if meta else None, default):
+        for pid in (explicit, default):
             if pid and get(db, pid) is not None:
                 self.set_active(pid)
                 return pid

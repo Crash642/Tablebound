@@ -122,7 +122,7 @@ CHILD = textwrap.dedent(r"""
     out["t_shutdown_s"] = round(time.perf_counter() - t0, 3)
     out["thread_alive"] = backend.thread.is_alive()
     out["port_released"] = launcher.port_free(port)
-    wal = launcher.DATA_DIR / "tabletop.db-wal"
+    wal = launcher.DATA_DIR / "tablebound2.db-wal"
     out["wal_bytes"] = wal.stat().st_size if wal.exists() else 0
     for c in (ws, http_conn):
         try:
@@ -147,11 +147,12 @@ def _run(tmp_path: Path, scenario: str) -> tuple[dict, Path]:
 
 
 def _check_db(data: Path, res: dict) -> None:
-    db = sqlite3.connect(data / "tabletop.db")  # reopening replays a WAL left behind, if any
+    assert not (data / "tabletop.db").exists(), "the app created a prototype database"
+    db = sqlite3.connect(data / "tablebound2.db")  # reopening replays a WAL left behind, if any
     try:
         assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-        assert db.execute("SELECT count(*) FROM sessions WHERE id = ?", (res["session_id"],)).fetchone()[0] == 1
-        row = db.execute("SELECT type FROM commands WHERE session_id = ? AND command_id = ?",
+        assert db.execute("SELECT count(*) FROM table_sessions WHERE id = ?", (res["session_id"],)).fetchone()[0] == 1
+        row = db.execute("SELECT type FROM table_commands WHERE session_id = ? AND command_id = ?",
                          (res["session_id"], res["command_id"])).fetchone()
         assert row == ("test_pattern.set",), "a command committed before the stop is lost"
     finally:

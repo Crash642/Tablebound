@@ -232,21 +232,37 @@ def test_store_and_legacy_endpoints(c, published):
 
 
 def test_mounted_in_main_app(tmp_path):
-    """create_app builds the format-2 store next to the prototype file and mounts /api/v2;
-    the prototype file is reported, never archived while the running app holds it."""
+    """create_app builds the format-2 store next to the prototype file and mounts /api/v2; the prototype
+    file is reported, never opened (its bytes and mtime stay the same, no -wal/-shm appears) and can be
+    archived while the app runs."""
     import sys
     sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))
     from conftest import LoopbackClient
 
     from app.main import create_app
 
+    import sqlite3
+    from contextlib import closing
+
+    proto = tmp_path / "tabletop.db"
+    with closing(sqlite3.connect(proto)) as c0:  # a prototype database left in the data folder
+        c0.execute("CREATE TABLE sessions (id TEXT PRIMARY KEY, revision INTEGER, state_json TEXT)")
+        c0.execute("INSERT INTO sessions VALUES ('old', 3, '{}')")
+        c0.commit()
+    before = (proto.read_bytes(), proto.stat().st_mtime_ns)
     app = create_app(tmp_path)
     with LoopbackClient(app) as cl:
         st = cl.get("/api/v2/store").json()
         assert st["format"] == 2 and st["legacy"]["files"][0]["name"] == "tabletop.db"
+        assert st["legacy"]["files"][0]["companions"] == []
+        assert (proto.read_bytes(), proto.stat().st_mtime_ns) == before   # never opened by the app
+        assert cl.get("/api/active").status_code == 200                  # infra runs on tablebound2.db
+        assert (proto.read_bytes(), proto.stat().st_mtime_ns) == before
+        assert not (tmp_path / "tabletop.db-wal").exists() and not (tmp_path / "tabletop.db-shm").exists()
         r = cl.post("/api/v2/legacy/archive", json={"name": "tabletop.db", "confirm": True})
-        assert r.status_code == 409 and r.json()["error"]["code"] == "legacy_in_use"
-        assert (tmp_path / "tabletop.db").exists() and (tmp_path / "tablebound2.db").exists()
+        assert r.status_code == 200, r.text
+        assert not proto.exists() and (tmp_path / "tablebound2.db").exists()
+        assert cl.get("/api/v2/store").json()["legacy"]["present"] is False
         r = cl.post("/api/v2/library/definitions", json={"definition": item("item.z", "Свеча")})
         assert r.status_code == 201
     lan = TestClient(mark_lan(create_app(tmp_path / "b")))

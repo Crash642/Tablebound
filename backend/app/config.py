@@ -12,7 +12,6 @@ FROZEN = bool(getattr(sys, "frozen", False))
 REPO_ROOT = Path(getattr(sys, "_MEIPASS", "")) if FROZEN else Path(__file__).resolve().parents[2]
 _DEFAULT_DATA = (Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Tablebound") if FROZEN else REPO_ROOT / "data"
 DATA_DIR = Path(os.environ.get("TABLETOP_DATA_DIR", _DEFAULT_DATA))
-DEMO_ASSETS_DIR = REPO_ROOT / "assets" / "demo"
 FRONTEND_DIST = REPO_ROOT / "frontend" / "dist"
 
 PROTOCOL_VERSION = 1

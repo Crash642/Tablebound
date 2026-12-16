@@ -11,12 +11,28 @@ import textwrap
 import threading
 from pathlib import Path
 
-from test_g0 import _make_v2
+import sqlite3
 
 from app.main import create_app
-from app.storage import instance_lock, migrations
+from app.storage import instance_lock
+from app.store.db import open_store
 
-BACKEND = Path(migrations.__file__).resolve().parents[2]
+BACKEND = Path(instance_lock.__file__).resolve().parents[2]
+
+
+def _make_folder(folder: Path) -> None:
+    """A data folder in use: a format-2 store with content and a leftover prototype tabletop.db."""
+    from contextlib import closing
+
+    s = open_store(folder, seed=False)
+    with closing(sqlite3.connect(s.path)) as c:
+        c.execute("CREATE TABLE IF NOT EXISTS pad (x TEXT)")
+        c.execute("INSERT INTO pad VALUES ('owner data')")
+        c.commit()
+    s.close()
+    with closing(sqlite3.connect(folder / "tabletop.db")) as c:
+        c.execute("CREATE TABLE sessions (id TEXT PRIMARY KEY, revision INTEGER, state_json TEXT)")
+        c.commit()
 
 CHILD = textwrap.dedent("""
     import sys
@@ -71,15 +87,15 @@ def _sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def _backups(folder: Path) -> list[Path]:
-    return sorted((folder / "backups").glob("tabletop-*.db"))
+def _files(folder: Path) -> list[str]:
+    return sorted(p.name for p in folder.iterdir() if p.name != instance_lock.LOCK_NAME)
 
 
 def test_a_second_start_never_touches_a_folder_in_use_and_the_lock_ends_with_the_process(tmp_path):
     folder = tmp_path / "data"
     folder.mkdir()
-    _make_v2(folder)  # an old database: a start that got through would back it up and migrate it
-    db_sha = _sha(folder / "tabletop.db")
+    _make_folder(folder)  # a start that got through would open/write tablebound2.db
+    db_sha = (_sha(folder / "tablebound2.db"), _sha(folder / "tabletop.db"), _files(folder))
     holder = _start(tmp_path, "lock", folder)
     procs = [holder]
     try:
@@ -95,15 +111,15 @@ def _check_refusal_and_release(tmp_path, folder, db_sha, holder, procs):
     procs.append(second)
     line = _first_line(second)
     assert line.startswith("refused") and second.wait(30) == 3 and "уже запущен" in line
-    assert _sha(folder / "tabletop.db") == db_sha, "the refused start changed the database"
-    assert not _backups(folder), "the refused start made a backup"
+    assert (_sha(folder / "tablebound2.db"), _sha(folder / "tabletop.db"), _files(folder)) == db_sha, \
+        "the refused start changed a database or created a file"
 
     _crash(holder)  # a crash: the OS drops the lock, the leftover file blocks nothing
     assert (folder / instance_lock.LOCK_NAME).exists()
     app = _start(tmp_path, "app", folder)
     procs.append(app)
-    assert _first_line(app) == "ok"
-    assert len(_backups(folder)) == 1  # this start owned the folder: one backup, one migration
+    assert _first_line(app) == "ok"  # this start owns the folder and opens the store
+    assert _sha(folder / "tabletop.db") == db_sha[1], "the prototype file is never opened"
     app.communicate("\n", timeout=30)  # a normal exit drops it too
     assert app.returncode == 0
     again = _start(tmp_path, "lock", folder)
@@ -112,15 +128,16 @@ def _check_refusal_and_release(tmp_path, folder, db_sha, holder, procs):
     again.communicate("\n", timeout=30)
 
 
-def test_two_simultaneous_starts_on_one_folder_one_wins_and_migrates_once(tmp_path):
+def test_two_simultaneous_starts_on_one_folder_one_wins_and_creates_the_store_once(tmp_path):
     folder = tmp_path / "data"
     folder.mkdir()
-    _make_v2(folder)
     ps = [_start(tmp_path, "app", folder) for _ in range(2)]
     lines = sorted(_first_line(p).split(" ")[0] for p in ps)
     try:
         assert lines == ["ok", "refused"], lines
-        assert len(_backups(folder)) == 1
+        with sqlite3.connect(f"file:{(folder / 'tablebound2.db').as_posix()}?mode=ro", uri=True) as c:
+            assert c.execute("SELECT COUNT(*) FROM store_meta WHERE key = 'created_at'").fetchone()[0] == 1
+        assert not (folder / "tabletop.db").exists(), "no prototype database is ever created"
     finally:
         for p in ps:
             _crash(p)

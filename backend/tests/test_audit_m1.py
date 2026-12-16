@@ -1,7 +1,8 @@
 """Regression tests for the external M1 audit (2026-12-15), defects А-01…А-10.
 
 Each test reproduces the audited scenario; they failed on revision 2879351 and pass
-after the fixes. Frontend-only defects (А-01, А-04, А-06, А-10) are covered in
+after the fixes. Since ADR-0012 they run on the projection table session (format-2 store); the
+story/event (А-02) and fog (А-07) defects went away with those prototype features. Frontend-only defects (А-01, А-04, А-06, А-10) are covered in
 frontend/tests/audit.test.ts and e2e.
 """
 
@@ -16,87 +17,11 @@ import pytest
 from PIL import Image
 from starlette.websockets import WebSocketDisconnect
 
-from app.domain import fog
 from app.main import create_app
 from app.realtime.hub import Conn
 from app.services import assets
 from app.storage.db import AssetRow, CommandRow, DeviceRow
 from conftest import cmd
-
-
-# --- helpers -----------------------------------------------------------------------------
-
-def _story_with_hidden_event(api):
-    """Two stages; entering `b-two` runs a hidden (non-remote) and a public event."""
-    crypt = api.scene_by_name("Склеп")["id"]
-    api.ok("scene.publish", {"scene_id": crypt})
-    beats = [{"id": "b-one", "name": "Первый", "next": ["b-two"]},
-             {"id": "b-two", "name": "Второй", "on_enter": ["ev-hidden", "ev-public"]}]
-    events = [
-        {"id": "ev-hidden", "name": "Тайная улика", "remote": False, "actions": [{"type": "flag.set", "name": "clue", "value": True}]},
-        {"id": "ev-public", "name": "Открытое событие", "actions": [{"type": "flag.set", "name": "door", "value": True}]},
-        {"id": "ev-hidden-manual", "name": "Секретный люк", "remote": False, "actions": [{"type": "flag.set", "name": "hatch", "value": True}]},
-    ]
-    api.ok("story.configure", {"beats": beats, "events": events})
-    api.ok("story.advance", {"from_beat_id": None, "to_beat_id": "b-one"})
-    api.ok("blackout.set", {"on": False})  # the demo starts blacked out; "on" is the test marker
-
-
-def _drain_until_blackout(ws):
-    """Collect messages until the marker state (blackout on) arrives."""
-    seen = []
-    while True:
-        m = ws.receive_json()
-        seen.append(m)
-        if m.get("type") == "state" and m["state"].get("blackout") is True:
-            return seen
-
-
-# --- А-02: hidden events never reach the remote -------------------------------------------
-
-def test_hidden_event_never_reaches_remote_live_channel(api, lan_client, paired):
-    h, _, token = paired
-    _story_with_hidden_event(api)
-    base = f"/api/sessions/{api.sid}"
-    with lan_client.websocket_connect(f"/ws/sessions/{api.sid}?role=remote") as ws:
-        ws.send_json({"type": "auth", "token": token})
-        ws.receive_json(), ws.receive_json()  # hello, snapshot
-        api.ok("event.trigger", {"event_id": "ev-hidden-manual"})  # GM, manually
-        # the remote advances the stage: on_enter runs one hidden and one public event
-        r = lan_client.post(f"{base}/commands", headers=h,
-                            json=cmd("story.advance", {"from_beat_id": "b-one", "to_beat_id": "b-two"})).json()
-        assert r["status"] == "committed"
-        api.ok("blackout.set", {"on": True})  # marker
-        seen = _drain_until_blackout(ws)
-    blob = json.dumps(seen, ensure_ascii=False) + json.dumps(r, ensure_ascii=False)
-    for secret in ("ev-hidden", "Тайная улика", "Секретный люк"):
-        assert secret not in blob, secret
-    lives = [m for m in seen if m.get("type") == "event_executed"]
-    assert [m["event_id"] for m in lives] == ["ev-public"]  # the public consequence still arrives
-    # executions returned to the remote list only what it may see
-    assert len(r["data"]["executions"]) == 1
-    gm_log = json.dumps(api.c.get(f"{base}/events/log").json(), ensure_ascii=False)
-    assert "ev-hidden" in gm_log and "ev-hidden-manual" in gm_log  # the GM keeps the full record
-
-
-def test_gm_still_receives_hidden_event_live(api, client):
-    _story_with_hidden_event(api)
-    with client.websocket_connect(f"/ws/sessions/{api.sid}?role=gm") as ws:
-        ws.receive_json(), ws.receive_json()
-        api.ok("event.trigger", {"event_id": "ev-hidden-manual"})
-        api.ok("blackout.set", {"on": True})
-        seen = _drain_until_blackout(ws)
-    assert any(m.get("type") == "event_executed" and m["event_id"] == "ev-hidden-manual" for m in seen)
-
-
-def test_display_never_receives_story_live_messages(api, client):
-    _story_with_hidden_event(api)
-    with client.websocket_connect(f"/ws/sessions/{api.sid}?role=display") as ws:
-        ws.receive_json(), ws.receive_json()
-        api.ok("story.advance", {"from_beat_id": "b-one", "to_beat_id": "b-two"})
-        api.ok("blackout.set", {"on": True})
-        seen = _drain_until_blackout(ws)
-    assert not [m for m in seen if m.get("type") == "event_executed"]
 
 
 # --- А-03: revocation runs on the event loop ---------------------------------------------
@@ -190,17 +115,15 @@ def test_ws_attach_after_revocation_is_refused(app, api, lan_client, paired):
 def test_replay_of_foreign_command_id_reveals_nothing(api, lan_client, paired):
     h, _, _ = paired
     base = f"/api/sessions/{api.sid}"
-    c = cmd("dice.roll", {"sides": 20, "count": 3, "visibility": "secret"})
+    c = cmd("projection.save_profile", {"name": "Гостиная"})
     first = api.c.post(f"{base}/commands", json=c).json()
-    assert first["status"] == "committed"
+    assert first["status"] == "committed" and first["data"]["profile_id"]
     stolen = lan_client.post(f"{base}/commands", json=c, headers=h).json()
     assert stolen["status"] == "rejected" and stolen["error"]["code"] == "command_id_reused"
-    assert "data" not in stolen or not stolen["data"]
-    assert json.dumps(first["data"]["roll"]["values"]) not in json.dumps(stolen)
+    assert not stolen.get("data") and first["data"]["profile_id"] not in json.dumps(stolen)
     again = api.c.post(f"{base}/commands", json=c).json()  # the initiator's retry still works
     assert again == first
-    rolls = api.c.get(f"{base}/dice").json()["rolls"]
-    assert sum(1 for r in rolls if r["id"] == first["data"]["roll"]["id"]) == 1
+    assert len(api.c.get("/api/projection-profiles").json()["profiles"]) == 1  # applied once
 
 
 def test_replay_by_other_device_refused(app, api, lan_client, paired):
@@ -209,7 +132,7 @@ def test_replay_by_other_device_refused(app, api, lan_client, paired):
     t2 = lan_client.post("/api/remote/pair", json={"code": code}).json()["token"]
     h2 = {"Authorization": f"Bearer {t2}"}
     base = f"/api/sessions/{api.sid}"
-    c = cmd("dice.roll", {"sides": 6, "count": 2, "visibility": "secret"})
+    c = cmd("blackout.set", {"on": False})
     assert lan_client.post(f"{base}/commands", json=c, headers=h1).json()["status"] == "committed"
     r = lan_client.post(f"{base}/commands", json=c, headers=h2).json()
     assert r["status"] == "rejected" and r["error"]["code"] == "command_id_reused" and not r.get("data")
@@ -218,11 +141,11 @@ def test_replay_by_other_device_refused(app, api, lan_client, paired):
 def test_replay_of_gm_only_command_by_remote_is_forbidden_without_result(api, lan_client, paired):
     h, _, _ = paired
     base = f"/api/sessions/{api.sid}"
-    c = cmd("scene.create", {"name": "Тайная сцена", "demo": "ruins"})
+    c = cmd("projection.save_profile", {"name": "Тайный профиль"})
     first = api.c.post(f"{base}/commands", json=c).json()
     assert first["status"] == "committed"
     r = lan_client.post(f"{base}/commands", json=c, headers=h).json()
-    assert r["status"] == "rejected" and first["data"]["scene_id"] not in json.dumps(r)
+    assert r["status"] == "rejected" and first["data"]["profile_id"] not in json.dumps(r)
 
 
 def test_legacy_command_without_hash_is_not_replayed(app, api):
@@ -237,49 +160,6 @@ def test_legacy_command_without_hash_is_not_replayed(app, api):
         db.commit()
     r = api.c.post(f"{base}/commands", json=c).json()
     assert r["status"] == "rejected" and r["error"]["code"] == "command_id_reused" and "old" not in json.dumps(r)
-
-
-# --- А-07: tiny fog rectangles ------------------------------------------------------------
-
-@pytest.mark.parametrize("x,y,w,h", [(10, 10, 1, 1), (10.3, 10.7, 0.2, 0.4), (11999, 7999, 1, 1),
-                                     (-50, -50, 49, 49), (12500, 100, 10, 10), (-5, -5, 20000, 20000)])
-def test_fog_rect_never_raises_on_large_map(x, y, w, h):
-    png = fog.new_mask(12000, 8000)
-    out = fog.rect(png, 12000, 8000, "reveal", x, y, w, h)
-    inside = x + w > 0 and y + h > 0 and x < 12000 and y < 8000
-    if inside:
-        cx, cy = min(max(x + w / 2, 0), 11999), min(max(y + h / 2, 0), 7999)
-        assert fog.revealed_at(out, 12000, 8000, cx, cy)  # a non-empty intersection changes >= 1 mask px
-    else:
-        assert out == png  # fully outside: nothing changes
-
-
-def test_fog_rect_rejects_non_finite():
-    png = fog.new_mask(100, 100)
-    for bad in (float("nan"), float("inf")):
-        with pytest.raises(ValueError):
-            fog.rect(png, 100, 100, "reveal", bad, 0, 1, 1)
-
-
-def test_tiny_fog_rect_and_region_via_api(api):
-    crypt = api.scene_by_name("Склеп")  # 2100 px wide: mask scale < 1
-    rev = crypt["fog"]["rev"]
-    api.ok("fog.rect", {"scene_id": crypt["id"], "mode": "reveal", "x_map_px": 10, "y_map_px": 10,
-                        "w_map_px": 1, "h_map_px": 1})
-    rid = api.ok("region.create", {"scene_id": crypt["id"], "region": {
-        "name": "Точка", "x_map_px": 500.2, "y_map_px": 500.2, "w_map_px": 0.5, "h_map_px": 0.5}})["data"]["region_id"]
-    api.ok("fog.region", {"scene_id": crypt["id"], "region_id": rid, "mode": "reveal"})
-    assert api.scene_by_name("Склеп")["fog"]["rev"] == rev + 2
-
-
-def test_fog_rect_non_finite_payload_rejected(api):
-    crypt = api.scene_by_name("Склеп")["id"]
-    raw = ('{"command_id": "%s", "type": "fog.rect", "payload": {"scene_id": "%s", "mode": "reveal",'
-           ' "x_map_px": NaN, "y_map_px": 0, "w_map_px": 1, "h_map_px": 1}}') % ("n" * 16, crypt)
-    r = api.c.post(f"{api.base}/commands", content=raw, headers={"Content-Type": "application/json"})
-    assert r.status_code in (200, 422)
-    if r.status_code == 200:
-        assert r.json()["status"] == "rejected"
 
 
 # --- А-08: one-time pairing codes under concurrency ---------------------------------------

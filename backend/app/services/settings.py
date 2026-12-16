@@ -1,8 +1,9 @@
 """Global application settings (G0.2, ADR-0010; storage level 1 in docs/G0_APP_SHELL.md §4).
 
 One typed document in `app_settings` under the key `settings`, with a schema version. Settings
-belong to the computer, not to a campaign: loading a save, creating or deleting a campaign never
-touches them, and resetting them never touches campaigns.
+belong to the computer, not to a campaign or playthrough: playing, saving or deleting never touches
+them, and resetting them never touches game data. There are no save settings: a playthrough has exactly
+one save written by "save and finish" (ADR-0012), no autosave.
 
 Reading is forgiving (missing fields get defaults, an unreadable document falls back to defaults
 and is reported in the log); writing is strict (unknown fields and out-of-range values are refused).
@@ -43,11 +44,6 @@ class Motion(_S):
     reduced_motion: Literal["system", "on", "off"] = "system"
 
 
-class SaveSettings(_S):
-    autosave_every_min: int = Field(5, ge=0, le=120)  # 0 = autosave off
-    autosave_keep: int = Field(5, ge=1, le=20)
-
-
 class HardwareSettings(_S):
     default_profile_id: str = Field("default", pattern=ID)
     projector_display_hint: str | None = Field(None, max_length=120)
@@ -66,7 +62,6 @@ class AppSettings(_S):
     ui_scale: float = Field(1.0, ge=0.75, le=2.0)
     audio: Audio = Field(default_factory=Audio)
     motion: Motion = Field(default_factory=Motion)
-    saves: SaveSettings = Field(default_factory=SaveSettings)
     hardware: HardwareSettings = Field(default_factory=HardwareSettings)
     developer: Developer = Field(default_factory=Developer)
 
@@ -81,7 +76,11 @@ class AppSettings(_S):
 UPGRADES: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {}
 
 
+REMOVED_KEYS = ("saves",)  # prototype autosave settings (removed with the slot saves, ADR-0012)
+
+
 def upgrade(doc: dict[str, Any]) -> dict[str, Any]:
+    doc = {k: v for k, v in doc.items() if k not in REMOVED_KEYS}
     v = doc.get("schema", SCHEMA)
     if not isinstance(v, int) or v > SCHEMA:
         raise ValueError(f"settings schema {v!r} is not supported by this version")

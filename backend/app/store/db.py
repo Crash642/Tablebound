@@ -15,9 +15,10 @@ Schema version 1. Tables:
   playthrough_saves    PRIMARY KEY playthrough_id -> exactly one snapshot, written only by save-and-finish.
   asset_meta           licence/attribution of local media (export packs only distributable licences).
   store_meta           format / schema / seeding facts.
-Kept infrastructure tables are created with exactly the prototype's column layout (copied from
-app.storage.db), so AuthService / settings / assets / projection profiles work on this file unchanged:
-app_settings, assets, devices, pairing_codes, projection_profiles.
+Kept infrastructure tables (their ORM models live in app.storage.db, the metadata is copied here), used by
+AuthService / settings / assets / projection profiles / the projection table session on this file:
+app_settings, assets, devices, pairing_codes, projection_profiles, table_sessions, table_commands.
+Other modules may add their own tables on this engine (app.play.db, app.store.media).
 """
 
 from __future__ import annotations
@@ -42,7 +43,8 @@ from app.store.errors import StoreFormatError
 DB_NAME = "tablebound2.db"
 FORMAT = 2
 SCHEMA = 1
-INFRA_TABLES = ("app_settings", "assets", "devices", "pairing_codes", "projection_profiles")
+INFRA_TABLES = ("app_settings", "assets", "devices", "pairing_codes", "projection_profiles",
+                "table_sessions", "table_commands")
 
 
 def utcnow() -> str:
@@ -165,12 +167,12 @@ class AssetMetaRow(Base):
 
 
 def _copy_infra_tables() -> None:
-    """Identical layout to the prototype tables, so the kept services run on this file unchanged."""
-    from app.storage import db as proto
+    """The kept infrastructure models (app.storage.db) are created in this file with the store's tables."""
+    from app.storage import db as infra
 
     for name in INFRA_TABLES:
         if name not in Base.metadata.tables:
-            proto.Base.metadata.tables[name].to_metadata(Base.metadata)
+            infra.Base.metadata.tables[name].to_metadata(Base.metadata)
 
 
 _copy_infra_tables()
@@ -256,7 +258,7 @@ def open_store(data_dir: Path | str, *, take_lock: bool = False, seed: bool = Tr
     engine = create_engine(f"sqlite:///{path}", connect_args={"check_same_thread": False, "timeout": 15})
 
     @event.listens_for(engine, "connect")
-    def _pragmas(conn, _):  # same durability profile as the prototype store
+    def _pragmas(conn, _):  # durability + sane concurrency for a local single-writer app
         cur = conn.cursor()
         cur.execute("PRAGMA journal_mode=WAL")
         cur.execute("PRAGMA synchronous=FULL")
