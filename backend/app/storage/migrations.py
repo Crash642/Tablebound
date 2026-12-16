@@ -148,7 +148,12 @@ def _set_version(engine: Engine, v: int) -> None:
 def backup(db_path: Path, backup_dir: Path, tag: str) -> Path:
     """Consistent online copy via the SQLite backup API (safe with WAL)."""
     backup_dir.mkdir(parents=True, exist_ok=True)
-    dst = backup_dir / f"tabletop-{datetime.now():%Y%m%d-%H%M%S}-{tag}.db"
+    stem = f"tabletop-{datetime.now():%Y%m%d-%H%M%S}-{tag}"
+    dst = backup_dir / f"{stem}.db"
+    n = 1
+    while dst.exists():  # never overwrite an earlier backup (e.g. a restart in the same second)
+        n += 1
+        dst = backup_dir / f"{stem}-{n}.db"
     with sqlite3.connect(db_path) as src, sqlite3.connect(dst) as out:
         src.backup(out)
     return dst
