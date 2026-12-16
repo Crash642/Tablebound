@@ -54,6 +54,8 @@ from app.adventure.views import player_view
 from app.services.guard import LOOPBACK_HOSTS, LocalGuard
 from app.services.lan import LanServer, is_lan, qr_svg
 from app.storage import instance_lock
+from app.api import v2 as api_v2
+from app.store.db import open_store
 from app.storage.db import (
     AppSetting, AssetRow, DiceRollRow, EventExecutionRow, FogMaskRow, ProjectionProfileRow, SessionRow,
     make_sessionmaker,
@@ -134,6 +136,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
     set_user_loader(authoring.user_loader(library))  # published user scenarios (u_...) for adv.start
     service = CommandService(sm, HANDLERS | ADVENTURE_HANDLERS | save_svc.SAVE_HANDLERS, rng or system_rng(), hw)
     auth = AuthService(sm)
+    store2 = open_store(data_dir)  # rules v2 format-2 store (tablebound2.db); the instance lock above covers it
     hub = Hub()
     lock = asyncio.Lock()
     assets_dir = data_dir / "assets"
@@ -217,6 +220,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
         yield
         await lan.stop()
         sm.kw["bind"].dispose()  # close SQLite connections: the WAL is checkpointed on exit
+        store2.close()
 
     app = FastAPI(title="Tablebound", version="0.1.0", lifespan=lifespan)
     app.add_middleware(LocalGuard, allowed_hosts=allowed_hosts)  # DNS rebinding + cross-site requests
@@ -239,6 +243,9 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
         if p.role not in roles:
             raise HTTPException(403, "Недостаточно прав")
         return p
+
+    # rules v2 API; the prototype tabletop.db stays open by this process, so it cannot be archived while running
+    app.include_router(api_v2.build_router(store2, principal_http, legacy_in_use=lambda name: name == "tabletop.db"))
 
     def need_main(request: Request) -> None:
         if is_lan(request.scope):
