@@ -1097,19 +1097,21 @@
   "version": 1
  },
  {
-  "defense": 6,
-  "description": "Доспех: защита +6, движение -3, ловкость -1. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защита +1, движение −1.",
+  "defense": 5,
+  "description": "Доспех: защита +5, движение -3, ловкость -1, иммунитет к: burn. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от горения, движение −1.",
   "family": "plate",
-  "id": "gear.plate.reinforced",
+  "id": "gear.plate.fireproof",
   "kind": "gear",
   "media": {
    "icon": "icon.item.armor_breastplate"
   },
   "movement_mod": -3,
-  "name": "Укреплённые латы",
+  "name": "Огнеупорные латы",
   "origin": "procedural",
-  "resist": [],
-  "seed": 1922111187,
+  "resist": [
+   "burn"
+  ],
+  "seed": 445094295,
   "sets": [],
   "setting": "fantasy",
   "slot": "armor",
@@ -1119,7 +1121,7 @@
   "status": "supported",
   "tags": [
    "armor",
-   "reinforced"
+   "fireproof"
   ],
   "version": 1
  },

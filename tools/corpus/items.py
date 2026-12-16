@@ -5,7 +5,7 @@ movement, defense, a stat, a risk check, single use)."""
 
 from __future__ import annotations
 
-from .core import Registry
+from .core import CorpusError, Registry
 from .effects import STAT_RU
 
 G = {"m": 0, "f": 1, "n": 2, "p": 3}
@@ -25,7 +25,7 @@ def cap(s: str) -> str:
 # finesse/thrown weapons dexterity or strength, magic intellect
 WEAPONS = [
     ("sword", "меч", "m", "melee", "strength", 1, 4, 0, False, "Рубящий удар", "icon.item.sword", ["precise", "serrated", "flaming", "hexing"]),
-    ("axe", "боевой топор", "m", "melee", "strength", 1, 5, -1, False, "Рубящий удар", "icon.item.axe", ["heavy", "serrated", "frost"]),
+    ("axe", "боевой топор", "m", "melee", "strength", 1, 5, -1, False, "Рубящий удар", "icon.item.axe", ["serrated", "frost", "flaming"]),  # no "heavy": 6/−2 is the flail base
     ("mace", "булава", "f", "melee", "strength", 1, 3, 0, False, "Дробящий удар", "icon.item.mace", ["heavy", "stunning", "precise"]),
     ("spear", "копьё", "n", "melee", "strength", 2, 4, -1, True, "Выпад", "icon.item.trident", ["precise", "serrated", "poisoned"]),
     ("dagger", "кинжал", "m", "melee", "dexterity", 1, 3, 2, False, "Укол", "icon.item.dagger", ["poisoned", "serrated", "frost"]),
@@ -33,7 +33,7 @@ WEAPONS = [
     ("warhammer", "боевой молот", "m", "melee", "strength", 1, 5, -1, True, "Сокрушающий удар", None, ["stunning", "heavy"]),
     ("rapier", "рапира", "f", "melee", "dexterity", 1, 4, 0, False, "Укол", "icon.item.sword", ["precise", "poisoned"]),
     ("club", "дубина", "f", "melee", "strength", 1, 3, 0, False, "Удар дубиной", None, ["heavy", "stunning"]),
-    ("flail", "цеп", "m", "melee", "strength", 1, 5, -2, False, "Хлёсткий удар", "icon.item.flail", ["stunning", "serrated"]),
+    ("flail", "цеп", "m", "melee", "strength", 1, 6, -2, False, "Хлёсткий удар", "icon.item.flail", ["stunning", "serrated"]),
     ("shortbow", "короткий лук", "m", "ranged", "perception", 6, 3, 1, True, "Выстрел", "icon.item.bow", ["heavy", "poisoned", "long", "flaming"]),
     ("longbow", "длинный лук", "m", "ranged", "perception", 9, 4, -1, True, "Выстрел", "icon.item.bow", ["precise", "serrated"]),
     ("crossbow", "арбалет", "m", "ranged", "perception", 6, 5, 0, True, "Выстрел болтом", "icon.item.crossbow", ["heavy", "long", "frost"]),
@@ -54,7 +54,7 @@ PROPS = {
     "flaming": (("пылающий", "пылающая", "пылающее", "пылающие"), "поджигает, урон −1"),
     "frost": (("морозный", "морозная", "морозное", "морозные"), "замедляет, урон −1"),
     "stunning": (("оглушающий", "оглушающая", "оглушающее", "оглушающие"), "может оглушить, урон −1, точность −1"),
-    "long": (("дальнобойный", "дальнобойная", "дальнобойное", "дальнобойные"), "дальность +2, урон −1"),
+    "long": (("дальнобойный", "дальнобойная", "дальнобойное", "дальнобойные"), "дальность +2, точность −1"),
     "hexing": (("сглазный", "сглазная", "сглазное", "сглазные"), "насылает дурной знак, точность −1"),
 }
 
@@ -81,7 +81,7 @@ def _apply_prop(prop: str, rng_: int, dmg: int, acc: int, E: dict):
         dmg, acc = dmg - 1, acc - 1
         on_hit = [{"op": "apply_effect", "effect": E[("stun", "weak")], "target": "enemy"}]
     elif prop == "long":
-        rng_, dmg = rng_ + 2, dmg - 1
+        rng_, acc = rng_ + 2, acc - 1
     elif prop == "hexing":
         acc -= 1
         on_hit = [{"op": "apply_effect", "effect": E[("curse", "weak")], "target": "enemy"}]
@@ -136,7 +136,7 @@ ARMOR = [  # family, noun, gender, defense, movement, stat_mods, icon, props
     ("brigandine", "бригантина", "f", 3, 0, {"dexterity": -1}, "icon.item.armor_breastplate", ["warded", "fireproof"]),
     ("chain", "кольчуга", "f", 3, -1, {}, "icon.item.armor_chainmail", ["warded", "reinforced", "fireproof"]),
     ("scale", "чешуйчатый доспех", "m", 4, -1, {"dexterity": -1}, "icon.item.armor_chainmail", ["fireproof", "insulated"]),
-    ("plate", "латы", "p", 5, -2, {"dexterity": -1}, "icon.item.armor_breastplate", ["reinforced", "warded"]),
+    ("plate", "латы", "p", 5, -2, {"dexterity": -1}, "icon.item.armor_breastplate", ["warded", "fireproof"]),
     ("robe", "мантия", "f", 0, 0, {"intellect": 1, "endurance": -1}, "icon.item.cloak", ["warded", "insulated"]),
 ]
 SHIELDS = [
@@ -155,6 +155,9 @@ GEAR_PROPS = {
     "warded": (("заговорённый", "заговорённая", "заговорённое", "заговорённые"), "защищает от проклятия, удача −1"),
     "mirrored": (("зеркальный", "зеркальная", "зеркальное", "зеркальные"), "защищает от ослепления, защита −1"),
 }
+
+
+MAX_REINFORCED_BASE = 5   # plate (defense 5) + 1 exceeds the masterwork armor band (autobalance 4.4)
 
 
 def _gear_variant(p, d, mv, sm):
@@ -239,6 +242,8 @@ def build_gear(reg: Registry) -> dict:
                                          tags=[slot], description=_gear_desc(slot, d, mv, sm, []), slot=slot,
                                          defense=d, movement_mod=mv, stat_mods=sm, resist=[])
             for p in props:
+                if p == "reinforced" and d >= MAX_REINFORCED_BASE:
+                    raise CorpusError(f"gear {fam}: 'reinforced' would exceed the masterwork armor band (base defense {d})")
                 forms, txt = GEAR_PROPS[p]
                 d2, mv2, sm2, res = _gear_variant(p, d, mv, sm)
                 out[(fam, p)] = reg.add("gear", fam, p, cap(f"{adj(forms, g)} {noun}"), media={"icon": icon},
@@ -252,6 +257,10 @@ def build_gear(reg: Registry) -> dict:
 
 
 # ------------------------------------------------------------------ consumables
+
+SAFE_HEAL_MAX = 7       # a risk-free consumable heals at most 7 HP (autobalance masterwork cap 7.15)
+SAFE_CLEANSE_MAX = 4    # a risk-free cleanser removes at most 4 types (1.5 each)
+
 
 def build_consumables(reg: Registry, E: dict) -> dict:
     C = {}
@@ -271,15 +280,15 @@ def build_consumables(reg: Registry, E: dict) -> dict:
     eff = lambda k, t="self": {"op": "apply_effect", "effect": E[k], "target": t}  # noqa: E731
 
     # healing (tiers) and risky healing
-    for var, name, n in (("minor", "Малое зелье лечения", 3), ("std", "Зелье лечения", 5), ("major", "Большое зелье лечения", 8)):
+    for var, name, n in (("minor", "Малое зелье лечения", 3), ("std", "Зелье лечения", 5), ("major", "Большое зелье лечения", SAFE_HEAL_MAX)):
         add("healing_potion", var, name, f"Выпить: восстановить {n} ОЗ.", [heal(n)], icon="icon.item.potion_health", tags=["heal"])
     add("healing_potion", "murky", "Мутное зелье лечения",
         "Выпить: восстановить 8 ОЗ. Риск: проверка выносливости (обычная), при провале — недуг.",
         [heal(8)], risk=[eff(("sickness", "std"))], risk_check={"stat": "endurance", "difficulty": "normal"},
         icon="icon.item.potion_drink_me", tags=["heal", "risk"])
     add("healing_potion", "fizzing", "Шипучее зелье лечения",
-        "Выпить: восстановить 12 ОЗ. Риск: проверка удачи (сложная), при провале — оглушение на ход.",
-        [heal(12)], risk=[eff(("stun", "weak"))], risk_check={"stat": "luck", "difficulty": "hard"},
+        "Выпить: восстановить 10 ОЗ. Риск: проверка удачи (сложная), при провале — оглушение на ход.",
+        [heal(10)], risk=[eff(("stun", "weak"))], risk_check={"stat": "luck", "difficulty": "hard"},
         icon="icon.item.flask_bubbling", tags=["heal", "risk"])
     # food & herbs
     add("food", "bread", "Хлеб путника", "Съесть: восстановить 1 ОЗ и снять усталость (слабость).",
@@ -302,9 +311,14 @@ def build_consumables(reg: Registry, E: dict) -> dict:
         ("holy_oil", "Освящённое масло", "ward", "Снимает проклятие и слабость.", "self", 0),
         ("tea", "Согревающий чай", "warmth", "Снимает замедление.", "self", 0),
         ("purgative", "Очищающий отвар", "purify", "Снимает яд, кровотечение, горение и недуг.", "self", 0),
-        ("panacea", "Панацея", "panacea", "Снимает все отрицательные состояния. Редкость: только в сокровищах.", "self", 0),
     ):
         add("cleanser", var, name, desc, [eff(("cleanse", key), t)], target=t, rng=r, icon="icon.item.vial", tags=["cleanse"])
+    # broad cleanse (> SAFE_CLEANSE_MAX types) always carries a real risk
+    add("cleanser", "balm", "Горький бальзам",
+        "Снимает отравление, кровотечение, горение, слабость и проклятие. Риск: проверка выносливости (обычная), "
+        "при провале — тошнота. Редкость: только в сокровищах.",
+        [eff(("cleanse", "deep"))], risk=[eff(("sickness", "weak"))], risk_check={"stat": "endurance", "difficulty": "normal"},
+        icon="icon.item.vial", tags=["cleanse", "risk"])
     add("tonic", "regen_weak", "Укрепляющая настойка", "Регенерация: 1 ОЗ в начале хода, 3 х. Занимает слот усиления.",
         [eff(("regen", "weak"))], tags=["buff"])
     add("tonic", "regen", "Тролличья настойка",
@@ -333,16 +347,16 @@ def build_consumables(reg: Registry, E: dict) -> dict:
             [eff((canon, "std"))], risk=[eff((risk_canon, "weak"))], risk_check={"stat": risk_stat, "difficulty": "easy"},
             tags=["buff", "risk"])
     add("elixir", "berserk", "Зелье берсерка",
-        "Ярость берсерка (урон +3, 1 х). Риск: проверка выносливости (сложная), при провале — 2 урона себе и изнеможение.",
-        [eff(("might", "strong"))], risk=[{"op": "damage", "amount": 2, "target": "self"}, eff(("weakness", "strong"))],
-        risk_check={"stat": "endurance", "difficulty": "hard"}, icon="icon.item.flask_bubbling", tags=["buff", "risk"])
+        "Ярость берсерка (урон +3, 1 х). Риск: проверка выносливости (обычная), при провале — 1 урон себе.",
+        [eff(("might", "strong"))], risk=[{"op": "damage", "amount": 1, "target": "self"}],
+        risk_check={"stat": "endurance", "difficulty": "normal"}, icon="icon.item.flask_bubbling", tags=["buff", "risk"])
     add("elixir", "stoneskin", "Зелье каменной кожи",
         "Каменная кожа (защита +3, движение −1, 2 х). Риск: проверка выносливости (обычная), при провале — скованность.",
         [eff(("guarded", "strong"))], risk=[eff(("root", "weak"))], risk_check={"stat": "endurance", "difficulty": "normal"},
         icon="icon.item.flask_bubbling", tags=["buff", "risk"])
     # offensive: always an active attack with a check
     OFF = [
-        ("fire_flask", "Огненная склянка", "dexterity", 4, 3, 0, [eff(("burn", "weak"), "enemy")], "area", "поджигает"),
+        ("fire_flask", "Огненная склянка", "dexterity", 4, 2, 0, [eff(("burn", "weak"), "enemy")], "area", "поджигает"),
         ("frost_flask", "Ледяная склянка", "dexterity", 4, 2, 0, [eff(("slow", "std"), "enemy")], "enemy", "замедляет"),
         ("acid_flask", "Склянка кислоты", "dexterity", 4, 2, 0, [eff(("exposed", "std"), "enemy")], "enemy", "разъедает защиту"),
         ("poison_dart", "Ядовитый дротик", "dexterity", 5, 1, 1, [eff(("poison", "std"), "enemy")], "enemy", "отравляет"),
@@ -381,6 +395,16 @@ def build_consumables(reg: Registry, E: dict) -> dict:
                                           "accuracy": 0, "on_hit": [eff(("burn", "weak"), "enemy")]},
         risk=[eff(("burn", "weak"))], risk_check={"stat": "intellect", "difficulty": "normal"}, icon="icon.item.scroll",
         tags=["offensive", "scroll", "risk"])
+    # rule check: risk-free consumables stay inside the masterwork band
+    for key, cid in C.items():
+        rec = reg.records[cid]
+        if rec.get("risk"):
+            continue
+        for op in rec["ops"]:
+            if op["op"] == "heal" and op["amount"] > SAFE_HEAL_MAX:
+                raise CorpusError(f"{cid}: risk-free heal {op['amount']} > {SAFE_HEAL_MAX}")
+            if op["op"] == "apply_effect" and len(reg.records[op["effect"]]["effect"].get("cleanses", [])) > SAFE_CLEANSE_MAX:
+                raise CorpusError(f"{cid}: risk-free cleanse of more than {SAFE_CLEANSE_MAX} types")
     return C
 
 

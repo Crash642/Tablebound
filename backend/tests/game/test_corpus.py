@@ -304,7 +304,8 @@ def test_events_impact_matches_ops_and_category(raw, by_id):
         elif r["category"] == "negative":
             assert harm and not good, r["id"]
         elif r["category"] == "neutral":
-            assert r["impact"] <= 3.0, r["id"]
+            # a trade-off (harm and benefit) may weigh up to 4.0, as in the production autobalance
+            assert r["impact"] <= (4.0 if harm and good else 3.0), r["id"]
             assert any(op["op"] in ("set_flag", "start_quest", "reveal_area", "give_item") for op in r["ops"]) or (harm and good), r["id"]
         else:
             assert any(op["op"] in ("set_flag", "start_quest", "spawn_encounter") for op in r["ops"]), r["id"]
@@ -364,6 +365,26 @@ def test_consumables_risk_and_attacks(raw, by_id):
         if r.get("risk"):
             assert r.get("risk_check")
         assert r["ops"] or r.get("attack"), r["id"]
+
+
+# Supported records the production autobalance may legitimately rate out of range, with the reason.
+# Empty on purpose: every supported weapon/gear/enemy/event/consumable must evaluate in range.
+AUTOBALANCE_EXCEPTIONS: dict[str, str] = {}
+
+
+def test_supported_core_evaluates_in_range_by_autobalance(raw, catalog):
+    from app.game import autobalance
+    bad = []
+    for r in raw:
+        if r["kind"] not in ("weapon", "gear", "enemy", "event", "consumable") or r["status"] != "supported":
+            continue
+        a = autobalance.evaluate(catalog.get(r["id"]), "candidate-1", catalog)
+        assert a.verdict != "refused", (r["id"], [i.message for i in a.issues])
+        if not a.in_range and r["id"] not in AUTOBALANCE_EXCEPTIONS:
+            bad.append((r["id"], a.verdict, [i.message for i in a.issues if i.level != "info"]))
+    assert not bad, bad
+    for rid in AUTOBALANCE_EXCEPTIONS:
+        assert any(r["id"] == rid for r in raw), f"stale exception {rid}"
 
 
 def test_classes_and_heroes_respect_ruleset(raw, by_id):

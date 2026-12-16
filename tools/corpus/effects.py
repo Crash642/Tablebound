@@ -130,8 +130,7 @@ CLEANSES = [
     ("ward", "Снятие порчи", ["curse", "weakness"]),
     ("purify", "Очищение тела", ["poison", "bleed", "burn", "sickness"]),
     ("release", "Освобождение", ["root", "silence", "slow"]),
-    ("panacea", "Полное очищение", ["poison", "bleed", "burn", "slow", "weakness", "exposed", "blind", "curse",
-                                   "daze", "sickness", "root", "silence"]),
+    ("deep", "Глубокое очищение", ["poison", "bleed", "burn", "weakness", "curse"]),
 ]
 
 STAT_RU = {"strength": "сила", "dexterity": "ловкость", "intellect": "интеллект", "endurance": "выносливость",

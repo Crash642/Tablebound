@@ -387,6 +387,37 @@
   "version": 1
  },
  {
+  "description": "Мгновенно снимает состояния: poison, bleed, burn, weakness, curse.",
+  "effect": {
+   "canonical": "cleanse_deep",
+   "cleanses": [
+    "poison",
+    "bleed",
+    "burn",
+    "weakness",
+    "curse"
+   ],
+   "duration_turns": 0,
+   "mode": "instant",
+   "polarity": "buff",
+   "potency": 5
+  },
+  "family": "cleanse",
+  "id": "effect.cleanse.deep",
+  "kind": "effect",
+  "name": "Глубокое очищение",
+  "origin": "builtin",
+  "seed": 3070788985,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cleanse",
+   "instant"
+  ],
+  "version": 1
+ },
+ {
   "description": "Мгновенно снимает состояния: burn.",
   "effect": {
    "canonical": "cleanse_douse",
@@ -404,44 +435,6 @@
   "name": "Тушение пламени",
   "origin": "builtin",
   "seed": 42158025,
-  "sets": [],
-  "setting": "fantasy",
-  "status": "supported",
-  "tags": [
-   "cleanse",
-   "instant"
-  ],
-  "version": 1
- },
- {
-  "description": "Мгновенно снимает состояния: poison, bleed, burn, slow, weakness, exposed, blind, curse, daze, sickness, root, silence.",
-  "effect": {
-   "canonical": "cleanse_panacea",
-   "cleanses": [
-    "poison",
-    "bleed",
-    "burn",
-    "slow",
-    "weakness",
-    "exposed",
-    "blind",
-    "curse",
-    "daze",
-    "sickness",
-    "root",
-    "silence"
-   ],
-   "duration_turns": 0,
-   "mode": "instant",
-   "polarity": "buff",
-   "potency": 5
-  },
-  "family": "cleanse",
-  "id": "effect.cleanse.panacea",
-  "kind": "effect",
-  "name": "Полное очищение",
-  "origin": "builtin",
-  "seed": 1183222215,
   "sets": [],
   "setting": "fantasy",
   "status": "supported",

@@ -28,6 +28,46 @@
   "version": 1
  },
  {
+  "description": "Снимает отравление, кровотечение, горение, слабость и проклятие. Риск: проверка выносливости (обычная), при провале — тошнота. Редкость: только в сокровищах.",
+  "family": "cleanser",
+  "id": "consumable.cleanser.balm",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.vial"
+  },
+  "name": "Горький бальзам",
+  "ops": [
+   {
+    "effect": "effect.cleanse.deep",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "risk": [
+   {
+    "effect": "effect.sickness.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "risk_check": {
+   "difficulty": "normal",
+   "stat": "endurance"
+  },
+  "seed": 1017467611,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cleanse",
+   "risk"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
   "description": "Перевязать себя или союзника рядом: снимает кровотечение.",
   "family": "cleanser",
   "id": "consumable.cleanser.bandage",
@@ -74,34 +114,6 @@
   "origin": "procedural",
   "range": 0,
   "seed": 3834077462,
-  "sets": [],
-  "setting": "fantasy",
-  "status": "supported",
-  "tags": [
-   "cleanse"
-  ],
-  "target": "self",
-  "version": 1
- },
- {
-  "description": "Снимает все отрицательные состояния. Редкость: только в сокровищах.",
-  "family": "cleanser",
-  "id": "consumable.cleanser.panacea",
-  "kind": "consumable",
-  "media": {
-   "icon": "icon.item.vial"
-  },
-  "name": "Панацея",
-  "ops": [
-   {
-    "effect": "effect.cleanse.panacea",
-    "op": "apply_effect",
-    "target": "self"
-   }
-  ],
-  "origin": "procedural",
-  "range": 0,
-  "seed": 2974429338,
   "sets": [],
   "setting": "fantasy",
   "status": "supported",
@@ -224,7 +236,7 @@
   "version": 1
  },
  {
-  "description": "Ярость берсерка (урон +3, 1 х). Риск: проверка выносливости (сложная), при провале — 2 урона себе и изнеможение.",
+  "description": "Ярость берсерка (урон +3, 1 х). Риск: проверка выносливости (обычная), при провале — 1 урон себе.",
   "family": "elixir",
   "id": "consumable.elixir.berserk",
   "kind": "consumable",
@@ -243,18 +255,13 @@
   "range": 0,
   "risk": [
    {
-    "amount": 2,
+    "amount": 1,
     "op": "damage",
-    "target": "self"
-   },
-   {
-    "effect": "effect.weakness.strong",
-    "op": "apply_effect",
     "target": "self"
    }
   ],
   "risk_check": {
-   "difficulty": "hard",
+   "difficulty": "normal",
    "stat": "endurance"
   },
   "seed": 1299805677,
@@ -945,7 +952,7 @@
   "version": 1
  },
  {
-  "description": "Выпить: восстановить 12 ОЗ. Риск: проверка удачи (сложная), при провале — оглушение на ход.",
+  "description": "Выпить: восстановить 10 ОЗ. Риск: проверка удачи (сложная), при провале — оглушение на ход.",
   "family": "healing_potion",
   "id": "consumable.healing_potion.fizzing",
   "kind": "consumable",
@@ -955,7 +962,7 @@
   "name": "Шипучее зелье лечения",
   "ops": [
    {
-    "amount": 12,
+    "amount": 10,
     "op": "heal",
     "target": "self"
    }
@@ -985,7 +992,7 @@
   "version": 1
  },
  {
-  "description": "Выпить: восстановить 8 ОЗ.",
+  "description": "Выпить: восстановить 7 ОЗ.",
   "family": "healing_potion",
   "id": "consumable.healing_potion.major",
   "kind": "consumable",
@@ -995,7 +1002,7 @@
   "name": "Большое зелье лечения",
   "ops": [
    {
-    "amount": 8,
+    "amount": 7,
     "op": "heal",
     "target": "self"
    }
@@ -1431,7 +1438,7 @@
  {
   "attack": {
    "accuracy": 0,
-   "damage": 3,
+   "damage": 2,
    "name": "Бросок",
    "on_hit": [
     {
@@ -1443,7 +1450,7 @@
    "range": 4,
    "stat": "dexterity"
   },
-  "description": "Бросок: проверка (ловкость+0) против защиты цели, дальность 4, урон 3; поджигает.",
+  "description": "Бросок: проверка (ловкость+0) против защиты цели, дальность 4, урон 2; поджигает.",
   "family": "throwable",
   "id": "consumable.throwable.fire_flask",
   "kind": "consumable",

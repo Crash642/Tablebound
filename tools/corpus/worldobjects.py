@@ -75,7 +75,7 @@ def build(reg: Registry, E: dict, items: dict, cons: dict, weapons: dict, gear: 
                                                        ("cleanser", "bandage"), ("herb", "healing")])
                      + ids(tools, [("light", "torch"), ("climb", "rope"), ("light", "candle")]) + [items[("valuable", "coins")]]),
         "treasure": ("Наполнение: сокровища", ids(items, [("valuable", v) for v in ("goblet", "pearl", "ruby", "jade", "ring", "crown", "amber")])
-                     + ids(cons, [("cleanser", "panacea"), ("healing_potion", "fizzing"), ("healing_potion", "major")])
+                     + ids(cons, [("cleanser", "balm"), ("healing_potion", "fizzing"), ("healing_potion", "major")])
                      + ids(gear, [("ring", "luck"), ("amulet", "warding")])),
         "alchemist": ("Наполнение: полка алхимика", ids(cons, [("cleanser", v) for v in ("antidote", "salve", "salts", "purgative", "tea")]
                                                          + [("elixir", f"{c}_{t}") for c in ("might", "guarded", "focus", "keen") for t in ("weak", "std")]
@@ -113,7 +113,7 @@ def build(reg: Registry, E: dict, items: dict, cons: dict, weapons: dict, gear: 
         "medium": ("Награды: средние", ids(cons, [("healing_potion", "std"), ("elixir", "might_weak"), ("elixir", "guarded_weak"),
                                                   ("cleanser", "antidote"), ("throwable", "fire_flask")])
                    + ids(tools, [("lockpick", "fine"), ("climb", "silk_rope")])),
-        "large": ("Награды: крупные", ids(cons, [("healing_potion", "major"), ("cleanser", "panacea"), ("scroll", "lightning")])
+        "large": ("Награды: крупные", ids(cons, [("healing_potion", "major"), ("cleanser", "balm"), ("scroll", "lightning")])
                   + ids(gear, [("amulet", "antivenom"), ("cloak", "shadow"), ("boots", "swift")]) + ids(items, [("valuable", "crown")])),
     }
     RG = {}

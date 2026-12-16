@@ -2198,10 +2198,10 @@
   "contexts": [
    "forest"
   ],
-  "description": "Партия хуже видит (восприятие −2, 1 х); флаг weather.fog.",
+  "description": "Обмен: партия хуже видит (ослепление), но один герой укрывается в тумане (осторожность, защита +1); флаг weather.fog.",
   "family": "neutral.fog",
   "id": "event.neutral.fog_forest",
-  "impact": 2.1,
+  "impact": 3.6,
   "kind": "event",
   "name": "Густой туман в лесу",
   "ops": [
@@ -2209,6 +2209,11 @@
     "effect": "effect.blind.weak",
     "op": "apply_effect",
     "target": "party"
+   },
+   {
+    "effect": "effect.guarded.weak",
+    "op": "apply_effect",
+    "target": "any_character"
    },
    {
     "flag": "weather.fog",
@@ -2233,10 +2238,10 @@
   "contexts": [
    "road"
   ],
-  "description": "Партия хуже видит (восприятие −2, 1 х); флаг weather.fog.",
+  "description": "Обмен: партия хуже видит (ослепление), но один герой укрывается в тумане (осторожность, защита +1); флаг weather.fog.",
   "family": "neutral.fog",
   "id": "event.neutral.fog_road",
-  "impact": 2.1,
+  "impact": 3.6,
   "kind": "event",
   "name": "Густой туман на тракте",
   "ops": [
@@ -2244,6 +2249,11 @@
     "effect": "effect.blind.weak",
     "op": "apply_effect",
     "target": "party"
+   },
+   {
+    "effect": "effect.guarded.weak",
+    "op": "apply_effect",
+    "target": "any_character"
    },
    {
     "flag": "weather.fog",
@@ -2268,10 +2278,10 @@
   "contexts": [
    "village"
   ],
-  "description": "Партия хуже видит (восприятие −2, 1 х); флаг weather.fog.",
+  "description": "Обмен: партия хуже видит (ослепление), но один герой укрывается в тумане (осторожность, защита +1); флаг weather.fog.",
   "family": "neutral.fog",
   "id": "event.neutral.fog_village",
-  "impact": 2.1,
+  "impact": 3.6,
   "kind": "event",
   "name": "Густой туман в деревне",
   "ops": [
@@ -2279,6 +2289,11 @@
     "effect": "effect.blind.weak",
     "op": "apply_effect",
     "target": "party"
+   },
+   {
+    "effect": "effect.guarded.weak",
+    "op": "apply_effect",
+    "target": "any_character"
    },
    {
     "flag": "weather.fog",
@@ -6497,10 +6512,10 @@
   "contexts": [
    "ruins"
   ],
-  "description": "Флаг story.showdown; появляется встреча «Боевой отряд орочьего вождя».",
+  "description": "Флаг story.showdown; появляется встреча «Костяная фаланга».",
   "family": "story.showdown",
   "id": "event.story.showdown_ruins",
-  "impact": 6.1,
+  "impact": 4.6,
   "kind": "event",
   "name": "Предводитель врагов в руинах",
   "ops": [
@@ -6509,7 +6524,7 @@
     "op": "set_flag"
    },
    {
-    "encounter": "encounter.orc.war_party",
+    "encounter": "encounter.skeleton.phalanx",
     "op": "spawn_encounter"
    }
   ],

@@ -1296,7 +1296,7 @@
    "item.valuable.ring",
    "item.valuable.crown",
    "item.valuable.amber",
-   "consumable.cleanser.panacea",
+   "consumable.cleanser.balm",
    "consumable.healing_potion.fizzing",
    "consumable.healing_potion.major",
    "gear.ring.luck",
@@ -1804,7 +1804,7 @@
   "kind": "group",
   "members": [
    "consumable.healing_potion.major",
-   "consumable.cleanser.panacea",
+   "consumable.cleanser.balm",
    "consumable.scroll.lightning",
    "gear.amulet.antivenom",
    "gear.cloak.shadow",

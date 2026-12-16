@@ -203,8 +203,8 @@ def build(reg: Registry, E: dict, ENC: dict, FG: dict, RG: dict, IT: dict, CN: d
     each(U, "berries", "Кислые ягоды", ["forest", "road"],
          lambda c, t: [{"op": "heal", "amount": 2, "target": "any_character"}, eff(("sickness", "weak"), "any_character")],
          lambda c, t: "Обмен: герой восстанавливает 2 ОЗ, но получает «Тошноту».")
-    each(U, "fog", "Густой туман", ["forest", "road", "village"], lambda c, t: [eff(("blind", "weak")), flag("weather.fog")],
-         lambda c, t: "Партия хуже видит (восприятие −2, 1 х); флаг weather.fog.")
+    each(U, "fog", "Густой туман", ["forest", "road", "village"], lambda c, t: [eff(("blind", "weak")), eff(("guarded", "weak"), "any_character"), flag("weather.fog")],
+         lambda c, t: "Обмен: партия хуже видит (ослепление), но один герой укрывается в тумане (осторожность, защита +1); флаг weather.fog.")
     each(U, "rest", "Короткий привал", ["road", "village", "forest"],
          lambda c, t: [{"op": "heal", "amount": 2, "target": "party"}, {"op": "end_turn"}],
          lambda c, t: "Обмен: партия восстанавливает 2 ОЗ, текущий ход заканчивается.")

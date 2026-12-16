@@ -36,6 +36,43 @@
    "name": "Рубящий удар",
    "on_hit": [
     {
+     "effect": "effect.burn.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила-1) против защиты цели, дальность 1, урон 4. Свойство: поджигает, урон −1.",
+  "family": "axe",
+  "id": "weapon.axe.flaming",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.axe"
+  },
+  "movement_mod": 0,
+  "name": "Пылающий боевой топор",
+  "origin": "procedural",
+  "seed": 1399954126,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "flaming",
+   "melee"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 4,
+   "name": "Рубящий удар",
+   "on_hit": [
+    {
      "effect": "effect.slow.weak",
      "op": "apply_effect",
      "target": "enemy"
@@ -61,37 +98,6 @@
   "status": "supported",
   "tags": [
    "frost",
-   "melee"
-  ],
-  "two_handed": false,
-  "version": 1
- },
- {
-  "attack": {
-   "accuracy": -2,
-   "damage": 6,
-   "name": "Рубящий удар",
-   "on_hit": [],
-   "range": 1,
-   "stat": "strength"
-  },
-  "category": "melee",
-  "description": "Ближний бой. Атака: проверка (сила-2) против защиты цели, дальность 1, урон 6. Свойство: урон +1, точность −1.",
-  "family": "axe",
-  "id": "weapon.axe.heavy",
-  "kind": "weapon",
-  "media": {
-   "icon": "icon.item.axe"
-  },
-  "movement_mod": 0,
-  "name": "Тяжёлый боевой топор",
-  "origin": "procedural",
-  "seed": 3910887515,
-  "sets": [],
-  "setting": "fantasy",
-  "status": "supported",
-  "tags": [
-   "heavy",
    "melee"
   ],
   "two_handed": false,
@@ -326,15 +332,15 @@
  },
  {
   "attack": {
-   "accuracy": 0,
-   "damage": 4,
+   "accuracy": -1,
+   "damage": 5,
    "name": "Выстрел болтом",
    "on_hit": [],
    "range": 8,
    "stat": "perception"
   },
   "category": "ranged",
-  "description": "Дальний бой. Атака: проверка (восприятие+0) против защиты цели, дальность 8, урон 4. Двуручное: щит не используется. Свойство: дальность +2, урон −1.",
+  "description": "Дальний бой. Атака: проверка (восприятие-1) против защиты цели, дальность 8, урон 5. Двуручное: щит не используется. Свойство: дальность +2, точность −1.",
   "family": "crossbow",
   "id": "weapon.crossbow.long",
   "kind": "weapon",
@@ -499,14 +505,14 @@
  {
   "attack": {
    "accuracy": -2,
-   "damage": 5,
+   "damage": 6,
    "name": "Хлёсткий удар",
    "on_hit": [],
    "range": 1,
    "stat": "strength"
   },
   "category": "melee",
-  "description": "Ближний бой. Атака: проверка (сила-2) против защиты цели, дальность 1, урон 5.",
+  "description": "Ближний бой. Атака: проверка (сила-2) против защиты цели, дальность 1, урон 6.",
   "family": "flail",
   "id": "weapon.flail.base",
   "kind": "weapon",
@@ -529,7 +535,7 @@
  {
   "attack": {
    "accuracy": -3,
-   "damage": 5,
+   "damage": 6,
    "name": "Хлёсткий удар",
    "on_hit": [
     {
@@ -542,7 +548,7 @@
    "stat": "strength"
   },
   "category": "melee",
-  "description": "Ближний бой. Атака: проверка (сила-3) против защиты цели, дальность 1, урон 5. Свойство: вызывает кровотечение, точность −1.",
+  "description": "Ближний бой. Атака: проверка (сила-3) против защиты цели, дальность 1, урон 6. Свойство: вызывает кровотечение, точность −1.",
   "family": "flail",
   "id": "weapon.flail.serrated",
   "kind": "weapon",
@@ -566,7 +572,7 @@
  {
   "attack": {
    "accuracy": -3,
-   "damage": 4,
+   "damage": 5,
    "name": "Хлёсткий удар",
    "on_hit": [
     {
@@ -579,7 +585,7 @@
    "stat": "strength"
   },
   "category": "melee",
-  "description": "Ближний бой. Атака: проверка (сила-3) против защиты цели, дальность 1, урон 4. Свойство: может оглушить, урон −1, точность −1.",
+  "description": "Ближний бой. Атака: проверка (сила-3) против защиты цели, дальность 1, урон 5. Свойство: может оглушить, урон −1, точность −1.",
   "family": "flail",
   "id": "weapon.flail.stunning",
   "kind": "weapon",
@@ -767,15 +773,15 @@
  },
  {
   "attack": {
-   "accuracy": 0,
-   "damage": 2,
+   "accuracy": -1,
+   "damage": 3,
    "name": "Слово силы",
    "on_hit": [],
    "range": 6,
    "stat": "intellect"
   },
   "category": "magic",
-  "description": "Магия. Атака: проверка (интеллект+0) против защиты цели, дальность 6, урон 2. Свойство: дальность +2, урон −1.",
+  "description": "Магия. Атака: проверка (интеллект-1) против защиты цели, дальность 6, урон 3. Свойство: дальность +2, точность −1.",
   "family": "grimoire",
   "id": "weapon.grimoire.long",
   "kind": "weapon",
@@ -1477,15 +1483,15 @@
  },
  {
   "attack": {
-   "accuracy": 1,
-   "damage": 2,
+   "accuracy": 0,
+   "damage": 3,
    "name": "Выстрел",
    "on_hit": [],
    "range": 8,
    "stat": "perception"
   },
   "category": "ranged",
-  "description": "Дальний бой. Атака: проверка (восприятие+1) против защиты цели, дальность 8, урон 2. Двуручное: щит не используется. Свойство: дальность +2, урон −1.",
+  "description": "Дальний бой. Атака: проверка (восприятие+0) против защиты цели, дальность 8, урон 3. Двуручное: щит не используется. Свойство: дальность +2, точность −1.",
   "family": "shortbow",
   "id": "weapon.shortbow.long",
   "kind": "weapon",
@@ -1573,15 +1579,15 @@
  },
  {
   "attack": {
-   "accuracy": 0,
-   "damage": 2,
+   "accuracy": -1,
+   "damage": 3,
    "name": "Бросок камня",
    "on_hit": [],
    "range": 7,
    "stat": "perception"
   },
   "category": "ranged",
-  "description": "Дальний бой. Атака: проверка (восприятие+0) против защиты цели, дальность 7, урон 2. Свойство: дальность +2, урон −1.",
+  "description": "Дальний бой. Атака: проверка (восприятие-1) против защиты цели, дальность 7, урон 3. Свойство: дальность +2, точность −1.",
   "family": "sling",
   "id": "weapon.sling.long",
   "kind": "weapon",
@@ -1913,15 +1919,15 @@
  },
  {
   "attack": {
-   "accuracy": 0,
-   "damage": 3,
+   "accuracy": -1,
+   "damage": 4,
    "name": "Магический снаряд",
    "on_hit": [],
    "range": 7,
    "stat": "intellect"
   },
   "category": "magic",
-  "description": "Магия. Атака: проверка (интеллект+0) против защиты цели, дальность 7, урон 3. Двуручное: щит не используется. Свойство: дальность +2, урон −1.",
+  "description": "Магия. Атака: проверка (интеллект-1) против защиты цели, дальность 7, урон 4. Двуручное: щит не используется. Свойство: дальность +2, точность −1.",
   "family": "staff",
   "id": "weapon.staff.long",
   "kind": "weapon",
