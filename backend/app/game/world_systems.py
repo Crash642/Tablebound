@@ -1,0 +1,79 @@
+"""WORLD systems entry point: one installer for the engine hooks + role view fragments.
+
+Usage::
+
+    from app.game.world_systems import install_all, world_view_fragments
+    ctx = build_context(version, actor, installers=[install_all])
+    view = public_view(pt, ctx, logs); view["world"] = world_view_fragments(pt, "public")
+    hero = hero_view(pt, ctx, "ann", logs); hero["world"] = world_view_fragments(pt, "hero", "ann")
+    gm = gm_view(pt, ctx, logs); gm["world"] = world_view_fragments(pt, "gm")
+
+Install order matters only for listeners on the same engine event and is fixed here:
+quests (initial activation before anything reacts to the first scene entry) -> triggers -> narrative
+(narration sees the state the triggers produced) -> events -> dialogue -> challenges.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Literal
+
+from app.game import challenges, dialogue, events, narrative, quests, triggers
+from app.game.state import Playthrough
+
+if TYPE_CHECKING:
+    from app.game.engine import Hooks
+
+MODULES = (quests, triggers, narrative, events, dialogue, challenges)
+
+
+def install_all(hooks: "Hooks") -> None:
+    for m in MODULES:
+        m.install(hooks)
+
+
+def world_view_fragments(state: Playthrough, role: Literal["public", "hero", "gm"],
+                         hero_id: str | None = None) -> dict[str, Any]:
+    """JSON-ready WORLD additions for a role view. Never contains secret motives of other heroes,
+    unrevealed pool events / order, future narrative points or another hero's private dialogue."""
+    if role == "hero" and hero_id not in state.heroes:
+        raise KeyError("unknown hero")
+    gm = role == "gm"
+    out: dict[str, Any] = {"narrative": None, "dialogue": None, "challenges": []}
+
+    p = state.pause
+    if p is not None and p.kind == "narrative":
+        out["narrative"] = {"point": p.id, "text_id": p.data.get("text_id"), "text": p.data.get("text", ""),
+                            "audio": p.data.get("audio"), "awaiting": list(p.awaiting)}
+
+    s = (state.world.get("dialogue") or {}).get("active")
+    if s is not None:
+        own = role == "hero" and hero_id == s["hero"]
+        if not s["private"] or own or gm:
+            r = s.get("render") or {}
+            opts = [o for o in r.get("options", []) if not o.get("secret") or own or gm]
+            out["dialogue"] = {"session": s["id"], "step": s["step"], "npc": s["npc"], "hero": s["hero"],
+                               "private": s["private"], "awaiting_check": s["awaiting_check"],
+                               "speaker": r.get("speaker"), "text": r.get("text"),
+                               "options": [dict(o) for o in opts]}
+
+    for c in (state.world.get("challenges") or {}).get("items", {}).values():
+        if gm:
+            out["challenges"].append({k: (dict(v) if isinstance(v, dict) else (list(v) if isinstance(v, list) else v))
+                                      for k, v in c.items()})
+        elif role == "hero" and hero_id in (c["performer"], *c["judges"]) or (
+                role == "hero" and c["self_confirm"] and hero_id == c["performer"]):
+            out["challenges"].append({"id": c["id"], "instruction": c["instruction"], "status": c["status"],
+                                      "performer": c["performer"],
+                                      "role": "performer" if hero_id == c["performer"] else "judge",
+                                      "can_vote": c["status"] == "open" and (
+                                          hero_id in c["judges"] or (c["self_confirm"] and hero_id == c["performer"]))
+                                      and hero_id not in c["votes"]})
+
+    if gm:
+        pools = (state.events or {}).get("pools", {})
+        out["event_pools"] = {k: {"order": list(v["order"]), "cursor": v["cursor"], "cycle": v["cycle"],
+                                  "used": list(v["used"]), "exhausted": v["exhausted"], "checks": v["checks"]}
+                              for k, v in sorted(pools.items())}
+        out["triggers_fired"] = dict((state.world.get("triggers") or {}).get("fired", {}))
+        out["narrative_fired"] = dict((state.world.get("narrative") or {}).get("fired", {}))
+    return out
