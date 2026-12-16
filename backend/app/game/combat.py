@@ -1,0 +1,117 @@
+"""Meaningful checks and attacks (ADR-0012 §3).
+
+A check = dice of ``ruleset.dice`` + effective stat + bonuses vs a target number
+(difficulty target or the defender's defense). Hero checks use the playthrough's
+dice mode; enemies and system checks are always digital (server RNG).
+
+In physical mode a hero check becomes a ``PendingCheck``: the context (target
+number, modifier, dice, what happens next) is fixed when it is created, the hero
+submits the faces once with ``roll`` and the continuation registered for the
+check ``kind`` applies the result. Every resolved hero/enemy check ends the
+acting character's turn exactly once (the engine performs the end).
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Callable
+
+from app.game.catalog import Attack
+from app.game.effects import apply_ops, damage_bonus, deal_damage, defense, effective_stats
+from app.game.state import Character, EngineReject, PendingCheck
+
+if TYPE_CHECKING:
+    from app.game.engine import Tx
+
+# kind -> continuation(tx, pending, success, faces, total)
+Continuation = Callable[["Tx", PendingCheck, bool, list[int], int], None]
+CONTINUATIONS: dict[str, Continuation] = {}
+
+
+def register_check_kind(kind: str, fn: Continuation) -> None:
+    """Extension point (WORLD: risky dialogue options, real-world challenges...)."""
+    CONTINUATIONS[kind] = fn
+
+
+def start_check(tx: "Tx", actor: Character, kind: str, stat: str, target: int, bonus: int,
+                context: dict[str, Any], system: bool = False) -> PendingCheck | None:
+    """Create a check. Digital (or enemy/system) checks resolve now; physical hero checks stay pending.
+
+    Returns the pending check when one was left open.
+    """
+    if kind not in CONTINUATIONS:
+        raise EngineReject("unsupported_mechanic", f"check kind {kind} has no handler")
+    dice = tx.ctx.ruleset.dice
+    modifier = effective_stats(tx.ctx, actor).get(stat, 0) + bonus
+    pc = PendingCheck(id=f"chk-{tx.pt.check_seq + 1}", hero=actor.id, kind=kind, stat=stat,  # type: ignore[arg-type]
+                      target=target, modifier=modifier, dice_count=dice.count, dice_sides=dice.sides,
+                      context=context)
+    tx.pt.check_seq += 1
+    if actor.side == "hero" and tx.pt.dice_mode == "physical" and not system:
+        tx.pt.pending = pc
+        tx.log("check_pending", "all", check=pc.id, hero=actor.id, kind=kind, stat=stat, target=target,
+               modifier=modifier, dice=f"{dice.count}d{dice.sides}")
+        return pc
+    faces = tx.roll(dice.count, dice.sides)
+    resolve_check(tx, pc, faces, source="digital")
+    return None
+
+
+def resolve_check(tx: "Tx", pc: PendingCheck, faces: list[int], source: str) -> bool:
+    total = sum(faces) + pc.modifier
+    success = total >= pc.target
+    fumble = crit = False
+    if pc.kind == "attack":
+        rules = tx.ctx.ruleset.combat
+        if rules.fumble == "min_roll_fail" and all(f == 1 for f in faces):
+            success, fumble = False, True
+        if success and all(f == pc.dice_sides for f in faces) and rules.crit != "none":
+            crit = True
+    actor = tx.pt.characters.get(pc.hero)
+    aud = "gm" if actor is not None and tx.is_secret_char(actor) else "all"
+    tx.log("check", aud, check=pc.id, actor=pc.hero, kind=pc.kind, stat=pc.stat, faces=faces,
+           modifier=pc.modifier, total=total, target=pc.target, success=success, crit=crit, fumble=fumble,
+           source=source)
+    if tx.pt.pending is not None and tx.pt.pending.id == pc.id:
+        tx.pt.pending = None
+    pc.context["_crit"] = crit
+    CONTINUATIONS[pc.kind](tx, pc, success, faces, total)
+    tx.request_end_turn(pc.hero)
+    return success
+
+
+# ------------------------------------------------------------------ attacks
+
+def unarmed(tx: "Tx") -> Attack:
+    return Attack(name="unarmed", stat="strength", range=1, damage=tx.ctx.ruleset.combat.unarmed_damage)
+
+
+def attack_check(tx: "Tx", attacker: Character, target: Character, attack: Attack, origin: str,
+                 extra_ops: list[Any] | None = None) -> PendingCheck | None:
+    """An active attack is ALWAYS a check vs the target's defense (no auto-hit, even 'unblockable')."""
+    ctx = {"target": target.id, "attack": attack.model_dump(mode="json"), "origin": origin,
+           "extra_ops": [o.model_dump(mode="json") for o in (extra_ops or [])]}
+    return start_check(tx, attacker, "attack", attack.stat, defense(tx.ctx, target), attack.accuracy, ctx)
+
+
+def _attack_cont(tx: "Tx", pc: PendingCheck, success: bool, faces: list[int], total: int) -> None:
+    from pydantic import TypeAdapter
+
+    from app.game.catalog import Op
+
+    attacker = tx.pt.characters[pc.hero]
+    target = tx.pt.characters.get(pc.context["target"])
+    if not success or target is None or not target.alive:
+        return
+    atk = Attack.model_validate(pc.context["attack"])
+    rules = tx.ctx.ruleset.combat
+    dmg = atk.damage + damage_bonus(tx.ctx, attacker, melee=atk.range == 1)
+    if pc.context.get("_crit"):
+        dmg = dmg * 2 if rules.crit == "max_roll_double" else dmg + 2
+    dmg = max(rules.min_damage_on_hit, dmg)
+    deal_damage(tx, target, dmg, attacker.id, pc.context.get("origin", atk.name))
+    ops = list(atk.on_hit) + [TypeAdapter(Op).validate_python(o) for o in pc.context.get("extra_ops", [])]
+    if ops:
+        apply_ops(tx, ops, attacker, target, pc.context.get("origin", atk.name))
+
+
+register_check_kind("attack", _attack_cont)

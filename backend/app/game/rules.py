@@ -110,6 +110,12 @@ class DeathRules(Strict):
     revive_attempts_lenient: int = Field(ge=0, le=5)
     revive_difficulty: Difficulty = "hard"
     revive_hp: int = Field(ge=1, le=20)
+    revive_stat: Stat = "intellect"                   # stat of the reviving hero for the revive check
+
+
+class ExplorationRules(Strict):
+    """Fog of war: cells within `sight_radius` (Chebyshev, no line of sight yet) of a hero become explored."""
+    sight_radius: int = Field(default=4, ge=1, le=20)
 
 
 class Ruleset(Strict):
@@ -125,6 +131,7 @@ class Ruleset(Strict):
     events: EventRules
     capacity: CapacityRules
     death: DeathRules
+    exploration: ExplorationRules = ExplorationRules()
     notes: str = ""
 
     @model_validator(mode="after")

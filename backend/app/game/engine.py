@@ -1,0 +1,1731 @@
+"""Rules-v2 pure command reducer (ADR-0012).
+
+    outcome = apply(pt, cmd, ctx)
+
+* ``pt`` — the current ``Playthrough`` (never mutated; the reducer works on a deep copy).
+* ``cmd`` — a typed command (or a dict parsed by ``parse_command``).
+* ``ctx`` — ``EngineContext``: resolved ``CampaignVersion``, ``Catalog`` built from its
+  pinned defs, ``Ruleset``, the acting ``Actor`` (role + controlled heroes, set by the
+  server from the authenticated principal, never from the payload), an injectable
+  ``RngSource`` and ``Hooks`` (extension points for the WORLD modules).
+* ``Outcome`` — new state + typed log entries (audience ``all`` / ``gm`` / ``hero:<id>``)
+  or a ``Rejection`` (code, message) with the ORIGINAL state unchanged.
+
+No I/O. Revisions and the idempotency log (command_id) live in the storage service;
+duplicate physical rolls are refused here because the pending check id is consumed.
+
+Extension points for WORLD (events.py, quests.py, dialogue.py, narrative.py, triggers.py):
+  hooks.on(event, fn(tx, **data))            events: turn_started, turn_ended, round_started,
+                                             character_died, item_gained, object_interacted,
+                                             flag_set, quest_started, narrate, scene_entered,
+                                             combat_started, combat_ended, moved_step
+  hooks.move_step.append(fn(tx, ch, cell) -> StepSignal | None)   stop movement / end turn on a cell
+  hooks.op_handlers[op_name] = fn(tx, op, source, primary, origin) override a core op (e.g. start_quest)
+  hooks.register_command(Model, handler, allowed_in_pause=False)  new command types (e.g. dialogue_choose)
+  hooks.pause_resolvers[kind] = fn(tx, pause)                     what happens when a pause is acknowledged
+  combat.register_check_kind(kind, continuation)                  new pending-check kinds
+"""
+
+from __future__ import annotations
+
+import copy
+from dataclasses import dataclass, field, replace
+from typing import Annotated, Any, Callable, Iterable, Literal, Union
+
+from pydantic import Field, TypeAdapter, ValidationError
+
+from app.game import combat as combat_mod
+from app.game import effects as fx
+from app.game import enemy_ai
+from app.game import grid
+from app.game.catalog import (
+    AbilityDef, Catalog, ClassDef, Condition, ConsumableDef, Definition, EncounterDef, EnemyDef, GearDef,
+    HeroTemplateDef, Interaction, NpcDef, ToolDef, WeaponDef, WorldObjectDef,
+)
+from app.game.dice import DEFAULT_RNG, RngSource
+from app.game.rules import STATS, Ruleset, Stat
+from app.game.rules import load as load_ruleset
+from app.game.state import (
+    Character, DeathMode, DiceMode, EngineReject, LogEntry, Mode, ObjectState, Pause, PendingCheck, Playthrough,
+    Pos, Rejection, S, SceneState,
+)
+from app.game.world import CampaignVersion, MapDef, Placement, Scene, Transition
+
+ITEM_KINDS = ("item", "consumable", "weapon", "gear", "tool")
+MAX_AUTO_STEPS = 5000
+
+
+# ====================================================================== context
+
+@dataclass(frozen=True)
+class Actor:
+    """Who sends the command. Built by the server from the authenticated principal.
+
+    role: ``player`` (controls ``heroes``; a solo PC controls all heroes), ``gm`` (GM mode only),
+    ``host`` (no-GM host device: lobby/start, never GM powers), ``system`` (server internals/tests).
+    """
+    role: Literal["player", "gm", "host", "system"]
+    heroes: frozenset[str] = frozenset()
+
+    @staticmethod
+    def player(*heroes: str) -> "Actor":
+        return Actor("player", frozenset(heroes))
+
+
+@dataclass
+class StepSignal:
+    stop: bool = True
+    end_turn: bool = False
+    reason: str = "trigger"
+
+
+@dataclass
+class Hooks:
+    listeners: dict[str, list[Callable[..., None]]] = field(default_factory=dict)
+    move_step: list[Callable[..., StepSignal | None]] = field(default_factory=list)
+    op_handlers: dict[str, Callable[..., None]] = field(default_factory=dict)
+    commands: dict[str, tuple[type, Callable[["Tx", Any], None], bool]] = field(default_factory=dict)
+    pause_resolvers: dict[str, Callable[["Tx", Pause, bool], None]] = field(default_factory=dict)
+
+    def on(self, event: str, fn: Callable[..., None]) -> None:
+        self.listeners.setdefault(event, []).append(fn)
+
+    def register_command(self, model: type, handler: Callable[["Tx", Any], None], allowed_in_pause: bool = False) -> None:
+        t = model.model_fields["type"].default
+        if t in CORE_COMMANDS:
+            raise ValueError(f"command type {t} is a core command")
+        self.commands[t] = (model, handler, allowed_in_pause)
+
+
+@dataclass(frozen=True)
+class EngineContext:
+    version: CampaignVersion
+    catalog: Catalog
+    ruleset: Ruleset
+    actor: Actor
+    rng: RngSource = DEFAULT_RNG
+    hooks: Hooks = field(default_factory=Hooks)
+
+    def as_actor(self, actor: Actor) -> "EngineContext":
+        return replace(self, actor=actor)
+
+    def scene_def(self, scene_id: str) -> Scene:
+        for s in self.version.campaign.scenes:
+            if s.id == scene_id:
+                return s
+        raise EngineReject("bad_reference", f"unknown scene {scene_id}")
+
+    def map_for(self, scene: Scene) -> MapDef:
+        key = f"{scene.map_id}@{scene.map_version}"
+        if key not in self.version.maps:
+            raise EngineReject("bad_reference", f"map {key} is not pinned in the campaign version")
+        return self.version.maps[key]
+
+
+_DEF_ADAPTER: TypeAdapter = TypeAdapter(Definition)
+
+
+def build_catalog(version: CampaignVersion) -> Catalog:
+    return Catalog(defs={k: _DEF_ADAPTER.validate_python(v) for k, v in version.defs.items()})
+
+
+def build_context(version: CampaignVersion, actor: Actor, rng: RngSource | None = None,
+                  ruleset: Ruleset | None = None, hooks: Hooks | None = None,
+                  installers: Iterable[Callable[[Hooks], None]] = ()) -> EngineContext:
+    """Resolve the pinned catalog + ruleset of a campaign version. ``installers`` let WORLD modules add hooks."""
+    rs = ruleset or load_ruleset(version.ruleset)
+    h = hooks or Hooks()
+    for inst in installers:
+        inst(h)
+    return EngineContext(version=version, catalog=build_catalog(version), ruleset=rs, actor=actor,
+                         rng=rng or DEFAULT_RNG, hooks=h)
+
+
+# ====================================================================== commands
+
+class Cmd(S):
+    type: str
+
+
+class HeroSpec(S):
+    id: str = Field(pattern=r"^[a-z0-9][a-z0-9_\-]{0,31}$")
+    name: str = Field(min_length=1, max_length=40)
+    class_id: str | None = None
+    template_id: str | None = None
+    base_stats: dict[Stat, int] | None = None
+    controller: str | None = Field(default=None, max_length=64)
+
+
+class StartCmd(Cmd):
+    type: Literal["start"] = "start"
+    heroes: list[HeroSpec] = Field(min_length=1, max_length=8)
+    dice_mode: DiceMode = "digital"
+    death_mode: DeathMode = "permadeath"
+
+
+class MoveCmd(Cmd):
+    type: Literal["move"] = "move"
+    hero: str
+    x: int = Field(ge=0, lt=200)
+    y: int = Field(ge=0, lt=200)
+
+
+InteractAction = Literal["open", "close", "unlock", "pick_lock", "force", "search", "disarm", "use",
+                         "pull", "read", "take", "talk", "travel"]
+
+
+class InteractCmd(Cmd):
+    type: Literal["interact"] = "interact"
+    hero: str
+    object: str
+    action: InteractAction
+
+
+class TakeItemCmd(Cmd):
+    type: Literal["take_item"] = "take_item"
+    hero: str
+    object: str
+    item: str | None = None        # None = take everything
+
+
+class UseItemCmd(Cmd):
+    type: Literal["use_item"] = "use_item"
+    hero: str
+    item: str
+    target: str | None = None
+
+
+class EquipCmd(Cmd):
+    type: Literal["equip"] = "equip"
+    hero: str
+    item: str
+
+
+class UnequipCmd(Cmd):
+    type: Literal["unequip"] = "unequip"
+    hero: str
+    slot: Literal["weapon", "armor", "shield", "accessory"]
+
+
+class AttackCmd(Cmd):
+    type: Literal["attack"] = "attack"
+    hero: str
+    target: str
+    unarmed: bool = False
+
+
+class UseAbilityCmd(Cmd):
+    type: Literal["use_ability"] = "use_ability"
+    hero: str
+    ability: str
+    target: str | None = None
+
+
+class RollCmd(Cmd):
+    type: Literal["roll"] = "roll"
+    hero: str
+    check_id: str
+    faces: list[int] = Field(min_length=1, max_length=4)
+
+
+class EndTurnCmd(Cmd):
+    type: Literal["end_turn"] = "end_turn"
+    hero: str
+
+
+class EnemyActCmd(Cmd):
+    type: Literal["enemy_act"] = "enemy_act"
+    enemy: str
+    action: Literal["move", "attack", "ability", "end"]
+    x: int | None = None
+    y: int | None = None
+    target: str | None = None
+    attack: int = Field(default=0, ge=0, le=16)
+    ability: str | None = None
+
+
+class GmSetEnemyControlCmd(Cmd):
+    type: Literal["gm_set_enemy_control"] = "gm_set_enemy_control"
+    mode: Literal["auto", "manual"]
+
+
+class ReviveCmd(Cmd):
+    type: Literal["revive"] = "revive"
+    hero: str                       # the reviving (living) hero
+    target: str                     # the dead hero
+
+
+class TravelCmd(Cmd):
+    type: Literal["travel"] = "travel"
+    hero: str
+    transition: str
+
+
+class AckCmd(Cmd):
+    type: Literal["ack"] = "ack"
+    hero: str | None = None         # None = acknowledged as GM
+    accept: bool = True
+
+
+class DebugSetHpCmd(Cmd):
+    type: Literal["debug_set_hp"] = "debug_set_hp"
+    character: str
+    hp: int = Field(ge=0, le=500)
+
+
+class DebugTeleportCmd(Cmd):
+    type: Literal["debug_teleport"] = "debug_teleport"
+    character: str
+    x: int = Field(ge=0, lt=200)
+    y: int = Field(ge=0, lt=200)
+
+
+Command = Annotated[Union[StartCmd, MoveCmd, InteractCmd, TakeItemCmd, UseItemCmd, EquipCmd, UnequipCmd, AttackCmd,
+                          UseAbilityCmd, RollCmd, EndTurnCmd, EnemyActCmd, GmSetEnemyControlCmd, ReviveCmd,
+                          TravelCmd, AckCmd, DebugSetHpCmd, DebugTeleportCmd],
+                    Field(discriminator="type")]
+_CMD_ADAPTER: TypeAdapter = TypeAdapter(Command)
+CORE_COMMANDS: tuple[str, ...] = ("start", "move", "interact", "take_item", "use_item", "equip", "unequip", "attack",
+                                  "use_ability", "roll", "end_turn", "enemy_act", "gm_set_enemy_control", "revive",
+                                  "travel", "ack", "debug_set_hp", "debug_teleport")
+
+
+def parse_command(data: dict[str, Any], hooks: Hooks | None = None) -> Cmd:
+    t = data.get("type")
+    if hooks is not None and t in hooks.commands:
+        return hooks.commands[t][0].model_validate(data)
+    return _CMD_ADAPTER.validate_python(data)
+
+
+# ====================================================================== outcome
+
+@dataclass(frozen=True)
+class Outcome:
+    state: Playthrough
+    logs: list[LogEntry]
+    rejection: Rejection | None = None
+
+    @property
+    def ok(self) -> bool:
+        return self.rejection is None
+
+
+# ====================================================================== transaction
+
+class Tx:
+    """Working copy of one command. Every mutation goes through this object."""
+
+    def __init__(self, pt: Playthrough, ctx: EngineContext):
+        self.pt = pt
+        self.ctx = ctx
+        self.logs: list[LogEntry] = []
+        self.end_turn_requested = False
+        self._in_auto = False
+
+    # -- logging / hooks ---------------------------------------------------------
+    def log(self, kind: str, audience: str = "all", /, **data: Any) -> None:
+        self.pt.log_seq += 1
+        self.logs.append(LogEntry(seq=self.pt.log_seq, kind=kind, audience=audience, data=data))
+
+    def emit(self, event: str, /, **data: Any) -> None:
+        for fn in self.ctx.hooks.listeners.get(event, []):
+            fn(self, **data)
+
+    # -- rng -------------------------------------------------------------------------
+    def randint(self, lo: int, hi: int) -> int:
+        v = self.ctx.rng.draw(self.pt.rng_seed, self.pt.rng_cursor, lo, hi)
+        self.pt.rng_cursor += 1
+        return v
+
+    def roll(self, count: int, sides: int) -> list[int]:
+        return [self.randint(1, sides) for _ in range(count)]
+
+    # -- lookups ---------------------------------------------------------------------
+    def char(self, cid: str) -> Character:
+        ch = self.pt.characters.get(cid)
+        if ch is None:
+            raise EngineReject("unknown_character", "no such character")
+        return ch
+
+    def defn(self, ref: str) -> Definition:
+        if ref not in self.ctx.catalog.defs:
+            raise EngineReject("bad_reference", f"definition {ref} is not pinned in this campaign version")
+        return self.ctx.catalog.get(ref)
+
+    def scene(self) -> Scene:
+        if self.pt.scene is None:
+            raise EngineReject("not_started", "the playthrough has no active scene")
+        return self.ctx.scene_def(self.pt.scene)
+
+    def map(self) -> MapDef:
+        return self.ctx.map_for(self.scene())
+
+    def scene_state(self) -> SceneState:
+        assert self.pt.scene is not None
+        return self.pt.scenes[self.pt.scene]
+
+    def active_hero(self) -> Character | None:
+        a = self.pt.turn.active
+        if a and a in self.pt.characters and self.pt.characters[a].side == "hero":
+            return self.pt.characters[a]
+        return None
+
+    def in_scene(self, ch: Character) -> bool:
+        return ch.pos.scene == self.pt.scene
+
+    def adjacency(self) -> grid.Adjacency:
+        return self.ctx.ruleset.combat.adjacent
+
+    # -- visibility ------------------------------------------------------------------
+    def explored(self, x: int, y: int, scene_id: str | None = None) -> bool:
+        ss = self.pt.scenes.get(scene_id or self.pt.scene or "")
+        if ss is None:
+            return False
+        if not ss.explored:
+            return True   # no-grid scene
+        return ss.explored[y][x] == "1"
+
+    def is_secret_char(self, ch: Character) -> bool:
+        if ch.side == "hero":
+            return False
+        if ch.hidden:
+            return True
+        c = ch.pos.cell()
+        return c is not None and not self.explored(c[0], c[1], ch.pos.scene)
+
+    def is_secret_obj(self, obj: ObjectState) -> bool:
+        if obj.hidden or obj.removed:
+            return True
+        return obj.x is not None and obj.y is not None and not self.explored(obj.x, obj.y)
+
+    # -- geometry --------------------------------------------------------------------
+    def space(self, mover: str | None, include_hidden: bool = True) -> grid.Space | None:
+        m = self.map()
+        if m.grid is None:
+            return None
+        sp = grid.Space(cols=m.grid.cols, rows=m.grid.rows, mask=m.blocked, adjacency=self.adjacency())
+        for obj in self.scene_state().objects.values():
+            if obj.removed or obj.x is None or obj.y is None or obj.kind != "world_object":
+                continue
+            if not include_hidden and obj.hidden:
+                continue
+            d = self.ctx.catalog.defs.get(obj.ref)
+            if isinstance(d, WorldObjectDef):
+                if d.blocks_movement.get(obj.state, False):
+                    sp.blocked_objects.add((obj.x, obj.y))
+                if d.subtype == "trap" and not obj.hidden and obj.state not in ("disarmed", "triggered"):
+                    sp.avoid.add((obj.x, obj.y))
+        for ch in self.pt.characters.values():
+            if ch.id == mover or not ch.alive or not self.in_scene(ch):
+                continue
+            if not include_hidden and self.is_secret_char(ch):
+                continue
+            c = ch.pos.cell()
+            if c is not None:
+                sp.occupied.add(c)
+        return sp
+
+    def distance(self, a: tuple[int, int] | None, b: tuple[int, int] | None) -> int:
+        if a is None or b is None:
+            return 0     # no-grid scene: everything is "here"
+        return grid.distance(a, b, self.adjacency())
+
+    def explore_around(self, ch: Character) -> None:
+        c = ch.pos.cell()
+        m = self.map()
+        if c is None or m.grid is None:
+            return
+        ss = self.scene_state()
+        rows = [list(r) for r in ss.explored]
+        sp = grid.Space(cols=m.grid.cols, rows=m.grid.rows, mask=m.blocked, adjacency=self.adjacency())
+        for x, y in sp.cells_within(c, self.ctx.ruleset.exploration.sight_radius):
+            rows[y][x] = "1"
+        ss.explored = ["".join(r) for r in rows]
+
+    # -- turn control ----------------------------------------------------------------
+    def request_end_turn(self, cid: str) -> None:
+        if self.pt.turn.active == cid:
+            self.end_turn_requested = True
+            self.pt.turn.acted = True
+
+    def interrupt_turn(self, origin: str) -> None:
+        if self.pt.turn.active is not None:
+            self.pt.turn.movement_left = 0
+            self.end_turn_requested = True
+            self.log("turn_interrupted", "all", character=self.pt.turn.active, origin=origin)
+
+    # -- world helpers used by effects ----------------------------------------------
+    def give_item(self, hero: Character, item: str, origin: str) -> None:
+        self.defn(item)
+        hero.inventory.append(item)
+        self.log("item_gained", f"hero:{hero.id}", hero=hero.id, item=item, origin=origin)
+        self.emit("item_gained", hero=hero.id, item=item, origin=origin)
+
+    def spawn_encounter(self, enc: EncounterDef, near: tuple[int, int] | None, origin: str) -> list[str]:
+        return _spawn_encounter(self, self.pt.scene or "", enc, near, f"spawn{len(self.pt.enemy_order)}",
+                                hidden=False)
+
+    def reveal_area(self, area_id: str) -> None:
+        m = self.map()
+        region = next((r for r in m.regions if r.id == area_id), None)
+        if region is None:
+            raise EngineReject("bad_reference", f"unknown area {area_id}")
+        cells = {c for r in region.rects for c in r.cells()}
+        ss = self.scene_state()
+        if ss.explored:
+            rows = [list(r) for r in ss.explored]
+            for x, y in cells:
+                if y < len(rows) and x < len(rows[0]):
+                    rows[y][x] = "1"
+            ss.explored = ["".join(r) for r in rows]
+        for obj in ss.objects.values():
+            if obj.hidden and obj.x is not None and (obj.x, obj.y) in cells:
+                obj.hidden = False
+        for ch in self.pt.characters.values():
+            if ch.hidden and self.in_scene(ch) and ch.pos.cell() in cells:
+                ch.hidden = False
+        self.log("area_revealed", "all", area=area_id)
+
+
+# ====================================================================== public API
+
+def new_playthrough(ctx: EngineContext, playthrough_id: str, mode: Mode, seed: int, test: bool = False) -> Playthrough:
+    """A lobby-state playthrough (not started). ``seed`` must be secret in live play (dice.new_seed())."""
+    if mode == "test":
+        test = True
+    return Playthrough(id=playthrough_id, campaign_id=ctx.version.campaign_id,
+                       campaign_version=ctx.version.version, ruleset_id=ctx.ruleset.id,
+                       ruleset_version=ctx.ruleset.version, mode=mode, test=test, rng_seed=seed)
+
+
+def apply(pt: Playthrough, cmd: Cmd | dict[str, Any], ctx: EngineContext) -> Outcome:
+    if isinstance(cmd, dict):
+        try:
+            cmd = parse_command(cmd, ctx.hooks)
+        except ValidationError as e:
+            return Outcome(pt, [], Rejection(code="invalid_command", message=str(e.errors()[0].get("msg", "invalid"))[:200]))
+    tx = Tx(pt.model_copy(deep=True), ctx)
+    try:
+        _gate(tx, cmd)
+        _dispatch(tx, cmd)
+        _finish(tx)
+    except EngineReject as e:
+        return Outcome(pt, [], Rejection(code=e.code, message=e.message))
+    return Outcome(tx.pt, tx.logs, None)
+
+
+# ====================================================================== gate & dispatch
+
+GM_COMMANDS = ("gm_set_enemy_control", "enemy_act")
+
+
+def _gate(tx: Tx, cmd: Cmd) -> None:
+    pt = tx.pt
+    if pt.format != 2:
+        raise EngineReject("bad_format", "unsupported playthrough format")
+    if (pt.ruleset_id, pt.ruleset_version) != (tx.ctx.ruleset.id, tx.ctx.ruleset.version):
+        raise EngineReject("ruleset_mismatch", "the playthrough is pinned to another ruleset version")
+    if (pt.campaign_id, pt.campaign_version) != (tx.ctx.version.campaign_id, tx.ctx.version.version):
+        raise EngineReject("campaign_mismatch", "the playthrough is pinned to another campaign version")
+    if cmd.type.startswith("debug_") and not pt.test:
+        raise EngineReject("forbidden", "debug commands exist only in an editor test")
+    if not pt.started:
+        if cmd.type not in ("start", "gm_set_enemy_control"):
+            raise EngineReject("not_started", "the playthrough has not started")
+        return
+    if cmd.type == "start":
+        raise EngineReject("already_started", "the playthrough has already started")
+    if pt.outcome is not None:
+        raise EngineReject("game_over", "the playthrough has ended")
+    allowed_pause = cmd.type in ("ack", "gm_set_enemy_control") or cmd.type.startswith("debug_") or (
+        cmd.type in tx.ctx.hooks.commands and tx.ctx.hooks.commands[cmd.type][2])
+    if pt.pause is not None and not allowed_pause:
+        raise EngineReject("paused", "the game is paused until the current narration/confirmation is acknowledged")
+    if pt.pending is not None and cmd.type not in ("roll", "gm_set_enemy_control") and not cmd.type.startswith("debug_"):
+        raise EngineReject("check_pending", "a check is waiting for its dice")
+
+
+def _dispatch(tx: Tx, cmd: Cmd) -> None:
+    if cmd.type in tx.ctx.hooks.commands:
+        tx.ctx.hooks.commands[cmd.type][1](tx, cmd)
+        return
+    HANDLERS[cmd.type](tx, cmd)
+
+
+def _finish(tx: Tx) -> None:
+    pt = tx.pt
+    if not pt.started or pt.outcome is not None:
+        return
+    _refresh_combat(tx)
+    act = tx.pt.characters.get(pt.turn.active or "")
+    if act is not None and not act.alive and pt.pending is None:
+        tx.end_turn_requested = True
+    if tx.end_turn_requested and pt.turn.active is not None and pt.pending is None:
+        _close_turn(tx)
+    if _check_outcome(tx):
+        return
+    if pt.turn.active is None and pt.pause is None and pt.pending is None:
+        _advance(tx)
+
+
+# ====================================================================== authority helpers
+
+def _authorize_hero(tx: Tx, hero_id: str) -> Character:
+    ch = tx.pt.characters.get(hero_id)
+    if ch is None or ch.side != "hero":
+        raise EngineReject("unknown_hero", "no such hero")
+    a = tx.ctx.actor
+    if a.role == "system":
+        return ch
+    if a.role == "gm" and tx.pt.mode in ("gm", "test"):
+        return ch
+    if a.role == "player" and hero_id in a.heroes:
+        return ch
+    raise EngineReject("forbidden", "this device does not control that hero")
+
+
+def _require_turn(tx: Tx, hero_id: str) -> Character:
+    ch = _authorize_hero(tx, hero_id)
+    if not ch.alive:
+        raise EngineReject("dead", "a dead hero cannot act")
+    t = tx.pt.turn
+    if t.side != "heroes" or t.active != hero_id:
+        raise EngineReject("not_your_turn", "it is not this hero's turn")
+    if t.acted:
+        raise EngineReject("turn_over", "the turn is already ending")
+    return ch
+
+
+def _require_gm(tx: Tx) -> None:
+    a = tx.ctx.actor
+    if a.role == "system":
+        return
+    if a.role != "gm" or tx.pt.mode not in ("gm", "test"):
+        raise EngineReject("forbidden", "only the game master can do this")
+
+
+def _condition_ok(tx: Tx, cond: Condition, hero: Character | None) -> bool:
+    pt = tx.pt
+    if cond.has_item and (hero is None or cond.has_item not in _owned(hero)):
+        return False
+    if cond.has_item_in_group and (hero is None or not _held_from_group(tx, hero, cond.has_item_in_group)):
+        return False
+    if cond.stat_at_least and hero is not None:
+        eff = fx.effective_stats(tx.ctx, hero)
+        if any(eff.get(s, 0) < v for s, v in cond.stat_at_least.items()):
+            return False
+    elif cond.stat_at_least:
+        return False
+    if cond.flag and not pt.flags.get(cond.flag, False):
+        return False
+    if cond.flag_absent and pt.flags.get(cond.flag_absent, False):
+        return False
+    if cond.quest_active and pt.quests.get(cond.quest_active, {}).get("status") != "active":
+        return False
+    if cond.quest_done and pt.quests.get(cond.quest_done, {}).get("status") != "done":
+        return False
+    return True
+
+
+def _owned(hero: Character) -> list[str]:
+    return list(hero.inventory) + [v for v in hero.equipped.values() if v]
+
+
+def _held_from_group(tx: Tx, hero: Character, group: str) -> str | None:
+    if group not in tx.ctx.catalog.defs:
+        raise EngineReject("bad_reference", f"group {group} is not pinned")
+    members = set(tx.ctx.catalog.group_members(group))
+    for it in hero.inventory:
+        if it in members:
+            return it
+    for v in hero.equipped.values():
+        if v and v in members:
+            return v
+    return None
+
+
+def _visible_target(tx: Tx, target_id: str) -> Character:
+    ch = tx.pt.characters.get(target_id)
+    if ch is None or not tx.in_scene(ch) or tx.is_secret_char(ch):
+        raise EngineReject("unknown_target", "no such target")
+    if not ch.alive:
+        raise EngineReject("target_dead", "the target is already dead")
+    return ch
+
+
+# ====================================================================== lobby / start
+
+def _validate_stats(rs: Ruleset, stats: dict[str, int]) -> None:
+    if set(stats) != set(STATS):
+        raise EngineReject("invalid_hero", "all six stats are required")
+    r = rs.stats
+    if any(not r.base_min <= v <= r.base_max for v in stats.values()):
+        raise EngineReject("invalid_hero", f"each base stat must be within {r.base_min}..{r.base_max}")
+    if sum(stats.values()) > r.budget:
+        raise EngineReject("invalid_hero", f"base stats exceed the budget of {r.budget}")
+
+
+def _h_start(tx: Tx, cmd: StartCmd) -> None:
+    pt, ctx = tx.pt, tx.ctx
+    if ctx.actor.role == "player" and pt.mode != "solo":
+        raise EngineReject("forbidden", "only the host or GM starts the playthrough")
+    camp = ctx.version.campaign
+    party = camp.party
+    if pt.mode in ("gm", "no_gm", "solo") and pt.mode not in party.modes:
+        raise EngineReject("mode_not_allowed", "the campaign does not allow this mode")
+    if cmd.death_mode not in party.death_modes:
+        raise EngineReject("death_mode_not_allowed", "the campaign does not allow this death mode")
+    if not party.min_heroes <= len(cmd.heroes) <= party.max_heroes:
+        raise EngineReject("party_size", f"party must have {party.min_heroes}..{party.max_heroes} heroes")
+    ids = [h.id for h in cmd.heroes]
+    if len(set(ids)) != len(ids):
+        raise EngineReject("invalid_hero", "duplicate hero ids")
+    pt.dice_mode = cmd.dice_mode
+    pt.death_mode = cmd.death_mode
+    class_count: dict[str, int] = {}
+    if not camp.scenes:
+        raise EngineReject("no_scenes", "the campaign has no scenes")
+    start_scene = camp.start_scene or camp.scenes[0].id
+    for spec in cmd.heroes:
+        ch = _make_hero(tx, spec, start_scene)
+        class_count[ch.class_id or ""] = class_count.get(ch.class_id or "", 0) + 1
+        if party.allowed_classes and ch.class_id not in party.allowed_classes:
+            raise EngineReject("class_not_allowed", f"class {ch.class_id} is not allowed in this campaign")
+        lim = party.class_limits.get(ch.class_id or "")
+        if lim is not None and class_count[ch.class_id or ""] > lim:
+            raise EngineReject("class_limit", f"class {ch.class_id} is limited to {lim}")
+        pt.characters[ch.id] = ch
+        pt.heroes.append(ch.id)
+    pt.started = True
+    tx.log("started", "all", heroes=list(pt.heroes), dice_mode=pt.dice_mode, death_mode=pt.death_mode, mode=pt.mode)
+    _enter_scene(tx, start_scene, camp.start_point if start_scene == (camp.start_scene or camp.scenes[0].id) else None)
+    pt.turn.round = 1
+    pt.turn.side = "heroes"
+    pt.turn.active = None
+    pt.turn.last = None
+
+
+def _make_hero(tx: Tx, spec: HeroSpec, scene: str) -> Character:
+    ctx = tx.ctx
+    tmpl: HeroTemplateDef | None = None
+    items: list[str] = []
+    equip: list[str] = []
+    class_id = spec.class_id
+    stats = spec.base_stats
+    if spec.template_id:
+        d = tx.defn(spec.template_id)
+        if not isinstance(d, HeroTemplateDef):
+            raise EngineReject("invalid_hero", "template_id is not a hero template")
+        tmpl = d
+        if class_id and class_id != d.class_id:
+            raise EngineReject("invalid_hero", "the template fixes the class")
+        class_id = d.class_id
+        stats = stats or dict(d.base_stats)
+        items += d.items
+        equip += d.equipped
+    if not class_id:
+        raise EngineReject("invalid_hero", "a hero needs a class")
+    cls = tx.defn(class_id)
+    if not isinstance(cls, ClassDef) or cls.status != "supported":
+        raise EngineReject("invalid_hero", "unknown or unsupported class")
+    if stats is None:
+        raise EngineReject("invalid_hero", "base stats are required")
+    _validate_stats(ctx.ruleset, dict(stats))
+    items = list(cls.starting_items) + items
+    max_hp = fx.max_hp_for(ctx, dict(stats), class_id)
+    ch = Character(id=spec.id, side="hero", name=spec.name, ref=class_id, class_id=class_id,
+                   template_id=tmpl.id if tmpl else None, base_stats=dict(stats), hp=max_hp, max_hp=max_hp,
+                   pos=Pos(scene=scene), abilities=list(cls.abilities), controller=spec.controller,
+                   revive_left=ctx.ruleset.death.revive_attempts_lenient if tx.pt.death_mode == "lenient" else 0)
+    for it in items:
+        tx.defn(it)
+        ch.inventory.append(it)
+    _apply_passives(tx, ch)
+    for it in equip:
+        if it not in ch.inventory:
+            ch.inventory.append(it)
+        _equip(tx, ch, it, log=False)
+    # auto-equip starting gear into empty slots
+    for it in list(ch.inventory):
+        d = ctx.catalog.get(it)
+        slot = "weapon" if isinstance(d, WeaponDef) else (d.slot if isinstance(d, GearDef) else None)
+        if slot and ch.equipped.get(slot) is None:  # type: ignore[call-overload]
+            if isinstance(d, WeaponDef) and d.category not in cls.weapon_categories:
+                continue
+            _equip(tx, ch, it, log=False)
+    return ch
+
+
+def _apply_passives(tx: Tx, ch: Character) -> None:
+    from app.game.catalog import OpApplyEffect
+    for ab in ch.abilities:
+        d = tx.defn(ab)
+        if isinstance(d, AbilityDef) and d.passive:
+            for op in d.ops:
+                if isinstance(op, OpApplyEffect) and op.target == "self":
+                    ch.permanent_effects.append(op.effect)
+
+
+# ====================================================================== scenes & spawning
+
+def _enter_scene(tx: Tx, scene_id: str, point_id: str | None) -> None:
+    pt, ctx = tx.pt, tx.ctx
+    scene = ctx.scene_def(scene_id)
+    m = ctx.map_for(scene)
+    first = scene_id not in pt.scenes
+    if first:
+        ss = SceneState(id=scene_id)
+        if m.grid is not None:
+            ss.explored = ["0" * m.grid.cols for _ in range(m.grid.rows)]
+        pt.scenes[scene_id] = ss
+    pt.scene = scene_id
+    if first:
+        for pl in list(m.objects) + list(scene.placements):
+            _instantiate(tx, scene_id, pl)
+    ss = pt.scenes[scene_id]
+    ss.entered = True
+    if scene.atmosphere:
+        ss.atmosphere = scene.atmosphere[0]
+    # place living heroes at the entry point
+    cell = None
+    if m.grid is not None:
+        pts = [p for p in m.points if p.id == point_id] if point_id else []
+        if not pts:
+            pts = [p for p in m.points if p.kind == "entry"] or [p for p in m.points if p.kind == "spawn"] or list(m.points)
+        if pts and pts[0].cell is not None:
+            cell = (pts[0].cell.x, pts[0].cell.y)
+        else:
+            free = [(x, y) for y in range(m.grid.rows) for x in range(m.grid.cols) if m.blocked[y][x] == "."]
+            if not free:
+                raise EngineReject("bad_map", "the map has no free cell")
+            cell = free[0]
+    living = [h for h in pt.hero_chars() if h.alive]
+    if cell is not None:
+        sp = tx.space(None)
+        assert sp is not None
+        spots = grid.free_cells_near(sp, cell, len(living))
+        if len(spots) < len(living):
+            raise EngineReject("bad_map", "not enough free cells at the entry point")
+        for h, c in zip(living, spots):
+            h.pos = Pos(scene=scene_id, x=c[0], y=c[1])
+            sp.occupied.add(c)
+    else:
+        for h in living:
+            h.pos = Pos(scene=scene_id)
+    for h in living:
+        tx.explore_around(h)
+    tx.log("scene_entered", "all", scene=scene_id, name=scene.name, first=first)
+    _refresh_combat(tx)
+    tx.emit("scene_entered", scene=scene_id, first=first)
+    if scene.outcome in ("victory", "defeat") and pt.outcome is None:
+        pt.outcome = scene.outcome
+        tx.log("outcome", "all", outcome=scene.outcome, reason="terminal_scene", scene=scene_id)
+
+
+def _instantiate(tx: Tx, scene_id: str, pl: Placement) -> None:
+    d = tx.defn(pl.ref)
+    ss = tx.pt.scenes[scene_id]
+    cell = (pl.cell.x, pl.cell.y) if pl.cell else None
+    if isinstance(d, WorldObjectDef):
+        state = pl.state or d.initial_state
+        if state not in d.states:
+            raise EngineReject("bad_reference", f"placement {pl.id} uses an undeclared state")
+        ss.objects[pl.id] = ObjectState(id=pl.id, ref=pl.ref, kind="world_object", x=cell[0] if cell else None,
+                                        y=cell[1] if cell else None, state=state, contents=list(pl.contents),
+                                        hidden=pl.hidden, open_group=pl.open_group)
+    elif d.kind in ITEM_KINDS:
+        ss.objects[pl.id] = ObjectState(id=pl.id, ref=pl.ref, kind="loose", x=cell[0] if cell else None,
+                                        y=cell[1] if cell else None, hidden=pl.hidden)
+    elif isinstance(d, (EnemyDef, NpcDef)):
+        _spawn_char(tx, scene_id, f"{scene_id}.{pl.id}", d, cell, pl.hidden, pl.id)
+    elif isinstance(d, EncounterDef):
+        _spawn_encounter(tx, scene_id, d, cell, pl.id, pl.hidden)
+    else:
+        raise EngineReject("unsupported_mechanic", f"a {d.kind} cannot be placed on a scene")
+
+
+def _spawn_char(tx: Tx, scene_id: str, cid: str, d: EnemyDef | NpcDef, cell: tuple[int, int] | None,
+                hidden: bool, placement: str) -> Character:
+    if cid in tx.pt.characters:
+        raise EngineReject("bad_reference", f"duplicate character id {cid}")
+    body = d.body
+    stats = {s: (body.stats.get(s, 0) if body else 0) for s in STATS}  # type: ignore[call-overload]
+    max_hp = fx.max_hp_for(tx.ctx, stats, None, body.hp if body else 1) if body else 1
+    ch = Character(id=cid, side="enemy" if isinstance(d, EnemyDef) else "npc", name=d.name, ref=d.id,
+                   base_stats=stats, hp=max_hp, max_hp=max_hp,  # type: ignore[arg-type]
+                   pos=Pos(scene=scene_id, x=cell[0] if cell else None, y=cell[1] if cell else None),
+                   abilities=list(body.abilities) if body else [], hidden=hidden, placement=placement)
+    _apply_passives(tx, ch)
+    tx.pt.characters[cid] = ch
+    if ch.side == "enemy":
+        tx.pt.enemy_order.append(cid)
+    return ch
+
+
+def _spawn_encounter(tx: Tx, scene_id: str, enc: EncounterDef, near: tuple[int, int] | None, base_id: str,
+                     hidden: bool) -> list[str]:
+    total = sum(m.count for m in enc.members)
+    spots: list[tuple[int, int] | None]
+    prev_scene = tx.pt.scene
+    tx.pt.scene = scene_id
+    sp = tx.space(None)
+    tx.pt.scene = prev_scene
+    if sp is not None:
+        if near is None:
+            raise EngineReject("bad_reference", f"encounter {enc.id} needs a cell on a grid scene")
+        found = grid.free_cells_near(sp, near, total)
+        if len(found) < total:
+            raise EngineReject("no_space", f"not enough free cells for encounter {enc.id}")
+        spots = list(found)
+    else:
+        spots = [None] * total
+    out = []
+    i = 0
+    for m in enc.members:
+        d = tx.defn(m.ref)
+        if not isinstance(d, (EnemyDef, NpcDef)):
+            raise EngineReject("bad_reference", f"encounter member {m.ref} is not a character")
+        for _ in range(m.count):
+            ch = _spawn_char(tx, scene_id, f"{scene_id}.{base_id}.{i}", d, spots[i], hidden, base_id)
+            out.append(ch.id)
+            i += 1
+    tx.log("encounter_spawned", "gm", encounter=enc.id, members=out, scene=scene_id)
+    return out
+
+
+def _refresh_combat(tx: Tx) -> bool:
+    """Engage enemies that are visible; update the combat flag. Returns True if combat just started."""
+    pt = tx.pt
+    if pt.scene is None:
+        return False
+    for e in pt.enemies():
+        if e.alive and not e.engaged and tx.in_scene(e) and not tx.is_secret_char(e):
+            e.engaged = True
+            tx.log("enemy_spotted", "all", enemy=e.id, name=e.name)
+    now = any(e.alive and e.engaged and tx.in_scene(e) for e in pt.enemies())
+    started = now and not pt.combat
+    if now != pt.combat:
+        pt.combat = now
+        tx.log("combat_started" if now else "combat_ended", "all", round=pt.turn.round)
+        tx.emit("combat_started" if now else "combat_ended")
+    return started
+
+
+# ====================================================================== turn flow
+
+def _close_turn(tx: Tx) -> None:
+    pt = tx.pt
+    cid = pt.turn.active
+    tx.end_turn_requested = False
+    if cid is None:
+        return
+    ch = pt.characters[cid]
+    if ch.alive:
+        fx.end_of_turn(tx, ch)
+    tx.log("turn_ended", "gm" if tx.is_secret_char(ch) else "all", character=cid, round=pt.turn.round)
+    tx.emit("turn_ended", character=cid)
+    pt.turn.last = cid
+    pt.turn.active = None
+    pt.turn.movement_left = 0
+    pt.turn.acted = False
+
+
+def _check_outcome(tx: Tx) -> bool:
+    pt = tx.pt
+    if pt.outcome is not None:
+        return True
+    if pt.heroes and not any(h.alive for h in pt.hero_chars()):
+        pt.outcome = "defeat"
+        pt.pending = None
+        tx.log("outcome", "all", outcome="defeat", reason="all_heroes_dead")
+        tx.emit("outcome", outcome="defeat")
+        return True
+    return False
+
+
+def _next_actor(tx: Tx, last: str | None, side: str) -> str:
+    """Pick the next character in the fixed order; rolls the round over when needed."""
+    pt = tx.pt
+    if side == "heroes":
+        idx = pt.heroes.index(last) + 1 if last in pt.heroes else 0
+        for h in pt.heroes[idx:]:
+            if pt.characters[h].alive:
+                pt.turn.side = "heroes"
+                return h
+        if pt.combat:
+            for e in pt.enemies():
+                if e.alive and e.engaged and tx.in_scene(e):
+                    pt.turn.side = "enemies"
+                    return e.id
+    else:
+        order = pt.enemy_order
+        idx = order.index(last) + 1 if last in order else 0
+        for eid in order[idx:]:
+            e = pt.characters[eid]
+            if e.alive and e.engaged and tx.in_scene(e):
+                pt.turn.side = "enemies"
+                return eid
+    pt.turn.round += 1
+    pt.turn.side = "heroes"
+    tx.log("round_started", "all", round=pt.turn.round)
+    tx.emit("round_started", round=pt.turn.round)
+    for h in pt.heroes:
+        if pt.characters[h].alive:
+            return h
+    raise EngineReject("internal", "no living hero")   # guarded by _check_outcome
+
+
+def _advance(tx: Tx) -> None:
+    """Run turn transitions until someone must give input (hero, physical check, manual enemy, pause, outcome)."""
+    pt = tx.pt
+    steps = 0
+    while True:
+        steps += 1
+        if steps > MAX_AUTO_STEPS:
+            raise RuntimeError("turn advance did not converge (engine invariant broken)")
+        if _check_outcome(tx) or pt.pause is not None or pt.pending is not None:
+            return
+        nxt = _next_actor(tx, pt.turn.last, pt.turn.side)
+        if _begin_turn(tx, nxt) == "wait":
+            return
+        _refresh_combat(tx)
+
+
+def _apply_control_request(tx: Tx) -> None:
+    ec = tx.pt.enemy_control
+    if ec.requested is not None:
+        if ec.requested != ec.mode:
+            ec.mode = ec.requested
+            tx.log("enemy_control", "all", mode=ec.mode)
+        ec.requested = None
+
+
+def _begin_turn(tx: Tx, cid: str) -> Literal["wait", "spent"]:
+    pt = tx.pt
+    ch = pt.characters[cid]
+    pt.turn.active = cid
+    pt.turn.acted = False
+    pt.turn.movement_left = 0
+    _apply_control_request(tx)          # safe boundary for the GM's auto/manual switch
+    aud = "gm" if tx.is_secret_char(ch) else "all"
+    tx.log("turn_started", aud, character=cid, round=pt.turn.round, side=pt.turn.side)
+    fx.start_of_turn(tx, ch)
+    if not ch.alive:
+        _close_turn(tx)
+        return "spent"
+    stun = next((s for s in ch.debuffs.values() if s.control == "stun"), None)
+    if stun is not None:
+        eff = fx._effect(tx.ctx, stun.ref)
+        target = tx.ctx.ruleset.target(eff.exit_check or "normal")
+        stat = tx.ctx.ruleset.statuses.stun_exit_stat
+        pc = combat_mod.start_check(tx, ch, "stun_exit", stat, target, 0, {"canonical": stun.canonical})
+        if pc is not None:
+            return "wait"               # physical hero: the exit check waits for the dice; the turn is spent after it
+        _close_turn(tx)
+        return "spent"
+    pt.turn.movement_left = fx.movement(tx.ctx, ch)
+    tx.emit("turn_started", character=cid)
+    if pt.pause is not None:
+        return "wait"
+    if ch.side == "enemy":
+        if pt.enemy_control.mode == "auto":
+            enemy_ai.take_turn(tx, ch)
+            if pt.pending is None and pt.turn.active == cid:
+                _close_turn(tx)
+            return "spent"
+        return "wait"
+    return "wait"
+
+
+def _stun_cont(tx: Tx, pc: PendingCheck, success: bool, faces: list[int], total: int) -> None:
+    ch = tx.pt.characters[pc.hero]
+    if success and pc.context.get("canonical") in ch.debuffs:
+        fx.remove_status(tx, ch, pc.context["canonical"], "exit_check")
+
+
+combat_mod.register_check_kind("stun_exit", _stun_cont)
+
+
+# ====================================================================== hero commands
+
+def _h_end_turn(tx: Tx, cmd: EndTurnCmd) -> None:
+    _require_turn(tx, cmd.hero)
+    tx.log("end_turn", "all", hero=cmd.hero)
+    tx.request_end_turn(cmd.hero)
+
+
+def _h_move(tx: Tx, cmd: MoveCmd) -> None:
+    ch = _require_turn(tx, cmd.hero)
+    sp = tx.space(ch.id)
+    if sp is None:
+        raise EngineReject("no_grid", "this scene has no grid; movement is narrative")
+    start = ch.pos.cell()
+    assert start is not None
+    goal = (cmd.x, cmd.y)
+    if tx.pt.turn.movement_left <= 0:
+        raise EngineReject("no_movement", "no movement left this turn")
+    path = grid.find_path(sp, start, goal, tx.pt.turn.movement_left)
+    if path is None:
+        raise EngineReject("unreachable", "that cell cannot be reached with the remaining movement")
+    walked = [start]
+    stop_reason = None
+    for cell in path:
+        trap = _trap_at(tx, cell)
+        if trap is not None:
+            if _detect_trap(tx, ch, trap):
+                stop_reason = "trap_detected"
+                break
+        ch.pos = Pos(scene=ch.pos.scene, x=cell[0], y=cell[1])
+        tx.pt.turn.movement_left -= 1
+        walked.append(cell)
+        tx.explore_around(ch)
+        if trap is not None:
+            _fire_trap(tx, ch, trap)
+            tx.pt.turn.movement_left = 0
+            stop_reason = "trap"
+            break
+        sig = None
+        for fn in tx.ctx.hooks.move_step:
+            sig = fn(tx, ch, cell) or sig
+        tx.emit("moved_step", character=ch.id, cell=list(cell))
+        if sig is not None and sig.stop:
+            tx.pt.turn.movement_left = 0
+            stop_reason = sig.reason
+            if sig.end_turn:
+                tx.interrupt_turn(sig.reason)
+            break
+        if _refresh_combat(tx):
+            stop_reason = "enemy_spotted"
+            break
+        if tx.pt.pause is not None or not ch.alive:
+            stop_reason = "pause" if ch.alive else "dead"
+            break
+    tx.log("moved", "all", hero=ch.id, path=[list(c) for c in walked], stopped=stop_reason,
+           movement_left=tx.pt.turn.movement_left)
+
+
+def _trap_at(tx: Tx, cell: tuple[int, int]) -> ObjectState | None:
+    for obj in tx.scene_state().objects.values():
+        if obj.removed or (obj.x, obj.y) != cell or obj.kind != "world_object":
+            continue
+        d = tx.ctx.catalog.defs.get(obj.ref)
+        if isinstance(d, WorldObjectDef) and d.subtype == "trap" and obj.state not in ("disarmed", "triggered"):
+            return obj
+    return None
+
+
+def _detect_trap(tx: Tx, ch: Character, trap: ObjectState) -> bool:
+    """Passive system check (always digital, not a hero action, never ends the turn)."""
+    d = tx.ctx.catalog.get(trap.ref)
+    assert isinstance(d, WorldObjectDef)
+    if not trap.hidden or d.trap_detect is None:
+        return False
+    eff = fx.effective_stats(tx.ctx, ch)
+    faces = tx.roll(tx.ctx.ruleset.dice.count, tx.ctx.ruleset.dice.sides)
+    total = sum(faces) + eff.get(d.trap_detect.stat, 0)
+    target = tx.ctx.ruleset.target(d.trap_detect.difficulty)
+    ok = total >= target
+    tx.log("trap_detect", f"hero:{ch.id}", hero=ch.id, faces=faces, total=total, target=target, success=ok)
+    if ok:
+        trap.hidden = False
+        tx.log("trap_found", "all", hero=ch.id, object=trap.id, x=trap.x, y=trap.y)
+    return ok
+
+
+def _fire_trap(tx: Tx, ch: Character, trap: ObjectState) -> None:
+    d = tx.ctx.catalog.get(trap.ref)
+    assert isinstance(d, WorldObjectDef)
+    trap.hidden = False
+    if "triggered" in d.states:
+        trap.state = "triggered"
+    tx.log("trap_triggered", "all", hero=ch.id, object=trap.id, x=trap.x, y=trap.y)
+    fx.apply_ops(tx, d.trap, None, ch, trap.id, (trap.x, trap.y) if trap.x is not None else None)  # type: ignore[arg-type]
+
+
+def _scene_object(tx: Tx, obj_id: str, ch: Character) -> ObjectState:
+    obj = tx.scene_state().objects.get(obj_id)
+    if obj is None or obj.removed or obj.hidden:
+        raise EngineReject("unknown_object", "no such object here")
+    if obj.x is not None and tx.distance(ch.pos.cell(), (obj.x, obj.y)) > 1:  # type: ignore[arg-type]
+        raise EngineReject("too_far", "the object is not adjacent")
+    return obj
+
+
+def _h_interact(tx: Tx, cmd: InteractCmd) -> None:
+    ch = _require_turn(tx, cmd.hero)
+    obj = _scene_object(tx, cmd.object, ch)
+    d = tx.ctx.catalog.get(obj.ref)
+    if not isinstance(d, WorldObjectDef):
+        raise EngineReject("no_such_action", "nothing to do with that except taking it")
+    cands = [(i, it) for i, it in enumerate(d.interactions) if it.action == cmd.action]
+    if not cands:
+        raise EngineReject("no_such_action", f"'{cmd.action}' is not possible here")
+    cands = [(i, it) for i, it in cands if (not it.from_states or obj.state in it.from_states)
+             and (it.to_state is None or it.to_state != obj.state)]
+    if not cands:
+        raise EngineReject("not_available", f"'{cmd.action}' is not possible in the current state")
+    reason = None
+    chosen: tuple[int, Interaction] | None = None
+    for i, it in cands:
+        if not _condition_ok(tx, it.condition, ch):
+            reason = reason or ("condition_unmet", "a requirement is not met")
+            continue
+        grp = obj.open_group or it.open_group
+        if grp and not _held_from_group(tx, ch, grp):
+            reason = reason or ("needs_key", "you need a matching key")
+            continue
+        if it.check and it.check.tool_required and it.check.tool_group and not _held_from_group(tx, ch, it.check.tool_group):
+            reason = reason or ("needs_tool", "you need a suitable tool")
+            continue
+        chosen = (i, it)
+        break
+    if chosen is None:
+        assert reason is not None
+        raise EngineReject(*reason)
+    idx, it = chosen
+    if cmd.action == "travel":
+        _travel_from_object(tx, ch, obj)
+        return
+    if it.check is not None:
+        bonus = 0
+        tool = None
+        if it.check.tool_group:
+            tool = _held_from_group(tx, ch, it.check.tool_group)
+            if tool:
+                td = tx.ctx.catalog.get(tool)
+                bonus = td.bonus if isinstance(td, ToolDef) else 0
+        if tool:
+            td = tx.ctx.catalog.get(tool)
+            if isinstance(td, ToolDef) and td.consumed_on_use:
+                ch.inventory.remove(tool)
+                tx.log("item_used_up", f"hero:{ch.id}", hero=ch.id, item=tool)
+        tx.log("interact_attempt", "all", hero=ch.id, object=obj.id, action=cmd.action)
+        combat_mod.start_check(tx, ch, "interact", it.check.stat, tx.ctx.ruleset.target(it.check.difficulty), bonus,
+                               {"object": obj.id, "interaction": idx, "scene": tx.pt.scene})
+        return
+    _interaction_success(tx, ch, obj, d, it)
+
+
+def _interaction_success(tx: Tx, ch: Character, obj: ObjectState, d: WorldObjectDef, it: Interaction) -> None:
+    grp = obj.open_group or it.open_group
+    if it.consumes_key and grp:
+        key = _held_from_group(tx, ch, grp)
+        if key and key in ch.inventory:
+            ch.inventory.remove(key)
+            tx.log("item_used_up", f"hero:{ch.id}", hero=ch.id, item=key)
+    old = obj.state
+    if it.to_state:
+        obj.state = it.to_state
+    if it.action == "take" and d.portable:
+        obj.removed = True
+        tx.give_item(ch, obj.ref, obj.id)
+    tx.log("interacted", "all", hero=ch.id, object=obj.id, action=it.action, from_state=old, state=obj.state)
+    if it.ops:
+        fx.apply_ops(tx, list(it.ops), ch, ch, obj.id, (obj.x, obj.y) if obj.x is not None else None)  # type: ignore[arg-type]
+    tx.emit("object_interacted", hero=ch.id, object=obj.id, action=it.action, state=obj.state)
+
+
+def _interact_cont(tx: Tx, pc: PendingCheck, success: bool, faces: list[int], total: int) -> None:
+    ch = tx.pt.characters[pc.hero]
+    ss = tx.pt.scenes[pc.context["scene"]]
+    obj = ss.objects[pc.context["object"]]
+    d = tx.ctx.catalog.get(obj.ref)
+    assert isinstance(d, WorldObjectDef)
+    it = d.interactions[pc.context["interaction"]]
+    if success:
+        _interaction_success(tx, ch, obj, d, it)
+    else:
+        tx.log("interact_failed", "all", hero=ch.id, object=obj.id, action=it.action)
+
+
+combat_mod.register_check_kind("interact", _interact_cont)
+
+
+def _container_open(d: WorldObjectDef, obj: ObjectState) -> bool:
+    return "open" not in d.states or obj.state == "open"
+
+
+def _h_take_item(tx: Tx, cmd: TakeItemCmd) -> None:
+    ch = _require_turn(tx, cmd.hero)
+    obj = _scene_object(tx, cmd.object, ch)
+    if obj.kind == "loose":
+        if cmd.item not in (None, obj.ref):
+            raise EngineReject("no_such_item", "that item is not here")
+        obj.removed = True
+        tx.log("item_taken", "all", hero=ch.id, object=obj.id)
+        tx.give_item(ch, obj.ref, obj.id)
+        return
+    d = tx.ctx.catalog.get(obj.ref)
+    assert isinstance(d, WorldObjectDef)
+    if not _container_open(d, obj):
+        raise EngineReject("closed", "open it first")
+    if not obj.contents:
+        raise EngineReject("empty", "there is nothing inside")
+    if cmd.item is not None and cmd.item not in obj.contents:
+        raise EngineReject("no_such_item", "that item is not inside")
+    taking = [cmd.item] if cmd.item is not None else list(obj.contents)
+    for it in taking:
+        obj.contents.remove(it)
+    if not obj.contents:
+        obj.looted = True
+    tx.log("item_taken", "all", hero=ch.id, object=obj.id, count=len(taking))
+    for it in taking:
+        tx.give_item(ch, it, obj.id)
+
+
+def _consume(tx: Tx, ch: Character, item: str) -> None:
+    ch.inventory.remove(item)
+    tx.log("item_used_up", f"hero:{ch.id}", hero=ch.id, item=item)
+
+
+def _target_in_range(tx: Tx, user: Character, target_kind: str, target_id: str | None, rng: int) -> Character | None:
+    if target_kind == "self":
+        return user
+    if target_kind == "party":
+        return None
+    if target_kind in ("area", "object"):
+        raise EngineReject("unsupported_mechanic", f"target '{target_kind}' is not supported by the engine yet")
+    if target_id is None:
+        raise EngineReject("target_required", "choose a target")
+    t = _visible_target(tx, target_id) if target_id != user.id else user
+    if target_kind == "enemy" and t.side == user.side:
+        raise EngineReject("invalid_target", "that is not an enemy")
+    if target_kind == "ally" and t.side != user.side:
+        raise EngineReject("invalid_target", "that is not an ally")
+    if tx.distance(user.pos.cell(), t.pos.cell()) > max(1, rng):
+        raise EngineReject("out_of_range", "the target is out of range")
+    return t
+
+
+def _h_use_item(tx: Tx, cmd: UseItemCmd) -> None:
+    ch = _require_turn(tx, cmd.hero)
+    if cmd.item not in ch.inventory:
+        raise EngineReject("no_such_item", "you do not carry that")
+    d = tx.defn(cmd.item)
+    if not isinstance(d, ConsumableDef):
+        raise EngineReject("not_usable", "that item cannot be used like this")
+    if d.attack is not None:
+        if cmd.target is None:
+            raise EngineReject("target_required", "choose a target")
+        t = _visible_target(tx, cmd.target)
+        if t.side == ch.side:
+            raise EngineReject("invalid_target", "attack items target enemies")
+        if tx.distance(ch.pos.cell(), t.pos.cell()) > d.attack.range:
+            raise EngineReject("out_of_range", "the target is out of range")
+        _consume(tx, ch, cmd.item)
+        combat_mod.attack_check(tx, ch, t, d.attack, cmd.item, list(d.ops))
+        return
+    target = _target_in_range(tx, ch, d.target, cmd.target, d.range)
+    _consume(tx, ch, cmd.item)
+    tx.log("item_used", "all", hero=ch.id, item=cmd.item, target=target.id if target else None)
+    if d.risk_check is not None:
+        combat_mod.start_check(tx, ch, "use_item", d.risk_check.stat, tx.ctx.ruleset.target(d.risk_check.difficulty),
+                               0, {"item": cmd.item, "target": target.id if target else None})
+        return
+    fx.apply_ops(tx, list(d.ops), ch, target, cmd.item)
+
+
+def _use_item_cont(tx: Tx, pc: PendingCheck, success: bool, faces: list[int], total: int) -> None:
+    ch = tx.pt.characters[pc.hero]
+    d = tx.ctx.catalog.get(pc.context["item"])
+    assert isinstance(d, ConsumableDef)
+    target = tx.pt.characters.get(pc.context.get("target") or "")
+    fx.apply_ops(tx, list(d.ops), ch, target, d.id)
+    if not success and d.risk:
+        fx.apply_ops(tx, list(d.risk), ch, target, d.id)
+
+
+combat_mod.register_check_kind("use_item", _use_item_cont)
+
+
+def _equip(tx: Tx, ch: Character, item: str, log: bool = True) -> None:
+    if item not in ch.inventory:
+        raise EngineReject("no_such_item", "you do not carry that")
+    d = tx.defn(item)
+    if isinstance(d, WeaponDef):
+        slot = "weapon"
+        if ch.class_id:
+            cls = tx.ctx.catalog.get(ch.class_id)
+            if isinstance(cls, ClassDef) and d.category not in cls.weapon_categories:
+                raise EngineReject("class_restriction", "your class cannot use this weapon")
+        if d.two_handed and ch.equipped.get("shield"):
+            ch.inventory.append(ch.equipped["shield"])  # type: ignore[arg-type]
+            ch.equipped["shield"] = None
+    elif isinstance(d, GearDef):
+        slot = d.slot
+        w = ch.equipped.get("weapon")
+        if slot == "shield" and w:
+            wd = tx.ctx.catalog.get(w)
+            if isinstance(wd, WeaponDef) and wd.two_handed:
+                raise EngineReject("two_handed", "a two-handed weapon leaves no hand for a shield")
+    else:
+        raise EngineReject("not_equippable", "that item cannot be equipped")
+    ch.inventory.remove(item)
+    old = ch.equipped.get(slot)  # type: ignore[call-overload]
+    if old:
+        ch.inventory.append(old)
+    ch.equipped[slot] = item  # type: ignore[index]
+    if log:
+        tx.log("equipped", "all", hero=ch.id, slot=slot, item=item, replaced=old)
+
+
+def _h_equip(tx: Tx, cmd: EquipCmd) -> None:
+    ch = _require_turn(tx, cmd.hero)
+    _equip(tx, ch, cmd.item)
+
+
+def _h_unequip(tx: Tx, cmd: UnequipCmd) -> None:
+    ch = _require_turn(tx, cmd.hero)
+    item = ch.equipped.get(cmd.slot)
+    if not item:
+        raise EngineReject("slot_empty", "nothing equipped there")
+    ch.equipped[cmd.slot] = None
+    ch.inventory.append(item)
+    tx.log("unequipped", "all", hero=ch.id, slot=cmd.slot, item=item)
+
+
+def hero_attack(tx: Tx, ch: Character, unarmed: bool = False):
+    w = ch.equipped.get("weapon")
+    if w and not unarmed:
+        d = tx.ctx.catalog.get(w)
+        if isinstance(d, WeaponDef):
+            return d.attack, w
+    return combat_mod.unarmed(tx), "unarmed"
+
+
+def _h_attack(tx: Tx, cmd: AttackCmd) -> None:
+    ch = _require_turn(tx, cmd.hero)
+    t = _visible_target(tx, cmd.target)
+    if t.side != "enemy":
+        raise EngineReject("invalid_target", "only enemies can be attacked")
+    atk, origin = hero_attack(tx, ch, cmd.unarmed)
+    if tx.distance(ch.pos.cell(), t.pos.cell()) > atk.range:
+        raise EngineReject("out_of_range", "the target is out of range")
+    tx.log("attack", "all", attacker=ch.id, target=t.id, weapon=origin)
+    combat_mod.attack_check(tx, ch, t, atk, origin)
+
+
+def use_ability(tx: Tx, ch: Character, ability: str, target_id: str | None) -> None:
+    """Shared by heroes (use_ability) and enemies (AI / GM enemy_act)."""
+    if ability not in ch.abilities:
+        raise EngineReject("unknown_ability", "this character does not have that ability")
+    d = tx.defn(ability)
+    if not isinstance(d, AbilityDef):
+        raise EngineReject("bad_reference", "not an ability")
+    if d.passive:
+        raise EngineReject("passive", "a passive property is always active")
+    if ch.cooldowns.get(ability, 0) > 0:
+        raise EngineReject("cooldown", "the ability is not ready")
+    if fx.has_control(ch, "silence"):
+        raise EngineReject("silenced", "silenced characters cannot use abilities")
+    if d.attack is not None:
+        if target_id is None:
+            raise EngineReject("target_required", "choose a target")
+        t = _visible_target(tx, target_id) if ch.side == "hero" else tx.char(target_id)
+        if not t.alive or t.side == ch.side:
+            raise EngineReject("invalid_target", "that is not an enemy")
+        if tx.distance(ch.pos.cell(), t.pos.cell()) > d.attack.range:
+            raise EngineReject("out_of_range", "the target is out of range")
+        _set_cooldown(ch, d)
+        tx.log("ability", "all", user=ch.id, ability=ability, target=t.id)
+        combat_mod.attack_check(tx, ch, t, d.attack, ability, list(d.ops))
+        return
+    target = _target_in_range(tx, ch, d.target, target_id, d.range)
+    _set_cooldown(ch, d)
+    tx.log("ability", "all", user=ch.id, ability=ability, target=target.id if target else None)
+    if d.check is not None:
+        combat_mod.start_check(tx, ch, "ability", d.check.stat, tx.ctx.ruleset.target(d.check.difficulty), 0,
+                               {"ability": ability, "target": target.id if target else None})
+        return
+    fx.apply_ops(tx, list(d.ops), ch, target, ability)
+
+
+def _set_cooldown(ch: Character, d: AbilityDef) -> None:
+    if d.cooldown_turns > 0:
+        ch.cooldowns[d.id] = d.cooldown_turns + 1   # the end of the current turn already counts one
+
+
+def _ability_cont(tx: Tx, pc: PendingCheck, success: bool, faces: list[int], total: int) -> None:
+    if not success:
+        return
+    ch = tx.pt.characters[pc.hero]
+    d = tx.ctx.catalog.get(pc.context["ability"])
+    assert isinstance(d, AbilityDef)
+    target = tx.pt.characters.get(pc.context.get("target") or "")
+    fx.apply_ops(tx, list(d.ops), ch, target, d.id)
+
+
+combat_mod.register_check_kind("ability", _ability_cont)
+
+
+def _h_use_ability(tx: Tx, cmd: UseAbilityCmd) -> None:
+    ch = _require_turn(tx, cmd.hero)
+    use_ability(tx, ch, cmd.ability, cmd.target)
+
+
+def _h_roll(tx: Tx, cmd: RollCmd) -> None:
+    _authorize_hero(tx, cmd.hero)
+    pt = tx.pt
+    if pt.dice_mode != "physical":
+        raise EngineReject("digital_dice", "dice are digital in this playthrough")
+    pc = pt.pending
+    if pc is None or pc.id != cmd.check_id or pc.hero != cmd.hero:
+        raise EngineReject("stale_check", "there is no such pending check (already resolved?)")
+    if len(cmd.faces) != pc.dice_count or any(not 1 <= f <= pc.dice_sides for f in cmd.faces):
+        raise EngineReject("invalid_faces", f"enter {pc.dice_count} values from 1 to {pc.dice_sides}")
+    combat_mod.resolve_check(tx, pc, list(cmd.faces), source="physical")
+
+
+# ====================================================================== death & revive
+
+def _h_revive(tx: Tx, cmd: ReviveCmd) -> None:
+    ch = _require_turn(tx, cmd.hero)
+    pt = tx.pt
+    if pt.death_mode != "lenient":
+        raise EngineReject("permadeath", "death is permanent in this playthrough")
+    t = pt.characters.get(cmd.target)
+    if t is None or t.side != "hero":
+        raise EngineReject("unknown_hero", "no such hero")
+    if t.alive:
+        raise EngineReject("not_dead", "that hero is alive")
+    if t.revive_left <= 0:
+        raise EngineReject("no_revives_left", "this hero has no revive attempts left")
+    if t.pos.scene != pt.scene:
+        raise EngineReject("too_far", "the fallen hero is not here")
+    if tx.distance(ch.pos.cell(), t.pos.cell()) > 1:
+        raise EngineReject("too_far", "stand next to the fallen hero")
+    flag = f"revive_ready.{t.id}" if pt.flags.get(f"revive_ready.{t.id}") else "revive_ready"
+    if not pt.flags.get(flag):
+        raise EngineReject("revive_unavailable", "no prepared revival is available here")
+    pt.flags[flag] = False          # the prepared condition is used up
+    t.revive_left -= 1              # one attempt is spent whatever the result
+    tx.log("revive_attempt", "all", hero=ch.id, target=t.id, attempts_left=t.revive_left)
+    rs = tx.ctx.ruleset.death
+    combat_mod.start_check(tx, ch, "revive", rs.revive_stat, tx.ctx.ruleset.target(rs.revive_difficulty), 0,
+                           {"target": t.id})
+
+
+def _revive_cont(tx: Tx, pc: PendingCheck, success: bool, faces: list[int], total: int) -> None:
+    t = tx.pt.characters[pc.context["target"]]
+    if not success:
+        tx.log("revive_failed", "all", target=t.id, attempts_left=t.revive_left)
+        return
+    t.alive = True
+    t.hp = min(t.max_hp, tx.ctx.ruleset.death.revive_hp)
+    sp = tx.space(t.id)
+    if sp is not None and t.pos.cell() is not None:
+        spot = grid.free_cells_near(sp, t.pos.cell(), 1)  # type: ignore[arg-type]
+        if spot:
+            t.pos = Pos(scene=t.pos.scene, x=spot[0][0], y=spot[0][1])
+    tx.log("revived", "all", target=t.id, hp=t.hp)
+
+
+combat_mod.register_check_kind("revive", _revive_cont)
+
+
+# ====================================================================== enemies & GM
+
+def _h_gm_set_enemy_control(tx: Tx, cmd: GmSetEnemyControlCmd) -> None:
+    _require_gm(tx)
+    ec = tx.pt.enemy_control
+    if not tx.pt.started:
+        ec.mode = cmd.mode
+        ec.requested = None
+        tx.log("enemy_control", "all", mode=cmd.mode)
+        return
+    if ec.mode == cmd.mode and ec.requested is None:
+        raise EngineReject("no_change", "enemy control is already in that mode")
+    ec.requested = None if ec.mode == cmd.mode else cmd.mode
+    tx.log("enemy_control_requested", "gm", mode=cmd.mode)
+
+
+def _h_enemy_act(tx: Tx, cmd: EnemyActCmd) -> None:
+    _require_gm(tx)
+    pt = tx.pt
+    if pt.enemy_control.mode != "manual":
+        raise EngineReject("auto_control", "enemies are controlled automatically")
+    if pt.turn.side != "enemies" or pt.turn.active != cmd.enemy:
+        raise EngineReject("not_your_turn", "it is not this enemy's turn")
+    e = tx.char(cmd.enemy)
+    if pt.turn.acted:
+        raise EngineReject("turn_over", "the turn is already ending")
+    if cmd.action == "end":
+        tx.log("end_turn", "gm" if tx.is_secret_char(e) else "all", enemy=e.id)
+        tx.request_end_turn(e.id)
+    elif cmd.action == "move":
+        if cmd.x is None or cmd.y is None:
+            raise EngineReject("target_required", "choose a cell")
+        enemy_ai.move_to(tx, e, (cmd.x, cmd.y))
+    elif cmd.action == "attack":
+        body = tx.ctx.catalog.get(e.ref)
+        attacks = body.body.attacks if isinstance(body, (EnemyDef, NpcDef)) and body.body else []
+        if cmd.attack >= len(attacks) or cmd.target is None:
+            raise EngineReject("invalid_attack", "choose one of the enemy's attacks and a target")
+        t = tx.char(cmd.target)
+        if t.side != "hero" or not t.alive or not tx.in_scene(t):
+            raise EngineReject("invalid_target", "enemies attack living heroes")
+        atk = attacks[cmd.attack]
+        if tx.distance(e.pos.cell(), t.pos.cell()) > atk.range:
+            raise EngineReject("out_of_range", "the target is out of range")
+        enemy_ai.do_attack(tx, e, t, atk)
+    elif cmd.action == "ability":
+        if cmd.ability is None:
+            raise EngineReject("invalid_ability", "choose an ability")
+        use_ability(tx, e, cmd.ability, cmd.target)
+
+
+# ====================================================================== travel, pause, ack
+
+def _transition_for(tx: Tx, tid: str) -> tuple[Transition, bool]:
+    for t in tx.ctx.version.campaign.transitions:
+        if t.id == tid:
+            if t.from_scene == tx.pt.scene:
+                return t, False
+            if t.two_way and t.to_scene == tx.pt.scene:
+                return t, True
+    raise EngineReject("unknown_transition", "no such exit here")
+
+
+def _point_cell(m: MapDef, point_id: str) -> tuple[int, int] | None:
+    p = next((p for p in m.points if p.id == point_id), None)
+    if p is None:
+        raise EngineReject("bad_reference", f"unknown point {point_id}")
+    return (p.cell.x, p.cell.y) if p.cell else None
+
+
+def _h_travel(tx: Tx, cmd: TravelCmd) -> None:
+    ch = _require_turn(tx, cmd.hero)
+    t, reverse = _transition_for(tx, cmd.transition)
+    _start_travel(tx, ch, t, reverse)
+
+
+def _travel_from_object(tx: Tx, ch: Character, obj: ObjectState) -> None:
+    m = tx.map()
+    for t in tx.ctx.version.campaign.transitions:
+        for reverse in (False, True):
+            src_scene, src_point = (t.to_scene, t.to_point) if reverse else (t.from_scene, t.from_point)
+            if src_scene != tx.pt.scene or (reverse and not t.two_way):
+                continue
+            c = _point_cell(m, src_point)
+            if c is None or obj.x is None or tx.distance(c, (obj.x, obj.y)) <= 1:  # type: ignore[arg-type]
+                _start_travel(tx, ch, t, reverse)
+                return
+    raise EngineReject("unknown_transition", "this does not lead anywhere")
+
+
+def _start_travel(tx: Tx, ch: Character, t: Transition, reverse: bool) -> None:
+    pt = tx.pt
+    if pt.combat:
+        raise EngineReject("combat_in_progress", "you cannot leave during a fight")
+    m = tx.map()
+    src_point = t.to_point if reverse else t.from_point
+    c = _point_cell(m, src_point)
+    if c is not None and tx.distance(ch.pos.cell(), c) > 1:
+        raise EngineReject("too_far", "go to the exit first")
+    if not _condition_ok(tx, t.condition, ch):
+        raise EngineReject("condition_unmet", "the way is closed")
+    if pt.mode in ("solo", "test"):
+        _do_travel(tx, t, reverse)
+        return
+    awaiting = ["gm"] if pt.mode == "gm" else [h.id for h in pt.hero_chars() if h.alive]
+    pt.pause = Pause(kind="transition", id=t.id, awaiting=awaiting, data={"reverse": reverse, "by": ch.id})
+    tx.log("transition_proposed", "all", transition=t.id, by=ch.id, awaiting=awaiting)
+
+
+def _do_travel(tx: Tx, t: Transition, reverse: bool) -> None:
+    dest, point = (t.from_scene, t.from_point) if reverse else (t.to_scene, t.to_point)
+    tx.log("transition", "all", transition=t.id, to_scene=dest)
+    _enter_scene(tx, dest, point)
+    tx.pt.turn.movement_left = 0
+
+
+def _resolve_transition(tx: Tx, pause: Pause, accepted: bool) -> None:
+    if not accepted:
+        tx.log("transition_declined", "all", transition=pause.id)
+        return
+    t = next(t for t in tx.ctx.version.campaign.transitions if t.id == pause.id)
+    _do_travel(tx, t, bool(pause.data.get("reverse")))
+
+
+def _h_ack(tx: Tx, cmd: AckCmd) -> None:
+    pt = tx.pt
+    if pt.pause is None:
+        raise EngineReject("not_paused", "nothing to acknowledge")
+    if cmd.hero is None:
+        _require_gm(tx)
+        who = "gm"
+    else:
+        _authorize_hero(tx, cmd.hero)
+        who = cmd.hero
+    if who not in pt.pause.awaiting:
+        raise EngineReject("not_awaited", "no acknowledgement is expected from you")
+    pause = pt.pause
+    if not cmd.accept:
+        pt.pause = None
+        tx.log("pause_ended", "all", kind=pause.kind, id=pause.id, accepted=False, by=who)
+        _resolve_pause(tx, pause, False)
+        return
+    pause.awaiting.remove(who)
+    tx.log("ack", "all", kind=pause.kind, id=pause.id, by=who, awaiting=list(pause.awaiting))
+    if not pause.awaiting:
+        pt.pause = None
+        tx.log("pause_ended", "all", kind=pause.kind, id=pause.id, accepted=True)
+        _resolve_pause(tx, pause, True)
+
+
+def _resolve_pause(tx: Tx, pause: Pause, accepted: bool) -> None:
+    fn = tx.ctx.hooks.pause_resolvers.get(pause.kind)
+    if fn is not None:
+        fn(tx, pause, accepted)
+    elif pause.kind == "transition":
+        _resolve_transition(tx, pause, accepted)
+
+
+# ====================================================================== debug (editor test only)
+
+def _h_debug_set_hp(tx: Tx, cmd: DebugSetHpCmd) -> None:
+    if tx.ctx.actor.role == "player":
+        raise EngineReject("forbidden", "debug commands need the editor")
+    ch = tx.char(cmd.character)
+    ch.hp = min(cmd.hp, ch.max_hp)
+    tx.log("debug", "gm", op="set_hp", character=ch.id, hp=ch.hp)
+    if ch.hp <= 0 and ch.alive:
+        fx.kill(tx, ch, None)
+
+
+def _h_debug_teleport(tx: Tx, cmd: DebugTeleportCmd) -> None:
+    if tx.ctx.actor.role == "player":
+        raise EngineReject("forbidden", "debug commands need the editor")
+    ch = tx.char(cmd.character)
+    sp = tx.space(ch.id)
+    if sp is None or not sp.passable((cmd.x, cmd.y)):
+        raise EngineReject("unreachable", "that cell is not free")
+    ch.pos = Pos(scene=ch.pos.scene, x=cmd.x, y=cmd.y)
+    if ch.side == "hero":
+        tx.explore_around(ch)
+    tx.log("debug", "gm", op="teleport", character=ch.id, x=cmd.x, y=cmd.y)
+
+
+HANDLERS: dict[str, Callable[[Tx, Any], None]] = {
+    "start": _h_start, "move": _h_move, "interact": _h_interact, "take_item": _h_take_item,
+    "use_item": _h_use_item, "equip": _h_equip, "unequip": _h_unequip, "attack": _h_attack,
+    "use_ability": _h_use_ability, "roll": _h_roll, "end_turn": _h_end_turn, "enemy_act": _h_enemy_act,
+    "gm_set_enemy_control": _h_gm_set_enemy_control, "revive": _h_revive, "travel": _h_travel, "ack": _h_ack,
+    "debug_set_hp": _h_debug_set_hp, "debug_teleport": _h_debug_teleport,
+}
+
+
+# ====================================================================== queries used by views / AI
+
+def legal_moves(pt: Playthrough, ctx: EngineContext, hero_id: str) -> list[tuple[int, int]]:
+    """Cells the hero may end on now (empty when it is not their turn). Hidden things are ignored (no leaks)."""
+    t = pt.turn
+    if (not pt.started or pt.outcome or pt.pause or pt.pending or t.side != "heroes" or t.active != hero_id
+            or t.acted or t.movement_left <= 0):
+        return []
+    tx = Tx(pt, ctx)   # read-only use
+    ch = pt.characters[hero_id]
+    sp = tx.space(hero_id, include_hidden=False)
+    if sp is None or ch.pos.cell() is None:
+        return []
+    return grid.reachable(sp, ch.pos.cell(), t.movement_left)  # type: ignore[arg-type]

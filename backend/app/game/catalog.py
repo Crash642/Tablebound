@@ -296,6 +296,7 @@ class Interaction(Strict):
     action: Literal["open", "close", "unlock", "pick_lock", "force", "search", "disarm", "use",
                     "pull", "read", "take", "talk", "travel"]
     condition: Condition = Field(default_factory=Condition)
+    from_states: list[str] = Field(default_factory=list)   # object states in which the action is offered (empty = any)
     open_group: Ref | None = None          # holding any item of this group allows the action
     check: CheckSpec | None = None
     consumes_key: bool = False
@@ -325,6 +326,10 @@ class WorldObjectDef(DefBase):
         bad = [s for s in self.blocks_movement if s not in self.states]
         if bad:
             raise ValueError(f"blocks_movement names unknown states {bad}")
+        for it in self.interactions:
+            unknown = [s for s in [*it.from_states, *([it.to_state] if it.to_state else [])] if s not in self.states]
+            if unknown:
+                raise ValueError(f"interaction {it.action} names unknown states {unknown}")
         return self
 
 

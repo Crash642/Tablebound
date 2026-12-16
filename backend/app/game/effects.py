@@ -1,0 +1,342 @@
+"""Effects, statuses and ops (ADR-0012 §3; master task §3.4).
+
+Deterministic status policy (research default, documented here and in tests):
+
+* Effective stats = base + class mods + gear stat mods + modifier effects
+  (permanent properties, the temporary buff, debuffs), each clamped to
+  ``ruleset.stats.effective_min..effective_max``.
+* One temporary buff per character: ANY newly applied lasting buff replaces the
+  current one (even if weaker or of another type); the old one never returns.
+* Debuffs / neutral lasting effects coexist by ``canonical``. Same canonical: the
+  new one replaces the old only if potency is higher, or potency is equal and its
+  duration is longer than the remaining turns. A weaker one never removes or
+  shortens a stronger one.
+* Permanent properties (passive abilities, gear) and instant effects never use the buff slot.
+* Order at the start of a character's own turn: (1) control immunity -1,
+  (2) periodic ticks (debuffs by canonical order, then the buff), (3) control check
+  (stun exit is in the engine). At the end of the own turn every lasting status
+  loses one turn; at 0 it is removed. When a control effect ends, the character
+  gains ``control_immunity_turns`` of control immunity; a control effect never
+  lasts more than ``max_control_turns``.
+* Retry / reconnect never ticks: ticks only happen inside the turn transition of an
+  accepted command.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from app.game.catalog import (
+    ClassDef, EffectDef, EffectDef_, EncounterDef, GearDef, OpApplyEffect, OpAtmosphere, OpDamage, OpEndTurn,
+    OpGiveItem, OpHeal, OpNarrate, OpRemoveEffect, OpRevealArea, OpSetFlag, OpSpawnEncounter, OpStartQuest,
+)
+from app.game.rules import STATS
+from app.game.state import Character, EngineReject, StatusInst
+
+if TYPE_CHECKING:
+    from app.game.engine import EngineContext, Tx
+
+
+# ------------------------------------------------------------------ derived values
+
+def _effect(ctx: "EngineContext", ref: str) -> EffectDef_:
+    d = ctx.catalog.get(ref)
+    if not isinstance(d, EffectDef):
+        raise EngineReject("bad_reference", f"{ref} is not an effect")
+    return d.effect
+
+
+def _gear(ctx: "EngineContext", ch: Character) -> list[GearDef]:
+    out = []
+    for slot in ("armor", "shield", "accessory"):
+        ref = ch.equipped.get(slot)  # type: ignore[call-overload]
+        if ref:
+            d = ctx.catalog.get(ref)
+            if isinstance(d, GearDef):
+                out.append(d)
+    return out
+
+
+def active_modifiers(ctx: "EngineContext", ch: Character) -> list[EffectDef_]:
+    mods = [_effect(ctx, r) for r in ch.permanent_effects]
+    if ch.temp_buff is not None:
+        mods.append(_effect(ctx, ch.temp_buff.ref))
+    mods.extend(_effect(ctx, s.ref) for _, s in sorted(ch.debuffs.items()))
+    return mods
+
+
+def effective_stats(ctx: "EngineContext", ch: Character) -> dict[str, int]:
+    rs = ctx.ruleset.stats
+    vals = {s: ch.base_stats.get(s, 0) for s in STATS}  # type: ignore[call-overload]
+    if ch.class_id:
+        cls = ctx.catalog.get(ch.class_id)
+        if isinstance(cls, ClassDef):
+            for s, v in cls.stat_mods.items():
+                vals[s] += v
+    for g in _gear(ctx, ch):
+        for s, v in g.stat_mods.items():
+            vals[s] += v
+    for e in active_modifiers(ctx, ch):
+        for s, v in e.stat_mods.items():
+            vals[s] += v
+    return {s: max(rs.effective_min, min(rs.effective_max, v)) for s, v in vals.items()}
+
+
+def defense(ctx: "EngineContext", ch: Character) -> int:
+    v = ctx.ruleset.eval(ctx.ruleset.derived.defense, effective_stats(ctx, ch))
+    v += sum(g.defense for g in _gear(ctx, ch))
+    v += sum(e.defense_mod for e in active_modifiers(ctx, ch))
+    return max(0, v)
+
+
+def has_control(ch: Character, control: str) -> bool:
+    return any(s.control == control for s in ch.debuffs.values()) or (
+        ch.temp_buff is not None and ch.temp_buff.control == control)
+
+
+def movement(ctx: "EngineContext", ch: Character) -> int:
+    if has_control(ch, "root") or has_control(ch, "stun"):
+        return 0
+    v = ctx.ruleset.eval(ctx.ruleset.derived.movement, effective_stats(ctx, ch))
+    v += sum(g.movement_mod for g in _gear(ctx, ch))
+    v += sum(e.movement_mod for e in active_modifiers(ctx, ch))
+    return max(0, v)
+
+
+def damage_bonus(ctx: "EngineContext", ch: Character, melee: bool) -> int:
+    v = sum(e.damage_mod for e in active_modifiers(ctx, ch))
+    if melee:
+        v += ctx.ruleset.eval(ctx.ruleset.derived.melee_damage_bonus, effective_stats(ctx, ch))
+    return v
+
+
+def max_hp_for(ctx: "EngineContext", base_stats: dict[str, int], class_id: str | None, fixed: int | None = None) -> int:
+    """Max HP is fixed at spawn from base + class (never recomputed on wounds or gear swaps)."""
+    if fixed is not None:
+        return fixed
+    rs = ctx.ruleset.stats
+    vals = {s: base_stats.get(s, 0) for s in STATS}
+    bonus = 0
+    if class_id:
+        cls = ctx.catalog.get(class_id)
+        if isinstance(cls, ClassDef):
+            for s, v in cls.stat_mods.items():
+                vals[s] += v
+            bonus = cls.hp_bonus
+    vals = {s: max(rs.effective_min, min(rs.effective_max, v)) for s, v in vals.items()}
+    return max(1, ctx.ruleset.eval(ctx.ruleset.derived.hp, vals) + bonus)
+
+
+def resists(ctx: "EngineContext", ch: Character, canonical: str) -> bool:
+    return any(canonical in g.resist for g in _gear(ctx, ch))
+
+
+# ------------------------------------------------------------------ hp changes
+
+def _aud(tx: "Tx", ch: Character) -> str:
+    return "gm" if tx.is_secret_char(ch) else "all"
+
+
+def deal_damage(tx: "Tx", ch: Character, amount: int, source: str | None, cause: str) -> int:
+    if not ch.alive or amount <= 0:
+        return 0
+    dealt = min(ch.hp, amount)
+    ch.hp -= dealt
+    tx.log("damage", _aud(tx, ch), target=ch.id, amount=dealt, source=source, cause=cause, hp=ch.hp)
+    if ch.hp <= 0:
+        kill(tx, ch, source)
+    return dealt
+
+
+def heal(tx: "Tx", ch: Character, amount: int, source: str | None, cause: str) -> int:
+    if not ch.alive or amount <= 0:
+        return 0
+    healed = min(ch.max_hp - ch.hp, amount)
+    ch.hp += healed
+    tx.log("heal", _aud(tx, ch), target=ch.id, amount=healed, source=source, cause=cause, hp=ch.hp)
+    return healed
+
+
+def kill(tx: "Tx", ch: Character, source: str | None) -> None:
+    ch.alive = False
+    ch.hp = 0
+    ch.temp_buff = None
+    ch.debuffs = {}
+    final = ch.side != "hero" or tx.pt.death_mode == "permadeath" or ch.revive_left <= 0
+    tx.log("death", _aud(tx, ch), target=ch.id, side=ch.side, source=source, permanent=final)
+    tx.emit("character_died", character=ch.id, source=source)
+
+
+# ------------------------------------------------------------------ statuses
+
+def apply_effect(tx: "Tx", target: Character, ref: str, source: str | None) -> bool:
+    """Apply an effect definition to ``target`` following the status policy. Returns True if it landed."""
+    if not target.alive:
+        return False
+    e = _effect(tx.ctx, ref)
+    aud = _aud(tx, target)
+    if e.mode == "instant":
+        if e.damage:
+            deal_damage(tx, target, e.damage, source, ref)
+        if e.heal:
+            heal(tx, target, e.heal, source, ref)
+        for canon in e.cleanses:
+            if canon in target.debuffs:
+                _remove(tx, target, canon, "cleansed")
+        return True
+    if e.polarity != "buff" and resists(tx.ctx, target, e.canonical):
+        tx.log("status_resisted", aud, target=target.id, effect=ref, canonical=e.canonical, reason="gear")
+        return False
+    duration = e.duration_turns
+    if e.mode == "control":
+        if target.control_immunity > 0:
+            tx.log("status_resisted", aud, target=target.id, effect=ref, canonical=e.canonical, reason="control_immunity")
+            return False
+        duration = min(duration, tx.ctx.ruleset.statuses.max_control_turns)
+    inst = StatusInst(ref=ref, canonical=e.canonical, polarity=e.polarity, mode=e.mode,  # type: ignore[arg-type]
+                      potency=e.potency, remaining=duration, control=e.control, source=source)
+    if e.polarity == "buff":
+        old = target.temp_buff
+        target.temp_buff = inst
+        tx.log("buff_applied", aud, target=target.id, effect=ref, canonical=e.canonical,
+               replaced=old.ref if old else None, remaining=duration)
+        return True
+    old = target.debuffs.get(e.canonical)
+    if old is not None:
+        stronger = e.potency > old.potency or (e.potency == old.potency and duration > old.remaining)
+        if not stronger:
+            tx.log("status_kept", aud, target=target.id, effect=ref, canonical=e.canonical,
+                   kept=old.ref, remaining=old.remaining)
+            return False
+    target.debuffs[e.canonical] = inst
+    tx.log("debuff_applied", aud, target=target.id, effect=ref, canonical=e.canonical,
+           replaced=old.ref if old else None, remaining=duration)
+    return True
+
+
+def _remove(tx: "Tx", ch: Character, canonical: str, reason: str) -> None:
+    inst = ch.debuffs.pop(canonical)
+    if inst.mode == "control":
+        ch.control_immunity = tx.ctx.ruleset.statuses.control_immunity_turns
+    tx.log("status_ended", _aud(tx, ch), target=ch.id, canonical=canonical, effect=inst.ref, reason=reason)
+
+
+def remove_status(tx: "Tx", ch: Character, canonical: str, reason: str) -> bool:
+    if canonical in ch.debuffs:
+        _remove(tx, ch, canonical, reason)
+        return True
+    if ch.temp_buff is not None and ch.temp_buff.canonical == canonical:
+        ref = ch.temp_buff.ref
+        ch.temp_buff = None
+        tx.log("status_ended", _aud(tx, ch), target=ch.id, canonical=canonical, effect=ref, reason=reason)
+        return True
+    return False
+
+
+def start_of_turn(tx: "Tx", ch: Character) -> None:
+    """Steps (1) and (2) of the turn-start order."""
+    if ch.control_immunity > 0:
+        ch.control_immunity -= 1
+    ticking = [s for _, s in sorted(ch.debuffs.items()) if s.mode == "periodic"]
+    if ch.temp_buff is not None and ch.temp_buff.mode == "periodic":
+        ticking.append(ch.temp_buff)
+    for s in ticking:
+        if not ch.alive:
+            break
+        e = _effect(tx.ctx, s.ref)
+        if e.damage:
+            deal_damage(tx, ch, e.damage, s.source, s.ref)
+        if e.heal:
+            heal(tx, ch, e.heal, s.source, s.ref)
+
+
+def end_of_turn(tx: "Tx", ch: Character) -> None:
+    for canon in sorted(ch.debuffs):
+        s = ch.debuffs[canon]
+        s.remaining -= 1
+        if s.remaining <= 0:
+            _remove(tx, ch, canon, "expired")
+    if ch.temp_buff is not None:
+        ch.temp_buff.remaining -= 1
+        if ch.temp_buff.remaining <= 0:
+            remove_status(tx, ch, ch.temp_buff.canonical, "expired")
+    for k in sorted(ch.cooldowns):
+        ch.cooldowns[k] -= 1
+        if ch.cooldowns[k] <= 0:
+            del ch.cooldowns[k]
+
+
+# ------------------------------------------------------------------ ops
+
+def _targets(tx: "Tx", target_kind: str, source: Character | None, primary: Character | None) -> list[Character]:
+    if target_kind == "self":
+        return [source] if source else []
+    if target_kind in ("enemy", "ally", "any_character"):
+        return [primary] if primary else ([source] if source and target_kind == "ally" else [])
+    if target_kind == "party":
+        return [c for c in tx.pt.hero_chars() if c.alive]
+    raise EngineReject("unsupported_mechanic", f"op target '{target_kind}' is not supported by the engine yet")
+
+
+def apply_ops(tx: "Tx", ops: list[Any], source: Character | None, primary: Character | None,
+              origin: str, cell: tuple[int, int] | None = None) -> None:
+    """Execute typed ops in order. Unsupported ops/targets reject the whole command (never a fake success)."""
+    for op in ops:
+        handler = tx.ctx.hooks.op_handlers.get(op.op)
+        if handler is not None:
+            handler(tx, op, source, primary, origin)
+            continue
+        if isinstance(op, OpDamage):
+            for t in _targets(tx, op.target, source, primary):
+                deal_damage(tx, t, op.amount, source.id if source else None, origin)
+        elif isinstance(op, OpHeal):
+            for t in _targets(tx, op.target, source, primary):
+                heal(tx, t, op.amount, source.id if source else None, origin)
+        elif isinstance(op, OpApplyEffect):
+            for t in _targets(tx, op.target, source, primary):
+                apply_effect(tx, t, op.effect, source.id if source else None)
+        elif isinstance(op, OpRemoveEffect):
+            for t in _targets(tx, op.target, source, primary):
+                remove_status(tx, t, op.canonical, "removed")
+        elif isinstance(op, OpGiveItem):
+            receiver = source if source is not None and source.side == "hero" else tx.active_hero()
+            if receiver is None:
+                raise EngineReject("unsupported_mechanic", "give_item needs a receiving hero")
+            for _ in range(op.count):
+                item = op.item
+                if item is None and op.group is not None:
+                    members = tx.ctx.catalog.group_members(op.group)
+                    if not members:
+                        raise EngineReject("bad_reference", f"group {op.group} is empty")
+                    item = members[tx.randint(0, len(members) - 1)]
+                if item is None:
+                    raise EngineReject("bad_reference", "give_item without item or group")
+                tx.give_item(receiver, item, origin)
+        elif isinstance(op, OpSpawnEncounter):
+            enc = tx.ctx.catalog.get(op.encounter)
+            if not isinstance(enc, EncounterDef):
+                raise EngineReject("bad_reference", f"{op.encounter} is not an encounter")
+            near = cell or (source.pos.cell() if source else None)
+            tx.spawn_encounter(enc, near, origin)
+        elif isinstance(op, OpSetFlag):
+            tx.pt.flags[op.flag] = op.value
+            tx.log("flag", "gm", flag=op.flag, value=op.value)
+            tx.emit("flag_set", flag=op.flag, value=op.value)
+        elif isinstance(op, OpStartQuest):
+            q = tx.pt.quests.setdefault(op.quest, {"status": "active", "progress": 0})
+            if q.get("status") not in ("active", "done"):
+                q["status"] = "active"
+            tx.log("quest_started", "gm", quest=op.quest)
+            tx.emit("quest_started", quest=op.quest)
+        elif isinstance(op, OpNarrate):
+            tx.log("narrate", "all", text_id=op.text_id)
+            tx.emit("narrate", text_id=op.text_id)
+        elif isinstance(op, OpRevealArea):
+            tx.reveal_area(op.area)
+        elif isinstance(op, OpAtmosphere):
+            tx.scene_state().atmosphere = op.asset
+            tx.log("atmosphere", "all", asset=op.asset)
+        elif isinstance(op, OpEndTurn):
+            tx.interrupt_turn(origin)
+        else:  # pragma: no cover - the Op union is closed
+            raise EngineReject("unsupported_mechanic", f"op {getattr(op, 'op', op)} is not supported")
