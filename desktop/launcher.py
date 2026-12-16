@@ -192,6 +192,14 @@ def main() -> int:
             projectors.append(w)
             return w
 
+        def quit(self) -> bool:
+            """Main menu "Exit": close the main window -> on_main_closed closes projectors -> webview.start returns
+            -> the normal shutdown below (backend.stop, WAL checkpoint). Destroyed from a short timer thread so the
+            JS call can return first (destroying inside the bridge callback can block it)."""
+            log.info("quit requested from the page")
+            threading.Timer(0.05, main_win.destroy).start()
+            return True
+
     api = Api()
     main_win = webview.create_window("Tablebound", f"{backend.url}/", js_api=api, width=1400, height=900,
                                      min_size=(1000, 650), background_color="#111111")
