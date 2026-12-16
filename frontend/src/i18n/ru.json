@@ -795,5 +795,28 @@
   "ws.map.export": "Экспорт карты (zip)",
   "ws.suggest_none": "Все осмысленные варианты названия заняты — введите своё",
   "field.from_states": "Доступно в состояниях:",
-  "ws.any_state": "в любом"
+  "ws.any_state": "в любом",
+  "ws.import.title": "Импорт пакета",
+  "ws.import.pick": "Выбрать zip-пакет",
+  "ws.import.use_existing": "использовать существующее",
+  "ws.import.new_name": "новое название",
+  "ws.import.unresolvable": "нельзя разрешить автоматически",
+  "ws.import.recheck": "Проверить снова",
+  "ws.import.ready": "Пакет «{name}» готов к импорту.",
+  "ws.import.done": "Пакет «{name}» импортирован.",
+  "ws.import.counts": "определений: {defs}, карт: {maps}",
+  "ws.import.commit": "Импортировать",
+  "ws.import.code.name_taken": "название занято",
+  "ws.import.code.id_exists": "идентификатор занят",
+  "ws.import.code.id_exists_different": "такой идентификатор с другим содержимым",
+  "ws.import.conflicts": {
+    "one": "{count} конфликт — ничего не импортировано",
+    "few": "{count} конфликта — ничего не импортировано",
+    "many": "{count} конфликтов — ничего не импортировано",
+    "other": "{count} конфликта — ничего не импортировано"
+  },
+  "campaign.preview": "Предпросмотр сцены",
+  "campaign.preview_hint": "Выберите размещение кнопкой «На карте», затем щёлкните клетку.",
+  "campaign.preview_place": "Щёлкните свободную клетку для {id}",
+  "campaign.place_on_map": "На карте"
 }

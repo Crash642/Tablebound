@@ -783,5 +783,26 @@
   "ws.map.export": "Export map (zip)",
   "ws.suggest_none": "All meaningful name variants are taken — type your own",
   "field.from_states": "Offered in states:",
-  "ws.any_state": "any"
+  "ws.any_state": "any",
+  "ws.import.title": "Import a package",
+  "ws.import.pick": "Choose a zip package",
+  "ws.import.use_existing": "use the existing one",
+  "ws.import.new_name": "new name",
+  "ws.import.unresolvable": "cannot be resolved",
+  "ws.import.recheck": "Check again",
+  "ws.import.ready": "Package “{name}” is ready to import.",
+  "ws.import.done": "Package “{name}” imported.",
+  "ws.import.counts": "definitions: {defs}, maps: {maps}",
+  "ws.import.commit": "Import",
+  "ws.import.code.name_taken": "name taken",
+  "ws.import.code.id_exists": "id taken",
+  "ws.import.code.id_exists_different": "same id, different content",
+  "ws.import.conflicts": {
+    "one": "{count} conflict — nothing imported",
+    "other": "{count} conflicts — nothing imported"
+  },
+  "campaign.preview": "Scene preview",
+  "campaign.preview_hint": "Pick a placement with “On map”, then click a cell.",
+  "campaign.preview_place": "Click a free cell for {id}",
+  "campaign.place_on_map": "On map"
 }

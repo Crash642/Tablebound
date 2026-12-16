@@ -2,12 +2,14 @@
  * «События и наполнение»: campaign placements on top of the map's base objects (only existing
  * library entities; pinned ones survive regeneration), per-scene event pools and the global pool.
  */
+import { useState } from 'react';
 import type { EventPool, Placement, Scene } from '../../api/types';
 import { useT } from '../../i18n';
 import { NumberField, RefList, RefSelect } from '../forms/fields';
 import { localId } from '../ids';
 import { useLibraryIndex } from '../libraryIndex';
 import { useWorkspace } from './CampaignWorkspace';
+import { ScenePreview } from './ScenePreview';
 
 const PLACEABLE = ['npc', 'enemy', 'world_object', 'weapon', 'gear', 'consumable', 'tool', 'item', 'encounter'] as const;
 
@@ -46,12 +48,15 @@ function SceneFill({ s }: { s: Scene }) {
   const placements = s.placements ?? [];
   const setScene = (fn: (s: Scene) => Scene) => ws.update((c) => ({ ...c, scenes: (c.scenes ?? []).map((x) => (x.id === s.id ? fn(x) : x)) }));
   const setAt = (i: number, p: Placement) => setScene((x) => ({ ...x, placements: placements.map((y, j) => (j === i ? p : y)) }));
+  const [sel, setSel] = useState<string | null>(null);
   const taken = [...placements.map((p) => p.id), ...(map?.objects ?? []).map((o) => o.id), ...(map?.points ?? []).map((p) => p.id), ...(map?.regions ?? []).map((r) => r.id)];
   return (
     <div className="col">
       {map && (map.objects ?? []).length > 0 && (
         <p className="muted">{t('campaign.base_objects', { list: (map.objects ?? []).map((o) => idx.byId(o.ref)?.name ?? o.ref).join(', ') })}</p>
       )}
+      {map?.grid && <ScenePreview map={map} placements={placements} selected={sel}
+        onCell={(c) => sel && setScene((x) => ({ ...x, placements: (x.placements ?? []).map((p) => (p.id === sel ? { ...p, cell: c } : p)) }))} />}
       <h4>{t('campaign.placements')}</h4>
       {placements.length === 0 && <p className="muted">{t('campaign.no_placements')}</p>}
       {placements.map((p, i) => (
@@ -67,6 +72,7 @@ function SceneFill({ s }: { s: Scene }) {
                 {p.cell && map?.blocked?.[p.cell.y]?.[p.cell.x] === '#' && <span className="warn-text">{t('campaign.cell_blocked')}</span>}
               </>
             ) : <span className="muted">{t('ws.map.no_grid')}</span>}
+            {g && <button className={sel === p.id ? 'on' : ''} onClick={() => setSel(sel === p.id ? null : p.id)} data-testid="place-on-map">{t('campaign.place_on_map')}</button>}
             <label className="toggle"><input type="checkbox" checked={!!p.pinned} onChange={(e) => setAt(i, { ...p, pinned: e.target.checked })} /> {t('campaign.pinned')}</label>
             <label className="toggle"><input type="checkbox" checked={!!p.hidden} onChange={(e) => setAt(i, { ...p, hidden: e.target.checked })} /> {t('campaign.hidden')}</label>
             <button className="chip-x" aria-label={t('common.remove')} onClick={() => setScene((x) => ({ ...x, placements: placements.filter((_, j) => j !== i) }))}>×</button>

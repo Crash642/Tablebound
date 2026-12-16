@@ -5,6 +5,7 @@ import { v2, type CampaignSummary } from '../../api/v2';
 import { linkTo, navigate, useRoute } from '../../app/router';
 import { describeError, LoadState, useLoad } from '../../app/ui';
 import { useT } from '../../i18n';
+import { ImportPanel } from '../ImportPanel';
 import { newId } from '../ids';
 import { CampaignWorkspace } from './CampaignWorkspace';
 import { ParamsForm } from './ParamsForm';
@@ -20,12 +21,15 @@ export function CampaignsSection() {
 function CampaignList() {
   const t = useT();
   const list = useLoad((s) => v2.campaigns.list(s), 'campaigns');
+  const [importing, setImporting] = useState(false);
   return (
     <div className="content-list">
       <div className="filters">
+        <button onClick={() => setImporting((x) => !x)} aria-expanded={importing} data-testid="import-toggle">{t('ws.import.title')}</button>
         <span className="grow" />
         <a className="button primary" href="/workshop/campaigns/new" onClick={linkTo('/workshop/campaigns/new')} data-testid="campaign-create">{t('campaign.create')}</a>
       </div>
+      {importing && <ImportPanel onDone={list.reload} />}
       <LoadState value={list} testId="campaigns">
         {(items) => <Items items={items} />}
       </LoadState>

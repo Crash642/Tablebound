@@ -148,3 +148,4 @@ button.chip-x:hover { color: var(--err); }
   .side-panel { width: 100%; border-right: none; max-height: 45vh; }
 }
 .ops > select { max-width: 280px; }
+.scene-preview { margin: 6px 0; }

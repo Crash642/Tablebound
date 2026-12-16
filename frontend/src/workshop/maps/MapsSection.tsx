@@ -4,6 +4,7 @@ import { v2, type MapSummary } from '../../api/v2';
 import { linkTo, useRoute } from '../../app/router';
 import { LoadState, useLoad } from '../../app/ui';
 import { useT } from '../../i18n';
+import { ImportPanel } from '../ImportPanel';
 import { MapEditorV2 } from './MapEditorV2';
 
 export function MapsSection() {
@@ -19,13 +20,16 @@ function MapList() {
   const t = useT();
   const maps = useLoad((s) => v2.maps.list(s), 'maps');
   const [q, setQ] = useState('');
+  const [importing, setImporting] = useState(false);
   return (
     <div className="content-list">
       <div className="filters">
+        <button onClick={() => setImporting((x) => !x)} aria-expanded={importing} data-testid="import-toggle">{t('ws.import.title')}</button>
         <input type="search" value={q} placeholder={t('common.search_name')} aria-label={t('common.search_name')} onChange={(e) => setQ(e.target.value)} />
         <span className="grow" />
         <a className="button primary" href="/workshop/maps/new" onClick={linkTo('/workshop/maps/new')} data-testid="map-create">{t('ws.map.create')}</a>
       </div>
+      {importing && <ImportPanel onDone={maps.reload} />}
       <LoadState value={maps} testId="maps">
         {(items) => <Items items={items.filter((m) => !q || m.name.toLocaleLowerCase().includes(q.toLocaleLowerCase()))} />}
       </LoadState>
