@@ -1,10 +1,9 @@
 {
  "catalog_contract": "rules-v2/catalog@a73542a",
- "corpus_sha256": "8826e922b02c7d735cc5cae10d1cc070b46366df5a8046bda0fa74fa9013536d",
+ "corpus_sha256": "235494fd9e877c64a43cb9e724ee05beb6689187c7e1b9961a605dbfde16c3db",
  "counts": {
   "ability": {
-   "research_candidate": 3,
-   "supported": 46,
+   "supported": 49,
    "total": 49
   },
   "class": {
@@ -414,7 +413,7 @@
    "force": 30,
    "open": 38,
    "pick_lock": 17,
-   "pull": 8,
+   "pull": 4,
    "read": 7,
    "search": 10,
    "take": 19,
@@ -444,7 +443,7 @@
    "heal": 42,
    "remove_effect": 3,
    "reveal_area": 3,
-   "set_flag": 167,
+   "set_flag": 163,
    "spawn_encounter": 25,
    "start_quest": 39
   },
@@ -704,14 +703,14 @@
   }
  ],
  "files": {
-  "ability.json": "3044711ae9f76b0d7448c16ebe1acb9fef748ef487e9fcb7215e46e6e7f94113",
-  "class.json": "4214038e3a280694fd5ab8a2db6789072aba279c456fc5780039fc39e66c0a14",
+  "ability.json": "93efe15dc770bde95e5507ec1bc4a120b826c919e200d8bc6a52843a67e5cde8",
+  "class.json": "c95d7b73bd006f27ae2aa31a1eec1533cdb0160ba3f2ef53d4b425506633ef3c",
   "consumable.json": "8c1e63539c293b447078597a434294e1e442650dc495f70b0a9b528e088bbe43",
   "dialogue.json": "91d1c0807350933e775a6a5d9fc4d5c557f17e386ee3247b3c8bda4791b30d79",
   "effect.json": "545490cd176e2f3698ad77aa0d384fe52b6115293f10af8a67d2d20764af1021",
   "encounter.json": "39b97ab1cdf5999b4bf249bc686328674b9d633e078ba469e1930e9536f05780",
   "enemy.json": "7e5fbffd6d87d44da1fc7e223119840f6ec29a2c643d7f80c1895bcc1124f294",
-  "event.json": "c98333fd4f09be1a114491b80f6e75ff79ac09d5aa57482b94089170a297c716",
+  "event.json": "14e951f6d8665307ae63f87a40f5df946cb526f4d35b6a70f54e1b1655d23f56",
   "gear.json": "4f99dce2d4e1039e5105a962f966bc479a13f632f62a6620afe7c47addd94c32",
   "group.json": "b081f154419e0a1e2d82591b3c1aaf14a88c7e06ee557733ab760c2bcabd86d1",
   "hero_template.json": "09d23182f0a3aea9ea6843fe272abdf81252d272d7894f2959bb3aabf034785d",
@@ -720,13 +719,10 @@
   "quest.json": "e73440816040c0eae4cbede455e772c618543816966a83bcda0ad426f5b4820f",
   "tool.json": "9e3985413674f9044667af3d8212a77ae9a3685c23a4de84415bb8ee6fa79959",
   "weapon.json": "d79b60d46dcc57486b9aa61d995e7be3f59c6885d87f9fa4a96391a95457ba16",
-  "world_object.json": "3a3c9193bc1262b8caa3f586a0b662bfc2676e40a1aea2c546647432e1ff985c"
+  "world_object.json": "32b0a297090f832b31b2d884b330c672bd9ff968059959aec285b166450f4dee"
  },
  "generator": "corpus-1.0.0",
  "not_supported": {
-  "ability.ranger.trailwise": "пассивная способность: применение ops как постоянного свойства (permanent_effects) ещё не подтверждено движком",
-  "ability.wanderer.jack": "пассивная способность: применение ops как постоянного свойства (permanent_effects) ещё не подтверждено движком",
-  "ability.warrior.hardened": "пассивная способность: применение ops как постоянного свойства (permanent_effects) ещё не подтверждено движком",
   "encounter.boss.black_tower": "depends on enemy.boss.black_tower_master (босс: значения ОЗ/урона не проверены симуляциями)",
   "encounter.boss.lich": "depends on enemy.boss.lich_king (босс: значения ОЗ/урона не проверены симуляциями)",
   "encounter.boss.magma": "depends on enemy.boss.magma_lord (босс: значения ОЗ/урона не проверены симуляциями)",
@@ -768,8 +764,8 @@
  "totals": {
   "invalid": 0,
   "needs_mechanic": 13,
-  "research_candidate": 25,
-  "supported": 1226,
+  "research_candidate": 22,
+  "supported": 1229,
   "total": 1264
  }
 }

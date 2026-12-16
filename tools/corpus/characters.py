@@ -107,28 +107,27 @@ def build_abilities(reg: Registry, E: dict) -> dict:
     ]
     for fam, var, name, target, rng, attack, ops, cd, desc in rows:
         ab(fam, var, name, desc + cdtxt(cd), target, rng, attack=attack, ops=ops, cd=cd)
-    # passive traits: permanent properties; mapping passive -> permanent_effects awaits engine confirmation
+    # passive traits: permanent properties (engine maps a passive self apply_effect of a modifier to permanent_effects)
     for fam, var, name, key, txt in (
         ("warrior", "hardened", "Закалка бойца", ("guarded", "weak"), "защита +1"),
         ("ranger", "trailwise", "Чутьё следопыта", ("keen", "weak"), "восприятие +1"),
         ("wanderer", "jack", "Мастер на все руки", ("fortune", "weak"), "удача +1"),
     ):
-        ab(fam, var, name, f"Пассивно: постоянно {txt} (не занимает слот усиления).", "self", 0, ops=[eff(key, "self")], passive=True,
-           status="research_candidate",
-           reason="пассивная способность: применение ops как постоянного свойства (permanent_effects) ещё не подтверждено движком")
+        ab(fam, var, name, f"Пассивно: постоянно {txt} (не занимает слот усиления).", "self", 0, ops=[eff(key, "self")], passive=True)
     return A
 
 
 # ------------------------------------------------------------------ classes & heroes
 # id, name, stat mods, weapon cats, abilities, hp_bonus, starting items (keys into W/G/C/T), description
+FREE_POINTS = {"wanderer": 1}
 CLASSES = [  # stat mods / hp bonus / attack modes follow research candidate-1 (12-class table, model-only)
-    ("warrior", "Воин", {"strength": 2, "endurance": 1, "intellect": -1, "luck": -1}, ["melee", "ranged"], ["power_strike", "battle_cry"], 2,
+    ("warrior", "Воин", {"strength": 2, "endurance": 1, "intellect": -1, "luck": -1}, ["melee", "ranged"], ["power_strike", "battle_cry", "hardened"], 2,
      [("w", "sword", "base"), ("g", "chain", "base"), ("c", "healing_potion", "minor")], "Мастер ближнего боя в тяжёлой броне."),
     ("guardian", "Страж", {"endurance": 2, "strength": 1, "dexterity": -1, "intellect": -1}, ["melee"], ["shield_bash", "stance", "cover"], 4,
      [("w", "mace", "base"), ("g", "round", "base"), ("g", "chain", "base")], "Живой щит партии: много здоровья, медлительный."),
     ("berserker", "Берсерк", {"strength": 2, "endurance": 1, "perception": -1, "intellect": -1}, ["melee"], ["rage", "crush", "roar"], 3,
      [("w", "axe", "base"), ("g", "padded", "base"), ("c", "food", "jerky")], "Рискованный боец: огромный урон, слабая защита."),
-    ("ranger", "Следопыт", {"perception": 2, "dexterity": 1, "intellect": -1, "luck": -1}, ["ranged", "melee"], ["aimed_shot", "pinning_shot", "keen_eye"], 1,
+    ("ranger", "Следопыт", {"perception": 2, "dexterity": 1, "intellect": -1, "luck": -1}, ["ranged", "melee"], ["aimed_shot", "pinning_shot", "keen_eye", "trailwise"], 1,
      [("w", "longbow", "base"), ("g", "leather", "base"), ("t", "climb", "rope")], "Стрелок и разведчик дикой местности."),
     ("rogue", "Плут", {"dexterity": 2, "luck": 1, "endurance": -1, "strength": -1}, ["melee", "ranged"], ["backstab", "evade", "sand"], 0,
      [("w", "dagger", "base"), ("g", "leather", "base"), ("t", "lockpick", "simple")], "Замки, ловушки и удары исподтишка."),
@@ -144,9 +143,9 @@ CLASSES = [  # stat mods / hp bonus / attack modes follow research candidate-1 (
      [("w", "rapier", "base"), ("g", "padded", "base"), ("i", "document", "song")], "Слово и песня: поддержка партии, острый язык."),
     ("fortune_seeker", "Искатель удачи", {"luck": 2, "perception": 1, "endurance": -1, "strength": -1}, ["ranged", "melee"], ["throw_vial", "draught", "antidote"], 0,
      [("w", "sling", "base"), ("c", "throwable", "fire_flask"), ("c", "cleanser", "antidote")], "Живёт удачей: находки, склянки, рискованные броски."),
-    ("wanderer", "Странник", {}, ["melee", "ranged", "magic"], ["second_wind", "quick_wits", "precise_hit"], 1,
+    ("wanderer", "Странник", {}, ["melee", "ranged", "magic"], ["second_wind", "quick_wits", "precise_hit", "jack"], 1,
      [("w", "spear", "base"), ("g", "leather", "base"), ("t", "climb", "rope"), ("t", "lockpick", "simple"), ("c", "healing_potion", "minor")],
-     "Универсал без слабых мест и без пиков (исследование предлагает свободный +1 к характеристике при создании — в контракте пока нет)."),
+     "Универсал без слабых мест и без пиков: 1 свободное очко характеристики при создании героя."),
 ]
 
 # per class: (variant, epithet, base stats (sum 10, 0..4), extra items, equipped override)
@@ -213,6 +212,7 @@ def build_classes_heroes(reg: Registry, A: dict, Wp: dict, Gr: dict, Cn: dict, T
         mods_txt = ", ".join(f"{STAT_RU[k]} {v:+d}" for k, v in sorted(mods.items()))
         out[cid] = reg.add("class", "class", cid, name, origin="builtin", stat_mods=mods, weapon_categories=cats,
                            abilities=[A[(cid, a)] for a in abil], starting_items=[R(s) for s in start], hp_bonus=hpb,
+                           **({"free_points": FREE_POINTS[cid]} if cid in FREE_POINTS else {}),
                            description=f"{desc} Модификаторы: {mods_txt}; ОЗ {hpb:+d}.")
     for cid, name, _mods, cats, _abil, _hpb, start, _desc in CLASSES:
         for var, epithet, stats, extra, eq_override in HEROES[cid]:

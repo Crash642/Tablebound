@@ -184,7 +184,7 @@
   "contexts": [
    "crypt"
   ],
-  "description": "Партия проклята (удача снижена).",
+  "description": "Партия проклята (удача снижена). Спасбросок каждого задетого героя: удача (обычная) — успех избавляет его от вреда.",
   "family": "negative.bad_omen",
   "id": "event.negative.bad_omen_crypt",
   "impact": 8.0,
@@ -199,6 +199,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "luck"
+  },
   "scope": "local",
   "seed": 3826455929,
   "sets": [],
@@ -215,7 +219,7 @@
   "contexts": [
    "ruins"
   ],
-  "description": "Партия проклята (удача снижена).",
+  "description": "Партия проклята (удача снижена). Спасбросок каждого задетого героя: удача (обычная) — успех избавляет его от вреда.",
   "family": "negative.bad_omen",
   "id": "event.negative.bad_omen_ruins",
   "impact": 3.0,
@@ -230,6 +234,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "luck"
+  },
   "scope": "local",
   "seed": 3882213859,
   "sets": [],
@@ -246,7 +254,7 @@
   "contexts": [
    "village"
   ],
-  "description": "Партия проклята (удача снижена).",
+  "description": "Партия проклята (удача снижена). Спасбросок каждого задетого героя: удача (обычная) — успех избавляет его от вреда.",
   "family": "negative.bad_omen",
   "id": "event.negative.bad_omen_village",
   "impact": 3.0,
@@ -261,6 +269,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "luck"
+  },
   "scope": "local",
   "seed": 1434361576,
   "sets": [],
@@ -367,7 +379,7 @@
   "contexts": [
    "dungeon"
   ],
-  "description": "Один герой получает 3 урона и придавлен (обездвижен 1 х).",
+  "description": "Один герой получает 3 урона и придавлен (обездвижен 1 х). Спасбросок каждого задетого героя: удача (сложная) — успех избавляет его от вреда.",
   "family": "negative.collapse",
   "id": "event.negative.collapse_dungeon",
   "impact": 1.25,
@@ -387,6 +399,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "hard",
+   "stat": "luck"
+  },
   "scope": "local",
   "seed": 1220193321,
   "sets": [],
@@ -403,7 +419,7 @@
   "contexts": [
    "ruins"
   ],
-  "description": "Один герой получает 2 урона и придавлен (обездвижен 1 х).",
+  "description": "Один герой получает 2 урона и придавлен (обездвижен 1 х). Спасбросок каждого задетого героя: удача (сложная) — успех избавляет его от вреда.",
   "family": "negative.collapse",
   "id": "event.negative.collapse_ruins",
   "impact": 1.0,
@@ -423,6 +439,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "hard",
+   "stat": "luck"
+  },
   "scope": "local",
   "seed": 2094344808,
   "sets": [],
@@ -439,7 +459,7 @@
   "contexts": [
    "crypt"
   ],
-  "description": "Партия ослеплена, текущий ход заканчивается.",
+  "description": "Партия ослеплена, текущий ход заканчивается. Спасбросок каждого задетого героя: восприятие (обычная) — успех избавляет его от вреда.",
   "family": "negative.darkness",
   "id": "event.negative.darkness_crypt",
   "impact": 9.0,
@@ -457,6 +477,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "perception"
+  },
   "scope": "local",
   "seed": 2448040177,
   "sets": [],
@@ -473,7 +497,7 @@
   "contexts": [
    "dungeon"
   ],
-  "description": "Партия ослеплена, текущий ход заканчивается.",
+  "description": "Партия ослеплена, текущий ход заканчивается. Спасбросок каждого задетого героя: восприятие (обычная) — успех избавляет его от вреда.",
   "family": "negative.darkness",
   "id": "event.negative.darkness_dungeon",
   "impact": 9.0,
@@ -491,6 +515,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "perception"
+  },
   "scope": "local",
   "seed": 3584334046,
   "sets": [],
@@ -507,7 +535,7 @@
   "contexts": [
    "crypt"
   ],
-  "description": "Партия замедлена.",
+  "description": "Партия замедлена. Спасбросок каждого задетого героя: выносливость (лёгкая) — успех избавляет его от вреда.",
   "family": "negative.draft",
   "id": "event.negative.draft_crypt",
   "impact": 4.0,
@@ -522,6 +550,10 @@
   ],
   "origin": "procedural",
   "repeatable": true,
+  "save": {
+   "difficulty": "easy",
+   "stat": "endurance"
+  },
   "scope": "local",
   "seed": 287623292,
   "sets": [],
@@ -538,7 +570,7 @@
   "contexts": [
    "dungeon"
   ],
-  "description": "Партия замедлена.",
+  "description": "Партия замедлена. Спасбросок каждого задетого героя: выносливость (лёгкая) — успех избавляет его от вреда.",
   "family": "negative.draft",
   "id": "event.negative.draft_dungeon",
   "impact": 4.0,
@@ -553,6 +585,10 @@
   ],
   "origin": "procedural",
   "repeatable": true,
+  "save": {
+   "difficulty": "easy",
+   "stat": "endurance"
+  },
   "scope": "local",
   "seed": 690246059,
   "sets": [],
@@ -569,7 +605,7 @@
   "contexts": [
    "forest"
   ],
-  "description": "Партия замедлена.",
+  "description": "Партия замедлена. Спасбросок каждого задетого героя: выносливость (лёгкая) — успех избавляет его от вреда.",
   "family": "negative.draft",
   "id": "event.negative.draft_forest",
   "impact": 2.0,
@@ -584,6 +620,10 @@
   ],
   "origin": "procedural",
   "repeatable": true,
+  "save": {
+   "difficulty": "easy",
+   "stat": "endurance"
+  },
   "scope": "local",
   "seed": 2558633676,
   "sets": [],
@@ -600,7 +640,7 @@
   "contexts": [
    "road"
   ],
-  "description": "Партия получает «Открытая стойка» (защита −1).",
+  "description": "Партия получает «Открытая стойка» (защита −1). Спасбросок каждого задетого героя: восприятие (обычная) — успех избавляет его от вреда.",
   "family": "negative.false_alarm",
   "id": "event.negative.false_alarm_road",
   "impact": 2.0,
@@ -615,6 +655,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "perception"
+  },
   "scope": "local",
   "seed": 1851050625,
   "sets": [],
@@ -631,7 +675,7 @@
   "contexts": [
    "village"
   ],
-  "description": "Партия получает «Открытая стойка» (защита −1).",
+  "description": "Партия получает «Открытая стойка» (защита −1). Спасбросок каждого задетого героя: восприятие (обычная) — успех избавляет его от вреда.",
   "family": "negative.false_alarm",
   "id": "event.negative.false_alarm_village",
   "impact": 2.0,
@@ -646,6 +690,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "perception"
+  },
   "scope": "local",
   "seed": 3875596544,
   "sets": [],
@@ -662,7 +710,7 @@
   "contexts": [
    "dungeon"
   ],
-  "description": "Партия получает «Усталость» (урон −1).",
+  "description": "Партия получает «Усталость» (урон −1). Спасбросок каждого задетого героя: выносливость (обычная) — успех избавляет его от вреда.",
   "family": "negative.fatigue",
   "id": "event.negative.fatigue_dungeon",
   "impact": 2.0,
@@ -677,6 +725,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "endurance"
+  },
   "scope": "local",
   "seed": 2468735279,
   "sets": [],
@@ -693,7 +745,7 @@
   "contexts": [
    "forest"
   ],
-  "description": "Партия получает «Усталость» (урон −1).",
+  "description": "Партия получает «Усталость» (урон −1). Спасбросок каждого задетого героя: выносливость (обычная) — успех избавляет его от вреда.",
   "family": "negative.fatigue",
   "id": "event.negative.fatigue_forest",
   "impact": 2.0,
@@ -708,6 +760,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "endurance"
+  },
   "scope": "local",
   "seed": 3827868915,
   "sets": [],
@@ -724,7 +780,7 @@
   "contexts": [
    "road"
   ],
-  "description": "Партия получает «Усталость» (урон −1).",
+  "description": "Партия получает «Усталость» (урон −1). Спасбросок каждого задетого героя: выносливость (обычная) — успех избавляет его от вреда.",
   "family": "negative.fatigue",
   "id": "event.negative.fatigue_road",
   "impact": 2.0,
@@ -739,6 +795,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "endurance"
+  },
   "scope": "local",
   "seed": 766345095,
   "sets": [],
@@ -755,7 +815,7 @@
   "contexts": [
    "dungeon"
   ],
-  "description": "Один герой загорается.",
+  "description": "Один герой загорается. Спасбросок каждого задетого героя: удача (обычная) — успех избавляет его от вреда.",
   "family": "negative.flare",
   "id": "event.negative.flare_dungeon",
   "impact": 2.0,
@@ -770,6 +830,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "luck"
+  },
   "scope": "local",
   "seed": 1847885678,
   "sets": [],
@@ -786,7 +850,7 @@
   "contexts": [
    "village"
   ],
-  "description": "Один герой загорается.",
+  "description": "Один герой загорается. Спасбросок каждого задетого героя: удача (обычная) — успех избавляет его от вреда.",
   "family": "negative.flare",
   "id": "event.negative.flare_village",
   "impact": 1.0,
@@ -801,6 +865,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "luck"
+  },
   "scope": "local",
   "seed": 2039949628,
   "sets": [],
@@ -817,7 +885,7 @@
   "contexts": [
    "crypt"
   ],
-  "description": "Партия получает «Тяжёлое отравление».",
+  "description": "Партия получает «Тяжёлое отравление». Спасбросок каждого задетого героя: выносливость (обычная) — успех избавляет его от вреда.",
   "family": "negative.gas",
   "id": "event.negative.gas_crypt",
   "impact": 6.0,
@@ -832,6 +900,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "endurance"
+  },
   "scope": "local",
   "seed": 1198153995,
   "sets": [],
@@ -848,7 +920,7 @@
   "contexts": [
    "dungeon"
   ],
-  "description": "Партия получает «Тяжёлое отравление».",
+  "description": "Партия получает «Тяжёлое отравление». Спасбросок каждого задетого героя: выносливость (обычная) — успех избавляет его от вреда.",
   "family": "negative.gas",
   "id": "event.negative.gas_dungeon",
   "impact": 6.0,
@@ -863,6 +935,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "endurance"
+  },
   "scope": "local",
   "seed": 234801276,
   "sets": [],
@@ -879,7 +955,7 @@
   "contexts": [
    "ruins"
   ],
-  "description": "Партия получает «Отравление».",
+  "description": "Партия получает «Отравление». Спасбросок каждого задетого героя: выносливость (обычная) — успех избавляет его от вреда.",
   "family": "negative.gas",
   "id": "event.negative.gas_ruins",
   "impact": 4.0,
@@ -894,6 +970,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "endurance"
+  },
   "scope": "local",
   "seed": 311507849,
   "sets": [],
@@ -910,7 +990,7 @@
   "contexts": [
    "crypt"
   ],
-  "description": "Партия получает недуг.",
+  "description": "Партия получает недуг. Спасбросок каждого задетого героя: выносливость (обычная) — успех избавляет его от вреда.",
   "family": "negative.miasma",
   "id": "event.negative.miasma_crypt",
   "impact": 6.0,
@@ -925,6 +1005,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "endurance"
+  },
   "scope": "local",
   "seed": 790283535,
   "sets": [],
@@ -941,7 +1025,7 @@
   "contexts": [
    "dungeon"
   ],
-  "description": "Партия получает недуг.",
+  "description": "Партия получает недуг. Спасбросок каждого задетого героя: выносливость (обычная) — успех избавляет его от вреда.",
   "family": "negative.miasma",
   "id": "event.negative.miasma_dungeon",
   "impact": 6.0,
@@ -956,6 +1040,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "endurance"
+  },
   "scope": "local",
   "seed": 2498328812,
   "sets": [],
@@ -972,7 +1060,7 @@
   "contexts": [
    "village"
   ],
-  "description": "Партия получает недуг.",
+  "description": "Партия получает недуг. Спасбросок каждого задетого героя: выносливость (обычная) — успех избавляет его от вреда.",
   "family": "negative.miasma",
   "id": "event.negative.miasma_village",
   "impact": 2.0,
@@ -987,6 +1075,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "endurance"
+  },
   "scope": "local",
   "seed": 2504534752,
   "sets": [],
@@ -1003,7 +1095,7 @@
   "contexts": [
    "forest"
   ],
-  "description": "Один герой увяз: обездвижен 2 х.",
+  "description": "Один герой увяз: обездвижен 2 х. Спасбросок каждого задетого героя: удача (обычная) — успех избавляет его от вреда.",
   "family": "negative.quicksand",
   "id": "event.negative.quicksand_forest",
   "impact": 2.0,
@@ -1018,6 +1110,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "luck"
+  },
   "scope": "local",
   "seed": 1382880438,
   "sets": [],
@@ -1034,7 +1130,7 @@
   "contexts": [
    "ruins"
   ],
-  "description": "Один герой увяз: обездвижен 2 х.",
+  "description": "Один герой увяз: обездвижен 2 х. Спасбросок каждого задетого героя: удача (обычная) — успех избавляет его от вреда.",
   "family": "negative.quicksand",
   "id": "event.negative.quicksand_ruins",
   "impact": 2.0,
@@ -1049,6 +1145,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "luck"
+  },
   "scope": "local",
   "seed": 3528365673,
   "sets": [],
@@ -1065,7 +1165,7 @@
   "contexts": [
    "crypt"
   ],
-  "description": "Один герой получает 4 урона.",
+  "description": "Один герой получает 4 урона. Спасбросок каждого задетого героя: восприятие (обычная) — успех избавляет его от вреда.",
   "family": "negative.rockfall",
   "id": "event.negative.rockfall_crypt",
   "impact": 1.0,
@@ -1080,6 +1180,10 @@
   ],
   "origin": "procedural",
   "repeatable": true,
+  "save": {
+   "difficulty": "normal",
+   "stat": "perception"
+  },
   "scope": "local",
   "seed": 2975287754,
   "sets": [],
@@ -1096,7 +1200,7 @@
   "contexts": [
    "dungeon"
   ],
-  "description": "Один герой получает 4 урона.",
+  "description": "Один герой получает 4 урона. Спасбросок каждого задетого героя: восприятие (обычная) — успех избавляет его от вреда.",
   "family": "negative.rockfall",
   "id": "event.negative.rockfall_dungeon",
   "impact": 1.0,
@@ -1111,6 +1215,10 @@
   ],
   "origin": "procedural",
   "repeatable": true,
+  "save": {
+   "difficulty": "normal",
+   "stat": "perception"
+  },
   "scope": "local",
   "seed": 1578573788,
   "sets": [],
@@ -1127,7 +1235,7 @@
   "contexts": [
    "ruins"
   ],
-  "description": "Один герой получает 3 урона.",
+  "description": "Один герой получает 3 урона. Спасбросок каждого задетого героя: восприятие (обычная) — успех избавляет его от вреда.",
   "family": "negative.rockfall",
   "id": "event.negative.rockfall_ruins",
   "impact": 0.75,
@@ -1142,6 +1250,10 @@
   ],
   "origin": "procedural",
   "repeatable": true,
+  "save": {
+   "difficulty": "normal",
+   "stat": "perception"
+  },
   "scope": "local",
   "seed": 1836743669,
   "sets": [],
@@ -1158,7 +1270,7 @@
   "contexts": [
    "forest"
   ],
-  "description": "Все в области получают «Лёгкое отравление».",
+  "description": "Все в области получают «Лёгкое отравление». Спасбросок каждого задетого героя: выносливость (лёгкая) — успех избавляет его от вреда.",
   "family": "negative.spores_forest",
   "id": "event.negative.spores_forest",
   "impact": 2.0,
@@ -1173,6 +1285,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "easy",
+   "stat": "endurance"
+  },
   "scope": "local",
   "seed": 3492164262,
   "sets": [],
@@ -1189,7 +1305,7 @@
   "contexts": [
    "forest"
   ],
-  "description": "Партия получает «Рассеянность».",
+  "description": "Партия получает «Рассеянность». Спасбросок каждого задетого героя: удача (обычная) — успех избавляет его от вреда.",
   "family": "negative.storm",
   "id": "event.negative.storm_forest",
   "impact": 2.0,
@@ -1204,6 +1320,10 @@
   ],
   "origin": "procedural",
   "repeatable": true,
+  "save": {
+   "difficulty": "normal",
+   "stat": "luck"
+  },
   "scope": "local",
   "seed": 1406575023,
   "sets": [],
@@ -1220,7 +1340,7 @@
   "contexts": [
    "road"
   ],
-  "description": "Партия получает «Рассеянность».",
+  "description": "Партия получает «Рассеянность». Спасбросок каждого задетого героя: удача (обычная) — успех избавляет его от вреда.",
   "family": "negative.storm",
   "id": "event.negative.storm_road",
   "impact": 2.0,
@@ -1235,6 +1355,10 @@
   ],
   "origin": "procedural",
   "repeatable": true,
+  "save": {
+   "difficulty": "normal",
+   "stat": "luck"
+  },
   "scope": "local",
   "seed": 692691553,
   "sets": [],
@@ -1251,7 +1375,7 @@
   "contexts": [
    "forest"
   ],
-  "description": "Партия получает «Пыль в глазах» (восприятие −2, 1 х).",
+  "description": "Партия получает «Пыль в глазах» (восприятие −2, 1 х). Спасбросок каждого задетого героя: удача (лёгкая) — успех избавляет его от вреда.",
   "family": "negative.swarm",
   "id": "event.negative.swarm_forest",
   "impact": 2.0,
@@ -1266,6 +1390,10 @@
   ],
   "origin": "procedural",
   "repeatable": true,
+  "save": {
+   "difficulty": "easy",
+   "stat": "luck"
+  },
   "scope": "local",
   "seed": 1848131194,
   "sets": [],
@@ -1282,7 +1410,7 @@
   "contexts": [
    "road"
   ],
-  "description": "Партия получает «Пыль в глазах» (восприятие −2, 1 х).",
+  "description": "Партия получает «Пыль в глазах» (восприятие −2, 1 х). Спасбросок каждого задетого героя: удача (лёгкая) — успех избавляет его от вреда.",
   "family": "negative.swarm",
   "id": "event.negative.swarm_road",
   "impact": 2.0,
@@ -1297,6 +1425,10 @@
   ],
   "origin": "procedural",
   "repeatable": true,
+  "save": {
+   "difficulty": "easy",
+   "stat": "luck"
+  },
   "scope": "local",
   "seed": 450320741,
   "sets": [],
@@ -1313,7 +1445,7 @@
   "contexts": [
    "village"
   ],
-  "description": "Партия получает «Пыль в глазах» (восприятие −2, 1 х).",
+  "description": "Партия получает «Пыль в глазах» (восприятие −2, 1 х). Спасбросок каждого задетого героя: удача (лёгкая) — успех избавляет его от вреда.",
   "family": "negative.swarm",
   "id": "event.negative.swarm_village",
   "impact": 2.0,
@@ -1328,6 +1460,10 @@
   ],
   "origin": "procedural",
   "repeatable": true,
+  "save": {
+   "difficulty": "easy",
+   "stat": "luck"
+  },
   "scope": "local",
   "seed": 2585982311,
   "sets": [],
@@ -1344,7 +1480,7 @@
   "contexts": [
    "forest"
   ],
-  "description": "Один герой получает «Царапину» (кровотечение).",
+  "description": "Один герой получает «Царапину» (кровотечение). Спасбросок каждого задетого героя: восприятие (лёгкая) — успех избавляет его от вреда.",
   "family": "negative.thorns",
   "id": "event.negative.thorns_forest",
   "impact": 1.0,
@@ -1359,6 +1495,10 @@
   ],
   "origin": "procedural",
   "repeatable": true,
+  "save": {
+   "difficulty": "easy",
+   "stat": "perception"
+  },
   "scope": "local",
   "seed": 2056734725,
   "sets": [],
@@ -1375,7 +1515,7 @@
   "contexts": [
    "road"
   ],
-  "description": "Один герой получает «Царапину» (кровотечение).",
+  "description": "Один герой получает «Царапину» (кровотечение). Спасбросок каждого задетого героя: восприятие (лёгкая) — успех избавляет его от вреда.",
   "family": "negative.thorns",
   "id": "event.negative.thorns_road",
   "impact": 1.0,
@@ -1390,6 +1530,10 @@
   ],
   "origin": "procedural",
   "repeatable": true,
+  "save": {
+   "difficulty": "easy",
+   "stat": "perception"
+  },
   "scope": "local",
   "seed": 2469260965,
   "sets": [],
@@ -1406,7 +1550,7 @@
   "contexts": [
    "dungeon"
   ],
-  "description": "Герой падает: 1 урона, текущий ход заканчивается.",
+  "description": "Герой падает: 1 урона, текущий ход заканчивается. Спасбросок каждого задетого героя: восприятие (лёгкая) — успех избавляет его от вреда.",
   "family": "negative.tripwire",
   "id": "event.negative.tripwire_dungeon",
   "impact": 1.25,
@@ -1424,6 +1568,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "easy",
+   "stat": "perception"
+  },
   "scope": "local",
   "seed": 4173965682,
   "sets": [],
@@ -1440,7 +1588,7 @@
   "contexts": [
    "forest"
   ],
-  "description": "Герой падает: 1 урона, текущий ход заканчивается.",
+  "description": "Герой падает: 1 урона, текущий ход заканчивается. Спасбросок каждого задетого героя: восприятие (лёгкая) — успех избавляет его от вреда.",
   "family": "negative.tripwire",
   "id": "event.negative.tripwire_forest",
   "impact": 1.25,
@@ -1458,6 +1606,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "easy",
+   "stat": "perception"
+  },
   "scope": "local",
   "seed": 1916308022,
   "sets": [],
@@ -1474,7 +1626,7 @@
   "contexts": [
    "ruins"
   ],
-  "description": "Герой падает: 1 урона, текущий ход заканчивается.",
+  "description": "Герой падает: 1 урона, текущий ход заканчивается. Спасбросок каждого задетого героя: восприятие (лёгкая) — успех избавляет его от вреда.",
   "family": "negative.tripwire",
   "id": "event.negative.tripwire_ruins",
   "impact": 1.25,
@@ -1492,6 +1644,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "easy",
+   "stat": "perception"
+  },
   "scope": "local",
   "seed": 138965321,
   "sets": [],
@@ -1508,7 +1664,7 @@
   "contexts": [
    "crypt"
   ],
-  "description": "Партия получает «Слабость» (урон −2).",
+  "description": "Партия получает «Слабость» (урон −2). Спасбросок каждого задетого героя: удача (обычная) — успех избавляет его от вреда.",
   "family": "negative.wail",
   "id": "event.negative.wail_crypt",
   "impact": 6.0,
@@ -1523,6 +1679,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "luck"
+  },
   "scope": "local",
   "seed": 3795094468,
   "sets": [],
@@ -1539,7 +1699,7 @@
   "contexts": [
    "ruins"
   ],
-  "description": "Партия получает «Слабость» (урон −2).",
+  "description": "Партия получает «Слабость» (урон −2). Спасбросок каждого задетого героя: удача (обычная) — успех избавляет его от вреда.",
   "family": "negative.wail",
   "id": "event.negative.wail_ruins",
   "impact": 6.0,
@@ -1554,6 +1714,10 @@
   ],
   "origin": "procedural",
   "repeatable": false,
+  "save": {
+   "difficulty": "normal",
+   "stat": "luck"
+  },
   "scope": "local",
   "seed": 2462903109,
   "sets": [],

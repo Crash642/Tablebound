@@ -245,7 +245,8 @@
   "abilities": [
    "ability.ranger.aimed_shot",
    "ability.ranger.pinning_shot",
-   "ability.ranger.keen_eye"
+   "ability.ranger.keen_eye",
+   "ability.ranger.trailwise"
   ],
   "description": "Стрелок и разведчик дикой местности. Модификаторы: ловкость +1, интеллект -1, удача -1, восприятие +2; ОЗ +1.",
   "family": "class",
@@ -350,10 +351,12 @@
   "abilities": [
    "ability.wanderer.second_wind",
    "ability.wanderer.quick_wits",
-   "ability.wanderer.precise_hit"
+   "ability.wanderer.precise_hit",
+   "ability.wanderer.jack"
   ],
-  "description": "Универсал без слабых мест и без пиков (исследование предлагает свободный +1 к характеристике при создании — в контракте пока нет). Модификаторы: ; ОЗ +1.",
+  "description": "Универсал без слабых мест и без пиков: 1 свободное очко характеристики при создании героя. Модификаторы: ; ОЗ +1.",
   "family": "class",
+  "free_points": 1,
   "hp_bonus": 1,
   "id": "class.class.wanderer",
   "kind": "class",
@@ -382,7 +385,8 @@
  {
   "abilities": [
    "ability.warrior.power_strike",
-   "ability.warrior.battle_cry"
+   "ability.warrior.battle_cry",
+   "ability.warrior.hardened"
   ],
   "description": "Мастер ближнего боя в тяжёлой броне. Модификаторы: выносливость +1, интеллект -1, удача -1, сила +2; ОЗ +2.",
   "family": "class",

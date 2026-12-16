@@ -225,7 +225,8 @@ def build(reg: Registry, E: dict, items: dict, cons: dict, weapons: dict, gear: 
         W[("container", var)] = reg.add(
             "world_object", "container", var, name, subtype="container", states=states, initial_state=init,
             interactions=inter, fill_group=FG[fill], fill_count=count, media={"icon": icon, "sfx": SFX_CHEST} if icon else {},
-            description=f"Контейнер. {how}. Содержимое ({count}) задаётся при подготовке из группы «{FILL[fill][0]}».{desc}")
+            description=f"Контейнер. {how}. Содержимое ({count}) задаётся при подготовке из группы «{FILL[fill][0]}»; "
+                        f"забрать его можно только после того, как контейнер открыт или найден.{desc}")
 
     container("chest", "Сундук", "supplies", 2)
     container("chest_locked", "Запертый сундук", "treasure", 2, "iron", "normal", "hard")
@@ -287,9 +288,8 @@ def build(reg: Registry, E: dict, items: dict, cons: dict, weapons: dict, gear: 
         W[("mechanism", f"lever_{c}")] = reg.add(
             "world_object", "mechanism", f"lever_{c}", f"Рычаг с {gen} меткой", subtype="mechanism", states=["up", "down"],
             initial_state="up",
-            interactions=[{"action": "pull", "from_states": ["up"], "to_state": "down", "ops": [{"op": "set_flag", "flag": f"mech.{c}", "value": True}]},
-                          {"action": "pull", "from_states": ["down"], "to_state": "up", "ops": [{"op": "set_flag", "flag": f"mech.{c}", "value": False}]}],
-            description=f"Опустить — флаг mech.{c} (поднимает решётку с {gen} меткой); поднять — снять флаг. Простое действие.")
+            interactions=[{"action": "pull", "from_states": ["up"], "to_state": "down", "ops": [{"op": "set_flag", "flag": f"mech.{c}", "value": True}]}],
+            description=f"Опустить (простое действие, один раз): флаг mech.{c} поднимает решётку с {gen} меткой.")
 
     def mech(var, name, ops, check=None, desc="", states=("ready", "used")):
         it = {"action": "use", "from_states": [states[0]], "to_state": states[1], "ops": ops}
@@ -351,14 +351,21 @@ def build(reg: Registry, E: dict, items: dict, cons: dict, weapons: dict, gear: 
          "dexterity", "trap", None),
     ]
     STAT_RU = {"dexterity": "ловкость", "intellect": "интеллект"}
+    TRAP_SAVE = {  # character who triggers the trap: system save, success skips harm (not end_turn)
+        "spikes": "dexterity", "needles": "luck", "fire_plate": "dexterity", "rocks": "perception", "net": "dexterity",
+        "darts": "luck", "blade": "dexterity", "frost_rune": "luck", "hex_glyph": "luck", "thunder_rune": "endurance",
+        "gas": "endurance", "alarm": "perception"}
+    SAVE_RU = {"dexterity": "ловкость", "luck": "удача", "perception": "восприятие", "endurance": "выносливость"}
     for fam, tiers, dstat, tool, icon in TRAPS:
         for tier, name, ops, detect, disarm in tiers:
+            sv_stat, sv_diff = TRAP_SAVE[fam], ("normal" if tier == "crude" else "hard")
             W[("trap", f"{fam}_{tier}")] = reg.add(
                 "world_object", "trap", f"{fam}_{tier}", name, subtype="trap", states=["armed", "disarmed"],
-                initial_state="armed", trap=ops, trap_detect=chk("perception", detect),
+                initial_state="armed", trap=ops, trap_detect=chk("perception", detect), trap_save=chk(sv_stat, sv_diff),
                 interactions=[{"action": "disarm", "from_states": ["armed"], "check": chk(dstat, disarm, TG[tool]), "to_state": "disarmed"}],
                 media={"icon": icon} if icon else {}, tags=["trap"],
                 description=(f"Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие ({DIFF_RU[detect]}). "
+                             f"Спасбросок того, кто попал: {SAVE_RU[sv_stat]} ({DIFF_RU[sv_diff]}) — успех избавляет от вреда. "
                              f"Обезвредить: {STAT_RU[dstat]} ({DIFF_RU[disarm]}), инструменты дают бонус."))
 
     # ---------------------------------------------------------------- transitions

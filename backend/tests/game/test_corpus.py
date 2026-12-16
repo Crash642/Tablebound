@@ -310,6 +310,18 @@ def test_events_impact_matches_ops_and_category(raw, by_id):
             assert any(op["op"] in ("set_flag", "start_quest", "spawn_encounter") for op in r["ops"]), r["id"]
 
 
+def test_negative_events_have_varied_saves(raw):
+    neg = [r for r in raw if r["kind"] == "event" and r["category"] == "negative"]
+    saved = [r for r in neg if r.get("save")]
+    assert len(saved) >= len(neg) // 2
+    assert {r["save"]["stat"] for r in saved} >= {"luck", "endurance", "perception"}
+    for r in raw:
+        if r["kind"] == "event" and r.get("save"):
+            assert r["category"] == "negative" and "Спасбросок" in r["description"], r["id"]
+    traps = [r for r in raw if r["kind"] == "world_object" and r["subtype"] == "trap"]
+    assert any(t["trap_save"]["stat"] == "luck" for t in traps)
+
+
 def test_weapon_variants_have_counterweights(raw, by_id):
     for r in (x for x in raw if x["kind"] == "weapon" and x["id"].endswith(".base") is False):
         base = by_id[f"weapon.{r['family']}.base"]["attack"]
@@ -361,7 +373,15 @@ def test_classes_and_heroes_respect_ruleset(raw, by_id):
         assert all(st.class_mod_min <= v <= st.class_mod_max for v in c["stat_mods"].values()), c["id"]
         assert sum(c["stat_mods"].values()) <= st.class_mod_sum, c["id"]
         assert c["abilities"] and all(by_id[a]["status"] == "supported" for a in c["abilities"])
-    assert any(c["stat_mods"] in ({}, {"luck": 1}) and len(c["weapon_categories"]) == 3 for c in classes), "no viable generalist"
+    gen = [c for c in classes if not c["stat_mods"] and len(c["weapon_categories"]) == 3]
+    assert gen and all(c.get("free_points") == 1 for c in gen), "no viable generalist with a free point"
+    for c in classes:
+        for a in c["abilities"]:
+            ab = by_id[a]
+            if ab["passive"]:      # passive = self apply_effect of a lasting modifier (engine -> permanent_effects)
+                assert ab["ops"] and all(op["op"] == "apply_effect" and op["target"] == "self"
+                                         and by_id[op["effect"]]["effect"]["mode"] == "modifier" for op in ab["ops"]), a
+    assert sum(by_id[a]["passive"] for c in classes for a in c["abilities"]) >= 3
     for h in (r for r in raw if r["kind"] == "hero_template"):
         assert set(h["base_stats"]) == set(STATS)
         assert all(st.base_min <= v <= st.base_max for v in h["base_stats"].values()), h["id"]
@@ -389,7 +409,7 @@ def test_world_objects_are_playable(raw, by_id):
         if "locked" in r.get("states", []):
             assert "unlock" in acts, r["id"]
         if r["subtype"] == "trap":
-            assert r["trap"] and r["trap_detect"] and "disarm" in acts, r["id"]
+            assert r["trap"] and r["trap_detect"] and r.get("trap_save") and "disarm" in acts, r["id"]
         if r["subtype"] == "container":
             assert r.get("fill_group") and r.get("fill_count", 0) >= 1, r["id"]
         if r["subtype"] in ("door", "obstacle"):

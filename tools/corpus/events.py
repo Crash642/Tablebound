@@ -49,6 +49,17 @@ def impact(ops: list[dict], records: dict) -> float:
     return round(min(10.0, max(0.0, total)), 2)
 
 
+# negative-event saves (per affected hero, system-digital; success skips harmful ops). Spawns and pure interrupts have none.
+SAVES = {
+    "rockfall": ("perception", "normal"), "gas": ("endurance", "normal"), "draft": ("endurance", "easy"),
+    "bad_omen": ("luck", "normal"), "tripwire": ("perception", "easy"), "swarm": ("luck", "easy"), "fatigue": ("endurance", "normal"),
+    "miasma": ("endurance", "normal"), "collapse": ("luck", "hard"), "storm": ("luck", "normal"), "wail": ("luck", "normal"),
+    "thorns": ("perception", "easy"), "quicksand": ("luck", "normal"), "flare": ("luck", "normal"), "darkness": ("perception", "normal"),
+    "false_alarm": ("perception", "normal"), "spores_forest": ("endurance", "easy"),
+}
+SAVE_RU = {"perception": "восприятие", "endurance": "выносливость", "luck": "удача", "dexterity": "ловкость"}
+DIFF_RU = {"easy": "лёгкая", "normal": "обычная", "hard": "сложная"}
+
 HARMFUL_OPS = {"damage", "spawn_encounter", "end_turn"}
 
 
@@ -83,9 +94,14 @@ def build(reg: Registry, E: dict, ENC: dict, FG: dict, RG: dict, IT: dict, CN: d
     tierk = lambda t: ("weak", "weak", "std", "strong")[t]  # noqa: E731
 
     def ev(cat, var, name, ops, desc, ctxs, *, scope="local", repeatable=False, status="supported", reason="", tpl=None):
+        extra = {}
+        sv = SAVES.get(tpl or var) if cat == "negative" else None
+        if sv:
+            extra["save"] = {"stat": sv[0], "difficulty": sv[1]}
+            desc += f" Спасбросок каждого задетого героя: {SAVE_RU[sv[0]]} ({DIFF_RU[sv[1]]}) — успех избавляет его от вреда."
         EV[(cat, var)] = reg.add("event", cat, var, name, archetype=f"{cat}.{tpl or var}", category=cat, scope=scope, ops=ops, repeatable=repeatable,
                                  contexts=ctxs, impact=impact(ops, R), description=desc, tags=[cat] + ctxs, status=status,
-                                 reason=reason)
+                                 reason=reason, **extra)
 
     def each(cat, tpl, base, ctxs, fn, desc_fn, **kw):
         for c in ctxs:
