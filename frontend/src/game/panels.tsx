@@ -216,7 +216,8 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf }: {
   const items: ReactNode[] = [];
   if (legal) items.push(btn('move', t('play.act.move'), 'move', { hero: H, x: cell.x, y: cell.y }, true));
   const actButtons = (o: ObjView) => {
-    if (!o.actions) return guessActions(o).map((a) => btn(`${a}-${o.id}`, t(`play.act.${a}`), 'interact', { hero: H, object: o.id, action: a }));
+    // the engine's list is judged for view.viewer only; for another acting hero never reuse its availability
+    if (!o.actions || (view.viewer && view.viewer !== H)) return guessActions(o).map((a) => btn(`${a}-${o.id}`, t(`play.act.${a}`), 'interact', { hero: H, object: o.id, action: a }));
     // the engine's own list: actions that do not exist in this state are hidden, the rest show why they are closed
     return o.actions.filter((a) => a.reason !== 'not_available').map((a) => {
       const hint = [a.kind === 'check' && a.stat ? `${t(`stat.${a.stat}`)}${a.difficulty != null ? ` ${a.difficulty}` : ''}` : '',

@@ -14,8 +14,9 @@ import type { GameView, MeView } from './types';
 import type { GameHandle } from './useGame';
 
 export function myHeroes(view: GameView): MeView[] {
+  // several heroes on one device: hero_view of the first one (viewer/me) + `mine` cards for all of them
+  if (view.mine && Object.keys(view.mine).length) return view.heroes.filter((h) => view.mine![h.id]).map((h) => ({ ...h, ...view.mine![h.id] }));
   if (view.me) return [view.me];
-  if (view.mine) return view.heroes.filter((h) => view.mine![h.id]).map((h) => ({ ...h, ...view.mine![h.id] }));
   return [];
 }
 

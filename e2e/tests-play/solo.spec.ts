@@ -99,6 +99,7 @@ test('solo PC: physical dice — invalid face refused in the UI, valid faces res
   await page.getByTestId('lobby-start').click();
   await expect(page.getByTestId('solo-screen')).toBeVisible();
   const pid = new URL(page.url()).searchParams.get('playthrough')!;
+  await expect(page.getByTestId('end-turn')).toBeEnabled(); // the hero's own turn view has arrived
   const board = page.getByTestId('board');
   await clickCell(board, 1, 0);
   await page.getByTestId('act-move').click();
@@ -127,4 +128,45 @@ test('solo PC: physical dice — invalid face refused in the UI, valid faces res
   expect(after.view.pending).toBeNull();
   expect(after.revision).toBeGreaterThan(rev);
   await shot(page, 'phys-03-resolved');
+});
+
+test('solo PC with two heroes: both hero cards, per-hero legal moves, the second hero moves after the first ends its turn', async ({ page, request }) => {
+  const camp = await publishCampaign(request, 'solo2');
+  await page.goto('/');
+  await page.getByTestId('menu-start').click();
+  await page.getByTestId('mode-solo').click();
+  await page.getByTestId('catalog-list').locator('li', { hasText: camp.name }).getByTestId('catalog-choose').click();
+  await page.getByTestId('lobby-count').fill('2');
+  await page.getByTestId('lobby-next').click();
+  await expect(page.getByTestId('lobby-step2')).toBeVisible();
+  for (const [seat, name, idx] of [['h1', 'Ирма', 1], ['h2', 'Борн', 2]] as const) {
+    await page.getByTestId(`solo-${seat}-name`).fill(name);
+    await page.getByTestId(`solo-${seat}-template`).selectOption({ index: idx });
+    await page.getByTestId(`solo-${seat}-ready`).click();
+    await expect(page.getByTestId(`seat-ready-${seat}`)).toHaveText(/готов|ready/);
+  }
+  await page.getByTestId('lobby-start').click();
+  await expect(page.getByTestId('solo-screen')).toBeVisible();
+  const pid = new URL(page.url()).searchParams.get('playthrough')!;
+  await expect(page.locator('.hero-switch button')).toHaveCount(2);
+  await expect(page.getByTestId('end-turn')).toBeEnabled();
+  const board = page.getByTestId('board');
+
+  for (let turn = 0; turn < 2; turn++) {
+    const v = (await viewOf(request, pid)).view;
+    const active = v.turn.active as string;
+    const cells = (v.legal_moves_by_hero?.[active] ?? []) as [number, number][];
+    expect(cells.length, `legal moves for ${active}`).toBeGreaterThan(0);
+    const [x, y] = cells[cells.length - 1];
+    await clickCell(board, x, y);
+    await page.getByTestId('act-move').click();
+    await expect.poll(async () => {
+      const h = (await viewOf(request, pid)).view.heroes.find((c: { id: string }) => c.id === active);
+      return [h.pos.x, h.pos.y];
+    }).toEqual([x, y]);
+    await expect(page.getByTestId('command-error')).toHaveCount(0);
+    await shot(page, `solo2-0${turn + 1}-moved`);
+    await page.getByTestId('end-turn').click();
+    await expect.poll(async () => (await viewOf(request, pid)).view.turn.active).not.toBe(active);
+  }
 });
