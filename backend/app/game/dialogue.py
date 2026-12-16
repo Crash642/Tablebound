@@ -22,7 +22,7 @@
 * Emits ``dialogue_choice(dialogue, option, hero, node, success)`` (quests, triggers listen).
 
 State ``world.dialogue = {seq, active: {id, dialogue, node, npc, hero, private, step, awaiting_check,
-render: {speaker, text, options:[{id, text, available, risky, secret}]}} | None, history: [...]}``.
+render: {speaker, text, options:[{id, text, available, risky, secret, secret_for}]}} | None, history: [...]}``.
 """
 
 from __future__ import annotations
@@ -94,7 +94,8 @@ def _render(tx: "Tx", session: dict[str, Any]) -> None:
     session["render"] = {
         "speaker": node.speaker, "text": node.text,
         "options": [{"id": o.id, "text": o.text, "available": _available(tx, o, hero), "risky": o.check is not None,
-                     "secret": _secret_owner(tx, o) is not None} for o in node.options],
+                     "secret": _secret_owner(tx, o) is not None, "secret_for": _secret_owner(tx, o)}
+                    for o in node.options],
     }
 
 

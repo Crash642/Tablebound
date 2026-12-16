@@ -50,7 +50,10 @@ def world_view_fragments(state: Playthrough, role: Literal["public", "hero", "gm
         own = role == "hero" and hero_id == s["hero"]
         if not s["private"] or own or gm:
             r = s.get("render") or {}
-            opts = [o for o in r.get("options", []) if not o.get("secret") or own or gm]
+            opts = [o for o in r.get("options", [])
+                    if not o.get("secret") or gm or (own and o.get("secret_for") == hero_id)]
+            if not gm:
+                opts = [{k: v for k, v in o.items() if k != "secret_for"} for o in opts]
             out["dialogue"] = {"session": s["id"], "step": s["step"], "npc": s["npc"], "hero": s["hero"],
                                "private": s["private"], "awaiting_check": s["awaiting_check"],
                                "speaker": r.get("speaker"), "text": r.get("text"),
