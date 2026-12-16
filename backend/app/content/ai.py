@@ -255,7 +255,7 @@ def build_messages(req: AiRequest, menu: dict[str, Any]) -> list[dict[str, str]]
 # fields up (or copied untrusted metadata): the answer goes back for repair. Structural, not a
 # list of forbidden words: ordinary lines, even odd ones, stay text.
 _TECHNICAL = re.compile(
-    r"\b[a-z_][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*)+:[a-z_][a-z0-9_]*(?:\.[a-z0-9_]+)*"  # library ref
+    r"(?i:\b[a-z_][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*)+:[a-z_][a-z0-9_]*(?:\.[a-z0-9_]+)*)"  # library ref, any case
     r"|(?<![A-Za-z])[A-Za-z]:[\\/]"                                # drive path C:/ or C:\\
     r"|\\\\|(?:^|\s)/(?:[\w.-]+/)+"                               # UNC path, /unix/path/
     r"|\b[A-Za-z][A-Za-z0-9+.-]{1,15}://|\b[Ff]ile:")               # URL scheme

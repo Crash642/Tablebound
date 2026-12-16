@@ -154,3 +154,20 @@ def test_e1_ordinary_player_text_still_passes(night_app, value):
     plan = json.loads(cleaned_run8())
     plan["steps"][0] = {**plan["steps"][0], "label": value}
     assert ai.technical_text(ai.AiPlan.model_validate(plan)) == []
+
+
+@pytest.mark.parametrize("value", ["Возьмите Demo.Fantasy_Village:Map.Square у старосты", "DEMO.FANTASY:ITEM.KEY",
+                                   "Demo.Scifi_Station:Hero.Pilot кивает", "Ищите в demo.Fantasy:map.Cellar"])
+def test_control_library_ref_in_any_letter_case_is_refused(night_app, value):
+    """Control fix 3 (review finding 8): a library ref written with capitals bypassed the check."""
+    plan = json.loads(cleaned_run8())
+    plan["steps"][0] = {**plan["steps"][0], "text": value}
+    assert [p.code for p in ai.technical_text(ai.AiPlan.model_validate(plan))] == ["technical_text"]
+
+
+@pytest.mark.parametrize("value", ["Капитан Нэш. Позывной: Альфа", "Т.е. ключ: старый", "Mr. Smith: привет",
+                                   "Сектор B.7: пусто"])
+def test_control_capitals_in_ordinary_text_still_pass(night_app, value):
+    plan = json.loads(cleaned_run8())
+    plan["steps"][0] = {**plan["steps"][0], "text": value}
+    assert ai.technical_text(ai.AiPlan.model_validate(plan)) == []
