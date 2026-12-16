@@ -1,0 +1,22 @@
+import { defineConfig } from '@playwright/test';
+
+// Rules v2 desktop shell + Workshop (UI-1). Production build served by the backend (run `npm run build`
+// in frontend/ first). Own port and a fresh throw-away data dir: the real data folder is never touched.
+const PORT = 8040;
+const PYTHON = process.env.TABLETOP_PYTHON
+  ?? (process.platform === 'win32' ? '..\\backend\\.venv\\Scripts\\python' : '../backend/.venv/bin/python');
+const RUN_DIR = `.tmp-data/v2-${process.env.E2E_RUN_ID ?? (process.env.E2E_RUN_ID = String(Date.now()))}`;
+
+export default defineConfig({
+  testDir: './tests-v2',
+  workers: 1,
+  timeout: 60_000,
+  use: { baseURL: `http://127.0.0.1:${PORT}`, viewport: { width: 1366, height: 768 } },
+  webServer: {
+    command: `${PYTHON} -m uvicorn app.main:create_app --factory --app-dir ../backend --host 127.0.0.1 --port ${PORT}`,
+    url: `http://127.0.0.1:${PORT}/api/health`,
+    env: { TABLETOP_DATA_DIR: RUN_DIR, TABLETOP_LAN_HOST: '127.0.0.1', TABLETOP_LAN_PORT: String(PORT + 1) },
+    reuseExistingServer: false,
+    timeout: 120_000,
+  },
+});
