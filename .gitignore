@@ -55,3 +55,8 @@ review/
 /.tmp-dev-data/
 # mobile design reference images/HTML: local until publication rights are confirmed (ADR-0011)
 /docs/design/mobile/reference/
+# night development 2026-12-17: private reports/evidence, downloaded third-party assets and their derivatives
+/.night-development/
+/.assets/
+/local_assets/
+/.followup*/
