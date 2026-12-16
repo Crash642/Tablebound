@@ -41,15 +41,18 @@ def test_save_refused_in_pending_check_then_resume_same_state(env):
     assert v["view"]["viewer"] == "h1" and v["status"] == "active"
     moved = env.cmd(env.lan, pid, "end_turn", headers=h1, hero="h1")
     assert moved.json()["status"] == "committed", moved.text
-    # exit without saving: the save keeps the old snapshot; continuing discards the unsaved progress
+    # exit without saving (product rule: one manual save, no autosave): the unsaved progress is dropped on the
+    # server too — the live game stops, phones cannot keep playing, continuing starts exactly at the save
     ex = env.pc.post(f"{P}/{pid}/exit")
     assert ex.status_code == 200 and ex.json()["saved"] is False
     assert env.svc.plays.get_save(pid)["state"] == snapshot
+    assert env.state(pid) == snapshot                                     # live row is back at the save
+    after = env.cmd(env.lan, pid, "end_turn", headers=h1, hero="h1")
+    assert after.json()["status"] == "rejected", after.text
     saves = env.pc.get("/api/v2/saves").json()
-    assert len(saves) == 1 and saves[0]["unsaved_progress"] is True and "rng" not in json.dumps(saves)
+    assert len(saves) == 1 and saves[0]["unsaved_progress"] is False and saves[0]["status"] == "exited"
+    assert "rng" not in json.dumps(saves)
     r = env.pc.post(f"{P}/{pid}/resume", json={})
-    assert r.status_code == 409 and r.json()["error"]["code"] == "unsaved_progress"
-    r = env.pc.post(f"{P}/{pid}/resume", json={"discard_unsaved": True})
     assert r.status_code == 200 and env.state(pid) == snapshot
     # a second playthrough of the same campaign is independent
     other, _ = env.group("no_gm", heroes=1)

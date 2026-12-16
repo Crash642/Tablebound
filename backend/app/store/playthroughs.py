@@ -417,6 +417,21 @@ class Playthroughs:
             db.commit()   # one transaction: a failure leaves the old save and the active playthrough
             return {"playthrough_id": pid, "revision": r.revision, "saved_at": now, "summary": summary}
 
+    def exit_unsaved(self, pid: str) -> None:
+        """«Выйти без сохранения»: unsaved progress is dropped on the server too, not only in the UI. The live row
+        goes back to the last manual save (or keeps the never-saved state, which nothing can continue) and leaves
+        the active status, so later commands are refused and only resume-from-save continues the playthrough."""
+        with self.store.lock, self.store.sm() as db:
+            r = self._row(db, pid)
+            if r.status != "active":
+                return
+            s = db.get(PlaythroughSaveRow, pid)
+            if s is not None:
+                r.state_json = s.state_json
+                r.revision += 1          # clients holding the abandoned revisions are refused
+            r.status, r.updated_at = "exited", utcnow()
+            db.commit()
+
     def get_save(self, pid: str) -> dict | None:
         with self.store.sm() as db:
             s = db.get(PlaythroughSaveRow, pid)

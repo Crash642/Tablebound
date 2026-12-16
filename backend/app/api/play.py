@@ -372,6 +372,7 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
             svc.plays.discard_test(pid)
             svc.hub.close_playthrough(pid)
             return {"exited": pid, "saved": False, "discarded": True}
+        svc.plays.exit_unsaved(pid)
         save_ = svc.plays.get_save(pid)
         svc.hub.close_playthrough(pid)
         return {"exited": pid, "saved": False, "last_save": None if save_ is None else
