@@ -108,6 +108,12 @@ test('U02/U04: campaign draft → missing map → scenes and transition → chec
   await expect(page.getByTestId('published')).toBeVisible();
   await shot(page, 'u04-03-published');
 
+  // optional debug launch: a test playthrough of the published version (never saved, never listed)
+  await page.getByTestId('test-launch').click();
+  await expect(page).toHaveURL(/\/game\?playthrough=[0-9a-f]+&test=1/);
+  const saves = await (await page.request.get('/api/v2/saves')).json();
+  expect(saves.some((x: { campaign_name: string }) => x.campaign_name === NAME)).toBe(false);
+
   // the published version is in the launch catalog; the draft is not a separate entry
   await page.goto('/');
   await page.getByTestId('menu-start').click();
