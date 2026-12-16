@@ -70,7 +70,7 @@
   },
   "statuses": {
     "temp_buff_slots": 1,
-    "debuff_replace": "potency_then_remaining",
+    "debuff_replace": "total_harm",
     "stun_exit_stat": "endurance",
     "control_immunity_turns": 1,
     "max_control_turns": 3,
