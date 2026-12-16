@@ -17,7 +17,8 @@ Deterministic status policy (research default, documented here and in tests):
   (stun exit is in the engine). At the end of the own turn every lasting status
   loses one turn; at 0 it is removed. When a control effect ends, the character
   gains ``control_immunity_turns`` of control immunity; a control effect never
-  lasts more than ``max_control_turns``.
+  lasts more than ``max_control_turns`` and a new control effect never lands (nor
+  refreshes) while the character is already under a control effect.
 * Retry / reconnect never ticks: ticks only happen inside the turn transition of an
   accepted command.
 """
@@ -191,6 +192,10 @@ def apply_effect(tx: "Tx", target: Character, ref: str, source: str | None) -> b
     if e.mode == "control":
         if target.control_immunity > 0:
             tx.log("status_resisted", aud, target=target.id, effect=ref, canonical=e.canonical, reason="control_immunity")
+            return False
+        if any(s.mode == "control" for s in target.debuffs.values()):
+            # no refresh / replacement while controlled: otherwise two stunners chain-lock a character
+            tx.log("status_resisted", aud, target=target.id, effect=ref, canonical=e.canonical, reason="already_controlled")
             return False
         duration = min(duration, tx.ctx.ruleset.statuses.max_control_turns)
     inst = StatusInst(ref=ref, canonical=e.canonical, polarity=e.polarity, mode=e.mode,  # type: ignore[arg-type]
