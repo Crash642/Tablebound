@@ -9,6 +9,9 @@ window and stops the backend: no process stays behind and the port is released.
                                      open main + projector windows, record WebGL2/renderer,
                                      screens and timings, close everything, write
                                      <data dir>/selftest.json, exit 0 if all checks passed
+
+A second start on a data folder that a running TABLEBOUND holds shows a message and exits 3
+without touching the folder (backend/app/storage/instance_lock.py).
 """
 
 from __future__ import annotations
@@ -123,7 +126,27 @@ WEBGL_PROBE = """(() => {
 })()"""
 
 
+def tell_user(text: str) -> None:
+    """A plain system message box: the windowed exe has no console, and no UI is up yet."""
+    if os.name == "nt":
+        import ctypes
+
+        ctypes.windll.user32.MessageBoxW(None, text, "TABLEBOUND", 0x40 | 0x10000)  # info icon, foreground
+    else:
+        print(text, file=sys.stderr)
+
+
 def main() -> int:
+    from app.storage import instance_lock
+
+    try:  # before anything touches the data folder: one TABLEBOUND per folder (owner decision)
+        instance_lock.acquire(DATA_DIR)
+    except instance_lock.AlreadyRunning as e:
+        log.warning("refused: another TABLEBOUND holds %s", e.data_dir)
+        if not ARGS.selftest:
+            tell_user(str(e))
+        return 3
+
     import webview
 
     log.info("start frozen=%s data=%s no_gpu=%s", config.FROZEN, DATA_DIR, ARGS.no_gpu)
