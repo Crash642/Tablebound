@@ -108,7 +108,7 @@ def test_failed_upgrade_retried_in_the_same_second_keeps_the_original_backup(dat
         with pytest.raises(RuntimeError, match="simulated"):
             create_app(data_dir)
     versions = []
-    for f in sorted((data_dir / "backups").glob("tabletop-*-before-v3*.db")):
+    for f in sorted((data_dir / "backups").glob(f"tabletop-*-before-v{migrations.LATEST}*.db")):
         with sqlite3.connect(f) as conn:
             versions.append(conn.execute("SELECT version FROM schema_version").fetchone()[0])
     assert 1 in versions, f"the pre-upgrade backup was overwritten: {versions}"
