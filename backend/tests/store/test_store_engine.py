@@ -131,7 +131,13 @@ def test_real_publish_pins_and_refuses(store):
     assert camps.validate("camp.test")["ok"] is True
     res = camps.publish("camp.test")
     v1 = camps.get_version("camp.test", 1)
-    assert res["version"] == 1 and set(v1["defs"]) == {"obj.chest", "pot.heal"}
+    # referenced content + the party classes/templates the lobby may offer (empty allowed_classes = all
+    # supported classes, pinned transitively with their abilities/items) — nothing unrelated
+    assert res["version"] == 1 and {"obj.chest", "pot.heal"} <= set(v1["defs"])
+    extra_kinds = {v1["defs"][k]["kind"] for k in set(v1["defs"]) - {"obj.chest", "pot.heal"}}
+    assert "class" in extra_kinds
+    assert extra_kinds <= {"class", "hero_template", "ability", "effect", "weapon", "gear", "consumable",
+                           "tool", "item"}
     lib.update("pot.heal", dict(cv["defs"]["pot.heal"], ops=[{"op": "heal", "amount": 9}]))
     assert camps.get_version("camp.test", 1) == v1                 # library edit: the publication is pinned
     assert v1["defs"]["pot.heal"]["ops"][0]["amount"] == 4
