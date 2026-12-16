@@ -8,18 +8,16 @@ import { DisplayPage } from './display/DisplayPage';
 import { GameRoute } from './game/GameRoute';
 import { PhonePage } from './game/PhonePage';
 import { TablePage } from './game/TablePage';
-import { GmPage } from './gm/GmPage';
 import { loadLanguage, useT } from './i18n';
 import './index.css';
-import { PlayPage } from './play/PlayPage';
-import { RemotePage } from './remote/RemotePage';
 import { SettingsPage } from './settings/SettingsPage';
 import { WorkshopPage } from './workshop/WorkshopPage';
 
 /**
  * Route table. New desktop shell (rules v2): `/` main menu, `/start` launch path, `/game` play
- * screens, `/workshop/...`, `/settings`. `/display` and `/remote` stay until the play screens
- * replace them; `/gm` and `/play` are the previous prototype screens, kept reachable meanwhile.
+ * screens, `/table/<pid>` table view, `/phone` the mobile client, `/workshop/...`, `/settings`. `/display` is
+ * the projector window of the calibration table session (Settings → Projector). The prototype `/gm`, `/play`
+ * and `/remote` screens are removed with the G1 engine (ADR-0012).
  */
 function Root() {
   const t = useT();
@@ -28,12 +26,6 @@ function Root() {
     document.body.classList.add('display-body');
     return <DisplayPage />;
   }
-  if (path === '/remote') {
-    document.body.classList.add('remote-body');
-    return <RemotePage />;
-  }
-  if (path === '/gm') return <GmPage />;
-  if (path === '/play') return <PlayPage />;
   if (path === '/') return <MainMenu />;
   if (path === '/start') return <StartGame />;
   if (path === '/game') return <GameRoute />;
@@ -48,8 +40,7 @@ function Root() {
   );
 }
 
-// The computer's language (G0.1). /display and /remote do not wait for it: the table shows no text
-// and the phone has no access to the settings.
+// The computer's language (G0.1). /display does not wait for it: the table shows no text.
 void loadLanguage();
 
 createRoot(document.getElementById('root')!).render(

@@ -103,6 +103,10 @@ export function CalibrationTab(props: { ctx: GmCtx; pub: PublicState | null; dis
             <input type="checkbox" checked={state.test_pattern} onChange={(e) => run('test_pattern.set', { on: e.target.checked })} data-testid="test-pattern" />
             Показать калибровочную решётку
           </label>
+          <label className="row">
+            <input type="checkbox" checked={!state.blackout} onChange={(e) => run('blackout.set', { on: !e.target.checked })} data-testid="table-lit" />
+            Включить проектор (снять затемнение стола)
+          </label>
           <p className="hint">Перетаскивайте цветные углы в превью справа, совмещая их с углами измеренного прямоугольника на столе.</p>
           <table className="corners">
             <tbody>

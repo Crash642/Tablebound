@@ -14,16 +14,7 @@ const CYRILLIC = /[А-Яа-яЁё]/;
 const LEGACY = new Set([
   'display/DisplayPage.tsx',
   'gm/CalibrationTab.tsx',
-  'gm/DiceTab.tsx',
-  'gm/GmPage.tsx',
-  'gm/MapEditor.tsx',
-  'gm/MapTab.tsx',
-  'gm/PhoneTab.tsx',
-  'gm/StoryTab.tsx',
   'gm/ui.tsx',
-  'play/PlayPage.tsx',
-  'remote/RemotePage.tsx',
-  'shared/DiceRoller.tsx',
 ]);
 
 function tsxFiles(dir: string): string[] {
