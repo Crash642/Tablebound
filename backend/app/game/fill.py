@@ -113,8 +113,12 @@ def resolve_dependencies(campaign: Campaign, maps: dict[str, MapDef], catalog: C
         m = maps.get(map_key(s.map_id, s.map_version))
         for p in effective_placements(s, m):
             d = catalog.defs.get(p.ref)
-            for it in getattr(d, "interactions", []) or []:
-                g = p.open_group if (p.open_group and (it.open_group or it.action == "unlock")) else it.open_group
+            its = getattr(d, "interactions", []) or []
+            for it in its:
+                g = it.open_group
+                if p.open_group and it.action in ("unlock", "open") and (
+                        it.open_group is not None or not any(x.open_group for x in its)):
+                    g = p.open_group        # same rule as engine._group_for / validate._Model.group_of
                 if g:
                     deps.append(Dependency(s.id, p.id, "open", group=g, consumes=it.consumes_key))
                 if it.check and it.check.tool_required and it.check.tool_group:
@@ -184,8 +188,10 @@ def reserve(campaign: Campaign, maps: dict[str, MapDef], catalog: Catalog, *, se
         res.issues.append(_issue("error", "reserve_impossible", "no start scene: dependencies cannot be reserved"))
         return res
     tried: set[tuple] = set()
+    checks_ok: set[tuple[str, str]] = set()    # keyed objects whose key cannot be placed: their check route counts
     for _ in range(max_rounds):
-        model = V._Model(c, maps, catalog, rs, opt=False)
+        # prefer_keys: a force/pick-lock check does not make a keyed door "solved" — its key is reserved first
+        model = V._Model(c, maps, catalog, rs, opt=False, prefer_keys=True, checks_allowed_on=checks_ok)
         start_cell = model.points.get((c.start_scene, c.start_point or ""))
         if start_cell is None:
             start_cell = V.NOGRID if not model.scenes[c.start_scene].grid else None
@@ -202,9 +208,19 @@ def reserve(campaign: Campaign, maps: dict[str, MapDef], catalog: Catalog, *, se
                                      need[1], need[2]))
             break
         tried.add(key)
+        n_issues = len(res.issues)
         c, ok = _reserve_one(c, maps, catalog, rs, model, need, seed, scenes, res)
-        if not ok:
-            continue
+        if not ok and need[0] == "door":
+            o = next(o for o in model.scenes[need[1]].objs if o.pid == need[2])
+            if any(it.check is not None for it in o.d.interactions):
+                # the key cannot be placed, but a check route exists: not an error, keep searching past it
+                failed = res.issues[n_issues:]
+                del res.issues[n_issues:]
+                res.issues.append(_issue("warning", "key_not_reserved",
+                                         f"'{need[2]}': no key could be reserved ({'; '.join(i.message for i in failed)}); "
+                                         "only its check route remains", need[1], need[2]))
+                checks_ok.add((need[1], need[2]))
+                tried.discard(key)
     res.campaign = c
     return res
 
@@ -217,9 +233,9 @@ def _next_need(model, r, c: Campaign) -> tuple | None:
         if (sid, pid) in r.opened:
             continue
         o = next(o for o in model.scenes[sid].objs if o.pid == pid)
-        groups = [model.group_of(o, it) for it in getattr(o.d, "interactions", [])
-                  if it.to_state and not model.blocks(o, it.to_state)]
-        groups = sorted({g for g in groups if g})
+        groups = sorted({g for it in getattr(o.d, "interactions", []) for g in [model.group_of(o, it)] if g})
+        if (sid, pid) in model.checks_allowed_on:
+            continue
         if groups:
             doors.append((order.get(sid, 99), pid, ("door", sid, pid, groups[0], st)))
     if doors:

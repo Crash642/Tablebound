@@ -94,6 +94,10 @@ BLIND_TEXT = {
     "point_in_wall": "A required point is placed inside a wall.",
     "empty_pool": "A random pool has no usable content.",
     "unsupported_definition": "The campaign uses content whose mechanics are not supported.",
+    "reserve_failed": "A required item could not be placed where it is needed.",
+    "capacity_refused": "Some generated content did not fit into a scene.",
+    "placement_refused": "Some generated content could not be placed.",
+    "candidate_rejected": "Some pool content does not fit the campaign and was left out.",
 }
 
 
@@ -503,6 +507,11 @@ class _Obj:
     hidden: bool
     pickup: bool
     container: bool
+    relevant: bool = True             # can change reachability/gains (a hidden decoration/trap that blocks nothing is not)
+    keyed: bool = False               # some interaction needs an open group
+
+
+GATES = ("open", "search", "take")    # interactions that hand out container contents
 
 
 @dataclass
@@ -542,8 +551,14 @@ class _W:
 
 
 class _Model:
-    def __init__(self, c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules_mod.Ruleset, opt: bool):
+    def __init__(self, c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules_mod.Ruleset, opt: bool,
+                 *, prefer_keys: bool = False, checks_allowed_on: Iterable[tuple[str, str]] = ()):
         self.c, self.cat, self.rs, self.opt = c, catalog, rs, opt
+        # prefer_keys (reservation): a check interaction (force, pick lock) does not count on an object that has a
+        # keyed route, so the key is reserved; ``checks_allowed_on`` lists objects whose key cannot be placed.
+        self.prefer_keys = prefer_keys
+        self.checks_allowed_on = set(checks_allowed_on)
+        self.routes: dict[tuple[str, str], set[str]] = {}
         self.adj = adjacency(rs)
         self.unknown: set[str] = set()
         self._groups: dict[str, list[str]] = {}
@@ -559,9 +574,12 @@ class _Model:
                 unresolved: tuple[str, ...] = ()
                 if isinstance(d, WorldObjectDef) and d.subtype == "container" and not p.contents and d.fill_group and d.fill_count:
                     unresolved = tuple(self.members(d.fill_group))
-                objs.append(_Obj(s.id, p.id, p.ref, d, _cell(p), state0, p.open_group, tuple(p.contents), unresolved,
-                                 p.hidden, d.kind in ITEM_KINDS or bool(getattr(d, "portable", False)),
-                                 isinstance(d, WorldObjectDef) and d.subtype == "container"))
+                o = _Obj(s.id, p.id, p.ref, d, _cell(p), state0, p.open_group, tuple(p.contents), unresolved,
+                         p.hidden, d.kind in ITEM_KINDS or bool(getattr(d, "portable", False)),
+                         isinstance(d, WorldObjectDef) and d.subtype == "container")
+                o.relevant = self._relevant(o)
+                o.keyed = isinstance(d, WorldObjectDef) and any(self.group_of(o, it) for it in d.interactions)
+                objs.append(o)
             self.scenes[s.id] = _SceneM(s, m, m is not None and m.grid is not None, objs,
                                         s.role == "terminal" or s.outcome is not None)
         self.points: dict[tuple[str, str], Cell | None] = {}
@@ -634,14 +652,31 @@ class _Model:
         return isinstance(o.d, WorldObjectDef) and bool(o.d.blocks_movement.get(state, False))
 
     def group_of(self, o: _Obj, it) -> str | None:
-        if o.open_group and (it.open_group is not None or it.action == "unlock"):
-            return o.open_group
+        """Same rule as engine._group_for: a placement's open_group overrides unlock/open interactions that declare
+        a group (or every unlock/open interaction when the definition declares none)."""
+        if o.open_group and it.action in ("unlock", "open"):
+            if it.open_group is not None or not any(x.open_group for x in getattr(o.d, "interactions", [])):
+                return o.open_group
         return it.open_group
 
-    def options(self, o: _Obj, it, w: _W) -> list[str | None]:
-        """[] = unavailable; [None] = available without spending; [item, ...] = spend one of these."""
-        fs = getattr(it, "from_states", None)
-        if fs and self.state(o, w) not in fs:
+    def _relevant(self, o: _Obj) -> bool:
+        d = o.d
+        if o.pickup or o.container or d.kind in ("npc", "enemy", "encounter"):
+            return True
+        if isinstance(d, WorldObjectDef):
+            return any(d.blocks_movement.values()) or any(it.ops for it in d.interactions)
+        return False
+
+    def options(self, o: _Obj, it, w: _W, state: str | None = None) -> list[str | None]:
+        """[] = unavailable; [None] = available without spending; [item, ...] = spend one of these.
+
+        Engine rules: offered only in ``from_states`` (if any) and never when ``to_state`` equals the current state."""
+        cur = self.state(o, w) if state is None else state
+        if it.from_states and cur not in it.from_states:
+            return []
+        if it.to_state is not None and it.to_state == cur:
+            return []
+        if it.check is not None and self.prefer_keys and o.keyed and (o.sid, o.pid) not in self.checks_allowed_on:
             return []
         if not self.cond(it.condition, w):
             return []
@@ -656,10 +691,10 @@ class _Model:
             return []
         return held if it.consumes_key else [None]
 
-    def accessible(self, o: _Obj, region: dict[str, set[Cell]]) -> bool:
+    def accessible(self, o: _Obj, region: dict[str, set[Cell]], need: bool = False) -> bool:
         if o.sid not in region:
             return False
-        if o.hidden and not self.unk("hidden placement"):
+        if o.hidden and (o.relevant or need) and not self.unk("hidden placement"):
             return False
         sm = self.scenes[o.sid]
         if not sm.grid or o.cell is None:
@@ -725,6 +760,29 @@ class _Model:
                 (w.flags.add if op.value else w.flags.discard)(op.flag)
             elif op.op == "start_quest":
                 w.qa.add(op.quest)
+            elif op.op == "spawn_encounter":
+                key = "@enc:" + op.encounter          # '@' never occurs in a definition id
+                w.inv[key] = w.inv.get(key, 0) + 1
+
+    def defeat_sources(self, targets: set[str], w: _W, region: dict[str, set[Cell]]) -> int:
+        """Distinct characters of a target definition that can be fought now (engine counts their deaths):
+        accessible enemy/NPC placements, members of accessible encounter placements, spawned encounters."""
+        def members(enc_id: str) -> int:
+            e = self.cat.defs.get(enc_id)
+            return sum(m.count for m in getattr(e, "members", []) if m.ref in targets)
+        n = 0
+        for sm in self.scenes.values():
+            for o in sm.objs:
+                if not self.accessible(o, region, need=True):
+                    continue
+                if o.ref in targets and o.d.kind in ("enemy", "npc"):
+                    n += 1
+                elif o.d.kind == "encounter":
+                    n += members(o.ref)
+        for k, cnt in w.inv.items():
+            if k.startswith("@enc:"):
+                n += cnt * members(k[5:])
+        return n
 
     def grant_contents(self, o: _Obj, w: _W) -> None:
         for it in o.contents:
@@ -742,11 +800,13 @@ class _Model:
             targets.add(ob.target)
         if ob.type in ("collect", "deliver", "use_item"):
             return sum(w.inv.get(t, 0) for t in targets) >= ob.count
-        if ob.type in ("defeat", "interact", "dialogue"):
+        if ob.type == "defeat":
+            return self.defeat_sources(targets, w, region) >= ob.count
+        if ob.type in ("interact", "dialogue"):
             n = sum(1 for sm in self.scenes.values() for o in sm.objs
                     if (o.ref in targets or (ob.type == "dialogue" and isinstance(o.d, NpcDef)
-                                               and targets & set(o.d.dialogues))) and self.accessible(o, region))
-            return n >= (ob.count if ob.type == "defeat" else 1)
+                                               and targets & set(o.d.dialogues))) and self.accessible(o, region, need=True))
+            return n >= 1
         if ob.type == "visit":
             for sid, cells in region.items():
                 if b.scene and sid != b.scene:
@@ -769,6 +829,7 @@ class _Model:
 
     # -- closure -----------------------------------------------------------------------
     def closure(self, w: _W) -> tuple[dict[str, set[Cell]], list[tuple]]:
+        use_checks = False      # checks (force, pick lock) only once nothing else progresses: key routes first
         for _ in range(10_000):
             region = self.region(w)
             changed = False
@@ -783,20 +844,19 @@ class _Model:
                         w.inv[o.ref] = w.inv.get(o.ref, 0) + 1
                         changed = True
                     if isinstance(o.d, WorldObjectDef):
-                        if o.container and not o.d.interactions and ("c", sid, o.pid) not in w.taken:
+                        if o.container and ("c", sid, o.pid) not in w.taken and self._contents_open(o, w):
                             w.taken.add(("c", sid, o.pid))
                             self.grant_contents(o, w)
                             changed = True
+                        if self._advance(o, w, use_checks):
+                            changed = True
+                            continue
                         for i, it in enumerate(o.d.interactions):
                             opts = self.options(o, it, w)
-                            if not opts or not self._useful(o, i, it, w):
+                            if not opts or (opts == [None] and not self.nonmono(it.ops)) or not self._useful(o, i, it, w):
                                 continue
-                            if opts != [None] or self.nonmono(it.ops):
-                                for item in opts:
-                                    branches.append(("interact", sid, o.pid, i, item))
-                                continue
-                            self._interact(o, i, it, w, None)
-                            changed = True
+                            for item in opts:
+                                branches.append(("interact", sid, o.pid, i, item))
                     if isinstance(o.d, NpcDef):
                         for dl in o.d.dialogues:
                             dd = self.cat.defs.get(dl)
@@ -831,6 +891,10 @@ class _Model:
                     w.qd.add(qid)
                     changed = True
             if changed:
+                use_checks = False
+                continue
+            if not use_checks:
+                use_checks = True
                 continue
             for t in self.c.transitions:
                 if t.two_way or not self.cond(t.condition, w):
@@ -841,27 +905,98 @@ class _Model:
             return region, branches
         raise RuntimeError("closure did not converge")
 
+    def _gain(self, o: _Obj, i: int, it, w: _W) -> bool:
+        return bool(it.ops and ("i", o.sid, o.pid, i) not in w.taken) or \
+            (o.container and it.action in GATES and ("c", o.sid, o.pid) not in w.taken)
+
     def _useful(self, o: _Obj, i: int, it, w: _W) -> bool:
+        """A branching interaction (spends a key / loses a flag) is worth exploring when it gains something or
+        changes the state without making a passable object block."""
+        if self._gain(o, i, it, w):
+            return True
         cur = self.state(o, w)
-        if it.to_state and it.to_state != cur and not self.blocks(o, it.to_state):
-            return True
-        if it.ops and ("i", o.sid, o.pid, i) not in w.taken:
-            return True
-        if o.container and it.action in ("open", "search", "take") and ("c", o.sid, o.pid) not in w.taken:
+        return bool(it.to_state) and (self.blocks(o, cur) or not self.blocks(o, it.to_state))
+
+    def _contents_open(self, o: _Obj, w: _W) -> bool:
+        """engine._container_open: no open/search gate, or the state is one an open/search leads to."""
+        gates = [it for it in o.d.interactions if it.action in ("open", "search")]
+        return not gates or any(it.to_state is not None and it.to_state == self.state(o, w) for it in gates)
+
+    def _advance(self, o: _Obj, w: _W, use_checks: bool = True, max_depth: int = 8) -> bool:
+        """Monotone progress on one object through a bounded chain of free (non-spending) interactions:
+        reach a passable state of a blocking object (e.g. locked -unlock-> closed -open-> open), or perform a
+        not-yet-used gain (ops / container contents) without ever making a passable object block.
+        Routes without checks are tried first; the route that proved an opening is recorded (key/free/check)."""
+        cur = self.state(o, w)
+        cur_blocks = self.blocks(o, cur)
+        for allow_checks in ((False, True) if use_checks else (False,)):
+            prev: dict[str, tuple | None] = {cur: None}
+            depth = {cur: 0}
+            q = deque([cur])
+            found: tuple[str, tuple | None] | None = None
+            while q and found is None:
+                st = q.popleft()
+                if cur_blocks and st != cur and not self.blocks(o, st):
+                    found = (st, None)
+                    break
+                if depth[st] >= max_depth:
+                    continue
+                for i, it in enumerate(o.d.interactions):
+                    if it.check is not None and not allow_checks:
+                        continue
+                    if self.options(o, it, w, st) != [None] or self.nonmono(it.ops):
+                        continue
+                    nxt = it.to_state or st
+                    if not cur_blocks and self.blocks(o, nxt):
+                        continue
+                    if self._gain(o, i, it, w):
+                        found = (st, (i, it))
+                        break
+                    if nxt not in prev:
+                        prev[nxt] = (st, i, it)
+                        depth[nxt] = depth[st] + 1
+                        q.append(nxt)
+            if found is None:
+                continue
+            st, last = found
+            path: list[tuple[int, Any]] = []
+            x = st
+            while prev[x] is not None:
+                p_st, i, it = prev[x]  # type: ignore[misc]
+                path.append((i, it))
+                x = p_st
+            path.reverse()
+            if last is not None:
+                path.append(last)
+            for i, it in path:
+                self._interact(o, i, it, w, None)
+            if cur_blocks and not self.blocks(o, self.state(o, w)):
+                self.routes.setdefault((o.sid, o.pid), set()).add(self._route_label(o, [it for _, it in path]))
             return True
         return False
+
+    def _route_label(self, o: _Obj, its: list) -> str:
+        if any(it.check is not None for it in its):
+            return "check"
+        if any(self.group_of(o, it) for it in its):
+            return "key"
+        if any(it.condition.has_item or it.condition.has_item_in_group for it in its):
+            return "item"
+        if any(it.condition != Condition() for it in its):
+            return "condition"
+        return "free"
 
     def _interact(self, o: _Obj, i: int, it, w: _W, spend: str | None) -> None:
         if spend is not None:
             w.inv[spend] -= 1
             if w.inv[spend] <= 0:
                 del w.inv[spend]
-        if it.to_state and not self.blocks(o, it.to_state):
+        if it.to_state:
             w.objst[(o.sid, o.pid)] = it.to_state
         if it.ops and ("i", o.sid, o.pid, i) not in w.taken:
             w.taken.add(("i", o.sid, o.pid, i))
             self.apply_ops(it.ops, w)
-        if o.container and it.action in ("open", "search", "take") and ("c", o.sid, o.pid) not in w.taken:
+        if o.container and it.action in GATES and ("c", o.sid, o.pid) not in w.taken:
             w.taken.add(("c", o.sid, o.pid))
             self.grant_contents(o, w)
 
@@ -885,7 +1020,11 @@ class _Model:
         elif kind == "interact":
             _, sid, pid, i, item = br
             o = next(o for o in self.scenes[sid].objs if o.pid == pid)
-            self._interact(o, i, o.d.interactions[i], w, item)
+            it = o.d.interactions[i]
+            was = self.blocks(o, self.state(o, w))
+            self._interact(o, i, it, w, item)
+            if was and not self.blocks(o, self.state(o, w)):
+                self.routes.setdefault((o.sid, o.pid), set()).add("key" if item else self._route_label(o, [it]))
         elif kind == "ops":
             w.taken.add(br[1])
             self.apply_ops(br[2], w)
@@ -1045,6 +1184,19 @@ def _reachability(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: ru
                      c.start_scene)
         elif rp.terminal and rp.complete and exact:
             sink.add("ok", "no_soft_lock", "no reachable state loses every ending")
+    # which route proved each opened door (key routes are tried before checks)
+    for (sid, pid) in sorted(rp.opened):
+        o = next(o for o in pess.scenes[sid].objs if o.pid == pid)
+        routes = pess.routes.get((sid, pid), set())
+        if not routes:
+            continue
+        names = {"key": "a key", "item": "a required item", "condition": "a met condition (flag/quest)",
+                 "free": "a free action", "check": "a check"}
+        order = ["key", "item", "condition", "free", "check"]
+        how = " / ".join(names[r] for r in order if r in routes)
+        if routes == {"check"} and o.keyed:
+            how += " only (its key route was not proved)"
+        sink.add("ok", "door_route", f"'{o.d.name}' ({pid}) is proved openable via {how}", sid, pid)
     # doors that never open
     for (sid, pid), st in sorted(ro.frontier.items()):
         if (sid, pid) in ro.opened or (sid, pid) in rp.opened:
@@ -1106,6 +1258,14 @@ def _diagnose_door(model: _Model, door: _Obj, st: _St, res: _Result, maps) -> tu
 
 
 # ------------------------------------------------------------------------------ public entry points
+
+def anonymise(issues: Iterable[Issue], campaign: Campaign | None) -> list[Issue]:
+    """Blind form of issues produced elsewhere (fill, publication)."""
+    sink = _Sink(campaign, True)
+    for i in issues:
+        sink.add(i.level, i.code, i.message, i.scene, i.ref)
+    return sink.issues
+
 
 def validate_campaign(campaign: Campaign, maps: dict[str, MapDef], catalog: Catalog,
                       ruleset: rules_mod.Ruleset | None = None, *, blind: bool = False, published: bool = True,

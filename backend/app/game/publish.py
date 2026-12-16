@@ -21,7 +21,7 @@ from typing import Any, Iterable
 from app.game import rules as rules_mod
 from app.game.catalog import Catalog
 from app.game.fill import GroupRequest, _rng, bind_open_groups, fill_campaign
-from app.game.validate import has_errors, map_key, referenced_defs, validate_campaign
+from app.game.validate import anonymise, has_errors, map_key, referenced_defs, validate_campaign
 from app.game.world import Campaign, CampaignVersion, Issue, MapDef
 
 
@@ -78,7 +78,10 @@ def publish_campaign(campaign: Campaign, maps: dict[str, MapDef], catalog: Catal
                                     message=f"ruleset '{campaign.ruleset}' cannot be loaded")])
     seed = campaign.seed if seed is None else seed
     c, fill_issues = prepare_for_publication(campaign, maps, catalog, seed=seed, ruleset=rs, requests=requests)
-    issues = [i for i in fill_issues if i.level == "error"] + validate_campaign(c, maps, catalog, rs, blind=blind,
+    fill_errors = [i for i in fill_issues if i.level == "error"]
+    if blind:
+        fill_errors = anonymise(fill_errors, c)
+    issues = fill_errors + validate_campaign(c, maps, catalog, rs, blind=blind,
                                                                                  published=True)
     if has_errors(issues):
         raise PublishRefused(issues)
