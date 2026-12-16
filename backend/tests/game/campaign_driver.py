@@ -1,0 +1,294 @@
+"""Scripted playthrough driver for the built-in campaigns on the REAL engine (no mocks).
+
+Drives ``app.game.engine.apply`` with the WORLD systems installed (``world_systems.install_all`` when the
+module exists). High-level helpers walk heroes with legal moves only (the engine validates every step),
+acknowledge narrative/transition pauses, fight any combat that starts on the way and answer dialogues.
+Every command goes through the reducer; nothing in the state is edited by hand.
+"""
+
+from __future__ import annotations
+
+from collections import deque
+from typing import Any, Callable, Iterable
+
+from app.game import grid
+from app.game.dice import CounterRng, RngSource
+from app.game.engine import Actor, Outcome, Tx, apply, build_context, legal_moves, new_playthrough
+from app.game.state import Character, Playthrough
+from app.game.world import CampaignVersion
+
+try:  # WORLD systems (narrative / triggers / quests / events / dialogue) — used when present
+    from app.game.world_systems import install_all as _install_all
+    INSTALLERS: tuple = (_install_all,)
+except ImportError:  # pragma: no cover - only before the WORLD agent's modules exist
+    INSTALLERS = ()
+
+WORLD = bool(INSTALLERS)
+SYSTEM = Actor("system")
+
+
+class Stuck(AssertionError):
+    pass
+
+
+def template_hero(hid: str, template: str, name: str | None = None) -> dict:
+    return {"id": hid, "name": name or hid.title(), "template_id": template}
+
+
+class Driver:
+    def __init__(self, version: CampaignVersion, heroes: list[dict], *, mode: str = "solo", seed: int = 1,
+                 rng: RngSource | None = None, death_mode: str = "permadeath", world: bool = True):
+        self.ctx = build_context(version, SYSTEM, rng=rng or CounterRng(), installers=INSTALLERS if world else ())
+        self.pt: Playthrough = new_playthrough(self.ctx, "pt-demo", mode, seed=seed)
+        self.logs: list[Any] = []
+        self.commands = 0
+        self.do({"type": "start", "heroes": heroes, "dice_mode": "digital", "death_mode": death_mode})
+
+    # ------------------------------------------------------------------ raw commands
+    def try_(self, cmd: dict) -> Outcome:
+        out = apply(self.pt, cmd, self.ctx)
+        self.commands += 1
+        if out.ok:
+            self.pt = out.state
+            self.logs.extend(out.logs)
+        return out
+
+    def do(self, cmd: dict) -> Outcome:
+        out = self.try_(cmd)
+        assert out.ok, (cmd, out.rejection)
+        return out
+
+    def kinds(self) -> list[str]:
+        return [e.kind for e in self.logs]
+
+    def logged(self, kind: str, **match: Any) -> list[Any]:
+        return [e for e in self.logs if e.kind == kind and all(e.data.get(k) == v for k, v in match.items())]
+
+    # ------------------------------------------------------------------ state helpers
+    @property
+    def over(self) -> bool:
+        return self.pt.outcome is not None
+
+    def hero(self, hid: str) -> Character:
+        return self.pt.characters[hid]
+
+    def living(self) -> list[str]:
+        return [h for h in self.pt.heroes if self.pt.characters[h].alive]
+
+    def obj(self, oid: str, scene: str | None = None):
+        return self.pt.scenes[scene or self.pt.scene].objects[oid]
+
+    def owns(self, hid: str, item: str) -> bool:
+        h = self.hero(hid)
+        return item in h.inventory or item in h.equipped.values()
+
+    def dialogue(self) -> dict | None:
+        return (self.pt.world.get("dialogue") or {}).get("active")
+
+    # ------------------------------------------------------------------ pauses and turns
+    def settle(self) -> None:
+        """Acknowledge every open pause (narration, transition) on behalf of whoever is awaited."""
+        guard = 0
+        while self.pt.pause is not None and not self.over:
+            guard += 1
+            assert guard < 50, f"pause does not close: {self.pt.pause}"
+            who = self.pt.pause.awaiting[0]
+            self.do({"type": "ack", "hero": None if who == "gm" else who, "accept": True})
+
+    def _ensure_turn(self, hid: str, budget: int = 40) -> None:
+        for _ in range(budget):
+            self.settle()
+            if self.over:
+                return
+            if self.pt.combat:
+                self.fight_step()
+                continue
+            act = self.pt.turn.active
+            if act == hid and not self.pt.turn.acted:
+                return
+            assert act is not None, "no active character outside combat"
+            self.do({"type": "end_turn", "hero": act})
+        raise Stuck(f"{hid} never got a turn")
+
+    def act(self, hid: str, cmd: dict) -> Outcome:
+        """Run one hero command on that hero's own turn (other heroes pass, combat is fought first)."""
+        self._ensure_turn(hid)
+        if self.over:
+            raise Stuck("the game ended before the command")
+        out = self.do(cmd)
+        self.settle()
+        return out
+
+    def try_act(self, hid: str, cmd: dict) -> Outcome:
+        self._ensure_turn(hid)
+        out = self.try_(cmd)
+        self.settle()
+        return out
+
+    # ------------------------------------------------------------------ movement
+    def _space(self) -> grid.Space:
+        tx = Tx(self.pt, self.ctx)
+        sp = tx.space(None, include_hidden=False)
+        assert sp is not None, "no grid on this scene"
+        sp.occupied = set()
+        return sp
+
+    def _dist_field(self, goals: Iterable[tuple[int, int]]) -> dict[tuple[int, int], int]:
+        sp = self._space()
+        dist: dict[tuple[int, int], int] = {}
+        q: deque = deque()
+        for g in goals:
+            if sp.static_free(g) and g not in sp.blocked_objects:
+                dist[g] = 0
+                q.append(g)
+        while q:
+            c = q.popleft()
+            for n in grid.neighbours(c, sp.adjacency):
+                if n not in dist and sp.passable(n):
+                    dist[n] = dist[c] + 1
+                    q.append(n)
+        return dist
+
+    def near_cells(self, cell: tuple[int, int]) -> set[tuple[int, int]]:
+        sp = self._space()
+        return {n for n in grid.neighbours(cell, sp.adjacency) if sp.passable(n)} | (
+            {cell} if sp.passable(cell) else set())
+
+    def goto(self, hid: str, target: tuple[int, int], *, near: bool = False, max_turns: int = 40,
+             stop: Callable[["Driver"], bool] | None = None) -> bool:
+        """Walk ``hid`` to ``target`` (or next to it). Fights any combat that starts. False = stopped/ended."""
+        for _ in range(max_turns * 4):
+            self.settle()
+            if self.over or not self.hero(hid).alive:
+                return False
+            if stop is not None and stop(self):
+                return False
+            if self.pt.combat:
+                self.fight_step()
+                continue
+            goals = self.near_cells(target) if near else {target}
+            here = self.hero(hid).pos.cell()
+            if here in goals or (near and here is not None and max(abs(here[0] - target[0]), abs(here[1] - target[1])) <= 1):
+                return True
+            self._ensure_turn(hid)
+            if self.over or self.pt.combat:
+                continue
+            dist = self._dist_field(goals)
+            moves = legal_moves(self.pt, self.ctx, hid)
+            here_d = dist.get(here, 10 ** 6)
+            best = min(moves, key=lambda c: (dist.get(c, 10 ** 6), c), default=None)
+            if best is None or dist.get(best, 10 ** 6) >= here_d:
+                self.do({"type": "end_turn", "hero": hid})
+                continue
+            self.do({"type": "move", "hero": hid, "x": best[0], "y": best[1]})
+        raise Stuck(f"{hid} could not reach {target} in scene {self.pt.scene}")
+
+    def gather(self, target: tuple[int, int]) -> None:
+        """Bring every living hero next to ``target`` (used before a transition in group modes)."""
+        for h in self.living():
+            self.goto(h, target, near=True)
+
+    # ------------------------------------------------------------------ world actions
+    def interact(self, hid: str, obj: str, action: str, *, retries: int = 12) -> bool:
+        """Use an object (walks next to it). A check may fail: it is retried on later turns. True on success."""
+        o = self.obj(obj)
+        for _ in range(retries):
+            if not self.goto(hid, (o.x, o.y), near=True):
+                return False
+            before = (self.obj(obj).state, self.obj(obj).removed)
+            out = self.act(hid, {"type": "interact", "hero": hid, "object": obj, "action": action})
+            if any(e.kind == "interacted" and e.data.get("object") == obj for e in out.logs):
+                return True
+            assert (self.obj(obj).state, self.obj(obj).removed) == before
+        return False
+
+    def take(self, hid: str, obj: str, item: str | None = None) -> None:
+        o = self.obj(obj)
+        self.goto(hid, (o.x, o.y), near=True)
+        self.act(hid, {"type": "take_item", "hero": hid, "object": obj, "item": item})
+
+    def travel(self, hid: str, transition: str, point_cell: tuple[int, int]) -> None:
+        if self.pt.mode not in ("solo", "test"):
+            self.gather(point_cell)
+        else:
+            self.goto(hid, point_cell, near=True)
+        self.act(hid, {"type": "travel", "hero": hid, "transition": transition})
+        self.settle()
+
+    def talk(self, hid: str, npc: str, options: list[str]) -> None:
+        ch = self.pt.characters[npc]
+        self.goto(hid, ch.pos.cell(), near=True)
+        self.act(hid, {"type": "dialogue_start", "hero": hid, "npc": npc})
+        for opt in options:
+            s = self.dialogue()
+            assert s is not None, f"dialogue ended before option {opt}"
+            self.do({"type": "dialogue_choose", "session": s["id"], "step": s["step"], "option": opt})
+            self.settle()
+        if self.dialogue() is not None:
+            s = self.dialogue()
+            self.do({"type": "dialogue_leave", "session": s["id"]})
+
+    # ------------------------------------------------------------------ combat
+    def _enemies(self, visible: bool = True) -> list[Character]:
+        """Engaged living enemies of the scene; ``visible=False`` also lists those that slipped out of sight
+        (a player keeps searching for them — combat lasts while they are engaged)."""
+        tx = Tx(self.pt, self.ctx)
+        return [e for e in self.pt.enemies() if e.alive and e.engaged and tx.in_scene(e)
+                and (not visible or not tx.is_secret_char(e))]
+
+    def fight_step(self) -> None:
+        """One hero decision in combat: heal when low, attack the nearest enemy in reach, else close in."""
+        self.settle()
+        if self.over or not self.pt.combat:
+            return
+        hid = self.pt.turn.active
+        assert hid in self.pt.heroes, f"combat waits for a non-hero: {hid}"
+        h = self.hero(hid)
+        tx = Tx(self.pt, self.ctx)
+        if h.hp * 3 <= h.max_hp:
+            potion = next((i for i in h.inventory if i.startswith(("consumable.healing_potion", "consumable.herb.healing"))), None)
+            if potion:
+                self.do({"type": "use_item", "hero": hid, "item": potion})
+                self.settle()
+                if self.over or not self.pt.combat or self.pt.turn.active != hid:
+                    return
+        from app.game.engine import hero_attack
+        atk, _ = hero_attack(tx, h)
+        foes = sorted(self._enemies(), key=lambda e: (tx.distance(h.pos.cell(), e.pos.cell()), e.hp, e.id))
+        for e in foes:
+            if tx.distance(h.pos.cell(), e.pos.cell()) <= atk.range:
+                self.do({"type": "attack", "hero": hid, "target": e.id})
+                return
+        hunt = foes or sorted(self._enemies(visible=False), key=lambda e: (tx.distance(h.pos.cell(), e.pos.cell()), e.id))
+        if not hunt:
+            self.do({"type": "end_turn", "hero": hid})
+            return
+        target = hunt[0].pos.cell()
+        if self.pt.turn.movement_left > 0:
+            goals = {c for c in self._space().cells_within(target, atk.range) if self._space().static_free(c)}
+            dist = self._dist_field(goals)
+            moves = legal_moves(self.pt, self.ctx, hid)
+            here_d = dist.get(h.pos.cell(), 10 ** 6)
+            best = min(moves, key=lambda c: (dist.get(c, 10 ** 6), c), default=None)
+            if best is not None and dist.get(best, 10 ** 6) < here_d:
+                self.do({"type": "move", "hero": hid, "x": best[0], "y": best[1]})
+                self.settle()                       # a narrative point / trigger may pause the scene
+                if self.over or not self.pt.combat or self.pt.turn.active != hid:
+                    return
+                h = self.hero(hid)
+                tx = Tx(self.pt, self.ctx)
+                for e in sorted(self._enemies(), key=lambda e: (tx.distance(h.pos.cell(), e.pos.cell()), e.hp, e.id)):
+                    if tx.distance(h.pos.cell(), e.pos.cell()) <= atk.range:
+                        self.do({"type": "attack", "hero": hid, "target": e.id})
+                        return
+        self.settle()
+        if self.pt.combat and self.pt.turn.active == hid and not self.over:
+            self.do({"type": "end_turn", "hero": hid})
+
+    def fight(self, max_steps: int = 400) -> None:
+        for _ in range(max_steps):
+            self.settle()
+            if self.over or not self.pt.combat:
+                return
+            self.fight_step()
+        raise Stuck("combat did not finish")

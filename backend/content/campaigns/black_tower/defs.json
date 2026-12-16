@@ -1,0 +1,797 @@
+{
+ "campaign": "black_tower",
+ "definitions": [
+  {
+   "id": "bt.key.ring_code",
+   "kind": "world_object",
+   "name": "Записка с кодом кодовых колец",
+   "description": "Клочок бумаги с пятью цифрами, придавленный в сундуке смотрителей.",
+   "subtype": "key",
+   "portable": true,
+   "interactions": [
+    {
+     "action": "take"
+    }
+   ],
+   "campaign_bound": true,
+   "origin": "builtin",
+   "media": {
+    "icon": "icon.item.key"
+   }
+  },
+  {
+   "id": "bt.open.ring_code",
+   "kind": "group",
+   "name": "Кодовые кольца башенной двери",
+   "purpose": "open",
+   "members": [
+    "bt.key.ring_code"
+   ],
+   "origin": "builtin"
+  },
+  {
+   "id": "bt.door.gate",
+   "kind": "world_object",
+   "name": "Окованная дверь с кодовыми кольцами",
+   "description": "Замок из пяти кодовых колец. Из щели тянет машинным маслом.",
+   "subtype": "door",
+   "states": [
+    "locked",
+    "closed",
+    "open",
+    "broken"
+   ],
+   "initial_state": "locked",
+   "blocks_movement": {
+    "locked": true,
+    "closed": true,
+    "open": false,
+    "broken": false
+   },
+   "interactions": [
+    {
+     "action": "unlock",
+     "open_group": "bt.open.ring_code",
+     "from_states": [
+      "locked"
+     ],
+     "to_state": "closed"
+    },
+    {
+     "action": "read",
+     "from_states": [
+      "locked"
+     ],
+     "to_state": "closed",
+     "check": {
+      "stat": "intellect",
+      "difficulty": "normal"
+     }
+    },
+    {
+     "action": "use",
+     "from_states": [
+      "locked"
+     ],
+     "to_state": "closed",
+     "condition": {
+      "flag": "bt_raven_opened"
+     }
+    },
+    {
+     "action": "force",
+     "from_states": [
+      "locked",
+      "closed"
+     ],
+     "to_state": "broken",
+     "check": {
+      "stat": "strength",
+      "difficulty": "hard"
+     },
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "bt_alarm"
+      }
+     ]
+    },
+    {
+     "action": "open",
+     "from_states": [
+      "closed"
+     ],
+     "to_state": "open"
+    },
+    {
+     "action": "close",
+     "from_states": [
+      "open"
+     ],
+     "to_state": "closed"
+    }
+   ],
+   "campaign_bound": true,
+   "origin": "builtin",
+   "media": {
+    "icon": "object.door.closed"
+   }
+  },
+  {
+   "id": "bt.npc.raven",
+   "kind": "npc",
+   "name": "Механический ворон с латунными шестернями",
+   "description": "Слишком тяжёлый для птицы. Не сводит с вас глаз.",
+   "role": "story",
+   "dialogues": [
+    "bt.dlg.raven"
+   ],
+   "campaign_bound": true,
+   "origin": "builtin"
+  },
+  {
+   "id": "bt.dlg.raven",
+   "kind": "dialogue",
+   "name": "Разговор с механическим вороном",
+   "universal": false,
+   "start": "start",
+   "origin": "builtin",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Механический ворон",
+     "text": "Ворон наклоняет голову. Под перьями что-то тихо щёлкает и жужжит.",
+     "options": [
+      {
+       "id": "look",
+       "text": "Приглядеться к шестерням под перьями",
+       "check": {
+        "stat": "perception",
+        "difficulty": "normal"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "bt_raven_trusts"
+        }
+       ],
+       "fail_ops": [
+        {
+         "op": "damage",
+         "amount": 1,
+         "target": "self"
+        }
+       ],
+       "next": "trust"
+      },
+      {
+       "id": "leave",
+       "text": "Оставить ворона в покое"
+      }
+     ]
+    },
+    {
+     "id": "trust",
+     "speaker": "Механический ворон",
+     "text": "Латунные шестерни, клеймо смотрителей. Это посыльный — кто-то в башне его построил.",
+     "options": [
+      {
+       "id": "ask_door",
+       "text": "Попросить ворона открыть дверь башни",
+       "condition": {
+        "flag": "bt_raven_trusts"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "bt_raven_opened"
+        },
+        {
+         "op": "narrate",
+         "text_id": "bt.raven_door"
+        }
+       ]
+      },
+      {
+       "id": "leave",
+       "text": "Отпустить ворона"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bt.npc.velm",
+   "kind": "npc",
+   "name": "Вельм, последний смотритель башни",
+   "description": "Седой старик с лампой за столом, заваленным чертежами.",
+   "role": "story",
+   "dialogues": [
+    "bt.dlg.velm"
+   ],
+   "campaign_bound": true,
+   "origin": "builtin"
+  },
+  {
+   "id": "bt.dlg.velm",
+   "kind": "dialogue",
+   "name": "Разговор со смотрителем Вельмом",
+   "universal": false,
+   "start": "start",
+   "origin": "builtin",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Вельм",
+     "text": "Старик поднимает на вас усталые глаза. «Значит, сигнал всё-таки увидели».",
+     "options": [
+      {
+       "id": "signal",
+       "text": "Расспросить о сигнале",
+       "ops": [
+        {
+         "op": "start_quest",
+         "quest": "bt.quest.signal"
+        },
+        {
+         "op": "set_flag",
+         "flag": "bt_velm_told"
+        }
+       ],
+       "next": "dam"
+      },
+      {
+       "id": "niche",
+       "text": "Спросить о залитой нише",
+       "ops": [
+        {
+         "op": "start_quest",
+         "quest": "bt.quest.gloves"
+        }
+       ],
+       "next": "start"
+      },
+      {
+       "id": "valve",
+       "text": "Спросить о масляной заслонке",
+       "next": "valve"
+      },
+      {
+       "id": "bye",
+       "text": "Попрощаться"
+      }
+     ]
+    },
+    {
+     "id": "dam",
+     "speaker": "Вельм",
+     "text": "«Маяк держит шлюзы старой плотины над вашей деревней. Опора треснула, линза сбилась. Я мигаю, зову на помощь, но сам наверх уже не поднимусь. Рукоять механизма лестницы — на моём столе, звёздная карта для линзы — где-то в стеллажах».",
+     "options": [
+      {
+       "id": "back",
+       "text": "Спросить о другом",
+       "next": "start"
+      },
+      {
+       "id": "bye",
+       "text": "Обещать зажечь маяк"
+      }
+     ]
+    },
+    {
+     "id": "valve",
+     "speaker": "Вельм",
+     "text": "«Заслонка перекрывает масло, которое питает маяк. Закроете её — свет погаснет, и плотину никто не предупредит. Не трогайте её».",
+     "options": [
+      {
+       "id": "back",
+       "text": "Спросить о другом",
+       "next": "start"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bt.item.crank",
+   "kind": "world_object",
+   "name": "Бронзовая рукоять смотрителей",
+   "description": "Рукоять с гербом смотрителей; подходит к гнезду механизма лестницы.",
+   "subtype": "key",
+   "portable": true,
+   "interactions": [
+    {
+     "action": "take"
+    }
+   ],
+   "campaign_bound": true,
+   "origin": "builtin"
+  },
+  {
+   "id": "bt.item.star_chart",
+   "kind": "world_object",
+   "name": "Звёздная карта для линзы",
+   "description": "Схема, по которой выставляют линзу маяка.",
+   "subtype": "story_object",
+   "portable": true,
+   "interactions": [
+    {
+     "action": "take"
+    }
+   ],
+   "campaign_bound": true,
+   "origin": "builtin",
+   "media": {
+    "icon": "icon.item.treasure_map"
+   }
+  },
+  {
+   "id": "bt.item.raven_plans",
+   "kind": "world_object",
+   "name": "Чертежи латунного ворона",
+   "description": "Аккуратные чертежи механического посыльного с пометками на полях.",
+   "subtype": "story_object",
+   "portable": true,
+   "interactions": [
+    {
+     "action": "take"
+    }
+   ],
+   "campaign_bound": true,
+   "origin": "builtin"
+  },
+  {
+   "id": "bt.gear.keeper_gloves",
+   "kind": "gear",
+   "name": "Латунные перчатки смотрителей",
+   "description": "Цепкие пальцы: проще лазать и ловить.",
+   "slot": "accessory",
+   "stat_mods": {
+    "dexterity": 1
+   },
+   "origin": "builtin"
+  },
+  {
+   "id": "bt.obstacle.stairs",
+   "kind": "world_object",
+   "name": "Разошедшиеся пролёты винтовой лестницы",
+   "description": "Пролёты разошлись на середине. В стене — пустое гнездо механизма.",
+   "subtype": "obstacle",
+   "states": [
+    "apart",
+    "joined"
+   ],
+   "initial_state": "apart",
+   "blocks_movement": {
+    "apart": true,
+    "joined": false
+   },
+   "interactions": [
+    {
+     "action": "use",
+     "from_states": [
+      "apart"
+     ],
+     "to_state": "joined",
+     "condition": {
+      "has_item": "bt.item.crank"
+     }
+    },
+    {
+     "action": "force",
+     "from_states": [
+      "apart"
+     ],
+     "to_state": "joined",
+     "check": {
+      "stat": "dexterity",
+      "difficulty": "hard",
+      "tool_group": "group.tool.climb"
+     }
+    }
+   ],
+   "campaign_bound": true,
+   "origin": "builtin"
+  },
+  {
+   "id": "bt.valve.oil",
+   "kind": "world_object",
+   "name": "Заслонка масляной магистрали маяка",
+   "description": "Толстая труба уходит под потолок, к самому маяку.",
+   "subtype": "mechanism",
+   "states": [
+    "open",
+    "shut"
+   ],
+   "initial_state": "open",
+   "interactions": [
+    {
+     "action": "use",
+     "from_states": [
+      "open"
+     ],
+     "to_state": "shut",
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "bt_oil_cut"
+      },
+      {
+       "op": "narrate",
+       "text_id": "bt.oil_cut"
+      }
+     ]
+    }
+   ],
+   "campaign_bound": true,
+   "origin": "builtin"
+  },
+  {
+   "id": "bt.story.journal",
+   "kind": "world_object",
+   "name": "Журнал смотрителя маяка",
+   "description": "Последние записи сделаны дрожащей рукой.",
+   "subtype": "story_object",
+   "states": [
+    "ready",
+    "read"
+   ],
+   "initial_state": "ready",
+   "interactions": [
+    {
+     "action": "read",
+     "from_states": [
+      "ready"
+     ],
+     "to_state": "read",
+     "ops": [
+      {
+       "op": "start_quest",
+       "quest": "bt.quest.signal"
+      },
+      {
+       "op": "narrate",
+       "text_id": "bt.journal"
+      }
+     ]
+    }
+   ],
+   "campaign_bound": true,
+   "origin": "builtin"
+  },
+  {
+   "id": "bt.story.lens",
+   "kind": "world_object",
+   "name": "Линза сигнального маяка",
+   "description": "Огромная линза мигает неровно, будто задыхается.",
+   "subtype": "story_object",
+   "states": [
+    "cracked",
+    "aligned",
+    "lit"
+   ],
+   "initial_state": "cracked",
+   "interactions": [
+    {
+     "action": "use",
+     "from_states": [
+      "cracked"
+     ],
+     "to_state": "aligned",
+     "condition": {
+      "has_item": "bt.item.star_chart"
+     }
+    },
+    {
+     "action": "read",
+     "from_states": [
+      "cracked"
+     ],
+     "to_state": "aligned",
+     "check": {
+      "stat": "intellect",
+      "difficulty": "very_hard"
+     }
+    },
+    {
+     "action": "pull",
+     "from_states": [
+      "aligned"
+     ],
+     "to_state": "lit",
+     "condition": {
+      "flag_absent": "bt_oil_cut"
+     },
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "bt_beacon_lit"
+      },
+      {
+       "op": "narrate",
+       "text_id": "bt.beacon_lit"
+      }
+     ]
+    }
+   ],
+   "campaign_bound": true,
+   "origin": "builtin"
+  },
+  {
+   "id": "bt.well",
+   "kind": "world_object",
+   "name": "Сухой колодец у башенной стены",
+   "description": "Верёвка уходит вниз, в темноту. Обратно по ней не подняться.",
+   "subtype": "transition",
+   "interactions": [
+    {
+     "action": "travel"
+    }
+   ],
+   "campaign_bound": true,
+   "origin": "builtin"
+  },
+  {
+   "id": "bt.enemy.sentry",
+   "kind": "enemy",
+   "name": "Латунный часовой",
+   "subtype": "construct",
+   "role": "minion",
+   "campaign_bound": true,
+   "origin": "builtin",
+   "description": "Скрипучий механический страж с дубинкой.",
+   "body": {
+    "stats": {
+     "strength": 2,
+     "dexterity": 1,
+     "intellect": 0,
+     "endurance": 2,
+     "perception": 1,
+     "luck": 0
+    },
+    "hp": 8,
+    "attacks": [
+     {
+      "name": "Удар латунной дубинкой",
+      "stat": "strength",
+      "range": 1,
+      "damage": 3
+     }
+    ]
+   },
+   "behaviour": {
+    "profile": "aggressive",
+    "weights": {
+     "attack": 3,
+     "advance": 2,
+     "hold": 1
+    }
+   }
+  },
+  {
+   "id": "bt.enemy.crossbow",
+   "kind": "enemy",
+   "name": "Медный самострел на ножках",
+   "subtype": "construct",
+   "role": "archer",
+   "campaign_bound": true,
+   "origin": "builtin",
+   "description": "Держится поодаль и стреляет болтами.",
+   "body": {
+    "stats": {
+     "strength": 0,
+     "dexterity": 2,
+     "intellect": 0,
+     "endurance": 1,
+     "perception": 2,
+     "luck": 0
+    },
+    "hp": 7,
+    "attacks": [
+     {
+      "name": "Болт из самострела",
+      "stat": "perception",
+      "range": 5,
+      "damage": 3
+     }
+    ]
+   },
+   "behaviour": {
+    "profile": "cautious",
+    "weights": {
+     "attack": 3,
+     "retreat": 2,
+     "hold": 1
+    }
+   }
+  },
+  {
+   "id": "bt.boss.lens_keeper",
+   "kind": "enemy",
+   "name": "Латунный хранитель линзы",
+   "subtype": "construct",
+   "role": "boss",
+   "campaign_bound": true,
+   "origin": "builtin",
+   "description": "Последний страж маяка: тяжёлые кулаки и луч из треснувшего стекла.",
+   "body": {
+    "stats": {
+     "strength": 3,
+     "dexterity": 1,
+     "intellect": 2,
+     "endurance": 3,
+     "perception": 2,
+     "luck": 0
+    },
+    "hp": 24,
+    "attacks": [
+     {
+      "name": "Латунный кулак",
+      "stat": "strength",
+      "range": 1,
+      "damage": 5
+     },
+     {
+      "name": "Луч треснувшей линзы",
+      "stat": "intellect",
+      "range": 4,
+      "damage": 3,
+      "accuracy": -1
+     }
+    ]
+   },
+   "behaviour": {
+    "profile": "boss",
+    "weights": {
+     "attack": 4,
+     "advance": 2,
+     "hold": 1
+    }
+   }
+  },
+  {
+   "id": "bt.enc.hall",
+   "kind": "encounter",
+   "name": "Часовые нижнего зала",
+   "origin": "builtin",
+   "members": [
+    {
+     "ref": "bt.enemy.sentry",
+     "count": 2
+    },
+    {
+     "ref": "bt.enemy.crossbow",
+     "count": 1
+    }
+   ],
+   "difficulty": "hard",
+   "min_cells": 21
+  },
+  {
+   "id": "bt.enc.alarm",
+   "kind": "encounter",
+   "name": "Разбуженный грохотом часовой",
+   "origin": "builtin",
+   "members": [
+    {
+     "ref": "bt.enemy.sentry",
+     "count": 1
+    }
+   ],
+   "difficulty": "easy",
+   "min_cells": 9
+  },
+  {
+   "id": "bt.enc.lens",
+   "kind": "encounter",
+   "name": "Хранитель линзы и его часовой",
+   "origin": "builtin",
+   "members": [
+    {
+     "ref": "bt.boss.lens_keeper",
+     "count": 1
+    },
+    {
+     "ref": "bt.enemy.sentry",
+     "count": 1
+    }
+   ],
+   "difficulty": "very_hard",
+   "min_cells": 21
+  },
+  {
+   "id": "bt.quest.signal",
+   "kind": "quest",
+   "name": "Сигнал для плотины",
+   "origin": "builtin",
+   "description": "Зажечь маяк ровным светом, чтобы на плотине поняли сигнал.",
+   "activation": "trigger",
+   "optional": false,
+   "objective": {
+    "type": "flag",
+    "flag": "bt_beacon_lit"
+   }
+  },
+  {
+   "id": "bt.quest.gloves",
+   "kind": "quest",
+   "name": "Перчатки из залитой ниши",
+   "origin": "builtin",
+   "description": "Достать из залитой ниши архива ящик с перчатками смотрителей.",
+   "activation": "trigger",
+   "optional": true,
+   "objective": {
+    "type": "collect",
+    "target": "bt.gear.keeper_gloves"
+   },
+   "rewards": [
+    {
+     "op": "give_item",
+     "item": "consumable.healing_potion.std"
+    }
+   ]
+  },
+  {
+   "id": "bt.quest.plans",
+   "kind": "quest",
+   "name": "Тайна латунного ворона",
+   "origin": "builtin",
+   "description": "Тайно забрать чертежи механического ворона.",
+   "activation": "initial",
+   "secret": true,
+   "optional": true,
+   "objective": {
+    "type": "collect",
+    "target": "bt.item.raven_plans"
+   }
+  },
+  {
+   "id": "bt.event.blue_flash",
+   "kind": "event",
+   "name": "Синий отблеск над холмами",
+   "category": "story",
+   "scope": "global",
+   "impact": 0.3,
+   "origin": "builtin",
+   "ops": [
+    {
+     "op": "narrate",
+     "text_id": "bt.ev_flash"
+    }
+   ]
+  },
+  {
+   "id": "bt.event.cold_wind",
+   "kind": "event",
+   "name": "Ледяной порыв с холмов",
+   "category": "negative",
+   "scope": "global",
+   "impact": 1.0,
+   "origin": "builtin",
+   "ops": [
+    {
+     "op": "damage",
+     "amount": 1,
+     "target": "any_character"
+    }
+   ]
+  },
+  {
+   "id": "bt.event.warm_hearth",
+   "kind": "event",
+   "name": "Тёплое дыхание старых печей",
+   "category": "positive",
+   "scope": "global",
+   "impact": 1.0,
+   "origin": "builtin",
+   "repeatable": true,
+   "ops": [
+    {
+     "op": "heal",
+     "amount": 2,
+     "target": "party"
+    }
+   ]
+  }
+ ]
+}

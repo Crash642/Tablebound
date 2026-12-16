@@ -1,0 +1,24 @@
+{
+ "id": "bt.map.epilogue",
+ "version": 1,
+ "name": "Холмы над долиной",
+ "description": "Склон холма, откуда видны башня, плотина и деревня в долине.",
+ "image": null,
+ "grid": null,
+ "blocked": [],
+ "points": [
+  {
+   "id": "arrival",
+   "kind": "entry",
+   "cell": null
+  }
+ ],
+ "regions": [],
+ "objects": [],
+ "tags": [
+  "outdoor",
+  "black_tower"
+ ],
+ "setting": "fantasy",
+ "atmosphere": []
+}

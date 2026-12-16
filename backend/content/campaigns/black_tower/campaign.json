@@ -1,0 +1,614 @@
+{
+ "id": "black_tower",
+ "name": "Чёрная башня",
+ "description": "Короткое приключение для одного-двух героев: старая башня, механические стражи и маяк над долиной. Можно идти напролом, искать обход или договариваться.",
+ "premise": "Третью ночь подряд над холмами мигает синий свет — с вершины Чёрной башни, где никто не живёт уже сто лет. Староста просит вас узнать, кто подаёт сигнал и зачем.",
+ "setting": "fantasy",
+ "sets": [],
+ "kind": "story",
+ "prep": "manual",
+ "ruleset": "candidate-1",
+ "duration": "short",
+ "party": {
+  "min_heroes": 1,
+  "max_heroes": 2,
+  "allowed_classes": [
+   "class.class.berserker",
+   "class.class.envoy",
+   "class.class.fortune_seeker",
+   "class.class.guardian",
+   "class.class.healer",
+   "class.class.mage",
+   "class.class.paladin",
+   "class.class.ranger",
+   "class.class.rogue",
+   "class.class.scout",
+   "class.class.wanderer",
+   "class.class.warrior"
+  ],
+  "hero_templates": [
+   "hero_template.berserker.hillman",
+   "hero_template.berserker.raging",
+   "hero_template.berserker.reaver",
+   "hero_template.berserker.tribal",
+   "hero_template.envoy.jester",
+   "hero_template.envoy.minstrel",
+   "hero_template.envoy.skald",
+   "hero_template.envoy.storyteller",
+   "hero_template.fortune_seeker.gambler",
+   "hero_template.fortune_seeker.treasure_hunter",
+   "hero_template.fortune_seeker.trickster",
+   "hero_template.fortune_seeker.vagabond",
+   "hero_template.guardian.bulwark",
+   "hero_template.guardian.sentinel",
+   "hero_template.guardian.templar",
+   "hero_template.guardian.warden",
+   "hero_template.healer.exorcist",
+   "hero_template.healer.field_medic",
+   "hero_template.healer.herbal",
+   "hero_template.healer.pilgrim",
+   "hero_template.mage.cryomancer",
+   "hero_template.mage.hexer",
+   "hero_template.mage.pyromancer",
+   "hero_template.mage.scholar",
+   "hero_template.paladin.crusader",
+   "hero_template.paladin.gravewarden",
+   "hero_template.paladin.inquisitor",
+   "hero_template.paladin.slayer",
+   "hero_template.ranger.pathfinder",
+   "hero_template.ranger.scout",
+   "hero_template.ranger.sniper",
+   "hero_template.ranger.trapper",
+   "hero_template.rogue.acrobat",
+   "hero_template.rogue.burglar",
+   "hero_template.rogue.pickpocket",
+   "hero_template.rogue.poisoner",
+   "hero_template.scout.knife_thrower",
+   "hero_template.scout.outrider",
+   "hero_template.scout.slinger",
+   "hero_template.scout.tracker",
+   "hero_template.wanderer.courier",
+   "hero_template.wanderer.drifter",
+   "hero_template.wanderer.explorer",
+   "hero_template.wanderer.hedge_mage",
+   "hero_template.wanderer.sellsword",
+   "hero_template.wanderer.smuggler",
+   "hero_template.warrior.duelist",
+   "hero_template.warrior.mercenary",
+   "hero_template.warrior.recruit",
+   "hero_template.warrior.veteran"
+  ],
+  "modes": [
+   "gm",
+   "no_gm",
+   "solo"
+  ],
+  "death_modes": [
+   "permadeath",
+   "lenient"
+  ]
+ },
+ "start_scene": "yard",
+ "start_point": "entry",
+ "seed": 1712,
+ "tags": [
+  "builtin",
+  "demo",
+  "black_tower"
+ ],
+ "texts": {
+  "bt.intro": "Обломки стен поросли травой. Над дверью башни в такт мигает синий свет, а на гребне стены сидит ворон и не сводит с вас глаз. Угли в костровище ещё тёплые.",
+  "bt.campfire_cache": "Под камнем у костровища кто-то оставил завёрнутый в тряпицу пузырёк.",
+  "bt.raven_door": "Ворон слетает на замок, клювом поворачивает кольца и улетает внутрь через бойницу.",
+  "bt.hall_gears": "Зал занимают огромные шестерни. Винтовая лестница наверх разошлась на середине; в стене зияет пустое гнездо механизма.",
+  "bt.alarm": "Грохот выбитой двери прокатился по залу. Где-то в шестернях щёлкнул и ожил ещё один часовой.",
+  "bt.archive_lamp": "Вдали горит лампа, и кто-то надсадно кашляет. За столом, заваленным чертежами, сидит седой старик.",
+  "bt.journal": "«Опора треснула. Линзу без звёздной карты не выставить. Рукоять — на столе. Если не успею — пусть кто-нибудь зажжёт свет: три длинных, два коротких».",
+  "bt.oil_cut": "Заслонка встаёт на место с глухим стуком. Труба под потолком затихает, и где-то наверху гаснет свет.",
+  "bt.beacon_landing": "Ветер свистит сквозь бойницы. Посреди камеры — огромная линза на треснувшей опоре, а рядом медленно поворачивается латунная фигура.",
+  "bt.beacon_lit": "Метки на карте совпадают с насечками на линзе. Свет становится ровным: три длинных, два коротких.",
+  "bt.ev_flash": "Над холмами снова мигает синий отблеск — неровно, будто кто-то задыхается.",
+  "bt.end_light": "Маяк вспыхивает ровным синим светом. Далеко внизу на плотине загораются ответные огни: люди Вельма поняли сигнал и закрыли шлюзы. Утром деревня узнает, что спала над водой, которая так и не пришла.",
+  "bt.end_dark": "Маяк больше не мигает, и на плотине некому прочесть сигнал. К рассвету шлюзы не выдерживают, и вода уходит в долину. Деревня успевает подняться на холмы, но поля потеряны до следующей весны."
+ },
+ "scenes": [
+  {
+   "id": "yard",
+   "map_id": "bt.map.yard",
+   "map_version": 1,
+   "name": "Двор у Чёрной башни",
+   "role": "start",
+   "placements": [
+    {
+     "id": "shed_door",
+     "ref": "world_object.door.old",
+     "cell": {
+      "x": 5,
+      "y": 3
+     }
+    },
+    {
+     "id": "shed_trap",
+     "ref": "world_object.trap.spikes_hidden",
+     "cell": {
+      "x": 6,
+      "y": 3
+     },
+     "hidden": true
+    },
+    {
+     "id": "shed_chest",
+     "ref": "world_object.container.chest",
+     "cell": {
+      "x": 2,
+      "y": 2
+     },
+     "pinned": true,
+     "contents": [
+      "bt.key.ring_code"
+     ]
+    },
+    {
+     "id": "shed_crate",
+     "ref": "world_object.container.crate",
+     "cell": {
+      "x": 2,
+      "y": 3
+     }
+    },
+    {
+     "id": "rusty_key",
+     "ref": "world_object.key.rusty",
+     "cell": {
+      "x": 6,
+      "y": 9
+     }
+    },
+    {
+     "id": "raven",
+     "ref": "bt.npc.raven",
+     "cell": {
+      "x": 10,
+      "y": 7
+     }
+    },
+    {
+     "id": "campfire",
+     "ref": "world_object.env.campfire",
+     "cell": {
+      "x": 3,
+      "y": 8
+     }
+    },
+    {
+     "id": "gate",
+     "ref": "bt.door.gate",
+     "cell": {
+      "x": 16,
+      "y": 3
+     },
+     "pinned": true
+    },
+    {
+     "id": "well",
+     "ref": "bt.well",
+     "cell": {
+      "x": 17,
+      "y": 8
+     }
+    }
+   ],
+   "narrative": [
+    {
+     "id": "intro",
+     "area": [
+      {
+       "x": 1,
+       "y": 9,
+       "w": 3,
+       "h": 2
+      }
+     ],
+     "who": "any",
+     "text_id": "bt.intro"
+    }
+   ],
+   "triggers": [
+    {
+     "id": "campfire_cache",
+     "source": "area",
+     "area": [
+      {
+       "x": 2,
+       "y": 7,
+       "w": 3,
+       "h": 3
+      }
+     ],
+     "ops": [
+      {
+       "op": "give_item",
+       "item": "consumable.healing_potion.minor"
+      },
+      {
+       "op": "narrate",
+       "text_id": "bt.campfire_cache"
+      }
+     ]
+    }
+   ],
+   "event_pool": {
+    "id": "yard_pool",
+    "groups": [
+     "group.events.positive_ruins",
+     "group.events.neutral_ruins"
+    ],
+    "size": 4,
+    "frequency": "round"
+   }
+  },
+  {
+   "id": "hall",
+   "map_id": "bt.map.hall",
+   "map_version": 1,
+   "name": "Нижний зал",
+   "role": "encounter",
+   "placements": [
+    {
+     "id": "watch",
+     "ref": "bt.enc.hall",
+     "cell": {
+      "x": 13,
+      "y": 2
+     }
+    },
+    {
+     "id": "rack",
+     "ref": "world_object.container.weapon_rack",
+     "cell": {
+      "x": 2,
+      "y": 5
+     }
+    },
+    {
+     "id": "shelf_plans",
+     "ref": "world_object.container.bookshelf",
+     "cell": {
+      "x": 12,
+      "y": 9
+     },
+     "pinned": true,
+     "contents": [
+      "bt.item.raven_plans"
+     ]
+    },
+    {
+     "id": "gallery_gate",
+     "ref": "world_object.door.portcullis_green",
+     "cell": {
+      "x": 23,
+      "y": 8
+     },
+     "pinned": true
+    },
+    {
+     "id": "broken_stairs",
+     "ref": "bt.obstacle.stairs",
+     "cell": {
+      "x": 25,
+      "y": 2
+     },
+     "pinned": true
+    },
+    {
+     "id": "hatch",
+     "ref": "world_object.transition.trapdoor",
+     "cell": {
+      "x": 1,
+      "y": 9
+     },
+     "state": "open"
+    }
+   ],
+   "narrative": [
+    {
+     "id": "gears",
+     "area": [
+      {
+       "x": 7,
+       "y": 3,
+       "w": 5,
+       "h": 4
+      }
+     ],
+     "who": "any",
+     "text_id": "bt.hall_gears"
+    }
+   ],
+   "triggers": [
+    {
+     "id": "alarm",
+     "source": "scene_enter",
+     "condition": {
+      "flag": "bt_alarm"
+     },
+     "ops": [
+      {
+       "op": "spawn_encounter",
+       "encounter": "bt.enc.alarm"
+      },
+      {
+       "op": "narrate",
+       "text_id": "bt.alarm"
+      }
+     ]
+    }
+   ],
+   "event_pool": {
+    "id": "hall_pool",
+    "groups": [
+     "group.events.negative_dungeon",
+     "group.events.neutral_dungeon"
+    ],
+    "size": 5,
+    "frequency": "round"
+   }
+  },
+  {
+   "id": "archive",
+   "map_id": "bt.map.archive",
+   "map_version": 1,
+   "name": "Подземный архив",
+   "role": "story",
+   "placements": [
+    {
+     "id": "lever",
+     "ref": "world_object.mechanism.lever_green",
+     "cell": {
+      "x": 3,
+      "y": 3
+     },
+     "pinned": true
+    },
+    {
+     "id": "drain_valve",
+     "ref": "world_object.mechanism.valve",
+     "cell": {
+      "x": 4,
+      "y": 4
+     }
+    },
+    {
+     "id": "shelf_chart",
+     "ref": "world_object.container.bookshelf",
+     "cell": {
+      "x": 8,
+      "y": 2
+     },
+     "pinned": true,
+     "contents": [
+      "bt.item.star_chart"
+     ]
+    },
+    {
+     "id": "velm",
+     "ref": "bt.npc.velm",
+     "cell": {
+      "x": 21,
+      "y": 2
+     }
+    },
+    {
+     "id": "crank",
+     "ref": "bt.item.crank",
+     "cell": {
+      "x": 19,
+      "y": 4
+     },
+     "pinned": true
+    },
+    {
+     "id": "journal",
+     "ref": "bt.story.journal",
+     "cell": {
+      "x": 10,
+      "y": 8
+     },
+     "pinned": true
+    },
+    {
+     "id": "valve",
+     "ref": "bt.valve.oil",
+     "cell": {
+      "x": 15,
+      "y": 7
+     },
+     "pinned": true
+    },
+    {
+     "id": "flooded",
+     "ref": "world_object.obstacle.flooded",
+     "cell": {
+      "x": 3,
+      "y": 5
+     }
+    },
+    {
+     "id": "niche_crate",
+     "ref": "world_object.container.crate",
+     "cell": {
+      "x": 1,
+      "y": 8
+     },
+     "pinned": true,
+     "contents": [
+      "bt.gear.keeper_gloves"
+     ]
+    }
+   ],
+   "narrative": [
+    {
+     "id": "lamp",
+     "area": [
+      {
+       "x": 18,
+       "y": 1,
+       "w": 6,
+       "h": 4
+      }
+     ],
+     "who": "any",
+     "text_id": "bt.archive_lamp"
+    }
+   ]
+  },
+  {
+   "id": "beacon",
+   "map_id": "bt.map.beacon",
+   "map_version": 1,
+   "name": "Камера сигнала",
+   "role": "encounter",
+   "placements": [
+    {
+     "id": "lens",
+     "ref": "bt.story.lens",
+     "cell": {
+      "x": 7,
+      "y": 2
+     },
+     "pinned": true
+    },
+    {
+     "id": "keeper",
+     "ref": "bt.enc.lens",
+     "cell": {
+      "x": 10,
+      "y": 6
+     }
+    }
+   ],
+   "narrative": [
+    {
+     "id": "landing",
+     "area": [
+      {
+       "x": 1,
+       "y": 6,
+       "w": 4,
+       "h": 3
+      }
+     ],
+     "who": "any",
+     "text_id": "bt.beacon_landing"
+    }
+   ]
+  },
+  {
+   "id": "end_light",
+   "map_id": "bt.map.epilogue",
+   "map_version": 1,
+   "name": "Свет над долиной",
+   "role": "terminal",
+   "outcome": "victory",
+   "narrative": [
+    {
+     "id": "light",
+     "text_id": "bt.end_light"
+    }
+   ]
+  },
+  {
+   "id": "end_dark",
+   "map_id": "bt.map.epilogue",
+   "map_version": 1,
+   "name": "Тёмная башня",
+   "role": "terminal",
+   "outcome": "defeat",
+   "narrative": [
+    {
+     "id": "dark",
+     "text_id": "bt.end_dark"
+    }
+   ]
+  }
+ ],
+ "transitions": [
+  {
+   "id": "gate",
+   "from_scene": "yard",
+   "from_point": "gate_in",
+   "to_scene": "hall",
+   "to_point": "entry"
+  },
+  {
+   "id": "well",
+   "from_scene": "yard",
+   "from_point": "well",
+   "to_scene": "archive",
+   "to_point": "well_bottom",
+   "two_way": false
+  },
+  {
+   "id": "hatch",
+   "from_scene": "hall",
+   "from_point": "trapdoor",
+   "to_scene": "archive",
+   "to_point": "trapdoor"
+  },
+  {
+   "id": "stairs",
+   "from_scene": "hall",
+   "from_point": "stairs",
+   "to_scene": "beacon",
+   "to_point": "landing"
+  },
+  {
+   "id": "light",
+   "from_scene": "beacon",
+   "from_point": "roof",
+   "to_scene": "end_light",
+   "to_point": "arrival",
+   "two_way": false,
+   "condition": {
+    "flag": "bt_beacon_lit"
+   }
+  },
+  {
+   "id": "dark",
+   "from_scene": "archive",
+   "from_point": "dark_exit",
+   "to_scene": "end_dark",
+   "to_point": "arrival",
+   "two_way": false,
+   "condition": {
+    "flag": "bt_oil_cut"
+   }
+  }
+ ],
+ "quests": [
+  {
+   "quest": "bt.quest.signal",
+   "assigned_to": "party"
+  },
+  {
+   "quest": "bt.quest.gloves",
+   "assigned_to": "party",
+   "scene": "archive"
+  },
+  {
+   "quest": "bt.quest.plans",
+   "assigned_to": "hero_slot",
+   "hero_slot": 0
+  }
+ ],
+ "global_events": {
+  "id": "night",
+  "events": [
+   "bt.event.blue_flash",
+   "bt.event.cold_wind",
+   "bt.event.warm_hearth",
+   "event.story.omen"
+  ],
+  "frequency": "round"
+ }
+}
