@@ -223,6 +223,19 @@ def publish_draft(lib, draft_id: str, *, blind_path: bool = False) -> dict[str, 
     return {"scenario_id": sid, "version": n, "report": report}
 
 
+def discard_blind(lib, draft_id: str) -> None:
+    """Undo a blind start that could not create its campaign: the blind draft and its versions go,
+    so no ghost adventure is left behind (follow-up E1/AI-blind; also used by the procedural path)."""
+    with lib.lock, lib.sm() as db:
+        row = db.get(ScenarioDraftRow, draft_id)
+        if row is None or not row.blind:
+            return
+        for v in db.scalars(select(ScenarioVersionRow).where(ScenarioVersionRow.draft_id == draft_id)).all():
+            db.delete(v)
+        db.delete(row)
+        db.commit()
+
+
 def user_loader(lib):
     """For set_user_loader: published version -> (compiled JSON, its lock). Drafts are never loadable."""
     def load(scenario_id: str) -> tuple[str, ContentLock]:

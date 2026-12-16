@@ -14,6 +14,7 @@ import asyncio
 import contextlib
 import ipaddress
 import json
+import logging
 import os
 import re
 from contextlib import asynccontextmanager
@@ -44,6 +45,8 @@ from app.services.commands import (
     GM, CommandIn, CommandService, Principal, RevisionConflict, SessionNotFound, dumps, new_id,
 )
 from app.services.handlers import HANDLERS
+
+log = logging.getLogger("tablebound")
 from app.adventure.handlers import ADVENTURE_HANDLERS, list_saves
 from app.adventure.scenario import ScenarioError, load_scenario, scenario_titles, set_user_loader
 from app.content import authoring
@@ -737,17 +740,59 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
             g = await asyncio.to_thread(generate, library, params)
         except GenerationError as e:  # refusals describe the request, never a generated scenario
             return _problems_resp(e)
-        d = await asyncio.to_thread(authoring.save_draft, library, None, g["doc"], "generator", True)
+        return await blind_start(g["doc"], "generator", {
+            "context": g["doc"]["context"], "length": params.get("length", 4),
+            "difficulty": params.get("difficulty", "normal")})
+
+    async def blind_start(doc: dict, origin: str, public: dict):
+        """Blind draft -> blind publication -> campaign, as one step: any failure removes what was
+        written (no ghost draft/version/campaign) and answers without scenario details."""
+        d = await asyncio.to_thread(authoring.save_draft, library, None, doc, origin, True)
         try:
             pub = await asyncio.to_thread(lambda: authoring.publish_draft(library, d["id"], blind_path=True))
+            async with lock:
+                sid = await asyncio.to_thread(create_campaign, "Приключение-сюрприз", "adventure", pub["scenario_id"],
+                                              "free", False)
         except Exception:
+            log.exception("blind start failed")  # details stay in the local log, never in the answer
+            await asyncio.to_thread(authoring.discard_blind, library, d["id"])
             return _err(500, "blind_publish_failed", "Не удалось подготовить приключение")
-        async with lock:
-            sid = await asyncio.to_thread(create_campaign, "Приключение-сюрприз", "adventure", pub["scenario_id"],
-                                          "free", False)
-        return {"campaign_id": sid, "draft_id": d["id"], "public": {
-            "context": g["doc"]["context"], "length": params.get("length", 4),
-            "difficulty": params.get("difficulty", "normal")}}
+        return {"campaign_id": sid, "draft_id": d["id"], "public": public}
+
+    def ai_provider_or_error():
+        from app.content import ai
+        provider = getattr(app.state, "ai_provider", None)  # tests inject a fake
+        if provider is not None:
+            return provider, None
+        url, model = os.environ.get("TABLEBOUND_AI_URL"), os.environ.get("TABLEBOUND_AI_MODEL")
+        if not (url and model):
+            return None, _err(409, "ai_disabled", "Локальная модель не настроена")
+        try:
+            return ai.LoopbackOpenAIProvider(url, model), None
+        except ai.ProviderError as e:
+            return None, _err(409, e.code, str(e))
+
+    @app.post("/api/ai/blind")
+    async def ai_blind(body: DocIn, request: Request):
+        """Follow-up E1: AI-filled blind adventure. Public parameters in (context, length, difficulty,
+        wish, no_damage), a campaign id out. The model's plan goes through the same compiler, analysis
+        and control playthrough as every other path; the document, its report and the model's raw
+        answers stay on the server. Playing never needs the runtime again."""
+        author(request)
+        from app.content import ai
+        provider, err = ai_provider_or_error()
+        if err is not None:
+            return err
+        try:
+            g = await asyncio.to_thread(ai.ai_generate, library, provider, body.doc)
+        except ai.AiRefused as e:  # only stages/codes: the problems may quote the generated plan
+            return JSONResponse(status_code=422, content={
+                "error": {"code": "ai_refused", "message": "Приключение не прошло проверку; попробуйте ещё раз",
+                          "params": {}},
+                "attempts": [{"n": a.n, "stage": a.stage} for a in e.attempts]})
+        req = ai.AiRequest.model_validate(body.doc)
+        return await blind_start(g["doc"], "ai", {"context": req.context, "length": req.length,
+                                                 "difficulty": req.difficulty, "no_damage": req.no_damage})
 
     @app.post("/api/ai/draft")
     async def ai_draft(body: DocIn, request: Request):
