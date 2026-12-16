@@ -12,8 +12,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.adventure import engine
 from app.adventure.engine import EngineError, Outcome
-from app.adventure.scenario import Scenario, ScenarioError, load_scenario
-from app.demo import DEMO_MAPS
+from app.adventure.scenario import (
+    CURRENT_LOCK, Scenario, ScenarioError, load_scenario, map_geometry, scenario_lock,
+)
 from app.domain import fog
 from app.domain.dice import RollRequest, RollResult, roll_values
 from app.domain.state import ID, Region, SessionState, Token, Vec
@@ -86,10 +87,18 @@ def build_maps(ctx: Ctx, s: SessionState, scn: Scenario) -> None:
     """Scenario maps become ordinary scenes (ids = map keys). A restart reuses the scene so
     fog revisions keep growing and no client can mistake an old mask for the new one."""
     for m in scn.maps:
-        cell = DEMO_MAPS[m.image].cell
+        token = CURRENT_LOCK.set(s.content_lock)
+        try:
+            geom, why = map_geometry(m)
+        finally:
+            CURRENT_LOCK.reset(token)
+        if geom is None:  # e.g. the pinned pack version was removed: refuse, never substitute a map
+            raise Rejected("map_unavailable", f"Карта «{m.name}» недоступна: {why}")
+        cell = geom.cell
         sc = s.scenes.get(m.id)
         if sc is None:
-            sc = make_scene(ctx, s, SceneCreate(name=m.name, demo=m.image), scene_id=m.id)
+            src = SceneCreate(name=m.name, demo=m.image) if m.image else None
+            sc = make_scene(ctx, s, src or SceneCreate(name=m.name, library_ref=m.asset), scene_id=m.id)
         else:
             ctx.fog_commit(sc, fog.new_mask(sc.map_w_px, sc.map_h_px, revealed=False))
         sc.fog.enabled = True
@@ -110,6 +119,21 @@ def _reveal(scene_id: str, region_id: str):
 
 def adv_start(ctx: Ctx, s: SessionState, p: AdvStart) -> None:
     scn = _scn(p.scenario)
+    lock = scenario_lock(p.scenario)  # user scenarios: library versions pinned at publication
+    if s.content_lock is not None and s.content_lock.source.startswith("tableset:"):
+        # a free-table set campaign stays inside its set: a scenario cannot swap the lock under it
+        raise Rejected("not_in_set", "В кампании набора нельзя запустить приключение")
+    if s.content_lock is not None and (lock is None or lock.source != s.content_lock.source):
+        # a campaign bound to one published scenario (incl. blind) keeps it: swapping would drop the
+        # pins of scenes already on the table and lift blind protection (QA F1)
+        raise Rejected("locked_campaign", "Кампания закреплена за своим приключением: начните новую кампанию")
+    if lock is not None and s.content_lock is None and (s.scenes or s.adventure is not None):
+        # EV-05: a published user scenario binds its campaign to pinned library versions. An
+        # ordinary campaign that already has its own scenes/game is never rebound silently (that
+        # would stop the GM's own uploads); the scenario starts in a new campaign instead.
+        raise Rejected("needs_new_campaign", "Этот сценарий запускается в новой кампании")
+    if lock is not None:
+        s.content_lock = lock
     build_maps(ctx, s, scn)
     st, out = engine.start(scn, p.mode)
     s.adventure = st

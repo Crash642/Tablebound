@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from conftest import Api, LoopbackClient
 
 from app.main import create_app
+from app.storage import migrations  # backup is named after the target schema (v4 since the night library slice)
 
 CUSTOM = {"id": "default", "name": "Стол", "table_w_mm": 1200, "table_h_mm": 700, "output_w_px": 1920,
           "output_h_px": 1080, "corners_px": [{"x": 10, "y": 5}, {"x": 1900, "y": 0}, {"x": 1920, "y": 1080},
@@ -60,7 +61,7 @@ def test_migration_v3_moves_calibration_to_profiles(data_dir):
     with sqlite3.connect(db) as conn:
         assert all("projection" not in json.loads(r[0]) for r in conn.execute("SELECT state_json FROM sessions"))
         profiles = conn.execute("SELECT COUNT(*) FROM projection_profiles").fetchone()[0]
-    assert len(list((data_dir / "backups").glob("tabletop-*-before-v3.db"))) == 1
+    assert len(list((data_dir / "backups").glob(f"tabletop-*-before-v{migrations.LATEST}.db"))) == 1
     with LoopbackClient(create_app(data_dir)):  # second start: no re-migration, no new backup or profile
         pass
     with sqlite3.connect(db) as conn:

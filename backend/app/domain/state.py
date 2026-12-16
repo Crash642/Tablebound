@@ -77,6 +77,7 @@ class Token(Strict):
     size_mm: float = Field(25, ge=5, le=300)
     color: str = Field("#d94a4a", pattern=HEX)
     hidden: bool = False
+    entity_ref: str | None = None  # library-bound campaigns: the set entity this token stands for
 
 
 class Region(Strict):
@@ -108,6 +109,7 @@ class Scene(Strict):
     name: str = Field(max_length=80)
     asset_id: str | None = None
     map_url: str | None = None
+    library_ref: str | None = None  # A1: the library map this scene shows (pinned in content_lock)
     map_w_px: int = Field(gt=0, le=20000)
     map_h_px: int = Field(gt=0, le=20000)
     grid: Grid = Field(default_factory=Grid)
@@ -182,6 +184,32 @@ class DiceSettings(Strict):
     duration_s: float = Field(8, ge=2, le=60)
 
 
+class LockedAsset(Strict):
+    """One library resource as pinned by a campaign (A1.5): exact pack version, hash, geometry."""
+
+    pack: str
+    version: str
+    category: str
+    sha256: str
+    width_px: int | None = None
+    height_px: int | None = None
+    cell_px: int | None = None
+
+
+class ContentLock(Strict):
+    """What a library-bound campaign may use, pinned at its start (night slice, A1.5 + N3/N4).
+
+    Present only in campaigns started from a table set or a user scenario; ordinary M1/G1
+    campaigns have none and behave exactly as before. Saves carry it with the snapshot."""
+
+    source: str = Field(max_length=200)  # "tableset:<id>@<n>" | "scenario:<id>"
+    packs: dict[str, str] = Field(default_factory=dict)
+    assets: dict[str, LockedAsset] = Field(default_factory=dict)
+    allowed_maps: list[str] = Field(default_factory=list, max_length=500)  # refs usable for scenes
+    allowed_entities: list[str] = Field(default_factory=list, max_length=2000)  # refs usable for tokens
+    blind: bool = False  # N5: generated "surprise" adventure — client surfaces get the blind GM view
+
+
 class SessionState(Strict):
     name: str = Field("Кампания", max_length=80)
     revision: int = 0
@@ -203,6 +231,8 @@ class SessionState(Strict):
     # Highest fog rev ever issued in this campaign, kept across save loads: a scene restored
     # from a save must never reuse a (scene, rev) pair a client may have cached (audit G1-07).
     fog_rev_floor: int = Field(0, ge=0)
+    # Library-bound campaigns only (table sets, user scenarios): pinned resources and the allow-list.
+    content_lock: ContentLock | None = None
 
 
 def snapshot_json(s: SessionState) -> str:
@@ -241,7 +271,8 @@ def public_view(s: SessionState) -> PublicState:
         scene = PublicScene(
             id=sc.id, map_url=sc.map_url, map_w_px=sc.map_w_px, map_h_px=sc.map_h_px,
             grid=sc.grid, placement=sc.placement, fog=sc.fog,
-            tokens=[t for t in sc.tokens.values() if not t.hidden],
+            # entity refs stay on the GM side: a ref can name what the players have not met yet
+            tokens=[t.model_copy(update={"entity_ref": None}) for t in sc.tokens.values() if not t.hidden],
         )
     return PublicState(
         revision=s.revision, blackout=s.blackout, test_pattern=s.test_pattern and not s.blackout,
@@ -309,3 +340,24 @@ def remote_view(s: SessionState) -> RemoteState:
             for e in s.events if e.remote
         ],
     )
+
+
+BLIND_HIDDEN = "Скрыто до раскрытия"
+
+
+def gm_view(s: SessionState) -> dict:
+    """What the GM surfaces (REST /state, WS snapshots, conflict snapshots) receive.
+
+    Ordinary campaigns: the full state, as before. Blind campaigns (N5): only what is already on
+    the table — the published scene, the adventure's past/current state — and no list of the maps,
+    regions, pinned refs or anything else of the scenario still ahead. This protects client
+    surfaces and casual viewing; the local owner can still read the database (trusted host)."""
+    data = s.model_dump(mode="json")
+    if s.content_lock is None or not s.content_lock.blind:
+        return data
+    keep = {s.published_scene_id} - {None}
+    data["scenes"] = {k: v for k, v in data["scenes"].items() if k in keep}
+    data["working_scene_id"] = s.published_scene_id
+    data["content_lock"] = {"source": "blind", "blind": True}
+    data["blind"] = True
+    return data

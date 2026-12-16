@@ -167,6 +167,96 @@ class SaveRow(Base):
     created_at: Mapped[str] = mapped_column(String(32), nullable=False)
 
 
+class PackRow(Base):
+    """Installed content pack versions (A1.2). Versions live side by side (ADR-0009 clarification 4)."""
+
+    __tablename__ = "packs"
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    version: Mapped[str] = mapped_column(String(20), primary_key=True)
+    source: Mapped[str] = mapped_column(String(16), nullable=False)  # user (built-in tb.core is virtual)
+    manifest_json: Mapped[str] = mapped_column(Text, nullable=False)
+    manifest_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    dir: Mapped[str] = mapped_column(String(200), nullable=False)  # relative to <data>/packs
+    enabled: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    installed_at: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
+class LibraryAssetRow(Base):
+    """Index of every resource of every installed pack version: a cache of the manifests."""
+
+    __tablename__ = "library_assets"
+    pack_id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    version: Mapped[str] = mapped_column(String(20), primary_key=True)
+    asset_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    category: Mapped[str] = mapped_column(String(20), nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    file: Mapped[str] = mapped_column(String(200), nullable=False)  # relative path from the manifest
+    mime: Mapped[str] = mapped_column(String(40), nullable=False)
+    meta_json: Mapped[str] = mapped_column(Text, nullable=False)  # title, tags, context, map, license, ...
+
+
+class TableSetRow(Base):
+    """Free-table set: the editable draft (N3). Published versions are immutable rows below."""
+
+    __tablename__ = "table_sets"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    title: Mapped[str] = mapped_column(String(80), nullable=False)
+    doc_json: Mapped[str] = mapped_column(Text, nullable=False)
+    problems_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    created_at: Mapped[str] = mapped_column(String(32), nullable=False)
+    updated_at: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
+class TableSetVersionRow(Base):
+    __tablename__ = "table_set_versions"
+    set_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    n: Mapped[int] = mapped_column(Integer, primary_key=True)
+    doc_json: Mapped[str] = mapped_column(Text, nullable=False)
+    lock_json: Mapped[str] = mapped_column(Text, nullable=False)  # ContentLock pinned at publication
+    created_at: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
+class ScenarioDraftRow(Base):
+    """User scenario draft (N4) — never written into the built-in scenarios folder."""
+
+    __tablename__ = "scenario_drafts"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    title: Mapped[str] = mapped_column(String(80), nullable=False)
+    doc_json: Mapped[str] = mapped_column(Text, nullable=False)
+    problems_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    origin: Mapped[str] = mapped_column(String(40), nullable=False, default="author")  # author|generator|ai
+    blind: Mapped[int] = mapped_column(Integer, nullable=False, default=0)  # N5: content hidden from the owner
+    created_at: Mapped[str] = mapped_column(String(32), nullable=False)
+    updated_at: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
+class ScenarioVersionRow(Base):
+    """Immutable published scenario version; `scenario_id` (u_...) is what adv.start loads."""
+
+    __tablename__ = "scenario_versions"
+    scenario_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    draft_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    n: Mapped[int] = mapped_column(Integer, nullable=False)
+    compiled_json: Mapped[str] = mapped_column(Text, nullable=False)
+    lock_json: Mapped[str] = mapped_column(Text, nullable=False)
+    report_json: Mapped[str] = mapped_column(Text, nullable=False)  # analysis + control playthrough
+    created_at: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
+class PackImportRow(Base):
+    """Import journal (ADR-0009 clarification 5): staging -> verified -> installed | failed."""
+
+    __tablename__ = "pack_imports"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    status: Mapped[str] = mapped_column(String(12), nullable=False)
+    pack_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    version: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    staging_dir: Mapped[str] = mapped_column(String(200), nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[str] = mapped_column(String(32), nullable=False)
+    updated_at: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
 def utcnow() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
