@@ -154,6 +154,15 @@ def _pick(tx: "Tx", options: list):
 
 
 def take_turn(tx: "Tx", e: Character) -> None:
+    """One auto turn. An action the engine refuses is logged for the GM and the enemy holds instead:
+    an enemy's mistake must never roll back (and so block) the hero command that started the enemy phase."""
+    try:
+        _take_turn(tx, e)
+    except EngineReject as err:
+        tx.log("enemy_action_failed", "gm", enemy=e.id, code=err.code, message=err.message)
+
+
+def _take_turn(tx: "Tx", e: Character) -> None:
     acts = legal_actions(tx, e)
     cat = choose_category(tx, e, acts)
     tx.log("enemy_decision", "gm", enemy=e.id, legal=sorted(acts), chosen=cat)

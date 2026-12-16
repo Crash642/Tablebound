@@ -1065,8 +1065,11 @@ def _h_end_turn(tx: Tx, cmd: EndTurnCmd) -> None:
 
 def _h_move(tx: Tx, cmd: MoveCmd) -> None:
     ch = _require_turn(tx, cmd.hero)
-    sp = tx.space(ch.id)
-    if sp is None:
+    # The path is planned on what the player can see (the same space as legal_moves), so a displayed
+    # cell is never refused because of something unseen; the walk then bumps into unseen blockers.
+    sp = tx.space(ch.id, include_hidden=False)
+    full = tx.space(ch.id)
+    if sp is None or full is None:
         raise EngineReject("no_grid", "this scene has no grid; movement is narrative")
     start = ch.pos.cell()
     assert start is not None
@@ -1079,6 +1082,10 @@ def _h_move(tx: Tx, cmd: MoveCmd) -> None:
     walked = [start]
     stop_reason = None
     for cell in path:
+        if not full.passable(cell):
+            _reveal_blocker(tx, cell)
+            stop_reason = "blocked"
+            break
         trap = _trap_at(tx, cell)
         if trap is not None:
             if _detect_trap(tx, ch, trap):
@@ -1111,6 +1118,23 @@ def _h_move(tx: Tx, cmd: MoveCmd) -> None:
             break
     tx.log("moved", "all", hero=ch.id, path=[list(c) for c in walked], stopped=stop_reason,
            movement_left=tx.pt.turn.movement_left)
+
+
+def _reveal_blocker(tx: Tx, cell: tuple[int, int]) -> None:
+    """Bumping into something unseen reveals it (an ambusher or a hidden door/obstacle)."""
+    for c in tx.pt.characters.values():
+        if c.alive and tx.in_scene(c) and c.pos.cell() == cell:
+            c.hidden = False
+            ss = tx.scene_state()
+            if ss.explored:
+                row = list(ss.explored[cell[1]])
+                row[cell[0]] = "1"
+                ss.explored[cell[1]] = "".join(row)
+            tx.log("bumped", "all", x=cell[0], y=cell[1], character=c.id)
+    for o in tx.scene_state().objects.values():
+        if not o.removed and (o.x, o.y) == cell and o.hidden:
+            o.hidden = False
+            tx.log("bumped", "all", x=cell[0], y=cell[1], object=o.id)
 
 
 def _trap_at(tx: Tx, cell: tuple[int, int]) -> ObjectState | None:
@@ -1334,7 +1358,14 @@ def _target_in_range(tx: Tx, user: Character, target_kind: str, target_id: str |
         raise EngineReject("unsupported_mechanic", f"target '{target_kind}' is not supported by the engine yet")
     if target_id is None:
         raise EngineReject("target_required", "choose a target")
-    t = _visible_target(tx, target_id) if target_id != user.id else user
+    if target_id == user.id:
+        t = user
+    elif user.side == "hero":
+        t = _visible_target(tx, target_id)          # players only target what they can see
+    else:
+        t = tx.char(target_id)                      # enemies/NPCs know where their allies and foes are
+        if not t.alive or not tx.in_scene(t):
+            raise EngineReject("invalid_target", "the target is not here")
     if target_kind == "enemy" and t.side == user.side:
         raise EngineReject("invalid_target", "that is not an enemy")
     if target_kind == "ally" and t.side != user.side:

@@ -113,6 +113,9 @@ def movement(ctx: "EngineContext", ch: Character) -> int:
     w = _weapon(ctx, ch)
     if w is not None:
         v += w.movement_mod          # heavy weapon counterweight (<= 0)
+    # the ruleset floor also holds after permanent gear penalties (R2: tower shield + chain gave 0 movement);
+    # temporary effects (slow) may still go below it
+    v = max(ctx.ruleset.derived.movement.min, v)
     v += sum(e.movement_mod for e in active_modifiers(ctx, ch))
     return max(0, v)
 
