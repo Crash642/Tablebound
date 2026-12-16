@@ -6,7 +6,7 @@
 import { useId, useState } from 'react';
 import { ENUMS, OP_FIELDS, blankOp, type EnumName, type FieldSpec } from '../../api/schema';
 import {
-  BEHAVIOUR_ACTIONS, DIFFICULTIES, INTERACTION_ACTIONS, OBJECTIVE_TYPES, OP_NAMES, STATS, TARGETS,
+  BEHAVIOUR_ACTIONS, OP_NAMES, STATS,
   type Attack, type Behaviour, type CharacterBody, type CheckSpec, type Condition, type DialogueNode, type DialogueOption,
   type EffectBody, type EncounterMember, type GroupQuery, type Interaction, type Kind, type Media, type Objective, type Op,
 } from '../../api/types';
@@ -142,7 +142,7 @@ export function OpsEditor({ value, onChange, testId }: { value: unknown; onChang
             <label key={f.name} className="inline">
               <span className="muted">{t(`opf.${f.name}`)}</span>
               {f.k === 'int' && <NumberField value={o[f.name] as number} min={f.min ?? 0} max={f.max ?? 50} onChange={(n) => setAt(i, { ...o, [f.name]: n })} label={t(`opf.${f.name}`)} />}
-              {f.k === 'target' && <EnumSelect list={TARGETS} value={o[f.name] ?? 'self'} onChange={(x) => setAt(i, { ...o, [f.name]: x })} label={t(`opf.${f.name}`)} />}
+              {f.k === 'target' && <EnumSelect list="target" value={o[f.name] ?? 'self'} onChange={(x) => setAt(i, { ...o, [f.name]: x })} label={t(`opf.${f.name}`)} />}
               {f.k === 'ref' && <RefSelect kinds={f.kinds ?? []} value={o[f.name]} optional={f.optional} onChange={(x) => setAt(i, { ...o, [f.name]: x })} label={t(`opf.${f.name}`)} />}
               {f.k === 'text' && <input value={String(o[f.name] ?? '')} onChange={(e) => setAt(i, { ...o, [f.name]: e.target.value })} aria-label={t(`opf.${f.name}`)} />}
               {f.k === 'bool' && <input type="checkbox" checked={o[f.name] !== false} onChange={(e) => setAt(i, { ...o, [f.name]: e.target.checked })} aria-label={t(`opf.${f.name}`)} />}
@@ -195,7 +195,7 @@ export function CheckEditor({ value, onChange, optional }: { value: unknown; onC
   return (
     <div className="sub-card row">
       <label className="inline"><span>{t('field.stat')}</span><EnumSelect list="stat" value={c.stat} onChange={(v) => onChange({ ...c, stat: (v ?? 'dexterity') as CheckSpec['stat'] })} /></label>
-      <label className="inline"><span>{t('field.difficulty')}</span><EnumSelect list={DIFFICULTIES} value={c.difficulty} onChange={(v) => onChange({ ...c, difficulty: (v ?? 'normal') as CheckSpec['difficulty'] })} /></label>
+      <label className="inline"><span>{t('field.difficulty')}</span><EnumSelect list="difficulty" value={c.difficulty} onChange={(v) => onChange({ ...c, difficulty: (v ?? 'normal') as CheckSpec['difficulty'] })} /></label>
       <label className="inline"><span>{t('field.tool_group')}</span><RefSelect kinds={['group']} purpose="tool" value={c.tool_group} optional onChange={(v) => onChange({ ...c, tool_group: v })} /></label>
       <Toggle value={c.tool_required} label={t('field.tool_required')} onChange={(v) => onChange({ ...c, tool_required: v })} />
       {optional && <button className="chip-x" aria-label={t('common.remove')} onClick={() => onChange(null)}>×</button>}
@@ -304,18 +304,26 @@ export function InteractionsEditor({ value, onChange, states }: { value: unknown
       {list.map((it, i) => (
         <div key={i} className="sub-card">
           <div className="row">
-            <label className="inline"><span>{t('field.action')}</span><EnumSelect list={INTERACTION_ACTIONS} value={it.action} onChange={(v) => setAt(i, { ...it, action: (v ?? 'open') as Interaction['action'] })} /></label>
+            <label className="inline"><span>{t('field.action')}</span><EnumSelect list="interaction_action" value={it.action} onChange={(v) => setAt(i, { ...it, action: (v ?? 'open') as Interaction['action'] })} /></label>
             <label className="inline"><span>{t('field.to_state')}</span><EnumSelect list={states} optional value={it.to_state} onChange={(v) => setAt(i, { ...it, to_state: v })} /></label>
             <label className="inline"><span>{t('field.open_group')}</span><RefSelect kinds={['group']} purpose="open" value={it.open_group} optional onChange={(v) => setAt(i, { ...it, open_group: v })} /></label>
             <Toggle value={it.consumes_key} label={t('field.consumes_key')} onChange={(v) => setAt(i, { ...it, consumes_key: v })} />
             <button className="chip-x" aria-label={t('common.remove')} onClick={() => onChange(list.filter((_, j) => j !== i))}>×</button>
+          </div>
+          <div className="row">
+            <span className="muted">{t('field.from_states')}</span>
+            {states.map((st) => (
+              <Toggle key={st} value={(it.from_states ?? []).includes(st)} label={st}
+                onChange={(on) => setAt(i, { ...it, from_states: on ? [...(it.from_states ?? []), st] : (it.from_states ?? []).filter((x) => x !== st) })} />
+            ))}
+            {!(it.from_states ?? []).length && <span className="muted">{t('ws.any_state')}</span>}
           </div>
           <CheckEditor value={it.check} optional onChange={(v) => setAt(i, { ...it, check: v })} />
           <ConditionEditor value={it.condition} onChange={(v) => setAt(i, { ...it, condition: v })} />
           <OpsEditor value={it.ops} onChange={(v) => setAt(i, { ...it, ops: v })} />
         </div>
       ))}
-      <button className="link" onClick={() => onChange([...list, { action: 'open', condition: {}, check: null, consumes_key: false, to_state: null, ops: [] }])} data-testid="add-interaction">{t('ws.add_interaction')}</button>
+      <button className="link" onClick={() => onChange([...list, { action: 'open', condition: {}, from_states: [], check: null, consumes_key: false, to_state: null, ops: [] }])} data-testid="add-interaction">{t('ws.add_interaction')}</button>
     </div>
   );
 }
@@ -385,7 +393,7 @@ export function ObjectiveEditor({ value, onChange }: { value: unknown; onChange:
   return (
     <div className="sub-card">
       <div className="row">
-        <label className="inline"><span>{t('field.objective_type')}</span><EnumSelect list={OBJECTIVE_TYPES} value={o.type} onChange={(v) => set('type', v ?? 'visit')} /></label>
+        <label className="inline"><span>{t('field.objective_type')}</span><EnumSelect list="objective_type" value={o.type} onChange={(v) => set('type', v ?? 'visit')} /></label>
         <label className="inline"><span>{t('field.count')}</span><NumberField value={o.count ?? 1} min={1} max={50} onChange={(n) => set('count', n)} /></label>
       </div>
       <div className="row">

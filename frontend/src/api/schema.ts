@@ -114,6 +114,7 @@ const KIND_FIELDS: Record<Kind, FieldSpec[]> = {
     { name: 'category', step: 'type', k: 'enum', list: 'weapon_category' },
     { name: 'attack', step: 'mechanics', k: 'attack', optional: false },
     { name: 'two_handed', step: 'mechanics', k: 'bool' },
+    { name: 'movement_mod', step: 'mechanics', k: 'int', min: -3, max: 0 },
   ],
   gear: [
     { name: 'slot', step: 'type', k: 'enum', list: 'gear_slot' },
@@ -225,7 +226,7 @@ export function blankDefinition(kind: Kind, attackName: string): Definition {
     case 'npc': return { ...base, role: 'villager', body: null, dialogues: [], campaign_bound: false };
     case 'enemy': return { ...base, subtype: 'skeleton', role: 'minion', body: { stats: allStats(1), hp: null, attacks: [attack], abilities: [] },
       behaviour: { profile: 'aggressive', weights: { attack: 1, advance: 1 } }, loot_group: null, campaign_bound: false };
-    case 'weapon': return { ...base, category: 'melee', attack, two_handed: false };
+    case 'weapon': return { ...base, category: 'melee', attack, two_handed: false, movement_mod: 0 };
     case 'gear': return { ...base, slot: 'armor', defense: 1, stat_mods: {}, movement_mod: 0, resist: [] };
     case 'consumable': return { ...base, target: 'self', range: 0, ops: [{ op: 'heal', amount: 3, target: 'self' }], attack: null, risk: [], risk_check: null };
     case 'tool': return { ...base, bonus: 1, consumed_on_use: false };

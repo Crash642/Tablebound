@@ -125,6 +125,7 @@ export const INTERACTION_ACTIONS = ['open', 'close', 'unlock', 'pick_lock', 'for
 export interface Interaction {
   action: (typeof INTERACTION_ACTIONS)[number];
   condition?: Condition;
+  from_states?: string[];
   open_group?: string | null;
   check?: CheckSpec | null;
   consumes_key?: boolean;

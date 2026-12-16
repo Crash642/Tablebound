@@ -19,9 +19,14 @@ async function nextUntil(page: Page, step: string) {
 }
 
 test('U01: create a weapon step by step, edit in one card, duplicate, use it, delete is refused', async ({ page }) => {
+  const N = Date.now() % 100000; // names are unique per run: the store keeps earlier runs' entries
+  const BLADE = `Клинок испытателя ${N}`;
+  const HERO = `Испытатель ${N}`;
   await page.goto('/');
   await expect(page.getByTestId('menu-workshop')).toBeVisible();
-  await expect(page.getByTestId('last-save')).toHaveCount(0); // no save -> no empty card
+  if (!(await page.request.get('/api/v2/saves').then((r) => r.json())).length) {
+    await expect(page.getByTestId('last-save')).toHaveCount(0); // no save -> no empty card
+  }
   await shot(page, 'u01-01-main-menu');
   await page.getByTestId('menu-workshop').click();
   await expect(page).toHaveURL(/\/workshop\/campaigns/);
@@ -49,7 +54,7 @@ test('U01: create a weapon step by step, edit in one card, duplicate, use it, de
   await expect(page.getByTestId('f-name')).not.toHaveValue('');
   const suggested = await page.getByTestId('f-name').inputValue();
   expect(suggested.length).toBeGreaterThan(0);
-  await page.getByTestId('f-name').fill('Клинок испытателя');
+  await page.getByTestId('f-name').fill(BLADE);
   await page.getByTestId('f-description').fill('Простой клинок для проверки Мастерской.');
   await nextUntil(page, 'review');
   await shot(page, 'u01-04-review');
@@ -58,7 +63,7 @@ test('U01: create a weapon step by step, edit in one card, duplicate, use it, de
   // one edit card with all applicable fields
   await expect(page.getByTestId('edit-card')).toBeVisible();
   await expect(page.getByTestId('card-msg')).toBeVisible();
-  await expect(page.getByTestId('f-name')).toHaveValue('Клинок испытателя');
+  await expect(page.getByTestId('f-name')).toHaveValue(BLADE);
   await expect(page.getByTestId('f-category')).toBeVisible();
   await expect(page.getByTestId('f-attack-damage')).toHaveValue('3');
   const weaponUrl = page.url();
@@ -74,11 +79,11 @@ test('U01: create a weapon step by step, edit in one card, duplicate, use it, de
   await expect(page).not.toHaveURL(weaponUrl);
   await expect(page.getByTestId('edit-card')).toBeVisible();
   const cloneName = await page.getByTestId('f-name').inputValue();
-  expect(cloneName).not.toBe('Клинок испытателя');
+  expect(cloneName).not.toBe(BLADE);
   expect(cloneName).toContain('Клинок испытателя');
 
   // uniqueness is enforced by the server and shown at the name field
-  await page.getByTestId('f-name').fill('клинок  ИСПЫТАТЕЛЯ');
+  await page.getByTestId('f-name').fill(`клинок  ИСПЫТАТЕЛЯ ${N}`);
   await page.getByTestId('save').click();
   await expect(page.locator('.field.has-error .field-error')).toContainText(/занят|taken/);
   await shot(page, 'u01-06-name-taken');
@@ -86,10 +91,10 @@ test('U01: create a weapon step by step, edit in one card, duplicate, use it, de
   // use it: a class whose starting items reference the weapon
   await page.goto('/workshop/content/new?kind=class');
   await expect(page.getByTestId('step-mechanics')).toBeVisible(); // a class has no type/role step
-  await page.getByTestId('f-starting_items').locator('select').selectOption({ label: 'Клинок испытателя · Оружие' });
-  await expect(page.getByTestId('f-starting_items')).toContainText('Клинок испытателя');
+  await page.getByTestId('f-starting_items').locator('select').selectOption({ label: `${BLADE} · Оружие` });
+  await expect(page.getByTestId('f-starting_items')).toContainText(BLADE);
   await nextUntil(page, 'describe');
-  await page.getByTestId('f-name').fill('Испытатель');
+  await page.getByTestId('f-name').fill(HERO);
   await nextUntil(page, 'review');
   await page.getByTestId('save-new').click();
   await expect(page.getByTestId('edit-card')).toBeVisible();
@@ -97,18 +102,18 @@ test('U01: create a weapon step by step, edit in one card, duplicate, use it, de
   // where-used and refused delete on the weapon
   await page.goto(weaponUrl.replace(/\?.*$/, ''));
   await page.getByTestId('where-used').click();
-  await expect(page.getByTestId('where-used-list')).toContainText('Испытатель');
+  await expect(page.getByTestId('where-used-list')).toContainText(HERO);
   page.once('dialog', (d) => d.accept());
   await page.getByTestId('delete').click();
   await expect(page.getByTestId('card-msg')).toContainText(/отклонено|refused/);
   await shot(page, 'u01-07-delete-refused');
 
-  // list + filters
+  // list + filters (kind filter + name search, server-side)
   await page.goto('/workshop/content?kind=weapon');
-  await expect(page.getByTestId('content-items')).toContainText('Клинок испытателя');
-  await expect(page.getByTestId('content-items')).not.toContainText('Испытатель ·');
-  await page.getByTestId('content-search').fill('северн');
+  await page.getByTestId('content-search').fill(String(N));
   await page.getByTestId('content-search').press('Enter');
-  await expect(page.getByTestId('content-items').locator('li')).toHaveCount(cloneName.includes('северн') ? 1 : 0);
+  await expect(page.getByTestId('content-items').locator('li')).toHaveCount(2); // the blade and its duplicate
+  await expect(page.getByTestId('content-items')).toContainText(BLADE);
+  await expect(page.getByTestId('content-items')).not.toContainText(HERO); // the class is filtered out by kind
   await shot(page, 'u01-08-list');
 });

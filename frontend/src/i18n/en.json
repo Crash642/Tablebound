@@ -781,5 +781,7 @@
   "campaign.test_needs_publish": "A test launch currently needs a published version: publish the draft or rely on the automatic check.",
   "campaign.export": "Export campaign (zip)",
   "ws.map.export": "Export map (zip)",
-  "ws.suggest_none": "All meaningful name variants are taken — type your own"
+  "ws.suggest_none": "All meaningful name variants are taken — type your own",
+  "field.from_states": "Offered in states:",
+  "ws.any_state": "any"
 }
