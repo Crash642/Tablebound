@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import tempfile
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 from typing import Callable
@@ -162,20 +164,39 @@ def _set_version(engine: Engine, v: int) -> None:
 
 
 def backup(db_path: Path, backup_dir: Path, tag: str) -> Path:
-    """Consistent online copy via the SQLite backup API (safe with WAL)."""
+    """Consistent online copy via the SQLite backup API (safe with WAL).
+
+    The copy is made in a temporary file (a dot name, not *.db) and gets a backup name only once it
+    is complete and passes quick_check: a failed copy (an SQLite error, a full disk, a killed
+    process) never looks like a backup. Publishing never replaces a file, so no earlier backup is
+    overwritten (a restart, or a second migrator, in the same second gets the next free name).
+    """
     backup_dir.mkdir(parents=True, exist_ok=True)
     stem = f"tabletop-{datetime.now():%Y%m%d-%H%M%S}-{tag}"
-    n = 1
-    while True:  # never overwrite an earlier backup (a restart, or a second instance, in the same second)
-        dst = backup_dir / (f"{stem}.db" if n == 1 else f"{stem}-{n}.db")
-        try:  # claim the name atomically: of two migrators only one gets it
-            os.close(os.open(dst, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-            break
-        except FileExistsError:
-            n += 1
-    with sqlite3.connect(db_path) as src, sqlite3.connect(dst) as out:
-        src.backup(out)
-    return dst
+    fd, name = tempfile.mkstemp(prefix=f".{stem}-", suffix=".partial", dir=backup_dir)
+    os.close(fd)
+    tmp = Path(name)
+    try:
+        with closing(sqlite3.connect(db_path)) as src, closing(sqlite3.connect(tmp)) as out:
+            src.backup(out)
+            check = out.execute("PRAGMA quick_check").fetchone()[0]
+        if check != "ok":
+            raise sqlite3.DatabaseError(f"backup copy failed quick_check: {check}")
+        with open(tmp, "rb+") as f:
+            os.fsync(f.fileno())
+        n = 1
+        while True:
+            dst = backup_dir / (f"{stem}.db" if n == 1 else f"{stem}-{n}.db")
+            try:  # atomic and never replacing: Windows rename refuses an existing name, link everywhere
+                if os.name == "nt":
+                    os.rename(tmp, dst)
+                else:
+                    os.link(tmp, dst)
+                return dst
+            except FileExistsError:
+                n += 1
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def migrate(engine: Engine, db_path: Path, backup_dir: Path) -> None:

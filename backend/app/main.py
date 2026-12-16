@@ -53,6 +53,7 @@ from app.content import authoring
 from app.adventure.views import player_view
 from app.services.guard import LOOPBACK_HOSTS, LocalGuard
 from app.services.lan import LanServer, is_lan, qr_svg
+from app.storage import instance_lock
 from app.storage.db import (
     AppSetting, AssetRow, DiceRollRow, EventExecutionRow, FogMaskRow, ProjectionProfileRow, SessionRow,
     make_sessionmaker,
@@ -122,6 +123,8 @@ class PairIn(BaseModel):
 def create_app(data_dir: Path | None = None, rng: Rng | None = None,
                lan_host: str | None = None, lan_port: int | None = None,
                allowed_hosts: frozenset[str] = LOOPBACK_HOSTS) -> FastAPI:
+    if data_dir is None:  # the real data folder (desktop app, dev server): one TABLEBOUND per folder,
+        instance_lock.acquire(config.DATA_DIR)  # taken before the migration and its backup touch it
     data_dir = Path(data_dir or config.DATA_DIR)
     sm = make_sessionmaker(data_dir)
     hw = hw_svc.Hardware()
