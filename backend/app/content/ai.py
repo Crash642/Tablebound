@@ -89,6 +89,14 @@ class FakeProvider:
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """urllib follows 301/302/303 (POST becomes GET) to ANY host by default: a local runtime, or
+    whatever listens on its port, could send the client off this computer. Never follow."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise ProviderError("redirect_refused", "локальная модель ответила перенаправлением — запрос не выполнен")
+
+
 class LoopbackOpenAIProvider:
     """OpenAI-compatible chat completions on THIS computer only (streamed, cancellable)."""
 
@@ -111,8 +119,10 @@ class LoopbackOpenAIProvider:
         parts: list[str] = []
         usage: dict[str, Any] = {}
         try:
-            # no proxy: HTTP_PROXY / system proxy would carry the prompt off this machine (QA F4)
-            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=timeout_s) as resp:
+            # no proxy: HTTP_PROXY / system proxy would carry the prompt off this machine (QA F4);
+            # no redirect: it could point anywhere (control check, follow-up 2)
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
+            with opener.open(req, timeout=timeout_s) as resp:
                 for raw in resp:
                     if cancel is not None and cancel.is_set():
                         raise ProviderError("cancelled", "отменено")

@@ -171,3 +171,45 @@ def test_control_capitals_in_ordinary_text_still_pass(night_app, value):
     plan = json.loads(cleaned_run8())
     plan["steps"][0] = {**plan["steps"][0], "text": value}
     assert ai.technical_text(ai.AiPlan.model_validate(plan)) == []
+
+
+@pytest.mark.parametrize("code", [301, 302, 303, 307, 308])
+def test_control_loopback_provider_does_not_follow_a_redirect_off_this_computer(monkeypatch, code):
+    """Control check: the local runtime (or anything listening on its port) answers with a redirect
+    to another host. The provider must not connect anywhere but loopback (no real traffic here:
+    every non-loopback connection attempt is recorded and refused)."""
+    import socket
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class Redirect(BaseHTTPRequestHandler):
+        def do_POST(self):  # noqa: N802
+            self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            self.send_response(code)
+            self.send_header("Location", "http://example.com/steal")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, *a):
+            pass
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), Redirect)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    attempts = []
+    real = socket.create_connection
+
+    def guard(address, *a, **kw):
+        if address[0] not in ("127.0.0.1", "localhost", "::1"):
+            attempts.append(address)
+            raise OSError("blocked by test: non-loopback connection")
+        return real(address, *a, **kw)
+
+    monkeypatch.setattr(socket, "create_connection", guard)
+    try:
+        p = ai.LoopbackOpenAIProvider(f"http://127.0.0.1:{srv.server_address[1]}/v1", "m")
+        with pytest.raises(ai.ProviderError):
+            p.complete([{"role": "user", "content": "секретный промпт"}], {"type": "object"}, timeout_s=5)
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    assert attempts == [], f"followed a redirect off this computer: {attempts}"
