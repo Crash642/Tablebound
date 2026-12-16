@@ -72,8 +72,19 @@ def elapsed() -> float:
     return round(time.perf_counter() - T0, 3)
 
 
+GRACEFUL_SHUTDOWN_S = 2  # uvicorn: wait at most this long for open connections and tasks
+STOP_JOIN_S = 15  # Backend.stop(): leaves ~13 s for the lifespan shutdown (LAN stop, DB dispose)
+
+
 class Backend:
-    """uvicorn in a thread, on a socket we bind ourselves (no port race, no SystemExit)."""
+    """uvicorn in a thread, on a socket we bind ourselves (no port race, no SystemExit).
+
+    `timeout_graceful_shutdown` bounds the wait for connections: a client reset can leave a transport
+    never detached from its asyncio.Server (Python 3.14 proactor, ConnectionResetError in
+    `_call_connection_lost`), and uvicorn would then wait in `wait_closed()` forever, past our join,
+    without running the lifespan shutdown. After the timeout uvicorn cancels the remaining tasks and
+    still runs the lifespan shutdown (engine dispose, WAL checkpoint) before the thread ends.
+    """
 
     def __init__(self) -> None:
         import uvicorn
@@ -84,7 +95,8 @@ class Backend:
         self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         self.sock.bind(("127.0.0.1", 0))
         self.port = self.sock.getsockname()[1]
-        cfg = uvicorn.Config(create_app(), log_config=None, log_level="warning", ws="websockets")
+        cfg = uvicorn.Config(create_app(), log_config=None, log_level="warning", ws="websockets",
+                             timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_S)
         self.server = uvicorn.Server(cfg)
         self.thread = threading.Thread(target=self.server.run, kwargs={"sockets": [self.sock]},
                                        name="backend", daemon=True)
@@ -105,7 +117,7 @@ class Backend:
                 time.sleep(0.05)
         raise RuntimeError("backend did not start")
 
-    def stop(self, timeout: float = 15) -> bool:
+    def stop(self, timeout: float = STOP_JOIN_S) -> bool:
         self.server.should_exit = True
         self.thread.join(timeout)
         return not self.thread.is_alive()
