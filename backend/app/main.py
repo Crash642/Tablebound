@@ -76,6 +76,9 @@ class CampaignCreate(BaseModel):
     # The user's explicit permission to show the table in the new game (template=adventure).
     # Without it the new campaign stays dark, like every fresh campaign.
     show_table: bool = False
+    # Follow-up E4 (template=adventure): an explicit rules profile and whether a GM runs the game.
+    rules: str | None = Field(None, pattern=r"^[a-z_]{1,32}@[0-9]{1,3}$")
+    with_gm: bool = False
 
 
 class DocIn(BaseModel):
@@ -121,7 +124,8 @@ class HostFlag(BaseModel):
 
 
 HERO_COMMANDS = frozenset({"adv.choose", "adv.use", "adv.give", "adv.recover", "adv.save", "adv.load",
-                           "session.pause"})
+                           "session.pause", "adv.roll_submit", "adv.roll_digital", "adv.roll_cancel",
+                           "adv.request"})
 
 
 class LanToggle(BaseModel):
@@ -158,12 +162,21 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
         return res.data or {}
 
     def create_campaign(name: str, template: str, scenario: str = "black_tower", mode: str = "turns",
-                        show_table: bool = False, lock=None, first_map: str | None = None) -> str:
+                        show_table: bool = False, lock=None, first_map: str | None = None,
+                        rules: str | None = None, with_gm: bool = False) -> str:
         if template == "adventure":  # validate first: a bad scenario must not leave an empty campaign (G1-01)
             try:
                 load_scenario(scenario)
             except ScenarioError as e:
                 raise HTTPException(422, f"Сценарий недоступен: {e}") from None
+            if rules is not None:  # E4: refuse an unknown profile / a GM profile without a GM up front
+                from app.adventure.rules import PROFILES
+                prof = PROFILES.get(rules)
+                if prof is None:
+                    raise HTTPException(422, {"code": "unknown_rules", "message": "Такого профиля правил нет"})
+                if prof.requires_gm and not with_gm:
+                    raise HTTPException(422, {"code": "needs_gm",
+                                              "message": "Этот профиль правил требует мастера, а игра создана без него"})
         sid = new_id()[:12]
         state = SessionState(name=name.strip(), content_lock=lock)  # lock: a set-bound campaign (N3)
         with sm() as db:
@@ -177,7 +190,10 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
             elif first_map is not None:
                 run_setup(sid, "scene.create", {"name": "Карта", "library_ref": first_map})
             elif template == "adventure":
-                run_setup(sid, "adv.start", {"scenario": scenario, "mode": mode})
+                start = {"scenario": scenario, "mode": mode}
+                if rules is not None or with_gm:  # E4: only an explicit choice adds a profile
+                    start.update(rules=rules, with_gm=with_gm)
+                run_setup(sid, "adv.start", start)
                 # Lifted only with the user's explicit permission to show the table (audit G1-02):
                 # a blackout the user has on stays on in the new game unless they said otherwise.
                 if show_table:
@@ -283,7 +299,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
         need(request, "gm")
         async with lock:
             sid = await asyncio.to_thread(create_campaign, body.name, body.template, body.scenario, body.mode,
-                                          body.show_table)
+                                          body.show_table, rules=body.rules, with_gm=body.with_gm)
         return {"id": sid}
 
     @app.post("/api/campaigns/{sid}/activate")

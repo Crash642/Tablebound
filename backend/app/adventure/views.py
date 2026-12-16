@@ -23,8 +23,17 @@ def adventure_view(s: SessionState) -> dict[str, Any] | None:
 
 
 def player_view(s: SessionState) -> dict[str, Any]:
-    return {"revision": s.revision, "campaign": s.name,
-            "table": public_view(s).model_dump(mode="json"), "adventure": adventure_view(s)}
+    from app.adventure import rules
+    out = {"revision": s.revision, "campaign": s.name,
+           "table": public_view(s).model_dump(mode="json"), "adventure": adventure_view(s)}
+    if s.rules is not None:  # E4 only: old campaigns keep the exact old view
+        out["rules"] = {"id": s.rules.id, "version": s.rules.version, "checks": s.rules.checks,
+                        "actions": s.rules.actions, "with_gm": s.rules.with_gm}
+        out["pending_roll"] = rules.pending_public(s)
+        out["requests"] = [r.model_dump(mode="json", exclude={"by_device", "action"}) for r in s.requests]
+        if s.pending_roll is not None and out["adventure"]:
+            out["adventure"]["choices"] = []  # nothing else happens until the dice are in
+    return out
 
 
 def hero_view(s: SessionState, hero_id: str) -> dict[str, Any]:
@@ -46,4 +55,14 @@ def hero_view(s: SessionState, hero_id: str) -> dict[str, Any]:
         "node_id": adv["node_id"], "node_title": adv["node_title"], "node_text": adv["node_text"],
         "choices": adv["choices"] if my_turn else [], "my_turn": my_turn, "active": adv["active"],
         "me": me, "team": team, "log": adv["log"], "ending": adv["ending"], "defeats": adv["defeats"]}
+    if s.rules is not None:  # E4: own requests, and the waiting roll when it is this hero's
+        from app.adventure import rules
+        out["rules"] = {"id": s.rules.id, "version": s.rules.version, "checks": s.rules.checks,
+                        "actions": s.rules.actions, "with_gm": s.rules.with_gm}
+        pr = rules.pending_public(s)
+        out["pending_roll"] = pr if pr and pr["hero_id"] == hero_id else None
+        out["roll_waiting"] = pr is not None
+        out["requests"] = rules.mine(s, hero_id)
+        if pr is not None:
+            out["adventure"]["choices"] = []
     return out

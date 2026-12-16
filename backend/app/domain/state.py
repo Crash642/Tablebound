@@ -210,6 +210,50 @@ class ContentLock(Strict):
     blind: bool = False  # N5: generated "surprise" adventure — client surfaces get the blind GM view
 
 
+class RulesProfile(Strict):
+    """Follow-up E4: a small versioned policy over the actions the engine already supports — no
+    script, no new mechanics. Copied into the session when the campaign is created."""
+    id: str = Field(pattern=ID)
+    version: int = Field(ge=1, le=1000)
+    checks: Literal["digital", "physical", "mixed"] = "digital"  # who rolls the 2d6 of a G1 check
+    roll_entry: list[Literal["actor", "gm"]] = Field(default_factory=lambda: ["actor"], min_length=1, max_length=2)
+    actions: Literal["auto", "gm_approval"] = "auto"  # player choices applied at once / after the GM
+    requires_gm: bool = False
+    with_gm: bool = False  # session parameter: the campaign was created as a game with a GM
+
+
+class PendingRoll(Strict):
+    """A G1 check waiting for dice (physical/mixed profile). Bonus and DC are the server's; the
+    client only ever sends the two raw faces for exactly this roll_id."""
+    roll_id: str = Field(pattern=ID)
+    node_id: str = Field(max_length=64)
+    choice_id: str = Field(max_length=64)
+    hero_id: str = Field(max_length=64)
+    label: str = Field(max_length=120)
+    stat: str = Field(max_length=16)
+    bonus: int = Field(ge=-20, le=20)
+    dc: int = Field(ge=0, le=40)
+    created_revision: int = Field(ge=0)
+    by: str = Field(max_length=80)  # who made the choice (principal name)
+
+
+class PlayerRequest(Strict):
+    """A player's request to the GM (gm_approval profile): one supported action or an inert line of
+    text. Text is shown as text and never parsed into commands."""
+    id: str = Field(pattern=ID)
+    kind: Literal["action", "narrative"]
+    hero_id: str | None = Field(None, max_length=64)
+    by: str = Field(max_length=80)
+    by_device: str | None = Field(None, max_length=64)  # hero seat device id: who may see the status
+    action: dict | None = None  # {"type": "adv.choose", "node_id", "choice_id", "hero_id"} (validated)
+    text: str | None = Field(None, max_length=280)
+    node_id: str | None = Field(None, max_length=64)
+    status: Literal["pending", "accepted", "rejected", "clarify"] = "pending"
+    note: str | None = Field(None, max_length=280)
+    created_revision: int = Field(ge=0)
+    resolved_revision: int | None = None
+
+
 class SessionState(Strict):
     name: str = Field("Кампания", max_length=80)
     revision: int = 0
@@ -236,6 +280,12 @@ class SessionState(Strict):
     # Follow-up E3: a paused session refuses new player ACTIONS (choose/use/give/recover); saving,
     # loading by the PC, pairing and the projector keep working. Set by the PC or the host phone.
     paused: bool = False
+    # Follow-up E4: the rules profile pinned at creation (a snapshot, never re-read from the
+    # registry), the one check waiting for physical dice and the players' requests to the GM.
+    # None / empty = the behaviour every campaign had before (digital dice, actions applied at once).
+    rules: RulesProfile | None = None
+    pending_roll: PendingRoll | None = None
+    requests: list[PlayerRequest] = Field(default_factory=list, max_length=40)
 
 
 def snapshot_json(s: SessionState) -> str:

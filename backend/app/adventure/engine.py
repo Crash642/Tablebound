@@ -188,6 +188,11 @@ def _actor(scn: Scenario, st: AdventureState, hero: str) -> None:
 
 # --- public API -------------------------------------------------------------------------------
 
+def check_actor(scn: Scenario, st: AdventureState, hero: str) -> None:
+    """May this hero act now? (follow-up E4: checked before a choice is queued or waits for dice)"""
+    _actor(scn, st, hero)
+
+
 def start(scn: Scenario, mode: str) -> tuple[AdventureState, Outcome]:
     st = AdventureState(
         scenario_id=scn.id, mode=mode, node_id=scn.start, checkpoint=scn.start, active=scn.heroes[0].id,
