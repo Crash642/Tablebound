@@ -7,6 +7,7 @@ A fresh database is created at the latest version directly.
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from datetime import datetime
 from pathlib import Path
@@ -149,11 +150,14 @@ def backup(db_path: Path, backup_dir: Path, tag: str) -> Path:
     """Consistent online copy via the SQLite backup API (safe with WAL)."""
     backup_dir.mkdir(parents=True, exist_ok=True)
     stem = f"tabletop-{datetime.now():%Y%m%d-%H%M%S}-{tag}"
-    dst = backup_dir / f"{stem}.db"
     n = 1
-    while dst.exists():  # never overwrite an earlier backup (e.g. a restart in the same second)
-        n += 1
-        dst = backup_dir / f"{stem}-{n}.db"
+    while True:  # never overwrite an earlier backup (a restart, or a second instance, in the same second)
+        dst = backup_dir / (f"{stem}.db" if n == 1 else f"{stem}-{n}.db")
+        try:  # claim the name atomically: of two migrators only one gets it
+            os.close(os.open(dst, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            break
+        except FileExistsError:
+            n += 1
     with sqlite3.connect(db_path) as src, sqlite3.connect(dst) as out:
         src.backup(out)
     return dst

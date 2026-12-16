@@ -228,3 +228,51 @@ def test_autosave_ring_by_play_time(api):
     s["saves"]["autosave_every_min"] = 0
     api.c.put("/api/settings", json=s)
     assert autosave_if_due(sm, api.sid, t0 + timedelta(days=1)) is None  # off
+
+def test_two_migrators_in_the_same_second_never_share_a_backup(tmp_path, monkeypatch):
+    """Two TABLEBOUND instances on one data folder (nothing prevents a second start) can name their
+    backups in the same second. Both reach the "is this name free?" step before either file exists;
+    each must still end up with its own copy - not one file written twice."""
+    import threading
+    from pathlib import Path
+
+    from app.storage import migrations
+
+    class Frozen(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 16, 9, 27, 33)
+
+    bdir = tmp_path / "backups"
+    srcs = []
+    for mark in ("A", "B"):
+        src = tmp_path / f"{mark}.db"
+        with sqlite3.connect(src) as conn:
+            conn.execute("CREATE TABLE t (v TEXT)")
+            conn.execute("INSERT INTO t VALUES (?)", (mark,))
+        srcs.append(src)
+    monkeypatch.setattr(migrations, "datetime", Frozen)
+    both_checked = threading.Barrier(2)
+    real_exists = Path.exists
+
+    def exists_side_by_side(self, *a, **k):  # both look before either creates (the race window)
+        r = real_exists(self, *a, **k)
+        if self.parent == bdir and self.name.startswith("tabletop-"):
+            try:
+                both_checked.wait(timeout=2)
+            except threading.BrokenBarrierError:
+                pass
+        return r
+
+    monkeypatch.setattr(Path, "exists", exists_side_by_side)
+    out: dict[str, Path] = {}
+    threads = [threading.Thread(target=lambda s=s: out.__setitem__(s.stem, migrations.backup(s, bdir, "before-v3")))
+               for s in srcs]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(10)
+    assert out["A"] != out["B"], f"both migrators wrote the same backup file: {out['A'].name}"
+    for mark, f in out.items():
+        with sqlite3.connect(f) as conn:
+            assert conn.execute("SELECT v FROM t").fetchone()[0] == mark
