@@ -952,7 +952,7 @@ def _check_outcome(tx: Tx) -> bool:
     return False
 
 
-def _next_actor(tx: Tx, last: str | None, side: str) -> str:
+def _next_actor(tx: Tx, last: str | None, side: str) -> str | None:
     """Pick the next character in the fixed order; rolls the round over when needed."""
     pt = tx.pt
     if side == "heroes":
@@ -981,6 +981,9 @@ def _next_actor(tx: Tx, last: str | None, side: str) -> str:
     for h in pt.heroes:
         if pt.characters[h].alive:
             return h
+    # a round_started listener (world event, hazard) may have killed the last hero just now
+    if _check_outcome(tx):
+        return None
     raise EngineReject("internal", "no living hero")   # guarded by _check_outcome
 
 
@@ -995,6 +998,8 @@ def _advance(tx: Tx) -> None:
         if _check_outcome(tx) or pt.pause is not None or pt.pending is not None:
             return
         nxt = _next_actor(tx, pt.turn.last, pt.turn.side)
+        if nxt is None:                      # the outcome was decided while rolling the round over
+            return
         if _begin_turn(tx, nxt) == "wait":
             return
         _refresh_combat(tx)

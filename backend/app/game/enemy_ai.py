@@ -4,6 +4,8 @@
    ``hold`` is legal only when no attack is legal: a defensive profile still prefers
    holding its position over advancing/retreating, but never idles next to a target
    (research S3: defensive enemies held 56% of turns in the model).
+   ``retreat`` (disengage) is legal only when a hero is adjacent; after it a ranged enemy
+   may still shoot if a target is in range (R2 differential vs the S3 model).
 2. Weight the legal categories with the enemy definition's ``behaviour.weights``
    (attack / advance / retreat / hold / ability / support); categories with weight 0
    or no legal option are dropped.
@@ -110,7 +112,9 @@ def _move_options(tx: "Tx", e: Character) -> tuple[list[tuple[int, int]], list[t
     here = _min_dist(tx, start, heroes)
     cells = grid.reachable(sp, start, tx.pt.turn.movement_left)
     adv = [c for c in cells if _min_dist(tx, c, heroes) < here] if here > 1 else []
-    ret = [c for c in cells if _min_dist(tx, c, heroes) > here]
+    # retreat is a disengage: legal only when a hero is adjacent (research S3 model, R2-S3-diff D7:
+    # an always-legal retreat let cautious ranged enemies kite into the fog for 40 rounds)
+    ret = [c for c in cells if _min_dist(tx, c, heroes) > here] if here <= 1 else []
     return adv, ret
 
 
@@ -177,7 +181,8 @@ def _take_turn(tx: "Tx", e: Character) -> None:
         key = (lambda c: (_min_dist(tx, c, heroes), c)) if cat == "advance" else (lambda c: (-_min_dist(tx, c, heroes), c))
         best = min(cells, key=key)
         move_to(tx, e, best)
-        if cat == "advance" and e.alive and not tx.end_turn_requested and _weights(tx, e).get("attack", 0) > 0:
+        # follow-up attack: after an advance, or a ranged shot after disengaging (research S3 model)
+        if e.alive and not tx.end_turn_requested and _weights(tx, e).get("attack", 0) > 0:
             follow = _attack_options(tx, e, e.pos.cell())
             if follow:
                 i, hid = _pick(tx, follow)

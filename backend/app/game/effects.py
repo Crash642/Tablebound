@@ -229,8 +229,9 @@ def apply_effect(tx: "Tx", target: Character, ref: str, source: str | None) -> b
     old = target.debuffs.get(e.canonical)
     if old is not None:
         if tx.ctx.ruleset.statuses.debuff_replace == "total_harm":
-            # potency x remaining turns; the new one must be strictly worse for the target
-            stronger = e.potency * duration > old.potency * old.remaining
+            # potency x remaining turns; the new one must be strictly worse for the target;
+            # equal harm -> the higher potency wins (research S4 policy, R2-S4 exhaustive check)
+            stronger = (e.potency * duration, e.potency) > (old.potency * old.remaining, old.potency)
         else:
             stronger = e.potency > old.potency or (e.potency == old.potency and duration > old.remaining)
         if not stronger:
