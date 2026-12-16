@@ -217,10 +217,13 @@ class EngineAdapter:
             return views(pt, ectx)
         if audience.kind == "heroes" and len(audience.heroes) == 1:
             return mod.hero_view(pt, ectx, audience.heroes[0])
-        out = mod.public_view(pt, ectx)
-        if audience.kind == "heroes":
-            out["mine"] = {h: mod.hero_view(pt, ectx, h)["me"] for h in audience.heroes}
-        return out
+        if audience.kind == "heroes" and audience.heroes:
+            # A device controlling several heroes (solo PC, shared phone): the hero view of the first one with
+            # legal_moves_by_hero for all of them, plus every controlled hero's private card under "mine".
+            out = mod.hero_view(pt, ectx, audience.heroes[0], controlled=audience.heroes)
+            out["mine"] = {h: mod.hero_view(pt, ectx, h, controlled=[h])["me"] for h in audience.heroes}
+            return out
+        return mod.public_view(pt, ectx)
 
 
 # ---------------------------------------------------------------- public summaries
