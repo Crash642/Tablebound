@@ -1,0 +1,488 @@
+"""Library definitions for rules v2 (ADR-0012): one typed contract for every path.
+
+Manual forms, the procedural corpus generator, AI preparation, import, the
+validator and the engine all read/write these models. Mechanics come ONLY from
+typed fields (ops, effects, interactions) — never from names, tags or text.
+
+Levels (ADR-0012 §2): Definition (here) -> MapDef / Campaign (maps.py, campaign.py)
+-> Playthrough state (state.py).
+"""
+
+from __future__ import annotations
+
+import unicodedata
+from typing import Annotated, Literal, Union
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from app.game.rules import Difficulty, Stat
+
+DEF_ID = r"^[a-z0-9][a-z0-9_.\-]{0,95}$"
+ASSET_ID = r"^[a-z0-9][a-z0-9_.\-]{0,95}$"     # local media id from the asset manifest, never a path/URL
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+
+def normalize_name(name: str) -> str:
+    """Uniqueness key: NFKC, casefold, collapse whitespace, unify dashes/quotes/ё."""
+    s = unicodedata.normalize("NFKC", name).casefold().replace("ё", "е")
+    for ch in "‐‑‒–—―−":
+        s = s.replace(ch, "-")
+    s = " ".join(s.split())
+    s = s.replace(" -", "-").replace("- ", "-")
+    return s
+
+
+Ref = Annotated[str, Field(pattern=DEF_ID)]
+
+
+class Media(Strict):
+    icon: str | None = Field(default=None, pattern=ASSET_ID)
+    image: str | None = Field(default=None, pattern=ASSET_ID)
+    sfx: dict[str, Annotated[str, Field(pattern=ASSET_ID)]] = Field(default_factory=dict)   # e.g. {"open": "sfx.door.open"}
+    animation: dict[str, Annotated[str, Field(pattern=ASSET_ID)]] = Field(default_factory=dict)
+
+
+# ---------------------------------------------------------------- effects & ops
+
+Polarity = Literal["buff", "debuff", "neutral"]
+Target = Literal["self", "ally", "enemy", "any_character", "area", "object", "party"]
+
+
+class EffectDef_(Strict):
+    """Body of an `effect` definition. A status = an effect with duration > 0."""
+    canonical: str = Field(pattern=r"^[a-z][a-z0-9_]{0,40}$")   # stacking identity; names/icons never matter
+    polarity: Polarity
+    mode: Literal["instant", "modifier", "periodic", "control"]
+    potency: int = Field(ge=0, le=20)              # comparison strength for replacement rules
+    duration_turns: int = Field(ge=0, le=20)       # 0 = instant
+    # instant / periodic
+    damage: int = Field(default=0, ge=0, le=50)
+    heal: int = Field(default=0, ge=0, le=50)
+    # modifier
+    stat_mods: dict[Stat, int] = Field(default_factory=dict)
+    defense_mod: int = Field(default=0, ge=-10, le=10)
+    movement_mod: int = Field(default=0, ge=-10, le=10)
+    damage_mod: int = Field(default=0, ge=-10, le=10)
+    # control
+    control: Literal["none", "stun", "root", "silence"] = "none"
+    exit_check: Difficulty | None = None           # stun-like: own-turn exit check, spends the turn
+    cleanses: list[str] = Field(default_factory=list)   # canonical debuff types removed (instant)
+
+    @model_validator(mode="after")
+    def _shape(self) -> "EffectDef_":
+        if self.mode == "instant" and self.duration_turns != 0:
+            raise ValueError("instant effects have no duration")
+        if self.mode != "instant" and self.duration_turns == 0:
+            raise ValueError("lasting effects need duration_turns >= 1")
+        if self.mode == "control" and self.control == "none":
+            raise ValueError("control effect must name its control")
+        if self.control == "stun" and self.exit_check is None:
+            raise ValueError("stun needs an exit_check difficulty")
+        return self
+
+
+class OpDamage(Strict):
+    op: Literal["damage"]
+    amount: int = Field(ge=0, le=50)
+    target: Target = "enemy"
+
+
+class OpHeal(Strict):
+    op: Literal["heal"]
+    amount: int = Field(ge=0, le=50)
+    target: Target = "self"
+
+
+class OpApplyEffect(Strict):
+    op: Literal["apply_effect"]
+    effect: Ref
+    target: Target = "enemy"
+
+
+class OpRemoveEffect(Strict):
+    op: Literal["remove_effect"]
+    canonical: str
+    target: Target = "self"
+
+
+class OpGiveItem(Strict):
+    op: Literal["give_item"]
+    item: Ref | None = None        # concrete definition
+    group: Ref | None = None       # or resolved from a fill/reward group at preparation time
+    count: int = Field(default=1, ge=1, le=20)
+
+
+class OpSpawnEncounter(Strict):
+    op: Literal["spawn_encounter"]
+    encounter: Ref
+
+
+class OpSetFlag(Strict):
+    op: Literal["set_flag"]
+    flag: str = Field(pattern=r"^[a-z0-9_.\-]{1,64}$")
+    value: bool = True
+
+
+class OpStartQuest(Strict):
+    op: Literal["start_quest"]
+    quest: Ref
+
+
+class OpNarrate(Strict):
+    op: Literal["narrate"]
+    text_id: str = Field(pattern=r"^[a-z0-9_.\-]{1,96}$")   # campaign text table key
+
+
+class OpRevealArea(Strict):
+    op: Literal["reveal_area"]
+    area: str = Field(pattern=r"^[a-z0-9_.\-]{1,64}$")
+
+
+class OpAtmosphere(Strict):
+    op: Literal["atmosphere"]
+    asset: str = Field(pattern=ASSET_ID)
+
+
+class OpEndTurn(Strict):
+    op: Literal["end_turn"]        # explicit interrupt (trap, event); never implied
+
+
+Op = Annotated[Union[OpDamage, OpHeal, OpApplyEffect, OpRemoveEffect, OpGiveItem, OpSpawnEncounter,
+                     OpSetFlag, OpStartQuest, OpNarrate, OpRevealArea, OpAtmosphere, OpEndTurn],
+               Field(discriminator="op")]
+
+
+class Condition(Strict):
+    """All listed requirements must hold (AND). Empty = always."""
+    has_item: Ref | None = None
+    has_item_in_group: Ref | None = None
+    stat_at_least: dict[Stat, int] = Field(default_factory=dict)
+    flag: str | None = None
+    flag_absent: str | None = None
+    quest_active: Ref | None = None
+    quest_done: Ref | None = None
+
+
+class CheckSpec(Strict):
+    """A meaningful check: hero dice + effective stat (+bonuses) vs the ruleset target of `difficulty`."""
+    stat: Stat
+    difficulty: Difficulty
+    tool_group: Ref | None = None    # owning an item of this group grants the ruleset tool bonus / is required
+    tool_required: bool = False
+
+
+# ---------------------------------------------------------------- definitions
+
+Status = Literal["supported", "research_candidate", "needs_mechanic", "invalid"]
+Origin = Literal["manual", "procedural", "ai", "builtin"]
+
+
+class DefBase(Strict):
+    id: Ref
+    version: int = Field(default=1, ge=1)
+    name: str = Field(min_length=1, max_length=80)
+    description: str = Field(default="", max_length=2000)
+    setting: str = Field(default="fantasy", pattern=r"^[a-z0-9_\-]{1,32}$")
+    tags: list[str] = Field(default_factory=list, max_length=16)        # organisation only, never mechanics
+    sets: list[str] = Field(default_factory=list, max_length=16)        # thematic collections
+    media: Media = Field(default_factory=Media)
+    status: Status = "supported"
+    origin: Origin = "manual"
+    seed: int | None = None
+    family: str | None = Field(default=None, max_length=64)             # archetype id for diversity stats
+
+
+class ClassDef(DefBase):
+    kind: Literal["class"]
+    stat_mods: dict[Stat, int] = Field(default_factory=dict)
+    abilities: list[Ref] = Field(default_factory=list)
+    weapon_categories: list[Literal["melee", "ranged", "magic"]] = Field(default_factory=lambda: ["melee", "ranged", "magic"])
+    starting_items: list[Ref] = Field(default_factory=list)
+    hp_bonus: int = Field(default=0, ge=-5, le=10)
+
+
+class HeroTemplateDef(DefBase):
+    kind: Literal["hero_template"]
+    class_id: Ref
+    base_stats: dict[Stat, int]
+    items: list[Ref] = Field(default_factory=list)
+    equipped: list[Ref] = Field(default_factory=list)
+
+
+class Attack(Strict):
+    """An active attack always needs a check (hero dice / enemy system roll) vs target defense."""
+    name: str = Field(min_length=1, max_length=60)
+    stat: Stat
+    range: int = Field(ge=1, le=12)        # cells; 1 = adjacent
+    damage: int = Field(ge=0, le=30)
+    accuracy: int = Field(default=0, ge=-4, le=4)
+    on_hit: list[Op] = Field(default_factory=list)
+
+
+class Behaviour(Strict):
+    """Relative weights over LEGAL actions; illegal ones are filtered first."""
+    profile: Literal["aggressive", "defensive", "cautious", "support", "boss"]
+    weights: dict[Literal["attack", "advance", "retreat", "hold", "ability", "support"], float]
+
+
+class CharacterBody(Strict):
+    stats: dict[Stat, int]
+    hp: int | None = Field(default=None, ge=1, le=200)   # None = derived from ruleset
+    attacks: list[Attack] = Field(default_factory=list)
+    abilities: list[Ref] = Field(default_factory=list)
+
+
+class NpcDef(DefBase):
+    kind: Literal["npc"]
+    role: Literal["villager", "guard", "traveler", "quest_giver", "sage", "companion", "story"]
+    body: CharacterBody | None = None    # an ordinary NPC needs no combat stats
+    dialogues: list[Ref] = Field(default_factory=list)
+    campaign_bound: bool = False         # story NPC: never in universal pools
+
+
+class EnemyDef(DefBase):
+    kind: Literal["enemy"]
+    subtype: str = Field(pattern=r"^[a-z_]{1,32}$")      # skeleton, goblin, orc, undead, beast, bandit, mage, ...
+    role: Literal["minion", "brute", "skirmisher", "archer", "caster", "support", "elite", "boss"]
+    body: CharacterBody
+    behaviour: Behaviour
+    loot_group: Ref | None = None
+    campaign_bound: bool = False         # boss / unique: never in universal pools
+    threat: float | None = Field(default=None, ge=0)     # filled by autobalance
+
+
+class WeaponDef(DefBase):
+    kind: Literal["weapon"]
+    category: Literal["melee", "ranged", "magic"]
+    attack: Attack
+    two_handed: bool = False
+
+
+class GearDef(DefBase):
+    kind: Literal["gear"]
+    slot: Literal["armor", "shield", "accessory"]
+    defense: int = Field(default=0, ge=-3, le=6)
+    stat_mods: dict[Stat, int] = Field(default_factory=dict)
+    movement_mod: int = Field(default=0, ge=-3, le=2)
+    resist: list[str] = Field(default_factory=list)       # canonical debuff types this gear prevents
+
+
+class ConsumableDef(DefBase):
+    kind: Literal["consumable"]
+    target: Target = "self"
+    range: int = Field(default=0, ge=0, le=8)
+    ops: list[Op]
+    attack: Attack | None = None          # offensive consumables are active attacks: always a check
+    risk: list[Op] = Field(default_factory=list)          # applied on a failed risk check (counterweight)
+    risk_check: CheckSpec | None = None
+
+
+class ToolDef(DefBase):
+    kind: Literal["tool"]
+    bonus: int = Field(default=1, ge=0, le=3)
+    consumed_on_use: bool = False
+
+
+class ItemDef(DefBase):
+    kind: Literal["item"]
+    material: str = Field(default="", max_length=40)      # flavour only
+
+
+class Interaction(Strict):
+    """What a hero can do with a world object. `check` None = simple action (no roll)."""
+    action: Literal["open", "close", "unlock", "pick_lock", "force", "search", "disarm", "use",
+                    "pull", "read", "take", "talk", "travel"]
+    condition: Condition = Field(default_factory=Condition)
+    open_group: Ref | None = None          # holding any item of this group allows the action
+    check: CheckSpec | None = None
+    consumes_key: bool = False
+    to_state: str | None = None
+    ops: list[Op] = Field(default_factory=list)
+
+
+class WorldObjectDef(DefBase):
+    kind: Literal["world_object"]
+    subtype: Literal["container", "door", "obstacle", "mechanism", "trap", "transition", "story_object",
+                     "environment", "key"]
+    portable: bool = False                 # keys / story items can live in inventory
+    states: list[str] = Field(default_factory=lambda: ["default"])
+    initial_state: str = "default"
+    blocks_movement: dict[str, bool] = Field(default_factory=dict)   # per state, e.g. {"closed": True}
+    interactions: list[Interaction] = Field(default_factory=list)
+    fill_group: Ref | None = None          # container contents are resolved from this group at preparation
+    fill_count: int = Field(default=0, ge=0, le=10)
+    trap: list[Op] = Field(default_factory=list)                     # fires on entering the cell (trap subtype)
+    trap_detect: CheckSpec | None = None
+    campaign_bound: bool = False
+
+    @model_validator(mode="after")
+    def _states(self) -> "WorldObjectDef":
+        if self.initial_state not in self.states:
+            raise ValueError("initial_state must be one of states")
+        bad = [s for s in self.blocks_movement if s not in self.states]
+        if bad:
+            raise ValueError(f"blocks_movement names unknown states {bad}")
+        return self
+
+
+class EffectDef(DefBase):
+    kind: Literal["effect"]
+    effect: EffectDef_
+
+
+class AbilityDef(DefBase):
+    kind: Literal["ability"]
+    target: Target
+    range: int = Field(ge=0, le=12)
+    attack: Attack | None = None           # offensive ability -> check vs defense
+    check: CheckSpec | None = None         # non-attack risky ability
+    ops: list[Op] = Field(default_factory=list)
+    cooldown_turns: int = Field(default=0, ge=0, le=10)
+    passive: bool = False                  # permanent class/equipment property: never uses the buff slot
+
+
+class EventDef(DefBase):
+    kind: Literal["event"]
+    category: Literal["positive", "negative", "neutral", "story"]
+    scope: Literal["global", "local", "any"] = "any"
+    impact: float = Field(ge=0, le=10)     # filled/checked by autobalance from ops; drives stage-1 probability
+    ops: list[Op]
+    repeatable: bool = False
+    contexts: list[str] = Field(default_factory=list)
+
+
+class EncounterMember(Strict):
+    ref: Ref
+    count: int = Field(ge=1, le=8)
+
+
+class EncounterDef(DefBase):
+    kind: Literal["encounter"]
+    members: list[EncounterMember] = Field(min_length=1)
+    difficulty: Difficulty = "normal"
+    min_cells: int = Field(default=9, ge=1, le=400)
+    reward_group: Ref | None = None
+
+
+class Objective(Strict):
+    type: Literal["collect", "deliver", "use_item", "defeat", "visit", "interact", "dialogue", "event",
+                  "flag", "quest", "real_world"]
+    target: Ref | None = None              # concrete definition
+    group: Ref | None = None               # or any member of a group
+    count: int = Field(default=1, ge=1, le=50)
+    area: str | None = None
+    flag: str | None = None
+    instruction: str = Field(default="", max_length=400)   # real-world challenge text (safe, voluntary)
+
+
+class QuestDef(DefBase):
+    kind: Literal["quest"]
+    activation: Literal["initial", "trigger"] = "trigger"
+    objective: Objective
+    rewards: list[Op] = Field(default_factory=list)
+    secret: bool = False                   # hidden personal motive
+    optional: bool = True
+
+
+class DialogueOption(Strict):
+    id: str = Field(pattern=r"^[a-z0-9_\-]{1,32}$")
+    text: str = Field(min_length=1, max_length=300)
+    condition: Condition = Field(default_factory=Condition)
+    check: CheckSpec | None = None
+    ops: list[Op] = Field(default_factory=list)
+    fail_ops: list[Op] = Field(default_factory=list)
+    next: str | None = None                # node id, None = end
+
+
+class DialogueNode(Strict):
+    id: str = Field(pattern=r"^[a-z0-9_\-]{1,32}$")
+    speaker: str = Field(max_length=60)
+    text: str = Field(min_length=1, max_length=1200)
+    options: list[DialogueOption] = Field(default_factory=list)
+
+
+class DialogueDef(DefBase):
+    kind: Literal["dialogue"]
+    universal: bool = True                 # False = story dialogue bound to a campaign
+    start: str
+    nodes: list[DialogueNode] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _graph(self) -> "DialogueDef":
+        ids = {n.id for n in self.nodes}
+        if self.start not in ids:
+            raise ValueError("dialogue start node missing")
+        for n in self.nodes:
+            for o in n.options:
+                if o.next is not None and o.next not in ids:
+                    raise ValueError(f"option {o.id} points to unknown node {o.next}")
+        return self
+
+
+class GroupQuery(Strict):
+    kinds: list[str] = Field(default_factory=list)
+    subtypes: list[str] = Field(default_factory=list)
+    tags_all: list[str] = Field(default_factory=list)
+    setting: str | None = None
+
+
+class GroupDef(DefBase):
+    """Typed link: the purpose says what membership means; tags alone never open a door."""
+    kind: Literal["group"]
+    purpose: Literal["open", "fill", "encounter", "event_pool", "dialogue_pool", "reward", "quest_target",
+                     "loot", "tool"]
+    members: list[Ref] = Field(default_factory=list)
+    query: GroupQuery | None = None
+    combine: Literal["any"] = "any"        # holding ANY member satisfies an open group (no implicit AND)
+
+    @model_validator(mode="after")
+    def _non_empty(self) -> "GroupDef":
+        if not self.members and self.query is None:
+            raise ValueError("group needs explicit members or a query")
+        return self
+
+
+Definition = Annotated[Union[ClassDef, HeroTemplateDef, NpcDef, EnemyDef, WeaponDef, GearDef, ConsumableDef,
+                             ToolDef, ItemDef, WorldObjectDef, EffectDef, AbilityDef, EventDef, EncounterDef,
+                             QuestDef, DialogueDef, GroupDef],
+                       Field(discriminator="kind")]
+
+KINDS: tuple[str, ...] = ("class", "hero_template", "npc", "enemy", "weapon", "gear", "consumable", "tool", "item",
+                          "world_object", "effect", "ability", "event", "encounter", "quest", "dialogue", "group")
+
+
+class Catalog(Strict):
+    """An in-memory resolved set of definitions (one version per id)."""
+    defs: dict[str, Definition] = Field(default_factory=dict)
+
+    def get(self, ref: str) -> Definition:
+        return self.defs[ref]
+
+    def of(self, kind: str) -> list[Definition]:
+        return [d for d in self.defs.values() if d.kind == kind]
+
+    def group_members(self, group_id: str) -> list[str]:
+        g = self.defs[group_id]
+        assert isinstance(g, GroupDef)
+        out = list(g.members)
+        if g.query is not None:
+            q = g.query
+            for d in sorted(self.defs.values(), key=lambda x: x.id):
+                if q.kinds and d.kind not in q.kinds:
+                    continue
+                if q.subtypes and getattr(d, "subtype", None) not in q.subtypes:
+                    continue
+                if q.tags_all and not set(q.tags_all) <= set(d.tags):
+                    continue
+                if q.setting and d.setting != q.setting:
+                    continue
+                if getattr(d, "campaign_bound", False):
+                    continue
+                if d.status != "supported":
+                    continue
+                if d.id not in out:
+                    out.append(d.id)
+        return out
