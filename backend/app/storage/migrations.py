@@ -14,7 +14,7 @@ from typing import Callable
 
 from sqlalchemy import Engine, inspect, text
 
-LATEST = 5
+LATEST = 6
 
 
 def _m1(engine: Engine) -> None:
@@ -138,7 +138,15 @@ def _m5(engine: Engine) -> None:
     Base.metadata.create_all(engine)
 
 
-MIGRATIONS: dict[int, Callable[[Engine], None]] = {1: _m1, 2: _m2, 3: _m3, 4: _m4, 5: _m5}
+def _m6(engine: Engine) -> None:
+    """Follow-up E3 (experimental): hero seats for phones bound to one hero; new table only. Snapshots
+    gain the optional `paused` flag, absent (= False) in old ones."""
+    from app.storage.db import Base
+
+    Base.metadata.create_all(engine)
+
+
+MIGRATIONS: dict[int, Callable[[Engine], None]] = {1: _m1, 2: _m2, 3: _m3, 4: _m4, 5: _m5, 6: _m6}
 
 
 def _current_version(engine: Engine) -> int | None:

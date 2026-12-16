@@ -233,6 +233,9 @@ class SessionState(Strict):
     fog_rev_floor: int = Field(0, ge=0)
     # Library-bound campaigns only (table sets, user scenarios): pinned resources and the allow-list.
     content_lock: ContentLock | None = None
+    # Follow-up E3: a paused session refuses new player ACTIONS (choose/use/give/recover); saving,
+    # loading by the PC, pairing and the projector keep working. Set by the PC or the host phone.
+    paused: bool = False
 
 
 def snapshot_json(s: SessionState) -> str:

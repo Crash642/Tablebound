@@ -110,6 +110,20 @@ def _err(status: int, code: str, message: str, **params) -> JSONResponse:
     return JSONResponse(status_code=status, content={"error": {"code": code, "message": message, "params": params}})
 
 
+class HeroInvite(BaseModel):
+    session_id: str = Field(min_length=1, max_length=64)
+    hero_id: str = Field(min_length=1, max_length=64)
+    host: bool = False
+
+
+class HostFlag(BaseModel):
+    on: bool
+
+
+HERO_COMMANDS = frozenset({"adv.choose", "adv.use", "adv.give", "adv.recover", "adv.save", "adv.load",
+                           "session.pause"})
+
+
 class LanToggle(BaseModel):
     enabled: bool
 
@@ -883,6 +897,81 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
             hub.revoke_device(device_id)
         return {"revoked": device_id}
 
+    # --- follow-up E3: hero phones (one hero of one campaign; host = session control only) ------
+    @app.post("/api/hero/invitations")
+    def hero_invite(body: HeroInvite, request: Request):
+        need(request, "gm")
+        need_main(request)
+        st = load(body.session_id)
+        if st.adventure is None or body.hero_id not in st.adventure.heroes:
+            return _err(409, "unknown_hero", "В этой кампании нет такого героя")
+        code, expires = auth.create_hero_invite(body.session_id, body.hero_id, body.host)
+        urls = [f"{u}/hero#pair={code}" for u in lan.urls()] if lan.running else []
+        return {"expires_at": expires, "urls": urls, "qr_svg": qr_svg(urls[0]) if urls else None,
+                "lan": lan.running, **({"code": code} if not urls else {})}
+
+    @app.post("/api/hero/pair")
+    async def hero_pair(body: PairIn):
+        res = await asyncio.to_thread(auth.pair_hero, body.code, body.name)
+        if res is None:
+            return _err(403, "bad_code", "Код недействителен или устарел — попросите новый QR")
+        device_id, token, replaced = res
+        for d in replaced:  # the older phone of this hero loses its live socket at once
+            hub.revoke_device(d)
+        return {"device_id": device_id, "token": token}
+
+    def need_hero(request: Request) -> Principal:
+        p = need(request, "hero")
+        return p
+
+    @app.get("/api/hero/state")
+    def hero_state(request: Request):
+        p = need_hero(request)
+        from app.adventure.views import hero_view
+        return {**hero_view(load(p.session_id), p.hero_id), "host": p.host}
+
+    @app.post("/api/hero/commands")
+    async def hero_command(cmd: CommandIn, request: Request):
+        """A hero phone's action, always on ITS campaign; the hero id comes from the seat."""
+        p = need_hero(request)
+        if cmd.type not in HERO_COMMANDS:
+            return _err(403, "forbidden", "Команда недоступна телефону героя")
+        if "hero_id" in cmd.payload or cmd.type in ("adv.choose", "adv.use", "adv.give"):
+            cmd = cmd.model_copy(update={"payload": {**cmd.payload, "hero_id": cmd.payload.get("hero_id", p.hero_id)}})
+        sid = p.session_id
+        async with lock:
+            try:
+                result, state, changed, live = await asyncio.to_thread(service.apply, sid, cmd, p)
+            except RevisionConflict as c:
+                from app.adventure.views import hero_view
+                return JSONResponse(status_code=409, content={
+                    "error": {"code": "revision_conflict", "message": "Состояние изменилось; получен актуальный снимок"},
+                    "state": hero_view(c.state, p.hero_id)})
+            except SessionNotFound:
+                raise HTTPException(404, "Кампания не найдена") from None
+            if changed:
+                hub.broadcast_state(sid, state)
+                for lv in live:
+                    hub.broadcast_live(sid, lv.audience, lv.msg)
+                await asyncio.to_thread(save_svc.autosave_if_due, sm, sid)
+        return dumps(result)
+
+    @app.get("/api/hero/seats/{sid}")
+    def hero_seats(sid: str, request: Request):
+        need(request, "gm")
+        need_main(request)
+        return {"seats": auth.seats(sid)}
+
+    @app.put("/api/hero/seats/{device_id}/host")
+    def hero_host(device_id: str, body: HostFlag, request: Request):
+        """Grant/revoke host: an explicit action on the PC only. Never automatic."""
+        need(request, "gm")
+        need_main(request)
+        if not auth.set_host(device_id, body.on):
+            return _err(404, "unknown_seat", "Телефон героя не найден")
+        hub.revoke_device(device_id)  # its socket reconnects with the new rights
+        return {"device_id": device_id, "host": body.on}
+
     @app.post("/api/remote/pair")
     def pair(body: PairIn):
         res = auth.pair(body.code, body.name)
@@ -901,7 +990,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
     async def ws(websocket: WebSocket, sid: str, role: str = "display"):
         lan_conn = is_lan(websocket.scope)
         host = websocket.client.host if websocket.client else None
-        if role not in ("gm", "display", "remote", "player") or (lan_conn and role != "remote") \
+        if role not in ("gm", "display", "remote", "player", "hero") or (lan_conn and role not in ("remote", "hero")) \
                 or (role in ("gm", "player") and not _is_loopback(host)):
             await websocket.close(code=4403)
             return
@@ -912,18 +1001,20 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
             return
         await websocket.accept()
         device_id = None
-        if role == "remote":  # token in the first message, never in the URL (URLs end up in logs)
+        hero_id = None
+        if role in ("remote", "hero"):  # token in the first message, never in the URL (URLs end up in logs)
             try:
                 msg = await asyncio.wait_for(websocket.receive_json(), timeout=5)
             except Exception:
                 await websocket.close(code=4401)
                 return
             p = auth.resolve(msg.get("token")) if isinstance(msg, dict) and msg.get("type") == "auth" else None
-            if p is None or p.role != "remote":
+            if p is None or p.role != role or (role == "hero" and p.session_id != sid):
                 await websocket.close(code=4401)
                 return
             device_id = p.device_id
-        conn = Conn(ws=websocket, role=role, session_id=sid, device_id=device_id)
+            hero_id = p.hero_id
+        conn = Conn(ws=websocket, role=role, session_id=sid, device_id=device_id, hero_id=hero_id)
         async with lock:  # snapshot and attach atomically: no broadcast can be missed or reordered
             # Revocation takes this lock too: a token checked before a revocation that won the
             # race must not attach afterwards (audit А-03).
@@ -932,7 +1023,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
                 return
             await hub.attach(conn)
             hub.send(conn, {"type": "hello", "protocol": config.PROTOCOL_VERSION, "role": role})
-            hub.send(conn, hub.state_message(role, service.load(sid)))
+            hub.send(conn, hub.state_message(role, service.load(sid), hero_id))
             if role == "gm":
                 hub.broadcast_displays(sid)
         try:

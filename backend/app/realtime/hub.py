@@ -26,12 +26,16 @@ class Conn:
     role: str  # gm | display | remote | player
     session_id: str
     device_id: str | None = None
+    hero_id: str | None = None  # role "hero": the seat's hero (follow-up E3)
     display_info: dict[str, Any] | None = None
     queue: asyncio.Queue = field(default_factory=lambda: asyncio.Queue(QUEUE_MAX))
     sender: asyncio.Task | None = None
 
 
-def view_for(role: str, state: SessionState) -> dict[str, Any]:
+def view_for(role: str, state: SessionState, hero_id: str | None = None) -> dict[str, Any]:
+    if role == "hero":
+        from app.adventure.views import hero_view
+        return hero_view(state, hero_id or "")
     if role == "gm":
         from app.domain.state import gm_view
         return gm_view(state)  # identical to the full state except for blind campaigns (N5)
@@ -85,13 +89,13 @@ class Hub:
         with contextlib.suppress(Exception):
             await c.ws.close(code=1013)
 
-    def state_message(self, role: str, state: SessionState) -> dict[str, Any]:
-        return {"type": "state", "role": role, "state": view_for(role, state)}
+    def state_message(self, role: str, state: SessionState, hero_id: str | None = None) -> dict[str, Any]:
+        return {"type": "state", "role": role, "state": view_for(role, state, hero_id)}
 
     def broadcast_state(self, session_id: str, state: SessionState) -> None:
         for c in list(self.conns):
             if c.session_id == session_id:
-                self.send(c, self.state_message(c.role, state))
+                self.send(c, self.state_message(c.role, state, c.hero_id))
 
     def broadcast_live(self, session_id: str, audience: frozenset[str], msg: dict[str, Any]) -> None:
         for c in list(self.conns):

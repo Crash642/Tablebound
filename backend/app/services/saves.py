@@ -33,7 +33,7 @@ from app.storage.migrations import LATEST
 log = logging.getLogger("tablebound.saves")
 
 MANUAL_SLOTS = 3
-KEEP_ON_LOAD = ("revision", "projection", "blackout", "test_pattern", "fog_rev_floor")
+KEEP_ON_LOAD = ("revision", "projection", "blackout", "test_pattern", "fog_rev_floor", "paused")
 
 
 def default_label(s: SessionState) -> str:
