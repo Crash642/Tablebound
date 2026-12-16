@@ -60,3 +60,5 @@ review/
 /.assets/
 /local_assets/
 /.followup*/
+# private owner product decisions (never in the public repo)
+/TABLEBOUND_*.md
