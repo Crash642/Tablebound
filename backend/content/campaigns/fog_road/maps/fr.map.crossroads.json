@@ -1,0 +1,30 @@
+{
+ "id": "fr.map.crossroads",
+ "version": 1,
+ "name": "Перекрёсток в тумане",
+ "description": "Покосившийся указатель, туман по колено.",
+ "image": null,
+ "grid": null,
+ "blocked": [],
+ "points": [
+  {
+   "id": "arrival",
+   "kind": "entry",
+   "cell": null
+  },
+  {
+   "id": "to_ford",
+   "kind": "exit",
+   "cell": null
+  }
+ ],
+ "regions": [],
+ "objects": [],
+ "tags": [
+  "road",
+  "outdoor",
+  "fog_road"
+ ],
+ "setting": "fantasy",
+ "atmosphere": []
+}

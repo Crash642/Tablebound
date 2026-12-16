@@ -1,0 +1,24 @@
+{
+ "id": "kd.map.road",
+ "version": 1,
+ "name": "Лесная дорога",
+ "description": "Дорога из леса к деревне.",
+ "image": null,
+ "grid": null,
+ "blocked": [],
+ "points": [
+  {
+   "id": "arrival",
+   "kind": "entry",
+   "cell": null
+  }
+ ],
+ "regions": [],
+ "objects": [],
+ "tags": [
+  "outdoor",
+  "lodge"
+ ],
+ "setting": "fantasy",
+ "atmosphere": []
+}

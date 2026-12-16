@@ -1,0 +1,191 @@
+{
+ "id": "key_and_door_bad",
+ "name": "Ключ за своей дверью",
+ "description": "Обучающее приключение на десять минут: найти ключ, открыть дверь, забрать припасы.",
+ "premise": "Охотник просит забрать припасы из его сторожки.",
+ "setting": "fantasy",
+ "kind": "story",
+ "prep": "manual",
+ "ruleset": "candidate-1",
+ "duration": "short",
+ "party": {
+  "min_heroes": 1,
+  "max_heroes": 2,
+  "allowed_classes": [
+   "class.class.berserker",
+   "class.class.envoy",
+   "class.class.fortune_seeker",
+   "class.class.guardian",
+   "class.class.healer",
+   "class.class.mage",
+   "class.class.paladin",
+   "class.class.ranger",
+   "class.class.rogue",
+   "class.class.scout",
+   "class.class.wanderer",
+   "class.class.warrior"
+  ],
+  "hero_templates": [
+   "hero_template.berserker.hillman",
+   "hero_template.berserker.raging",
+   "hero_template.berserker.reaver",
+   "hero_template.berserker.tribal",
+   "hero_template.envoy.jester",
+   "hero_template.envoy.minstrel",
+   "hero_template.envoy.skald",
+   "hero_template.envoy.storyteller",
+   "hero_template.fortune_seeker.gambler",
+   "hero_template.fortune_seeker.treasure_hunter",
+   "hero_template.fortune_seeker.trickster",
+   "hero_template.fortune_seeker.vagabond",
+   "hero_template.guardian.bulwark",
+   "hero_template.guardian.sentinel",
+   "hero_template.guardian.templar",
+   "hero_template.guardian.warden",
+   "hero_template.healer.exorcist",
+   "hero_template.healer.field_medic",
+   "hero_template.healer.herbal",
+   "hero_template.healer.pilgrim",
+   "hero_template.mage.cryomancer",
+   "hero_template.mage.hexer",
+   "hero_template.mage.pyromancer",
+   "hero_template.mage.scholar",
+   "hero_template.paladin.crusader",
+   "hero_template.paladin.gravewarden",
+   "hero_template.paladin.inquisitor",
+   "hero_template.paladin.slayer",
+   "hero_template.ranger.pathfinder",
+   "hero_template.ranger.scout",
+   "hero_template.ranger.sniper",
+   "hero_template.ranger.trapper",
+   "hero_template.rogue.acrobat",
+   "hero_template.rogue.burglar",
+   "hero_template.rogue.pickpocket",
+   "hero_template.rogue.poisoner",
+   "hero_template.scout.knife_thrower",
+   "hero_template.scout.outrider",
+   "hero_template.scout.slinger",
+   "hero_template.scout.tracker",
+   "hero_template.wanderer.courier",
+   "hero_template.wanderer.drifter",
+   "hero_template.wanderer.explorer",
+   "hero_template.wanderer.hedge_mage",
+   "hero_template.wanderer.sellsword",
+   "hero_template.wanderer.smuggler",
+   "hero_template.warrior.duelist",
+   "hero_template.warrior.mercenary",
+   "hero_template.warrior.recruit",
+   "hero_template.warrior.veteran"
+  ],
+  "modes": [
+   "gm",
+   "no_gm",
+   "solo"
+  ],
+  "death_modes": [
+   "permadeath",
+   "lenient"
+  ]
+ },
+ "start_scene": "lodge",
+ "start_point": "entry",
+ "seed": 101,
+ "tags": [
+  "builtin",
+  "tutorial"
+ ],
+ "texts": {
+  "kd.intro": "Хозяин сторожки ушёл в деревню и просил забрать из кладовой его припасы. Ключ, сказал он, висит у входа.",
+  "kd.end": "С припасами за спиной вы выходите на лесную дорогу. До деревни — полдня пути."
+ },
+ "scenes": [
+  {
+   "id": "lodge",
+   "map_id": "kd.map.lodge",
+   "map_version": 1,
+   "name": "Сторожка",
+   "role": "start",
+   "placements": [
+    {
+     "id": "key",
+     "ref": "kd.key.pantry",
+     "cell": {
+      "x": 10,
+      "y": 6
+     },
+     "pinned": true
+    },
+    {
+     "id": "pantry_door",
+     "ref": "kd.door.pantry",
+     "cell": {
+      "x": 7,
+      "y": 4
+     },
+     "pinned": true
+    },
+    {
+     "id": "chest",
+     "ref": "kd.chest.pantry",
+     "cell": {
+      "x": 12,
+      "y": 2
+     }
+    }
+   ],
+   "narrative": [
+    {
+     "id": "intro",
+     "area": [
+      {
+       "x": 1,
+       "y": 1,
+       "w": 2,
+       "h": 2
+      }
+     ],
+     "who": "any",
+     "text_id": "kd.intro"
+    }
+   ]
+  },
+  {
+   "id": "yard",
+   "map_id": "kd.map.yard",
+   "map_version": 1,
+   "name": "Двор",
+   "role": "transit"
+  },
+  {
+   "id": "road",
+   "map_id": "kd.map.road",
+   "map_version": 1,
+   "name": "Лесная дорога",
+   "role": "terminal",
+   "outcome": "victory",
+   "narrative": [
+    {
+     "id": "end",
+     "text_id": "kd.end"
+    }
+   ]
+  }
+ ],
+ "transitions": [
+  {
+   "id": "back_door",
+   "from_scene": "lodge",
+   "from_point": "back_door",
+   "to_scene": "yard",
+   "to_point": "lodge_door"
+  },
+  {
+   "id": "wicket",
+   "from_scene": "yard",
+   "from_point": "wicket",
+   "to_scene": "road",
+   "to_point": "arrival",
+   "two_way": false
+  }
+ ]
+}

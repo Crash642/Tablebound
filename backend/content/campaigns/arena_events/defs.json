@@ -1,0 +1,85 @@
+{
+ "campaign": "arena_events",
+ "definitions": [
+  {
+   "id": "ar.group.trial",
+   "kind": "group",
+   "name": "Бойцы ярмарочного испытания",
+   "purpose": "quest_target",
+   "members": [
+    "enemy.goblin.raider",
+    "enemy.goblin.archer"
+   ],
+   "origin": "builtin"
+  },
+  {
+   "id": "ar.quest.trial",
+   "kind": "quest",
+   "name": "Испытание ярмарочной арены",
+   "origin": "builtin",
+   "description": "Победить всех бойцов на арене, чтобы открыть ворота победителей.",
+   "activation": "initial",
+   "optional": false,
+   "objective": {
+    "type": "defeat",
+    "group": "ar.group.trial",
+    "count": 3
+   },
+   "rewards": [
+    {
+     "op": "set_flag",
+     "flag": "ar_champion"
+    }
+   ]
+  },
+  {
+   "id": "ar.event.crowd_cheers",
+   "kind": "event",
+   "name": "Толпа на трибунах ревёт от восторга",
+   "category": "positive",
+   "scope": "global",
+   "impact": 1.0,
+   "repeatable": true,
+   "origin": "builtin",
+   "ops": [
+    {
+     "op": "heal",
+     "amount": 1,
+     "target": "party"
+    }
+   ]
+  },
+  {
+   "id": "ar.event.thrown_turnip",
+   "kind": "event",
+   "name": "С трибун летит гнилая репа",
+   "category": "negative",
+   "scope": "global",
+   "impact": 1.0,
+   "repeatable": true,
+   "origin": "builtin",
+   "ops": [
+    {
+     "op": "damage",
+     "amount": 1,
+     "target": "any_character"
+    }
+   ]
+  },
+  {
+   "id": "ar.event.herald",
+   "kind": "event",
+   "name": "Глашатай объявляет ставки",
+   "category": "story",
+   "scope": "global",
+   "impact": 0.2,
+   "origin": "builtin",
+   "ops": [
+    {
+     "op": "narrate",
+     "text_id": "ar.herald"
+    }
+   ]
+  }
+ ]
+}

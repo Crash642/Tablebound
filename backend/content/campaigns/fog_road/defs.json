@@ -1,0 +1,118 @@
+{
+ "campaign": "fog_road",
+ "definitions": [
+  {
+   "id": "fr.story.signpost",
+   "kind": "world_object",
+   "name": "Покосившийся указатель на перекрёстке",
+   "description": "Половина надписей стёрта. Одна стрелка смотрит на брод.",
+   "subtype": "story_object",
+   "states": [
+    "faded",
+    "read"
+   ],
+   "initial_state": "faded",
+   "interactions": [
+    {
+     "action": "read",
+     "from_states": [
+      "faded"
+     ],
+     "to_state": "read",
+     "check": {
+      "stat": "perception",
+      "difficulty": "easy"
+     },
+     "ops": [
+      {
+       "op": "narrate",
+       "text_id": "fr.signpost"
+      }
+     ]
+    }
+   ],
+   "campaign_bound": true,
+   "origin": "builtin"
+  },
+  {
+   "id": "fr.npc.hermit",
+   "kind": "npc",
+   "name": "Отшельник у брода",
+   "role": "story",
+   "description": "Сухой старик с фонарём; знает каждый камень на дне реки.",
+   "dialogues": [
+    "fr.dlg.hermit"
+   ],
+   "campaign_bound": true,
+   "origin": "builtin"
+  },
+  {
+   "id": "fr.dlg.hermit",
+   "kind": "dialogue",
+   "name": "Разговор с отшельником у брода",
+   "universal": false,
+   "start": "start",
+   "origin": "builtin",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Отшельник",
+     "text": "«В такой туман брод не найти. Хотите — покажу камни, по которым можно идти».",
+     "options": [
+      {
+       "id": "show",
+       "text": "Попросить показать брод",
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "fr_ford_known"
+        },
+        {
+         "op": "narrate",
+         "text_id": "fr.hermit_shows"
+        }
+       ]
+      },
+      {
+       "id": "bye",
+       "text": "Отказаться и идти самим"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fr.obstacle.stones",
+   "kind": "world_object",
+   "name": "Скользкие камни брода",
+   "description": "Камни под водой; без знания легко оступиться.",
+   "subtype": "obstacle",
+   "states": [
+    "unknown",
+    "found"
+   ],
+   "initial_state": "unknown",
+   "interactions": [
+    {
+     "action": "search",
+     "from_states": [
+      "unknown"
+     ],
+     "to_state": "found",
+     "check": {
+      "stat": "perception",
+      "difficulty": "hard"
+     },
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "fr_ford_known"
+      }
+     ]
+    }
+   ],
+   "campaign_bound": true,
+   "origin": "builtin"
+  }
+ ]
+}

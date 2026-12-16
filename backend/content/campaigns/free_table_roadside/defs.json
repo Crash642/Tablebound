@@ -1,0 +1,36 @@
+{
+ "campaign": "free_table_roadside",
+ "definitions": [
+  {
+   "id": "ft.group.encounters",
+   "kind": "group",
+   "name": "Встречи на придорожном тракте",
+   "purpose": "encounter",
+   "members": [
+    "encounter.bandit.patrol",
+    "encounter.beast.wolfpack",
+    "encounter.goblin.ambush",
+    "encounter.beast.boars",
+    "encounter.orc.patrol"
+   ],
+   "sets": [
+    "roadside"
+   ],
+   "origin": "builtin"
+  },
+  {
+   "id": "ft.group.rewards",
+   "kind": "group",
+   "name": "Находки у придорожного тракта",
+   "purpose": "fill",
+   "members": [
+    "consumable.healing_potion.minor",
+    "consumable.healing_potion.std"
+   ],
+   "sets": [
+    "roadside"
+   ],
+   "origin": "builtin"
+  }
+ ]
+}

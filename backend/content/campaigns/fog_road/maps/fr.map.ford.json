@@ -1,0 +1,35 @@
+{
+ "id": "fr.map.ford",
+ "version": 1,
+ "name": "Брод у мельничной запруды",
+ "description": "Брод, хижина отшельника и тропа в болото.",
+ "image": null,
+ "grid": null,
+ "blocked": [],
+ "points": [
+  {
+   "id": "from_road",
+   "kind": "entry",
+   "cell": null
+  },
+  {
+   "id": "to_hamlet",
+   "kind": "exit",
+   "cell": null
+  },
+  {
+   "id": "to_bog",
+   "kind": "exit",
+   "cell": null
+  }
+ ],
+ "regions": [],
+ "objects": [],
+ "tags": [
+  "road",
+  "outdoor",
+  "fog_road"
+ ],
+ "setting": "fantasy",
+ "atmosphere": []
+}

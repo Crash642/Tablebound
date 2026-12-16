@@ -1,0 +1,24 @@
+{
+ "id": "ml.map.road",
+ "version": 1,
+ "name": "Дорога в город",
+ "description": "Пыльная дорога вдоль реки.",
+ "image": null,
+ "grid": null,
+ "blocked": [],
+ "points": [
+  {
+   "id": "arrival",
+   "kind": "entry",
+   "cell": null
+  }
+ ],
+ "regions": [],
+ "objects": [],
+ "tags": [
+  "outdoor",
+  "millers_letter"
+ ],
+ "setting": "fantasy",
+ "atmosphere": []
+}

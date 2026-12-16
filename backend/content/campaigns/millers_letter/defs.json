@@ -1,0 +1,198 @@
+{
+ "campaign": "millers_letter",
+ "definitions": [
+  {
+   "id": "ml.npc.wife",
+   "kind": "npc",
+   "name": "Марфа, жена пропавшего мельника",
+   "role": "story",
+   "description": "Немолодая женщина в муке по локти; глаза красные от бессонной ночи.",
+   "dialogues": [
+    "ml.dlg.wife"
+   ],
+   "campaign_bound": true,
+   "origin": "builtin"
+  },
+  {
+   "id": "ml.dlg.wife",
+   "kind": "dialogue",
+   "name": "Разговор с Марфой у колодца",
+   "universal": false,
+   "start": "start",
+   "origin": "builtin",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Марфа",
+     "text": "«Вы ведь не здешние? Муж третий день не возвращается с мельницы, а мне туда страшно идти».",
+     "options": [
+      {
+       "id": "help",
+       "text": "Обещать сходить на мельницу",
+       "ops": [
+        {
+         "op": "start_quest",
+         "quest": "ml.quest.letter"
+        }
+       ],
+       "next": "rats"
+      },
+      {
+       "id": "bye",
+       "text": "Уйти"
+      }
+     ]
+    },
+    {
+     "id": "rats",
+     "speaker": "Марфа",
+     "text": "«Спасибо вам. И если сможете — выгоните крыс из амбара. Они сожрут всё зерно до весны».",
+     "options": [
+      {
+       "id": "rats_yes",
+       "text": "Согласиться заняться крысами",
+       "ops": [
+        {
+         "op": "start_quest",
+         "quest": "ml.quest.rats"
+        }
+       ]
+      },
+      {
+       "id": "rats_no",
+       "text": "Сказать, что времени нет"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml.story.notice",
+   "kind": "world_object",
+   "name": "Доска объявлений у дома старосты",
+   "description": "Среди старых листков — свежий: «Пропал мельник Тихон. Кто что знает — к Марфе».",
+   "subtype": "story_object",
+   "states": [
+    "fresh",
+    "read"
+   ],
+   "initial_state": "fresh",
+   "interactions": [
+    {
+     "action": "read",
+     "from_states": [
+      "fresh"
+     ],
+     "to_state": "read",
+     "ops": [
+      {
+       "op": "start_quest",
+       "quest": "ml.quest.letter"
+      }
+     ]
+    }
+   ],
+   "campaign_bound": true,
+   "origin": "builtin"
+  },
+  {
+   "id": "ml.story.letter",
+   "kind": "world_object",
+   "name": "Письмо мельника, придавленное жерновом",
+   "description": "Сложенный лист, исписанный крупным неровным почерком.",
+   "subtype": "story_object",
+   "states": [
+    "folded",
+    "read"
+   ],
+   "initial_state": "folded",
+   "interactions": [
+    {
+     "action": "read",
+     "from_states": [
+      "folded"
+     ],
+     "to_state": "read",
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "ml_letter_read"
+      },
+      {
+       "op": "start_quest",
+       "quest": "ml.quest.letter"
+      },
+      {
+       "op": "narrate",
+       "text_id": "ml.letter"
+      }
+     ]
+    }
+   ],
+   "campaign_bound": true,
+   "origin": "builtin"
+  },
+  {
+   "id": "ml.item.purse",
+   "kind": "world_object",
+   "name": "Кошель мельника с серебром",
+   "description": "Тяжёлый кожаный кошель, спрятанный за печью.",
+   "subtype": "story_object",
+   "portable": true,
+   "interactions": [
+    {
+     "action": "take"
+    }
+   ],
+   "campaign_bound": true,
+   "origin": "builtin"
+  },
+  {
+   "id": "ml.quest.letter",
+   "kind": "quest",
+   "name": "Что случилось с мельником",
+   "origin": "builtin",
+   "description": "Узнать на мельнице, куда пропал мельник Тихон.",
+   "activation": "trigger",
+   "optional": false,
+   "objective": {
+    "type": "flag",
+    "flag": "ml_letter_read"
+   }
+  },
+  {
+   "id": "ml.quest.rats",
+   "kind": "quest",
+   "name": "Крысы в амбаре",
+   "origin": "builtin",
+   "description": "Перебить крыс в амбаре мельницы.",
+   "activation": "trigger",
+   "optional": true,
+   "objective": {
+    "type": "defeat",
+    "target": "enemy.beast.rat",
+    "count": 3
+   },
+   "rewards": [
+    {
+     "op": "give_item",
+     "item": "consumable.healing_potion.std"
+    }
+   ]
+  },
+  {
+   "id": "ml.quest.purse",
+   "kind": "quest",
+   "name": "Серебро мельника",
+   "origin": "builtin",
+   "description": "Мельник должен вам денег. Тайком забрать его кошель, пока никто не видит.",
+   "activation": "initial",
+   "secret": true,
+   "optional": true,
+   "objective": {
+    "type": "collect",
+    "target": "ml.item.purse"
+   }
+  }
+ ]
+}

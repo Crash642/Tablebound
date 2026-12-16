@@ -1,0 +1,46 @@
+{
+ "id": "kd.map.yard",
+ "version": 1,
+ "name": "Двор за сторожкой",
+ "description": "Поленница, колода для рубки дров и калитка на лесную дорогу.",
+ "image": null,
+ "grid": {
+  "cols": 10,
+  "rows": 6,
+  "cell_px": 64
+ },
+ "blocked": [
+  "##########",
+  "#........#",
+  "#........#",
+  "#........#",
+  "#........#",
+  "##########"
+ ],
+ "points": [
+  {
+   "id": "lodge_door",
+   "kind": "entry",
+   "cell": {
+    "x": 1,
+    "y": 1
+   }
+  },
+  {
+   "id": "wicket",
+   "kind": "exit",
+   "cell": {
+    "x": 8,
+    "y": 4
+   }
+  }
+ ],
+ "regions": [],
+ "objects": [],
+ "tags": [
+  "outdoor",
+  "lodge"
+ ],
+ "setting": "fantasy",
+ "atmosphere": []
+}

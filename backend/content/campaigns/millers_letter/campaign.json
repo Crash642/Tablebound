@@ -1,0 +1,306 @@
+{
+ "id": "millers_letter",
+ "name": "Письмо мельника",
+ "description": "Короткая история на две карты: пропавший мельник, встревоженная жена и крысы в амбаре.",
+ "premise": "Вы идёте через деревню Заречье, где третий день молчит мельница.",
+ "setting": "fantasy",
+ "kind": "story",
+ "prep": "manual",
+ "ruleset": "candidate-1",
+ "duration": "short",
+ "party": {
+  "min_heroes": 1,
+  "max_heroes": 2,
+  "allowed_classes": [
+   "class.class.berserker",
+   "class.class.envoy",
+   "class.class.fortune_seeker",
+   "class.class.guardian",
+   "class.class.healer",
+   "class.class.mage",
+   "class.class.paladin",
+   "class.class.ranger",
+   "class.class.rogue",
+   "class.class.scout",
+   "class.class.wanderer",
+   "class.class.warrior"
+  ],
+  "hero_templates": [
+   "hero_template.berserker.hillman",
+   "hero_template.berserker.raging",
+   "hero_template.berserker.reaver",
+   "hero_template.berserker.tribal",
+   "hero_template.envoy.jester",
+   "hero_template.envoy.minstrel",
+   "hero_template.envoy.skald",
+   "hero_template.envoy.storyteller",
+   "hero_template.fortune_seeker.gambler",
+   "hero_template.fortune_seeker.treasure_hunter",
+   "hero_template.fortune_seeker.trickster",
+   "hero_template.fortune_seeker.vagabond",
+   "hero_template.guardian.bulwark",
+   "hero_template.guardian.sentinel",
+   "hero_template.guardian.templar",
+   "hero_template.guardian.warden",
+   "hero_template.healer.exorcist",
+   "hero_template.healer.field_medic",
+   "hero_template.healer.herbal",
+   "hero_template.healer.pilgrim",
+   "hero_template.mage.cryomancer",
+   "hero_template.mage.hexer",
+   "hero_template.mage.pyromancer",
+   "hero_template.mage.scholar",
+   "hero_template.paladin.crusader",
+   "hero_template.paladin.gravewarden",
+   "hero_template.paladin.inquisitor",
+   "hero_template.paladin.slayer",
+   "hero_template.ranger.pathfinder",
+   "hero_template.ranger.scout",
+   "hero_template.ranger.sniper",
+   "hero_template.ranger.trapper",
+   "hero_template.rogue.acrobat",
+   "hero_template.rogue.burglar",
+   "hero_template.rogue.pickpocket",
+   "hero_template.rogue.poisoner",
+   "hero_template.scout.knife_thrower",
+   "hero_template.scout.outrider",
+   "hero_template.scout.slinger",
+   "hero_template.scout.tracker",
+   "hero_template.wanderer.courier",
+   "hero_template.wanderer.drifter",
+   "hero_template.wanderer.explorer",
+   "hero_template.wanderer.hedge_mage",
+   "hero_template.wanderer.sellsword",
+   "hero_template.wanderer.smuggler",
+   "hero_template.warrior.duelist",
+   "hero_template.warrior.mercenary",
+   "hero_template.warrior.recruit",
+   "hero_template.warrior.veteran"
+  ],
+  "modes": [
+   "gm",
+   "no_gm",
+   "solo"
+  ],
+  "death_modes": [
+   "permadeath",
+   "lenient"
+  ]
+ },
+ "start_scene": "village",
+ "start_point": "entry",
+ "seed": 303,
+ "tags": [
+  "builtin",
+  "story"
+ ],
+ "texts": {
+  "ml.intro": "Заречье встречает вас тишиной: не скрипят крылья мельницы на холме, и у колодца плачет женщина.",
+  "ml.notice": "На доске объявлений белеет свежий листок. Его трудно не заметить.",
+  "ml.mill_dust": "На полу мельницы — нетронутая пыль и цепочка крысиных следов к амбару.",
+  "ml.letter": "«Марфа, я ушёл в город к лекарю — грудь болит, а ты бы не пустила. Не ищи, вернусь к Покрову. Тихон».",
+  "ml.end": "Вы отдаёте Марфе письмо. Она долго смеётся и плачет одновременно, а потом выносит вам хлеба в дорогу."
+ },
+ "scenes": [
+  {
+   "id": "village",
+   "map_id": "ml.map.village",
+   "map_version": 1,
+   "name": "Заречье",
+   "role": "start",
+   "placements": [
+    {
+     "id": "wife",
+     "ref": "ml.npc.wife",
+     "cell": {
+      "x": 7,
+      "y": 5
+     }
+    },
+    {
+     "id": "notice",
+     "ref": "ml.story.notice",
+     "cell": {
+      "x": 10,
+      "y": 2
+     },
+     "pinned": true
+    },
+    {
+     "id": "well_fire",
+     "ref": "world_object.env.campfire",
+     "cell": {
+      "x": 16,
+      "y": 6
+     }
+    }
+   ],
+   "narrative": [
+    {
+     "id": "intro",
+     "area": [
+      {
+       "x": 1,
+       "y": 7,
+       "w": 2,
+       "h": 2
+      }
+     ],
+     "who": "any",
+     "text_id": "ml.intro"
+    }
+   ],
+   "triggers": [
+    {
+     "id": "notice_seen",
+     "source": "area",
+     "area": [
+      {
+       "x": 9,
+       "y": 3,
+       "w": 3,
+       "h": 2
+      }
+     ],
+     "ops": [
+      {
+       "op": "start_quest",
+       "quest": "ml.quest.letter"
+      },
+      {
+       "op": "narrate",
+       "text_id": "ml.notice"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mill",
+   "map_id": "ml.map.mill",
+   "map_version": 1,
+   "name": "Мельница",
+   "role": "story",
+   "placements": [
+    {
+     "id": "letter",
+     "ref": "ml.story.letter",
+     "cell": {
+      "x": 6,
+      "y": 1
+     },
+     "pinned": true
+    },
+    {
+     "id": "purse",
+     "ref": "ml.item.purse",
+     "cell": {
+      "x": 2,
+      "y": 2
+     },
+     "pinned": true
+    },
+    {
+     "id": "rat_a",
+     "ref": "enemy.beast.rat",
+     "cell": {
+      "x": 16,
+      "y": 3
+     },
+     "pinned": true
+    },
+    {
+     "id": "rat_b",
+     "ref": "enemy.beast.rat",
+     "cell": {
+      "x": 18,
+      "y": 5
+     },
+     "pinned": true
+    },
+    {
+     "id": "rat_c",
+     "ref": "enemy.beast.rat",
+     "cell": {
+      "x": 15,
+      "y": 7
+     },
+     "pinned": true
+    },
+    {
+     "id": "grain",
+     "ref": "world_object.container.crate",
+     "cell": {
+      "x": 20,
+      "y": 8
+     }
+    }
+   ],
+   "narrative": [
+    {
+     "id": "dust",
+     "area": [
+      {
+       "x": 1,
+       "y": 7,
+       "w": 2,
+       "h": 2
+      }
+     ],
+     "who": "any",
+     "text_id": "ml.mill_dust"
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "map_id": "ml.map.road",
+   "map_version": 1,
+   "name": "Дорога в город",
+   "role": "terminal",
+   "outcome": "victory",
+   "narrative": [
+    {
+     "id": "end",
+     "text_id": "ml.end"
+    }
+   ]
+  }
+ ],
+ "transitions": [
+  {
+   "id": "mill_path",
+   "from_scene": "village",
+   "from_point": "mill_path",
+   "to_scene": "mill",
+   "to_point": "door"
+  },
+  {
+   "id": "road",
+   "from_scene": "village",
+   "from_point": "road",
+   "to_scene": "end",
+   "to_point": "arrival",
+   "two_way": false,
+   "condition": {
+    "flag": "ml_letter_read"
+   }
+  }
+ ],
+ "quests": [
+  {
+   "quest": "ml.quest.letter",
+   "assigned_to": "party"
+  },
+  {
+   "quest": "ml.quest.rats",
+   "assigned_to": "party",
+   "scene": "mill"
+  },
+  {
+   "quest": "ml.quest.purse",
+   "assigned_to": "hero_slot",
+   "hero_slot": 0
+  }
+ ]
+}

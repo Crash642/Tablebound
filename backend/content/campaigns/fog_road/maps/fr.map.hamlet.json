@@ -1,0 +1,24 @@
+{
+ "id": "fr.map.hamlet",
+ "version": 1,
+ "name": "Хутор за рекой",
+ "description": "",
+ "image": null,
+ "grid": null,
+ "blocked": [],
+ "points": [
+  {
+   "id": "arrival",
+   "kind": "entry",
+   "cell": null
+  }
+ ],
+ "regions": [],
+ "objects": [],
+ "tags": [
+  "village",
+  "fog_road"
+ ],
+ "setting": "fantasy",
+ "atmosphere": []
+}

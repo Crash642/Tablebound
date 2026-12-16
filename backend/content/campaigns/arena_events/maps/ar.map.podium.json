@@ -1,0 +1,24 @@
+{
+ "id": "ar.map.podium",
+ "version": 1,
+ "name": "Помост победителей",
+ "description": "Помост, на котором вручают ярмарочный приз.",
+ "image": null,
+ "grid": null,
+ "blocked": [],
+ "points": [
+  {
+   "id": "arrival",
+   "kind": "entry",
+   "cell": null
+  }
+ ],
+ "regions": [],
+ "objects": [],
+ "tags": [
+  "road",
+  "arena"
+ ],
+ "setting": "fantasy",
+ "atmosphere": []
+}

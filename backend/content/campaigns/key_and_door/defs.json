@@ -1,0 +1,119 @@
+{
+ "campaign": "key_and_door",
+ "definitions": [
+  {
+   "id": "kd.key.pantry",
+   "kind": "world_object",
+   "name": "Ключ от кладовой сторожки",
+   "description": "Тяжёлый ключ на кожаном шнурке.",
+   "subtype": "key",
+   "portable": true,
+   "interactions": [
+    {
+     "action": "take"
+    }
+   ],
+   "campaign_bound": true,
+   "origin": "builtin",
+   "media": {
+    "icon": "icon.item.key"
+   }
+  },
+  {
+   "id": "kd.open.pantry",
+   "kind": "group",
+   "name": "Замок кладовой сторожки",
+   "purpose": "open",
+   "members": [
+    "kd.key.pantry"
+   ],
+   "origin": "builtin"
+  },
+  {
+   "id": "kd.door.pantry",
+   "kind": "world_object",
+   "name": "Дверь кладовой сторожки",
+   "subtype": "door",
+   "description": "Дубовая дверь, окованная железом: ни взломать, ни выбить — только ключом.",
+   "states": [
+    "locked",
+    "closed",
+    "open"
+   ],
+   "initial_state": "locked",
+   "blocks_movement": {
+    "locked": true,
+    "closed": true,
+    "open": false
+   },
+   "interactions": [
+    {
+     "action": "unlock",
+     "open_group": "kd.open.pantry",
+     "from_states": [
+      "locked"
+     ],
+     "to_state": "open"
+    },
+    {
+     "action": "open",
+     "from_states": [
+      "closed"
+     ],
+     "to_state": "open"
+    },
+    {
+     "action": "close",
+     "from_states": [
+      "open"
+     ],
+     "to_state": "closed"
+    }
+   ],
+   "campaign_bound": true,
+   "origin": "builtin",
+   "media": {
+    "icon": "object.door.closed"
+   }
+  },
+  {
+   "id": "kd.fill.pantry",
+   "kind": "group",
+   "name": "Запасы охотничьей кладовой",
+   "purpose": "fill",
+   "members": [
+    "consumable.healing_potion.minor",
+    "consumable.healing_potion.std"
+   ],
+   "origin": "builtin"
+  },
+  {
+   "id": "kd.chest.pantry",
+   "kind": "world_object",
+   "name": "Сундук охотника в кладовой",
+   "subtype": "container",
+   "description": "Сундук с припасами на случай долгой зимы.",
+   "states": [
+    "closed",
+    "open"
+   ],
+   "initial_state": "closed",
+   "interactions": [
+    {
+     "action": "open",
+     "from_states": [
+      "closed"
+     ],
+     "to_state": "open"
+    }
+   ],
+   "fill_group": "kd.fill.pantry",
+   "fill_count": 1,
+   "campaign_bound": true,
+   "origin": "builtin",
+   "media": {
+    "icon": "object.chest.closed"
+   }
+  }
+ ]
+}

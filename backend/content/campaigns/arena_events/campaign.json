@@ -1,0 +1,216 @@
+{
+ "id": "arena_events",
+ "name": "Ярмарочная арена",
+ "description": "Бой на ярмарочной арене для одного или двух героев: гоблины, трибуны и случайные события.",
+ "premise": "Ярмарка предлагает приз тому, кто выстоит против гоблинов-гладиаторов.",
+ "setting": "fantasy",
+ "kind": "story",
+ "prep": "manual",
+ "ruleset": "candidate-1",
+ "duration": "short",
+ "party": {
+  "min_heroes": 1,
+  "max_heroes": 2,
+  "allowed_classes": [
+   "class.class.berserker",
+   "class.class.envoy",
+   "class.class.fortune_seeker",
+   "class.class.guardian",
+   "class.class.healer",
+   "class.class.mage",
+   "class.class.paladin",
+   "class.class.ranger",
+   "class.class.rogue",
+   "class.class.scout",
+   "class.class.wanderer",
+   "class.class.warrior"
+  ],
+  "hero_templates": [
+   "hero_template.berserker.hillman",
+   "hero_template.berserker.raging",
+   "hero_template.berserker.reaver",
+   "hero_template.berserker.tribal",
+   "hero_template.envoy.jester",
+   "hero_template.envoy.minstrel",
+   "hero_template.envoy.skald",
+   "hero_template.envoy.storyteller",
+   "hero_template.fortune_seeker.gambler",
+   "hero_template.fortune_seeker.treasure_hunter",
+   "hero_template.fortune_seeker.trickster",
+   "hero_template.fortune_seeker.vagabond",
+   "hero_template.guardian.bulwark",
+   "hero_template.guardian.sentinel",
+   "hero_template.guardian.templar",
+   "hero_template.guardian.warden",
+   "hero_template.healer.exorcist",
+   "hero_template.healer.field_medic",
+   "hero_template.healer.herbal",
+   "hero_template.healer.pilgrim",
+   "hero_template.mage.cryomancer",
+   "hero_template.mage.hexer",
+   "hero_template.mage.pyromancer",
+   "hero_template.mage.scholar",
+   "hero_template.paladin.crusader",
+   "hero_template.paladin.gravewarden",
+   "hero_template.paladin.inquisitor",
+   "hero_template.paladin.slayer",
+   "hero_template.ranger.pathfinder",
+   "hero_template.ranger.scout",
+   "hero_template.ranger.sniper",
+   "hero_template.ranger.trapper",
+   "hero_template.rogue.acrobat",
+   "hero_template.rogue.burglar",
+   "hero_template.rogue.pickpocket",
+   "hero_template.rogue.poisoner",
+   "hero_template.scout.knife_thrower",
+   "hero_template.scout.outrider",
+   "hero_template.scout.slinger",
+   "hero_template.scout.tracker",
+   "hero_template.wanderer.courier",
+   "hero_template.wanderer.drifter",
+   "hero_template.wanderer.explorer",
+   "hero_template.wanderer.hedge_mage",
+   "hero_template.wanderer.sellsword",
+   "hero_template.wanderer.smuggler",
+   "hero_template.warrior.duelist",
+   "hero_template.warrior.mercenary",
+   "hero_template.warrior.recruit",
+   "hero_template.warrior.veteran"
+  ],
+  "modes": [
+   "gm",
+   "no_gm",
+   "solo"
+  ],
+  "death_modes": [
+   "permadeath",
+   "lenient"
+  ]
+ },
+ "start_scene": "arena",
+ "start_point": "entry",
+ "seed": 404,
+ "tags": [
+  "builtin",
+  "combat",
+  "events"
+ ],
+ "texts": {
+  "ar.intro": "Ворота за спиной захлопываются. Распорядитель машет флажком: бой до последнего бойца!",
+  "ar.herald": "Глашатай перекрикивает толпу: ставки на гоблинов — три к одному.",
+  "ar.end": "Вам вручают венок из колосьев и мешочек медяков. Толпа скандирует ваши имена."
+ },
+ "scenes": [
+  {
+   "id": "arena",
+   "map_id": "ar.map.arena",
+   "map_version": 1,
+   "name": "Арена",
+   "role": "encounter",
+   "placements": [
+    {
+     "id": "raider_a",
+     "ref": "enemy.goblin.raider",
+     "cell": {
+      "x": 9,
+      "y": 4
+     },
+     "pinned": true
+    },
+    {
+     "id": "raider_b",
+     "ref": "enemy.goblin.raider",
+     "cell": {
+      "x": 11,
+      "y": 6
+     },
+     "pinned": true
+    },
+    {
+     "id": "archer",
+     "ref": "enemy.goblin.archer",
+     "cell": {
+      "x": 15,
+      "y": 2
+     },
+     "pinned": true
+    },
+    {
+     "id": "potion",
+     "ref": "consumable.healing_potion.minor",
+     "cell": {
+      "x": 3,
+      "y": 11
+     },
+     "pinned": true
+    }
+   ],
+   "narrative": [
+    {
+     "id": "intro",
+     "area": [
+      {
+       "x": 1,
+       "y": 11,
+       "w": 2,
+       "h": 2
+      }
+     ],
+     "who": "any",
+     "text_id": "ar.intro"
+    }
+   ],
+   "event_pool": {
+    "id": "stands",
+    "groups": [
+     "group.events.positive_road",
+     "group.events.neutral_road"
+    ],
+    "size": 4,
+    "frequency": "round"
+   }
+  },
+  {
+   "id": "podium",
+   "map_id": "ar.map.podium",
+   "map_version": 1,
+   "name": "Помост победителей",
+   "role": "terminal",
+   "outcome": "victory",
+   "narrative": [
+    {
+     "id": "end",
+     "text_id": "ar.end"
+    }
+   ]
+  }
+ ],
+ "transitions": [
+  {
+   "id": "winners_gate",
+   "from_scene": "arena",
+   "from_point": "winners_gate",
+   "to_scene": "podium",
+   "to_point": "arrival",
+   "two_way": false,
+   "condition": {
+    "quest_done": "ar.quest.trial"
+   }
+  }
+ ],
+ "quests": [
+  {
+   "quest": "ar.quest.trial",
+   "assigned_to": "party"
+  }
+ ],
+ "global_events": {
+  "id": "crowd",
+  "events": [
+   "ar.event.crowd_cheers",
+   "ar.event.thrown_turnip",
+   "ar.event.herald"
+  ],
+  "frequency": "round"
+ }
+}
