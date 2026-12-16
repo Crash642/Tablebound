@@ -1,0 +1,1103 @@
+"""Campaign validation before local publication (master task §5.3, M01/M05, U04).
+
+Levels: ``error`` (publication refused), ``warning`` (may be published knowingly), ``ok`` (a check that
+was actually performed and passed). Every issue names the scene and the placement/definition/transition
+to open in the editor. ``blind=True`` anonymises messages (no names, ids, texts or places).
+
+Two parts:
+
+1. Structure: references and versions, supported definitions, unique names, start scene/point,
+   transitions to real points, points/objects inside walls, texts, event pools, fill groups, quests.
+2. Geometric dependency search (bounded, exact on its abstraction). A state is (position class,
+   inventory multiset, object states, spent one-shot sources, flags, active/done quests). From a state
+   every MONOTONE gain is applied to a fixpoint (flood fill over the mask with movement-blocking objects
+   in their current state, two-way transitions, pick-ups, container contents, non-consuming interactions
+   from an adjacent free cell, triggers, NPC dialogue options, quest activation/completion). Choices that
+   can LOSE something are branches: one-way transitions, interactions that consume a key, setting a flag
+   that some condition reads as absent, completing a quest that a condition reads as active.
+   Mutually exclusive states are never merged; when the state budget is exhausted the result is
+   ``analysis_limit`` (WARNING), never a false OK.
+   Facts the analysis cannot decide (stat requirements, hidden placements, unresolved fill contents or
+   group gifts, dialogue-sourced triggers, event/real-world objectives) are evaluated twice: pessimistic
+   (unknown = no) and optimistic (unknown = yes). Reachable pessimistically -> OK; unreachable even
+   optimistically -> ERROR; otherwise WARNING "analysis limit".
+
+Interpretation notes (stated for the engine owners): an interaction is available in every object state
+unless the interaction declares ``from_states`` (future field, read defensively); container contents are
+taken by an ``open``/``search``/``take`` interaction (or on access when the container has none); a
+placement's ``open_group`` replaces the group of its interactions that have one (or ``unlock``); one
+interaction's ops are gained once; enemies never block reachability (defeat is a possibility); a
+movement-blocking state is never chosen by players.
+"""
+
+from __future__ import annotations
+
+from collections import deque
+from dataclasses import dataclass, field
+from typing import Any, Iterable
+
+from pydantic import ValidationError
+
+from app.game import rules as rules_mod
+from app.game.capacity import (
+    Cell,
+    adjacency,
+    check_scene_capacity,
+    effective_placements,
+    flood,
+    neighbours,
+    static_free,
+)
+from app.game.catalog import (
+    Catalog,
+    Condition,
+    DialogueDef,
+    EventDef,
+    GroupDef,
+    NpcDef,
+    QuestDef,
+    WorldObjectDef,
+    normalize_name,
+)
+from app.game.world import Campaign, Issue, MapDef, Placement, Scene
+
+ITEM_KINDS = ("item", "consumable", "weapon", "gear", "tool")
+MAX_STATES = 20_000
+NOGRID: Cell = (-1, -1)
+
+
+def map_key(map_id: str, version: int) -> str:
+    return f"{map_id}@{version}"
+
+
+def has_errors(issues: Iterable[Issue]) -> bool:
+    return any(i.level == "error" for i in issues)
+
+
+def compatible_setting(def_setting: str, campaign_setting: str) -> bool:
+    return def_setting == campaign_setting or def_setting in ("any", "universal") or campaign_setting in ("any", "universal")
+
+
+# ------------------------------------------------------------------------------ issue sink
+
+BLIND_TEXT = {
+    "key_behind_own_door": "A required passage can only be opened with something that lies behind it.",
+    "key_in_one_way_branch": "A required item can be obtained only where the passage it opens is no longer reachable.",
+    "key_missing": "A required passage has nothing that can open it.",
+    "key_unreachable": "A required item lies in an unreachable place.",
+    "no_terminal_reachable": "No ending of the story can be reached from the start.",
+    "soft_lock": "Players can get stuck in a situation from which no ending can be reached.",
+    "quest_target_before_activation": "A required task can only be completed before it is given.",
+    "quest_unreachable": "A required task cannot be completed.",
+    "quest_never_activated": "A required task is never given.",
+    "analysis_limit": "Part of the campaign could not be fully checked automatically.",
+    "point_in_wall": "A required point is placed inside a wall.",
+    "empty_pool": "A random pool has no usable content.",
+    "unsupported_definition": "The campaign uses content whose mechanics are not supported.",
+}
+
+
+class _Sink:
+    def __init__(self, campaign: Campaign | None, blind: bool):
+        self.issues: list[Issue] = []
+        self.blind = blind
+        self.order = {s.id: i + 1 for i, s in enumerate(campaign.scenes)} if campaign else {}
+        self._seen: set[tuple] = set()
+
+    def add(self, level: str, code: str, message: str, scene: str | None = None, ref: str | None = None) -> None:
+        key = (level, code, scene, ref, message)
+        if key in self._seen:
+            return
+        self._seen.add(key)
+        if self.blind:
+            message = BLIND_TEXT.get(code, f"A check of type '{code}' reported a problem." if level != "ok"
+                                     else f"Check '{code}' passed.")
+            scene = f"scene-{self.order[scene]}" if scene in self.order else None
+            ref = None
+        self.issues.append(Issue(level=level, code=code, message=message, scene=scene, ref=ref))  # type: ignore[arg-type]
+
+
+# ------------------------------------------------------------------------------ references
+
+_REF_KEYS = {"ref", "item", "group", "effect", "encounter", "quest", "has_item", "has_item_in_group", "quest_active",
+             "quest_done", "tool_group", "open_group", "fill_group", "loot_group", "reward_group", "target",
+             "class_id", "abilities", "items", "equipped", "starting_items", "members", "dialogues", "events",
+             "groups", "contents", "allowed_classes", "hero_templates"}
+
+
+_TARGET_WORDS = {"self", "ally", "enemy", "any_character", "area", "object", "party"}   # catalog.Target literals
+
+
+def _walk_refs(obj: Any, out: set[str], key: str | None = None) -> None:
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k == "target" and v in _TARGET_WORDS:
+                continue            # an op/ability/consumable target kind, not a definition (Objective.target is)
+            _walk_refs(v, out, k)
+    elif isinstance(obj, list):
+        for v in obj:
+            _walk_refs(v, out, key)
+    elif isinstance(obj, str) and key in _REF_KEYS:
+        out.add(obj)
+
+
+def direct_refs(c: Campaign, maps: dict[str, MapDef]) -> set[str]:
+    """Definition ids the campaign itself references (placements, ops, conditions, quests, pools, party)."""
+    out: set[str] = set()
+    for s in c.scenes:
+        m = maps.get(map_key(s.map_id, s.map_version))
+        for p in effective_placements(s, m):
+            _walk_refs(p.model_dump(mode="json"), out)
+        for t in s.triggers:
+            _walk_refs(t.model_dump(mode="json"), out)
+        if s.event_pool:
+            _walk_refs(s.event_pool.model_dump(mode="json"), out)
+    for t in c.transitions:
+        _walk_refs(t.model_dump(mode="json"), out)
+    for q in c.quests:
+        _walk_refs(q.model_dump(mode="json"), out)
+    if c.global_events:
+        _walk_refs(c.global_events.model_dump(mode="json"), out)
+    party = c.party.model_dump(mode="json")
+    _walk_refs(party, out)
+    out.update(c.party.class_limits)
+    return out
+
+
+def referenced_defs(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, *,
+                    expand_groups: bool = True) -> tuple[set[str], set[str]]:
+    """(found, missing) definition ids reachable from the campaign, transitively through definitions."""
+    found: set[str] = set()
+    missing: set[str] = set()
+    todo = deque(sorted(direct_refs(c, maps)))
+    while todo:
+        r = todo.popleft()
+        if r in found or r in missing:
+            continue
+        d = catalog.defs.get(r)
+        if d is None:
+            missing.add(r)
+            continue
+        found.add(r)
+        nxt: set[str] = set()
+        dump = d.model_dump(mode="json")
+        if isinstance(d, GroupDef):
+            if not expand_groups:
+                continue
+            dump.pop("members", None)
+            nxt.update(catalog.group_members(r))
+        _walk_refs(dump, nxt)
+        todo.extend(sorted(nxt - found - missing))
+    return found, missing
+
+
+# ------------------------------------------------------------------------------ structure
+
+def _cell(p) -> Cell | None:
+    return None if p.cell is None else (p.cell.x, p.cell.y)
+
+
+def validate_map(m: MapDef, catalog: Catalog | None = None, ruleset: rules_mod.Ruleset | None = None,
+                 *, blind: bool = False) -> list[Issue]:
+    """Standalone map checks: points/objects in walls, regions, accessibility, base object refs."""
+    sink = _Sink(None, blind)
+    _map_checks(m, catalog, ruleset, sink, scene=None, required_points=None)
+    return sink.issues
+
+
+def _map_checks(m: MapDef, catalog: Catalog | None, ruleset, sink: _Sink, scene: str | None,
+                required_points: set[str] | None) -> None:
+    from app.game.capacity import accessible_cells
+    if m.grid is None:
+        sink.add("warning", "geometry_not_verified", f"map {m.id} has no grid: only structural checks", scene, m.id)
+        return
+    if m.free_cells() == 0:
+        sink.add("error", "map_all_blocked", f"map {m.id}: every cell is blocked", scene, m.id)
+        return
+    if not any(p.kind in ("entry", "spawn") for p in m.points):
+        sink.add("warning", "no_entry_point", f"map {m.id} has no entry/spawn point", scene, m.id)
+    for p in m.points:
+        c = _cell(p)
+        mandatory = required_points is None and p.kind in ("entry", "exit") or (required_points is not None and p.id in required_points)
+        if c is None:
+            sink.add("error" if mandatory else "warning", "point_without_cell",
+                     f"point '{p.id}' on grid map {m.id} has no cell", scene, p.id)
+        elif m.is_blocked(*c):
+            sink.add("error" if mandatory else "warning", "point_in_wall",
+                     f"point '{p.id}' ({p.kind}) at {c} is inside a blocked cell", scene, p.id)
+    acc, _ = accessible_cells(m, ruleset)
+    for r in m.regions:
+        cells = [c for rect in r.rects for c in rect.cells()]
+        if any(x >= m.grid.cols or y >= m.grid.rows for x, y in cells):
+            sink.add("error", "region_outside_grid", f"region '{r.id}' extends outside the grid", scene, r.id)
+        elif not any(static_free(m, c) for c in cells):
+            sink.add("error" if r.purpose == "area" else "warning", "region_in_wall",
+                     f"region '{r.id}' covers only blocked cells", scene, r.id)
+        elif not any(c in acc for c in cells):
+            sink.add("warning", "region_inaccessible", f"region '{r.id}' is not reachable from the entries", scene, r.id)
+
+
+def _structure(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules_mod.Ruleset, sink: _Sink,
+               published: bool) -> bool:
+    """Structural checks. Returns True when the geometry search can run (scenes, maps, start are sane)."""
+    runnable = True
+    scene_ids = [s.id for s in c.scenes]
+    scenes = {s.id: s for s in c.scenes}
+    if len(scene_ids) != len(set(scene_ids)):
+        sink.add("error", "duplicate_scene", "two scenes share one id")
+        runnable = False
+    if not c.scenes:
+        sink.add("error", "no_scenes", "the campaign has no scene")
+        return False
+    # maps
+    for s in c.scenes:
+        if map_key(s.map_id, s.map_version) not in maps:
+            other = [k for k in maps if k.split("@")[0] == s.map_id]
+            sink.add("error", "map_version_missing" if other else "map_missing",
+                     f"scene '{s.name}' needs map {s.map_id} v{s.map_version}"
+                     + (f" (available: {', '.join(other)})" if other else ""), s.id, s.map_id)
+            runnable = False
+    # required points (start + transition ends)
+    required: dict[str, set[str]] = {s.id: set() for s in c.scenes}
+    if c.start_scene:
+        required.setdefault(c.start_scene, set()).add(c.start_point or "")
+    for t in c.transitions:
+        required.setdefault(t.from_scene, set()).add(t.from_point)
+        required.setdefault(t.to_scene, set()).add(t.to_point)
+    for s in c.scenes:
+        m = maps.get(map_key(s.map_id, s.map_version))
+        if m is not None:
+            _map_checks(m, catalog, rs, sink, s.id, required.get(s.id, set()))
+    # start
+    if not c.start_scene or c.start_scene not in scenes:
+        sink.add("error", "start_scene_missing", "the start scene is not set or does not exist", c.start_scene)
+        runnable = False
+    else:
+        m = maps.get(map_key(scenes[c.start_scene].map_id, scenes[c.start_scene].map_version))
+        if m is not None:
+            pts = {p.id: p for p in m.points}
+            if m.grid is not None:
+                if not c.start_point or c.start_point not in pts:
+                    sink.add("error", "start_point_missing", f"start point '{c.start_point}' is not a point of map {m.id}",
+                             c.start_scene, c.start_point)
+                    runnable = False
+                elif _cell(pts[c.start_point]) is None or m.is_blocked(*_cell(pts[c.start_point])):  # type: ignore[misc]
+                    runnable = False     # point_in_wall already reported
+            elif c.start_point and c.start_point not in pts:
+                sink.add("error", "start_point_missing", f"start point '{c.start_point}' is not a point of map {m.id}",
+                         c.start_scene, c.start_point)
+    # transitions
+    tids = [t.id for t in c.transitions]
+    if len(tids) != len(set(tids)):
+        sink.add("error", "duplicate_transition", "two transitions share one id")
+    for t in c.transitions:
+        for sid, pid, end in ((t.from_scene, t.from_point, "source"), (t.to_scene, t.to_point, "target")):
+            if sid not in scenes:
+                sink.add("error", "transition_scene_missing", f"transition '{t.id}': {end} scene '{sid}' does not exist",
+                         t.from_scene if t.from_scene in scenes else None, t.id)
+                runnable = False
+                continue
+            m = maps.get(map_key(scenes[sid].map_id, scenes[sid].map_version))
+            if m is not None and pid not in {p.id for p in m.points}:
+                sink.add("error", "transition_point_missing",
+                         f"transition '{t.id}': {end} point '{pid}' does not exist on map {m.id}", sid, t.id)
+                runnable = False
+        _cond_refs(t.condition, catalog, sink, t.from_scene, t.id)
+    # scenes: placements, triggers, narrative, pools
+    text_ids = set(c.texts)
+    for s in c.scenes:
+        m = maps.get(map_key(s.map_id, s.map_version))
+        pids = [p.id for p in s.placements]
+        if len(pids) != len(set(pids)):
+            sink.add("error", "duplicate_placement", f"scene '{s.name}' has two placements with one id", s.id)
+        eff = effective_placements(s, m)
+        by_id = {p.id: p for p in eff}
+        for p in eff:
+            _placement_checks(p, m, catalog, sink, s, c.setting)
+        for n in s.narrative:
+            if n.text_id not in text_ids:
+                sink.add("error", "text_missing", f"narrative point '{n.id}' uses missing text '{n.text_id}'", s.id, n.id)
+            _area_checks(n.area, m, sink, s.id, n.id)
+        for t in s.triggers:
+            if t.source == "object" and (t.object_id is None or t.object_id not in by_id):
+                sink.add("error", "trigger_object_missing", f"trigger '{t.id}' watches missing object '{t.object_id}'", s.id, t.id)
+            if t.source == "area" and not t.area:
+                sink.add("error", "trigger_area_missing", f"area trigger '{t.id}' has no area", s.id, t.id)
+            _area_checks(t.area, m, sink, s.id, t.id)
+            _cond_refs(t.condition, catalog, sink, s.id, t.id)
+            _ops_checks(t.ops, catalog, sink, s.id, t.id, text_ids)
+        if s.event_pool is not None:
+            _pool_checks(s.event_pool, catalog, sink, s.id, c.setting)
+        if m is not None:
+            for i in check_scene_capacity(s, m, catalog, rs):
+                if i.code == "capacity_exceeded":
+                    sink.add(i.level, i.code, i.message, i.scene, i.ref)
+    if c.global_events is not None:
+        _pool_checks(c.global_events, catalog, sink, None, c.setting)
+    # quests
+    for q in c.quests:
+        d = catalog.defs.get(q.quest)
+        if not isinstance(d, QuestDef):
+            sink.add("error", "quest_missing", f"quest binding refers to missing quest '{q.quest}'", q.scene, q.quest)
+        if q.assigned_to == "hero_slot" and q.hero_slot is None:
+            sink.add("error", "quest_slot_missing", f"secret motive '{q.quest}' has no hero slot", q.scene, q.quest)
+        if q.scene is not None and q.scene not in scenes:
+            sink.add("error", "quest_scene_missing", f"quest '{q.quest}' names missing scene '{q.scene}'", None, q.quest)
+    # party
+    for cl in list(c.party.allowed_classes) + list(c.party.class_limits):
+        if catalog.defs.get(cl) is None or catalog.defs[cl].kind != "class":
+            sink.add("error", "class_missing", f"party rules name unknown class '{cl}'", None, cl)
+    for ht in c.party.hero_templates:
+        if catalog.defs.get(ht) is None or catalog.defs[ht].kind != "hero_template":
+            sink.add("error", "hero_template_missing", f"party rules name unknown hero template '{ht}'", None, ht)
+    # story ending
+    if c.kind == "story" and not any(s.role == "terminal" or s.outcome is not None for s in c.scenes):
+        sink.add("error", "no_terminal_scene", "a story campaign needs at least one terminal scene (outcome)")
+    # references, statuses, names
+    found, missing = referenced_defs(c, maps, catalog)
+    for r in sorted(missing):
+        sink.add("error", "ref_missing", f"definition '{r}' is referenced but does not exist in the library", None, r)
+    used, _ = referenced_defs(c, maps, catalog, expand_groups=False)
+    for r in sorted(used):
+        d = catalog.defs[r]
+        if d.status != "supported":
+            sink.add("error" if published else "warning", "unsupported_definition",
+                     f"'{d.name}' ({r}) has status {d.status}: only supported mechanics can be published", None, r)
+    names: dict[str, str] = {}
+    for r in sorted(found):
+        key = normalize_name(catalog.defs[r].name)
+        if key in names and names[key] != r:
+            sink.add("error", "duplicate_name", f"'{catalog.defs[r].name}' is used by {names[key]} and {r}", None, r)
+        names.setdefault(key, r)
+    return runnable
+
+
+def _placement_checks(p: Placement, m: MapDef | None, catalog: Catalog, sink: _Sink, s: Scene, setting: str) -> None:
+    d = catalog.defs.get(p.ref)
+    if d is None:
+        return                      # ref_missing reported once by the reference pass
+    if isinstance(d, WorldObjectDef):
+        if p.state is not None and p.state not in d.states:
+            sink.add("error", "state_unknown", f"placement '{p.id}': state '{p.state}' is not declared by {d.id}", s.id, p.id)
+        if d.subtype == "container" and d.fill_group and d.fill_count and not p.contents:
+            sink.add("warning", "contents_unresolved",
+                     f"container '{p.id}' contents are not resolved yet (resolved at publication)", s.id, p.id)
+    if p.open_group is not None:
+        g = catalog.defs.get(p.open_group)
+        if not isinstance(g, GroupDef) or g.purpose != "open":
+            sink.add("error", "open_group_invalid", f"placement '{p.id}': '{p.open_group}' is not an open group", s.id, p.id)
+    for it in getattr(d, "interactions", []):
+        if it.open_group is not None:
+            g = catalog.defs.get(it.open_group)
+            if isinstance(g, GroupDef) and not catalog.group_members(it.open_group):
+                sink.add("error", "empty_pool", f"open group '{it.open_group}' of '{p.id}' has no member", s.id, p.id)
+    if m is None or m.grid is None:
+        return
+    c = _cell(p)
+    if c is None:
+        sink.add("warning", "placement_without_cell", f"placement '{p.id}' has no cell on a grid scene", s.id, p.id)
+        return
+    if c[0] >= m.grid.cols or c[1] >= m.grid.rows:
+        sink.add("error", "placement_outside_grid", f"placement '{p.id}' is outside the grid", s.id, p.id)
+        return
+    if m.is_blocked(*c):
+        pickup = d.kind in ITEM_KINDS or getattr(d, "portable", False) or d.kind in ("npc", "enemy")
+        reachable_side = any(static_free(m, n) for n in neighbours(c, "chebyshev"))
+        if pickup or not reachable_side:
+            sink.add("error", "placement_in_wall", f"placement '{p.id}' ({d.name}) is inside a wall", s.id, p.id)
+        else:
+            sink.add("warning", "placement_on_wall",
+                     f"object '{p.id}' stands on a blocked cell; it is used from an adjacent free cell", s.id, p.id)
+
+
+def _area_checks(area, m: MapDef | None, sink: _Sink, sid: str, ref: str) -> None:
+    if not area or m is None or m.grid is None:
+        return
+    cells = [c for r in area for c in r.cells()]
+    if not any(static_free(m, c) for c in cells):
+        sink.add("error", "area_in_wall", f"'{ref}': its area covers only blocked cells", sid, ref)
+
+
+def _cond_refs(cond: Condition, catalog: Catalog, sink: _Sink, sid: str | None, ref: str) -> None:
+    for g in (cond.has_item_in_group,):
+        if g and isinstance(catalog.defs.get(g), GroupDef) and not catalog.group_members(g):
+            sink.add("error", "empty_pool", f"'{ref}': condition group '{g}' has no member", sid, ref)
+
+
+def _ops_checks(ops, catalog: Catalog, sink: _Sink, sid: str | None, ref: str, text_ids: set[str]) -> None:
+    for op in ops:
+        if op.op == "narrate" and op.text_id not in text_ids:
+            sink.add("error", "text_missing", f"'{ref}' narrates missing text '{op.text_id}'", sid, ref)
+        if op.op == "give_item":
+            if op.item is None and op.group is None:
+                sink.add("error", "give_item_empty", f"'{ref}' gives an item without item or group", sid, ref)
+            if op.group and isinstance(catalog.defs.get(op.group), GroupDef) and not catalog.group_members(op.group):
+                sink.add("error", "empty_pool", f"'{ref}' gives from empty group '{op.group}'", sid, ref)
+
+
+def _pool_checks(pool, catalog: Catalog, sink: _Sink, sid: str | None, setting: str) -> None:
+    from app.game.fill import pool_candidates
+    events = list(pool.events)
+    for e in pool.events:
+        d = catalog.defs.get(e)
+        if d is not None and not isinstance(d, EventDef):
+            sink.add("error", "event_kind", f"event pool '{pool.id}': '{e}' is not an event", sid, e)
+        elif d is not None and not compatible_setting(d.setting, setting):
+            sink.add("warning", "setting_mismatch", f"event '{d.name}' ({d.setting}) in a {setting} campaign", sid, e)
+    if pool.groups:
+        cands, notes = pool_candidates(catalog, pool.groups, setting)
+        for n in notes:
+            sink.add("warning", "candidate_rejected", n, sid, pool.id)
+        events += cands
+    if not events:
+        sink.add("error", "empty_pool", f"event pool '{pool.id}' has no usable event", sid, pool.id)
+
+
+# ------------------------------------------------------------------------------ geometric search
+
+@dataclass
+class _Obj:
+    sid: str
+    pid: str
+    ref: str
+    d: Any
+    cell: Cell | None
+    state0: str
+    open_group: str | None
+    contents: tuple[str, ...]
+    unresolved: tuple[str, ...]       # candidate members when contents are not resolved yet
+    hidden: bool
+    pickup: bool
+    container: bool
+
+
+@dataclass
+class _SceneM:
+    s: Scene
+    m: MapDef | None
+    grid: bool
+    objs: list[_Obj]
+    terminal: bool
+
+
+@dataclass(frozen=True)
+class _St:
+    pos: tuple
+    inv: tuple
+    objst: frozenset
+    taken: frozenset
+    flags: frozenset
+    qa: frozenset
+    qd: frozenset
+
+
+class _W:
+    def __init__(self, st: _St):
+        self.pos = st.pos
+        self.inv: dict[str, int] = dict(st.inv)
+        self.objst: dict[tuple, str] = {(a, b): c for a, b, c in st.objst}
+        self.taken: set = set(st.taken)
+        self.flags: set = set(st.flags)
+        self.qa: set = set(st.qa)
+        self.qd: set = set(st.qd)
+
+    def freeze(self, pos: tuple | None = None) -> _St:
+        return _St(pos or self.pos, tuple(sorted((k, v) for k, v in self.inv.items() if v > 0)),
+                   frozenset((a, b, c) for (a, b), c in self.objst.items()), frozenset(self.taken),
+                   frozenset(self.flags), frozenset(self.qa), frozenset(self.qd))
+
+
+class _Model:
+    def __init__(self, c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules_mod.Ruleset, opt: bool):
+        self.c, self.cat, self.rs, self.opt = c, catalog, rs, opt
+        self.adj = adjacency(rs)
+        self.unknown: set[str] = set()
+        self._groups: dict[str, list[str]] = {}
+        self.scenes: dict[str, _SceneM] = {}
+        for s in c.scenes:
+            m = maps.get(map_key(s.map_id, s.map_version))
+            objs = []
+            for p in effective_placements(s, m):
+                d = catalog.defs.get(p.ref)
+                if d is None:
+                    continue
+                state0 = p.state or getattr(d, "initial_state", "default")
+                unresolved: tuple[str, ...] = ()
+                if isinstance(d, WorldObjectDef) and d.subtype == "container" and not p.contents and d.fill_group and d.fill_count:
+                    unresolved = tuple(self.members(d.fill_group))
+                objs.append(_Obj(s.id, p.id, p.ref, d, _cell(p), state0, p.open_group, tuple(p.contents), unresolved,
+                                 p.hidden, d.kind in ITEM_KINDS or bool(getattr(d, "portable", False)),
+                                 isinstance(d, WorldObjectDef) and d.subtype == "container"))
+            self.scenes[s.id] = _SceneM(s, m, m is not None and m.grid is not None, objs,
+                                        s.role == "terminal" or s.outcome is not None)
+        self.points: dict[tuple[str, str], Cell | None] = {}
+        for sid, sm in self.scenes.items():
+            for p in (sm.m.points if sm.m else []):
+                self.points[(sid, p.id)] = _cell(p) if sm.grid else NOGRID
+        # negative readers
+        self.neg_flags: set[str] = set()
+        self.neg_quests: set[str] = set()
+        for cond in self._all_conditions():
+            if cond.flag_absent:
+                self.neg_flags.add(cond.flag_absent)
+            if cond.quest_active:
+                self.neg_quests.add(cond.quest_active)
+        self.quests: dict[str, tuple[Any, QuestDef]] = {}
+        for b in c.quests:
+            d = catalog.defs.get(b.quest)
+            if isinstance(d, QuestDef):
+                self.quests[b.quest] = (b, d)
+
+    def _all_conditions(self) -> Iterable[Condition]:
+        for t in self.c.transitions:
+            yield t.condition
+        for sm in self.scenes.values():
+            for t in sm.s.triggers:
+                yield t.condition
+            for o in sm.objs:
+                for it in getattr(o.d, "interactions", []):
+                    yield it.condition
+                if isinstance(o.d, NpcDef):
+                    for dl in o.d.dialogues:
+                        dd = self.cat.defs.get(dl)
+                        if isinstance(dd, DialogueDef):
+                            for n in dd.nodes:
+                                for op in n.options:
+                                    yield op.condition
+
+    def members(self, gid: str) -> list[str]:
+        if gid not in self._groups:
+            g = self.cat.defs.get(gid)
+            self._groups[gid] = self.cat.group_members(gid) if isinstance(g, GroupDef) else []
+        return self._groups[gid]
+
+    def unk(self, why: str) -> bool:
+        self.unknown.add(why)
+        return self.opt
+
+    # -- conditions & interactions -------------------------------------------------------
+    def cond(self, c: Condition, w: _W) -> bool:
+        if c.has_item and w.inv.get(c.has_item, 0) <= 0:
+            return False
+        if c.has_item_in_group and not any(w.inv.get(m, 0) > 0 for m in self.members(c.has_item_in_group)):
+            return False
+        if c.flag and c.flag not in w.flags:
+            return False
+        if c.flag_absent and c.flag_absent in w.flags:
+            return False
+        if c.quest_active and (c.quest_active not in w.qa or c.quest_active in w.qd):
+            return False
+        if c.quest_done and c.quest_done not in w.qd:
+            return False
+        if c.stat_at_least and not self.unk("stat requirement"):
+            return False
+        return True
+
+    def state(self, o: _Obj, w: _W) -> str:
+        return w.objst.get((o.sid, o.pid), o.state0)
+
+    def blocks(self, o: _Obj, state: str) -> bool:
+        return isinstance(o.d, WorldObjectDef) and bool(o.d.blocks_movement.get(state, False))
+
+    def group_of(self, o: _Obj, it) -> str | None:
+        if o.open_group and (it.open_group is not None or it.action == "unlock"):
+            return o.open_group
+        return it.open_group
+
+    def options(self, o: _Obj, it, w: _W) -> list[str | None]:
+        """[] = unavailable; [None] = available without spending; [item, ...] = spend one of these."""
+        fs = getattr(it, "from_states", None)
+        if fs and self.state(o, w) not in fs:
+            return []
+        if not self.cond(it.condition, w):
+            return []
+        if it.check is not None and it.check.tool_required and it.check.tool_group:
+            if not any(w.inv.get(m, 0) > 0 for m in self.members(it.check.tool_group)):
+                return []
+        g = self.group_of(o, it)
+        if g is None:
+            return [None]
+        held = sorted(m for m in self.members(g) if w.inv.get(m, 0) > 0)
+        if not held:
+            return []
+        return held if it.consumes_key else [None]
+
+    def accessible(self, o: _Obj, region: dict[str, set[Cell]]) -> bool:
+        if o.sid not in region:
+            return False
+        if o.hidden and not self.unk("hidden placement"):
+            return False
+        sm = self.scenes[o.sid]
+        if not sm.grid or o.cell is None:
+            return True
+        cells = region[o.sid]
+        if o.cell in cells:
+            return True
+        return any(n in cells for n in neighbours(o.cell, self.adj))
+
+    # -- region ----------------------------------------------------------------------
+    def region(self, w: _W) -> dict[str, set[Cell]]:
+        region: dict[str, set[Cell]] = {}
+        blocked = {sid: {o.cell for o in sm.objs if o.cell is not None and self.blocks(o, self.state(o, w))}
+                   for sid, sm in self.scenes.items()}
+
+        def add(sid: str, cell: Cell | None) -> bool:
+            sm = self.scenes.get(sid)
+            if sm is None or cell is None:
+                return False
+            if not sm.grid:
+                if sid in region:
+                    return False
+                region[sid] = {NOGRID}
+                return True
+            if cell in region.get(sid, ()):
+                return False
+            comp = flood(sm.m, [cell], self.adj, blocked[sid])  # type: ignore[arg-type]
+            if not comp:
+                return False
+            region.setdefault(sid, set()).update(comp)
+            return True
+
+        add(w.pos[0], w.pos[1])
+        grew = True
+        while grew:
+            grew = False
+            for t in self.c.transitions:
+                if not t.two_way or not self.cond(t.condition, w):
+                    continue
+                a, b = self.points.get((t.from_scene, t.from_point)), self.points.get((t.to_scene, t.to_point))
+                if self.at(region, t.from_scene, a) and add(t.to_scene, b):
+                    grew = True
+                if self.at(region, t.to_scene, b) and add(t.from_scene, a):
+                    grew = True
+        return region
+
+    def at(self, region: dict[str, set[Cell]], sid: str, cell: Cell | None) -> bool:
+        return cell is not None and sid in region and (cell in region[sid] or cell == NOGRID)
+
+    # -- ops ---------------------------------------------------------------------------
+    def nonmono(self, ops) -> bool:
+        return any(op.op == "set_flag" and (not op.value or op.flag in self.neg_flags) for op in ops)
+
+    def apply_ops(self, ops, w: _W) -> None:
+        for op in ops:
+            if op.op == "give_item":
+                if op.item:
+                    w.inv[op.item] = w.inv.get(op.item, 0) + op.count
+                elif op.group and self.unk("group gift resolved at publication"):
+                    for m in self.members(op.group):
+                        w.inv[m] = w.inv.get(m, 0) + op.count
+            elif op.op == "set_flag":
+                (w.flags.add if op.value else w.flags.discard)(op.flag)
+            elif op.op == "start_quest":
+                w.qa.add(op.quest)
+
+    def grant_contents(self, o: _Obj, w: _W) -> None:
+        for it in o.contents:
+            w.inv[it] = w.inv.get(it, 0) + 1
+        if o.unresolved and self.unk("container contents resolved at publication"):
+            for it in o.unresolved:
+                w.inv[it] = w.inv.get(it, 0) + 1
+
+    # -- quests ------------------------------------------------------------------------
+    def objective_met(self, qid: str, w: _W, region: dict[str, set[Cell]]) -> bool:
+        b, q = self.quests[qid]
+        ob = q.objective
+        targets = set(self.members(ob.group)) if ob.group else set()
+        if ob.target:
+            targets.add(ob.target)
+        if ob.type in ("collect", "deliver", "use_item"):
+            return sum(w.inv.get(t, 0) for t in targets) >= ob.count
+        if ob.type in ("defeat", "interact", "dialogue"):
+            n = sum(1 for sm in self.scenes.values() for o in sm.objs
+                    if (o.ref in targets or (ob.type == "dialogue" and isinstance(o.d, NpcDef)
+                                               and targets & set(o.d.dialogues))) and self.accessible(o, region))
+            return n >= (ob.count if ob.type == "defeat" else 1)
+        if ob.type == "visit":
+            for sid, cells in region.items():
+                if b.scene and sid != b.scene:
+                    continue
+                sm = self.scenes[sid]
+                if ob.area is None:
+                    if b.scene:
+                        return True
+                    continue
+                for r in (sm.m.regions if sm.m else []):
+                    if r.id == ob.area:
+                        if not sm.grid or any(c in cells for rect in r.rects for c in rect.cells()):
+                            return True
+            return False
+        if ob.type == "flag":
+            return bool(ob.flag) and ob.flag in w.flags
+        if ob.type == "quest":
+            return bool(ob.target) and ob.target in w.qd
+        return self.unk(f"objective type {ob.type}")
+
+    # -- closure -----------------------------------------------------------------------
+    def closure(self, w: _W) -> tuple[dict[str, set[Cell]], list[tuple]]:
+        for _ in range(10_000):
+            region = self.region(w)
+            changed = False
+            branches: list[tuple] = []
+            for sid in sorted(region):
+                sm = self.scenes[sid]
+                for o in sm.objs:
+                    if not self.accessible(o, region):
+                        continue
+                    if o.pickup and ("p", sid, o.pid) not in w.taken:
+                        w.taken.add(("p", sid, o.pid))
+                        w.inv[o.ref] = w.inv.get(o.ref, 0) + 1
+                        changed = True
+                    if isinstance(o.d, WorldObjectDef):
+                        if o.container and not o.d.interactions and ("c", sid, o.pid) not in w.taken:
+                            w.taken.add(("c", sid, o.pid))
+                            self.grant_contents(o, w)
+                            changed = True
+                        for i, it in enumerate(o.d.interactions):
+                            opts = self.options(o, it, w)
+                            if not opts or not self._useful(o, i, it, w):
+                                continue
+                            if opts != [None] or self.nonmono(it.ops):
+                                for item in opts:
+                                    branches.append(("interact", sid, o.pid, i, item))
+                                continue
+                            self._interact(o, i, it, w, None)
+                            changed = True
+                    if isinstance(o.d, NpcDef):
+                        for dl in o.d.dialogues:
+                            dd = self.cat.defs.get(dl)
+                            if not isinstance(dd, DialogueDef):
+                                continue
+                            for n in dd.nodes:
+                                for op in n.options:
+                                    key = ("d", sid, o.pid, dl, n.id, op.id)
+                                    if key in w.taken or not op.ops or not self.cond(op.condition, w):
+                                        continue
+                                    if self.nonmono(op.ops):
+                                        branches.append(("ops", key, tuple(op.ops)))
+                                        continue
+                                    w.taken.add(key)
+                                    self.apply_ops(op.ops, w)
+                                    changed = True
+                for t in sorted(sm.s.triggers, key=lambda t: (t.order, t.id)):
+                    key = ("t", sid, t.id)
+                    if key in w.taken or not self._trigger_source(t, sm, region) or not self.cond(t.condition, w):
+                        continue
+                    if self.nonmono(t.ops):
+                        branches.append(("ops", key, tuple(t.ops)))
+                        continue
+                    w.taken.add(key)
+                    self.apply_ops(t.ops, w)
+                    changed = True
+            for qid in sorted(self.quests):
+                if qid in w.qa and qid not in w.qd and self.objective_met(qid, w, region):
+                    if qid in self.neg_quests:
+                        branches.append(("quest", qid))
+                        continue
+                    w.qd.add(qid)
+                    changed = True
+            if changed:
+                continue
+            for t in self.c.transitions:
+                if t.two_way or not self.cond(t.condition, w):
+                    continue
+                a, b = self.points.get((t.from_scene, t.from_point)), self.points.get((t.to_scene, t.to_point))
+                if self.at(region, t.from_scene, a) and b is not None:
+                    branches.append(("move", t.to_scene, b, t.id))
+            return region, branches
+        raise RuntimeError("closure did not converge")
+
+    def _useful(self, o: _Obj, i: int, it, w: _W) -> bool:
+        cur = self.state(o, w)
+        if it.to_state and it.to_state != cur and not self.blocks(o, it.to_state):
+            return True
+        if it.ops and ("i", o.sid, o.pid, i) not in w.taken:
+            return True
+        if o.container and it.action in ("open", "search", "take") and ("c", o.sid, o.pid) not in w.taken:
+            return True
+        return False
+
+    def _interact(self, o: _Obj, i: int, it, w: _W, spend: str | None) -> None:
+        if spend is not None:
+            w.inv[spend] -= 1
+            if w.inv[spend] <= 0:
+                del w.inv[spend]
+        if it.to_state and not self.blocks(o, it.to_state):
+            w.objst[(o.sid, o.pid)] = it.to_state
+        if it.ops and ("i", o.sid, o.pid, i) not in w.taken:
+            w.taken.add(("i", o.sid, o.pid, i))
+            self.apply_ops(it.ops, w)
+        if o.container and it.action in ("open", "search", "take") and ("c", o.sid, o.pid) not in w.taken:
+            w.taken.add(("c", o.sid, o.pid))
+            self.grant_contents(o, w)
+
+    def _trigger_source(self, t, sm: _SceneM, region: dict[str, set[Cell]]) -> bool:
+        if t.source == "area":
+            if not sm.grid:
+                return True
+            cells = region.get(sm.s.id, set())
+            return any(c in cells for r in t.area for c in r.cells())
+        if t.source == "object":
+            o = next((o for o in sm.objs if o.pid == t.object_id), None)
+            return o is not None and self.accessible(o, region)
+        if t.source == "dialogue":
+            return self.unk("dialogue-sourced trigger")
+        return True
+
+    def apply_branch(self, w: _W, br: tuple) -> None:
+        kind = br[0]
+        if kind == "move":
+            w.pos = (br[1], br[2])
+        elif kind == "interact":
+            _, sid, pid, i, item = br
+            o = next(o for o in self.scenes[sid].objs if o.pid == pid)
+            self._interact(o, i, o.d.interactions[i], w, item)
+        elif kind == "ops":
+            w.taken.add(br[1])
+            self.apply_ops(br[2], w)
+        elif kind == "quest":
+            w.qd.add(br[1])
+
+    def anchor(self, region: dict[str, set[Cell]]) -> tuple:
+        sid = min(region)
+        return (sid, min(region[sid]))
+
+
+def _label(br: tuple) -> str:
+    return {"move": lambda: f"one-way transition {br[3]}", "interact": lambda: f"use {br[2]}" + (f" spending {br[4]}" if br[4] else ""),
+            "ops": lambda: f"choose {br[1][-1]}", "quest": lambda: f"complete {br[1]}"}[br[0]]()
+
+
+@dataclass
+class _Result:
+    complete: bool
+    states: int
+    terminal: bool
+    softlock: list[str] | None
+    opened: set = field(default_factory=set)
+    frontier: dict = field(default_factory=dict)      # (sid,pid) -> state reached next to it (locked)
+    tfrontier: dict = field(default_factory=dict)     # transition id -> state at its source, condition false
+    held: set = field(default_factory=set)
+    done: set = field(default_factory=set)
+    active: set = field(default_factory=set)
+    met_ever: set = field(default_factory=set)
+    reached: set = field(default_factory=set)         # accessible objects (sid, pid)
+    scenes: set = field(default_factory=set)
+
+
+def _search(model: _Model, start: tuple, max_states: int, story: bool) -> _Result:
+    w0 = _W(_St(start, (), frozenset(), frozenset(), frozenset(), frozenset(), frozenset()))
+    for qid, (b, q) in model.quests.items():
+        if q.activation == "initial":
+            w0.qa.add(qid)
+    res = _Result(True, 0, False, None)
+    index: dict[_St, int] = {}
+    parent: list[tuple[int, str] | None] = []
+    terminal_flags: list[bool] = []
+    edges: list[list[int]] = []
+    queue: deque[tuple[_W, tuple[int, str] | None]] = deque([(w0, None)])
+    while queue:
+        w, par = queue.popleft()
+        region, branches = model.closure(w)
+        st = w.freeze(model.anchor(region))
+        if st in index:
+            if par is not None:
+                edges[par[0]].append(index[st])
+            continue
+        if len(index) >= max_states:
+            res.complete = False
+            break
+        idx = len(index)
+        index[st] = idx
+        parent.append(par)
+        edges.append([])
+        if par is not None:
+            edges[par[0]].append(idx)
+        term = any(model.scenes[sid].terminal for sid in region)
+        terminal_flags.append(term)
+        res.terminal |= term
+        res.scenes.update(region)
+        res.held.update(w.inv)
+        res.done.update(w.qd)
+        res.active.update(w.qa)
+        for qid in model.quests:
+            if model.objective_met(qid, w, region):
+                res.met_ever.add(qid)
+        for sid in region:
+            for o in model.scenes[sid].objs:
+                if model.accessible(o, region):
+                    res.reached.add((sid, o.pid))
+                    if model.blocks(o, model.state(o, w)):
+                        res.frontier.setdefault((sid, o.pid), st)
+                    elif model.blocks(o, o.state0):
+                        res.opened.add((sid, o.pid))
+        for t in model.c.transitions:
+            if model.at(region, t.from_scene, model.points.get((t.from_scene, t.from_point))) and not model.cond(t.condition, w):
+                res.tfrontier.setdefault(t.id, st)
+        for br in branches:
+            w2 = _W(st)
+            model.apply_branch(w2, br)
+            queue.append((w2, (idx, _label(br))))
+    res.states = len(index)
+    if story and res.complete:
+        good = {i for i, t in enumerate(terminal_flags) if t}
+        rev: dict[int, list[int]] = {}
+        for a, outs in enumerate(edges):
+            for b in outs:
+                rev.setdefault(b, []).append(a)
+        q = deque(good)
+        while q:
+            x = q.popleft()
+            for y in rev.get(x, []):
+                if y not in good:
+                    good.add(y)
+                    q.append(y)
+        bad = [i for i in range(len(edges)) if i not in good]
+        if bad and res.terminal:
+            path: list[str] = []
+            cur: int | None = bad[0]
+            while cur is not None and parent[cur] is not None:
+                p = parent[cur]
+                path.append(p[1])  # type: ignore[index]
+                cur = p[0]  # type: ignore[index]
+            res.softlock = list(reversed(path))
+    return res
+
+
+def _reachability(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules_mod.Ruleset, sink: _Sink,
+                  max_states: int) -> None:
+    story = c.kind == "story"
+    start_sm = next(s for s in c.scenes if s.id == c.start_scene)
+    pess = _Model(c, maps, catalog, rs, opt=False)
+    start_cell = pess.points.get((c.start_scene, c.start_point or "")) if c.start_point else None
+    if start_cell is None:
+        if pess.scenes[start_sm.id].grid:
+            return
+        start_cell = NOGRID
+    start = (c.start_scene, start_cell)
+    rp = _search(pess, start, max_states, story)
+    exact = not pess.unknown
+    ro = rp
+    if not exact:
+        opt = _Model(c, maps, catalog, rs, opt=True)
+        ro = _search(opt, start, max_states, story)
+    unknown_note = f" (undecided: {', '.join(sorted(pess.unknown))})" if pess.unknown else ""
+    limit = not rp.complete or not ro.complete
+    if limit:
+        sink.add("warning", "analysis_limit",
+                 f"dependency search stopped at {max_states} states: reachability is NOT proven", None)
+    for sid, sm in pess.scenes.items():
+        if not sm.grid:
+            sink.add("warning", "geometry_not_verified",
+                     f"scene '{sm.s.name}' has no grid: reachability inside it is structural only", sid)
+    # endings
+    proven_dead = False
+    if story:
+        if rp.terminal and rp.complete:
+            sink.add("ok", "terminal_reachable", f"an ending is reachable from the start ({rp.states} states checked)")
+        elif rp.terminal:
+            sink.add("ok", "terminal_reachable", "an ending is reachable from the start")
+        elif not ro.terminal and ro.complete:
+            proven_dead = True
+            sink.add("error", "no_terminal_reachable", "no terminal scene can be reached from the start" + unknown_note,
+                     c.start_scene)
+        elif not limit:
+            sink.add("warning", "analysis_limit", "an ending is reachable only under undecided conditions" + unknown_note,
+                     c.start_scene)
+        if rp.softlock is not None and rp.terminal:
+            how = " -> ".join(rp.softlock) or "the start"
+            level = "error" if exact and rp.complete else "warning"
+            sink.add(level, "soft_lock", f"after: {how} — no ending can be reached any more" + (unknown_note if level == "warning" else ""),
+                     c.start_scene)
+        elif rp.terminal and rp.complete and exact:
+            sink.add("ok", "no_soft_lock", "no reachable state loses every ending")
+    # doors that never open
+    for (sid, pid), st in sorted(ro.frontier.items()):
+        if (sid, pid) in ro.opened or (sid, pid) in rp.opened:
+            continue
+        o = next(o for o in pess.scenes[sid].objs if o.pid == pid)
+        if not any(not pess.blocks(o, it.to_state) for it in getattr(o.d, "interactions", []) if it.to_state):
+            continue            # a permanent obstacle, not a door
+        code, msg = _diagnose_door(pess, o, st, rp, maps)
+        level = "error" if proven_dead or (not story and code == "key_behind_own_door") else "warning"
+        sink.add(level, code, msg, sid, pid)
+    # quests
+    for qid, (b, q) in pess.quests.items():
+        mandatory = not q.optional
+        if qid in rp.done:
+            sink.add("ok", "quest_reachable", f"quest '{q.name}' can be completed after it is given", b.scene, qid)
+            continue
+        if qid in ro.done and not limit:
+            sink.add("warning", "analysis_limit", f"quest '{q.name}' is completable only under undecided conditions"
+                     + unknown_note, b.scene, qid)
+            continue
+        if limit:
+            continue
+        lvl = "error" if mandatory else "warning"
+        if qid not in ro.active:
+            sink.add(lvl, "quest_never_activated", f"quest '{q.name}' is never given", b.scene, qid)
+        elif qid in ro.met_ever:
+            sink.add(lvl, "quest_target_before_activation",
+                     f"quest '{q.name}': its target is reachable only before the quest is given", b.scene, qid)
+        else:
+            sink.add(lvl, "quest_unreachable", f"quest '{q.name}': its target cannot be reached after it is given",
+                     b.scene, qid)
+    if not limit and exact:
+        sink.add("ok", "dependency_search", f"dependency search complete: {rp.states} states, no undecided facts")
+
+
+def _diagnose_door(model: _Model, door: _Obj, st: _St, res: _Result, maps) -> tuple[str, str]:
+    groups = sorted({g for it in door.d.interactions for g in [model.group_of(door, it)] if g})
+    name = f"'{door.d.name}' ({door.pid})"
+    if not groups:
+        return "door_never_opens", f"{name} never opens: its opening conditions are never met"
+    members = {m for g in groups for m in model.members(g)}
+    if members & res.held:
+        return "key_in_one_way_branch", (f"{name}: a key of {', '.join(groups)} can be obtained, but never while the "
+                                         f"door is still reachable (one-way branch or key spent elsewhere)")
+    sources = [o for sm in model.scenes.values() for o in sm.objs
+               if (o.pickup and o.ref in members) or (members & set(o.contents)) or (members & set(o.unresolved))
+               or any(op.op == "give_item" and op.item in members for it in getattr(o.d, "interactions", []) for op in it.ops)]
+    trig = [t for sm in model.scenes.values() for t in sm.s.triggers
+            if any(op.op == "give_item" and (op.item in members or op.group in groups) for op in t.ops)]
+    if not sources and not trig:
+        return "key_missing", f"{name}: no member of {', '.join(groups)} exists anywhere in the campaign"
+    w = _W(st)
+    w.objst[(door.sid, door.pid)] = next(it.to_state for it in door.d.interactions
+                                          if it.to_state and not model.blocks(door, it.to_state))
+    region = model.region(w)
+    if any(model.accessible(o, region) for o in sources):
+        return "key_behind_own_door", f"{name}: its only key ({', '.join(groups)}) lies behind the door itself"
+    return "key_unreachable", f"{name}: every key of {', '.join(groups)} lies in a place that cannot be reached"
+
+
+# ------------------------------------------------------------------------------ public entry points
+
+def validate_campaign(campaign: Campaign, maps: dict[str, MapDef], catalog: Catalog,
+                      ruleset: rules_mod.Ruleset | None = None, *, blind: bool = False, published: bool = True,
+                      max_states: int = MAX_STATES) -> list[Issue]:
+    """Full pre-publication validation. ``maps`` is keyed "<map id>@<version>"."""
+    sink = _Sink(campaign, blind)
+    rs = ruleset
+    if rs is None:
+        try:
+            rs = rules_mod.load(campaign.ruleset)
+        except (KeyError, ValueError) as e:
+            sink.add("error", "ruleset_unknown", f"ruleset '{campaign.ruleset}' cannot be loaded: {e}")
+            rs = rules_mod.BUILTIN
+    runnable = _structure(campaign, maps, catalog, rs, sink, published)
+    if runnable:
+        _reachability(campaign, maps, catalog, rs, sink, max_states)
+    else:
+        sink.add("warning", "analysis_skipped", "reachability was not analysed because of structural errors")
+    return sink.issues
+
+
+def validate_campaign_data(data: dict, maps: dict[str, MapDef], catalog: Catalog, **kw) -> list[Issue]:
+    """Schema check of raw JSON first (a broken draft yields ERROR issues instead of an exception)."""
+    try:
+        c = Campaign.model_validate(data)
+    except ValidationError as e:
+        return [Issue(level="error", code="schema", message=f"{'.'.join(map(str, err['loc']))}: {err['msg']}")
+                for err in e.errors()[:50]]
+    return validate_campaign(c, maps, catalog, **kw)
