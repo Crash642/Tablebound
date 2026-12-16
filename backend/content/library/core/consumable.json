@@ -1,0 +1,1771 @@
+[
+ {
+  "description": "Снимает отравление.",
+  "family": "cleanser",
+  "id": "consumable.cleanser.antidote",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.vial"
+  },
+  "name": "Противоядие",
+  "ops": [
+   {
+    "effect": "effect.cleanse.antidote",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 1981638787,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cleanse"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Перевязать себя или союзника рядом: снимает кровотечение.",
+  "family": "cleanser",
+  "id": "consumable.cleanser.bandage",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.vial"
+  },
+  "name": "Бинт",
+  "ops": [
+   {
+    "effect": "effect.cleanse.bandage",
+    "op": "apply_effect",
+    "target": "ally"
+   }
+  ],
+  "origin": "procedural",
+  "range": 1,
+  "seed": 1349500379,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cleanse"
+  ],
+  "target": "ally",
+  "version": 1
+ },
+ {
+  "description": "Снимает проклятие и слабость.",
+  "family": "cleanser",
+  "id": "consumable.cleanser.holy_oil",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.vial"
+  },
+  "name": "Освящённое масло",
+  "ops": [
+   {
+    "effect": "effect.cleanse.ward",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 3834077462,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cleanse"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Снимает все отрицательные состояния. Редкость: только в сокровищах.",
+  "family": "cleanser",
+  "id": "consumable.cleanser.panacea",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.vial"
+  },
+  "name": "Панацея",
+  "ops": [
+   {
+    "effect": "effect.cleanse.panacea",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 2974429338,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cleanse"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Снимает яд, кровотечение, горение и недуг.",
+  "family": "cleanser",
+  "id": "consumable.cleanser.purgative",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.vial"
+  },
+  "name": "Очищающий отвар",
+  "ops": [
+   {
+    "effect": "effect.cleanse.purify",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 2072231410,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cleanse"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Снимает ослепление и помутнение.",
+  "family": "cleanser",
+  "id": "consumable.cleanser.salts",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.vial"
+  },
+  "name": "Нюхательная соль",
+  "ops": [
+   {
+    "effect": "effect.cleanse.clarity",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 2363236396,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cleanse"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Снимает горение.",
+  "family": "cleanser",
+  "id": "consumable.cleanser.salve",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.vial"
+  },
+  "name": "Мазь от ожогов",
+  "ops": [
+   {
+    "effect": "effect.cleanse.douse",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 3615305601,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cleanse"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Снимает замедление.",
+  "family": "cleanser",
+  "id": "consumable.cleanser.tea",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.vial"
+  },
+  "name": "Согревающий чай",
+  "ops": [
+   {
+    "effect": "effect.cleanse.warmth",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 2137163596,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cleanse"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Ярость берсерка (урон +3, 1 х). Риск: проверка выносливости (сложная), при провале — 2 урона себе и изнеможение.",
+  "family": "elixir",
+  "id": "consumable.elixir.berserk",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.flask_bubbling"
+  },
+  "name": "Зелье берсерка",
+  "ops": [
+   {
+    "effect": "effect.might.strong",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "risk": [
+   {
+    "amount": 2,
+    "op": "damage",
+    "target": "self"
+   },
+   {
+    "effect": "effect.weakness.strong",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "risk_check": {
+   "difficulty": "hard",
+   "stat": "endurance"
+  },
+  "seed": 1299805677,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff",
+   "risk"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Усиление «Сосредоточение». Риск: проверка (интеллект, лёгкая), при провале — слабое отрицательное состояние.",
+  "family": "elixir",
+  "id": "consumable.elixir.focus_std",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_round"
+  },
+  "name": "Эликсир сосредоточения",
+  "ops": [
+   {
+    "effect": "effect.focus.std",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "risk": [
+   {
+    "effect": "effect.daze.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "risk_check": {
+   "difficulty": "easy",
+   "stat": "intellect"
+  },
+  "seed": 3334144930,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff",
+   "risk"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Усиление «Ясность мысли». Занимает слот усиления.",
+  "family": "elixir",
+  "id": "consumable.elixir.focus_weak",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_round"
+  },
+  "name": "Чай ясности",
+  "ops": [
+   {
+    "effect": "effect.focus.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 3774686779,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Усиление «Благословение удачи». Риск: проверка (удача, лёгкая), при провале — слабое отрицательное состояние.",
+  "family": "elixir",
+  "id": "consumable.elixir.fortune_std",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_round"
+  },
+  "name": "Эликсир фортуны",
+  "ops": [
+   {
+    "effect": "effect.fortune.std",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "risk": [
+   {
+    "effect": "effect.curse.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "risk_check": {
+   "difficulty": "easy",
+   "stat": "luck"
+  },
+  "seed": 940983143,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff",
+   "risk"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Усиление «Попутный ветер». Занимает слот усиления.",
+  "family": "elixir",
+  "id": "consumable.elixir.fortune_weak",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.coins"
+  },
+  "name": "Монетка на удачу",
+  "ops": [
+   {
+    "effect": "effect.fortune.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 3133577244,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Усиление «Стойкость». Риск: проверка (выносливость, лёгкая), при провале — слабое отрицательное состояние.",
+  "family": "elixir",
+  "id": "consumable.elixir.guarded_std",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_round"
+  },
+  "name": "Эликсир стойкости",
+  "ops": [
+   {
+    "effect": "effect.guarded.std",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "risk": [
+   {
+    "effect": "effect.slow.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "risk_check": {
+   "difficulty": "easy",
+   "stat": "endurance"
+  },
+  "seed": 2686621521,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff",
+   "risk"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Усиление «Осторожность». Занимает слот усиления.",
+  "family": "elixir",
+  "id": "consumable.elixir.guarded_weak",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_round"
+  },
+  "name": "Отвар осторожности",
+  "ops": [
+   {
+    "effect": "effect.guarded.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 240372625,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Усиление «Ускорение». Риск: проверка (выносливость, лёгкая), при провале — слабое отрицательное состояние.",
+  "family": "elixir",
+  "id": "consumable.elixir.haste_std",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_round"
+  },
+  "name": "Эликсир ускорения",
+  "ops": [
+   {
+    "effect": "effect.haste.std",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "risk": [
+   {
+    "effect": "effect.sickness.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "risk_check": {
+   "difficulty": "easy",
+   "stat": "endurance"
+  },
+  "seed": 3294537242,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff",
+   "risk"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Усиление «Лёгкий шаг». Занимает слот усиления.",
+  "family": "elixir",
+  "id": "consumable.elixir.haste_weak",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_round"
+  },
+  "name": "Отвар лёгкого шага",
+  "ops": [
+   {
+    "effect": "effect.haste.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 3654758169,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Усиление «Зоркость». Риск: проверка (восприятие, лёгкая), при провале — слабое отрицательное состояние.",
+  "family": "elixir",
+  "id": "consumable.elixir.keen_std",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_round"
+  },
+  "name": "Эликсир кошачьего глаза",
+  "ops": [
+   {
+    "effect": "effect.keen.std",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "risk": [
+   {
+    "effect": "effect.blind.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "risk_check": {
+   "difficulty": "easy",
+   "stat": "perception"
+  },
+  "seed": 1703306974,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff",
+   "risk"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Усиление «Острый глаз». Занимает слот усиления.",
+  "family": "elixir",
+  "id": "consumable.elixir.keen_weak",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_round"
+  },
+  "name": "Капли зоркости",
+  "ops": [
+   {
+    "effect": "effect.keen.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 2361718688,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Усиление «Мощь». Риск: проверка (выносливость, лёгкая), при провале — слабое отрицательное состояние.",
+  "family": "elixir",
+  "id": "consumable.elixir.might_std",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_round"
+  },
+  "name": "Эликсир мощи",
+  "ops": [
+   {
+    "effect": "effect.might.std",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "risk": [
+   {
+    "effect": "effect.weakness.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "risk_check": {
+   "difficulty": "easy",
+   "stat": "endurance"
+  },
+  "seed": 1498779732,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff",
+   "risk"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Усиление «Прилив сил». Занимает слот усиления.",
+  "family": "elixir",
+  "id": "consumable.elixir.might_weak",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_round"
+  },
+  "name": "Настойка силы",
+  "ops": [
+   {
+    "effect": "effect.might.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 3081019275,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Усиление «Проворство». Риск: проверка (ловкость, лёгкая), при провале — слабое отрицательное состояние.",
+  "family": "elixir",
+  "id": "consumable.elixir.nimble_std",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_round"
+  },
+  "name": "Эликсир проворства",
+  "ops": [
+   {
+    "effect": "effect.nimble.std",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "risk": [
+   {
+    "effect": "effect.slow.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "risk_check": {
+   "difficulty": "easy",
+   "stat": "dexterity"
+  },
+  "seed": 44190042,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff",
+   "risk"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Усиление «Гибкость». Занимает слот усиления.",
+  "family": "elixir",
+  "id": "consumable.elixir.nimble_weak",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_round"
+  },
+  "name": "Масло гибкости",
+  "ops": [
+   {
+    "effect": "effect.nimble.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 2755451249,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Каменная кожа (защита +3, движение −1, 2 х). Риск: проверка выносливости (обычная), при провале — скованность.",
+  "family": "elixir",
+  "id": "consumable.elixir.stoneskin",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.flask_bubbling"
+  },
+  "name": "Зелье каменной кожи",
+  "ops": [
+   {
+    "effect": "effect.guarded.strong",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "risk": [
+   {
+    "effect": "effect.root.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "risk_check": {
+   "difficulty": "normal",
+   "stat": "endurance"
+  },
+  "seed": 2067050910,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff",
+   "risk"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Усиление «Бодрость». Риск: проверка (выносливость, лёгкая), при провале — слабое отрицательное состояние.",
+  "family": "elixir",
+  "id": "consumable.elixir.vigor_std",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_round"
+  },
+  "name": "Эликсир бодрости",
+  "ops": [
+   {
+    "effect": "effect.vigor.std",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "risk": [
+   {
+    "effect": "effect.sickness.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "risk_check": {
+   "difficulty": "easy",
+   "stat": "endurance"
+  },
+  "seed": 750503807,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff",
+   "risk"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Усиление «Свежие силы». Занимает слот усиления.",
+  "family": "elixir",
+  "id": "consumable.elixir.vigor_weak",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_round"
+  },
+  "name": "Бодрящий отвар",
+  "ops": [
+   {
+    "effect": "effect.vigor.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 262361627,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Съесть: восстановить 1 ОЗ и снять усталость (слабость).",
+  "family": "food",
+  "id": "consumable.food.bread",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.bread"
+  },
+  "name": "Хлеб путника",
+  "ops": [
+   {
+    "amount": 1,
+    "op": "heal",
+    "target": "self"
+   },
+   {
+    "canonical": "weakness",
+    "op": "remove_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 2243816842,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "food",
+   "heal"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Съесть: восстановить 2 ОЗ союзнику рядом (можно передать).",
+  "family": "food",
+  "id": "consumable.food.cheese",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.cheese"
+  },
+  "name": "Головка сыра",
+  "ops": [
+   {
+    "amount": 2,
+    "op": "heal",
+    "target": "ally"
+   }
+  ],
+  "origin": "procedural",
+  "range": 1,
+  "seed": 50704846,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "food",
+   "heal"
+  ],
+  "target": "ally",
+  "version": 1
+ },
+ {
+  "description": "Съесть: восстановить 2 ОЗ.",
+  "family": "food",
+  "id": "consumable.food.jerky",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.meat"
+  },
+  "name": "Вяленое мясо",
+  "ops": [
+   {
+    "amount": 2,
+    "op": "heal",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 3144017393,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "food",
+   "heal"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Выпить: восстановить 12 ОЗ. Риск: проверка удачи (сложная), при провале — оглушение на ход.",
+  "family": "healing_potion",
+  "id": "consumable.healing_potion.fizzing",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.flask_bubbling"
+  },
+  "name": "Шипучее зелье лечения",
+  "ops": [
+   {
+    "amount": 12,
+    "op": "heal",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "risk": [
+   {
+    "effect": "effect.stun.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "risk_check": {
+   "difficulty": "hard",
+   "stat": "luck"
+  },
+  "seed": 1827791946,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "heal",
+   "risk"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Выпить: восстановить 8 ОЗ.",
+  "family": "healing_potion",
+  "id": "consumable.healing_potion.major",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_health"
+  },
+  "name": "Большое зелье лечения",
+  "ops": [
+   {
+    "amount": 8,
+    "op": "heal",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 3503183118,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "heal"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Выпить: восстановить 3 ОЗ.",
+  "family": "healing_potion",
+  "id": "consumable.healing_potion.minor",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_health"
+  },
+  "name": "Малое зелье лечения",
+  "ops": [
+   {
+    "amount": 3,
+    "op": "heal",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 1051584304,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "heal"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Выпить: восстановить 8 ОЗ. Риск: проверка выносливости (обычная), при провале — недуг.",
+  "family": "healing_potion",
+  "id": "consumable.healing_potion.murky",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_drink_me"
+  },
+  "name": "Мутное зелье лечения",
+  "ops": [
+   {
+    "amount": 8,
+    "op": "heal",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "risk": [
+   {
+    "effect": "effect.sickness.std",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "risk_check": {
+   "difficulty": "normal",
+   "stat": "endurance"
+  },
+  "seed": 2863583713,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "heal",
+   "risk"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Выпить: восстановить 5 ОЗ.",
+  "family": "healing_potion",
+  "id": "consumable.healing_potion.std",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_health"
+  },
+  "name": "Зелье лечения",
+  "ops": [
+   {
+    "amount": 5,
+    "op": "heal",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 775024510,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "heal"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Приложить к ране союзника рядом: восстановить 3 ОЗ.",
+  "family": "herb",
+  "id": "consumable.herb.healing",
+  "kind": "consumable",
+  "media": {},
+  "name": "Целебная трава",
+  "ops": [
+   {
+    "amount": 3,
+    "op": "heal",
+    "target": "ally"
+   }
+  ],
+  "origin": "procedural",
+  "range": 1,
+  "seed": 659989265,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "heal",
+   "herb"
+  ],
+  "target": "ally",
+  "version": 1
+ },
+ {
+  "description": "Съесть: восстановить 4 ОЗ. Риск: проверка удачи (обычная), при провале — отравление.",
+  "family": "herb",
+  "id": "consumable.herb.mushroom",
+  "kind": "consumable",
+  "media": {},
+  "name": "Сомнительный гриб",
+  "ops": [
+   {
+    "amount": 4,
+    "op": "heal",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "risk": [
+   {
+    "effect": "effect.poison.std",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "risk_check": {
+   "difficulty": "normal",
+   "stat": "luck"
+  },
+  "seed": 3741824564,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "heal",
+   "herb",
+   "risk"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 3,
+   "name": "Огненный взрыв со свитка",
+   "on_hit": [
+    {
+     "effect": "effect.burn.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 5,
+   "stat": "intellect"
+  },
+  "description": "Прочесть: атака интеллектом по области, дальность 5, урон 3. Риск: проверка интеллекта (обычная), при провале — ожог себе.",
+  "family": "scroll",
+  "id": "consumable.scroll.blast",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.scroll"
+  },
+  "name": "Свиток огненного взрыва",
+  "ops": [],
+  "origin": "procedural",
+  "range": 5,
+  "risk": [
+   {
+    "effect": "effect.burn.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "risk_check": {
+   "difficulty": "normal",
+   "stat": "intellect"
+  },
+  "seed": 495383586,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "offensive",
+   "risk",
+   "scroll"
+  ],
+  "target": "area",
+  "version": 1
+ },
+ {
+  "description": "Прочесть: союзник в 4 клетках восстанавливает 5 ОЗ.",
+  "family": "scroll",
+  "id": "consumable.scroll.healing",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.scroll"
+  },
+  "name": "Свиток исцеления",
+  "ops": [
+   {
+    "effect": "effect.heal.std",
+    "op": "apply_effect",
+    "target": "ally"
+   }
+  ],
+  "origin": "procedural",
+  "range": 4,
+  "seed": 3695685630,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "heal",
+   "scroll"
+  ],
+  "target": "ally",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 4,
+   "name": "Молния со свитка",
+   "on_hit": [],
+   "range": 6,
+   "stat": "intellect"
+  },
+  "description": "Прочесть: атака интеллектом, дальность 6, урон 4.",
+  "family": "scroll",
+  "id": "consumable.scroll.lightning",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.scroll"
+  },
+  "name": "Свиток молнии",
+  "ops": [],
+  "origin": "procedural",
+  "range": 6,
+  "seed": 2413982920,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "offensive",
+   "scroll"
+  ],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "description": "Прочесть: снимает обездвиживание, немоту и замедление с союзника в 3 клетках.",
+  "family": "scroll",
+  "id": "consumable.scroll.release",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.scroll"
+  },
+  "name": "Свиток освобождения",
+  "ops": [
+   {
+    "effect": "effect.cleanse.release",
+    "op": "apply_effect",
+    "target": "ally"
+   }
+  ],
+  "origin": "procedural",
+  "range": 3,
+  "seed": 2481704915,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cleanse",
+   "scroll"
+  ],
+  "target": "ally",
+  "version": 1
+ },
+ {
+  "description": "Прочесть: союзник в 3 клетках получает «Стойкость» (защита +2, 2 х). Риск: проверка интеллекта (лёгкая), при провале — рассеянность у читающего.",
+  "family": "scroll",
+  "id": "consumable.scroll.warding",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.scroll"
+  },
+  "name": "Свиток защиты",
+  "ops": [
+   {
+    "effect": "effect.guarded.std",
+    "op": "apply_effect",
+    "target": "ally"
+   }
+  ],
+  "origin": "procedural",
+  "range": 3,
+  "risk": [
+   {
+    "effect": "effect.daze.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "risk_check": {
+   "difficulty": "easy",
+   "stat": "intellect"
+  },
+  "seed": 120514419,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff",
+   "risk",
+   "scroll"
+  ],
+  "target": "ally",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 2,
+   "name": "Бросок",
+   "on_hit": [
+    {
+     "effect": "effect.exposed.std",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 4,
+   "stat": "dexterity"
+  },
+  "description": "Бросок: проверка (ловкость+0) против защиты цели, дальность 4, урон 2; разъедает защиту.",
+  "family": "throwable",
+  "id": "consumable.throwable.acid_flask",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_poison"
+  },
+  "name": "Склянка кислоты",
+  "ops": [],
+  "origin": "procedural",
+  "range": 4,
+  "seed": 2594361316,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "offensive"
+  ],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 5,
+   "name": "Бросок",
+   "on_hit": [],
+   "range": 3,
+   "stat": "strength"
+  },
+  "description": "Бросок: проверка (сила-1) против защиты цели, дальность 3, урон 5; мощный взрыв. Риск: проверка ловкости (обычная), при провале — 2 урона себе.",
+  "family": "throwable",
+  "id": "consumable.throwable.blasting_pot",
+  "kind": "consumable",
+  "media": {},
+  "name": "Взрывной горшок",
+  "ops": [],
+  "origin": "procedural",
+  "range": 3,
+  "risk": [
+   {
+    "amount": 2,
+    "op": "damage",
+    "target": "self"
+   }
+  ],
+  "risk_check": {
+   "difficulty": "normal",
+   "stat": "dexterity"
+  },
+  "seed": 3723853305,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "offensive"
+  ],
+  "target": "area",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 3,
+   "name": "Бросок",
+   "on_hit": [
+    {
+     "effect": "effect.burn.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 4,
+   "stat": "dexterity"
+  },
+  "description": "Бросок: проверка (ловкость+0) против защиты цели, дальность 4, урон 3; поджигает.",
+  "family": "throwable",
+  "id": "consumable.throwable.fire_flask",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_poison"
+  },
+  "name": "Огненная склянка",
+  "ops": [],
+  "origin": "procedural",
+  "range": 4,
+  "seed": 1350175380,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "offensive"
+  ],
+  "target": "area",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 2,
+   "name": "Бросок",
+   "on_hit": [
+    {
+     "effect": "effect.slow.std",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 4,
+   "stat": "dexterity"
+  },
+  "description": "Бросок: проверка (ловкость+0) против защиты цели, дальность 4, урон 2; замедляет.",
+  "family": "throwable",
+  "id": "consumable.throwable.frost_flask",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_poison"
+  },
+  "name": "Ледяная склянка",
+  "ops": [],
+  "origin": "procedural",
+  "range": 4,
+  "seed": 3193152350,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "offensive"
+  ],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 1,
+   "damage": 3,
+   "name": "Бросок",
+   "on_hit": [],
+   "range": 4,
+   "stat": "intellect"
+  },
+  "description": "Бросок: проверка (интеллект+1) против защиты цели, дальность 4, урон 3; бросок на интеллекте, без доп. эффекта.",
+  "family": "throwable",
+  "id": "consumable.throwable.holy_water",
+  "kind": "consumable",
+  "media": {},
+  "name": "Склянка святой воды",
+  "ops": [],
+  "origin": "procedural",
+  "range": 4,
+  "seed": 3052460134,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "offensive"
+  ],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 0,
+   "name": "Бросок",
+   "on_hit": [
+    {
+     "effect": "effect.root.std",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 3,
+   "stat": "dexterity"
+  },
+  "description": "Бросок: проверка (ловкость+0) против защиты цели, дальность 3, урон 0; опутывает.",
+  "family": "throwable",
+  "id": "consumable.throwable.net",
+  "kind": "consumable",
+  "media": {},
+  "name": "Ловчая сеть",
+  "ops": [],
+  "origin": "procedural",
+  "range": 3,
+  "seed": 1698336338,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "offensive"
+  ],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 2,
+   "damage": 0,
+   "name": "Бросок",
+   "on_hit": [
+    {
+     "effect": "effect.daze.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 2,
+   "stat": "dexterity"
+  },
+  "description": "Бросок: проверка (ловкость+2) против защиты цели, дальность 2, урон 0; сбивает с толку.",
+  "family": "throwable",
+  "id": "consumable.throwable.pepper",
+  "kind": "consumable",
+  "media": {},
+  "name": "Перечный порошок",
+  "ops": [],
+  "origin": "procedural",
+  "range": 2,
+  "seed": 2985394491,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "offensive"
+  ],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 1,
+   "damage": 1,
+   "name": "Бросок",
+   "on_hit": [
+    {
+     "effect": "effect.poison.std",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 5,
+   "stat": "dexterity"
+  },
+  "description": "Бросок: проверка (ловкость+1) против защиты цели, дальность 5, урон 1; отравляет.",
+  "family": "throwable",
+  "id": "consumable.throwable.poison_dart",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_poison"
+  },
+  "name": "Ядовитый дротик",
+  "ops": [],
+  "origin": "procedural",
+  "range": 5,
+  "seed": 1757184796,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "offensive"
+  ],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 1,
+   "damage": 0,
+   "name": "Бросок",
+   "on_hit": [
+    {
+     "effect": "effect.blind.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 4,
+   "stat": "dexterity"
+  },
+  "description": "Бросок: проверка (ловкость+1) против защиты цели, дальность 4, урон 0; ослепляет.",
+  "family": "throwable",
+  "id": "consumable.throwable.smoke_bomb",
+  "kind": "consumable",
+  "media": {},
+  "name": "Дымовая шашка",
+  "ops": [],
+  "origin": "procedural",
+  "range": 4,
+  "seed": 1959279700,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "offensive"
+  ],
+  "target": "area",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 1,
+   "name": "Бросок",
+   "on_hit": [
+    {
+     "effect": "effect.stun.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 3,
+   "stat": "strength"
+  },
+  "description": "Бросок: проверка (сила-1) против защиты цели, дальность 3, урон 1; может оглушить.",
+  "family": "throwable",
+  "id": "consumable.throwable.thunderstone",
+  "kind": "consumable",
+  "media": {},
+  "name": "Громовой камень",
+  "ops": [],
+  "origin": "procedural",
+  "range": 3,
+  "seed": 3831795068,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "offensive"
+  ],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "description": "Регенерация: 2 ОЗ в начале хода, 3 х. Риск: проверка выносливости (обычная), при провале — тошнота.",
+  "family": "tonic",
+  "id": "consumable.tonic.regen",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_round"
+  },
+  "name": "Тролличья настойка",
+  "ops": [
+   {
+    "effect": "effect.regen.std",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "risk": [
+   {
+    "effect": "effect.sickness.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "risk_check": {
+   "difficulty": "normal",
+   "stat": "endurance"
+  },
+  "seed": 3154230776,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff",
+   "risk"
+  ],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "description": "Регенерация: 1 ОЗ в начале хода, 3 х. Занимает слот усиления.",
+  "family": "tonic",
+  "id": "consumable.tonic.regen_weak",
+  "kind": "consumable",
+  "media": {
+   "icon": "icon.item.potion_round"
+  },
+  "name": "Укрепляющая настойка",
+  "ops": [
+   {
+    "effect": "effect.regen.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 439160368,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "target": "self",
+  "version": 1
+ }
+]

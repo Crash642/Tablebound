@@ -1,0 +1,6537 @@
+[
+ {
+  "category": "negative",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Появляется встреча «Дозор скелетов».",
+  "family": "negative.ambush",
+  "id": "event.negative.ambush_crypt",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Внезапное нападение в склепе",
+  "ops": [
+   {
+    "encounter": "encounter.skeleton.patrol",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 156821034,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Появляется встреча «Каменный страж».",
+  "family": "negative.ambush",
+  "id": "event.negative.ambush_dungeon",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Внезапное нападение в подземелье",
+  "ops": [
+   {
+    "encounter": "encounter.elemental.guardian",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2346615815,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Появляется встреча «Берлога медведя».",
+  "family": "negative.ambush",
+  "id": "event.negative.ambush_forest",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Внезапное нападение в лесу",
+  "ops": [
+   {
+    "encounter": "encounter.beast.lair",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3787085688,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "road"
+  ],
+  "description": "Появляется встреча «Орочий разъезд».",
+  "family": "negative.ambush",
+  "id": "event.negative.ambush_road",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Внезапное нападение на тракте",
+  "ops": [
+   {
+    "encounter": "encounter.orc.patrol",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 895576535,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Появляется встреча «Каменный страж».",
+  "family": "negative.ambush",
+  "id": "event.negative.ambush_ruins",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Внезапное нападение в руинах",
+  "ops": [
+   {
+    "encounter": "encounter.elemental.guardian",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 4141421071,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "village"
+  ],
+  "description": "Появляется встреча «Сбежавшие ученики».",
+  "family": "negative.ambush",
+  "id": "event.negative.ambush_village",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Внезапное нападение в деревне",
+  "ops": [
+   {
+    "encounter": "encounter.mage.apprentices",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 359339148,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Партия проклята (удача снижена).",
+  "family": "negative.bad_omen",
+  "id": "event.negative.bad_omen_crypt",
+  "impact": 8.0,
+  "kind": "event",
+  "name": "Дурное предзнаменование в склепе",
+  "ops": [
+   {
+    "effect": "effect.curse.std",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3826455929,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Партия проклята (удача снижена).",
+  "family": "negative.bad_omen",
+  "id": "event.negative.bad_omen_ruins",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Дурное предзнаменование в руинах",
+  "ops": [
+   {
+    "effect": "effect.curse.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3882213859,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "village"
+  ],
+  "description": "Партия проклята (удача снижена).",
+  "family": "negative.bad_omen",
+  "id": "event.negative.bad_omen_village",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Дурное предзнаменование в деревне",
+  "ops": [
+   {
+    "effect": "effect.curse.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1434361576,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Появляется встреча «Охота вожака стаи».",
+  "family": "negative.beasts",
+  "id": "event.negative.beasts_forest",
+  "impact": 4.5,
+  "kind": "event",
+  "name": "Голодные звери в лесу",
+  "ops": [
+   {
+    "encounter": "encounter.beast.hunt",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2529390718,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "road"
+  ],
+  "description": "Появляется встреча «Волчья стая».",
+  "family": "negative.beasts",
+  "id": "event.negative.beasts_road",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Голодные звери на тракте",
+  "ops": [
+   {
+    "encounter": "encounter.beast.wolfpack",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3583047264,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "village"
+  ],
+  "description": "Появляется встреча «Крысиное нашествие».",
+  "family": "negative.beasts",
+  "id": "event.negative.beasts_village",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Голодные звери в деревне",
+  "ops": [
+   {
+    "encounter": "encounter.beast.rats",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2015186840,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Один герой получает 3 урона и придавлен (обездвижен 1 х).",
+  "family": "negative.collapse",
+  "id": "event.negative.collapse_dungeon",
+  "impact": 1.25,
+  "kind": "event",
+  "name": "Обрушение в подземелье",
+  "ops": [
+   {
+    "amount": 3,
+    "op": "damage",
+    "target": "any_character"
+   },
+   {
+    "effect": "effect.root.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1220193321,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Один герой получает 2 урона и придавлен (обездвижен 1 х).",
+  "family": "negative.collapse",
+  "id": "event.negative.collapse_ruins",
+  "impact": 1.0,
+  "kind": "event",
+  "name": "Обрушение в руинах",
+  "ops": [
+   {
+    "amount": 2,
+    "op": "damage",
+    "target": "any_character"
+   },
+   {
+    "effect": "effect.root.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2094344808,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Партия ослеплена, текущий ход заканчивается.",
+  "family": "negative.darkness",
+  "id": "event.negative.darkness_crypt",
+  "impact": 9.0,
+  "kind": "event",
+  "name": "Внезапная тьма в склепе",
+  "ops": [
+   {
+    "effect": "effect.blind.std",
+    "op": "apply_effect",
+    "target": "party"
+   },
+   {
+    "op": "end_turn"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2448040177,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Партия ослеплена, текущий ход заканчивается.",
+  "family": "negative.darkness",
+  "id": "event.negative.darkness_dungeon",
+  "impact": 9.0,
+  "kind": "event",
+  "name": "Внезапная тьма в подземелье",
+  "ops": [
+   {
+    "effect": "effect.blind.std",
+    "op": "apply_effect",
+    "target": "party"
+   },
+   {
+    "op": "end_turn"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3584334046,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Партия замедлена.",
+  "family": "negative.draft",
+  "id": "event.negative.draft_crypt",
+  "impact": 4.0,
+  "kind": "event",
+  "name": "Ледяной сквозняк в склепе",
+  "ops": [
+   {
+    "effect": "effect.slow.std",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 287623292,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Партия замедлена.",
+  "family": "negative.draft",
+  "id": "event.negative.draft_dungeon",
+  "impact": 4.0,
+  "kind": "event",
+  "name": "Ледяной сквозняк в подземелье",
+  "ops": [
+   {
+    "effect": "effect.slow.std",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 690246059,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Партия замедлена.",
+  "family": "negative.draft",
+  "id": "event.negative.draft_forest",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Ледяной сквозняк в лесу",
+  "ops": [
+   {
+    "effect": "effect.slow.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 2558633676,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "road"
+  ],
+  "description": "Партия получает «Открытая стойка» (защита −1).",
+  "family": "negative.false_alarm",
+  "id": "event.negative.false_alarm_road",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Ложная тревога на тракте",
+  "ops": [
+   {
+    "effect": "effect.exposed.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1851050625,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "village"
+  ],
+  "description": "Партия получает «Открытая стойка» (защита −1).",
+  "family": "negative.false_alarm",
+  "id": "event.negative.false_alarm_village",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Ложная тревога в деревне",
+  "ops": [
+   {
+    "effect": "effect.exposed.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3875596544,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Партия получает «Усталость» (урон −1).",
+  "family": "negative.fatigue",
+  "id": "event.negative.fatigue_dungeon",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Изнурительный переход в подземелье",
+  "ops": [
+   {
+    "effect": "effect.weakness.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2468735279,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Партия получает «Усталость» (урон −1).",
+  "family": "negative.fatigue",
+  "id": "event.negative.fatigue_forest",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Изнурительный переход в лесу",
+  "ops": [
+   {
+    "effect": "effect.weakness.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3827868915,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "road"
+  ],
+  "description": "Партия получает «Усталость» (урон −1).",
+  "family": "negative.fatigue",
+  "id": "event.negative.fatigue_road",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Изнурительный переход на тракте",
+  "ops": [
+   {
+    "effect": "effect.weakness.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 766345095,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Один герой загорается.",
+  "family": "negative.flare",
+  "id": "event.negative.flare_dungeon",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Вспышка пламени в подземелье",
+  "ops": [
+   {
+    "effect": "effect.burn.std",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1847885678,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "village"
+  ],
+  "description": "Один герой загорается.",
+  "family": "negative.flare",
+  "id": "event.negative.flare_village",
+  "impact": 1.0,
+  "kind": "event",
+  "name": "Вспышка пламени в деревне",
+  "ops": [
+   {
+    "effect": "effect.burn.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2039949628,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Партия получает «Тяжёлое отравление».",
+  "family": "negative.gas",
+  "id": "event.negative.gas_crypt",
+  "impact": 6.0,
+  "kind": "event",
+  "name": "Ядовитые испарения в склепе",
+  "ops": [
+   {
+    "effect": "effect.poison.strong",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1198153995,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Партия получает «Тяжёлое отравление».",
+  "family": "negative.gas",
+  "id": "event.negative.gas_dungeon",
+  "impact": 6.0,
+  "kind": "event",
+  "name": "Ядовитые испарения в подземелье",
+  "ops": [
+   {
+    "effect": "effect.poison.strong",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 234801276,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Партия получает «Отравление».",
+  "family": "negative.gas",
+  "id": "event.negative.gas_ruins",
+  "impact": 4.0,
+  "kind": "event",
+  "name": "Ядовитые испарения в руинах",
+  "ops": [
+   {
+    "effect": "effect.poison.std",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 311507849,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Партия получает недуг.",
+  "family": "negative.miasma",
+  "id": "event.negative.miasma_crypt",
+  "impact": 6.0,
+  "kind": "event",
+  "name": "Гнилостные миазмы в склепе",
+  "ops": [
+   {
+    "effect": "effect.sickness.std",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 790283535,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Партия получает недуг.",
+  "family": "negative.miasma",
+  "id": "event.negative.miasma_dungeon",
+  "impact": 6.0,
+  "kind": "event",
+  "name": "Гнилостные миазмы в подземелье",
+  "ops": [
+   {
+    "effect": "effect.sickness.std",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2498328812,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "village"
+  ],
+  "description": "Партия получает недуг.",
+  "family": "negative.miasma",
+  "id": "event.negative.miasma_village",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Гнилостные миазмы в деревне",
+  "ops": [
+   {
+    "effect": "effect.sickness.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2504534752,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Один герой увяз: обездвижен 2 х.",
+  "family": "negative.quicksand",
+  "id": "event.negative.quicksand_forest",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Зыбкая почва в лесу",
+  "ops": [
+   {
+    "effect": "effect.root.std",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1382880438,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Один герой увяз: обездвижен 2 х.",
+  "family": "negative.quicksand",
+  "id": "event.negative.quicksand_ruins",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Зыбкая почва в руинах",
+  "ops": [
+   {
+    "effect": "effect.root.std",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3528365673,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Один герой получает 4 урона.",
+  "family": "negative.rockfall",
+  "id": "event.negative.rockfall_crypt",
+  "impact": 1.0,
+  "kind": "event",
+  "name": "Камнепад в склепе",
+  "ops": [
+   {
+    "amount": 4,
+    "op": "damage",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 2975287754,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Один герой получает 4 урона.",
+  "family": "negative.rockfall",
+  "id": "event.negative.rockfall_dungeon",
+  "impact": 1.0,
+  "kind": "event",
+  "name": "Камнепад в подземелье",
+  "ops": [
+   {
+    "amount": 4,
+    "op": "damage",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 1578573788,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Один герой получает 3 урона.",
+  "family": "negative.rockfall",
+  "id": "event.negative.rockfall_ruins",
+  "impact": 0.75,
+  "kind": "event",
+  "name": "Камнепад в руинах",
+  "ops": [
+   {
+    "amount": 3,
+    "op": "damage",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 1836743669,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Все в области получают «Лёгкое отравление».",
+  "family": "negative.spores_forest",
+  "id": "event.negative.spores_forest",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Ядовитые споры в лесу",
+  "ops": [
+   {
+    "effect": "effect.poison.weak",
+    "op": "apply_effect",
+    "target": "area"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3492164262,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Партия получает «Рассеянность».",
+  "family": "negative.storm",
+  "id": "event.negative.storm_forest",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Гроза в лесу",
+  "ops": [
+   {
+    "effect": "effect.daze.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 1406575023,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "road"
+  ],
+  "description": "Партия получает «Рассеянность».",
+  "family": "negative.storm",
+  "id": "event.negative.storm_road",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Гроза на тракте",
+  "ops": [
+   {
+    "effect": "effect.daze.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 692691553,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Партия получает «Пыль в глазах» (восприятие −2, 1 х).",
+  "family": "negative.swarm",
+  "id": "event.negative.swarm_forest",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Рой мошкары в лесу",
+  "ops": [
+   {
+    "effect": "effect.blind.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 1848131194,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "road"
+  ],
+  "description": "Партия получает «Пыль в глазах» (восприятие −2, 1 х).",
+  "family": "negative.swarm",
+  "id": "event.negative.swarm_road",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Рой мошкары на тракте",
+  "ops": [
+   {
+    "effect": "effect.blind.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 450320741,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "village"
+  ],
+  "description": "Партия получает «Пыль в глазах» (восприятие −2, 1 х).",
+  "family": "negative.swarm",
+  "id": "event.negative.swarm_village",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Рой мошкары в деревне",
+  "ops": [
+   {
+    "effect": "effect.blind.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 2585982311,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Один герой получает «Царапину» (кровотечение).",
+  "family": "negative.thorns",
+  "id": "event.negative.thorns_forest",
+  "impact": 1.0,
+  "kind": "event",
+  "name": "Колючий подлесок в лесу",
+  "ops": [
+   {
+    "effect": "effect.bleed.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 2056734725,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "road"
+  ],
+  "description": "Один герой получает «Царапину» (кровотечение).",
+  "family": "negative.thorns",
+  "id": "event.negative.thorns_road",
+  "impact": 1.0,
+  "kind": "event",
+  "name": "Колючий подлесок на тракте",
+  "ops": [
+   {
+    "effect": "effect.bleed.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 2469260965,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Герой падает: 1 урона, текущий ход заканчивается.",
+  "family": "negative.tripwire",
+  "id": "event.negative.tripwire_dungeon",
+  "impact": 1.25,
+  "kind": "event",
+  "name": "Натянутая бечёвка в подземелье",
+  "ops": [
+   {
+    "amount": 1,
+    "op": "damage",
+    "target": "any_character"
+   },
+   {
+    "op": "end_turn"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 4173965682,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Герой падает: 1 урона, текущий ход заканчивается.",
+  "family": "negative.tripwire",
+  "id": "event.negative.tripwire_forest",
+  "impact": 1.25,
+  "kind": "event",
+  "name": "Натянутая бечёвка в лесу",
+  "ops": [
+   {
+    "amount": 1,
+    "op": "damage",
+    "target": "any_character"
+   },
+   {
+    "op": "end_turn"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1916308022,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Герой падает: 1 урона, текущий ход заканчивается.",
+  "family": "negative.tripwire",
+  "id": "event.negative.tripwire_ruins",
+  "impact": 1.25,
+  "kind": "event",
+  "name": "Натянутая бечёвка в руинах",
+  "ops": [
+   {
+    "amount": 1,
+    "op": "damage",
+    "target": "any_character"
+   },
+   {
+    "op": "end_turn"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 138965321,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Партия получает «Слабость» (урон −2).",
+  "family": "negative.wail",
+  "id": "event.negative.wail_crypt",
+  "impact": 6.0,
+  "kind": "event",
+  "name": "Потусторонний вой в склепе",
+  "ops": [
+   {
+    "effect": "effect.weakness.std",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3795094468,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "negative"
+  ],
+  "version": 1
+ },
+ {
+  "category": "negative",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Партия получает «Слабость» (урон −2).",
+  "family": "negative.wail",
+  "id": "event.negative.wail_ruins",
+  "impact": 6.0,
+  "kind": "event",
+  "name": "Потусторонний вой в руинах",
+  "ops": [
+   {
+    "effect": "effect.weakness.std",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2462903109,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Обмен: герой получает «Прилив сил», но и «Открытую стойку».",
+  "family": "neutral.adrenaline",
+  "id": "event.neutral.adrenaline_dungeon",
+  "impact": 2.5,
+  "kind": "event",
+  "name": "Всплеск адреналина в подземелье",
+  "ops": [
+   {
+    "effect": "effect.might.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   },
+   {
+    "effect": "effect.exposed.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1466399051,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "road"
+  ],
+  "description": "Обмен: герой получает «Прилив сил», но и «Открытую стойку».",
+  "family": "neutral.adrenaline",
+  "id": "event.neutral.adrenaline_road",
+  "impact": 2.5,
+  "kind": "event",
+  "name": "Всплеск адреналина на тракте",
+  "ops": [
+   {
+    "effect": "effect.might.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   },
+   {
+    "effect": "effect.exposed.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3414568367,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Обмен: герой получает «Прилив сил», но и «Открытую стойку».",
+  "family": "neutral.adrenaline",
+  "id": "event.neutral.adrenaline_ruins",
+  "impact": 2.5,
+  "kind": "event",
+  "name": "Всплеск адреналина в руинах",
+  "ops": [
+   {
+    "effect": "effect.might.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   },
+   {
+    "effect": "effect.exposed.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2575785050,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Обмен: герой восстанавливает 2 ОЗ, но получает «Тошноту».",
+  "family": "neutral.berries",
+  "id": "event.neutral.berries_forest",
+  "impact": 1.5,
+  "kind": "event",
+  "name": "Кислые ягоды в лесу",
+  "ops": [
+   {
+    "amount": 2,
+    "op": "heal",
+    "target": "any_character"
+   },
+   {
+    "effect": "effect.sickness.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2752878775,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "road"
+  ],
+  "description": "Обмен: герой восстанавливает 2 ОЗ, но получает «Тошноту».",
+  "family": "neutral.berries",
+  "id": "event.neutral.berries_road",
+  "impact": 1.5,
+  "kind": "event",
+  "name": "Кислые ягоды на тракте",
+  "ops": [
+   {
+    "amount": 2,
+    "op": "heal",
+    "target": "any_character"
+   },
+   {
+    "effect": "effect.sickness.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1925308862,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Обмен: трофей из костей, но потревоживший получает «Дурной знак».",
+  "family": "neutral.bones",
+  "id": "event.neutral.bones_crypt",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Кости павших в склепе",
+  "ops": [
+   {
+    "group": "group.fill.trophies",
+    "op": "give_item"
+   },
+   {
+    "effect": "effect.curse.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1599386207,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Обмен: трофей из костей, но потревоживший получает «Дурной знак».",
+  "family": "neutral.bones",
+  "id": "event.neutral.bones_dungeon",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Кости павших в подземелье",
+  "ops": [
+   {
+    "group": "group.fill.trophies",
+    "op": "give_item"
+   },
+   {
+    "effect": "effect.curse.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 56802526,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Обмен: партия восстанавливает 1 ОЗ, но скована холодом.",
+  "family": "neutral.cold_night",
+  "id": "event.neutral.cold_night_forest",
+  "impact": 2.5,
+  "kind": "event",
+  "name": "Холодная ночёвка в лесу",
+  "ops": [
+   {
+    "amount": 1,
+    "op": "heal",
+    "target": "party"
+   },
+   {
+    "effect": "effect.slow.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1519537251,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "road"
+  ],
+  "description": "Обмен: партия восстанавливает 1 ОЗ, но скована холодом.",
+  "family": "neutral.cold_night",
+  "id": "event.neutral.cold_night_road",
+  "impact": 2.5,
+  "kind": "event",
+  "name": "Холодная ночёвка на тракте",
+  "ops": [
+   {
+    "amount": 1,
+    "op": "heal",
+    "target": "party"
+   },
+   {
+    "effect": "effect.slow.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3538915549,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "road"
+  ],
+  "description": "Обмен: выигрыш — Горсть монет, но удача отвернулась («Дурной знак»).",
+  "family": "neutral.dice",
+  "id": "event.neutral.dice_road",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Игра в кости с незнакомцем на тракте",
+  "ops": [
+   {
+    "item": "item.valuable.coins",
+    "op": "give_item"
+   },
+   {
+    "effect": "effect.curse.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 976311476,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "village"
+  ],
+  "description": "Обмен: выигрыш — Горсть монет, но удача отвернулась («Дурной знак»).",
+  "family": "neutral.dice",
+  "id": "event.neutral.dice_village",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Игра в кости с незнакомцем в деревне",
+  "ops": [
+   {
+    "item": "item.valuable.coins",
+    "op": "give_item"
+   },
+   {
+    "effect": "effect.curse.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1631805450,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Обмен: огонь на партии гаснет, но ветер сковывает движения.",
+  "family": "neutral.draft_fire",
+  "id": "event.neutral.draft_fire_crypt",
+  "impact": 2.5,
+  "kind": "event",
+  "name": "Порыв ветра в склепе",
+  "ops": [
+   {
+    "effect": "effect.cleanse.douse",
+    "op": "apply_effect",
+    "target": "party"
+   },
+   {
+    "effect": "effect.slow.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1953095539,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Обмен: огонь на партии гаснет, но ветер сковывает движения.",
+  "family": "neutral.draft_fire",
+  "id": "event.neutral.draft_fire_dungeon",
+  "impact": 2.5,
+  "kind": "event",
+  "name": "Порыв ветра в подземелье",
+  "ops": [
+   {
+    "effect": "effect.cleanse.douse",
+    "op": "apply_effect",
+    "target": "party"
+   },
+   {
+    "effect": "effect.slow.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1995926682,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Партия хуже видит (восприятие −2, 1 х); флаг weather.fog.",
+  "family": "neutral.fog",
+  "id": "event.neutral.fog_forest",
+  "impact": 2.1,
+  "kind": "event",
+  "name": "Густой туман в лесу",
+  "ops": [
+   {
+    "effect": "effect.blind.weak",
+    "op": "apply_effect",
+    "target": "party"
+   },
+   {
+    "flag": "weather.fog",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2194383671,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "road"
+  ],
+  "description": "Партия хуже видит (восприятие −2, 1 х); флаг weather.fog.",
+  "family": "neutral.fog",
+  "id": "event.neutral.fog_road",
+  "impact": 2.1,
+  "kind": "event",
+  "name": "Густой туман на тракте",
+  "ops": [
+   {
+    "effect": "effect.blind.weak",
+    "op": "apply_effect",
+    "target": "party"
+   },
+   {
+    "flag": "weather.fog",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2759735164,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "village"
+  ],
+  "description": "Партия хуже видит (восприятие −2, 1 х); флаг weather.fog.",
+  "family": "neutral.fog",
+  "id": "event.neutral.fog_village",
+  "impact": 2.1,
+  "kind": "event",
+  "name": "Густой туман в деревне",
+  "ops": [
+   {
+    "effect": "effect.blind.weak",
+    "op": "apply_effect",
+    "target": "party"
+   },
+   {
+    "flag": "weather.fog",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 684539256,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Обмен: Железный слиток, но нести тяжело (скованность).",
+  "family": "neutral.heavy_find",
+  "id": "event.neutral.heavy_find_dungeon",
+  "impact": 1.5,
+  "kind": "event",
+  "name": "Тяжёлая находка в подземелье",
+  "ops": [
+   {
+    "item": "item.material.iron_ingot",
+    "op": "give_item"
+   },
+   {
+    "effect": "effect.slow.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 195210223,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Обмен: Железный слиток, но нести тяжело (скованность).",
+  "family": "neutral.heavy_find",
+  "id": "event.neutral.heavy_find_ruins",
+  "impact": 1.5,
+  "kind": "event",
+  "name": "Тяжёлая находка в руинах",
+  "ops": [
+   {
+    "item": "item.material.iron_ingot",
+    "op": "give_item"
+   },
+   {
+    "effect": "effect.slow.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 548412901,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "road"
+  ],
+  "description": "Находка: Запечатанное письмо; флаг rumor.cache (слух о тайнике).",
+  "family": "neutral.letter",
+  "id": "event.neutral.letter_road",
+  "impact": 0.6,
+  "kind": "event",
+  "name": "Обронённое письмо на тракте",
+  "ops": [
+   {
+    "item": "item.document.letter",
+    "op": "give_item"
+   },
+   {
+    "flag": "rumor.cache",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3884903583,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Находка: Запечатанное письмо; флаг rumor.cache (слух о тайнике).",
+  "family": "neutral.letter",
+  "id": "event.neutral.letter_ruins",
+  "impact": 0.6,
+  "kind": "event",
+  "name": "Обронённое письмо в руинах",
+  "ops": [
+   {
+    "item": "item.document.letter",
+    "op": "give_item"
+   },
+   {
+    "flag": "rumor.cache",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3549213387,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "village"
+  ],
+  "description": "Находка: Запечатанное письмо; флаг rumor.cache (слух о тайнике).",
+  "family": "neutral.letter",
+  "id": "event.neutral.letter_village",
+  "impact": 0.6,
+  "kind": "event",
+  "name": "Обронённое письмо в деревне",
+  "ops": [
+   {
+    "item": "item.document.letter",
+    "op": "give_item"
+   },
+   {
+    "flag": "rumor.cache",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2128048132,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Находка: Старая карта округи; флаг rumor.cache.",
+  "family": "neutral.map_scrap",
+  "id": "event.neutral.map_scrap_dungeon",
+  "impact": 0.6,
+  "kind": "event",
+  "name": "Обрывок карты в подземелье",
+  "ops": [
+   {
+    "item": "item.document.map",
+    "op": "give_item"
+   },
+   {
+    "flag": "rumor.cache",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2402329109,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Находка: Старая карта округи; флаг rumor.cache.",
+  "family": "neutral.map_scrap",
+  "id": "event.neutral.map_scrap_ruins",
+  "impact": 0.6,
+  "kind": "event",
+  "name": "Обрывок карты в руинах",
+  "ops": [
+   {
+    "item": "item.document.map",
+    "op": "give_item"
+   },
+   {
+    "flag": "rumor.cache",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2726924930,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Открывается область карты «secret».",
+  "family": "neutral.passage",
+  "id": "event.neutral.passage_crypt",
+  "impact": 0.3,
+  "kind": "event",
+  "name": "Проблеск тайного хода в склепе",
+  "ops": [
+   {
+    "area": "secret",
+    "op": "reveal_area"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3073512312,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "tags": [
+   "crypt",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Открывается область карты «secret».",
+  "family": "neutral.passage",
+  "id": "event.neutral.passage_dungeon",
+  "impact": 0.3,
+  "kind": "event",
+  "name": "Проблеск тайного хода в подземелье",
+  "ops": [
+   {
+    "area": "secret",
+    "op": "reveal_area"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1980855072,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "tags": [
+   "dungeon",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Открывается область карты «secret».",
+  "family": "neutral.passage",
+  "id": "event.neutral.passage_ruins",
+  "impact": 0.3,
+  "kind": "event",
+  "name": "Проблеск тайного хода в руинах",
+  "ops": [
+   {
+    "area": "secret",
+    "op": "reveal_area"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1152504269,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "tags": [
+   "neutral",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "road"
+  ],
+  "description": "Обмен: малая награда, но разговор занимает ход.",
+  "family": "neutral.peddler",
+  "id": "event.neutral.peddler_road",
+  "impact": 1.5,
+  "kind": "event",
+  "name": "Бродячий торговец на тракте",
+  "ops": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   },
+   {
+    "op": "end_turn"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 295741741,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "village"
+  ],
+  "description": "Обмен: малая награда, но разговор занимает ход.",
+  "family": "neutral.peddler",
+  "id": "event.neutral.peddler_village",
+  "impact": 1.5,
+  "kind": "event",
+  "name": "Бродячий торговец в деревне",
+  "ops": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   },
+   {
+    "op": "end_turn"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1066787948,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Видение в воде: флаг lore.pool, но герой рассеян.",
+  "family": "neutral.pool",
+  "id": "event.neutral.pool_forest",
+  "impact": 1.1,
+  "kind": "event",
+  "name": "Зеркальное озерцо в лесу",
+  "ops": [
+   {
+    "flag": "lore.pool",
+    "op": "set_flag"
+   },
+   {
+    "effect": "effect.daze.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1691070703,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Видение в воде: флаг lore.pool, но герой рассеян.",
+  "family": "neutral.pool",
+  "id": "event.neutral.pool_ruins",
+  "impact": 1.1,
+  "kind": "event",
+  "name": "Зеркальное озерцо в руинах",
+  "ops": [
+   {
+    "flag": "lore.pool",
+    "op": "set_flag"
+   },
+   {
+    "effect": "effect.daze.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3608951175,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Обмен: огонь на партии гаснет, но все промокли (скованность).",
+  "family": "neutral.rain",
+  "id": "event.neutral.rain_forest",
+  "impact": 2.5,
+  "kind": "event",
+  "name": "Проливной дождь в лесу",
+  "ops": [
+   {
+    "effect": "effect.cleanse.douse",
+    "op": "apply_effect",
+    "target": "party"
+   },
+   {
+    "effect": "effect.slow.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 4222745289,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "road"
+  ],
+  "description": "Обмен: огонь на партии гаснет, но все промокли (скованность).",
+  "family": "neutral.rain",
+  "id": "event.neutral.rain_road",
+  "impact": 2.5,
+  "kind": "event",
+  "name": "Проливной дождь на тракте",
+  "ops": [
+   {
+    "effect": "effect.cleanse.douse",
+    "op": "apply_effect",
+    "target": "party"
+   },
+   {
+    "effect": "effect.slow.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 1381713433,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "village"
+  ],
+  "description": "Обмен: огонь на партии гаснет, но все промокли (скованность).",
+  "family": "neutral.rain",
+  "id": "event.neutral.rain_village",
+  "impact": 2.5,
+  "kind": "event",
+  "name": "Проливной дождь в деревне",
+  "ops": [
+   {
+    "effect": "effect.cleanse.douse",
+    "op": "apply_effect",
+    "target": "party"
+   },
+   {
+    "effect": "effect.slow.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 2035144902,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Обмен: партия восстанавливает 2 ОЗ, текущий ход заканчивается.",
+  "family": "neutral.rest",
+  "id": "event.neutral.rest_forest",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Короткий привал в лесу",
+  "ops": [
+   {
+    "amount": 2,
+    "op": "heal",
+    "target": "party"
+   },
+   {
+    "op": "end_turn"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1027812888,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "road"
+  ],
+  "description": "Обмен: партия восстанавливает 2 ОЗ, текущий ход заканчивается.",
+  "family": "neutral.rest",
+  "id": "event.neutral.rest_road",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Короткий привал на тракте",
+  "ops": [
+   {
+    "amount": 2,
+    "op": "heal",
+    "target": "party"
+   },
+   {
+    "op": "end_turn"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 223064752,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "village"
+  ],
+  "description": "Обмен: партия восстанавливает 2 ОЗ, текущий ход заканчивается.",
+  "family": "neutral.rest",
+  "id": "event.neutral.rest_village",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Короткий привал в деревне",
+  "ops": [
+   {
+    "amount": 2,
+    "op": "heal",
+    "target": "party"
+   },
+   {
+    "op": "end_turn"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1788346980,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "village"
+  ],
+  "description": "Флаг rumor.cache: слух о тайнике.",
+  "family": "neutral.rumor_village",
+  "id": "event.neutral.rumor_village",
+  "impact": 0.1,
+  "kind": "event",
+  "name": "Базарные сплетни в деревне",
+  "ops": [
+   {
+    "flag": "rumor.cache",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3412593075,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Обмен: герой восстанавливает 3 ОЗ, но получает «Дурной знак».",
+  "family": "neutral.shrine",
+  "id": "event.neutral.shrine_crypt",
+  "impact": 2.25,
+  "kind": "event",
+  "name": "Старое капище в склепе",
+  "ops": [
+   {
+    "amount": 3,
+    "op": "heal",
+    "target": "any_character"
+   },
+   {
+    "effect": "effect.curse.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3636970644,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Обмен: герой восстанавливает 3 ОЗ, но получает «Дурной знак».",
+  "family": "neutral.shrine",
+  "id": "event.neutral.shrine_forest",
+  "impact": 2.25,
+  "kind": "event",
+  "name": "Старое капище в лесу",
+  "ops": [
+   {
+    "amount": 3,
+    "op": "heal",
+    "target": "any_character"
+   },
+   {
+    "effect": "effect.curse.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3981098054,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Обмен: герой восстанавливает 3 ОЗ, но получает «Дурной знак».",
+  "family": "neutral.shrine",
+  "id": "event.neutral.shrine_ruins",
+  "impact": 2.25,
+  "kind": "event",
+  "name": "Старое капище в руинах",
+  "ops": [
+   {
+    "amount": 3,
+    "op": "heal",
+    "target": "any_character"
+   },
+   {
+    "effect": "effect.curse.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2797155439,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Незнакомец предлагает необязательное задание.",
+  "family": "neutral.stranger",
+  "id": "event.neutral.stranger_forest",
+  "impact": 0.3,
+  "kind": "event",
+  "name": "Таинственный незнакомец в лесу",
+  "ops": [
+   {
+    "op": "start_quest",
+    "quest": "quest.collect.pelts"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 408939520,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "road"
+  ],
+  "description": "Незнакомец предлагает необязательное задание.",
+  "family": "neutral.stranger",
+  "id": "event.neutral.stranger_road",
+  "impact": 0.3,
+  "kind": "event",
+  "name": "Таинственный незнакомец на тракте",
+  "ops": [
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.bandit"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2310947849,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "village"
+  ],
+  "description": "Незнакомец предлагает необязательное задание.",
+  "family": "neutral.stranger",
+  "id": "event.neutral.stranger_village",
+  "impact": 0.3,
+  "kind": "event",
+  "name": "Таинственный незнакомец в деревне",
+  "ops": [
+   {
+    "op": "start_quest",
+    "quest": "quest.collect.herbs"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 41216718,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Партия замечает следы: флаг clue.tracks (открывает варианты в заданиях и разговорах).",
+  "family": "neutral.tracks",
+  "id": "event.neutral.tracks_dungeon",
+  "impact": 0.1,
+  "kind": "event",
+  "name": "Странные следы в подземелье",
+  "ops": [
+   {
+    "flag": "clue.tracks",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1449574471,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Партия замечает следы: флаг clue.tracks (открывает варианты в заданиях и разговорах).",
+  "family": "neutral.tracks",
+  "id": "event.neutral.tracks_forest",
+  "impact": 0.1,
+  "kind": "event",
+  "name": "Странные следы в лесу",
+  "ops": [
+   {
+    "flag": "clue.tracks",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3219495279,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "road"
+  ],
+  "description": "Партия замечает следы: флаг clue.tracks (открывает варианты в заданиях и разговорах).",
+  "family": "neutral.tracks",
+  "id": "event.neutral.tracks_road",
+  "impact": 0.1,
+  "kind": "event",
+  "name": "Странные следы на тракте",
+  "ops": [
+   {
+    "flag": "clue.tracks",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 491394297,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "village"
+  ],
+  "description": "Партия замечает следы: флаг clue.tracks (открывает варианты в заданиях и разговорах).",
+  "family": "neutral.tracks",
+  "id": "event.neutral.tracks_village",
+  "impact": 0.1,
+  "kind": "event",
+  "name": "Странные следы в деревне",
+  "ops": [
+   {
+    "flag": "clue.tracks",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2797230410,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Флаг clue.warning: открывает осторожные варианты в разговорах.",
+  "family": "neutral.warning",
+  "id": "event.neutral.warning_crypt",
+  "impact": 0.1,
+  "kind": "event",
+  "name": "Предостерегающая надпись в склепе",
+  "ops": [
+   {
+    "flag": "clue.warning",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 227307230,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Флаг clue.warning: открывает осторожные варианты в разговорах.",
+  "family": "neutral.warning",
+  "id": "event.neutral.warning_dungeon",
+  "impact": 0.1,
+  "kind": "event",
+  "name": "Предостерегающая надпись в подземелье",
+  "ops": [
+   {
+    "flag": "clue.warning",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 816673324,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Флаг clue.warning: открывает осторожные варианты в разговорах.",
+  "family": "neutral.warning",
+  "id": "event.neutral.warning_ruins",
+  "impact": 0.1,
+  "kind": "event",
+  "name": "Предостерегающая надпись в руинах",
+  "ops": [
+   {
+    "flag": "clue.warning",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 44474099,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Партия получает «Попутный ветер» (удача +1, 3 х).",
+  "family": "positive.blessing",
+  "id": "event.positive.blessing_crypt",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Тихое благословение в склепе",
+  "ops": [
+   {
+    "effect": "effect.fortune.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3803054273,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Партия получает «Попутный ветер» (удача +1, 3 х).",
+  "family": "positive.blessing",
+  "id": "event.positive.blessing_ruins",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Тихое благословение в руинах",
+  "ops": [
+   {
+    "effect": "effect.fortune.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 969475662,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "village"
+  ],
+  "description": "Партия получает «Попутный ветер» (удача +1, 3 х).",
+  "family": "positive.blessing",
+  "id": "event.positive.blessing_village",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Тихое благословение в деревне",
+  "ops": [
+   {
+    "effect": "effect.fortune.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2286968812,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Находка: припасы ×3.",
+  "family": "positive.cache",
+  "id": "event.positive.cache_crypt",
+  "impact": 1.5,
+  "kind": "event",
+  "name": "Забытый тайник в склепе",
+  "ops": [
+   {
+    "count": 3,
+    "group": "group.fill.supplies",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3145591100,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Находка: припасы ×3.",
+  "family": "positive.cache",
+  "id": "event.positive.cache_dungeon",
+  "impact": 1.5,
+  "kind": "event",
+  "name": "Забытый тайник в подземелье",
+  "ops": [
+   {
+    "count": 3,
+    "group": "group.fill.supplies",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 932663278,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Находка: припасы ×2.",
+  "family": "positive.cache",
+  "id": "event.positive.cache_forest",
+  "impact": 1.0,
+  "kind": "event",
+  "name": "Забытый тайник в лесу",
+  "ops": [
+   {
+    "count": 2,
+    "group": "group.fill.supplies",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3371007602,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "road"
+  ],
+  "description": "Находка: припасы ×1.",
+  "family": "positive.cache",
+  "id": "event.positive.cache_road",
+  "impact": 0.5,
+  "kind": "event",
+  "name": "Забытый тайник на тракте",
+  "ops": [
+   {
+    "count": 1,
+    "group": "group.fill.supplies",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1210107922,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Находка: припасы ×2.",
+  "family": "positive.cache",
+  "id": "event.positive.cache_ruins",
+  "impact": 1.0,
+  "kind": "event",
+  "name": "Забытый тайник в руинах",
+  "ops": [
+   {
+    "count": 2,
+    "group": "group.fill.supplies",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3838426000,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "village"
+  ],
+  "description": "Находка: припасы ×1.",
+  "family": "positive.cache",
+  "id": "event.positive.cache_village",
+  "impact": 0.5,
+  "kind": "event",
+  "name": "Забытый тайник в деревне",
+  "ops": [
+   {
+    "count": 1,
+    "group": "group.fill.supplies",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1879152491,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Находка: снадобье с полки алхимика; партия восстанавливает 1 ОЗ.",
+  "family": "positive.camp",
+  "id": "event.positive.camp_dungeon",
+  "impact": 1.0,
+  "kind": "event",
+  "name": "Брошенный лагерь в подземелье",
+  "ops": [
+   {
+    "group": "group.fill.alchemist",
+    "op": "give_item"
+   },
+   {
+    "amount": 1,
+    "op": "heal",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2341425759,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Находка: снадобье с полки алхимика; партия восстанавливает 1 ОЗ.",
+  "family": "positive.camp",
+  "id": "event.positive.camp_forest",
+  "impact": 1.0,
+  "kind": "event",
+  "name": "Брошенный лагерь в лесу",
+  "ops": [
+   {
+    "group": "group.fill.alchemist",
+    "op": "give_item"
+   },
+   {
+    "amount": 1,
+    "op": "heal",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 78705826,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "road"
+  ],
+  "description": "Находка: снадобье с полки алхимика; партия восстанавливает 1 ОЗ.",
+  "family": "positive.camp",
+  "id": "event.positive.camp_road",
+  "impact": 1.0,
+  "kind": "event",
+  "name": "Брошенный лагерь на тракте",
+  "ops": [
+   {
+    "group": "group.fill.alchemist",
+    "op": "give_item"
+   },
+   {
+    "amount": 1,
+    "op": "heal",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 428717287,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "С партии снимаются яд, кровотечение, горение и недуг.",
+  "family": "positive.fresh_air",
+  "id": "event.positive.fresh_air_crypt",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Свежий воздух в склепе",
+  "ops": [
+   {
+    "effect": "effect.cleanse.purify",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 3772564843,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "С партии снимаются яд, кровотечение, горение и недуг.",
+  "family": "positive.fresh_air",
+  "id": "event.positive.fresh_air_dungeon",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Свежий воздух в подземелье",
+  "ops": [
+   {
+    "effect": "effect.cleanse.purify",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 948678972,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "forest"
+  ],
+  "description": "С партии снимаются яд, кровотечение, горение и недуг.",
+  "family": "positive.fresh_air",
+  "id": "event.positive.fresh_air_forest",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Свежий воздух в лесу",
+  "ops": [
+   {
+    "effect": "effect.cleanse.purify",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 2774145339,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Партия получает «Осторожность» (защита +1, 3 х).",
+  "family": "positive.good_omen",
+  "id": "event.positive.good_omen_crypt",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Добрый знак в склепе",
+  "ops": [
+   {
+    "effect": "effect.guarded.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3820298876,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Партия получает «Осторожность» (защита +1, 3 х).",
+  "family": "positive.good_omen",
+  "id": "event.positive.good_omen_dungeon",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Добрый знак в подземелье",
+  "ops": [
+   {
+    "effect": "effect.guarded.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3125883006,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "village"
+  ],
+  "description": "Партия получает «Осторожность» (защита +1, 3 х).",
+  "family": "positive.good_omen",
+  "id": "event.positive.good_omen_village",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Добрый знак в деревне",
+  "ops": [
+   {
+    "effect": "effect.guarded.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3212816750,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "road"
+  ],
+  "description": "Партия восстанавливает 3 ОЗ, кровотечение снимается.",
+  "family": "positive.healer_road",
+  "id": "event.positive.healer_road",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Странствующий лекарь на тракте",
+  "ops": [
+   {
+    "amount": 3,
+    "op": "heal",
+    "target": "party"
+   },
+   {
+    "effect": "effect.cleanse.bandage",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 344025011,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "road"
+  ],
+  "description": "Партия получает «Тёплое восстановление» (1 ОЗ в начале хода, 3 х).",
+  "family": "positive.hearth",
+  "id": "event.positive.hearth_road",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Тёплый очаг на тракте",
+  "ops": [
+   {
+    "effect": "effect.regen.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 817314293,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "village"
+  ],
+  "description": "Партия получает «Тёплое восстановление» (1 ОЗ в начале хода, 3 х).",
+  "family": "positive.hearth",
+  "id": "event.positive.hearth_village",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Тёплый очаг в деревне",
+  "ops": [
+   {
+    "effect": "effect.regen.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2268516974,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Находка: травы ×2.",
+  "family": "positive.herbs",
+  "id": "event.positive.herbs_forest",
+  "impact": 1.0,
+  "kind": "event",
+  "name": "Заросли целебных трав в лесу",
+  "ops": [
+   {
+    "count": 2,
+    "group": "group.fill.herbs",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 703669515,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Находка: травы ×2.",
+  "family": "positive.herbs",
+  "id": "event.positive.herbs_ruins",
+  "impact": 1.0,
+  "kind": "event",
+  "name": "Заросли целебных трав в руинах",
+  "ops": [
+   {
+    "count": 2,
+    "group": "group.fill.herbs",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 804620112,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "village"
+  ],
+  "description": "Находка: травы ×2.",
+  "family": "positive.herbs",
+  "id": "event.positive.herbs_village",
+  "impact": 1.0,
+  "kind": "event",
+  "name": "Заросли целебных трав в деревне",
+  "ops": [
+   {
+    "count": 2,
+    "group": "group.fill.herbs",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3775510893,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Партия получает «Прилив сил» (урон +1, 3 х).",
+  "family": "positive.inspiration",
+  "id": "event.positive.inspiration_dungeon",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Боевой задор в подземелье",
+  "ops": [
+   {
+    "effect": "effect.might.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1598517221,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "road"
+  ],
+  "description": "Партия получает «Прилив сил» (урон +1, 3 х).",
+  "family": "positive.inspiration",
+  "id": "event.positive.inspiration_road",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Боевой задор на тракте",
+  "ops": [
+   {
+    "effect": "effect.might.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3051896190,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Партия получает «Прилив сил» (урон +1, 3 х).",
+  "family": "positive.inspiration",
+  "id": "event.positive.inspiration_ruins",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Боевой задор в руинах",
+  "ops": [
+   {
+    "effect": "effect.might.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 765659458,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Находка: Костяной ключ.",
+  "family": "positive.lost_key",
+  "id": "event.positive.lost_key_crypt",
+  "impact": 0.5,
+  "kind": "event",
+  "name": "Обронённый ключ в склепе",
+  "ops": [
+   {
+    "item": "world_object.key.bone",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 4245232190,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Находка: Железный ключ.",
+  "family": "positive.lost_key",
+  "id": "event.positive.lost_key_dungeon",
+  "impact": 0.5,
+  "kind": "event",
+  "name": "Обронённый ключ в подземелье",
+  "ops": [
+   {
+    "item": "world_object.key.iron",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 749793587,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "village"
+  ],
+  "description": "Находка: Ржавый ключ.",
+  "family": "positive.lost_key",
+  "id": "event.positive.lost_key_village",
+  "impact": 0.5,
+  "kind": "event",
+  "name": "Обронённый ключ в деревне",
+  "ops": [
+   {
+    "item": "world_object.key.rusty",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2192925596,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "road"
+  ],
+  "description": "Партия восстанавливает 2 ОЗ, слабость снимается.",
+  "family": "positive.meal",
+  "id": "event.positive.meal_road",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Сытный обед на тракте",
+  "ops": [
+   {
+    "amount": 2,
+    "op": "heal",
+    "target": "party"
+   },
+   {
+    "canonical": "weakness",
+    "op": "remove_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2898449887,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "village"
+  ],
+  "description": "Партия восстанавливает 2 ОЗ, слабость снимается.",
+  "family": "positive.meal",
+  "id": "event.positive.meal_village",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Сытный обед в деревне",
+  "ops": [
+   {
+    "amount": 2,
+    "op": "heal",
+    "target": "party"
+   },
+   {
+    "canonical": "weakness",
+    "op": "remove_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1264839787,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Находка: что-то с книжных полок (документ, свиток или инструмент чтения).",
+  "family": "positive.scroll",
+  "id": "event.positive.scroll_crypt",
+  "impact": 0.5,
+  "kind": "event",
+  "name": "Уцелевший свиток в склепе",
+  "ops": [
+   {
+    "group": "group.fill.library",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1225093126,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Находка: что-то с книжных полок (документ, свиток или инструмент чтения).",
+  "family": "positive.scroll",
+  "id": "event.positive.scroll_dungeon",
+  "impact": 0.5,
+  "kind": "event",
+  "name": "Уцелевший свиток в подземелье",
+  "ops": [
+   {
+    "group": "group.fill.library",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 4178864198,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Находка: что-то с книжных полок (документ, свиток или инструмент чтения).",
+  "family": "positive.scroll",
+  "id": "event.positive.scroll_ruins",
+  "impact": 0.5,
+  "kind": "event",
+  "name": "Уцелевший свиток в руинах",
+  "ops": [
+   {
+    "group": "group.fill.library",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 370108786,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Партия получает «Лёгкий шаг» (движение +1, 3 х).",
+  "family": "positive.second_wind",
+  "id": "event.positive.second_wind_forest",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Попутный ветер в лесу",
+  "ops": [
+   {
+    "effect": "effect.haste.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 3006589648,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "road"
+  ],
+  "description": "Партия получает «Лёгкий шаг» (движение +1, 3 х).",
+  "family": "positive.second_wind",
+  "id": "event.positive.second_wind_road",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Попутный ветер на тракте",
+  "ops": [
+   {
+    "effect": "effect.haste.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 1416476620,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "village"
+  ],
+  "description": "Партия получает «Лёгкий шаг» (движение +1, 3 х).",
+  "family": "positive.second_wind",
+  "id": "event.positive.second_wind_village",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Попутный ветер в деревне",
+  "ops": [
+   {
+    "effect": "effect.haste.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 2684497556,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Вся партия восстанавливает 4 ОЗ.",
+  "family": "positive.spring",
+  "id": "event.positive.spring_dungeon",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Целебный родник в подземелье",
+  "ops": [
+   {
+    "amount": 4,
+    "op": "heal",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 2248130950,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Вся партия восстанавливает 3 ОЗ.",
+  "family": "positive.spring",
+  "id": "event.positive.spring_forest",
+  "impact": 1.5,
+  "kind": "event",
+  "name": "Целебный родник в лесу",
+  "ops": [
+   {
+    "amount": 3,
+    "op": "heal",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 1905859958,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Вся партия восстанавливает 3 ОЗ.",
+  "family": "positive.spring",
+  "id": "event.positive.spring_ruins",
+  "impact": 1.5,
+  "kind": "event",
+  "name": "Целебный родник в руинах",
+  "ops": [
+   {
+    "amount": 3,
+    "op": "heal",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 1827637589,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "village"
+  ],
+  "description": "Вся партия восстанавливает 2 ОЗ.",
+  "family": "positive.spring",
+  "id": "event.positive.spring_village",
+  "impact": 1.0,
+  "kind": "event",
+  "name": "Целебный родник в деревне",
+  "ops": [
+   {
+    "amount": 2,
+    "op": "heal",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": true,
+  "scope": "local",
+  "seed": 3021673484,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Партия получает «Острый глаз» (восприятие +1, 3 х).",
+  "family": "positive.starlight",
+  "id": "event.positive.starlight_forest",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Ясные звёзды в лесу",
+  "ops": [
+   {
+    "effect": "effect.keen.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3613409912,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "road"
+  ],
+  "description": "Партия получает «Острый глаз» (восприятие +1, 3 х).",
+  "family": "positive.starlight",
+  "id": "event.positive.starlight_road",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Ясные звёзды на тракте",
+  "ops": [
+   {
+    "effect": "effect.keen.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2809427091,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Партия получает «Острый глаз» (восприятие +1, 3 х).",
+  "family": "positive.starlight",
+  "id": "event.positive.starlight_ruins",
+  "impact": 3.0,
+  "kind": "event",
+  "name": "Ясные звёзды в руинах",
+  "ops": [
+   {
+    "effect": "effect.keen.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1602573683,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "road"
+  ],
+  "description": "Подарок: инструмент из группы инструментов.",
+  "family": "positive.tinker",
+  "id": "event.positive.tinker_road",
+  "impact": 0.5,
+  "kind": "event",
+  "name": "Щедрый лудильщик на тракте",
+  "ops": [
+   {
+    "group": "group.fill.tools",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1229085718,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "village"
+  ],
+  "description": "Подарок: инструмент из группы инструментов.",
+  "family": "positive.tinker",
+  "id": "event.positive.tinker_village",
+  "impact": 0.5,
+  "kind": "event",
+  "name": "Щедрый лудильщик в деревне",
+  "ops": [
+   {
+    "group": "group.fill.tools",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1900488719,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Находка: сокровища ×2.",
+  "family": "positive.treasure",
+  "id": "event.positive.treasure_crypt",
+  "impact": 1.0,
+  "kind": "event",
+  "name": "Клад в склепе",
+  "ops": [
+   {
+    "count": 2,
+    "group": "group.fill.treasure",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1484448329,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Находка: сокровища ×2.",
+  "family": "positive.treasure",
+  "id": "event.positive.treasure_dungeon",
+  "impact": 1.0,
+  "kind": "event",
+  "name": "Клад в подземелье",
+  "ops": [
+   {
+    "count": 2,
+    "group": "group.fill.treasure",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3985791396,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "positive"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Находка: сокровища ×1.",
+  "family": "positive.treasure",
+  "id": "event.positive.treasure_ruins",
+  "impact": 0.5,
+  "kind": "event",
+  "name": "Клад в руинах",
+  "ops": [
+   {
+    "count": 1,
+    "group": "group.fill.treasure",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1645882939,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "road"
+  ],
+  "description": "Флаг story.alarm; начинается задание «Орки у границы».",
+  "family": "story.alarm_bell",
+  "id": "event.story.alarm_bell_road",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Набат на тракте",
+  "ops": [
+   {
+    "flag": "story.alarm",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.orc"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1429883787,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "road",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "village"
+  ],
+  "description": "Флаг story.alarm; начинается задание «Орки у границы».",
+  "family": "story.alarm_bell",
+  "id": "event.story.alarm_bell_village",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Набат в деревне",
+  "ops": [
+   {
+    "flag": "story.alarm",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.orc"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1410998014,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Союзник перевязывает раны: партия +3 ОЗ; флаг story.ally.",
+  "family": "story.ally",
+  "id": "event.story.ally_forest",
+  "impact": 1.6,
+  "kind": "event",
+  "name": "Неожиданный союзник в лесу",
+  "ops": [
+   {
+    "amount": 3,
+    "op": "heal",
+    "target": "party"
+   },
+   {
+    "flag": "story.ally",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2391910013,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "road"
+  ],
+  "description": "Союзник перевязывает раны: партия +3 ОЗ; флаг story.ally.",
+  "family": "story.ally",
+  "id": "event.story.ally_road",
+  "impact": 1.6,
+  "kind": "event",
+  "name": "Неожиданный союзник на тракте",
+  "ops": [
+   {
+    "amount": 3,
+    "op": "heal",
+    "target": "party"
+   },
+   {
+    "flag": "story.ally",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1116262102,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "road",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "village"
+  ],
+  "description": "Союзник перевязывает раны: партия +3 ОЗ; флаг story.ally.",
+  "family": "story.ally",
+  "id": "event.story.ally_village",
+  "impact": 1.6,
+  "kind": "event",
+  "name": "Неожиданный союзник в деревне",
+  "ops": [
+   {
+    "amount": 3,
+    "op": "heal",
+    "target": "party"
+   },
+   {
+    "flag": "story.ally",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1548732812,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Флаг story.ancient_door; партия находит Рунный ключ.",
+  "family": "story.ancient_door",
+  "id": "event.story.ancient_door_dungeon",
+  "impact": 0.6,
+  "kind": "event",
+  "name": "Зов древней двери в подземелье",
+  "ops": [
+   {
+    "flag": "story.ancient_door",
+    "op": "set_flag"
+   },
+   {
+    "item": "world_object.key.rune",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3667613772,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Флаг story.ancient_door; партия находит Рунный ключ.",
+  "family": "story.ancient_door",
+  "id": "event.story.ancient_door_ruins",
+  "impact": 0.6,
+  "kind": "event",
+  "name": "Зов древней двери в руинах",
+  "ops": [
+   {
+    "flag": "story.ancient_door",
+    "op": "set_flag"
+   },
+   {
+    "item": "world_object.key.rune",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1207499605,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ruins",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Флаг story.betrayal; появляется встреча «Гоблинская ватага».",
+  "family": "story.betrayal",
+  "id": "event.story.betrayal_dungeon",
+  "impact": 3.1,
+  "kind": "event",
+  "name": "Предательство проводника в подземелье",
+  "ops": [
+   {
+    "flag": "story.betrayal",
+    "op": "set_flag"
+   },
+   {
+    "encounter": "encounter.goblin.pack",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2692167936,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Флаг story.betrayal; появляется встреча «Гоблины-ловчие».",
+  "family": "story.betrayal",
+  "id": "event.story.betrayal_forest",
+  "impact": 3.1,
+  "kind": "event",
+  "name": "Предательство проводника в лесу",
+  "ops": [
+   {
+    "flag": "story.betrayal",
+    "op": "set_flag"
+   },
+   {
+    "encounter": "encounter.goblin.trappers",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1948049418,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "road"
+  ],
+  "description": "Флаг story.betrayal; появляется встреча «Разбойники с волкодавами».",
+  "family": "story.betrayal",
+  "id": "event.story.betrayal_road",
+  "impact": 3.1,
+  "kind": "event",
+  "name": "Предательство проводника на тракте",
+  "ops": [
+   {
+    "flag": "story.betrayal",
+    "op": "set_flag"
+   },
+   {
+    "encounter": "encounter.mixed.bandit_dogs",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3678104853,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "road",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "road"
+  ],
+  "description": "Объявление о награде; начинается задание «Голова атамана».",
+  "family": "story.bounty",
+  "id": "event.story.bounty_road",
+  "impact": 0.8,
+  "kind": "event",
+  "name": "Награда за голову на тракте",
+  "ops": [
+   {
+    "item": "item.document.bounty",
+    "op": "give_item"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.captain"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 489473809,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "road",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "village"
+  ],
+  "description": "Объявление о награде; начинается задание «Голова атамана».",
+  "family": "story.bounty",
+  "id": "event.story.bounty_village",
+  "impact": 0.8,
+  "kind": "event",
+  "name": "Награда за голову в деревне",
+  "ops": [
+   {
+    "item": "item.document.bounty",
+    "op": "give_item"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.captain"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3046783116,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Флаг story.cursed_ground; начинается задание «Ночь мертвецов».",
+  "family": "story.cursed_ground",
+  "id": "event.story.cursed_ground_crypt",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Осквернённая земля в склепе",
+  "ops": [
+   {
+    "flag": "story.cursed_ground",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.undead"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3442459951,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Флаг story.cursed_ground; начинается задание «Ночь мертвецов».",
+  "family": "story.cursed_ground",
+  "id": "event.story.cursed_ground_ruins",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Осквернённая земля в руинах",
+  "ops": [
+   {
+    "flag": "story.cursed_ground",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.undead"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1713885073,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ruins",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "village"
+  ],
+  "description": "Флаг story.cursed_ground; начинается задание «Ночь мертвецов».",
+  "family": "story.cursed_ground",
+  "id": "event.story.cursed_ground_village",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Осквернённая земля в деревне",
+  "ops": [
+   {
+    "flag": "story.cursed_ground",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.undead"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2250318750,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Флаг story.eclipse; партия получает «Дурной знак»; начинается задание «Путь в склеп».",
+  "family": "story.eclipse",
+  "id": "event.story.eclipse_crypt",
+  "impact": 3.4,
+  "kind": "event",
+  "name": "Затмение в склепе",
+  "ops": [
+   {
+    "flag": "story.eclipse",
+    "op": "set_flag"
+   },
+   {
+    "effect": "effect.curse.weak",
+    "op": "apply_effect",
+    "target": "party"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.quest.crypt_path"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 4277364480,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Флаг story.eclipse; партия получает «Дурной знак»; начинается задание «Путь в склеп».",
+  "family": "story.eclipse",
+  "id": "event.story.eclipse_ruins",
+  "impact": 3.4,
+  "kind": "event",
+  "name": "Затмение в руинах",
+  "ops": [
+   {
+    "flag": "story.eclipse",
+    "op": "set_flag"
+   },
+   {
+    "effect": "effect.curse.weak",
+    "op": "apply_effect",
+    "target": "party"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.quest.crypt_path"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3763123058,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ruins",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Флаг сюжета и начинается задание на защиту.",
+  "family": "story.help",
+  "id": "event.story.help_dungeon",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Крик о помощи в подземелье",
+  "ops": [
+   {
+    "flag": "story.help_dungeon",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.skeleton"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 4238742572,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Флаг сюжета и начинается задание на защиту.",
+  "family": "story.help",
+  "id": "event.story.help_forest",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Крик о помощи в лесу",
+  "ops": [
+   {
+    "flag": "story.help_forest",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.beast"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 661296697,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "road"
+  ],
+  "description": "Флаг сюжета и начинается задание на защиту.",
+  "family": "story.help",
+  "id": "event.story.help_road",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Крик о помощи на тракте",
+  "ops": [
+   {
+    "flag": "story.help_road",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.bandit"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3673360945,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "road",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "village"
+  ],
+  "description": "Флаг сюжета и начинается задание на защиту.",
+  "family": "story.help",
+  "id": "event.story.help_village",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Крик о помощи в деревне",
+  "ops": [
+   {
+    "flag": "story.help_village",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.goblin"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3793023287,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [],
+  "description": "Флаг story.herald; начинается задание «Доверие деревни».",
+  "family": "story.herald",
+  "id": "event.story.herald",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Вестник с дурными вестями",
+  "ops": [
+   {
+    "flag": "story.herald",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.quest.trust"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "any",
+  "seed": 2236555248,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Умирающий рыцарь отдаёт Железный ключ; флаг story.knight.",
+  "family": "story.knight",
+  "id": "event.story.knight_crypt",
+  "impact": 0.6,
+  "kind": "event",
+  "name": "Последние слова рыцаря в склепе",
+  "ops": [
+   {
+    "item": "world_object.key.iron",
+    "op": "give_item"
+   },
+   {
+    "flag": "story.knight",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 400148285,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Умирающий рыцарь отдаёт Железный ключ; флаг story.knight.",
+  "family": "story.knight",
+  "id": "event.story.knight_dungeon",
+  "impact": 0.6,
+  "kind": "event",
+  "name": "Последние слова рыцаря в подземелье",
+  "ops": [
+   {
+    "item": "world_object.key.iron",
+    "op": "give_item"
+   },
+   {
+    "flag": "story.knight",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1932756799,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "road"
+  ],
+  "description": "Умирающий рыцарь отдаёт Железный ключ; флаг story.knight.",
+  "family": "story.knight",
+  "id": "event.story.knight_road",
+  "impact": 0.6,
+  "kind": "event",
+  "name": "Последние слова рыцаря на тракте",
+  "ops": [
+   {
+    "item": "world_object.key.iron",
+    "op": "give_item"
+   },
+   {
+    "flag": "story.knight",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2127041559,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "road",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Партия получает «Стойкость»; появляется встреча «Шаман и его телохранитель».",
+  "family": "story.last_stand",
+  "id": "event.story.last_stand_ruins",
+  "impact": 7.1,
+  "kind": "event",
+  "name": "Последний рубеж в руинах",
+  "ops": [
+   {
+    "flag": "story.last_stand",
+    "op": "set_flag"
+   },
+   {
+    "effect": "effect.guarded.std",
+    "op": "apply_effect",
+    "target": "party"
+   },
+   {
+    "encounter": "encounter.orc.shamans",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1702384022,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ruins",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "village"
+  ],
+  "description": "Партия получает «Стойкость»; появляется встреча «Шествие культистов».",
+  "family": "story.last_stand",
+  "id": "event.story.last_stand_village",
+  "impact": 7.1,
+  "kind": "event",
+  "name": "Последний рубеж в деревне",
+  "ops": [
+   {
+    "flag": "story.last_stand",
+    "op": "set_flag"
+   },
+   {
+    "effect": "effect.guarded.std",
+    "op": "apply_effect",
+    "target": "party"
+   },
+   {
+    "encounter": "encounter.cultist.procession",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 4084472146,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Флаг story.lost_child; начинается задание «Вернуть медальон матери».",
+  "family": "story.lost_child",
+  "id": "event.story.lost_child_forest",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Пропавшая дочь в лесу",
+  "ops": [
+   {
+    "flag": "story.lost_child",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.deliver.medallion"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 344418547,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "village"
+  ],
+  "description": "Флаг story.lost_child; начинается задание «Вернуть медальон матери».",
+  "family": "story.lost_child",
+  "id": "event.story.lost_child_village",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Пропавшая дочь в деревне",
+  "ops": [
+   {
+    "flag": "story.lost_child",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.deliver.medallion"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2850088473,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "road"
+  ],
+  "description": "Партия получает письмо; начинается задание «Письмо для мельника».",
+  "family": "story.messenger",
+  "id": "event.story.messenger_road",
+  "impact": 0.8,
+  "kind": "event",
+  "name": "Гонец с письмом на тракте",
+  "ops": [
+   {
+    "item": "item.document.letter",
+    "op": "give_item"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.deliver.letter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1448436077,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "road",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "village"
+  ],
+  "description": "Партия получает письмо; начинается задание «Письмо для мельника».",
+  "family": "story.messenger",
+  "id": "event.story.messenger_village",
+  "impact": 0.8,
+  "kind": "event",
+  "name": "Гонец с письмом в деревне",
+  "ops": [
+   {
+    "item": "item.document.letter",
+    "op": "give_item"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.deliver.letter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 354210111,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "road"
+  ],
+  "description": "Подарок старого друга (средняя награда); флаг story.old_friend.",
+  "family": "story.old_friend",
+  "id": "event.story.old_friend_road",
+  "impact": 0.6,
+  "kind": "event",
+  "name": "Старый друг на тракте",
+  "ops": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   },
+   {
+    "flag": "story.old_friend",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2117284369,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "road",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "village"
+  ],
+  "description": "Подарок старого друга (средняя награда); флаг story.old_friend.",
+  "family": "story.old_friend",
+  "id": "event.story.old_friend_village",
+  "impact": 0.6,
+  "kind": "event",
+  "name": "Старый друг в деревне",
+  "ops": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   },
+   {
+    "flag": "story.old_friend",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 4037614948,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [],
+  "description": "Флаг story.omen; партия получает «Попутный ветер».",
+  "family": "story.omen",
+  "id": "event.story.omen",
+  "impact": 3.1,
+  "kind": "event",
+  "name": "Знамение",
+  "ops": [
+   {
+    "flag": "story.omen",
+    "op": "set_flag"
+   },
+   {
+    "effect": "effect.fortune.weak",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "any",
+  "seed": 364859307,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Флаг story.prophecy; начинается задание «Тайна обелиска предков».",
+  "family": "story.prophecy",
+  "id": "event.story.prophecy_crypt",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Пророчество в склепе",
+  "ops": [
+   {
+    "flag": "story.prophecy",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.interact.obelisk"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1504173972,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Флаг story.prophecy; начинается задание «Тайна обелиска предков».",
+  "family": "story.prophecy",
+  "id": "event.story.prophecy_ruins",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Пророчество в руинах",
+  "ops": [
+   {
+    "flag": "story.prophecy",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.interact.obelisk"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1615138374,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ruins",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "village"
+  ],
+  "description": "Флаг story.prophecy; начинается задание «Тайна обелиска предков».",
+  "family": "story.prophecy",
+  "id": "event.story.prophecy_village",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Пророчество в деревне",
+  "ops": [
+   {
+    "flag": "story.prophecy",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.interact.obelisk"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 243826,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [],
+  "description": "Партия получает Печать хранителя склепа; флаг story.relic.",
+  "family": "story.relic",
+  "id": "event.story.relic",
+  "impact": 0.6,
+  "kind": "event",
+  "name": "Обретение реликвии",
+  "ops": [
+   {
+    "item": "world_object.key.warden_seal",
+    "op": "give_item"
+   },
+   {
+    "flag": "story.relic",
+    "op": "set_flag"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "any",
+  "seed": 1732752033,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Флаг story.seal; появляется встреча «Пляска костей».",
+  "family": "story.seal",
+  "id": "event.story.seal_crypt",
+  "impact": 4.6,
+  "kind": "event",
+  "name": "Печать слабеет в склепе",
+  "ops": [
+   {
+    "flag": "story.seal",
+    "op": "set_flag"
+   },
+   {
+    "encounter": "encounter.skeleton.ritual",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 4040975352,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Флаг story.seal; появляется встреча «Призрачное наваждение».",
+  "family": "story.seal",
+  "id": "event.story.seal_ruins",
+  "impact": 3.1,
+  "kind": "event",
+  "name": "Печать слабеет в руинах",
+  "ops": [
+   {
+    "flag": "story.seal",
+    "op": "set_flag"
+   },
+   {
+    "encounter": "encounter.undead.haunting",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3716820416,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ruins",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Флаг story.showdown; появляется встреча «Толпа мертвецов».",
+  "family": "story.showdown",
+  "id": "event.story.showdown_crypt",
+  "impact": 4.6,
+  "kind": "event",
+  "name": "Предводитель врагов в склепе",
+  "ops": [
+   {
+    "flag": "story.showdown",
+    "op": "set_flag"
+   },
+   {
+    "encounter": "encounter.undead.horde",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1668886977,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Флаг story.showdown; появляется встреча «Пляска костей».",
+  "family": "story.showdown",
+  "id": "event.story.showdown_dungeon",
+  "impact": 4.6,
+  "kind": "event",
+  "name": "Предводитель врагов в подземелье",
+  "ops": [
+   {
+    "flag": "story.showdown",
+    "op": "set_flag"
+   },
+   {
+    "encounter": "encounter.skeleton.ritual",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2132061863,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Флаг story.showdown; появляется встреча «Гоблины с волками».",
+  "family": "story.showdown",
+  "id": "event.story.showdown_forest",
+  "impact": 4.6,
+  "kind": "event",
+  "name": "Предводитель врагов в лесу",
+  "ops": [
+   {
+    "flag": "story.showdown",
+    "op": "set_flag"
+   },
+   {
+    "encounter": "encounter.mixed.wolfriders",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3404351406,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "road"
+  ],
+  "description": "Флаг story.showdown; появляется встреча «Налёт орков».",
+  "family": "story.showdown",
+  "id": "event.story.showdown_road",
+  "impact": 4.6,
+  "kind": "event",
+  "name": "Предводитель врагов на тракте",
+  "ops": [
+   {
+    "flag": "story.showdown",
+    "op": "set_flag"
+   },
+   {
+    "encounter": "encounter.orc.raid",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3722964244,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "road",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Флаг story.showdown; появляется встреча «Боевой отряд орочьего вождя».",
+  "family": "story.showdown",
+  "id": "event.story.showdown_ruins",
+  "impact": 6.1,
+  "kind": "event",
+  "name": "Предводитель врагов в руинах",
+  "ops": [
+   {
+    "flag": "story.showdown",
+    "op": "set_flag"
+   },
+   {
+    "encounter": "encounter.orc.war_party",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1085222455,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ruins",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "village"
+  ],
+  "description": "Флаг story.showdown; появляется встреча «Толпа мертвецов».",
+  "family": "story.showdown",
+  "id": "event.story.showdown_village",
+  "impact": 4.6,
+  "kind": "event",
+  "name": "Предводитель врагов в деревне",
+  "ops": [
+   {
+    "flag": "story.showdown",
+    "op": "set_flag"
+   },
+   {
+    "encounter": "encounter.undead.horde",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 4249536357,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Находка: Старая карта округи; начинается задание «Выкуп за пленника».",
+  "family": "story.treasure_map",
+  "id": "event.story.treasure_map_dungeon",
+  "impact": 0.8,
+  "kind": "event",
+  "name": "Карта сокровищ в подземелье",
+  "ops": [
+   {
+    "item": "item.document.map",
+    "op": "give_item"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.collect.ransom"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2465090202,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Находка: Старая карта округи; начинается задание «Выкуп за пленника».",
+  "family": "story.treasure_map",
+  "id": "event.story.treasure_map_ruins",
+  "impact": 0.8,
+  "kind": "event",
+  "name": "Карта сокровищ в руинах",
+  "ops": [
+   {
+    "item": "item.document.map",
+    "op": "give_item"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.collect.ransom"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 303772924,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ruins",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Флаг story.vision; партия получает «Зоркость».",
+  "family": "story.vision",
+  "id": "event.story.vision_crypt",
+  "impact": 6.1,
+  "kind": "event",
+  "name": "Видение прошлого в склепе",
+  "ops": [
+   {
+    "flag": "story.vision",
+    "op": "set_flag"
+   },
+   {
+    "effect": "effect.keen.std",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3341240028,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Флаг story.vision; партия получает «Зоркость».",
+  "family": "story.vision",
+  "id": "event.story.vision_ruins",
+  "impact": 6.1,
+  "kind": "event",
+  "name": "Видение прошлого в руинах",
+  "ops": [
+   {
+    "flag": "story.vision",
+    "op": "set_flag"
+   },
+   {
+    "effect": "effect.keen.std",
+    "op": "apply_effect",
+    "target": "party"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2466987810,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ruins",
+   "story"
+  ],
+  "version": 1
+ }
+]

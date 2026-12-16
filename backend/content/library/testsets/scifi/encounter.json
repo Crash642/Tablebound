@@ -1,0 +1,24 @@
+[
+ {
+  "description": "Три охранных дрона.",
+  "difficulty": "normal",
+  "family": "drone",
+  "id": "encounter.scifi_drone.patrol",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 3,
+    "ref": "enemy.scifi_drone.sentry"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Патруль дронов",
+  "origin": "procedural",
+  "seed": 791956420,
+  "sets": [],
+  "setting": "scifi",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ }
+]

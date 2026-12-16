@@ -1,0 +1,48 @@
+[
+ {
+  "behaviour": {
+   "profile": "cautious",
+   "weights": {
+    "attack": 0.6,
+    "hold": 0.1,
+    "retreat": 0.3
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 1,
+     "damage": 2,
+     "name": "Лазер",
+     "on_hit": [],
+     "range": 6,
+     "stat": "perception"
+    }
+   ],
+   "hp": 7,
+   "stats": {
+    "dexterity": 3,
+    "endurance": 1,
+    "intellect": 2,
+    "luck": 0,
+    "perception": 4,
+    "strength": 0
+   }
+  },
+  "description": "Летающий дрон, держит дистанцию.",
+  "family": "drone",
+  "id": "enemy.scifi_drone.sentry",
+  "kind": "enemy",
+  "name": "Охранный дрон",
+  "origin": "procedural",
+  "role": "archer",
+  "seed": 1490845978,
+  "sets": [],
+  "setting": "scifi",
+  "status": "supported",
+  "subtype": "drone",
+  "tags": [],
+  "version": 1
+ }
+]

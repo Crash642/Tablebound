@@ -1,0 +1,918 @@
+[
+ {
+  "description": "Обычная вещь (документы). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "document",
+  "id": "item.document.bounty",
+  "kind": "item",
+  "material": "бумага",
+  "media": {},
+  "name": "Объявление о награде",
+  "origin": "procedural",
+  "seed": 2096832663,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "document"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (документы). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "document",
+  "id": "item.document.decree",
+  "kind": "item",
+  "material": "пергамент",
+  "media": {
+   "icon": "icon.item.scroll"
+  },
+  "name": "Указ старосты",
+  "origin": "procedural",
+  "seed": 666985584,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "document"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (документы). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "document",
+  "id": "item.document.diary",
+  "kind": "item",
+  "material": "бумага",
+  "media": {
+   "icon": "icon.item.book"
+  },
+  "name": "Дневник путешественника",
+  "origin": "procedural",
+  "seed": 250557776,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "document"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (документы). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "document",
+  "id": "item.document.ledger",
+  "kind": "item",
+  "material": "бумага",
+  "media": {
+   "icon": "icon.item.book"
+  },
+  "name": "Счётная книга",
+  "origin": "procedural",
+  "seed": 3192663286,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "document"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (документы). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "document",
+  "id": "item.document.letter",
+  "kind": "item",
+  "material": "бумага",
+  "media": {
+   "icon": "icon.item.scroll"
+  },
+  "name": "Запечатанное письмо",
+  "origin": "procedural",
+  "seed": 645582132,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "document"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (документы). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "document",
+  "id": "item.document.map",
+  "kind": "item",
+  "material": "пергамент",
+  "media": {
+   "icon": "icon.item.treasure_map"
+  },
+  "name": "Старая карта округи",
+  "origin": "procedural",
+  "seed": 2265120359,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "document"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (документы). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "document",
+  "id": "item.document.parcel",
+  "kind": "item",
+  "material": "ткань",
+  "media": {
+   "icon": "icon.item.backpack"
+  },
+  "name": "Перевязанный свёрток",
+  "origin": "procedural",
+  "seed": 1885651070,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "document"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (документы). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "document",
+  "id": "item.document.prayer",
+  "kind": "item",
+  "material": "пергамент",
+  "media": {
+   "icon": "icon.item.book"
+  },
+  "name": "Молитвенник",
+  "origin": "procedural",
+  "seed": 3503666626,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "document"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (документы). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "document",
+  "id": "item.document.receipt",
+  "kind": "item",
+  "material": "бумага",
+  "media": {},
+  "name": "Долговая расписка",
+  "origin": "procedural",
+  "seed": 1561889224,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "document"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (документы). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "document",
+  "id": "item.document.recipe",
+  "kind": "item",
+  "material": "бумага",
+  "media": {},
+  "name": "Рецепт бабушкиного пирога",
+  "origin": "procedural",
+  "seed": 4092837345,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "document"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (документы). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "document",
+  "id": "item.document.song",
+  "kind": "item",
+  "material": "бумага",
+  "media": {},
+  "name": "Листок с балладой",
+  "origin": "procedural",
+  "seed": 1864490616,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "document"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (быт). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "household",
+  "id": "item.household.bell",
+  "kind": "item",
+  "material": "медь",
+  "media": {},
+  "name": "Медный колокольчик",
+  "origin": "procedural",
+  "seed": 594422774,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "household"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (быт). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "household",
+  "id": "item.household.blanket",
+  "kind": "item",
+  "material": "шерсть",
+  "media": {},
+  "name": "Шерстяное одеяло",
+  "origin": "procedural",
+  "seed": 2724840586,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "household"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (быт). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "household",
+  "id": "item.household.cards",
+  "kind": "item",
+  "material": "бумага",
+  "media": {},
+  "name": "Потрёпанная колода карт",
+  "origin": "procedural",
+  "seed": 3114567497,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "household"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (быт). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "household",
+  "id": "item.household.comb",
+  "kind": "item",
+  "material": "кость",
+  "media": {},
+  "name": "Костяной гребень",
+  "origin": "procedural",
+  "seed": 1524550740,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "household"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (быт). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "household",
+  "id": "item.household.doll",
+  "kind": "item",
+  "material": "ткань",
+  "media": {},
+  "name": "Тряпичная кукла",
+  "origin": "procedural",
+  "seed": 525801087,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "household"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (быт). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "household",
+  "id": "item.household.mirror",
+  "kind": "item",
+  "material": "стекло",
+  "media": {},
+  "name": "Карманное зеркальце",
+  "origin": "procedural",
+  "seed": 3130634192,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "household"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (быт). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "household",
+  "id": "item.household.mug",
+  "kind": "item",
+  "material": "глина",
+  "media": {},
+  "name": "Глиняная кружка",
+  "origin": "procedural",
+  "seed": 96246246,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "household"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (быт). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "household",
+  "id": "item.household.pipe",
+  "kind": "item",
+  "material": "дерево",
+  "media": {},
+  "name": "Курительная трубка",
+  "origin": "procedural",
+  "seed": 2589800576,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "household"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (быт). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "household",
+  "id": "item.household.spoon",
+  "kind": "item",
+  "material": "дерево",
+  "media": {},
+  "name": "Деревянная ложка",
+  "origin": "procedural",
+  "seed": 2081754349,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "household"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (материалы). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "material",
+  "id": "item.material.cloth",
+  "kind": "item",
+  "material": "ткань",
+  "media": {},
+  "name": "Рулон сукна",
+  "origin": "procedural",
+  "seed": 373095903,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "material"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (материалы). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "material",
+  "id": "item.material.copper_wire",
+  "kind": "item",
+  "material": "медь",
+  "media": {},
+  "name": "Моток медной проволоки",
+  "origin": "procedural",
+  "seed": 1844772878,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "material"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (материалы). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "material",
+  "id": "item.material.crystal",
+  "kind": "item",
+  "material": "хрусталь",
+  "media": {},
+  "name": "Друза горного хрусталя",
+  "origin": "procedural",
+  "seed": 2231956423,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "material"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (материалы). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "material",
+  "id": "item.material.feather",
+  "kind": "item",
+  "material": "перо",
+  "media": {},
+  "name": "Перо ворона",
+  "origin": "procedural",
+  "seed": 2397690773,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "material"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (материалы). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "material",
+  "id": "item.material.iron_ingot",
+  "kind": "item",
+  "material": "железо",
+  "media": {},
+  "name": "Железный слиток",
+  "origin": "procedural",
+  "seed": 3564132113,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "material"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (материалы). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "material",
+  "id": "item.material.leather",
+  "kind": "item",
+  "material": "кожа",
+  "media": {},
+  "name": "Кусок выделанной кожи",
+  "origin": "procedural",
+  "seed": 2121590229,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "material"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (материалы). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "material",
+  "id": "item.material.resin",
+  "kind": "item",
+  "material": "смола",
+  "media": {},
+  "name": "Комок смолы",
+  "origin": "procedural",
+  "seed": 3476907050,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "material"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (материалы). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "material",
+  "id": "item.material.silver_dust",
+  "kind": "item",
+  "material": "серебро",
+  "media": {},
+  "name": "Мешочек серебряной пыли",
+  "origin": "procedural",
+  "seed": 1348982183,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "material"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (материалы). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "material",
+  "id": "item.material.wax",
+  "kind": "item",
+  "material": "воск",
+  "media": {},
+  "name": "Брусок пчелиного воска",
+  "origin": "procedural",
+  "seed": 25700606,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "material"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (трофеи). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "trophy",
+  "id": "item.trophy.bandit_badge",
+  "kind": "item",
+  "material": "латунь",
+  "media": {},
+  "name": "Разбойничья бляха",
+  "origin": "procedural",
+  "seed": 2717587772,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "trophy"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (трофеи). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "trophy",
+  "id": "item.trophy.bear_claw",
+  "kind": "item",
+  "material": "кость",
+  "media": {},
+  "name": "Медвежий коготь",
+  "origin": "procedural",
+  "seed": 2434700037,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "trophy"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (трофеи). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "trophy",
+  "id": "item.trophy.cult_mask",
+  "kind": "item",
+  "material": "дерево",
+  "media": {},
+  "name": "Маска культиста",
+  "origin": "procedural",
+  "seed": 3620247467,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "trophy"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (трофеи). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "trophy",
+  "id": "item.trophy.ectoplasm",
+  "kind": "item",
+  "material": "эктоплазма",
+  "media": {},
+  "name": "Склянка эктоплазмы",
+  "origin": "procedural",
+  "seed": 859184492,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "trophy"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (трофеи). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "trophy",
+  "id": "item.trophy.ember_core",
+  "kind": "item",
+  "material": "огненный камень",
+  "media": {},
+  "name": "Тлеющее ядро",
+  "origin": "procedural",
+  "seed": 3147212266,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "trophy"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (трофеи). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "trophy",
+  "id": "item.trophy.goblin_charm",
+  "kind": "item",
+  "material": "кость и бусины",
+  "media": {},
+  "name": "Гоблинский амулет",
+  "origin": "procedural",
+  "seed": 2878543582,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "trophy"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (трофеи). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "trophy",
+  "id": "item.trophy.orc_tusk",
+  "kind": "item",
+  "material": "кость",
+  "media": {},
+  "name": "Клык орка",
+  "origin": "procedural",
+  "seed": 986483126,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "trophy"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (трофеи). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "trophy",
+  "id": "item.trophy.skull",
+  "kind": "item",
+  "material": "кость",
+  "media": {},
+  "name": "Пожелтевший череп",
+  "origin": "procedural",
+  "seed": 2573033312,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "trophy"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (трофеи). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "trophy",
+  "id": "item.trophy.slime_gel",
+  "kind": "item",
+  "material": "слизь",
+  "media": {},
+  "name": "Комок слизи",
+  "origin": "procedural",
+  "seed": 1333993914,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "trophy"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (трофеи). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "trophy",
+  "id": "item.trophy.spider_silk",
+  "kind": "item",
+  "material": "шёлк",
+  "media": {},
+  "name": "Паучий шёлк",
+  "origin": "procedural",
+  "seed": 2344960187,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "trophy"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (трофеи). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "trophy",
+  "id": "item.trophy.wolf_pelt",
+  "kind": "item",
+  "material": "мех",
+  "media": {},
+  "name": "Волчья шкура",
+  "origin": "procedural",
+  "seed": 4237504537,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "trophy"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (ценности). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "valuable",
+  "id": "item.valuable.amber",
+  "kind": "item",
+  "material": "янтарь",
+  "media": {},
+  "name": "Кусок янтаря",
+  "origin": "procedural",
+  "seed": 110265369,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "valuable"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (ценности). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "valuable",
+  "id": "item.valuable.brooch",
+  "kind": "item",
+  "material": "бронза",
+  "media": {},
+  "name": "Брошь с гравировкой",
+  "origin": "procedural",
+  "seed": 3878134263,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "valuable"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (ценности). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "valuable",
+  "id": "item.valuable.coins",
+  "kind": "item",
+  "material": "медь и серебро",
+  "media": {
+   "icon": "icon.item.coins"
+  },
+  "name": "Горсть монет",
+  "origin": "procedural",
+  "seed": 25997779,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "valuable"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (ценности). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "valuable",
+  "id": "item.valuable.crown",
+  "kind": "item",
+  "material": "позолота",
+  "media": {},
+  "name": "Помятая корона",
+  "origin": "procedural",
+  "seed": 1494600363,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "valuable"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (ценности). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "valuable",
+  "id": "item.valuable.goblet",
+  "kind": "item",
+  "material": "серебро",
+  "media": {},
+  "name": "Серебряный кубок",
+  "origin": "procedural",
+  "seed": 3585073822,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "valuable"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (ценности). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "valuable",
+  "id": "item.valuable.idol",
+  "kind": "item",
+  "material": "камень",
+  "media": {},
+  "name": "Каменный идол",
+  "origin": "procedural",
+  "seed": 2704008854,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "valuable"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (ценности). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "valuable",
+  "id": "item.valuable.jade",
+  "kind": "item",
+  "material": "нефрит",
+  "media": {},
+  "name": "Нефритовая статуэтка",
+  "origin": "procedural",
+  "seed": 4138860367,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "valuable"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (ценности). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "valuable",
+  "id": "item.valuable.pearl",
+  "kind": "item",
+  "material": "жемчуг",
+  "media": {},
+  "name": "Речная жемчужина",
+  "origin": "procedural",
+  "seed": 288017409,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "valuable"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (ценности). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "valuable",
+  "id": "item.valuable.ring",
+  "kind": "item",
+  "material": "золото",
+  "media": {},
+  "name": "Золотой перстень",
+  "origin": "procedural",
+  "seed": 1448568337,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "valuable"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Обычная вещь (ценности). Без игровых свойств; используется в заданиях, наградах и наполнении.",
+  "family": "valuable",
+  "id": "item.valuable.ruby",
+  "kind": "item",
+  "material": "рубин",
+  "media": {},
+  "name": "Неогранённый рубин",
+  "origin": "procedural",
+  "seed": 2646443324,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "valuable"
+  ],
+  "version": 1
+ }
+]

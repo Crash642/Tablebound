@@ -1,0 +1,1944 @@
+[
+ {
+  "description": "Мгновенно наносит 2 урона.",
+  "effect": {
+   "canonical": "blast",
+   "damage": 2,
+   "duration_turns": 0,
+   "mode": "instant",
+   "polarity": "debuff",
+   "potency": 1
+  },
+  "family": "blast",
+  "id": "effect.blast.spark",
+  "kind": "effect",
+  "name": "Искровой разряд",
+  "origin": "builtin",
+  "seed": 1083221261,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "instant"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Мгновенно наносит 4 урона.",
+  "effect": {
+   "canonical": "blast",
+   "damage": 4,
+   "duration_turns": 0,
+   "mode": "instant",
+   "polarity": "debuff",
+   "potency": 1
+  },
+  "family": "blast",
+  "id": "effect.blast.std",
+  "kind": "effect",
+  "name": "Удар молнии",
+  "origin": "builtin",
+  "seed": 4146006424,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "instant"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Мгновенно наносит 6 урона.",
+  "effect": {
+   "canonical": "blast",
+   "damage": 6,
+   "duration_turns": 0,
+   "mode": "instant",
+   "polarity": "debuff",
+   "potency": 2
+  },
+  "family": "blast",
+  "id": "effect.blast.strong",
+  "kind": "effect",
+  "name": "Огненный взрыв",
+  "origin": "builtin",
+  "seed": 408906461,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "instant"
+  ],
+  "version": 1
+ },
+ {
+  "description": "В начале своего хода цель теряет 2 ОЗ, 2 х.",
+  "effect": {
+   "canonical": "bleed",
+   "damage": 2,
+   "duration_turns": 2,
+   "mode": "periodic",
+   "polarity": "debuff",
+   "potency": 2
+  },
+  "family": "bleed",
+  "id": "effect.bleed.std",
+  "kind": "effect",
+  "name": "Кровотечение",
+  "origin": "builtin",
+  "seed": 2606001915,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "periodic"
+  ],
+  "version": 1
+ },
+ {
+  "description": "В начале своего хода цель теряет 2 ОЗ, 3 х.",
+  "effect": {
+   "canonical": "bleed",
+   "damage": 2,
+   "duration_turns": 3,
+   "mode": "periodic",
+   "polarity": "debuff",
+   "potency": 2
+  },
+  "family": "bleed",
+  "id": "effect.bleed.strong",
+  "kind": "effect",
+  "name": "Глубокая рана",
+  "origin": "builtin",
+  "seed": 1156599242,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "periodic"
+  ],
+  "version": 1
+ },
+ {
+  "description": "В начале своего хода цель теряет 1 ОЗ, 2 х.",
+  "effect": {
+   "canonical": "bleed",
+   "damage": 1,
+   "duration_turns": 2,
+   "mode": "periodic",
+   "polarity": "debuff",
+   "potency": 1
+  },
+  "family": "bleed",
+  "id": "effect.bleed.weak",
+  "kind": "effect",
+  "name": "Царапина",
+  "origin": "builtin",
+  "seed": 3511679056,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "periodic"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики цели снижены (ловкость -1, восприятие -3), 2 х.",
+  "effect": {
+   "canonical": "blind",
+   "duration_turns": 2,
+   "mode": "modifier",
+   "polarity": "debuff",
+   "potency": 4,
+   "stat_mods": {
+    "dexterity": -1,
+    "perception": -3
+   }
+  },
+  "family": "blind",
+  "id": "effect.blind.std",
+  "kind": "effect",
+  "name": "Ослепление",
+  "origin": "builtin",
+  "seed": 3825035815,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики цели снижены (ловкость -2, восприятие -4), 3 х.",
+  "effect": {
+   "canonical": "blind",
+   "duration_turns": 3,
+   "mode": "modifier",
+   "polarity": "debuff",
+   "potency": 6,
+   "stat_mods": {
+    "dexterity": -2,
+    "perception": -4
+   }
+  },
+  "family": "blind",
+  "id": "effect.blind.strong",
+  "kind": "effect",
+  "name": "Полная слепота",
+  "origin": "builtin",
+  "seed": 474606587,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики цели снижены (восприятие -2), 1 х.",
+  "effect": {
+   "canonical": "blind",
+   "duration_turns": 1,
+   "mode": "modifier",
+   "polarity": "debuff",
+   "potency": 2,
+   "stat_mods": {
+    "perception": -2
+   }
+  },
+  "family": "blind",
+  "id": "effect.blind.weak",
+  "kind": "effect",
+  "name": "Пыль в глазах",
+  "origin": "builtin",
+  "seed": 534044638,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ },
+ {
+  "description": "В начале своего хода цель теряет 2 ОЗ, 2 х.",
+  "effect": {
+   "canonical": "burn",
+   "damage": 2,
+   "duration_turns": 2,
+   "mode": "periodic",
+   "polarity": "debuff",
+   "potency": 2
+  },
+  "family": "burn",
+  "id": "effect.burn.std",
+  "kind": "effect",
+  "name": "Горение",
+  "origin": "builtin",
+  "seed": 2943989884,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "periodic"
+  ],
+  "version": 1
+ },
+ {
+  "description": "В начале своего хода цель теряет 3 ОЗ, 2 х.",
+  "effect": {
+   "canonical": "burn",
+   "damage": 3,
+   "duration_turns": 2,
+   "mode": "periodic",
+   "polarity": "debuff",
+   "potency": 3
+  },
+  "family": "burn",
+  "id": "effect.burn.strong",
+  "kind": "effect",
+  "name": "Пламя",
+  "origin": "builtin",
+  "seed": 2015819911,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "periodic"
+  ],
+  "version": 1
+ },
+ {
+  "description": "В начале своего хода цель теряет 2 ОЗ, 1 х.",
+  "effect": {
+   "canonical": "burn",
+   "damage": 2,
+   "duration_turns": 1,
+   "mode": "periodic",
+   "polarity": "debuff",
+   "potency": 2
+  },
+  "family": "burn",
+  "id": "effect.burn.weak",
+  "kind": "effect",
+  "name": "Ожог",
+  "origin": "builtin",
+  "seed": 2831763075,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "periodic"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Мгновенно снимает состояния: poison.",
+  "effect": {
+   "canonical": "cleanse_antidote",
+   "cleanses": [
+    "poison"
+   ],
+   "duration_turns": 0,
+   "mode": "instant",
+   "polarity": "buff",
+   "potency": 1
+  },
+  "family": "cleanse",
+  "id": "effect.cleanse.antidote",
+  "kind": "effect",
+  "name": "Нейтрализация яда",
+  "origin": "builtin",
+  "seed": 3877464834,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cleanse",
+   "instant"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Мгновенно снимает состояния: bleed.",
+  "effect": {
+   "canonical": "cleanse_bandage",
+   "cleanses": [
+    "bleed"
+   ],
+   "duration_turns": 0,
+   "mode": "instant",
+   "polarity": "buff",
+   "potency": 1
+  },
+  "family": "cleanse",
+  "id": "effect.cleanse.bandage",
+  "kind": "effect",
+  "name": "Остановка крови",
+  "origin": "builtin",
+  "seed": 34740616,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cleanse",
+   "instant"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Мгновенно снимает состояния: blind, daze.",
+  "effect": {
+   "canonical": "cleanse_clarity",
+   "cleanses": [
+    "blind",
+    "daze"
+   ],
+   "duration_turns": 0,
+   "mode": "instant",
+   "polarity": "buff",
+   "potency": 2
+  },
+  "family": "cleanse",
+  "id": "effect.cleanse.clarity",
+  "kind": "effect",
+  "name": "Ясный взор",
+  "origin": "builtin",
+  "seed": 2492667765,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cleanse",
+   "instant"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Мгновенно снимает состояния: burn.",
+  "effect": {
+   "canonical": "cleanse_douse",
+   "cleanses": [
+    "burn"
+   ],
+   "duration_turns": 0,
+   "mode": "instant",
+   "polarity": "buff",
+   "potency": 1
+  },
+  "family": "cleanse",
+  "id": "effect.cleanse.douse",
+  "kind": "effect",
+  "name": "Тушение пламени",
+  "origin": "builtin",
+  "seed": 42158025,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cleanse",
+   "instant"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Мгновенно снимает состояния: poison, bleed, burn, slow, weakness, exposed, blind, curse, daze, sickness, root, silence.",
+  "effect": {
+   "canonical": "cleanse_panacea",
+   "cleanses": [
+    "poison",
+    "bleed",
+    "burn",
+    "slow",
+    "weakness",
+    "exposed",
+    "blind",
+    "curse",
+    "daze",
+    "sickness",
+    "root",
+    "silence"
+   ],
+   "duration_turns": 0,
+   "mode": "instant",
+   "polarity": "buff",
+   "potency": 5
+  },
+  "family": "cleanse",
+  "id": "effect.cleanse.panacea",
+  "kind": "effect",
+  "name": "Полное очищение",
+  "origin": "builtin",
+  "seed": 1183222215,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cleanse",
+   "instant"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Мгновенно снимает состояния: poison, bleed, burn, sickness.",
+  "effect": {
+   "canonical": "cleanse_purify",
+   "cleanses": [
+    "poison",
+    "bleed",
+    "burn",
+    "sickness"
+   ],
+   "duration_turns": 0,
+   "mode": "instant",
+   "polarity": "buff",
+   "potency": 4
+  },
+  "family": "cleanse",
+  "id": "effect.cleanse.purify",
+  "kind": "effect",
+  "name": "Очищение тела",
+  "origin": "builtin",
+  "seed": 862739221,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cleanse",
+   "instant"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Мгновенно снимает состояния: root, silence, slow.",
+  "effect": {
+   "canonical": "cleanse_release",
+   "cleanses": [
+    "root",
+    "silence",
+    "slow"
+   ],
+   "duration_turns": 0,
+   "mode": "instant",
+   "polarity": "buff",
+   "potency": 3
+  },
+  "family": "cleanse",
+  "id": "effect.cleanse.release",
+  "kind": "effect",
+  "name": "Освобождение",
+  "origin": "builtin",
+  "seed": 1970956521,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cleanse",
+   "instant"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Мгновенно снимает состояния: curse, weakness.",
+  "effect": {
+   "canonical": "cleanse_ward",
+   "cleanses": [
+    "curse",
+    "weakness"
+   ],
+   "duration_turns": 0,
+   "mode": "instant",
+   "polarity": "buff",
+   "potency": 2
+  },
+  "family": "cleanse",
+  "id": "effect.cleanse.ward",
+  "kind": "effect",
+  "name": "Снятие порчи",
+  "origin": "builtin",
+  "seed": 610603474,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cleanse",
+   "instant"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Мгновенно снимает состояния: slow.",
+  "effect": {
+   "canonical": "cleanse_warmth",
+   "cleanses": [
+    "slow"
+   ],
+   "duration_turns": 0,
+   "mode": "instant",
+   "polarity": "buff",
+   "potency": 1
+  },
+  "family": "cleanse",
+  "id": "effect.cleanse.warmth",
+  "kind": "effect",
+  "name": "Согревание",
+  "origin": "builtin",
+  "seed": 1341855583,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cleanse",
+   "instant"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики цели снижены (удача -2), 4 х.",
+  "effect": {
+   "canonical": "curse",
+   "duration_turns": 4,
+   "mode": "modifier",
+   "polarity": "debuff",
+   "potency": 2,
+   "stat_mods": {
+    "luck": -2
+   }
+  },
+  "family": "curse",
+  "id": "effect.curse.std",
+  "kind": "effect",
+  "name": "Проклятие",
+  "origin": "builtin",
+  "seed": 2368233848,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики цели снижены (выносливость -1, удача -3), 5 х.",
+  "effect": {
+   "canonical": "curse",
+   "duration_turns": 5,
+   "mode": "modifier",
+   "polarity": "debuff",
+   "potency": 4,
+   "stat_mods": {
+    "endurance": -1,
+    "luck": -3
+   }
+  },
+  "family": "curse",
+  "id": "effect.curse.strong",
+  "kind": "effect",
+  "name": "Чёрное проклятие",
+  "origin": "builtin",
+  "seed": 2070155405,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики цели снижены (удача -1), 3 х.",
+  "effect": {
+   "canonical": "curse",
+   "duration_turns": 3,
+   "mode": "modifier",
+   "polarity": "debuff",
+   "potency": 1,
+   "stat_mods": {
+    "luck": -1
+   }
+  },
+  "family": "curse",
+  "id": "effect.curse.weak",
+  "kind": "effect",
+  "name": "Дурной знак",
+  "origin": "builtin",
+  "seed": 3530978028,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики цели снижены (интеллект -2, восприятие -1), 2 х.",
+  "effect": {
+   "canonical": "daze",
+   "duration_turns": 2,
+   "mode": "modifier",
+   "polarity": "debuff",
+   "potency": 3,
+   "stat_mods": {
+    "intellect": -2,
+    "perception": -1
+   }
+  },
+  "family": "daze",
+  "id": "effect.daze.std",
+  "kind": "effect",
+  "name": "Помутнение",
+  "origin": "builtin",
+  "seed": 4108692815,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики цели снижены (интеллект -3, восприятие -2), 3 х.",
+  "effect": {
+   "canonical": "daze",
+   "duration_turns": 3,
+   "mode": "modifier",
+   "polarity": "debuff",
+   "potency": 5,
+   "stat_mods": {
+    "intellect": -3,
+    "perception": -2
+   }
+  },
+  "family": "daze",
+  "id": "effect.daze.strong",
+  "kind": "effect",
+  "name": "Морок",
+  "origin": "builtin",
+  "seed": 180037464,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики цели снижены (интеллект -1), 2 х.",
+  "effect": {
+   "canonical": "daze",
+   "duration_turns": 2,
+   "mode": "modifier",
+   "polarity": "debuff",
+   "potency": 1,
+   "stat_mods": {
+    "intellect": -1
+   }
+  },
+  "family": "daze",
+  "id": "effect.daze.weak",
+  "kind": "effect",
+  "name": "Рассеянность",
+  "origin": "builtin",
+  "seed": 552725924,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Защита цели уменьшена на 2, 2 х.",
+  "effect": {
+   "canonical": "exposed",
+   "defense_mod": -2,
+   "duration_turns": 2,
+   "mode": "modifier",
+   "polarity": "debuff",
+   "potency": 2
+  },
+  "family": "exposed",
+  "id": "effect.exposed.std",
+  "kind": "effect",
+  "name": "Уязвимость",
+  "origin": "builtin",
+  "seed": 341100214,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Защита цели уменьшена на 3, 3 х.",
+  "effect": {
+   "canonical": "exposed",
+   "defense_mod": -3,
+   "duration_turns": 3,
+   "mode": "modifier",
+   "polarity": "debuff",
+   "potency": 3
+  },
+  "family": "exposed",
+  "id": "effect.exposed.strong",
+  "kind": "effect",
+  "name": "Разбитая защита",
+  "origin": "builtin",
+  "seed": 3196600013,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Защита цели уменьшена на 1, 2 х.",
+  "effect": {
+   "canonical": "exposed",
+   "defense_mod": -1,
+   "duration_turns": 2,
+   "mode": "modifier",
+   "polarity": "debuff",
+   "potency": 1
+  },
+  "family": "exposed",
+  "id": "effect.exposed.weak",
+  "kind": "effect",
+  "name": "Открытая стойка",
+  "origin": "builtin",
+  "seed": 1475415774,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики: интеллект +2, 3 х. Занимает единственный слот временного усиления.",
+  "effect": {
+   "canonical": "focus",
+   "duration_turns": 3,
+   "mode": "modifier",
+   "polarity": "buff",
+   "potency": 2,
+   "stat_mods": {
+    "intellect": 2
+   }
+  },
+  "family": "focus",
+  "id": "effect.focus.std",
+  "kind": "effect",
+  "name": "Сосредоточение",
+  "origin": "builtin",
+  "seed": 4128187808,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики: интеллект +1, 3 х. Занимает единственный слот временного усиления.",
+  "effect": {
+   "canonical": "focus",
+   "duration_turns": 3,
+   "mode": "modifier",
+   "polarity": "buff",
+   "potency": 1,
+   "stat_mods": {
+    "intellect": 1
+   }
+  },
+  "family": "focus",
+  "id": "effect.focus.weak",
+  "kind": "effect",
+  "name": "Ясность мысли",
+  "origin": "builtin",
+  "seed": 3349979322,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики: удача +2, 3 х. Занимает единственный слот временного усиления.",
+  "effect": {
+   "canonical": "fortune",
+   "duration_turns": 3,
+   "mode": "modifier",
+   "polarity": "buff",
+   "potency": 2,
+   "stat_mods": {
+    "luck": 2
+   }
+  },
+  "family": "fortune",
+  "id": "effect.fortune.std",
+  "kind": "effect",
+  "name": "Благословение удачи",
+  "origin": "builtin",
+  "seed": 2594286984,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики: удача +1, 3 х. Занимает единственный слот временного усиления.",
+  "effect": {
+   "canonical": "fortune",
+   "duration_turns": 3,
+   "mode": "modifier",
+   "polarity": "buff",
+   "potency": 1,
+   "stat_mods": {
+    "luck": 1
+   }
+  },
+  "family": "fortune",
+  "id": "effect.fortune.weak",
+  "kind": "effect",
+  "name": "Попутный ветер",
+  "origin": "builtin",
+  "seed": 4048013616,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Защита +2, 2 х. Занимает единственный слот временного усиления.",
+  "effect": {
+   "canonical": "guarded",
+   "defense_mod": 2,
+   "duration_turns": 2,
+   "mode": "modifier",
+   "polarity": "buff",
+   "potency": 2
+  },
+  "family": "guarded",
+  "id": "effect.guarded.std",
+  "kind": "effect",
+  "name": "Стойкость",
+  "origin": "builtin",
+  "seed": 214125578,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Защита +3, движение -1, 2 х. Занимает единственный слот временного усиления.",
+  "effect": {
+   "canonical": "guarded",
+   "defense_mod": 3,
+   "duration_turns": 2,
+   "mode": "modifier",
+   "movement_mod": -1,
+   "polarity": "buff",
+   "potency": 4
+  },
+  "family": "guarded",
+  "id": "effect.guarded.strong",
+  "kind": "effect",
+  "name": "Каменная кожа",
+  "origin": "builtin",
+  "seed": 1689965667,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Защита +1, 3 х. Занимает единственный слот временного усиления.",
+  "effect": {
+   "canonical": "guarded",
+   "defense_mod": 1,
+   "duration_turns": 3,
+   "mode": "modifier",
+   "polarity": "buff",
+   "potency": 1
+  },
+  "family": "guarded",
+  "id": "effect.guarded.weak",
+  "kind": "effect",
+  "name": "Осторожность",
+  "origin": "builtin",
+  "seed": 2048621737,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Движение +2, 2 х. Занимает единственный слот временного усиления.",
+  "effect": {
+   "canonical": "haste",
+   "duration_turns": 2,
+   "mode": "modifier",
+   "movement_mod": 2,
+   "polarity": "buff",
+   "potency": 2
+  },
+  "family": "haste",
+  "id": "effect.haste.std",
+  "kind": "effect",
+  "name": "Ускорение",
+  "origin": "builtin",
+  "seed": 1328922427,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Движение +1, 3 х. Занимает единственный слот временного усиления.",
+  "effect": {
+   "canonical": "haste",
+   "duration_turns": 3,
+   "mode": "modifier",
+   "movement_mod": 1,
+   "polarity": "buff",
+   "potency": 1
+  },
+  "family": "haste",
+  "id": "effect.haste.weak",
+  "kind": "effect",
+  "name": "Лёгкий шаг",
+  "origin": "builtin",
+  "seed": 4127112622,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Мгновенно восстанавливает 12 ОЗ. Не занимает слот усиления.",
+  "effect": {
+   "canonical": "heal",
+   "duration_turns": 0,
+   "heal": 12,
+   "mode": "instant",
+   "polarity": "buff",
+   "potency": 3
+  },
+  "family": "heal",
+  "id": "effect.heal.full",
+  "kind": "effect",
+  "name": "Полное исцеление",
+  "origin": "builtin",
+  "seed": 3345955464,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "instant"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Мгновенно восстанавливает 8 ОЗ. Не занимает слот усиления.",
+  "effect": {
+   "canonical": "heal",
+   "duration_turns": 0,
+   "heal": 8,
+   "mode": "instant",
+   "polarity": "buff",
+   "potency": 2
+  },
+  "family": "heal",
+  "id": "effect.heal.major",
+  "kind": "effect",
+  "name": "Большое исцеление",
+  "origin": "builtin",
+  "seed": 3163755439,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "instant"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Мгновенно восстанавливает 3 ОЗ. Не занимает слот усиления.",
+  "effect": {
+   "canonical": "heal",
+   "duration_turns": 0,
+   "heal": 3,
+   "mode": "instant",
+   "polarity": "buff",
+   "potency": 1
+  },
+  "family": "heal",
+  "id": "effect.heal.minor",
+  "kind": "effect",
+  "name": "Малое исцеление",
+  "origin": "builtin",
+  "seed": 1766408845,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "instant"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Мгновенно восстанавливает 5 ОЗ. Не занимает слот усиления.",
+  "effect": {
+   "canonical": "heal",
+   "duration_turns": 0,
+   "heal": 5,
+   "mode": "instant",
+   "polarity": "buff",
+   "potency": 2
+  },
+  "family": "heal",
+  "id": "effect.heal.std",
+  "kind": "effect",
+  "name": "Исцеление",
+  "origin": "builtin",
+  "seed": 1047457803,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "instant"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики: восприятие +2, 3 х. Занимает единственный слот временного усиления.",
+  "effect": {
+   "canonical": "keen",
+   "duration_turns": 3,
+   "mode": "modifier",
+   "polarity": "buff",
+   "potency": 2,
+   "stat_mods": {
+    "perception": 2
+   }
+  },
+  "family": "keen",
+  "id": "effect.keen.std",
+  "kind": "effect",
+  "name": "Зоркость",
+  "origin": "builtin",
+  "seed": 3617451795,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики: восприятие +1, 3 х. Занимает единственный слот временного усиления.",
+  "effect": {
+   "canonical": "keen",
+   "duration_turns": 3,
+   "mode": "modifier",
+   "polarity": "buff",
+   "potency": 1,
+   "stat_mods": {
+    "perception": 1
+   }
+  },
+  "family": "keen",
+  "id": "effect.keen.weak",
+  "kind": "effect",
+  "name": "Острый глаз",
+  "origin": "builtin",
+  "seed": 3126876007,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Урон +2, 2 х. Занимает единственный слот временного усиления.",
+  "effect": {
+   "canonical": "might",
+   "damage_mod": 2,
+   "duration_turns": 2,
+   "mode": "modifier",
+   "polarity": "buff",
+   "potency": 2
+  },
+  "family": "might",
+  "id": "effect.might.std",
+  "kind": "effect",
+  "name": "Мощь",
+  "origin": "builtin",
+  "seed": 1138336464,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Урон +3, 1 х. Занимает единственный слот временного усиления.",
+  "effect": {
+   "canonical": "might",
+   "damage_mod": 3,
+   "duration_turns": 1,
+   "mode": "modifier",
+   "polarity": "buff",
+   "potency": 3
+  },
+  "family": "might",
+  "id": "effect.might.strong",
+  "kind": "effect",
+  "name": "Ярость берсерка",
+  "origin": "builtin",
+  "seed": 3709972128,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Урон +1, 3 х. Занимает единственный слот временного усиления.",
+  "effect": {
+   "canonical": "might",
+   "damage_mod": 1,
+   "duration_turns": 3,
+   "mode": "modifier",
+   "polarity": "buff",
+   "potency": 1
+  },
+  "family": "might",
+  "id": "effect.might.weak",
+  "kind": "effect",
+  "name": "Прилив сил",
+  "origin": "builtin",
+  "seed": 2487711541,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики: ловкость +2, 2 х. Занимает единственный слот временного усиления.",
+  "effect": {
+   "canonical": "nimble",
+   "duration_turns": 2,
+   "mode": "modifier",
+   "polarity": "buff",
+   "potency": 2,
+   "stat_mods": {
+    "dexterity": 2
+   }
+  },
+  "family": "nimble",
+  "id": "effect.nimble.std",
+  "kind": "effect",
+  "name": "Проворство",
+  "origin": "builtin",
+  "seed": 3828682904,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики: ловкость +1, 3 х. Занимает единственный слот временного усиления.",
+  "effect": {
+   "canonical": "nimble",
+   "duration_turns": 3,
+   "mode": "modifier",
+   "polarity": "buff",
+   "potency": 1,
+   "stat_mods": {
+    "dexterity": 1
+   }
+  },
+  "family": "nimble",
+  "id": "effect.nimble.weak",
+  "kind": "effect",
+  "name": "Гибкость",
+  "origin": "builtin",
+  "seed": 2475556675,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "В начале своего хода цель теряет 1 ОЗ, 4 х.",
+  "effect": {
+   "canonical": "poison",
+   "damage": 1,
+   "duration_turns": 4,
+   "mode": "periodic",
+   "polarity": "debuff",
+   "potency": 1
+  },
+  "family": "poison",
+  "id": "effect.poison.std",
+  "kind": "effect",
+  "name": "Отравление",
+  "origin": "builtin",
+  "seed": 810894529,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "periodic"
+  ],
+  "version": 1
+ },
+ {
+  "description": "В начале своего хода цель теряет 2 ОЗ, 3 х.",
+  "effect": {
+   "canonical": "poison",
+   "damage": 2,
+   "duration_turns": 3,
+   "mode": "periodic",
+   "polarity": "debuff",
+   "potency": 2
+  },
+  "family": "poison",
+  "id": "effect.poison.strong",
+  "kind": "effect",
+  "name": "Тяжёлое отравление",
+  "origin": "builtin",
+  "seed": 2954721446,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "periodic"
+  ],
+  "version": 1
+ },
+ {
+  "description": "В начале своего хода цель теряет 1 ОЗ, 2 х.",
+  "effect": {
+   "canonical": "poison",
+   "damage": 1,
+   "duration_turns": 2,
+   "mode": "periodic",
+   "polarity": "debuff",
+   "potency": 1
+  },
+  "family": "poison",
+  "id": "effect.poison.weak",
+  "kind": "effect",
+  "name": "Лёгкое отравление",
+  "origin": "builtin",
+  "seed": 1044582419,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "periodic"
+  ],
+  "version": 1
+ },
+ {
+  "description": "В начале своего хода цель восстанавливает 2 ОЗ, 3 х. Занимает слот усиления.",
+  "effect": {
+   "canonical": "regen",
+   "duration_turns": 3,
+   "heal": 2,
+   "mode": "periodic",
+   "polarity": "buff",
+   "potency": 2
+  },
+  "family": "regen",
+  "id": "effect.regen.std",
+  "kind": "effect",
+  "name": "Регенерация",
+  "origin": "builtin",
+  "seed": 2570482265,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff",
+   "periodic"
+  ],
+  "version": 1
+ },
+ {
+  "description": "В начале своего хода цель восстанавливает 1 ОЗ, 3 х. Занимает слот усиления.",
+  "effect": {
+   "canonical": "regen",
+   "duration_turns": 3,
+   "heal": 1,
+   "mode": "periodic",
+   "polarity": "buff",
+   "potency": 1
+  },
+  "family": "regen",
+  "id": "effect.regen.weak",
+  "kind": "effect",
+  "name": "Тёплое восстановление",
+  "origin": "builtin",
+  "seed": 1455875312,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff",
+   "periodic"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Цель не может перемещаться, но может действовать на месте, 2 х.",
+  "effect": {
+   "canonical": "root",
+   "control": "root",
+   "duration_turns": 2,
+   "mode": "control",
+   "polarity": "debuff",
+   "potency": 2
+  },
+  "family": "root",
+  "id": "effect.root.std",
+  "kind": "effect",
+  "name": "Сети",
+  "origin": "builtin",
+  "seed": 3461990556,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "control",
+   "debuff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Цель не может перемещаться, но может действовать на месте, 3 х.",
+  "effect": {
+   "canonical": "root",
+   "control": "root",
+   "duration_turns": 3,
+   "mode": "control",
+   "polarity": "debuff",
+   "potency": 3
+  },
+  "family": "root",
+  "id": "effect.root.strong",
+  "kind": "effect",
+  "name": "Каменные оковы",
+  "origin": "builtin",
+  "seed": 2478562763,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "control",
+   "debuff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Цель не может перемещаться, но может действовать на месте, 1 х.",
+  "effect": {
+   "canonical": "root",
+   "control": "root",
+   "duration_turns": 1,
+   "mode": "control",
+   "polarity": "debuff",
+   "potency": 1
+  },
+  "family": "root",
+  "id": "effect.root.weak",
+  "kind": "effect",
+  "name": "Подсечка",
+  "origin": "builtin",
+  "seed": 531070533,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "control",
+   "debuff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики цели снижены (выносливость -1, сила -1), 3 х.",
+  "effect": {
+   "canonical": "sickness",
+   "duration_turns": 3,
+   "mode": "modifier",
+   "polarity": "debuff",
+   "potency": 2,
+   "stat_mods": {
+    "endurance": -1,
+    "strength": -1
+   }
+  },
+  "family": "sickness",
+  "id": "effect.sickness.std",
+  "kind": "effect",
+  "name": "Недуг",
+  "origin": "builtin",
+  "seed": 3321247622,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики цели снижены (выносливость -2, сила -1), 4 х.",
+  "effect": {
+   "canonical": "sickness",
+   "duration_turns": 4,
+   "mode": "modifier",
+   "polarity": "debuff",
+   "potency": 3,
+   "stat_mods": {
+    "endurance": -2,
+    "strength": -1
+   }
+  },
+  "family": "sickness",
+  "id": "effect.sickness.strong",
+  "kind": "effect",
+  "name": "Лихорадка",
+  "origin": "builtin",
+  "seed": 1349843148,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики цели снижены (выносливость -1), 2 х.",
+  "effect": {
+   "canonical": "sickness",
+   "duration_turns": 2,
+   "mode": "modifier",
+   "polarity": "debuff",
+   "potency": 1,
+   "stat_mods": {
+    "endurance": -1
+   }
+  },
+  "family": "sickness",
+  "id": "effect.sickness.weak",
+  "kind": "effect",
+  "name": "Тошнота",
+  "origin": "builtin",
+  "seed": 3091938225,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Цель не может использовать способности, 2 х.",
+  "effect": {
+   "canonical": "silence",
+   "control": "silence",
+   "duration_turns": 2,
+   "mode": "control",
+   "polarity": "debuff",
+   "potency": 2
+  },
+  "family": "silence",
+  "id": "effect.silence.std",
+  "kind": "effect",
+  "name": "Немота",
+  "origin": "builtin",
+  "seed": 3462587141,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "control",
+   "debuff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Цель не может использовать способности, 3 х.",
+  "effect": {
+   "canonical": "silence",
+   "control": "silence",
+   "duration_turns": 3,
+   "mode": "control",
+   "polarity": "debuff",
+   "potency": 3
+  },
+  "family": "silence",
+  "id": "effect.silence.strong",
+  "kind": "effect",
+  "name": "Печать молчания",
+  "origin": "builtin",
+  "seed": 203401475,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "control",
+   "debuff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Цель не может использовать способности, 1 х.",
+  "effect": {
+   "canonical": "silence",
+   "control": "silence",
+   "duration_turns": 1,
+   "mode": "control",
+   "polarity": "debuff",
+   "potency": 1
+  },
+  "family": "silence",
+  "id": "effect.silence.weak",
+  "kind": "effect",
+  "name": "Сбитое дыхание",
+  "origin": "builtin",
+  "seed": 3691204423,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "control",
+   "debuff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Движение цели уменьшено на 2 клеток, 2 х.",
+  "effect": {
+   "canonical": "slow",
+   "duration_turns": 2,
+   "mode": "modifier",
+   "movement_mod": -2,
+   "polarity": "debuff",
+   "potency": 2
+  },
+  "family": "slow",
+  "id": "effect.slow.std",
+  "kind": "effect",
+  "name": "Замедление",
+  "origin": "builtin",
+  "seed": 34900520,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Движение цели уменьшено на 3 клеток, 3 х.",
+  "effect": {
+   "canonical": "slow",
+   "duration_turns": 3,
+   "mode": "modifier",
+   "movement_mod": -3,
+   "polarity": "debuff",
+   "potency": 3
+  },
+  "family": "slow",
+  "id": "effect.slow.strong",
+  "kind": "effect",
+  "name": "Обледенение",
+  "origin": "builtin",
+  "seed": 3266770677,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Движение цели уменьшено на 1 клеток, 2 х.",
+  "effect": {
+   "canonical": "slow",
+   "duration_turns": 2,
+   "mode": "modifier",
+   "movement_mod": -1,
+   "polarity": "debuff",
+   "potency": 1
+  },
+  "family": "slow",
+  "id": "effect.slow.weak",
+  "kind": "effect",
+  "name": "Скованность",
+  "origin": "builtin",
+  "seed": 1292124247,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Цель не действует. В свой ход делает проверку выхода (normal); успех снимает оглушение и тратит ход. До 2 х.",
+  "effect": {
+   "canonical": "stun",
+   "control": "stun",
+   "duration_turns": 2,
+   "exit_check": "normal",
+   "mode": "control",
+   "polarity": "debuff",
+   "potency": 2
+  },
+  "family": "stun",
+  "id": "effect.stun.std",
+  "kind": "effect",
+  "name": "Оглушение",
+  "origin": "builtin",
+  "seed": 813063341,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "control",
+   "debuff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Цель не действует. В свой ход делает проверку выхода (hard); успех снимает оглушение и тратит ход. До 3 х.",
+  "effect": {
+   "canonical": "stun",
+   "control": "stun",
+   "duration_turns": 3,
+   "exit_check": "hard",
+   "mode": "control",
+   "polarity": "debuff",
+   "potency": 3
+  },
+  "family": "stun",
+  "id": "effect.stun.strong",
+  "kind": "effect",
+  "name": "Нокаут",
+  "origin": "builtin",
+  "seed": 384519181,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "control",
+   "debuff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Цель не действует. В свой ход делает проверку выхода (easy); успех снимает оглушение и тратит ход. До 1 х.",
+  "effect": {
+   "canonical": "stun",
+   "control": "stun",
+   "duration_turns": 1,
+   "exit_check": "easy",
+   "mode": "control",
+   "polarity": "debuff",
+   "potency": 1
+  },
+  "family": "stun",
+  "id": "effect.stun.weak",
+  "kind": "effect",
+  "name": "Шок",
+  "origin": "builtin",
+  "seed": 420725108,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "control",
+   "debuff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики: выносливость +1, сила +1, 3 х. Занимает единственный слот временного усиления.",
+  "effect": {
+   "canonical": "vigor",
+   "duration_turns": 3,
+   "mode": "modifier",
+   "polarity": "buff",
+   "potency": 2,
+   "stat_mods": {
+    "endurance": 1,
+    "strength": 1
+   }
+  },
+  "family": "vigor",
+  "id": "effect.vigor.std",
+  "kind": "effect",
+  "name": "Бодрость",
+  "origin": "builtin",
+  "seed": 3166098995,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Характеристики: выносливость +1, 3 х. Занимает единственный слот временного усиления.",
+  "effect": {
+   "canonical": "vigor",
+   "duration_turns": 3,
+   "mode": "modifier",
+   "polarity": "buff",
+   "potency": 1,
+   "stat_mods": {
+    "endurance": 1
+   }
+  },
+  "family": "vigor",
+  "id": "effect.vigor.weak",
+  "kind": "effect",
+  "name": "Свежие силы",
+  "origin": "builtin",
+  "seed": 3426194908,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "buff"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Урон цели уменьшен на 2, 3 х.",
+  "effect": {
+   "canonical": "weakness",
+   "damage_mod": -2,
+   "duration_turns": 3,
+   "mode": "modifier",
+   "polarity": "debuff",
+   "potency": 2
+  },
+  "family": "weakness",
+  "id": "effect.weakness.std",
+  "kind": "effect",
+  "name": "Слабость",
+  "origin": "builtin",
+  "seed": 2669236173,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Урон цели уменьшен на 3, 3 х.",
+  "effect": {
+   "canonical": "weakness",
+   "damage_mod": -3,
+   "duration_turns": 3,
+   "mode": "modifier",
+   "polarity": "debuff",
+   "potency": 3
+  },
+  "family": "weakness",
+  "id": "effect.weakness.strong",
+  "kind": "effect",
+  "name": "Изнеможение",
+  "origin": "builtin",
+  "seed": 205687614,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Урон цели уменьшен на 1, 2 х.",
+  "effect": {
+   "canonical": "weakness",
+   "damage_mod": -1,
+   "duration_turns": 2,
+   "mode": "modifier",
+   "polarity": "debuff",
+   "potency": 1
+  },
+  "family": "weakness",
+  "id": "effect.weakness.weak",
+  "kind": "effect",
+  "name": "Усталость",
+  "origin": "builtin",
+  "seed": 1914692246,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "debuff",
+   "modifier"
+  ],
+  "version": 1
+ }
+]

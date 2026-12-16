@@ -1,0 +1,47 @@
+[
+ {
+  "description": "Урон +2, 2 х.",
+  "effect": {
+   "canonical": "might",
+   "damage_mod": 2,
+   "duration_turns": 2,
+   "mode": "modifier",
+   "polarity": "buff",
+   "potency": 5
+  },
+  "family": "boost",
+  "id": "effect.scifi_boost.std",
+  "kind": "effect",
+  "name": "Боевой стимулятор",
+  "origin": "builtin",
+  "seed": 4118764348,
+  "sets": [],
+  "setting": "scifi",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Оглушение током, выход — обычная проверка, 1 х.",
+  "effect": {
+   "canonical": "stun",
+   "control": "stun",
+   "duration_turns": 1,
+   "exit_check": "normal",
+   "mode": "control",
+   "polarity": "debuff",
+   "potency": 5
+  },
+  "family": "shock",
+  "id": "effect.scifi_shock.std",
+  "kind": "effect",
+  "name": "Электрошок",
+  "origin": "builtin",
+  "seed": 63979445,
+  "sets": [],
+  "setting": "scifi",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ }
+]

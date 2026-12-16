@@ -1,0 +1,70 @@
+{
+ "catalog_contract": "rules-v2/catalog@4b894f5",
+ "corpus_sha256": "6e24af99bbf003112e1d559fb856a0dd68f3cf748a850484addbf378d8bb203f",
+ "counts": {
+  "consumable": {
+   "supported": 1,
+   "total": 1
+  },
+  "effect": {
+   "supported": 2,
+   "total": 2
+  },
+  "encounter": {
+   "supported": 1,
+   "total": 1
+  },
+  "enemy": {
+   "supported": 1,
+   "total": 1
+  },
+  "event": {
+   "supported": 2,
+   "total": 2
+  },
+  "gear": {
+   "supported": 1,
+   "total": 1
+  },
+  "group": {
+   "supported": 2,
+   "total": 2
+  },
+  "item": {
+   "supported": 1,
+   "total": 1
+  },
+  "weapon": {
+   "supported": 2,
+   "total": 2
+  },
+  "world_object": {
+   "supported": 2,
+   "total": 2
+  }
+ },
+ "files": {
+  "consumable.json": "e51e6966d686b721342f9f6c7bd668ac346fe0df2eac3bf3b0a7f38ffc42a668",
+  "effect.json": "2d9e3dba9cda1bcc4115d4f1ec7fc892f17c64f61057a95ed70b2f5b0b253e0d",
+  "encounter.json": "909083d52c104bd95590cc6fa998a3ac8b455cf27b1dd36d8b3a8421cd446c0d",
+  "enemy.json": "5b5ae70b56959889e2e0e0f37067bb1064767e9fff4e0f814089ef8f5fcdd764",
+  "event.json": "51ba96c85fe032d5f8f12c80bef25accbded20a9c520135b30fc962051db8235",
+  "gear.json": "82d7f594e60655e9c28e097ee3a6bb5f51d98e1e4da646d8dd3f02a60c782e2d",
+  "group.json": "8cb8f5571e37873305d7ed2e4a0364089c824cda5b1785e865bff23b59ae164f",
+  "item.json": "76232760c7c1b88d0677870d3d2f3bb3bcdbeb8022a06898e1512d508525366d",
+  "weapon.json": "df76502dd61b737a3daabfaa6111c6d8320c0eed960d35ab41fc7d9f82974aec",
+  "world_object.json": "11e93a88605e47b583227a35619398d26c0d441e0830281d1dce524dfbc52601"
+ },
+ "generator": "corpus-1.0.0",
+ "not_supported": {},
+ "purpose": "incompatible setting test set (scifi) for setting filters",
+ "seed": 1217,
+ "setting": "scifi",
+ "totals": {
+  "invalid": 0,
+  "needs_mechanic": 0,
+  "research_candidate": 0,
+  "supported": 15,
+  "total": 15
+ }
+}

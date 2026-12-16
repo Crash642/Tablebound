@@ -1,0 +1,25 @@
+[
+ {
+  "description": "Усиление «Боевой стимулятор».",
+  "family": "stim",
+  "id": "consumable.scifi_stim.combat",
+  "kind": "consumable",
+  "name": "Инъектор стимулятора",
+  "ops": [
+   {
+    "effect": "effect.scifi_boost.std",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "procedural",
+  "range": 0,
+  "seed": 1805819241,
+  "sets": [],
+  "setting": "scifi",
+  "status": "supported",
+  "tags": [],
+  "target": "self",
+  "version": 1
+ }
+]

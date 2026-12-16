@@ -1,0 +1,66 @@
+[
+ {
+  "blocks_movement": {
+   "closed": true,
+   "locked": true,
+   "open": false
+  },
+  "description": "Шлюз: открывается ключ-картой допуска.",
+  "family": "door",
+  "id": "world_object.scifi_door.bulkhead",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.scifi_open.airlock",
+    "to_state": "closed"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Гермошлюз",
+  "origin": "procedural",
+  "seed": 4199683996,
+  "sets": [],
+  "setting": "scifi",
+  "states": [
+   "locked",
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Открывает шлюзы группы «Допуск: шлюзы».",
+  "family": "key",
+  "id": "world_object.scifi_key.keycard",
+  "interactions": [
+   {
+    "action": "take"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Ключ-карта допуска",
+  "origin": "procedural",
+  "portable": true,
+  "seed": 1679985079,
+  "sets": [],
+  "setting": "scifi",
+  "status": "supported",
+  "subtype": "key",
+  "tags": [],
+  "version": 1
+ }
+]

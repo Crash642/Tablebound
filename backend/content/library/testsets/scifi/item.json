@@ -1,0 +1,17 @@
+[
+ {
+  "description": "Обычная вещь без механики.",
+  "family": "chip",
+  "id": "item.scifi_chip.data",
+  "kind": "item",
+  "material": "кремний",
+  "name": "Чип с данными",
+  "origin": "procedural",
+  "seed": 4266372474,
+  "sets": [],
+  "setting": "scifi",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ }
+]

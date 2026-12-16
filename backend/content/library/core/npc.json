@@ -1,0 +1,1539 @@
+[
+ {
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 1,
+     "damage": 2,
+     "name": "Укус",
+     "on_hit": [],
+     "range": 1,
+     "stat": "dexterity"
+    }
+   ],
+   "hp": 8,
+   "stats": {
+    "dexterity": 3,
+    "endurance": 2,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 4,
+    "strength": 1
+   }
+  },
+  "campaign_bound": false,
+  "description": "NPC (спутник). Есть боевые характеристики.",
+  "dialogues": [],
+  "family": "companion",
+  "id": "npc.companion.dog",
+  "kind": "npc",
+  "name": "Пёс Верный",
+  "origin": "procedural",
+  "role": "companion",
+  "seed": 3991314198,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "companion"
+  ],
+  "version": 1
+ },
+ {
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Удар мечом",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 12,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 3,
+    "intellect": 0,
+    "luck": 1,
+    "perception": 1,
+    "strength": 3
+   }
+  },
+  "campaign_bound": false,
+  "description": "NPC (спутник). Есть боевые характеристики. Разговоры: Путник: старый солдат.",
+  "dialogues": [
+   "dialogue.traveler.soldier"
+  ],
+  "family": "companion",
+  "id": "npc.companion.mercenary",
+  "kind": "npc",
+  "name": "Наёмница Верея",
+  "origin": "procedural",
+  "role": "companion",
+  "seed": 730519054,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "companion"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (спутник). Без боевых характеристик. Разговоры: Путник: слухи с дороги.",
+  "dialogues": [
+   "dialogue.traveler.rumors"
+  ],
+  "family": "companion",
+  "id": "npc.companion.squire",
+  "kind": "npc",
+  "name": "Оруженосец Петя",
+  "origin": "procedural",
+  "role": "companion",
+  "seed": 2149948989,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "companion"
+  ],
+  "version": 1
+ },
+ {
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Удар алебардой",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 10,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": 1,
+    "luck": 0,
+    "perception": 2,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "NPC (стража). Есть боевые характеристики. Разговоры: Стражник: оружейная.",
+  "dialogues": [
+   "dialogue.guard.armory"
+  ],
+  "family": "guard",
+  "id": "npc.guard.armorer",
+  "kind": "npc",
+  "name": "Оружейник гарнизона",
+  "origin": "procedural",
+  "role": "guard",
+  "seed": 2569714481,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "guard"
+  ],
+  "version": 1
+ },
+ {
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Удар алебардой",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 10,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": 1,
+    "luck": 0,
+    "perception": 2,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "NPC (стража). Есть боевые характеристики. Разговоры: Стражник: подвыпивший стражник.",
+  "dialogues": [
+   "dialogue.guard.drunk"
+  ],
+  "family": "guard",
+  "id": "npc.guard.drunk",
+  "kind": "npc",
+  "name": "Подвыпивший стражник Митяй",
+  "origin": "procedural",
+  "role": "guard",
+  "seed": 2084271973,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "guard"
+  ],
+  "version": 1
+ },
+ {
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Удар алебардой",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 10,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": 1,
+    "luck": 0,
+    "perception": 2,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "NPC (стража). Есть боевые характеристики. Разговоры: Стражник: у ворот.",
+  "dialogues": [
+   "dialogue.guard.gate"
+  ],
+  "family": "guard",
+  "id": "npc.guard.gate_guard",
+  "kind": "npc",
+  "name": "Стражник у ворот",
+  "origin": "procedural",
+  "role": "guard",
+  "seed": 1879132503,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "guard"
+  ],
+  "version": 1
+ },
+ {
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Удар алебардой",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 10,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": 1,
+    "luck": 0,
+    "perception": 2,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "NPC (стража). Есть боевые характеристики. Разговоры: Стражник: комендантский час.",
+  "dialogues": [
+   "dialogue.guard.curfew"
+  ],
+  "family": "guard",
+  "id": "npc.guard.halberdier",
+  "kind": "npc",
+  "name": "Стражник с алебардой",
+  "origin": "procedural",
+  "role": "guard",
+  "seed": 3737814443,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "guard"
+  ],
+  "version": 1
+ },
+ {
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Удар алебардой",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 10,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": 1,
+    "luck": 0,
+    "perception": 2,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "NPC (стража). Есть боевые характеристики. Разговоры: Стражник: о пленнике.",
+  "dialogues": [
+   "dialogue.guard.prisoner"
+  ],
+  "family": "guard",
+  "id": "npc.guard.jailer",
+  "kind": "npc",
+  "name": "Тюремщик Хорь",
+  "origin": "procedural",
+  "role": "guard",
+  "seed": 3424655234,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "guard"
+  ],
+  "version": 1
+ },
+ {
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Удар алебардой",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 10,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": 1,
+    "luck": 0,
+    "perception": 2,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "NPC (стража). Есть боевые характеристики. Разговоры: Стражник: дозорная башня.",
+  "dialogues": [
+   "dialogue.guard.tower"
+  ],
+  "family": "guard",
+  "id": "npc.guard.lookout",
+  "kind": "npc",
+  "name": "Часовой на башне",
+  "origin": "procedural",
+  "role": "guard",
+  "seed": 1668683426,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "guard"
+  ],
+  "version": 1
+ },
+ {
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Удар алебардой",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 10,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": 1,
+    "luck": 0,
+    "perception": 2,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "NPC (стража). Есть боевые характеристики. Разговоры: Стражник: ночной дозор.",
+  "dialogues": [
+   "dialogue.guard.patrol"
+  ],
+  "family": "guard",
+  "id": "npc.guard.night_watch",
+  "kind": "npc",
+  "name": "Ночной дозорный",
+  "origin": "procedural",
+  "role": "guard",
+  "seed": 2564507818,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "guard"
+  ],
+  "version": 1
+ },
+ {
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Удар алебардой",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 10,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": 1,
+    "luck": 0,
+    "perception": 2,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "NPC (стража). Есть боевые характеристики. Разговоры: Стражник: вербовщик.",
+  "dialogues": [
+   "dialogue.guard.recruit"
+  ],
+  "family": "guard",
+  "id": "npc.guard.recruiter",
+  "kind": "npc",
+  "name": "Вербовщик Тарас",
+  "origin": "procedural",
+  "role": "guard",
+  "seed": 596129117,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "guard"
+  ],
+  "version": 1
+ },
+ {
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Удар алебардой",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 10,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": 1,
+    "luck": 0,
+    "perception": 2,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "NPC (стража). Есть боевые характеристики. Разговоры: Стражник: розыск, Стражник: ветеран гарнизона.",
+  "dialogues": [
+   "dialogue.guard.wanted",
+   "dialogue.guard.veteran"
+  ],
+  "family": "guard",
+  "id": "npc.guard.sergeant",
+  "kind": "npc",
+  "name": "Сержант Ольга Крепь",
+  "origin": "procedural",
+  "role": "guard",
+  "seed": 2336292852,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "guard"
+  ],
+  "version": 1
+ },
+ {
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Удар алебардой",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 10,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": 1,
+    "luck": 0,
+    "perception": 2,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "NPC (стража). Есть боевые характеристики. Разговоры: Стражник: мостовая пошлина.",
+  "dialogues": [
+   "dialogue.guard.toll"
+  ],
+  "family": "guard",
+  "id": "npc.guard.toll",
+  "kind": "npc",
+  "name": "Сборщик пошлины у моста",
+  "origin": "procedural",
+  "role": "guard",
+  "seed": 117611374,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "guard"
+  ],
+  "version": 1
+ },
+ {
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Удар алебардой",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 10,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": 1,
+    "luck": 0,
+    "perception": 2,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "NPC (стража). Есть боевые характеристики. Разговоры: Стражник: ветеран гарнизона.",
+  "dialogues": [
+   "dialogue.guard.veteran"
+  ],
+  "family": "guard",
+  "id": "npc.guard.veteran",
+  "kind": "npc",
+  "name": "Старый ветеран Грач",
+  "origin": "procedural",
+  "role": "guard",
+  "seed": 3665654912,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "guard"
+  ],
+  "version": 1
+ },
+ {
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Удар алебардой",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 10,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": 1,
+    "luck": 0,
+    "perception": 2,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "NPC (стража). Есть боевые характеристики. Разговоры: Стражник: заблудившийся патруль.",
+  "dialogues": [
+   "dialogue.guard.lost_post"
+  ],
+  "family": "guard",
+  "id": "npc.guard.young_guard",
+  "kind": "npc",
+  "name": "Молодой стражник Ян",
+  "origin": "procedural",
+  "role": "guard",
+  "seed": 3830480633,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "guard"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (даёт задания). Без боевых характеристик. Разговоры: Селянин: совет старосты.",
+  "dialogues": [
+   "dialogue.villager.elder"
+  ],
+  "family": "quest_giver",
+  "id": "npc.quest_giver.elder",
+  "kind": "npc",
+  "name": "Староста Гордей",
+  "origin": "procedural",
+  "role": "quest_giver",
+  "seed": 519985002,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "quest_giver"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (даёт задания). Без боевых характеристик. Разговоры: Селянин: могильщик.",
+  "dialogues": [
+   "dialogue.villager.gravedigger"
+  ],
+  "family": "quest_giver",
+  "id": "npc.quest_giver.gravedigger",
+  "kind": "npc",
+  "name": "Могильщик Ефим",
+  "origin": "procedural",
+  "role": "quest_giver",
+  "seed": 3373957846,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "quest_giver"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (даёт задания). Без боевых характеристик. Разговоры: Селянин: травница.",
+  "dialogues": [
+   "dialogue.villager.herbalist"
+  ],
+  "family": "quest_giver",
+  "id": "npc.quest_giver.herbalist",
+  "kind": "npc",
+  "name": "Травница Агафья",
+  "origin": "procedural",
+  "role": "quest_giver",
+  "seed": 1824742924,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "quest_giver"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (даёт задания). Без боевых характеристик. Разговоры: Селянин: мельник.",
+  "dialogues": [
+   "dialogue.villager.miller"
+  ],
+  "family": "quest_giver",
+  "id": "npc.quest_giver.miller",
+  "kind": "npc",
+  "name": "Мельник Фома",
+  "origin": "procedural",
+  "role": "quest_giver",
+  "seed": 757635866,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "quest_giver"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (даёт задания). Без боевых характеристик. Разговоры: Селянин: пастух.",
+  "dialogues": [
+   "dialogue.villager.shepherd"
+  ],
+  "family": "quest_giver",
+  "id": "npc.quest_giver.shepherd",
+  "kind": "npc",
+  "name": "Пастух Остап",
+  "origin": "procedural",
+  "role": "quest_giver",
+  "seed": 413331916,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "quest_giver"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (даёт задания). Без боевых характеристик. Разговоры: Селянин: кузнец.",
+  "dialogues": [
+   "dialogue.villager.smith"
+  ],
+  "family": "quest_giver",
+  "id": "npc.quest_giver.smith",
+  "kind": "npc",
+  "name": "Кузнец Ратибор",
+  "origin": "procedural",
+  "role": "quest_giver",
+  "seed": 1760675836,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "quest_giver"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (даёт задания). Без боевых характеристик. Разговоры: Селянин: вдова.",
+  "dialogues": [
+   "dialogue.villager.widow"
+  ],
+  "family": "quest_giver",
+  "id": "npc.quest_giver.widow",
+  "kind": "npc",
+  "name": "Вдова Ульяна",
+  "origin": "procedural",
+  "role": "quest_giver",
+  "seed": 3626223267,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "quest_giver"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (мудрец). Без боевых характеристик. Разговоры: Мудрец: о звёздах.",
+  "dialogues": [
+   "dialogue.sage.stars"
+  ],
+  "family": "sage",
+  "id": "npc.sage.astronomer",
+  "kind": "npc",
+  "name": "Звездочёт Аристарх",
+  "origin": "procedural",
+  "role": "sage",
+  "seed": 3583387095,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "sage"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (мудрец). Без боевых характеристик. Разговоры: Мудрец: о чудовищах.",
+  "dialogues": [
+   "dialogue.sage.monsters"
+  ],
+  "family": "sage",
+  "id": "npc.sage.bestiarist",
+  "kind": "npc",
+  "name": "Бестиарист Ингвар",
+  "origin": "procedural",
+  "role": "sage",
+  "seed": 2119453437,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "sage"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (мудрец). Без боевых характеристик. Разговоры: Мудрец: картограф.",
+  "dialogues": [
+   "dialogue.sage.maps"
+  ],
+  "family": "sage",
+  "id": "npc.sage.cartographer",
+  "kind": "npc",
+  "name": "Картограф Северин",
+  "origin": "procedural",
+  "role": "sage",
+  "seed": 3754320644,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "sage"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (мудрец). Без боевых характеристик. Разговоры: Мудрец: история края.",
+  "dialogues": [
+   "dialogue.sage.history"
+  ],
+  "family": "sage",
+  "id": "npc.sage.chronicler",
+  "kind": "npc",
+  "name": "Летописец Нестор",
+  "origin": "procedural",
+  "role": "sage",
+  "seed": 3909973666,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "sage"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (мудрец). Без боевых характеристик. Разговоры: Мудрец: толкование снов.",
+  "dialogues": [
+   "dialogue.sage.dreams"
+  ],
+  "family": "sage",
+  "id": "npc.sage.dreamer",
+  "kind": "npc",
+  "name": "Толковательница снов Аглая",
+  "origin": "procedural",
+  "role": "sage",
+  "seed": 2589109676,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "sage"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (мудрец). Без боевых характеристик. Разговоры: Мудрец: травничество.",
+  "dialogues": [
+   "dialogue.sage.herbs"
+  ],
+  "family": "sage",
+  "id": "npc.sage.healer",
+  "kind": "npc",
+  "name": "Знахарь Лука",
+  "origin": "procedural",
+  "role": "sage",
+  "seed": 1167242091,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "sage"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (мудрец). Без боевых характеристик. Разговоры: Мудрец: алхимия.",
+  "dialogues": [
+   "dialogue.sage.alchemy"
+  ],
+  "family": "sage",
+  "id": "npc.sage.hermit",
+  "kind": "npc",
+  "name": "Алхимик-отшельник Корней",
+  "origin": "procedural",
+  "role": "sage",
+  "seed": 1649712039,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "sage"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (мудрец). Без боевых характеристик. Разговоры: Мудрец: загадка.",
+  "dialogues": [
+   "dialogue.sage.riddle"
+  ],
+  "family": "sage",
+  "id": "npc.sage.old_man",
+  "kind": "npc",
+  "name": "Загадочный старец",
+  "origin": "procedural",
+  "role": "sage",
+  "seed": 911155881,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "sage"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (мудрец). Без боевых характеристик. Разговоры: Мудрец: руны.",
+  "dialogues": [
+   "dialogue.sage.runes"
+  ],
+  "family": "sage",
+  "id": "npc.sage.runesmith",
+  "kind": "npc",
+  "name": "Рунознатец Велимир",
+  "origin": "procedural",
+  "role": "sage",
+  "seed": 444536124,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "sage"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (мудрец). Без боевых характеристик. Разговоры: Мудрец: пророчество.",
+  "dialogues": [
+   "dialogue.sage.prophecy"
+  ],
+  "family": "sage",
+  "id": "npc.sage.seer",
+  "kind": "npc",
+  "name": "Провидица Дарина",
+  "origin": "procedural",
+  "role": "sage",
+  "seed": 3848440757,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "sage"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": true,
+  "description": "NPC (сюжетный персонаж). Без боевых характеристик. Разговоры: Сюжетный разговор: беглый культист. Привязан к сюжету конкретной кампании.",
+  "dialogues": [
+   "dialogue.story.defector"
+  ],
+  "family": "story",
+  "id": "npc.story.defector",
+  "kind": "npc",
+  "name": "Беглый культист Шёпот",
+  "origin": "procedural",
+  "role": "story",
+  "seed": 3372564693,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": true,
+  "description": "NPC (сюжетный персонаж). Без боевых характеристик. Разговоры: Сюжетный разговор: переговоры с Хозяином башни. Привязан к сюжету конкретной кампании.",
+  "dialogues": [
+   "dialogue.story.tower_parley"
+  ],
+  "family": "story",
+  "id": "npc.story.herald",
+  "kind": "npc",
+  "name": "Глашатай Хозяина башни",
+  "origin": "procedural",
+  "role": "story",
+  "seed": 1550273568,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": true,
+  "description": "NPC (сюжетный персонаж). Без боевых характеристик. Разговоры: Сюжетный разговор: пленный рыцарь. Привязан к сюжету конкретной кампании.",
+  "dialogues": [
+   "dialogue.story.captive_knight"
+  ],
+  "family": "story",
+  "id": "npc.story.knight",
+  "kind": "npc",
+  "name": "Пленный рыцарь Всеволод",
+  "origin": "procedural",
+  "role": "story",
+  "seed": 3239738589,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": true,
+  "description": "NPC (сюжетный персонаж). Без боевых характеристик. Разговоры: Сюжетный разговор: сделка с Королём-личом. Привязан к сюжету конкретной кампании.",
+  "dialogues": [
+   "dialogue.story.lich_bargain"
+  ],
+  "family": "story",
+  "id": "npc.story.lich_shade",
+  "kind": "npc",
+  "name": "Тень Короля-лича",
+  "origin": "procedural",
+  "role": "story",
+  "seed": 299919241,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": true,
+  "description": "NPC (сюжетный персонаж). Без боевых характеристик. Разговоры: Сюжетный разговор: мать пропавшей дочери. Привязан к сюжету конкретной кампании.",
+  "dialogues": [
+   "dialogue.story.mother"
+  ],
+  "family": "story",
+  "id": "npc.story.mother",
+  "kind": "npc",
+  "name": "Мать пропавшей Евдокия",
+  "origin": "procedural",
+  "role": "story",
+  "seed": 1205704300,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": true,
+  "description": "NPC (сюжетный персонаж). Без боевых характеристик. Разговоры: Сюжетный разговор: предложение Седого Ворона. Привязан к сюжету конкретной кампании.",
+  "dialogues": [
+   "dialogue.story.raven_offer"
+  ],
+  "family": "story",
+  "id": "npc.story.raven_envoy",
+  "kind": "npc",
+  "name": "Посланник Седого Ворона",
+  "origin": "procedural",
+  "role": "story",
+  "seed": 2549199960,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (путник). Без боевых характеристик. Разговоры: Путник: потерявшийся мальчик.",
+  "dialogues": [
+   "dialogue.traveler.lost_child"
+  ],
+  "family": "traveler",
+  "id": "npc.traveler.boy",
+  "kind": "npc",
+  "name": "Мальчик Тим",
+  "origin": "procedural",
+  "role": "traveler",
+  "seed": 609449192,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "traveler"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (путник). Без боевых характеристик. Разговоры: Путник: гонец.",
+  "dialogues": [
+   "dialogue.traveler.courier"
+  ],
+  "family": "traveler",
+  "id": "npc.traveler.courier",
+  "kind": "npc",
+  "name": "Гонец Быстрослав",
+  "origin": "procedural",
+  "role": "traveler",
+  "seed": 1683613620,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "traveler"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (путник). Без боевых характеристик. Разговоры: Путник: игрок.",
+  "dialogues": [
+   "dialogue.traveler.gambler"
+  ],
+  "family": "traveler",
+  "id": "npc.traveler.gambler",
+  "kind": "npc",
+  "name": "Шулер Лис",
+  "origin": "procedural",
+  "role": "traveler",
+  "seed": 3350960654,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "traveler"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (путник). Без боевых характеристик. Разговоры: Путник: охотник.",
+  "dialogues": [
+   "dialogue.traveler.hunter"
+  ],
+  "family": "traveler",
+  "id": "npc.traveler.hunter",
+  "kind": "npc",
+  "name": "Охотник Ждан",
+  "origin": "procedural",
+  "role": "traveler",
+  "seed": 455349109,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "traveler"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (путник). Без боевых характеристик. Разговоры: Путник: ограбленный купец.",
+  "dialogues": [
+   "dialogue.traveler.merchant"
+  ],
+  "family": "traveler",
+  "id": "npc.traveler.merchant",
+  "kind": "npc",
+  "name": "Ограбленный купец Савва",
+  "origin": "procedural",
+  "role": "traveler",
+  "seed": 2127596963,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "traveler"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (путник). Без боевых характеристик. Разговоры: Путник: менестрель.",
+  "dialogues": [
+   "dialogue.traveler.minstrel"
+  ],
+  "family": "traveler",
+  "id": "npc.traveler.minstrel",
+  "kind": "npc",
+  "name": "Менестрель Рябина",
+  "origin": "procedural",
+  "role": "traveler",
+  "seed": 4239291139,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "traveler"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (путник). Без боевых характеристик. Разговоры: Путник: странствующий монах.",
+  "dialogues": [
+   "dialogue.traveler.monk"
+  ],
+  "family": "traveler",
+  "id": "npc.traveler.monk",
+  "kind": "npc",
+  "name": "Монах Илларион",
+  "origin": "procedural",
+  "role": "traveler",
+  "seed": 3246881212,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "traveler"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (путник). Без боевых характеристик. Разговоры: Путник: паломник.",
+  "dialogues": [
+   "dialogue.traveler.pilgrim"
+  ],
+  "family": "traveler",
+  "id": "npc.traveler.pilgrim",
+  "kind": "npc",
+  "name": "Паломница Вера",
+  "origin": "procedural",
+  "role": "traveler",
+  "seed": 4198098889,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "traveler"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (путник). Без боевых характеристик. Разговоры: Путник: беженка.",
+  "dialogues": [
+   "dialogue.traveler.refugee"
+  ],
+  "family": "traveler",
+  "id": "npc.traveler.refugee",
+  "kind": "npc",
+  "name": "Беженка Марфа",
+  "origin": "procedural",
+  "role": "traveler",
+  "seed": 950354468,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "traveler"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (путник). Без боевых характеристик. Разговоры: Путник: странствующий учёный.",
+  "dialogues": [
+   "dialogue.traveler.scholar"
+  ],
+  "family": "traveler",
+  "id": "npc.traveler.scholar",
+  "kind": "npc",
+  "name": "Учёный Тихомир",
+  "origin": "procedural",
+  "role": "traveler",
+  "seed": 2298811195,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "traveler"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (путник). Без боевых характеристик. Разговоры: Путник: старый солдат.",
+  "dialogues": [
+   "dialogue.traveler.soldier"
+  ],
+  "family": "traveler",
+  "id": "npc.traveler.soldier",
+  "kind": "npc",
+  "name": "Старый солдат Кузьма",
+  "origin": "procedural",
+  "role": "traveler",
+  "seed": 2860648038,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "traveler"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (путник). Без боевых характеристик. Разговоры: Путник: бродячий сказочник.",
+  "dialogues": [
+   "dialogue.traveler.peddler"
+  ],
+  "family": "traveler",
+  "id": "npc.traveler.storyteller",
+  "kind": "npc",
+  "name": "Сказочник Пересвет",
+  "origin": "procedural",
+  "role": "traveler",
+  "seed": 3437467350,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "traveler"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (путник). Без боевых характеристик. Разговоры: Путник: слухи с дороги.",
+  "dialogues": [
+   "dialogue.traveler.rumors"
+  ],
+  "family": "traveler",
+  "id": "npc.traveler.wanderer",
+  "kind": "npc",
+  "name": "Усталый путник",
+  "origin": "procedural",
+  "role": "traveler",
+  "seed": 2495212615,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "traveler"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (житель). Без боевых характеристик. Разговоры: Селянин: сторож амбара.",
+  "dialogues": [
+   "dialogue.villager.night_watch"
+  ],
+  "family": "villager",
+  "id": "npc.villager.barn_watch",
+  "kind": "npc",
+  "name": "Сторож амбара Тит",
+  "origin": "procedural",
+  "role": "villager",
+  "seed": 821697479,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "villager"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (житель). Без боевых характеристик. Разговоры: Селянин: пасечник.",
+  "dialogues": [
+   "dialogue.villager.beekeeper"
+  ],
+  "family": "villager",
+  "id": "npc.villager.beekeeper",
+  "kind": "npc",
+  "name": "Пасечник Мирон",
+  "origin": "procedural",
+  "role": "villager",
+  "seed": 390200607,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "villager"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (житель). Без боевых характеристик. Разговоры: Селянин: фермер.",
+  "dialogues": [
+   "dialogue.villager.farmer"
+  ],
+  "family": "villager",
+  "id": "npc.villager.farmer",
+  "kind": "npc",
+  "name": "Фермер Прохор",
+  "origin": "procedural",
+  "role": "villager",
+  "seed": 575159193,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "villager"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (житель). Без боевых характеристик. Разговоры: Селянин: рыбак.",
+  "dialogues": [
+   "dialogue.villager.fisherman"
+  ],
+  "family": "villager",
+  "id": "npc.villager.fisherman",
+  "kind": "npc",
+  "name": "Рыбак Ерёма",
+  "origin": "procedural",
+  "role": "villager",
+  "seed": 3270734166,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "villager"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (житель). Без боевых характеристик. Разговоры: Селянин: любопытная девочка.",
+  "dialogues": [
+   "dialogue.villager.child"
+  ],
+  "family": "villager",
+  "id": "npc.villager.girl",
+  "kind": "npc",
+  "name": "Девочка Ласка",
+  "origin": "procedural",
+  "role": "villager",
+  "seed": 1148523643,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "villager"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (житель). Без боевых характеристик. Разговоры: Селянин: трактирщица.",
+  "dialogues": [
+   "dialogue.villager.innkeeper"
+  ],
+  "family": "villager",
+  "id": "npc.villager.innkeeper",
+  "kind": "npc",
+  "name": "Трактирщица Злата",
+  "origin": "procedural",
+  "role": "villager",
+  "seed": 1593311209,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "villager"
+  ],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "NPC (житель). Без боевых характеристик. Разговоры: Селянин: каменщик.",
+  "dialogues": [
+   "dialogue.villager.mason"
+  ],
+  "family": "villager",
+  "id": "npc.villager.mason",
+  "kind": "npc",
+  "name": "Каменщик Савелий",
+  "origin": "procedural",
+  "role": "villager",
+  "seed": 3378688436,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "villager"
+  ],
+  "version": 1
+ }
+]

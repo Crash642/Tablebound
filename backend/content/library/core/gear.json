@@ -1,0 +1,1627 @@
+[
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, удача -1, иммунитет к: poison. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "amulet",
+  "id": "gear.amulet.antivenom",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.necklace"
+  },
+  "movement_mod": 0,
+  "name": "Амулет-противоядие",
+  "origin": "procedural",
+  "resist": [
+   "poison"
+  ],
+  "seed": 1498084952,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "luck": -1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, восприятие -1, иммунитет к: bleed. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "amulet",
+  "id": "gear.amulet.blood",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.necklace"
+  },
+  "movement_mod": 0,
+  "name": "Амулет запёкшейся крови",
+  "origin": "procedural",
+  "resist": [
+   "bleed"
+  ],
+  "seed": 3182940987,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "perception": -1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, сила -1, иммунитет к: daze. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "amulet",
+  "id": "gear.amulet.clarity",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.necklace"
+  },
+  "movement_mod": 0,
+  "name": "Амулет ясного ума",
+  "origin": "procedural",
+  "resist": [
+   "daze"
+  ],
+  "seed": 1255937986,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "strength": -1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, выносливость -1, иммунитет к: burn. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "amulet",
+  "id": "gear.amulet.ember",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.necklace"
+  },
+  "movement_mod": 0,
+  "name": "Амулет тлеющего угля",
+  "origin": "procedural",
+  "resist": [
+   "burn"
+  ],
+  "seed": 449931268,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "endurance": -1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, удача -1, иммунитет к: sickness. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "amulet",
+  "id": "gear.amulet.health",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.necklace"
+  },
+  "movement_mod": 0,
+  "name": "Амулет здоровья",
+  "origin": "procedural",
+  "resist": [
+   "sickness"
+  ],
+  "seed": 2062909288,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "luck": -1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, ловкость -1, иммунитет к: stun. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "amulet",
+  "id": "gear.amulet.steadfast",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.necklace"
+  },
+  "movement_mod": 0,
+  "name": "Амулет непоколебимости",
+  "origin": "procedural",
+  "resist": [
+   "stun"
+  ],
+  "seed": 34941487,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "dexterity": -1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, интеллект -1, иммунитет к: curse. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "amulet",
+  "id": "gear.amulet.warding",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.necklace"
+  },
+  "movement_mod": 0,
+  "name": "Оберег от сглаза",
+  "origin": "procedural",
+  "resist": [
+   "curse"
+  ],
+  "seed": 341840691,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "intellect": -1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, интеллект -1, сила +1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "belt",
+  "id": "gear.belt.giant",
+  "kind": "gear",
+  "media": {},
+  "movement_mod": 0,
+  "name": "Пояс силача",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 777041726,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "intellect": -1,
+   "strength": 1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, ловкость -1, удача +1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "belt",
+  "id": "gear.belt.pouches",
+  "kind": "gear",
+  "media": {},
+  "movement_mod": 0,
+  "name": "Пояс с подсумками",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 3768624032,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "dexterity": -1,
+   "luck": 1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, ловкость +1, выносливость -1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "boots",
+  "id": "gear.boots.soft",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.boots"
+  },
+  "movement_mod": 0,
+  "name": "Мягкие сапоги",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 2649460829,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "dexterity": 1,
+   "endurance": -1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, ловкость -1, иммунитет к: root. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "boots",
+  "id": "gear.boots.steady",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.boots"
+  },
+  "movement_mod": 0,
+  "name": "Подкованные сапоги",
+  "origin": "procedural",
+  "resist": [
+   "root"
+  ],
+  "seed": 545050346,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "dexterity": -1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": -1,
+  "description": "Аксессуар: защита -1, движение +1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "boots",
+  "id": "gear.boots.swift",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.boots"
+  },
+  "movement_mod": 1,
+  "name": "Сапоги скорохода",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 3524531666,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {},
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 3,
+  "description": "Доспех: защита +3, ловкость -1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "brigandine",
+  "id": "gear.brigandine.base",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_breastplate"
+  },
+  "movement_mod": 0,
+  "name": "Бригантина",
+  "origin": "builtin",
+  "resist": [],
+  "seed": 2838550403,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "dexterity": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 3,
+  "description": "Доспех: защита +3, движение -1, ловкость -1, иммунитет к: burn. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от горения, движение −1.",
+  "family": "brigandine",
+  "id": "gear.brigandine.fireproof",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_breastplate"
+  },
+  "movement_mod": -1,
+  "name": "Огнеупорная бригантина",
+  "origin": "procedural",
+  "resist": [
+   "burn"
+  ],
+  "seed": 2585309712,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "dexterity": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "fireproof"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 3,
+  "description": "Доспех: защита +3, ловкость -1, удача -1, иммунитет к: curse. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от проклятия, удача −1.",
+  "family": "brigandine",
+  "id": "gear.brigandine.warded",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_breastplate"
+  },
+  "movement_mod": 0,
+  "name": "Заговорённая бригантина",
+  "origin": "procedural",
+  "resist": [
+   "curse"
+  ],
+  "seed": 641641213,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "dexterity": -1,
+   "luck": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "warded"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 1,
+  "description": "Щит: защита +1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "buckler",
+  "id": "gear.buckler.base",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.shield_round"
+  },
+  "movement_mod": 0,
+  "name": "Баклер",
+  "origin": "builtin",
+  "resist": [],
+  "seed": 1125239873,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "shield",
+  "stat_mods": {},
+  "status": "supported",
+  "tags": [
+   "shield"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Щит: защита +0, иммунитет к: blind. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от ослепления, защита −1.",
+  "family": "buckler",
+  "id": "gear.buckler.mirrored",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.shield_round"
+  },
+  "movement_mod": 0,
+  "name": "Зеркальный баклер",
+  "origin": "procedural",
+  "resist": [
+   "blind"
+  ],
+  "seed": 1985437008,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "shield",
+  "stat_mods": {},
+  "status": "supported",
+  "tags": [
+   "mirrored",
+   "shield"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 1,
+  "description": "Щит: защита +1, удача -1, иммунитет к: curse. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от проклятия, удача −1.",
+  "family": "buckler",
+  "id": "gear.buckler.warded",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.shield_round"
+  },
+  "movement_mod": 0,
+  "name": "Заговорённый баклер",
+  "origin": "procedural",
+  "resist": [
+   "curse"
+  ],
+  "seed": 1119010989,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "shield",
+  "stat_mods": {
+   "luck": -1
+  },
+  "status": "supported",
+  "tags": [
+   "shield",
+   "warded"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 3,
+  "description": "Доспех: защита +3, движение -1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "chain",
+  "id": "gear.chain.base",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_chainmail"
+  },
+  "movement_mod": -1,
+  "name": "Кольчуга",
+  "origin": "builtin",
+  "resist": [],
+  "seed": 666928775,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {},
+  "status": "supported",
+  "tags": [
+   "armor"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 3,
+  "description": "Доспех: защита +3, движение -2, иммунитет к: burn. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от горения, движение −1.",
+  "family": "chain",
+  "id": "gear.chain.fireproof",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_chainmail"
+  },
+  "movement_mod": -2,
+  "name": "Огнеупорная кольчуга",
+  "origin": "procedural",
+  "resist": [
+   "burn"
+  ],
+  "seed": 1983280385,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {},
+  "status": "supported",
+  "tags": [
+   "armor",
+   "fireproof"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 4,
+  "description": "Доспех: защита +4, движение -2. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защита +1, движение −1.",
+  "family": "chain",
+  "id": "gear.chain.reinforced",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_chainmail"
+  },
+  "movement_mod": -2,
+  "name": "Укреплённая кольчуга",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 3093901394,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {},
+  "status": "supported",
+  "tags": [
+   "armor",
+   "reinforced"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 3,
+  "description": "Доспех: защита +3, движение -1, удача -1, иммунитет к: curse. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от проклятия, удача −1.",
+  "family": "chain",
+  "id": "gear.chain.warded",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_chainmail"
+  },
+  "movement_mod": -1,
+  "name": "Заговорённая кольчуга",
+  "origin": "procedural",
+  "resist": [
+   "curse"
+  ],
+  "seed": 1990236078,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "luck": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "warded"
+  ],
+  "version": 1
+ },
+ {
+  "defense": -1,
+  "description": "Аксессуар: защита -1, ловкость +1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "cloak",
+  "id": "gear.cloak.shadow",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.cloak"
+  },
+  "movement_mod": 0,
+  "name": "Плащ теней",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 2955925531,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "dexterity": 1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, движение -1, выносливость +1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "cloak",
+  "id": "gear.cloak.traveler",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.cloak"
+  },
+  "movement_mod": -1,
+  "name": "Дорожный плащ",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 489726042,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "endurance": 1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, ловкость -1, иммунитет к: slow. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "cloak",
+  "id": "gear.cloak.wool",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.cloak"
+  },
+  "movement_mod": 0,
+  "name": "Шерстяной плащ",
+  "origin": "procedural",
+  "resist": [
+   "slow"
+  ],
+  "seed": 112691011,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "dexterity": -1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 1,
+  "description": "Аксессуар: защита +1, ловкость -1, сила +1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "gloves",
+  "id": "gear.gloves.gauntlets",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.gauntlet"
+  },
+  "movement_mod": 0,
+  "name": "Латные рукавицы",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 2542557341,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "dexterity": -1,
+   "strength": 1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, ловкость +1, сила -1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "gloves",
+  "id": "gear.gloves.thief",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.gauntlet"
+  },
+  "movement_mod": 0,
+  "name": "Перчатки взломщика",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 3063556261,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "dexterity": 1,
+   "strength": -1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 2,
+  "description": "Щит: защита +2, движение -1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "heater",
+  "id": "gear.heater.base",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.shield_heater"
+  },
+  "movement_mod": -1,
+  "name": "Геральдический щит",
+  "origin": "builtin",
+  "resist": [],
+  "seed": 1554465045,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "shield",
+  "stat_mods": {},
+  "status": "supported",
+  "tags": [
+   "shield"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 2,
+  "description": "Щит: защита +2, движение -2, иммунитет к: burn. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от горения, движение −1.",
+  "family": "heater",
+  "id": "gear.heater.fireproof",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.shield_heater"
+  },
+  "movement_mod": -2,
+  "name": "Огнеупорный геральдический щит",
+  "origin": "procedural",
+  "resist": [
+   "burn"
+  ],
+  "seed": 534762613,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "shield",
+  "stat_mods": {},
+  "status": "supported",
+  "tags": [
+   "fireproof",
+   "shield"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 1,
+  "description": "Щит: защита +1, движение -1, иммунитет к: blind. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от ослепления, защита −1.",
+  "family": "heater",
+  "id": "gear.heater.mirrored",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.shield_heater"
+  },
+  "movement_mod": -1,
+  "name": "Зеркальный геральдический щит",
+  "origin": "procedural",
+  "resist": [
+   "blind"
+  ],
+  "seed": 1106754553,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "shield",
+  "stat_mods": {},
+  "status": "supported",
+  "tags": [
+   "mirrored",
+   "shield"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, восприятие -1, иммунитет к: blind. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "helm",
+  "id": "gear.helm.blinders",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.helmet"
+  },
+  "movement_mod": 0,
+  "name": "Шлем с забралом",
+  "origin": "procedural",
+  "resist": [
+   "blind"
+  ],
+  "seed": 1563265158,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "perception": -1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, восприятие +1, сила -1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "helm",
+  "id": "gear.helm.circlet",
+  "kind": "gear",
+  "media": {},
+  "movement_mod": 0,
+  "name": "Обруч провидца",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 833282206,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "perception": 1,
+   "strength": -1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 1,
+  "description": "Аксессуар: защита +1, восприятие -1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "helm",
+  "id": "gear.helm.iron",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.helmet"
+  },
+  "movement_mod": 0,
+  "name": "Железный шлем",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 1756284961,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "perception": -1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 2,
+  "description": "Доспех: защита +2. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "leather",
+  "id": "gear.leather.base",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_leather"
+  },
+  "movement_mod": 0,
+  "name": "Кожаный доспех",
+  "origin": "builtin",
+  "resist": [],
+  "seed": 2608250605,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {},
+  "status": "supported",
+  "tags": [
+   "armor"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 1,
+  "description": "Доспех: защита +1, ловкость +1. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: ловкость +1, защита −1.",
+  "family": "leather",
+  "id": "gear.leather.blackened",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_leather"
+  },
+  "movement_mod": 0,
+  "name": "Воронёный кожаный доспех",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 1935152758,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "dexterity": 1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "blackened"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 2,
+  "description": "Доспех: защита +2, восприятие -1, иммунитет к: slow. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от замедления, восприятие −1.",
+  "family": "leather",
+  "id": "gear.leather.insulated",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_leather"
+  },
+  "movement_mod": 0,
+  "name": "Утеплённый кожаный доспех",
+  "origin": "procedural",
+  "resist": [
+   "slow"
+  ],
+  "seed": 1300844091,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "perception": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "insulated"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 1,
+  "description": "Доспех: защита +1, иммунитет к: poison. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от яда, защита −1.",
+  "family": "leather",
+  "id": "gear.leather.soaked",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_leather"
+  },
+  "movement_mod": 0,
+  "name": "Пропитанный кожаный доспех",
+  "origin": "procedural",
+  "resist": [
+   "poison"
+  ],
+  "seed": 100603279,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {},
+  "status": "supported",
+  "tags": [
+   "armor",
+   "soaked"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 1,
+  "description": "Доспех: защита +1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "padded",
+  "id": "gear.padded.base",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_leather"
+  },
+  "movement_mod": 0,
+  "name": "Стёганка",
+  "origin": "builtin",
+  "resist": [],
+  "seed": 312938803,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {},
+  "status": "supported",
+  "tags": [
+   "armor"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 1,
+  "description": "Доспех: защита +1, восприятие -1, иммунитет к: slow. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от замедления, восприятие −1.",
+  "family": "padded",
+  "id": "gear.padded.insulated",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_leather"
+  },
+  "movement_mod": 0,
+  "name": "Утеплённая стёганка",
+  "origin": "procedural",
+  "resist": [
+   "slow"
+  ],
+  "seed": 3097794015,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "perception": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "insulated"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 2,
+  "description": "Доспех: защита +2, движение -1. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защита +1, движение −1.",
+  "family": "padded",
+  "id": "gear.padded.reinforced",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_leather"
+  },
+  "movement_mod": -1,
+  "name": "Укреплённая стёганка",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 3764628708,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {},
+  "status": "supported",
+  "tags": [
+   "armor",
+   "reinforced"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 5,
+  "description": "Доспех: защита +5, движение -2, ловкость -1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "plate",
+  "id": "gear.plate.base",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_breastplate"
+  },
+  "movement_mod": -2,
+  "name": "Латы",
+  "origin": "builtin",
+  "resist": [],
+  "seed": 996005152,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "dexterity": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 6,
+  "description": "Доспех: защита +6, движение -3, ловкость -1. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защита +1, движение −1.",
+  "family": "plate",
+  "id": "gear.plate.reinforced",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_breastplate"
+  },
+  "movement_mod": -3,
+  "name": "Укреплённые латы",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 1922111187,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "dexterity": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "reinforced"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 5,
+  "description": "Доспех: защита +5, движение -2, ловкость -1, удача -1, иммунитет к: curse. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от проклятия, удача −1.",
+  "family": "plate",
+  "id": "gear.plate.warded",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_breastplate"
+  },
+  "movement_mod": -2,
+  "name": "Заговорённые латы",
+  "origin": "procedural",
+  "resist": [
+   "curse"
+  ],
+  "seed": 2709623072,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "dexterity": -1,
+   "luck": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "warded"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, ловкость +1, удача -1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "ring",
+  "id": "gear.ring.dexterity",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.ring"
+  },
+  "movement_mod": 0,
+  "name": "Кольцо ловкости",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 1339943772,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "dexterity": 1,
+   "luck": -1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, ловкость -1, выносливость +1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "ring",
+  "id": "gear.ring.endurance",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.ring"
+  },
+  "movement_mod": 0,
+  "name": "Кольцо крепости",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 47144694,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "dexterity": -1,
+   "endurance": 1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, выносливость -1, интеллект +1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "ring",
+  "id": "gear.ring.intellect",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.ring"
+  },
+  "movement_mod": 0,
+  "name": "Кольцо разума",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 2895540454,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "endurance": -1,
+   "intellect": 1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, удача +1, восприятие -1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "ring",
+  "id": "gear.ring.luck",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.ring"
+  },
+  "movement_mod": 0,
+  "name": "Кольцо фортуны",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 3390061422,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "luck": 1,
+   "perception": -1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, удача -1, восприятие +1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "ring",
+  "id": "gear.ring.perception",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.ring"
+  },
+  "movement_mod": 0,
+  "name": "Кольцо зоркости",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 1758376294,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "luck": -1,
+   "perception": 1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Аксессуар: защита +0, ловкость -1, сила +1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "ring",
+  "id": "gear.ring.strength",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.ring"
+  },
+  "movement_mod": 0,
+  "name": "Кольцо силы",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 4064656807,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "accessory",
+  "stat_mods": {
+   "dexterity": -1,
+   "strength": 1
+  },
+  "status": "supported",
+  "tags": [
+   "accessory"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Доспех: защита +0, выносливость -1, интеллект +1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "robe",
+  "id": "gear.robe.base",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.cloak"
+  },
+  "movement_mod": 0,
+  "name": "Мантия",
+  "origin": "builtin",
+  "resist": [],
+  "seed": 3641116919,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "endurance": -1,
+   "intellect": 1
+  },
+  "status": "supported",
+  "tags": [
+   "armor"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Доспех: защита +0, выносливость -1, интеллект +1, восприятие -1, иммунитет к: slow. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от замедления, восприятие −1.",
+  "family": "robe",
+  "id": "gear.robe.insulated",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.cloak"
+  },
+  "movement_mod": 0,
+  "name": "Утеплённая мантия",
+  "origin": "procedural",
+  "resist": [
+   "slow"
+  ],
+  "seed": 3717961999,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "endurance": -1,
+   "intellect": 1,
+   "perception": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "insulated"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 0,
+  "description": "Доспех: защита +0, выносливость -1, интеллект +1, удача -1, иммунитет к: curse. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от проклятия, удача −1.",
+  "family": "robe",
+  "id": "gear.robe.warded",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.cloak"
+  },
+  "movement_mod": 0,
+  "name": "Заговорённая мантия",
+  "origin": "procedural",
+  "resist": [
+   "curse"
+  ],
+  "seed": 3567567388,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "endurance": -1,
+   "intellect": 1,
+   "luck": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "warded"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 2,
+  "description": "Щит: защита +2, ловкость -1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "round",
+  "id": "gear.round.base",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.shield_round"
+  },
+  "movement_mod": 0,
+  "name": "Круглый щит",
+  "origin": "builtin",
+  "resist": [],
+  "seed": 3281641230,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "shield",
+  "stat_mods": {
+   "dexterity": -1
+  },
+  "status": "supported",
+  "tags": [
+   "shield"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 1,
+  "description": "Щит: защита +1, ловкость -1, иммунитет к: blind. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от ослепления, защита −1.",
+  "family": "round",
+  "id": "gear.round.mirrored",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.shield_round"
+  },
+  "movement_mod": 0,
+  "name": "Зеркальный круглый щит",
+  "origin": "procedural",
+  "resist": [
+   "blind"
+  ],
+  "seed": 437085837,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "shield",
+  "stat_mods": {
+   "dexterity": -1
+  },
+  "status": "supported",
+  "tags": [
+   "mirrored",
+   "shield"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 3,
+  "description": "Щит: защита +3, движение -1, ловкость -1. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защита +1, движение −1.",
+  "family": "round",
+  "id": "gear.round.reinforced",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.shield_round"
+  },
+  "movement_mod": -1,
+  "name": "Укреплённый круглый щит",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 2235891917,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "shield",
+  "stat_mods": {
+   "dexterity": -1
+  },
+  "status": "supported",
+  "tags": [
+   "reinforced",
+   "shield"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 4,
+  "description": "Доспех: защита +4, движение -1, ловкость -1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "scale",
+  "id": "gear.scale.base",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_chainmail"
+  },
+  "movement_mod": -1,
+  "name": "Чешуйчатый доспех",
+  "origin": "builtin",
+  "resist": [],
+  "seed": 3626104374,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "dexterity": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 4,
+  "description": "Доспех: защита +4, движение -2, ловкость -1, иммунитет к: burn. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от горения, движение −1.",
+  "family": "scale",
+  "id": "gear.scale.fireproof",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_chainmail"
+  },
+  "movement_mod": -2,
+  "name": "Огнеупорный чешуйчатый доспех",
+  "origin": "procedural",
+  "resist": [
+   "burn"
+  ],
+  "seed": 3745502092,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "dexterity": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "fireproof"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 4,
+  "description": "Доспех: защита +4, движение -1, ловкость -1, восприятие -1, иммунитет к: slow. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от замедления, восприятие −1.",
+  "family": "scale",
+  "id": "gear.scale.insulated",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_chainmail"
+  },
+  "movement_mod": -1,
+  "name": "Утеплённый чешуйчатый доспех",
+  "origin": "procedural",
+  "resist": [
+   "slow"
+  ],
+  "seed": 1186230088,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "dexterity": -1,
+   "perception": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "insulated"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 3,
+  "description": "Щит: защита +3, движение -2, ловкость -1. Постоянное свойство при экипировке, не занимает слот усиления.",
+  "family": "tower",
+  "id": "gear.tower.base",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.shield_heater"
+  },
+  "movement_mod": -2,
+  "name": "Башенный щит",
+  "origin": "builtin",
+  "resist": [],
+  "seed": 3184626936,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "shield",
+  "stat_mods": {
+   "dexterity": -1
+  },
+  "status": "supported",
+  "tags": [
+   "shield"
+  ],
+  "version": 1
+ },
+ {
+  "defense": 2,
+  "description": "Щит: защита +2, движение -1, ловкость -1. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защита −1, штраф движения меньше на 1.",
+  "family": "tower",
+  "id": "gear.tower.light",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.shield_heater"
+  },
+  "movement_mod": -1,
+  "name": "Облегчённый башенный щит",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 2105080789,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "shield",
+  "stat_mods": {
+   "dexterity": -1
+  },
+  "status": "supported",
+  "tags": [
+   "light",
+   "shield"
+  ],
+  "version": 1
+ }
+]

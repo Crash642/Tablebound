@@ -1,0 +1,987 @@
+[
+ {
+  "bonus": 3,
+  "consumed_on_use": true,
+  "description": "Инструмент (+3): обязательны для переправы через расщелины и спуска по обрыву. Расходуется при использовании.",
+  "family": "climb",
+  "id": "tool.climb.hook",
+  "kind": "tool",
+  "media": {
+   "icon": "icon.item.rope"
+  },
+  "name": "Кошка с верёвкой",
+  "origin": "procedural",
+  "seed": 629537779,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "climb"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Инструмент (+1): обязательны для переправы через расщелины и спуска по обрыву.",
+  "family": "climb",
+  "id": "tool.climb.ladder",
+  "kind": "tool",
+  "media": {},
+  "name": "Складная лестница",
+  "origin": "procedural",
+  "seed": 1618481062,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "climb"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 2,
+  "consumed_on_use": true,
+  "description": "Инструмент (+2): обязательны для переправы через расщелины и спуска по обрыву. Расходуется при использовании.",
+  "family": "climb",
+  "id": "tool.climb.pitons",
+  "kind": "tool",
+  "media": {},
+  "name": "Скальные крючья",
+  "origin": "procedural",
+  "seed": 254928525,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "climb"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Инструмент (+1): обязательны для переправы через расщелины и спуска по обрыву.",
+  "family": "climb",
+  "id": "tool.climb.rope",
+  "kind": "tool",
+  "media": {
+   "icon": "icon.item.rope"
+  },
+  "name": "Верёвка",
+  "origin": "procedural",
+  "seed": 686411875,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "climb"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 2,
+  "consumed_on_use": false,
+  "description": "Инструмент (+2): обязательны для переправы через расщелины и спуска по обрыву.",
+  "family": "climb",
+  "id": "tool.climb.silk_rope",
+  "kind": "tool",
+  "media": {
+   "icon": "icon.item.rope"
+  },
+  "name": "Шёлковая верёвка",
+  "origin": "procedural",
+  "seed": 177689131,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "climb"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Нет поддерживаемого взаимодействия: нужен обработчик алхимического крафта.",
+  "family": "craft",
+  "id": "tool.craft.alchemy_kit",
+  "kind": "tool",
+  "name": "Набор алхимика",
+  "origin": "procedural",
+  "seed": 3485962,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "craft"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Нет поддерживаемого взаимодействия: нужен обработчик ремонта снаряжения.",
+  "family": "craft",
+  "id": "tool.craft.sewing_kit",
+  "kind": "tool",
+  "name": "Швейный набор",
+  "origin": "procedural",
+  "seed": 4173303025,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "craft"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Нет поддерживаемого взаимодействия: нужен обработчик ремонта/крафта.",
+  "family": "craft",
+  "id": "tool.craft.smith_hammer",
+  "kind": "tool",
+  "name": "Кузнечный молот",
+  "origin": "procedural",
+  "seed": 1347605754,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "craft"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Нет поддерживаемого взаимодействия: нужен обработчик временной заточки оружия.",
+  "family": "craft",
+  "id": "tool.craft.whetstone",
+  "kind": "tool",
+  "name": "Точильный камень",
+  "origin": "procedural",
+  "seed": 2030929474,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "craft"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Инструмент (+1): бонус к проверке «расчистить» (сила) у зарослей и паутины.",
+  "family": "cut",
+  "id": "tool.cut.machete",
+  "kind": "tool",
+  "media": {},
+  "name": "Тесак для зарослей",
+  "origin": "procedural",
+  "seed": 2932890004,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cut"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 3,
+  "consumed_on_use": true,
+  "description": "Инструмент (+3): бонус к проверке «расчистить» (сила) у зарослей и паутины. Расходуется при использовании.",
+  "family": "cut",
+  "id": "tool.cut.oil",
+  "kind": "tool",
+  "media": {},
+  "name": "Горючее масло",
+  "origin": "procedural",
+  "seed": 2860773950,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cut"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 2,
+  "consumed_on_use": false,
+  "description": "Инструмент (+2): бонус к проверке «расчистить» (сила) у зарослей и паутины.",
+  "family": "cut",
+  "id": "tool.cut.saw",
+  "kind": "tool",
+  "media": {},
+  "name": "Пила",
+  "origin": "procedural",
+  "seed": 3589099343,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cut"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Инструмент (+1): бонус к проверке «расчистить» (сила) у зарослей и паутины.",
+  "family": "cut",
+  "id": "tool.cut.sickle",
+  "kind": "tool",
+  "media": {},
+  "name": "Серп",
+  "origin": "procedural",
+  "seed": 1263411246,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cut"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 2,
+  "consumed_on_use": false,
+  "description": "Инструмент (+2): бонус к проверке «обыскать» (сила) у могил, куч и мягкой земли.",
+  "family": "dig",
+  "id": "tool.dig.pickaxe",
+  "kind": "tool",
+  "media": {},
+  "name": "Кирка",
+  "origin": "procedural",
+  "seed": 732085463,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dig"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Инструмент (+1): бонус к проверке «обыскать» (сила) у могил, куч и мягкой земли.",
+  "family": "dig",
+  "id": "tool.dig.shovel",
+  "kind": "tool",
+  "media": {},
+  "name": "Лопата",
+  "origin": "procedural",
+  "seed": 3485974880,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dig"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Инструмент (+1): бонус к проверке «обыскать» (сила) у могил, куч и мягкой земли.",
+  "family": "dig",
+  "id": "tool.dig.trowel",
+  "kind": "tool",
+  "media": {},
+  "name": "Совок",
+  "origin": "procedural",
+  "seed": 4257620139,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dig"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 3,
+  "consumed_on_use": true,
+  "description": "Инструмент (+3): бонус к проверкам у проклятых печатей, алтарей и нечистых ловушек. Расходуется при использовании.",
+  "family": "holy",
+  "id": "tool.holy.chalk",
+  "kind": "tool",
+  "media": {},
+  "name": "Освящённый мел",
+  "origin": "procedural",
+  "seed": 2471237236,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "holy"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 2,
+  "consumed_on_use": true,
+  "description": "Инструмент (+2): бонус к проверкам у проклятых печатей, алтарей и нечистых ловушек. Расходуется при использовании.",
+  "family": "holy",
+  "id": "tool.holy.incense",
+  "kind": "tool",
+  "media": {},
+  "name": "Ладан",
+  "origin": "procedural",
+  "seed": 967932197,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "holy"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Инструмент (+1): бонус к проверкам у проклятых печатей, алтарей и нечистых ловушек.",
+  "family": "holy",
+  "id": "tool.holy.prayer_beads",
+  "kind": "tool",
+  "media": {},
+  "name": "Чётки",
+  "origin": "procedural",
+  "seed": 3359209172,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "holy"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 2,
+  "consumed_on_use": false,
+  "description": "Инструмент (+2): бонус к проверкам у проклятых печатей, алтарей и нечистых ловушек.",
+  "family": "holy",
+  "id": "tool.holy.relic",
+  "kind": "tool",
+  "media": {},
+  "name": "Освящённая реликвия",
+  "origin": "procedural",
+  "seed": 2583524367,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "holy"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Инструмент (+1): бонус к проверкам у проклятых печатей, алтарей и нечистых ловушек.",
+  "family": "holy",
+  "id": "tool.holy.symbol",
+  "kind": "tool",
+  "media": {},
+  "name": "Священный символ",
+  "origin": "procedural",
+  "seed": 3235074985,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "holy"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": true,
+  "description": "Инструмент (+1): бонус к проверке «обыскать» (восприятие) тайников и тёмных ниш. Расходуется при использовании.",
+  "family": "light",
+  "id": "tool.light.candle",
+  "kind": "tool",
+  "media": {},
+  "name": "Восковая свеча",
+  "origin": "procedural",
+  "seed": 880554647,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "light"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 2,
+  "consumed_on_use": true,
+  "description": "Инструмент (+2): бонус к проверке «обыскать» (восприятие) тайников и тёмных ниш. Расходуется при использовании.",
+  "family": "light",
+  "id": "tool.light.glowstone",
+  "kind": "tool",
+  "media": {},
+  "name": "Светящийся камень",
+  "origin": "procedural",
+  "seed": 3453634867,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "light"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 2,
+  "consumed_on_use": false,
+  "description": "Инструмент (+2): бонус к проверке «обыскать» (восприятие) тайников и тёмных ниш.",
+  "family": "light",
+  "id": "tool.light.hooded_lantern",
+  "kind": "tool",
+  "media": {
+   "icon": "icon.item.lantern"
+  },
+  "name": "Потайной фонарь",
+  "origin": "procedural",
+  "seed": 2254378290,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "light"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Инструмент (+1): бонус к проверке «обыскать» (восприятие) тайников и тёмных ниш.",
+  "family": "light",
+  "id": "tool.light.lantern",
+  "kind": "tool",
+  "media": {
+   "icon": "icon.item.lantern"
+  },
+  "name": "Фонарь",
+  "origin": "procedural",
+  "seed": 940753236,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "light"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": true,
+  "description": "Инструмент (+1): бонус к проверке «обыскать» (восприятие) тайников и тёмных ниш. Расходуется при использовании.",
+  "family": "light",
+  "id": "tool.light.torch",
+  "kind": "tool",
+  "media": {
+   "icon": "icon.item.torch"
+  },
+  "name": "Факел",
+  "origin": "procedural",
+  "seed": 3251273807,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "light"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 2,
+  "consumed_on_use": true,
+  "description": "Инструмент (+2): бонус к проверке «вскрыть замок» (ловкость) у дверей, сундуков и люков. Расходуется при использовании.",
+  "family": "lockpick",
+  "id": "tool.lockpick.fine",
+  "kind": "tool",
+  "media": {
+   "icon": "icon.item.lockpicks"
+  },
+  "name": "Тонкие отмычки",
+  "origin": "procedural",
+  "seed": 251063077,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "lockpick"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": true,
+  "description": "Инструмент (+1): бонус к проверке «вскрыть замок» (ловкость) у дверей, сундуков и люков. Расходуется при использовании.",
+  "family": "lockpick",
+  "id": "tool.lockpick.hairpin",
+  "kind": "tool",
+  "media": {},
+  "name": "Шпилька",
+  "origin": "procedural",
+  "seed": 2480363819,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "lockpick"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 3,
+  "consumed_on_use": true,
+  "description": "Инструмент (+3): бонус к проверке «вскрыть замок» (ловкость) у дверей, сундуков и люков. Расходуется при использовании.",
+  "family": "lockpick",
+  "id": "tool.lockpick.master",
+  "kind": "tool",
+  "media": {
+   "icon": "icon.item.lockpicks"
+  },
+  "name": "Набор мастера-взломщика",
+  "origin": "procedural",
+  "seed": 902795120,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "lockpick"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Инструмент (+1): бонус к проверке «вскрыть замок» (ловкость) у дверей, сундуков и люков.",
+  "family": "lockpick",
+  "id": "tool.lockpick.simple",
+  "kind": "tool",
+  "media": {
+   "icon": "icon.item.lockpicks"
+  },
+  "name": "Простые отмычки",
+  "origin": "procedural",
+  "seed": 3613489532,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "lockpick"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 2,
+  "consumed_on_use": false,
+  "description": "Инструмент (+2): бонус к проверке «вскрыть замок» (ловкость) у дверей, сундуков и люков.",
+  "family": "lockpick",
+  "id": "tool.lockpick.skeleton",
+  "kind": "tool",
+  "media": {
+   "icon": "icon.item.key_skeleton"
+  },
+  "name": "Отмычка-скелет",
+  "origin": "procedural",
+  "seed": 1493325929,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "lockpick"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": true,
+  "description": "Инструмент (+1): бонус к проверке «вскрыть замок» (ловкость) у дверей, сундуков и люков. Расходуется при использовании.",
+  "family": "lockpick",
+  "id": "tool.lockpick.wire",
+  "kind": "tool",
+  "media": {},
+  "name": "Кусок проволоки",
+  "origin": "procedural",
+  "seed": 2136061938,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "lockpick"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Инструмент (+1): бонус к проверке «прочесть» (интеллект) у надписей, книг и карт.",
+  "family": "lore",
+  "id": "tool.lore.chart",
+  "kind": "tool",
+  "media": {
+   "icon": "icon.item.treasure_map"
+  },
+  "name": "Звёздная карта",
+  "origin": "procedural",
+  "seed": 2557922078,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "lore"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 3,
+  "consumed_on_use": true,
+  "description": "Инструмент (+3): бонус к проверке «прочесть» (интеллект) у надписей, книг и карт. Расходуется при использовании.",
+  "family": "lore",
+  "id": "tool.lore.decoder",
+  "kind": "tool",
+  "media": {
+   "icon": "icon.item.scroll"
+  },
+  "name": "Шифровальная таблица",
+  "origin": "procedural",
+  "seed": 1572453673,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "lore"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 2,
+  "consumed_on_use": false,
+  "description": "Инструмент (+2): бонус к проверке «прочесть» (интеллект) у надписей, книг и карт.",
+  "family": "lore",
+  "id": "tool.lore.lexicon",
+  "kind": "tool",
+  "media": {
+   "icon": "icon.item.book"
+  },
+  "name": "Словарь древних рун",
+  "origin": "procedural",
+  "seed": 2317254315,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "lore"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Инструмент (+1): бонус к проверке «прочесть» (интеллект) у надписей, книг и карт.",
+  "family": "lore",
+  "id": "tool.lore.magnifier",
+  "kind": "tool",
+  "media": {},
+  "name": "Увеличительное стекло",
+  "origin": "procedural",
+  "seed": 1170584487,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "lore"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": true,
+  "description": "Инструмент (+1): бонус к проверке «выломать» (сила) у дверей, ящиков, саркофагов и завалов. Расходуется при использовании.",
+  "family": "pry",
+  "id": "tool.pry.chisel",
+  "kind": "tool",
+  "media": {},
+  "name": "Зубило",
+  "origin": "procedural",
+  "seed": 2746910666,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "pry"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Инструмент (+1): бонус к проверке «выломать» (сила) у дверей, ящиков, саркофагов и завалов.",
+  "family": "pry",
+  "id": "tool.pry.crowbar",
+  "kind": "tool",
+  "media": {},
+  "name": "Ломик",
+  "origin": "procedural",
+  "seed": 1086120836,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "pry"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 2,
+  "consumed_on_use": false,
+  "description": "Инструмент (+2): бонус к проверке «выломать» (сила) у дверей, ящиков, саркофагов и завалов.",
+  "family": "pry",
+  "id": "tool.pry.heavy_crowbar",
+  "kind": "tool",
+  "media": {},
+  "name": "Тяжёлый лом",
+  "origin": "procedural",
+  "seed": 553657274,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "pry"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 3,
+  "consumed_on_use": true,
+  "description": "Инструмент (+3): бонус к проверке «выломать» (сила) у дверей, ящиков, саркофагов и завалов. Расходуется при использовании.",
+  "family": "pry",
+  "id": "tool.pry.ram",
+  "kind": "tool",
+  "media": {},
+  "name": "Малый таран",
+  "origin": "procedural",
+  "seed": 733281220,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "pry"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 2,
+  "consumed_on_use": true,
+  "description": "Инструмент (+2): бонус к проверке «выломать» (сила) у дверей, ящиков, саркофагов и завалов. Расходуется при использовании.",
+  "family": "pry",
+  "id": "tool.pry.wedge",
+  "kind": "tool",
+  "media": {},
+  "name": "Железный клин",
+  "origin": "procedural",
+  "seed": 3088146094,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "pry"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Нет поддерживаемого взаимодействия: нужен обработчик азартной игры.",
+  "family": "social",
+  "id": "tool.social.dice_set",
+  "kind": "tool",
+  "name": "Набор игральных костей",
+  "origin": "procedural",
+  "seed": 2350268783,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "social"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Нет поддерживаемого взаимодействия: нужен обработчик выступления/социальных бонусов.",
+  "family": "social",
+  "id": "tool.social.lute",
+  "kind": "tool",
+  "name": "Лютня",
+  "origin": "procedural",
+  "seed": 1507853512,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "social"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Нет поддерживаемого взаимодействия: нужен обработчик привала/отдыха.",
+  "family": "survival",
+  "id": "tool.survival.bedroll",
+  "kind": "tool",
+  "name": "Спальный мешок",
+  "origin": "procedural",
+  "seed": 1417976730,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "survival"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Нет поддерживаемого взаимодействия: нужен обработчик приготовления пищи.",
+  "family": "survival",
+  "id": "tool.survival.cooking_pot",
+  "kind": "tool",
+  "name": "Котелок",
+  "origin": "procedural",
+  "seed": 3043782500,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "survival"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Нет поддерживаемого взаимодействия: нужен обработчик рыбалки/добычи пищи.",
+  "family": "survival",
+  "id": "tool.survival.fishing_rod",
+  "kind": "tool",
+  "name": "Удочка",
+  "origin": "procedural",
+  "seed": 3598612508,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "survival"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Нет поддерживаемого взаимодействия: нужен обработчик дальности обзора/тумана.",
+  "family": "survival",
+  "id": "tool.survival.spyglass",
+  "kind": "tool",
+  "name": "Подзорная труба",
+  "origin": "procedural",
+  "seed": 134015750,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "survival"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 2,
+  "consumed_on_use": false,
+  "description": "Инструмент (+2): бонус к проверке «обезвредить» (ловкость) у ловушек.",
+  "family": "trap",
+  "id": "tool.trap.kit",
+  "kind": "tool",
+  "media": {},
+  "name": "Набор сапёра",
+  "origin": "procedural",
+  "seed": 2069948151,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "trap"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Инструмент (+1): бонус к проверке «обезвредить» (ловкость) у ловушек.",
+  "family": "trap",
+  "id": "tool.trap.pliers",
+  "kind": "tool",
+  "media": {},
+  "name": "Щипцы",
+  "origin": "procedural",
+  "seed": 481780540,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "trap"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Инструмент (+1): бонус к проверке «обезвредить» (ловкость) у ловушек.",
+  "family": "trap",
+  "id": "tool.trap.probe",
+  "kind": "tool",
+  "media": {},
+  "name": "Щуп",
+  "origin": "procedural",
+  "seed": 2648115263,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "trap"
+  ],
+  "version": 1
+ },
+ {
+  "bonus": 2,
+  "consumed_on_use": true,
+  "description": "Инструмент (+2): бонус к проверке «обезвредить» (ловкость) у ловушек. Расходуется при использовании.",
+  "family": "trap",
+  "id": "tool.trap.wax",
+  "kind": "tool",
+  "media": {},
+  "name": "Воск для механизмов",
+  "origin": "procedural",
+  "seed": 3744509998,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "trap"
+  ],
+  "version": 1
+ }
+]

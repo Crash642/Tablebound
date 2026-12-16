@@ -1,0 +1,54 @@
+[
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 4,
+   "name": "Плазменный луч",
+   "on_hit": [],
+   "range": 5,
+   "stat": "perception"
+  },
+  "category": "ranged",
+  "description": "Дальний бой: дальность 5, урон 4, точность −1.",
+  "family": "plasma",
+  "id": "weapon.scifi_plasma.cutter",
+  "kind": "weapon",
+  "name": "Плазменный резак",
+  "origin": "procedural",
+  "seed": 1635119791,
+  "sets": [],
+  "setting": "scifi",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 1,
+   "name": "Разряд",
+   "on_hit": [
+    {
+     "effect": "effect.scifi_shock.std",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой: урон 1, может оглушить.",
+  "family": "stun",
+  "id": "weapon.scifi_stun.baton",
+  "kind": "weapon",
+  "name": "Шоковая дубинка",
+  "origin": "procedural",
+  "seed": 1428501488,
+  "sets": [],
+  "setting": "scifi",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ }
+]

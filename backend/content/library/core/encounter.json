@@ -1,0 +1,1744 @@
+[
+ {
+  "description": "Состав: Разбойник-головорез ×2, Разбойник-арбалетчик ×2. Оценка сложности: very_hard (угроза 32.3). Нужно не менее 25 свободных клеток.",
+  "difficulty": "very_hard",
+  "family": "bandit",
+  "id": "encounter.bandit.ambush",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 2,
+    "ref": "enemy.bandit.cutthroat"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.bandit.crossbow"
+   }
+  ],
+  "min_cells": 25,
+  "name": "Засада на тракте",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 864883899,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Атаман разбойников ×1, Разбойник ×2, Разбойничий лекарь ×1. Оценка сложности: very_hard (угроза 28.5). Нужно не менее 25 свободных клеток.",
+  "difficulty": "very_hard",
+  "family": "bandit",
+  "id": "encounter.bandit.camp",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.bandit.captain"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.bandit.thug"
+   },
+   {
+    "count": 1,
+    "ref": "enemy.bandit.medic"
+   }
+  ],
+  "min_cells": 25,
+  "name": "Стан атамана",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 3939773174,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Разбойник-поджигатель ×2, Разбойник ×1. Оценка сложности: hard (угроза 22.3). Нужно не менее 21 свободных клеток.",
+  "difficulty": "hard",
+  "family": "bandit",
+  "id": "encounter.bandit.firestarters",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 2,
+    "ref": "enemy.bandit.arsonist"
+   },
+   {
+    "count": 1,
+    "ref": "enemy.bandit.thug"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Поджигатели",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 2825679287,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Разбойник ×2, Разбойник-арбалетчик ×1. Оценка сложности: hard (угроза 18.2). Нужно не менее 21 свободных клеток.",
+  "difficulty": "hard",
+  "family": "bandit",
+  "id": "encounter.bandit.patrol",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 2,
+    "ref": "enemy.bandit.thug"
+   },
+   {
+    "count": 1,
+    "ref": "enemy.bandit.crossbow"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Разбойничий дозор",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 3805293524,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "road",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Разбойник-вышибала ×1, Разбойник ×2. Оценка сложности: hard (угроза 20.7). Нужно не менее 21 свободных клеток.",
+  "difficulty": "hard",
+  "family": "bandit",
+  "id": "encounter.bandit.toll",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.bandit.bruiser"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.bandit.thug"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Незаконная застава",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 1808861496,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Дикий вепрь ×2. Оценка сложности: hard (угроза 20.7). Нужно не менее 17 свободных клеток.",
+  "difficulty": "hard",
+  "family": "beast",
+  "id": "encounter.beast.boars",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 2,
+    "ref": "enemy.beast.boar"
+   }
+  ],
+  "min_cells": 17,
+  "name": "Разъярённые вепри",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 2605129182,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Вожак стаи ×1, Волк ×2. Оценка сложности: very_hard (угроза 25.9). Нужно не менее 21 свободных клеток.",
+  "difficulty": "very_hard",
+  "family": "beast",
+  "id": "encounter.beast.hunt",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.beast.alpha"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.beast.wolf"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Охота вожака стаи",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 754769512,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Пещерный медведь ×1. Оценка сложности: normal (угроза 12.3). Нужно не менее 13 свободных клеток.",
+  "difficulty": "normal",
+  "family": "beast",
+  "id": "encounter.beast.lair",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.beast.bear"
+   }
+  ],
+  "min_cells": 13,
+  "name": "Берлога медведя",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 1494585246,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Пещерный паук ×2, Плюющийся паук ×1. Оценка сложности: hard (угроза 22.1). Нужно не менее 21 свободных клеток.",
+  "difficulty": "hard",
+  "family": "beast",
+  "id": "encounter.beast.nest",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 2,
+    "ref": "enemy.beast.spider"
+   },
+   {
+    "count": 1,
+    "ref": "enemy.beast.spitter"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Паучье гнездо",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 4221223864,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "forest"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Гигантская крыса ×5. Оценка сложности: hard (угроза 19.2). Нужно не менее 29 свободных клеток.",
+  "difficulty": "hard",
+  "family": "beast",
+  "id": "encounter.beast.rats",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 5,
+    "ref": "enemy.beast.rat"
+   }
+  ],
+  "min_cells": 29,
+  "name": "Крысиное нашествие",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 458843261,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Волк ×3. Оценка сложности: hard (угроза 19.0). Нужно не менее 21 свободных клеток.",
+  "difficulty": "hard",
+  "family": "beast",
+  "id": "encounter.beast.wolfpack",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 3,
+    "ref": "enemy.beast.wolf"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Волчья стая",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 166143642,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Хозяин Чёрной башни ×1, Культист-послушник ×2, Скелет-воин ×2. Оценка сложности: heroic (угроза 42.1). Нужно не менее 29 свободных клеток. Сюжетная встреча с боссом.",
+  "difficulty": "heroic",
+  "family": "boss",
+  "id": "encounter.boss.black_tower",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.boss.black_tower_master"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.cultist.acolyte"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.skeleton.warrior"
+   }
+  ],
+  "min_cells": 29,
+  "name": "Тронный зал Чёрной башни",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 3224613266,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Состав: Король-лич ×1, Гуль ×2. Оценка сложности: heroic (угроза 36.8). Нужно не менее 21 свободных клеток. Сюжетная встреча с боссом.",
+  "difficulty": "heroic",
+  "family": "boss",
+  "id": "encounter.boss.lich",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.boss.lich_king"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.undead.ghoul"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Пробуждение Короля-лича",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 2107125834,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Состав: Владыка магмы ×1, Огненная искра ×2. Оценка сложности: very_hard (угроза 32.4). Нужно не менее 21 свободных клеток. Сюжетная встреча с боссом.",
+  "difficulty": "very_hard",
+  "family": "boss",
+  "id": "encounter.boss.magma",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.boss.magma_lord"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.elemental.wisp"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Сердце вулкана",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 3024080653,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Состав: Атаман по прозвищу Седой Ворон ×1, Разбойник-головорез ×2. Оценка сложности: heroic (угроза 34.2). Нужно не менее 21 свободных клеток. Сюжетная встреча с боссом.",
+  "difficulty": "heroic",
+  "family": "boss",
+  "id": "encounter.boss.raven",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.boss.grey_raven"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.bandit.cutthroat"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Гнездо Седого Ворона",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 2076130181,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Состав: Матерь пауков ×1, Пещерный паук ×2. Оценка сложности: heroic (угроза 33.8). Нужно не менее 21 свободных клеток. Сюжетная встреча с боссом.",
+  "difficulty": "heroic",
+  "family": "boss",
+  "id": "encounter.boss.spider",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.boss.spider_mother"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.beast.spider"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Логово Матери пауков",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 239633808,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Состав: Военачальник орды ×1, Орк-громила ×1, Орк ×2. Оценка сложности: heroic (угроза 46.4). Нужно не менее 25 свободных клеток. Сюжетная встреча с боссом.",
+  "difficulty": "heroic",
+  "family": "boss",
+  "id": "encounter.boss.warlord",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.boss.warlord"
+   },
+   {
+    "count": 1,
+    "ref": "enemy.orc.brute"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.orc.grunt"
+   }
+  ],
+  "min_cells": 25,
+  "name": "Ставка военачальника",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 3553583332,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Состав: Культист-послушник ×3, Культист-заклинатель ×1. Оценка сложности: hard (угроза 22.3). Нужно не менее 25 свободных клеток.",
+  "difficulty": "hard",
+  "family": "cultist",
+  "id": "encounter.cultist.circle",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 3,
+    "ref": "enemy.cultist.acolyte"
+   },
+   {
+    "count": 1,
+    "ref": "enemy.cultist.invoker"
+   }
+  ],
+  "min_cells": 25,
+  "name": "Тайный круг",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 2255237932,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Культист-фанатик ×3. Оценка сложности: very_hard (угроза 23.0). Нужно не менее 21 свободных клеток.",
+  "difficulty": "very_hard",
+  "family": "cultist",
+  "id": "encounter.cultist.fanatics",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 3,
+    "ref": "enemy.cultist.zealot"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Фанатики",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 3254972616,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ruins",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Культист-жрец ×1, Культист-фанатик ×2. Оценка сложности: hard (угроза 21.8). Нужно не менее 21 свободных клеток.",
+  "difficulty": "hard",
+  "family": "cultist",
+  "id": "encounter.cultist.procession",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.cultist.priest"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.cultist.zealot"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Шествие культистов",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 1142987899,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Тёмный жрец ×1, Культист-жрец ×1, Культист-послушник ×2. Оценка сложности: very_hard (угроза 28.4). Нужно не менее 25 свободных клеток.",
+  "difficulty": "very_hard",
+  "family": "cultist",
+  "id": "encounter.cultist.rite",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.cultist.dark_priest"
+   },
+   {
+    "count": 1,
+    "ref": "enemy.cultist.priest"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.cultist.acolyte"
+   }
+  ],
+  "min_cells": 25,
+  "name": "Чёрная месса",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 3780232443,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Ледяной элементаль ×1, Воздушный элементаль ×1. Оценка сложности: hard (угроза 20.5). Нужно не менее 17 свободных клеток.",
+  "difficulty": "hard",
+  "family": "elemental",
+  "id": "encounter.elemental.glacier",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.elemental.frost"
+   },
+   {
+    "count": 1,
+    "ref": "enemy.elemental.air"
+   }
+  ],
+  "min_cells": 17,
+  "name": "Ледяная пещера",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 552591644,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Каменный элементаль ×1. Оценка сложности: normal (угроза 12.6). Нужно не менее 13 свободных клеток.",
+  "difficulty": "normal",
+  "family": "elemental",
+  "id": "encounter.elemental.guardian",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.elemental.stone"
+   }
+  ],
+  "min_cells": 13,
+  "name": "Каменный страж",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 3806317811,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Огненный элементаль ×1, Огненная искра ×2. Оценка сложности: hard (угроза 16.8). Нужно не менее 21 свободных клеток.",
+  "difficulty": "hard",
+  "family": "elemental",
+  "id": "encounter.elemental.inferno",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.elemental.fire"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.elemental.wisp"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Огненное пекло",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 2397322418,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Огненная искра ×4. Оценка сложности: hard (угроза 15.3). Нужно не менее 25 свободных клеток.",
+  "difficulty": "hard",
+  "family": "elemental",
+  "id": "encounter.elemental.sparks",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 4,
+    "ref": "enemy.elemental.wisp"
+   }
+  ],
+  "min_cells": 25,
+  "name": "Рой искр",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 2916992818,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Воздушный элементаль ×2, Огненная искра ×2. Оценка сложности: very_hard (угроза 23.3). Нужно не менее 25 свободных клеток.",
+  "difficulty": "very_hard",
+  "family": "elemental",
+  "id": "encounter.elemental.storm",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 2,
+    "ref": "enemy.elemental.air"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.elemental.wisp"
+   }
+  ],
+  "min_cells": 25,
+  "name": "Буря в подземелье",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 2046679524,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Гоблин-налётчик ×2, Гоблин-лучник ×1. Оценка сложности: hard (угроза 22.2). Нужно не менее 21 свободных клеток.",
+  "difficulty": "hard",
+  "family": "goblin",
+  "id": "encounter.goblin.ambush",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 2,
+    "ref": "enemy.goblin.raider"
+   },
+   {
+    "count": 1,
+    "ref": "enemy.goblin.archer"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Засада гоблинов",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 2879951979,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Гоблин-вожак ×1, Гоблин ×2, Гоблин-знахарь ×1. Оценка сложности: very_hard (угроза 27.7). Нужно не менее 25 свободных клеток.",
+  "difficulty": "very_hard",
+  "family": "goblin",
+  "id": "encounter.goblin.camp",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.goblin.boss"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.goblin.grunt"
+   },
+   {
+    "count": 1,
+    "ref": "enemy.goblin.healer"
+   }
+  ],
+  "min_cells": 25,
+  "name": "Лагерь гоблинского вожака",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 1872519051,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "forest"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Гоблин ×4. Оценка сложности: hard (угроза 16.0). Нужно не менее 25 свободных клеток.",
+  "difficulty": "hard",
+  "family": "goblin",
+  "id": "encounter.goblin.pack",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 4,
+    "ref": "enemy.goblin.grunt"
+   }
+  ],
+  "min_cells": 25,
+  "name": "Гоблинская ватага",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 174936314,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "forest"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Гоблин-ловчий ×2, Гоблин-лучник ×1. Оценка сложности: hard (угроза 21.2). Нужно не менее 21 свободных клеток.",
+  "difficulty": "hard",
+  "family": "goblin",
+  "id": "encounter.goblin.trappers",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 2,
+    "ref": "enemy.goblin.trapper"
+   },
+   {
+    "count": 1,
+    "ref": "enemy.goblin.archer"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Гоблины-ловчие",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 225257451,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Гоблин-страж ×1, Гоблин ×2, Гоблин-шаман ×1. Оценка сложности: very_hard (угроза 26.0). Нужно не менее 25 свободных клеток.",
+  "difficulty": "very_hard",
+  "family": "goblin",
+  "id": "encounter.goblin.warband",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.goblin.guard"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.goblin.grunt"
+   },
+   {
+    "count": 1,
+    "ref": "enemy.goblin.shaman"
+   }
+  ],
+  "min_cells": 25,
+  "name": "Гоблинский отряд с шаманом",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 2109566034,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Маг-недоучка ×3. Оценка сложности: normal (угроза 13.5). Нужно не менее 21 свободных клеток.",
+  "difficulty": "normal",
+  "family": "mage",
+  "id": "encounter.mage.apprentices",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 3,
+    "ref": "enemy.mage.apprentice"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Сбежавшие ученики",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 1807330826,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ruins",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Огненный маг ×1, Ледяной маг ×1, Маг-защитник ×1. Оценка сложности: very_hard (угроза 24.9). Нужно не менее 21 свободных клеток.",
+  "difficulty": "very_hard",
+  "family": "mage",
+  "id": "encounter.mage.conclave",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.mage.pyromancer"
+   },
+   {
+    "count": 1,
+    "ref": "enemy.mage.frost"
+   },
+   {
+    "count": 1,
+    "ref": "enemy.mage.warder"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Конклав отступников",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 2564191745,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Огненный маг ×1. Оценка сложности: normal (угроза 9.3). Нужно не менее 13 свободных клеток.",
+  "difficulty": "normal",
+  "family": "mage",
+  "id": "encounter.mage.duel",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.mage.pyromancer"
+   }
+  ],
+  "min_cells": 13,
+  "name": "Вызов огненного мага",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 1330624735,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Чародей-отступник ×1, Маг-недоучка ×2. Оценка сложности: hard (угроза 21.7). Нужно не менее 21 свободных клеток.",
+  "difficulty": "hard",
+  "family": "mage",
+  "id": "encounter.mage.renegade",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.mage.renegade"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.mage.apprentice"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Логово чародея",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 70280950,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Малый мимик ×3. Оценка сложности: normal (угроза 14.0). Нужно не менее 21 свободных клеток.",
+  "difficulty": "normal",
+  "family": "mimic",
+  "id": "encounter.mimic.small_ones",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 3,
+    "ref": "enemy.mimic.small"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Выводок мимиков",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 195279087,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Мимик ×1, Малый мимик ×2. Оценка сложности: hard (угроза 22.3). Нужно не менее 21 свободных клеток.",
+  "difficulty": "hard",
+  "family": "mimic",
+  "id": "encounter.mimic.vault",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.mimic.chest"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.mimic.small"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Сокровищница мимиков",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 1595948459,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Разбойник ×2, Волк ×2. Оценка сложности: hard (угроза 22.0). Нужно не менее 25 свободных клеток.",
+  "difficulty": "hard",
+  "family": "mixed",
+  "id": "encounter.mixed.bandit_dogs",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 2,
+    "ref": "enemy.bandit.thug"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.beast.wolf"
+   }
+  ],
+  "min_cells": 25,
+  "name": "Разбойники с волкодавами",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 3580386410,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Культист-заклинатель ×1, Зомби ×3. Оценка сложности: very_hard (угроза 27.3). Нужно не менее 25 свободных клеток.",
+  "difficulty": "very_hard",
+  "family": "mixed",
+  "id": "encounter.mixed.cult_dead",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.cultist.invoker"
+   },
+   {
+    "count": 3,
+    "ref": "enemy.undead.zombie"
+   }
+  ],
+  "min_cells": 25,
+  "name": "Культист и поднятые мертвецы",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 653280970,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Огненный маг ×1, Огненная искра ×3. Оценка сложности: hard (угроза 20.8). Нужно не менее 25 свободных клеток.",
+  "difficulty": "hard",
+  "family": "mixed",
+  "id": "encounter.mixed.mage_sparks",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.mage.pyromancer"
+   },
+   {
+    "count": 3,
+    "ref": "enemy.elemental.wisp"
+   }
+  ],
+  "min_cells": 25,
+  "name": "Маг и огненные искры",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 4222057239,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Тёмный жрец ×1, Скелет-воин ×3. Оценка сложности: very_hard (угроза 27.2). Нужно не менее 25 свободных клеток.",
+  "difficulty": "very_hard",
+  "family": "mixed",
+  "id": "encounter.mixed.necro_bones",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.cultist.dark_priest"
+   },
+   {
+    "count": 3,
+    "ref": "enemy.skeleton.warrior"
+   }
+  ],
+  "min_cells": 25,
+  "name": "Тёмный жрец и скелеты",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 2272104961,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Орк-громила ×1, Гоблин ×3. Оценка сложности: hard (угроза 22.8). Нужно не менее 25 свободных клеток.",
+  "difficulty": "hard",
+  "family": "mixed",
+  "id": "encounter.mixed.orc_goblins",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.orc.brute"
+   },
+   {
+    "count": 3,
+    "ref": "enemy.goblin.grunt"
+   }
+  ],
+  "min_cells": 25,
+  "name": "Орк и гоблинская мелочь",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 3230009538,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Гоблин-налётчик ×2, Волк ×2. Оценка сложности: very_hard (угроза 27.3). Нужно не менее 25 свободных клеток.",
+  "difficulty": "very_hard",
+  "family": "mixed",
+  "id": "encounter.mixed.wolfriders",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 2,
+    "ref": "enemy.goblin.raider"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.beast.wolf"
+   }
+  ],
+  "min_cells": 25,
+  "name": "Гоблины с волками",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 2172431869,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Орк ×2. Оценка сложности: normal (угроза 11.7). Нужно не менее 17 свободных клеток.",
+  "difficulty": "normal",
+  "family": "orc",
+  "id": "encounter.orc.patrol",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 2,
+    "ref": "enemy.orc.grunt"
+   }
+  ],
+  "min_cells": 17,
+  "name": "Орочий разъезд",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 1848648302,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "road",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Орк-налётчик ×2, Орк-метатель ×1. Оценка сложности: very_hard (угроза 23.0). Нужно не менее 21 свободных клеток.",
+  "difficulty": "very_hard",
+  "family": "orc",
+  "id": "encounter.orc.raid",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 2,
+    "ref": "enemy.orc.raider"
+   },
+   {
+    "count": 1,
+    "ref": "enemy.orc.thrower"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Налёт орков",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 961432263,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "road",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Орк-шаман ×1, Орк-громила ×1. Оценка сложности: hard (угроза 20.5). Нужно не менее 17 свободных клеток.",
+  "difficulty": "hard",
+  "family": "orc",
+  "id": "encounter.orc.shamans",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.orc.shaman"
+   },
+   {
+    "count": 1,
+    "ref": "enemy.orc.brute"
+   }
+  ],
+  "min_cells": 17,
+  "name": "Шаман и его телохранитель",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 1338684884,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Орк-вождь ×1, Орк-барабанщик ×1, Орк ×2. Оценка сложности: heroic (угроза 35.5). Нужно не менее 25 свободных клеток.",
+  "difficulty": "heroic",
+  "family": "orc",
+  "id": "encounter.orc.war_party",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.orc.chief"
+   },
+   {
+    "count": 1,
+    "ref": "enemy.orc.drummer"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.orc.grunt"
+   }
+  ],
+  "min_cells": 25,
+  "name": "Боевой отряд орочьего вождя",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 537322417,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Орк-громила ×1, Орк ×2. Оценка сложности: hard (угроза 22.5). Нужно не менее 21 свободных клеток.",
+  "difficulty": "hard",
+  "family": "orc",
+  "id": "encounter.orc.warband",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.orc.brute"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.orc.grunt"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Орочья банда",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 1811213884,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "road",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Скелет-рыцарь ×1, Скелет-воин ×2. Оценка сложности: very_hard (угроза 23.6). Нужно не менее 21 свободных клеток.",
+  "difficulty": "very_hard",
+  "family": "skeleton",
+  "id": "encounter.skeleton.honor_guard",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.skeleton.knight"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.skeleton.warrior"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Почётная стража склепа",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 4121432628,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Скелет-воин ×3. Оценка сложности: normal (угроза 14.0). Нужно не менее 21 свободных клеток.",
+  "difficulty": "normal",
+  "family": "skeleton",
+  "id": "encounter.skeleton.patrol",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 3,
+    "ref": "enemy.skeleton.warrior"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Дозор скелетов",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 1301574127,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "dungeon"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Скелет-копейщик ×2, Скелет-громила ×1. Оценка сложности: very_hard (угроза 24.5). Нужно не менее 21 свободных клеток.",
+  "difficulty": "very_hard",
+  "family": "skeleton",
+  "id": "encounter.skeleton.phalanx",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 2,
+    "ref": "enemy.skeleton.spearman"
+   },
+   {
+    "count": 1,
+    "ref": "enemy.skeleton.brute"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Костяная фаланга",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 489569715,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Костяной колдун ×1, Скелет-воин ×2, Ползущий костяк ×2. Оценка сложности: very_hard (угроза 25.6). Нужно не менее 29 свободных клеток.",
+  "difficulty": "very_hard",
+  "family": "skeleton",
+  "id": "encounter.skeleton.ritual",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.skeleton.bonecaster"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.skeleton.warrior"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.skeleton.crawler"
+   }
+  ],
+  "min_cells": 29,
+  "name": "Пляска костей",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 4109130810,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "dungeon"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Скелет-лучник ×2, Скелет-воин ×1. Оценка сложности: hard (угроза 20.3). Нужно не менее 21 свободных клеток.",
+  "difficulty": "hard",
+  "family": "skeleton",
+  "id": "encounter.skeleton.volley",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 2,
+    "ref": "enemy.skeleton.archer"
+   },
+   {
+    "count": 1,
+    "ref": "enemy.skeleton.warrior"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Костяные стрелки",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 1199845653,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Кислотная слизь ×1, Слизень ×2. Оценка сложности: hard (угроза 20.0). Нужно не менее 21 свободных клеток.",
+  "difficulty": "hard",
+  "family": "slime",
+  "id": "encounter.slime.acid",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.slime.acid"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.slime.ooze"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Кислотный разлив",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 47949362,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Слизень ×3. Оценка сложности: normal (угроза 14.5). Нужно не менее 21 свободных клеток.",
+  "difficulty": "normal",
+  "family": "slime",
+  "id": "encounter.slime.pool",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 3,
+    "ref": "enemy.slime.ooze"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Лужа слизней",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 1958056826,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Умертвие ×1, Гуль ×2. Оценка сложности: very_hard (угроза 28.4). Нужно не менее 21 свободных клеток.",
+  "difficulty": "very_hard",
+  "family": "undead",
+  "id": "encounter.undead.barrow",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.undead.wight"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.undead.ghoul"
+   }
+  ],
+  "min_cells": 21,
+  "name": "Курган умертвия",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 4227502693,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Гуль ×2, Зомби ×2. Оценка сложности: very_hard (угроза 26.7). Нужно не менее 25 свободных клеток.",
+  "difficulty": "very_hard",
+  "family": "undead",
+  "id": "encounter.undead.crypt",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 2,
+    "ref": "enemy.undead.ghoul"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.undead.zombie"
+   }
+  ],
+  "min_cells": 25,
+  "name": "Голодные гули",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 1270492529,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Плакальщица ×1, Раздутый мертвец ×1, Зомби ×2. Оценка сложности: very_hard (угроза 30.3). Нужно не менее 25 свободных клеток.",
+  "difficulty": "very_hard",
+  "family": "undead",
+  "id": "encounter.undead.funeral",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 1,
+    "ref": "enemy.undead.mourner"
+   },
+   {
+    "count": 1,
+    "ref": "enemy.undead.bloated"
+   },
+   {
+    "count": 2,
+    "ref": "enemy.undead.zombie"
+   }
+  ],
+  "min_cells": 25,
+  "name": "Мёртвая процессия",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 2661584923,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Призрак ×2. Оценка сложности: hard (угроза 15.9). Нужно не менее 17 свободных клеток.",
+  "difficulty": "hard",
+  "family": "undead",
+  "id": "encounter.undead.haunting",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 2,
+    "ref": "enemy.undead.ghost"
+   }
+  ],
+  "min_cells": 17,
+  "name": "Призрачное наваждение",
+  "origin": "procedural",
+  "reward_group": "group.reward.medium",
+  "seed": 3257029075,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "ruins"
+  ],
+  "version": 1
+ },
+ {
+  "description": "Состав: Зомби ×4. Оценка сложности: very_hard (угроза 24.0). Нужно не менее 25 свободных клеток.",
+  "difficulty": "very_hard",
+  "family": "undead",
+  "id": "encounter.undead.horde",
+  "kind": "encounter",
+  "members": [
+   {
+    "count": 4,
+    "ref": "enemy.undead.zombie"
+   }
+  ],
+  "min_cells": 25,
+  "name": "Толпа мертвецов",
+  "origin": "procedural",
+  "reward_group": "group.reward.large",
+  "seed": 1100842263,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "village"
+  ],
+  "version": 1
+ }
+]

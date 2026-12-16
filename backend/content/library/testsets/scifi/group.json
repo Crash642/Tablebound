@@ -1,0 +1,45 @@
+[
+ {
+  "description": "Запрос: только sci-fi события.",
+  "family": "events",
+  "id": "group.scifi_events.scifi_negative",
+  "kind": "group",
+  "members": [],
+  "name": "События станции: отрицательные",
+  "origin": "procedural",
+  "purpose": "event_pool",
+  "query": {
+   "kinds": [
+    "event"
+   ],
+   "setting": "scifi",
+   "tags_all": [
+    "negative"
+   ]
+  },
+  "seed": 555515883,
+  "sets": [],
+  "setting": "scifi",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Любая ключ-карта группы.",
+  "family": "open",
+  "id": "group.scifi_open.airlock",
+  "kind": "group",
+  "members": [
+   "world_object.scifi_key.keycard"
+  ],
+  "name": "Допуск: шлюзы",
+  "origin": "procedural",
+  "purpose": "open",
+  "seed": 3432408030,
+  "sets": [],
+  "setting": "scifi",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ }
+]

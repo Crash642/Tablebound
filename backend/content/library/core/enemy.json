@@ -1,0 +1,3916 @@
+[
+ {
+  "behaviour": {
+   "profile": "cautious",
+   "weights": {
+    "advance": 0.05,
+    "attack": 0.6,
+    "hold": 0.1,
+    "retreat": 0.25
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 5,
+     "name": "Бросок горящей склянки",
+     "on_hit": [
+      {
+       "effect": "effect.burn.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 4,
+     "stat": "perception"
+    }
+   ],
+   "hp": 14,
+   "stats": {
+    "dexterity": 4,
+    "endurance": 3,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 3,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "Разбойник, роль: стрелок; поведение: осторожный, отступает. ОЗ 14. Атака «Бросок горящей склянки»: дальность 4, урон 5. При попадании: «Ожог».",
+  "family": "bandit",
+  "id": "enemy.bandit.arsonist",
+  "kind": "enemy",
+  "loot_group": "group.loot.bandit",
+  "media": {},
+  "name": "Разбойник-поджигатель",
+  "origin": "procedural",
+  "role": "archer",
+  "seed": 1499170094,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "bandit",
+  "tags": [
+   "archer",
+   "bandit"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 6,
+     "name": "Удар кистенём",
+     "on_hit": [
+      {
+       "effect": "effect.stun.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 26,
+   "stats": {
+    "dexterity": 1,
+    "endurance": 5,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 1,
+    "strength": 4
+   }
+  },
+  "campaign_bound": false,
+  "description": "Разбойник, роль: громила; поведение: агрессивный. ОЗ 26. Атака «Удар кистенём»: дальность 1, урон 6. При попадании: «Шок».",
+  "family": "bandit",
+  "id": "enemy.bandit.bruiser",
+  "kind": "enemy",
+  "loot_group": "group.loot.bandit",
+  "media": {},
+  "name": "Разбойник-вышибала",
+  "origin": "procedural",
+  "role": "brute",
+  "seed": 3156585629,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "bandit",
+  "tags": [
+   "bandit",
+   "brute"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "ability": 0.2,
+    "advance": 0.2,
+    "attack": 0.55,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.war_drum"
+   ],
+   "attacks": [
+    {
+     "accuracy": 1,
+     "damage": 6,
+     "name": "Удар саблей",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 32,
+   "stats": {
+    "dexterity": 4,
+    "endurance": 5,
+    "intellect": 2,
+    "luck": 2,
+    "perception": 3,
+    "strength": 5
+   }
+  },
+  "campaign_bound": false,
+  "description": "Разбойник, роль: элита; поведение: агрессивный. ОЗ 32. Атака «Удар саблей»: дальность 1, урон 6. Способности: Боевой барабан.",
+  "family": "bandit",
+  "id": "enemy.bandit.captain",
+  "kind": "enemy",
+  "loot_group": "group.loot.bandit",
+  "media": {},
+  "name": "Атаман разбойников",
+  "origin": "procedural",
+  "role": "elite",
+  "seed": 1112732483,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "bandit",
+  "tags": [
+   "bandit",
+   "elite"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "cautious",
+   "weights": {
+    "advance": 0.05,
+    "attack": 0.6,
+    "hold": 0.1,
+    "retreat": 0.25
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 6,
+     "name": "Выстрел из арбалета",
+     "on_hit": [],
+     "range": 6,
+     "stat": "perception"
+    }
+   ],
+   "hp": 14,
+   "stats": {
+    "dexterity": 4,
+    "endurance": 3,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 4,
+    "strength": 1
+   }
+  },
+  "campaign_bound": false,
+  "description": "Разбойник, роль: стрелок; поведение: осторожный, отступает. ОЗ 14. Атака «Выстрел из арбалета»: дальность 6, урон 6.",
+  "family": "bandit",
+  "id": "enemy.bandit.crossbow",
+  "kind": "enemy",
+  "loot_group": "group.loot.bandit",
+  "media": {},
+  "name": "Разбойник-арбалетчик",
+  "origin": "procedural",
+  "role": "archer",
+  "seed": 2883803775,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "bandit",
+  "tags": [
+   "archer",
+   "bandit"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "cautious",
+   "weights": {
+    "advance": 0.2,
+    "attack": 0.5,
+    "hold": 0.05,
+    "retreat": 0.25
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 5,
+     "name": "Удар ножом",
+     "on_hit": [],
+     "range": 1,
+     "stat": "dexterity"
+    }
+   ],
+   "hp": 14,
+   "stats": {
+    "dexterity": 5,
+    "endurance": 4,
+    "intellect": 0,
+    "luck": 1,
+    "perception": 3,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "Разбойник, роль: застрельщик; поведение: осторожный, отступает. ОЗ 14. Атака «Удар ножом»: дальность 1, урон 5.",
+  "family": "bandit",
+  "id": "enemy.bandit.cutthroat",
+  "kind": "enemy",
+  "loot_group": "group.loot.bandit",
+  "media": {},
+  "name": "Разбойник-головорез",
+  "origin": "procedural",
+  "role": "skirmisher",
+  "seed": 2606124587,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "bandit",
+  "tags": [
+   "bandit",
+   "skirmisher"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "support",
+   "weights": {
+    "ability": 0.15,
+    "attack": 0.2,
+    "hold": 0.1,
+    "retreat": 0.1,
+    "support": 0.45
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.mend_kin"
+   ],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Удар ножом",
+     "on_hit": [],
+     "range": 1,
+     "stat": "intellect"
+    }
+   ],
+   "hp": 16,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 4,
+    "intellect": 4,
+    "luck": 1,
+    "perception": 2,
+    "strength": 1
+   }
+  },
+  "campaign_bound": false,
+  "description": "Разбойник, роль: поддержка; поведение: поддерживает своих. ОЗ 16. Атака «Удар ножом»: дальность 1, урон 3. Способности: Лечение сородича.",
+  "family": "bandit",
+  "id": "enemy.bandit.medic",
+  "kind": "enemy",
+  "loot_group": "group.loot.bandit",
+  "media": {},
+  "name": "Разбойничий лекарь",
+  "origin": "procedural",
+  "role": "support",
+  "seed": 3547753746,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "bandit",
+  "tags": [
+   "bandit",
+   "support"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Удар дубинкой",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 10,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": 0,
+    "luck": 1,
+    "perception": 2,
+    "strength": 3
+   }
+  },
+  "campaign_bound": false,
+  "description": "Разбойник, роль: рядовой; поведение: агрессивный. ОЗ 10. Атака «Удар дубинкой»: дальность 1, урон 3.",
+  "family": "bandit",
+  "id": "enemy.bandit.thug",
+  "kind": "enemy",
+  "loot_group": "group.loot.bandit",
+  "media": {},
+  "name": "Разбойник",
+  "origin": "procedural",
+  "role": "minion",
+  "seed": 3193533689,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "bandit",
+  "tags": [
+   "bandit",
+   "minion"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "ability": 0.2,
+    "advance": 0.2,
+    "attack": 0.55,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.howl"
+   ],
+   "attacks": [
+    {
+     "accuracy": 1,
+     "damage": 6,
+     "name": "Рвущий укус",
+     "on_hit": [
+      {
+       "effect": "effect.bleed.std",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 29,
+   "stats": {
+    "dexterity": 5,
+    "endurance": 5,
+    "intellect": 2,
+    "luck": 1,
+    "perception": 3,
+    "strength": 5
+   }
+  },
+  "campaign_bound": false,
+  "description": "Зверь, роль: элита; поведение: агрессивный. ОЗ 29. Атака «Рвущий укус»: дальность 1, урон 6. При попадании: «Кровотечение». Способности: Леденящий вой.",
+  "family": "beast",
+  "id": "enemy.beast.alpha",
+  "kind": "enemy",
+  "loot_group": "group.loot.beast",
+  "media": {
+   "icon": "icon.enemy.wolf"
+  },
+  "name": "Вожак стаи",
+  "origin": "procedural",
+  "role": "elite",
+  "seed": 4048414927,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "beast",
+  "tags": [
+   "beast",
+   "elite"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 6,
+     "name": "Удар лапой",
+     "on_hit": [
+      {
+       "effect": "effect.bleed.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 32,
+   "stats": {
+    "dexterity": 1,
+    "endurance": 6,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 1,
+    "strength": 4
+   }
+  },
+  "campaign_bound": false,
+  "description": "Зверь, роль: громила; поведение: агрессивный. ОЗ 32. Атака «Удар лапой»: дальность 1, урон 6. При попадании: «Царапина».",
+  "family": "beast",
+  "id": "enemy.beast.bear",
+  "kind": "enemy",
+  "loot_group": "group.loot.beast",
+  "media": {},
+  "name": "Пещерный медведь",
+  "origin": "procedural",
+  "role": "brute",
+  "seed": 2207462325,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "beast",
+  "tags": [
+   "beast",
+   "brute"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 6,
+     "name": "Удар клыками",
+     "on_hit": [
+      {
+       "effect": "effect.exposed.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 20,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 4,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 1,
+    "strength": 4
+   }
+  },
+  "campaign_bound": false,
+  "description": "Зверь, роль: громила; поведение: агрессивный. ОЗ 20. Атака «Удар клыками»: дальность 1, урон 6. При попадании: «Открытая стойка».",
+  "family": "beast",
+  "id": "enemy.beast.boar",
+  "kind": "enemy",
+  "loot_group": "group.loot.beast",
+  "media": {},
+  "name": "Дикий вепрь",
+  "origin": "procedural",
+  "role": "brute",
+  "seed": 1591834457,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "beast",
+  "tags": [
+   "beast",
+   "brute"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 2,
+     "name": "Укус",
+     "on_hit": [
+      {
+       "effect": "effect.sickness.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "dexterity"
+    }
+   ],
+   "hp": 5,
+   "stats": {
+    "dexterity": 3,
+    "endurance": 2,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 2,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "Зверь, роль: рядовой; поведение: агрессивный. ОЗ 5. Атака «Укус»: дальность 1, урон 2. При попадании: «Тошнота».",
+  "family": "beast",
+  "id": "enemy.beast.rat",
+  "kind": "enemy",
+  "loot_group": "group.loot.beast",
+  "media": {
+   "icon": "icon.enemy.rat"
+  },
+  "name": "Гигантская крыса",
+  "origin": "procedural",
+  "role": "minion",
+  "seed": 1955715527,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "beast",
+  "tags": [
+   "beast",
+   "minion"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "cautious",
+   "weights": {
+    "advance": 0.2,
+    "attack": 0.5,
+    "hold": 0.05,
+    "retreat": 0.25
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.web"
+   ],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Ядовитый укус",
+     "on_hit": [
+      {
+       "effect": "effect.poison.std",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "dexterity"
+    }
+   ],
+   "hp": 14,
+   "stats": {
+    "dexterity": 5,
+    "endurance": 4,
+    "intellect": 0,
+    "luck": 1,
+    "perception": 4,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "Зверь, роль: застрельщик; поведение: осторожный, отступает. ОЗ 14. Атака «Ядовитый укус»: дальность 1, урон 3. При попадании: «Отравление». Способности: Липкая паутина.",
+  "family": "beast",
+  "id": "enemy.beast.spider",
+  "kind": "enemy",
+  "loot_group": "group.loot.beast",
+  "media": {
+   "icon": "icon.enemy.spider"
+  },
+  "name": "Пещерный паук",
+  "origin": "procedural",
+  "role": "skirmisher",
+  "seed": 589642108,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "beast",
+  "tags": [
+   "beast",
+   "skirmisher"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "cautious",
+   "weights": {
+    "advance": 0.05,
+    "attack": 0.6,
+    "hold": 0.1,
+    "retreat": 0.25
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 4,
+     "name": "Ядовитый плевок",
+     "on_hit": [
+      {
+       "effect": "effect.poison.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 3,
+     "stat": "perception"
+    }
+   ],
+   "hp": 14,
+   "stats": {
+    "dexterity": 4,
+    "endurance": 3,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 3,
+    "strength": 1
+   }
+  },
+  "campaign_bound": false,
+  "description": "Зверь, роль: стрелок; поведение: осторожный, отступает. ОЗ 14. Атака «Ядовитый плевок»: дальность 3, урон 4. При попадании: «Лёгкое отравление».",
+  "family": "beast",
+  "id": "enemy.beast.spitter",
+  "kind": "enemy",
+  "loot_group": "group.loot.beast",
+  "media": {
+   "icon": "icon.enemy.spider"
+  },
+  "name": "Плюющийся паук",
+  "origin": "procedural",
+  "role": "archer",
+  "seed": 567465309,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "beast",
+  "tags": [
+   "archer",
+   "beast"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "cautious",
+   "weights": {
+    "advance": 0.2,
+    "attack": 0.5,
+    "hold": 0.05,
+    "retreat": 0.25
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 4,
+     "name": "Укус",
+     "on_hit": [],
+     "range": 1,
+     "stat": "dexterity"
+    }
+   ],
+   "hp": 14,
+   "stats": {
+    "dexterity": 5,
+    "endurance": 4,
+    "intellect": 0,
+    "luck": 1,
+    "perception": 3,
+    "strength": 3
+   }
+  },
+  "campaign_bound": false,
+  "description": "Зверь, роль: застрельщик; поведение: осторожный, отступает. ОЗ 14. Атака «Укус»: дальность 1, урон 4.",
+  "family": "beast",
+  "id": "enemy.beast.wolf",
+  "kind": "enemy",
+  "loot_group": "group.loot.beast",
+  "media": {
+   "icon": "icon.enemy.wolf"
+  },
+  "name": "Волк",
+  "origin": "procedural",
+  "role": "skirmisher",
+  "seed": 1108116682,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "beast",
+  "tags": [
+   "beast",
+   "skirmisher"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "boss",
+   "weights": {
+    "ability": 0.3,
+    "advance": 0.15,
+    "attack": 0.45,
+    "hold": 0.1
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.dark_curse",
+    "ability.enemy.fireball",
+    "ability.enemy.drain"
+   ],
+   "attacks": [
+    {
+     "accuracy": 1,
+     "damage": 7,
+     "name": "Чёрное пламя",
+     "on_hit": [
+      {
+       "effect": "effect.burn.std",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 5,
+     "stat": "intellect"
+    }
+   ],
+   "hp": 75,
+   "stats": {
+    "dexterity": 4,
+    "endurance": 6,
+    "intellect": 7,
+    "luck": 3,
+    "perception": 4,
+    "strength": 5
+   }
+  },
+  "campaign_bound": true,
+  "description": "Культист, роль: босс; поведение: босс. ОЗ 75. Атака «Чёрное пламя»: дальность 5, урон 7. При попадании: «Горение». Способности: Тёмное проклятие, Огненный шар, Высасывание жизни. Сюжетный босс конкретной кампании.",
+  "family": "boss",
+  "id": "enemy.boss.black_tower_master",
+  "kind": "enemy",
+  "loot_group": "group.loot.cultist",
+  "media": {},
+  "name": "Хозяин Чёрной башни",
+  "origin": "procedural",
+  "role": "boss",
+  "seed": 280209675,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "subtype": "cultist",
+  "tags": [
+   "boss",
+   "cultist"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "boss",
+   "weights": {
+    "ability": 0.3,
+    "advance": 0.15,
+    "attack": 0.45,
+    "hold": 0.1
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.war_drum"
+   ],
+   "attacks": [
+    {
+     "accuracy": 1,
+     "damage": 7,
+     "name": "Удар двумя клинками",
+     "on_hit": [
+      {
+       "effect": "effect.bleed.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 60,
+   "stats": {
+    "dexterity": 4,
+    "endurance": 6,
+    "intellect": 5,
+    "luck": 5,
+    "perception": 4,
+    "strength": 5
+   }
+  },
+  "campaign_bound": true,
+  "description": "Разбойник, роль: босс; поведение: босс. ОЗ 60. Атака «Удар двумя клинками»: дальность 1, урон 7. При попадании: «Царапина». Способности: Боевой барабан. Сюжетный босс конкретной кампании.",
+  "family": "boss",
+  "id": "enemy.boss.grey_raven",
+  "kind": "enemy",
+  "loot_group": "group.loot.bandit",
+  "media": {},
+  "name": "Атаман по прозвищу Седой Ворон",
+  "origin": "procedural",
+  "role": "boss",
+  "seed": 2492601670,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "subtype": "bandit",
+  "tags": [
+   "bandit",
+   "boss"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "boss",
+   "weights": {
+    "ability": 0.3,
+    "advance": 0.15,
+    "attack": 0.45,
+    "hold": 0.1
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.howl",
+    "ability.enemy.drain"
+   ],
+   "attacks": [
+    {
+     "accuracy": 1,
+     "damage": 7,
+     "name": "Могильный холод",
+     "on_hit": [
+      {
+       "effect": "effect.weakness.std",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 5,
+     "stat": "intellect"
+    }
+   ],
+   "hp": 68,
+   "stats": {
+    "dexterity": 4,
+    "endurance": 6,
+    "intellect": 7,
+    "luck": 3,
+    "perception": 4,
+    "strength": 4
+   }
+  },
+  "campaign_bound": true,
+  "description": "Нежить, роль: босс; поведение: босс. ОЗ 68. Атака «Могильный холод»: дальность 5, урон 7. При попадании: «Слабость». Способности: Леденящий вой, Высасывание жизни. Сюжетный босс конкретной кампании.",
+  "family": "boss",
+  "id": "enemy.boss.lich_king",
+  "kind": "enemy",
+  "loot_group": "group.loot.undead",
+  "media": {
+   "icon": "icon.enemy.ghost"
+  },
+  "name": "Король-лич",
+  "origin": "procedural",
+  "role": "boss",
+  "seed": 4260423123,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "subtype": "undead",
+  "tags": [
+   "boss",
+   "undead"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "boss",
+   "weights": {
+    "ability": 0.3,
+    "advance": 0.15,
+    "attack": 0.45,
+    "hold": 0.1
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.harden"
+   ],
+   "attacks": [
+    {
+     "accuracy": 1,
+     "damage": 8,
+     "name": "Удар лавой",
+     "on_hit": [
+      {
+       "effect": "effect.burn.strong",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 2,
+     "stat": "intellect"
+    }
+   ],
+   "hp": 82,
+   "stats": {
+    "dexterity": 4,
+    "endurance": 8,
+    "intellect": 5,
+    "luck": 1,
+    "perception": 4,
+    "strength": 6
+   }
+  },
+  "campaign_bound": true,
+  "description": "Элементаль, роль: босс; поведение: босс. ОЗ 82. Атака «Удар лавой»: дальность 2, урон 8. При попадании: «Пламя». Способности: Окаменение. Сюжетный босс конкретной кампании.",
+  "family": "boss",
+  "id": "enemy.boss.magma_lord",
+  "kind": "enemy",
+  "loot_group": "group.loot.elemental",
+  "media": {},
+  "name": "Владыка магмы",
+  "origin": "procedural",
+  "role": "boss",
+  "seed": 8054219,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "subtype": "elemental",
+  "tags": [
+   "boss",
+   "elemental"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "boss",
+   "weights": {
+    "ability": 0.3,
+    "advance": 0.15,
+    "attack": 0.45,
+    "hold": 0.1
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.web"
+   ],
+   "attacks": [
+    {
+     "accuracy": 1,
+     "damage": 7,
+     "name": "Ядовитые жвала",
+     "on_hit": [
+      {
+       "effect": "effect.poison.strong",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 60,
+   "stats": {
+    "dexterity": 5,
+    "endurance": 6,
+    "intellect": 5,
+    "luck": 3,
+    "perception": 4,
+    "strength": 6
+   }
+  },
+  "campaign_bound": true,
+  "description": "Зверь, роль: босс; поведение: босс. ОЗ 60. Атака «Ядовитые жвала»: дальность 1, урон 7. При попадании: «Тяжёлое отравление». Способности: Липкая паутина. Сюжетный босс конкретной кампании.",
+  "family": "boss",
+  "id": "enemy.boss.spider_mother",
+  "kind": "enemy",
+  "loot_group": "group.loot.beast",
+  "media": {
+   "icon": "icon.enemy.spider"
+  },
+  "name": "Матерь пауков",
+  "origin": "procedural",
+  "role": "boss",
+  "seed": 4127159826,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "subtype": "beast",
+  "tags": [
+   "beast",
+   "boss"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "boss",
+   "weights": {
+    "ability": 0.3,
+    "advance": 0.15,
+    "attack": 0.45,
+    "hold": 0.1
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.stun_slam",
+    "ability.enemy.war_drum"
+   ],
+   "attacks": [
+    {
+     "accuracy": 1,
+     "damage": 8,
+     "name": "Двуручная секира",
+     "on_hit": [
+      {
+       "effect": "effect.bleed.std",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 75,
+   "stats": {
+    "dexterity": 4,
+    "endurance": 6,
+    "intellect": 3,
+    "luck": 3,
+    "perception": 4,
+    "strength": 8
+   }
+  },
+  "campaign_bound": true,
+  "description": "Орк, роль: босс; поведение: босс. ОЗ 75. Атака «Двуручная секира»: дальность 1, урон 8. При попадании: «Кровотечение». Способности: Оглушающий удар, Боевой барабан. Сюжетный босс конкретной кампании.",
+  "family": "boss",
+  "id": "enemy.boss.warlord",
+  "kind": "enemy",
+  "loot_group": "group.loot.orc",
+  "media": {
+   "icon": "icon.enemy.orc"
+  },
+  "name": "Военачальник орды",
+  "origin": "procedural",
+  "role": "boss",
+  "seed": 1692155023,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "subtype": "orc",
+  "tags": [
+   "boss",
+   "orc"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Ритуальный кинжал",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 8,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": 1,
+    "luck": 0,
+    "perception": 2,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "Культист, роль: рядовой; поведение: агрессивный. ОЗ 8. Атака «Ритуальный кинжал»: дальность 1, урон 3.",
+  "family": "cultist",
+  "id": "enemy.cultist.acolyte",
+  "kind": "enemy",
+  "loot_group": "group.loot.cultist",
+  "media": {},
+  "name": "Культист-послушник",
+  "origin": "procedural",
+  "role": "minion",
+  "seed": 2159807673,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "cultist",
+  "tags": [
+   "cultist",
+   "minion"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "ability": 0.2,
+    "advance": 0.2,
+    "attack": 0.55,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.drain"
+   ],
+   "attacks": [
+    {
+     "accuracy": 1,
+     "damage": 6,
+     "name": "Луч тьмы",
+     "on_hit": [
+      {
+       "effect": "effect.curse.std",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 5,
+     "stat": "intellect"
+    }
+   ],
+   "hp": 26,
+   "stats": {
+    "dexterity": 4,
+    "endurance": 5,
+    "intellect": 4,
+    "luck": 1,
+    "perception": 3,
+    "strength": 3
+   }
+  },
+  "campaign_bound": false,
+  "description": "Культист, роль: элита; поведение: агрессивный. ОЗ 26. Атака «Луч тьмы»: дальность 5, урон 6. При попадании: «Проклятие». Способности: Высасывание жизни.",
+  "family": "cultist",
+  "id": "enemy.cultist.dark_priest",
+  "kind": "enemy",
+  "loot_group": "group.loot.cultist",
+  "media": {},
+  "name": "Тёмный жрец",
+  "origin": "procedural",
+  "role": "elite",
+  "seed": 915006301,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "cultist",
+  "tags": [
+   "cultist",
+   "elite"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "defensive",
+   "weights": {
+    "ability": 0.35,
+    "attack": 0.4,
+    "hold": 0.1,
+    "retreat": 0.15
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.dark_curse"
+   ],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 5,
+     "name": "Тёмная искра",
+     "on_hit": [
+      {
+       "effect": "effect.curse.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 5,
+     "stat": "intellect"
+    }
+   ],
+   "hp": 12,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": 5,
+    "luck": 0,
+    "perception": 3,
+    "strength": 0
+   }
+  },
+  "campaign_bound": false,
+  "description": "Культист, роль: заклинатель; поведение: держит дистанцию. ОЗ 12. Атака «Тёмная искра»: дальность 5, урон 5. При попадании: «Дурной знак». Способности: Тёмное проклятие.",
+  "family": "cultist",
+  "id": "enemy.cultist.invoker",
+  "kind": "enemy",
+  "loot_group": "group.loot.cultist",
+  "media": {},
+  "name": "Культист-заклинатель",
+  "origin": "procedural",
+  "role": "caster",
+  "seed": 3569534433,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "cultist",
+  "tags": [
+   "caster",
+   "cultist"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "support",
+   "weights": {
+    "ability": 0.15,
+    "attack": 0.2,
+    "hold": 0.1,
+    "retreat": 0.1,
+    "support": 0.45
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.ward_ritual"
+   ],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Удар жезлом",
+     "on_hit": [],
+     "range": 1,
+     "stat": "intellect"
+    }
+   ],
+   "hp": 16,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 4,
+    "intellect": 5,
+    "luck": 1,
+    "perception": 2,
+    "strength": 1
+   }
+  },
+  "campaign_bound": false,
+  "description": "Культист, роль: поддержка; поведение: поддерживает своих. ОЗ 16. Атака «Удар жезлом»: дальность 1, урон 3. Способности: Защитный ритуал.",
+  "family": "cultist",
+  "id": "enemy.cultist.priest",
+  "kind": "enemy",
+  "loot_group": "group.loot.cultist",
+  "media": {},
+  "name": "Культист-жрец",
+  "origin": "procedural",
+  "role": "support",
+  "seed": 2363421252,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "cultist",
+  "tags": [
+   "cultist",
+   "support"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "cautious",
+   "weights": {
+    "advance": 0.2,
+    "attack": 0.5,
+    "hold": 0.05,
+    "retreat": 0.25
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 4,
+     "name": "Серп",
+     "on_hit": [
+      {
+       "effect": "effect.bleed.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "dexterity"
+    }
+   ],
+   "hp": 16,
+   "stats": {
+    "dexterity": 5,
+    "endurance": 5,
+    "intellect": 0,
+    "luck": 1,
+    "perception": 3,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "Культист, роль: застрельщик; поведение: осторожный, отступает. ОЗ 16. Атака «Серп»: дальность 1, урон 4. При попадании: «Царапина».",
+  "family": "cultist",
+  "id": "enemy.cultist.zealot",
+  "kind": "enemy",
+  "loot_group": "group.loot.cultist",
+  "media": {},
+  "name": "Культист-фанатик",
+  "origin": "procedural",
+  "role": "skirmisher",
+  "seed": 3554087130,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "cultist",
+  "tags": [
+   "cultist",
+   "skirmisher"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "cautious",
+   "weights": {
+    "advance": 0.2,
+    "attack": 0.5,
+    "hold": 0.05,
+    "retreat": 0.25
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 4,
+     "name": "Режущий вихрь",
+     "on_hit": [
+      {
+       "effect": "effect.slow.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 2,
+     "stat": "perception"
+    }
+   ],
+   "hp": 14,
+   "stats": {
+    "dexterity": 6,
+    "endurance": 4,
+    "intellect": 0,
+    "luck": 1,
+    "perception": 3,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "Элементаль, роль: застрельщик; поведение: осторожный, отступает. ОЗ 14. Атака «Режущий вихрь»: дальность 2, урон 4. При попадании: «Скованность».",
+  "family": "elemental",
+  "id": "enemy.elemental.air",
+  "kind": "enemy",
+  "loot_group": "group.loot.elemental",
+  "media": {},
+  "name": "Воздушный элементаль",
+  "origin": "procedural",
+  "role": "skirmisher",
+  "seed": 789057729,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "elemental",
+  "tags": [
+   "elemental",
+   "skirmisher"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "defensive",
+   "weights": {
+    "attack": 0.4,
+    "hold": 0.1,
+    "retreat": 0.15
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 5,
+     "name": "Струя пламени",
+     "on_hit": [
+      {
+       "effect": "effect.burn.std",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 4,
+     "stat": "intellect"
+    }
+   ],
+   "hp": 16,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 3,
+    "intellect": 5,
+    "luck": 0,
+    "perception": 3,
+    "strength": 0
+   }
+  },
+  "campaign_bound": false,
+  "description": "Элементаль, роль: заклинатель; поведение: держит дистанцию. ОЗ 16. Атака «Струя пламени»: дальность 4, урон 5. При попадании: «Горение».",
+  "family": "elemental",
+  "id": "enemy.elemental.fire",
+  "kind": "enemy",
+  "loot_group": "group.loot.elemental",
+  "media": {},
+  "name": "Огненный элементаль",
+  "origin": "procedural",
+  "role": "caster",
+  "seed": 3264760306,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "elemental",
+  "tags": [
+   "caster",
+   "elemental"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "ability": 0.2,
+    "advance": 0.2,
+    "attack": 0.55,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.chill"
+   ],
+   "attacks": [
+    {
+     "accuracy": 1,
+     "damage": 5,
+     "name": "Ледяной удар",
+     "on_hit": [
+      {
+       "effect": "effect.slow.std",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 32,
+   "stats": {
+    "dexterity": 4,
+    "endurance": 5,
+    "intellect": 3,
+    "luck": 1,
+    "perception": 3,
+    "strength": 5
+   }
+  },
+  "campaign_bound": false,
+  "description": "Элементаль, роль: элита; поведение: агрессивный. ОЗ 32. Атака «Ледяной удар»: дальность 1, урон 5. При попадании: «Замедление». Способности: Дыхание холода.",
+  "family": "elemental",
+  "id": "enemy.elemental.frost",
+  "kind": "enemy",
+  "loot_group": "group.loot.elemental",
+  "media": {},
+  "name": "Ледяной элементаль",
+  "origin": "procedural",
+  "role": "elite",
+  "seed": 3720341981,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "elemental",
+  "tags": [
+   "elemental",
+   "elite"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.harden"
+   ],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 6,
+     "name": "Каменный кулак",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 35,
+   "stats": {
+    "dexterity": 0,
+    "endurance": 7,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 1,
+    "strength": 4
+   }
+  },
+  "campaign_bound": false,
+  "description": "Элементаль, роль: громила; поведение: агрессивный. ОЗ 35. Атака «Каменный кулак»: дальность 1, урон 6. Способности: Окаменение.",
+  "family": "elemental",
+  "id": "enemy.elemental.stone",
+  "kind": "enemy",
+  "loot_group": "group.loot.elemental",
+  "media": {},
+  "name": "Каменный элементаль",
+  "origin": "procedural",
+  "role": "brute",
+  "seed": 3931290708,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "elemental",
+  "tags": [
+   "brute",
+   "elemental"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 2,
+     "name": "Обжигающее касание",
+     "on_hit": [
+      {
+       "effect": "effect.burn.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "dexterity"
+    }
+   ],
+   "hp": 5,
+   "stats": {
+    "dexterity": 4,
+    "endurance": 2,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 2,
+    "strength": 3
+   }
+  },
+  "campaign_bound": false,
+  "description": "Элементаль, роль: рядовой; поведение: агрессивный. ОЗ 5. Атака «Обжигающее касание»: дальность 1, урон 2. При попадании: «Ожог».",
+  "family": "elemental",
+  "id": "enemy.elemental.wisp",
+  "kind": "enemy",
+  "loot_group": "group.loot.elemental",
+  "media": {},
+  "name": "Огненная искра",
+  "origin": "procedural",
+  "role": "minion",
+  "seed": 2990269364,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "elemental",
+  "tags": [
+   "elemental",
+   "minion"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "cautious",
+   "weights": {
+    "advance": 0.05,
+    "attack": 0.6,
+    "hold": 0.1,
+    "retreat": 0.25
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 5,
+     "name": "Кривая стрела",
+     "on_hit": [],
+     "range": 6,
+     "stat": "perception"
+    }
+   ],
+   "hp": 12,
+   "stats": {
+    "dexterity": 5,
+    "endurance": 3,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 4,
+    "strength": 1
+   }
+  },
+  "campaign_bound": false,
+  "description": "Гоблин, роль: стрелок; поведение: осторожный, отступает. ОЗ 12. Атака «Кривая стрела»: дальность 6, урон 5.",
+  "family": "goblin",
+  "id": "enemy.goblin.archer",
+  "kind": "enemy",
+  "loot_group": "group.loot.goblin",
+  "media": {
+   "icon": "icon.enemy.goblin"
+  },
+  "name": "Гоблин-лучник",
+  "origin": "procedural",
+  "role": "archer",
+  "seed": 2426870262,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "goblin",
+  "tags": [
+   "archer",
+   "goblin"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "ability": 0.2,
+    "advance": 0.2,
+    "attack": 0.55,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.war_drum"
+   ],
+   "attacks": [
+    {
+     "accuracy": 1,
+     "damage": 6,
+     "name": "Зазубренный ятаган",
+     "on_hit": [
+      {
+       "effect": "effect.bleed.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 29,
+   "stats": {
+    "dexterity": 4,
+    "endurance": 5,
+    "intellect": 2,
+    "luck": 2,
+    "perception": 3,
+    "strength": 5
+   }
+  },
+  "campaign_bound": false,
+  "description": "Гоблин, роль: элита; поведение: агрессивный. ОЗ 29. Атака «Зазубренный ятаган»: дальность 1, урон 6. При попадании: «Царапина». Способности: Боевой барабан.",
+  "family": "goblin",
+  "id": "enemy.goblin.boss",
+  "kind": "enemy",
+  "loot_group": "group.loot.goblin",
+  "media": {
+   "icon": "icon.enemy.goblin"
+  },
+  "name": "Гоблин-вожак",
+  "origin": "procedural",
+  "role": "elite",
+  "seed": 3547074274,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "goblin",
+  "tags": [
+   "elite",
+   "goblin"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Удар тесаком",
+     "on_hit": [],
+     "range": 1,
+     "stat": "dexterity"
+    }
+   ],
+   "hp": 6,
+   "stats": {
+    "dexterity": 3,
+    "endurance": 2,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 2,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "Гоблин, роль: рядовой; поведение: агрессивный. ОЗ 6. Атака «Удар тесаком»: дальность 1, урон 3.",
+  "family": "goblin",
+  "id": "enemy.goblin.grunt",
+  "kind": "enemy",
+  "loot_group": "group.loot.goblin",
+  "media": {
+   "icon": "icon.enemy.goblin"
+  },
+  "name": "Гоблин",
+  "origin": "procedural",
+  "role": "minion",
+  "seed": 2926125200,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "goblin",
+  "tags": [
+   "goblin",
+   "minion"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 5,
+     "name": "Удар копьём",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 22,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 5,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 1,
+    "strength": 3
+   }
+  },
+  "campaign_bound": false,
+  "description": "Гоблин, роль: громила; поведение: агрессивный. ОЗ 22. Атака «Удар копьём»: дальность 1, урон 5.",
+  "family": "goblin",
+  "id": "enemy.goblin.guard",
+  "kind": "enemy",
+  "loot_group": "group.loot.goblin",
+  "media": {
+   "icon": "icon.enemy.goblin"
+  },
+  "name": "Гоблин-страж",
+  "origin": "procedural",
+  "role": "brute",
+  "seed": 3873310855,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "goblin",
+  "tags": [
+   "brute",
+   "goblin"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "support",
+   "weights": {
+    "ability": 0.15,
+    "attack": 0.2,
+    "hold": 0.1,
+    "retreat": 0.1,
+    "support": 0.45
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.mend_kin"
+   ],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Посохом по голове",
+     "on_hit": [],
+     "range": 1,
+     "stat": "intellect"
+    }
+   ],
+   "hp": 16,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 4,
+    "intellect": 4,
+    "luck": 1,
+    "perception": 2,
+    "strength": 1
+   }
+  },
+  "campaign_bound": false,
+  "description": "Гоблин, роль: поддержка; поведение: поддерживает своих. ОЗ 16. Атака «Посохом по голове»: дальность 1, урон 3. Способности: Лечение сородича.",
+  "family": "goblin",
+  "id": "enemy.goblin.healer",
+  "kind": "enemy",
+  "loot_group": "group.loot.goblin",
+  "media": {
+   "icon": "icon.enemy.goblin"
+  },
+  "name": "Гоблин-знахарь",
+  "origin": "procedural",
+  "role": "support",
+  "seed": 2977471495,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "goblin",
+  "tags": [
+   "goblin",
+   "support"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "cautious",
+   "weights": {
+    "advance": 0.2,
+    "attack": 0.5,
+    "hold": 0.05,
+    "retreat": 0.25
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 4,
+     "name": "Подлый удар",
+     "on_hit": [
+      {
+       "effect": "effect.bleed.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "dexterity"
+    }
+   ],
+   "hp": 14,
+   "stats": {
+    "dexterity": 5,
+    "endurance": 4,
+    "intellect": 0,
+    "luck": 2,
+    "perception": 3,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "Гоблин, роль: застрельщик; поведение: осторожный, отступает. ОЗ 14. Атака «Подлый удар»: дальность 1, урон 4. При попадании: «Царапина».",
+  "family": "goblin",
+  "id": "enemy.goblin.raider",
+  "kind": "enemy",
+  "loot_group": "group.loot.goblin",
+  "media": {
+   "icon": "icon.enemy.goblin"
+  },
+  "name": "Гоблин-налётчик",
+  "origin": "procedural",
+  "role": "skirmisher",
+  "seed": 599760059,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "goblin",
+  "tags": [
+   "goblin",
+   "skirmisher"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "defensive",
+   "weights": {
+    "ability": 0.35,
+    "attack": 0.4,
+    "hold": 0.1,
+    "retreat": 0.15
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.chill"
+   ],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 5,
+     "name": "Вонючее зелье",
+     "on_hit": [
+      {
+       "effect": "effect.sickness.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 5,
+     "stat": "intellect"
+    }
+   ],
+   "hp": 12,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": 5,
+    "luck": 1,
+    "perception": 3,
+    "strength": 0
+   }
+  },
+  "campaign_bound": false,
+  "description": "Гоблин, роль: заклинатель; поведение: держит дистанцию. ОЗ 12. Атака «Вонючее зелье»: дальность 5, урон 5. При попадании: «Тошнота». Способности: Дыхание холода.",
+  "family": "goblin",
+  "id": "enemy.goblin.shaman",
+  "kind": "enemy",
+  "loot_group": "group.loot.goblin",
+  "media": {
+   "icon": "icon.enemy.goblin"
+  },
+  "name": "Гоблин-шаман",
+  "origin": "procedural",
+  "role": "caster",
+  "seed": 1894081440,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "goblin",
+  "tags": [
+   "caster",
+   "goblin"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "cautious",
+   "weights": {
+    "advance": 0.2,
+    "attack": 0.5,
+    "hold": 0.05,
+    "retreat": 0.25
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Бросок сети",
+     "on_hit": [
+      {
+       "effect": "effect.root.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 3,
+     "stat": "perception"
+    }
+   ],
+   "hp": 14,
+   "stats": {
+    "dexterity": 5,
+    "endurance": 4,
+    "intellect": 0,
+    "luck": 1,
+    "perception": 4,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "Гоблин, роль: застрельщик; поведение: осторожный, отступает. ОЗ 14. Атака «Бросок сети»: дальность 3, урон 3. При попадании: «Подсечка».",
+  "family": "goblin",
+  "id": "enemy.goblin.trapper",
+  "kind": "enemy",
+  "loot_group": "group.loot.goblin",
+  "media": {
+   "icon": "icon.enemy.goblin"
+  },
+  "name": "Гоблин-ловчий",
+  "origin": "procedural",
+  "role": "skirmisher",
+  "seed": 2591328796,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "goblin",
+  "tags": [
+   "goblin",
+   "skirmisher"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Нестабильная искра",
+     "on_hit": [],
+     "range": 4,
+     "stat": "intellect"
+    }
+   ],
+   "hp": 6,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": 2,
+    "luck": 0,
+    "perception": 2,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "Маг, роль: рядовой; поведение: агрессивный. ОЗ 6. Атака «Нестабильная искра»: дальность 4, урон 3.",
+  "family": "mage",
+  "id": "enemy.mage.apprentice",
+  "kind": "enemy",
+  "loot_group": "group.loot.mage",
+  "media": {},
+  "name": "Маг-недоучка",
+  "origin": "procedural",
+  "role": "minion",
+  "seed": 1681608780,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "mage",
+  "tags": [
+   "mage",
+   "minion"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "defensive",
+   "weights": {
+    "ability": 0.35,
+    "attack": 0.4,
+    "hold": 0.1,
+    "retreat": 0.15
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.chill"
+   ],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 4,
+     "name": "Ледяной осколок",
+     "on_hit": [
+      {
+       "effect": "effect.slow.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 5,
+     "stat": "intellect"
+    }
+   ],
+   "hp": 14,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 3,
+    "intellect": 5,
+    "luck": 0,
+    "perception": 3,
+    "strength": 0
+   }
+  },
+  "campaign_bound": false,
+  "description": "Маг, роль: заклинатель; поведение: держит дистанцию. ОЗ 14. Атака «Ледяной осколок»: дальность 5, урон 4. При попадании: «Скованность». Способности: Дыхание холода.",
+  "family": "mage",
+  "id": "enemy.mage.frost",
+  "kind": "enemy",
+  "loot_group": "group.loot.mage",
+  "media": {},
+  "name": "Ледяной маг",
+  "origin": "procedural",
+  "role": "caster",
+  "seed": 1522672037,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "mage",
+  "tags": [
+   "caster",
+   "mage"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "defensive",
+   "weights": {
+    "ability": 0.35,
+    "attack": 0.4,
+    "hold": 0.1,
+    "retreat": 0.15
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.fireball"
+   ],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 5,
+     "name": "Огненная стрела",
+     "on_hit": [
+      {
+       "effect": "effect.burn.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 5,
+     "stat": "intellect"
+    }
+   ],
+   "hp": 12,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": 5,
+    "luck": 0,
+    "perception": 3,
+    "strength": 0
+   }
+  },
+  "campaign_bound": false,
+  "description": "Маг, роль: заклинатель; поведение: держит дистанцию. ОЗ 12. Атака «Огненная стрела»: дальность 5, урон 5. При попадании: «Ожог». Способности: Огненный шар.",
+  "family": "mage",
+  "id": "enemy.mage.pyromancer",
+  "kind": "enemy",
+  "loot_group": "group.loot.mage",
+  "media": {},
+  "name": "Огненный маг",
+  "origin": "procedural",
+  "role": "caster",
+  "seed": 1618740952,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "mage",
+  "tags": [
+   "caster",
+   "mage"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "ability": 0.2,
+    "advance": 0.2,
+    "attack": 0.55,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.fireball"
+   ],
+   "attacks": [
+    {
+     "accuracy": 1,
+     "damage": 6,
+     "name": "Молния",
+     "on_hit": [
+      {
+       "effect": "effect.stun.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 6,
+     "stat": "intellect"
+    }
+   ],
+   "hp": 23,
+   "stats": {
+    "dexterity": 4,
+    "endurance": 5,
+    "intellect": 5,
+    "luck": 1,
+    "perception": 3,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "Маг, роль: элита; поведение: агрессивный. ОЗ 23. Атака «Молния»: дальность 6, урон 6. При попадании: «Шок». Способности: Огненный шар.",
+  "family": "mage",
+  "id": "enemy.mage.renegade",
+  "kind": "enemy",
+  "loot_group": "group.loot.mage",
+  "media": {},
+  "name": "Чародей-отступник",
+  "origin": "procedural",
+  "role": "elite",
+  "seed": 2519059599,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "mage",
+  "tags": [
+   "elite",
+   "mage"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "support",
+   "weights": {
+    "ability": 0.15,
+    "attack": 0.2,
+    "hold": 0.1,
+    "retreat": 0.1,
+    "support": 0.45
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.ward_ritual"
+   ],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Толчок силы",
+     "on_hit": [],
+     "range": 3,
+     "stat": "intellect"
+    }
+   ],
+   "hp": 16,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 4,
+    "intellect": 5,
+    "luck": 1,
+    "perception": 2,
+    "strength": 1
+   }
+  },
+  "campaign_bound": false,
+  "description": "Маг, роль: поддержка; поведение: поддерживает своих. ОЗ 16. Атака «Толчок силы»: дальность 3, урон 3. Способности: Защитный ритуал.",
+  "family": "mage",
+  "id": "enemy.mage.warder",
+  "kind": "enemy",
+  "loot_group": "group.loot.mage",
+  "media": {},
+  "name": "Маг-защитник",
+  "origin": "procedural",
+  "role": "support",
+  "seed": 2496767383,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "mage",
+  "tags": [
+   "mage",
+   "support"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.2,
+    "attack": 0.55,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 1,
+     "damage": 6,
+     "name": "Клейкий укус",
+     "on_hit": [
+      {
+       "effect": "effect.root.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 32,
+   "stats": {
+    "dexterity": 4,
+    "endurance": 5,
+    "intellect": 2,
+    "luck": 1,
+    "perception": 4,
+    "strength": 5
+   }
+  },
+  "campaign_bound": false,
+  "description": "Мимик, роль: элита; поведение: агрессивный. ОЗ 32. Атака «Клейкий укус»: дальность 1, урон 6. При попадании: «Подсечка».",
+  "family": "mimic",
+  "id": "enemy.mimic.chest",
+  "kind": "enemy",
+  "loot_group": "group.loot.mimic",
+  "media": {},
+  "name": "Мимик",
+  "origin": "procedural",
+  "role": "elite",
+  "seed": 2977840846,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "mimic",
+  "tags": [
+   "elite",
+   "mimic"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Укус крышкой",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 10,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 3,
+    "strength": 3
+   }
+  },
+  "campaign_bound": false,
+  "description": "Мимик, роль: рядовой; поведение: агрессивный. ОЗ 10. Атака «Укус крышкой»: дальность 1, урон 3.",
+  "family": "mimic",
+  "id": "enemy.mimic.small",
+  "kind": "enemy",
+  "loot_group": "group.loot.mimic",
+  "media": {},
+  "name": "Малый мимик",
+  "origin": "procedural",
+  "role": "minion",
+  "seed": 1106385786,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "mimic",
+  "tags": [
+   "mimic",
+   "minion"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 6,
+     "name": "Удар молотом",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 29,
+   "stats": {
+    "dexterity": 1,
+    "endurance": 5,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 1,
+    "strength": 5
+   }
+  },
+  "campaign_bound": false,
+  "description": "Орк, роль: громила; поведение: агрессивный. ОЗ 29. Атака «Удар молотом»: дальность 1, урон 6.",
+  "family": "orc",
+  "id": "enemy.orc.brute",
+  "kind": "enemy",
+  "loot_group": "group.loot.orc",
+  "media": {
+   "icon": "icon.enemy.orc"
+  },
+  "name": "Орк-громила",
+  "origin": "procedural",
+  "role": "brute",
+  "seed": 2179630638,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "orc",
+  "tags": [
+   "brute",
+   "orc"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "ability": 0.2,
+    "advance": 0.2,
+    "attack": 0.55,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.stun_slam"
+   ],
+   "attacks": [
+    {
+     "accuracy": 1,
+     "damage": 7,
+     "name": "Сокрушающий удар",
+     "on_hit": [
+      {
+       "effect": "effect.exposed.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 38,
+   "stats": {
+    "dexterity": 4,
+    "endurance": 5,
+    "intellect": 2,
+    "luck": 1,
+    "perception": 3,
+    "strength": 6
+   }
+  },
+  "campaign_bound": false,
+  "description": "Орк, роль: элита; поведение: агрессивный. ОЗ 38. Атака «Сокрушающий удар»: дальность 1, урон 7. При попадании: «Открытая стойка». Способности: Оглушающий удар.",
+  "family": "orc",
+  "id": "enemy.orc.chief",
+  "kind": "enemy",
+  "loot_group": "group.loot.orc",
+  "media": {
+   "icon": "icon.enemy.orc"
+  },
+  "name": "Орк-вождь",
+  "origin": "procedural",
+  "role": "elite",
+  "seed": 999000157,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "orc",
+  "tags": [
+   "elite",
+   "orc"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "support",
+   "weights": {
+    "ability": 0.15,
+    "attack": 0.2,
+    "hold": 0.1,
+    "retreat": 0.1,
+    "support": 0.45
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.war_drum"
+   ],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 4,
+     "name": "Удар колотушкой",
+     "on_hit": [],
+     "range": 1,
+     "stat": "intellect"
+    }
+   ],
+   "hp": 19,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 4,
+    "intellect": 4,
+    "luck": 1,
+    "perception": 2,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "Орк, роль: поддержка; поведение: поддерживает своих. ОЗ 19. Атака «Удар колотушкой»: дальность 1, урон 4. Способности: Боевой барабан.",
+  "family": "orc",
+  "id": "enemy.orc.drummer",
+  "kind": "enemy",
+  "loot_group": "group.loot.orc",
+  "media": {
+   "icon": "icon.enemy.orc"
+  },
+  "name": "Орк-барабанщик",
+  "origin": "procedural",
+  "role": "support",
+  "seed": 763799568,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "orc",
+  "tags": [
+   "orc",
+   "support"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 4,
+     "name": "Удар топором",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 11,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": -1,
+    "luck": 0,
+    "perception": 2,
+    "strength": 4
+   }
+  },
+  "campaign_bound": false,
+  "description": "Орк, роль: рядовой; поведение: агрессивный. ОЗ 11. Атака «Удар топором»: дальность 1, урон 4.",
+  "family": "orc",
+  "id": "enemy.orc.grunt",
+  "kind": "enemy",
+  "loot_group": "group.loot.orc",
+  "media": {
+   "icon": "icon.enemy.orc"
+  },
+  "name": "Орк",
+  "origin": "procedural",
+  "role": "minion",
+  "seed": 1178076076,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "orc",
+  "tags": [
+   "minion",
+   "orc"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "cautious",
+   "weights": {
+    "advance": 0.2,
+    "attack": 0.5,
+    "hold": 0.05,
+    "retreat": 0.25
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 4,
+     "name": "Удар ятаганом",
+     "on_hit": [],
+     "range": 1,
+     "stat": "dexterity"
+    }
+   ],
+   "hp": 17,
+   "stats": {
+    "dexterity": 5,
+    "endurance": 4,
+    "intellect": 0,
+    "luck": 1,
+    "perception": 3,
+    "strength": 3
+   }
+  },
+  "campaign_bound": false,
+  "description": "Орк, роль: застрельщик; поведение: осторожный, отступает. ОЗ 17. Атака «Удар ятаганом»: дальность 1, урон 4.",
+  "family": "orc",
+  "id": "enemy.orc.raider",
+  "kind": "enemy",
+  "loot_group": "group.loot.orc",
+  "media": {
+   "icon": "icon.enemy.orc"
+  },
+  "name": "Орк-налётчик",
+  "origin": "procedural",
+  "role": "skirmisher",
+  "seed": 2170668077,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "orc",
+  "tags": [
+   "orc",
+   "skirmisher"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "defensive",
+   "weights": {
+    "ability": 0.35,
+    "attack": 0.4,
+    "hold": 0.1,
+    "retreat": 0.15
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.fireball"
+   ],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 5,
+     "name": "Кровавое пламя",
+     "on_hit": [
+      {
+       "effect": "effect.burn.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 5,
+     "stat": "intellect"
+    }
+   ],
+   "hp": 14,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 3,
+    "intellect": 5,
+    "luck": 0,
+    "perception": 3,
+    "strength": 0
+   }
+  },
+  "campaign_bound": false,
+  "description": "Орк, роль: заклинатель; поведение: держит дистанцию. ОЗ 14. Атака «Кровавое пламя»: дальность 5, урон 5. При попадании: «Ожог». Способности: Огненный шар.",
+  "family": "orc",
+  "id": "enemy.orc.shaman",
+  "kind": "enemy",
+  "loot_group": "group.loot.orc",
+  "media": {
+   "icon": "icon.enemy.orc"
+  },
+  "name": "Орк-шаман",
+  "origin": "procedural",
+  "role": "caster",
+  "seed": 2032964538,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "orc",
+  "tags": [
+   "caster",
+   "orc"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "cautious",
+   "weights": {
+    "advance": 0.05,
+    "attack": 0.6,
+    "hold": 0.1,
+    "retreat": 0.25
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 6,
+     "name": "Бросок дротика",
+     "on_hit": [],
+     "range": 4,
+     "stat": "perception"
+    }
+   ],
+   "hp": 17,
+   "stats": {
+    "dexterity": 4,
+    "endurance": 3,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 4,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "Орк, роль: стрелок; поведение: осторожный, отступает. ОЗ 17. Атака «Бросок дротика»: дальность 4, урон 6.",
+  "family": "orc",
+  "id": "enemy.orc.thrower",
+  "kind": "enemy",
+  "loot_group": "group.loot.orc",
+  "media": {
+   "icon": "icon.enemy.orc"
+  },
+  "name": "Орк-метатель",
+  "origin": "procedural",
+  "role": "archer",
+  "seed": 3113548025,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "orc",
+  "tags": [
+   "archer",
+   "orc"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "cautious",
+   "weights": {
+    "advance": 0.05,
+    "attack": 0.6,
+    "hold": 0.1,
+    "retreat": 0.25
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 5,
+     "name": "Костяная стрела",
+     "on_hit": [],
+     "range": 6,
+     "stat": "perception"
+    }
+   ],
+   "hp": 14,
+   "stats": {
+    "dexterity": 4,
+    "endurance": 4,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 4,
+    "strength": 1
+   }
+  },
+  "campaign_bound": false,
+  "description": "Скелет, роль: стрелок; поведение: осторожный, отступает. ОЗ 14. Атака «Костяная стрела»: дальность 6, урон 5.",
+  "family": "skeleton",
+  "id": "enemy.skeleton.archer",
+  "kind": "enemy",
+  "loot_group": "group.loot.skeleton",
+  "media": {},
+  "name": "Скелет-лучник",
+  "origin": "procedural",
+  "role": "archer",
+  "seed": 2857853968,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "skeleton",
+  "tags": [
+   "archer",
+   "skeleton"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "defensive",
+   "weights": {
+    "ability": 0.35,
+    "attack": 0.4,
+    "hold": 0.1,
+    "retreat": 0.15
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.dark_curse"
+   ],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 5,
+     "name": "Костяной осколок",
+     "on_hit": [],
+     "range": 5,
+     "stat": "intellect"
+    }
+   ],
+   "hp": 12,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 2,
+    "intellect": 5,
+    "luck": 0,
+    "perception": 3,
+    "strength": 0
+   }
+  },
+  "campaign_bound": false,
+  "description": "Скелет, роль: заклинатель; поведение: держит дистанцию. ОЗ 12. Атака «Костяной осколок»: дальность 5, урон 5. Способности: Тёмное проклятие.",
+  "family": "skeleton",
+  "id": "enemy.skeleton.bonecaster",
+  "kind": "enemy",
+  "loot_group": "group.loot.skeleton",
+  "media": {},
+  "name": "Костяной колдун",
+  "origin": "procedural",
+  "role": "caster",
+  "seed": 4182534613,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "skeleton",
+  "tags": [
+   "caster",
+   "skeleton"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 6,
+     "name": "Удар костяной палицей",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 29,
+   "stats": {
+    "dexterity": 1,
+    "endurance": 5,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 0,
+    "strength": 4
+   }
+  },
+  "campaign_bound": false,
+  "description": "Скелет, роль: громила; поведение: агрессивный. ОЗ 29. Атака «Удар костяной палицей»: дальность 1, урон 6.",
+  "family": "skeleton",
+  "id": "enemy.skeleton.brute",
+  "kind": "enemy",
+  "loot_group": "group.loot.skeleton",
+  "media": {},
+  "name": "Скелет-громила",
+  "origin": "procedural",
+  "role": "brute",
+  "seed": 3607938617,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "skeleton",
+  "tags": [
+   "brute",
+   "skeleton"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 2,
+     "name": "Хватка",
+     "on_hit": [
+      {
+       "effect": "effect.slow.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 6,
+   "stats": {
+    "dexterity": 1,
+    "endurance": 2,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 2,
+    "strength": 4
+   }
+  },
+  "campaign_bound": false,
+  "description": "Скелет, роль: рядовой; поведение: агрессивный. ОЗ 6. Атака «Хватка»: дальность 1, урон 2. При попадании: «Скованность».",
+  "family": "skeleton",
+  "id": "enemy.skeleton.crawler",
+  "kind": "enemy",
+  "loot_group": "group.loot.skeleton",
+  "media": {},
+  "name": "Ползущий костяк",
+  "origin": "procedural",
+  "role": "minion",
+  "seed": 1354827672,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "skeleton",
+  "tags": [
+   "minion",
+   "skeleton"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "ability": 0.2,
+    "advance": 0.2,
+    "attack": 0.55,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.stun_slam"
+   ],
+   "attacks": [
+    {
+     "accuracy": 1,
+     "damage": 6,
+     "name": "Удар проклятым клинком",
+     "on_hit": [
+      {
+       "effect": "effect.bleed.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 35,
+   "stats": {
+    "dexterity": 4,
+    "endurance": 6,
+    "intellect": 2,
+    "luck": 1,
+    "perception": 3,
+    "strength": 5
+   }
+  },
+  "campaign_bound": false,
+  "description": "Скелет, роль: элита; поведение: агрессивный. ОЗ 35. Атака «Удар проклятым клинком»: дальность 1, урон 6. При попадании: «Царапина». Способности: Оглушающий удар.",
+  "family": "skeleton",
+  "id": "enemy.skeleton.knight",
+  "kind": "enemy",
+  "loot_group": "group.loot.skeleton",
+  "media": {},
+  "name": "Скелет-рыцарь",
+  "origin": "procedural",
+  "role": "elite",
+  "seed": 3710285871,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "skeleton",
+  "tags": [
+   "elite",
+   "skeleton"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "cautious",
+   "weights": {
+    "advance": 0.2,
+    "attack": 0.5,
+    "hold": 0.05,
+    "retreat": 0.25
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 4,
+     "name": "Удар копьём",
+     "on_hit": [],
+     "range": 2,
+     "stat": "perception"
+    }
+   ],
+   "hp": 14,
+   "stats": {
+    "dexterity": 5,
+    "endurance": 4,
+    "intellect": 0,
+    "luck": 1,
+    "perception": 3,
+    "strength": 2
+   }
+  },
+  "campaign_bound": false,
+  "description": "Скелет, роль: застрельщик; поведение: осторожный, отступает. ОЗ 14. Атака «Удар копьём»: дальность 2, урон 4.",
+  "family": "skeleton",
+  "id": "enemy.skeleton.spearman",
+  "kind": "enemy",
+  "loot_group": "group.loot.skeleton",
+  "media": {},
+  "name": "Скелет-копейщик",
+  "origin": "procedural",
+  "role": "skirmisher",
+  "seed": 3750076970,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "skeleton",
+  "tags": [
+   "skeleton",
+   "skirmisher"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Ржавый меч",
+     "on_hit": [],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 10,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 3,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 1,
+    "strength": 3
+   }
+  },
+  "campaign_bound": false,
+  "description": "Скелет, роль: рядовой; поведение: агрессивный. ОЗ 10. Атака «Ржавый меч»: дальность 1, урон 3.",
+  "family": "skeleton",
+  "id": "enemy.skeleton.warrior",
+  "kind": "enemy",
+  "loot_group": "group.loot.skeleton",
+  "media": {},
+  "name": "Скелет-воин",
+  "origin": "procedural",
+  "role": "minion",
+  "seed": 788203777,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "skeleton",
+  "tags": [
+   "minion",
+   "skeleton"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 5,
+     "name": "Кислотный удар",
+     "on_hit": [
+      {
+       "effect": "effect.exposed.std",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 26,
+   "stats": {
+    "dexterity": 0,
+    "endurance": 5,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 1,
+    "strength": 4
+   }
+  },
+  "campaign_bound": false,
+  "description": "Слизь, роль: громила; поведение: агрессивный. ОЗ 26. Атака «Кислотный удар»: дальность 1, урон 5. При попадании: «Уязвимость».",
+  "family": "slime",
+  "id": "enemy.slime.acid",
+  "kind": "enemy",
+  "loot_group": "group.loot.slime",
+  "media": {},
+  "name": "Кислотная слизь",
+  "origin": "procedural",
+  "role": "brute",
+  "seed": 2108944821,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "slime",
+  "tags": [
+   "brute",
+   "slime"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 2,
+     "name": "Обволакивание",
+     "on_hit": [
+      {
+       "effect": "effect.slow.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 11,
+   "stats": {
+    "dexterity": 1,
+    "endurance": 4,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 2,
+    "strength": 3
+   }
+  },
+  "campaign_bound": false,
+  "description": "Слизь, роль: рядовой; поведение: агрессивный. ОЗ 11. Атака «Обволакивание»: дальность 1, урон 2. При попадании: «Скованность».",
+  "family": "slime",
+  "id": "enemy.slime.ooze",
+  "kind": "enemy",
+  "loot_group": "group.loot.slime",
+  "media": {},
+  "name": "Слизень",
+  "origin": "procedural",
+  "role": "minion",
+  "seed": 744656952,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "slime",
+  "tags": [
+   "minion",
+   "slime"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 5,
+     "name": "Удар раздутой рукой",
+     "on_hit": [
+      {
+       "effect": "effect.poison.std",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 29,
+   "stats": {
+    "dexterity": 0,
+    "endurance": 5,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 1,
+    "strength": 4
+   }
+  },
+  "campaign_bound": false,
+  "description": "Нежить, роль: громила; поведение: агрессивный. ОЗ 29. Атака «Удар раздутой рукой»: дальность 1, урон 5. При попадании: «Отравление».",
+  "family": "undead",
+  "id": "enemy.undead.bloated",
+  "kind": "enemy",
+  "loot_group": "group.loot.undead",
+  "media": {
+   "icon": "icon.enemy.ghost"
+  },
+  "name": "Раздутый мертвец",
+  "origin": "procedural",
+  "role": "brute",
+  "seed": 1016994200,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "undead",
+  "tags": [
+   "brute",
+   "undead"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "defensive",
+   "weights": {
+    "ability": 0.35,
+    "attack": 0.4,
+    "hold": 0.1,
+    "retreat": 0.15
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.howl"
+   ],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 4,
+     "name": "Ледяное касание",
+     "on_hit": [
+      {
+       "effect": "effect.weakness.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 3,
+     "stat": "intellect"
+    }
+   ],
+   "hp": 10,
+   "stats": {
+    "dexterity": 3,
+    "endurance": 1,
+    "intellect": 5,
+    "luck": 0,
+    "perception": 3,
+    "strength": 0
+   }
+  },
+  "campaign_bound": false,
+  "description": "Нежить, роль: заклинатель; поведение: держит дистанцию. ОЗ 10. Атака «Ледяное касание»: дальность 3, урон 4. При попадании: «Усталость». Способности: Леденящий вой.",
+  "family": "undead",
+  "id": "enemy.undead.ghost",
+  "kind": "enemy",
+  "loot_group": "group.loot.undead",
+  "media": {
+   "icon": "icon.enemy.ghost"
+  },
+  "name": "Призрак",
+  "origin": "procedural",
+  "role": "caster",
+  "seed": 1541725763,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "undead",
+  "tags": [
+   "caster",
+   "undead"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "cautious",
+   "weights": {
+    "advance": 0.2,
+    "attack": 0.5,
+    "hold": 0.05,
+    "retreat": 0.25
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 4,
+     "name": "Парализующие когти",
+     "on_hit": [
+      {
+       "effect": "effect.slow.std",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "dexterity"
+    }
+   ],
+   "hp": 14,
+   "stats": {
+    "dexterity": 5,
+    "endurance": 4,
+    "intellect": 0,
+    "luck": 1,
+    "perception": 3,
+    "strength": 3
+   }
+  },
+  "campaign_bound": false,
+  "description": "Нежить, роль: застрельщик; поведение: осторожный, отступает. ОЗ 14. Атака «Парализующие когти»: дальность 1, урон 4. При попадании: «Замедление».",
+  "family": "undead",
+  "id": "enemy.undead.ghoul",
+  "kind": "enemy",
+  "loot_group": "group.loot.undead",
+  "media": {
+   "icon": "icon.enemy.ghost"
+  },
+  "name": "Гуль",
+  "origin": "procedural",
+  "role": "skirmisher",
+  "seed": 1184678005,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "undead",
+  "tags": [
+   "skirmisher",
+   "undead"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "support",
+   "weights": {
+    "ability": 0.15,
+    "attack": 0.2,
+    "hold": 0.1,
+    "retreat": 0.1,
+    "support": 0.45
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.ward_ritual"
+   ],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Скорбный взгляд",
+     "on_hit": [
+      {
+       "effect": "effect.daze.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "intellect"
+    }
+   ],
+   "hp": 16,
+   "stats": {
+    "dexterity": 2,
+    "endurance": 4,
+    "intellect": 5,
+    "luck": 1,
+    "perception": 2,
+    "strength": 1
+   }
+  },
+  "campaign_bound": false,
+  "description": "Нежить, роль: поддержка; поведение: поддерживает своих. ОЗ 16. Атака «Скорбный взгляд»: дальность 1, урон 3. При попадании: «Рассеянность». Способности: Защитный ритуал.",
+  "family": "undead",
+  "id": "enemy.undead.mourner",
+  "kind": "enemy",
+  "loot_group": "group.loot.undead",
+  "media": {
+   "icon": "icon.enemy.ghost"
+  },
+  "name": "Плакальщица",
+  "origin": "procedural",
+  "role": "support",
+  "seed": 3696697888,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "undead",
+  "tags": [
+   "support",
+   "undead"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "ability": 0.2,
+    "advance": 0.2,
+    "attack": 0.55,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [
+    "ability.enemy.drain"
+   ],
+   "attacks": [
+    {
+     "accuracy": 1,
+     "damage": 6,
+     "name": "Мертвящий клинок",
+     "on_hit": [
+      {
+       "effect": "effect.weakness.std",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 32,
+   "stats": {
+    "dexterity": 4,
+    "endurance": 5,
+    "intellect": 3,
+    "luck": 1,
+    "perception": 3,
+    "strength": 5
+   }
+  },
+  "campaign_bound": false,
+  "description": "Нежить, роль: элита; поведение: агрессивный. ОЗ 32. Атака «Мертвящий клинок»: дальность 1, урон 6. При попадании: «Слабость». Способности: Высасывание жизни.",
+  "family": "undead",
+  "id": "enemy.undead.wight",
+  "kind": "enemy",
+  "loot_group": "group.loot.undead",
+  "media": {
+   "icon": "icon.enemy.ghost"
+  },
+  "name": "Умертвие",
+  "origin": "procedural",
+  "role": "elite",
+  "seed": 560494409,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "undead",
+  "tags": [
+   "elite",
+   "undead"
+  ],
+  "version": 1
+ },
+ {
+  "behaviour": {
+   "profile": "aggressive",
+   "weights": {
+    "advance": 0.35,
+    "attack": 0.6,
+    "hold": 0.05
+   }
+  },
+  "body": {
+   "abilities": [],
+   "attacks": [
+    {
+     "accuracy": 0,
+     "damage": 3,
+     "name": "Гнилой укус",
+     "on_hit": [
+      {
+       "effect": "effect.sickness.weak",
+       "op": "apply_effect",
+       "target": "enemy"
+      }
+     ],
+     "range": 1,
+     "stat": "strength"
+    }
+   ],
+   "hp": 12,
+   "stats": {
+    "dexterity": 1,
+    "endurance": 4,
+    "intellect": 0,
+    "luck": 0,
+    "perception": 2,
+    "strength": 3
+   }
+  },
+  "campaign_bound": false,
+  "description": "Нежить, роль: рядовой; поведение: агрессивный. ОЗ 12. Атака «Гнилой укус»: дальность 1, урон 3. При попадании: «Тошнота».",
+  "family": "undead",
+  "id": "enemy.undead.zombie",
+  "kind": "enemy",
+  "loot_group": "group.loot.undead",
+  "media": {
+   "icon": "icon.enemy.ghost"
+  },
+  "name": "Зомби",
+  "origin": "procedural",
+  "role": "minion",
+  "seed": 1537694978,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "undead",
+  "tags": [
+   "minion",
+   "undead"
+  ],
+  "version": 1
+ }
+]

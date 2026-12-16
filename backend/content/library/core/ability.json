@@ -1,0 +1,1391 @@
+[
+ {
+  "attack": {
+   "accuracy": -2,
+   "damage": 5,
+   "name": "Сокрушительный удар",
+   "on_hit": [],
+   "range": 1,
+   "stat": "strength"
+  },
+  "cooldown_turns": 2,
+  "description": "Атака силой: урон 5, точность −2. Перезарядка 2 х.",
+  "family": "berserker",
+  "id": "ability.berserker.crush",
+  "kind": "ability",
+  "name": "Сокрушительный удар",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 1,
+  "seed": 2475406420,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 4,
+  "description": "Себе: «Мощь» (урон +2, 2 х). Перезарядка 4 х.",
+  "family": "berserker",
+  "id": "ability.berserker.rage",
+  "kind": "ability",
+  "name": "Ярость",
+  "ops": [
+   {
+    "effect": "effect.might.std",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 0,
+  "seed": 892854514,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 0,
+   "name": "Устрашающий рёв",
+   "on_hit": [
+    {
+     "effect": "effect.weakness.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 2,
+   "stat": "strength"
+  },
+  "cooldown_turns": 3,
+  "description": "Атака силой: без урона, «Усталость» (урон цели −1). Перезарядка 3 х.",
+  "family": "berserker",
+  "id": "ability.berserker.roar",
+  "kind": "ability",
+  "name": "Устрашающий рёв",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 2,
+  "seed": 4294229707,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 1,
+   "name": "Дыхание холода",
+   "on_hit": [
+    {
+     "effect": "effect.slow.std",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 4,
+   "stat": "intellect"
+  },
+  "cooldown_turns": 2,
+  "description": "Атака интеллектом: урон 1 и «Замедление». Перезарядка 2 х.",
+  "family": "enemy",
+  "id": "ability.enemy.chill",
+  "kind": "ability",
+  "name": "Дыхание холода",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 4,
+  "seed": 2095077246,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 1,
+   "name": "Тёмное проклятие",
+   "on_hit": [
+    {
+     "effect": "effect.curse.std",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 5,
+   "stat": "intellect"
+  },
+  "cooldown_turns": 3,
+  "description": "Атака интеллектом: урон 1 и «Проклятие» (удача −2). Перезарядка 3 х.",
+  "family": "enemy",
+  "id": "ability.enemy.dark_curse",
+  "kind": "ability",
+  "name": "Тёмное проклятие",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 5,
+  "seed": 1999924993,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 3,
+   "name": "Высасывание жизни",
+   "on_hit": [
+    {
+     "amount": 2,
+     "op": "heal",
+     "target": "self"
+    }
+   ],
+   "range": 1,
+   "stat": "intellect"
+  },
+  "cooldown_turns": 2,
+  "description": "Атака интеллектом: урон 3, при попадании восстанавливает себе 2 ОЗ. Перезарядка 2 х.",
+  "family": "enemy",
+  "id": "ability.enemy.drain",
+  "kind": "ability",
+  "name": "Высасывание жизни",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 1,
+  "seed": 4116867579,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 3,
+   "name": "Огненный шар",
+   "on_hit": [
+    {
+     "effect": "effect.burn.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 5,
+   "stat": "intellect"
+  },
+  "cooldown_turns": 3,
+  "description": "Атака интеллектом по области: урон 3 и «Ожог». Перезарядка 3 х.",
+  "family": "enemy",
+  "id": "ability.enemy.fireball",
+  "kind": "ability",
+  "name": "Огненный шар",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 5,
+  "seed": 1292466814,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "area",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 4,
+  "description": "Себе: «Стойкость». Перезарядка 4 х.",
+  "family": "enemy",
+  "id": "ability.enemy.harden",
+  "kind": "ability",
+  "name": "Окаменение",
+  "ops": [
+   {
+    "effect": "effect.guarded.std",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 0,
+  "seed": 2452899669,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 0,
+   "name": "Леденящий вой",
+   "on_hit": [
+    {
+     "effect": "effect.weakness.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 3,
+   "stat": "intellect"
+  },
+  "cooldown_turns": 3,
+  "description": "Атака интеллектом: без урона, «Усталость». Перезарядка 3 х.",
+  "family": "enemy",
+  "id": "ability.enemy.howl",
+  "kind": "ability",
+  "name": "Леденящий вой",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 3,
+  "seed": 1796914755,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 2,
+  "description": "Союзнику в 3 клетках: 4 ОЗ. Перезарядка 2 х.",
+  "family": "enemy",
+  "id": "ability.enemy.mend_kin",
+  "kind": "ability",
+  "name": "Лечение сородича",
+  "ops": [
+   {
+    "amount": 4,
+    "op": "heal",
+    "target": "ally"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 3,
+  "seed": 2933026777,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "ally",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 3,
+   "name": "Оглушающий удар",
+   "on_hit": [
+    {
+     "effect": "effect.stun.std",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "strength"
+  },
+  "cooldown_turns": 4,
+  "description": "Атака силой: урон 3 и «Оглушение» (выход — обычная проверка). Перезарядка 4 х.",
+  "family": "enemy",
+  "id": "ability.enemy.stun_slam",
+  "kind": "ability",
+  "name": "Оглушающий удар",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 1,
+  "seed": 121264786,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 2,
+  "description": "Союзнику: «Прилив сил». Перезарядка 2 х.",
+  "family": "enemy",
+  "id": "ability.enemy.war_drum",
+  "kind": "ability",
+  "name": "Боевой барабан",
+  "ops": [
+   {
+    "effect": "effect.might.weak",
+    "op": "apply_effect",
+    "target": "ally"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 3,
+  "seed": 688816238,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "ally",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 2,
+  "description": "Союзнику: «Осторожность». Перезарядка 2 х.",
+  "family": "enemy",
+  "id": "ability.enemy.ward_ritual",
+  "kind": "ability",
+  "name": "Защитный ритуал",
+  "ops": [
+   {
+    "effect": "effect.guarded.weak",
+    "op": "apply_effect",
+    "target": "ally"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 3,
+  "seed": 3567427609,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "ally",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 0,
+   "name": "Липкая паутина",
+   "on_hit": [
+    {
+     "effect": "effect.root.std",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 3,
+   "stat": "dexterity"
+  },
+  "cooldown_turns": 3,
+  "description": "Атака ловкостью: «Сети» (обездвиживание 2 х). Перезарядка 3 х.",
+  "family": "enemy",
+  "id": "ability.enemy.web",
+  "kind": "ability",
+  "name": "Липкая паутина",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 3,
+  "seed": 3316652263,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 3,
+  "description": "Союзнику в 4 клетках: «Прилив сил». Перезарядка 3 х.",
+  "family": "envoy",
+  "id": "ability.envoy.inspire",
+  "kind": "ability",
+  "name": "Вдохновляющая песня",
+  "ops": [
+   {
+    "effect": "effect.might.weak",
+    "op": "apply_effect",
+    "target": "ally"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 4,
+  "seed": 1993324378,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "ally",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 1,
+   "damage": 0,
+   "name": "Насмешка",
+   "on_hit": [
+    {
+     "effect": "effect.daze.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 4,
+   "stat": "luck"
+  },
+  "cooldown_turns": 2,
+  "description": "Атака удачей: без урона, «Рассеянность» (интеллект −1). Перезарядка 2 х.",
+  "family": "envoy",
+  "id": "ability.envoy.mock",
+  "kind": "ability",
+  "name": "Насмешка",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 4,
+  "seed": 1373408506,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 4,
+  "description": "Вся партия восстанавливает 2 ОЗ. Перезарядка 4 х.",
+  "family": "envoy",
+  "id": "ability.envoy.rest_song",
+  "kind": "ability",
+  "name": "Песнь отдыха",
+  "ops": [
+   {
+    "amount": 2,
+    "op": "heal",
+    "target": "party"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 0,
+  "seed": 2196351149,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "party",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 3,
+  "description": "Союзнику рядом: снять яд, кровотечение, горение и недуг. Перезарядка 3 х.",
+  "family": "fortune_seeker",
+  "id": "ability.fortune_seeker.antidote",
+  "kind": "ability",
+  "name": "Быстрое противоядие",
+  "ops": [
+   {
+    "effect": "effect.cleanse.purify",
+    "op": "apply_effect",
+    "target": "ally"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 1,
+  "seed": 2097212578,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "ally",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 2,
+  "description": "Союзнику рядом: восстановить 3 ОЗ. Перезарядка 2 х.",
+  "family": "fortune_seeker",
+  "id": "ability.fortune_seeker.draught",
+  "kind": "ability",
+  "name": "Целебный настой",
+  "ops": [
+   {
+    "amount": 3,
+    "op": "heal",
+    "target": "ally"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 1,
+  "seed": 1935497386,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "ally",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 3,
+   "name": "Счастливый бросок",
+   "on_hit": [
+    {
+     "effect": "effect.exposed.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 4,
+   "stat": "luck"
+  },
+  "cooldown_turns": 2,
+  "description": "Атака удачей: урон 3 и «Открытая стойка» (защита −1). Перезарядка 2 х.",
+  "family": "fortune_seeker",
+  "id": "ability.fortune_seeker.throw_vial",
+  "kind": "ability",
+  "name": "Счастливый бросок",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 4,
+  "seed": 1212485759,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 2,
+  "description": "Союзнику рядом: «Осторожность» (защита +1, 3 х). Перезарядка 2 х.",
+  "family": "guardian",
+  "id": "ability.guardian.cover",
+  "kind": "ability",
+  "name": "Прикрыть союзника",
+  "ops": [
+   {
+    "effect": "effect.guarded.weak",
+    "op": "apply_effect",
+    "target": "ally"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 1,
+  "seed": 3090363223,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "ally",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 1,
+   "name": "Удар щитом",
+   "on_hit": [
+    {
+     "effect": "effect.stun.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "strength"
+  },
+  "cooldown_turns": 3,
+  "description": "Атака силой: урон 1 и «Шок» (оглушение, выход — лёгкая проверка). Перезарядка 3 х.",
+  "family": "guardian",
+  "id": "ability.guardian.shield_bash",
+  "kind": "ability",
+  "name": "Удар щитом",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 1,
+  "seed": 4007751331,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 3,
+  "description": "Себе: «Стойкость» (защита +2, 2 х). Перезарядка 3 х.",
+  "family": "guardian",
+  "id": "ability.guardian.stance",
+  "kind": "ability",
+  "name": "Защитная стойка",
+  "ops": [
+   {
+    "effect": "effect.guarded.std",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 0,
+  "seed": 146858179,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 3,
+  "description": "Союзнику: «Попутный ветер» (удача +1, 3 х). Перезарядка 3 х.",
+  "family": "healer",
+  "id": "ability.healer.blessing",
+  "kind": "ability",
+  "name": "Благословение",
+  "ops": [
+   {
+    "effect": "effect.fortune.weak",
+    "op": "apply_effect",
+    "target": "ally"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 3,
+  "seed": 2772328020,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "ally",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 2,
+  "description": "Союзнику: снять проклятие и слабость. Перезарядка 2 х.",
+  "family": "healer",
+  "id": "ability.healer.lift_curse",
+  "kind": "ability",
+  "name": "Изгнание порчи",
+  "ops": [
+   {
+    "effect": "effect.cleanse.ward",
+    "op": "apply_effect",
+    "target": "ally"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 3,
+  "seed": 1247029346,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "ally",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 2,
+  "description": "Союзнику в 3 клетках: восстановить 5 ОЗ. Перезарядка 2 х.",
+  "family": "healer",
+  "id": "ability.healer.prayer",
+  "kind": "ability",
+  "name": "Исцеляющая молитва",
+  "ops": [
+   {
+    "effect": "effect.heal.std",
+    "op": "apply_effect",
+    "target": "ally"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 3,
+  "seed": 2285964908,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "ally",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 3,
+   "name": "Огненная стрела",
+   "on_hit": [
+    {
+     "effect": "effect.burn.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 6,
+   "stat": "intellect"
+  },
+  "cooldown_turns": 1,
+  "description": "Атака интеллектом: дальность 6, урон 3 и «Ожог». Перезарядка 1 х.",
+  "family": "mage",
+  "id": "ability.mage.fire_bolt",
+  "kind": "ability",
+  "name": "Огненная стрела",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 6,
+  "seed": 689061410,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 1,
+   "name": "Ледяные оковы",
+   "on_hit": [
+    {
+     "effect": "effect.slow.std",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 5,
+   "stat": "intellect"
+  },
+  "cooldown_turns": 2,
+  "description": "Атака интеллектом: урон 1 и «Замедление» (движение −2). Перезарядка 2 х.",
+  "family": "mage",
+  "id": "ability.mage.frost_chains",
+  "kind": "ability",
+  "name": "Ледяные оковы",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 5,
+  "seed": 879927961,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 5,
+   "name": "Цепная молния",
+   "on_hit": [],
+   "range": 7,
+   "stat": "intellect"
+  },
+  "cooldown_turns": 3,
+  "description": "Атака интеллектом: дальность 7, урон 5, точность −1. Перезарядка 3 х.",
+  "family": "mage",
+  "id": "ability.mage.lightning",
+  "kind": "ability",
+  "name": "Цепная молния",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 7,
+  "seed": 1825884776,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 2,
+   "name": "Печать изгнания",
+   "on_hit": [
+    {
+     "effect": "effect.silence.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 4,
+   "stat": "intellect"
+  },
+  "cooldown_turns": 3,
+  "description": "Атака интеллектом: урон 2 и «Сбитое дыхание» (немота 1 х). Перезарядка 3 х.",
+  "family": "paladin",
+  "id": "ability.paladin.banish",
+  "kind": "ability",
+  "name": "Печать изгнания",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 4,
+  "seed": 3123685120,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 2,
+  "description": "Себе: «Прилив сил». Перезарядка 2 х.",
+  "family": "paladin",
+  "id": "ability.paladin.consecrate",
+  "kind": "ability",
+  "name": "Освятить оружие",
+  "ops": [
+   {
+    "effect": "effect.might.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 0,
+  "seed": 2233320188,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 4,
+   "name": "Карающий удар",
+   "on_hit": [
+    {
+     "effect": "effect.exposed.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "strength"
+  },
+  "cooldown_turns": 2,
+  "description": "Атака силой: урон 4 и «Открытая стойка». Перезарядка 2 х.",
+  "family": "paladin",
+  "id": "ability.paladin.smite",
+  "kind": "ability",
+  "name": "Карающий удар",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 1,
+  "seed": 3109761588,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 2,
+   "damage": 3,
+   "name": "Прицельный выстрел",
+   "on_hit": [],
+   "range": 8,
+   "stat": "perception"
+  },
+  "cooldown_turns": 2,
+  "description": "Атака восприятием: дальность 8, урон 3, точность +2. Перезарядка 2 х.",
+  "family": "ranger",
+  "id": "ability.ranger.aimed_shot",
+  "kind": "ability",
+  "name": "Прицельный выстрел",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 8,
+  "seed": 3068281008,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 3,
+  "description": "Себе: «Острый глаз» (восприятие +1, 3 х). Перезарядка 3 х.",
+  "family": "ranger",
+  "id": "ability.ranger.keen_eye",
+  "kind": "ability",
+  "name": "Взгляд следопыта",
+  "ops": [
+   {
+    "effect": "effect.keen.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 0,
+  "seed": 418110136,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 1,
+   "name": "Пригвождающий выстрел",
+   "on_hit": [
+    {
+     "effect": "effect.root.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 6,
+   "stat": "dexterity"
+  },
+  "cooldown_turns": 3,
+  "description": "Атака ловкостью: урон 1 и «Подсечка» (обездвиживание 1 х). Перезарядка 3 х.",
+  "family": "ranger",
+  "id": "ability.ranger.pinning_shot",
+  "kind": "ability",
+  "name": "Пригвождающий выстрел",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 6,
+  "seed": 2075160027,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 0,
+  "description": "Пассивно: постоянно восприятие +1 (не занимает слот усиления).",
+  "family": "ranger",
+  "id": "ability.ranger.trailwise",
+  "kind": "ability",
+  "name": "Чутьё следопыта",
+  "ops": [
+   {
+    "effect": "effect.keen.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "builtin",
+  "passive": true,
+  "range": 0,
+  "seed": 3260222457,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "tags": [],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 3,
+   "name": "Удар исподтишка",
+   "on_hit": [
+    {
+     "effect": "effect.bleed.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "dexterity"
+  },
+  "cooldown_turns": 2,
+  "description": "Атака ловкостью: урон 3 и «Царапина» (кровотечение). Перезарядка 2 х.",
+  "family": "rogue",
+  "id": "ability.rogue.backstab",
+  "kind": "ability",
+  "name": "Удар исподтишка",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 1,
+  "seed": 1918658550,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 2,
+  "description": "Себе: «Лёгкий шаг» (движение +1, 3 х). Перезарядка 2 х.",
+  "family": "rogue",
+  "id": "ability.rogue.evade",
+  "kind": "ability",
+  "name": "Ускользнуть",
+  "ops": [
+   {
+    "effect": "effect.haste.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 0,
+  "seed": 2206753330,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 1,
+   "damage": 0,
+   "name": "Бросок песка",
+   "on_hit": [
+    {
+     "effect": "effect.blind.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 2,
+   "stat": "dexterity"
+  },
+  "cooldown_turns": 2,
+  "description": "Атака ловкостью: без урона, «Пыль в глазах» (восприятие −2). Перезарядка 2 х.",
+  "family": "rogue",
+  "id": "ability.rogue.sand",
+  "kind": "ability",
+  "name": "Бросок песка",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 2,
+  "seed": 1010718511,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 1,
+   "damage": 3,
+   "name": "Меткий бросок",
+   "on_hit": [],
+   "range": 5,
+   "stat": "perception"
+  },
+  "cooldown_turns": 1,
+  "description": "Атака восприятием: дальность 5, урон 3, точность +1. Перезарядка 1 х.",
+  "family": "scout",
+  "id": "ability.scout.flurry",
+  "kind": "ability",
+  "name": "Меткий бросок",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 5,
+  "seed": 3517070628,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 3,
+  "description": "Себе: снять обездвиживание, немоту и замедление. Перезарядка 3 х.",
+  "family": "scout",
+  "id": "ability.scout.inner_calm",
+  "kind": "ability",
+  "name": "Внутренний покой",
+  "ops": [
+   {
+    "effect": "effect.cleanse.release",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 0,
+  "seed": 2451116523,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 1,
+   "name": "Подсечка ногой",
+   "on_hit": [
+    {
+     "effect": "effect.root.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "dexterity"
+  },
+  "cooldown_turns": 3,
+  "description": "Атака ловкостью: урон 1 и обездвиживание на 1 х. Перезарядка 3 х.",
+  "family": "scout",
+  "id": "ability.scout.sweep",
+  "kind": "ability",
+  "name": "Подсечка ногой",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 1,
+  "seed": 1323089887,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 0,
+  "description": "Пассивно: постоянно удача +1 (не занимает слот усиления).",
+  "family": "wanderer",
+  "id": "ability.wanderer.jack",
+  "kind": "ability",
+  "name": "Мастер на все руки",
+  "ops": [
+   {
+    "effect": "effect.fortune.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "builtin",
+  "passive": true,
+  "range": 0,
+  "seed": 160772623,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "tags": [],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 2,
+   "damage": 2,
+   "name": "Точный удар",
+   "on_hit": [],
+   "range": 1,
+   "stat": "dexterity"
+  },
+  "cooldown_turns": 2,
+  "description": "Атака ловкостью: урон 2, точность +2. Перезарядка 2 х.",
+  "family": "wanderer",
+  "id": "ability.wanderer.precise_hit",
+  "kind": "ability",
+  "name": "Точный удар",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 1,
+  "seed": 2174727663,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 3,
+  "description": "Себе: «Гибкость» (ловкость +1, 3 х). Перезарядка 3 х.",
+  "family": "wanderer",
+  "id": "ability.wanderer.quick_wits",
+  "kind": "ability",
+  "name": "Смекалка",
+  "ops": [
+   {
+    "effect": "effect.nimble.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 0,
+  "seed": 3241367420,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 3,
+  "description": "Себе: восстановить 3 ОЗ. Перезарядка 3 х.",
+  "family": "wanderer",
+  "id": "ability.wanderer.second_wind",
+  "kind": "ability",
+  "name": "Второе дыхание",
+  "ops": [
+   {
+    "amount": 3,
+    "op": "heal",
+    "target": "self"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 0,
+  "seed": 2217300850,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 3,
+  "description": "Себе: «Прилив сил» (урон +1, 3 х). Перезарядка 3 х.",
+  "family": "warrior",
+  "id": "ability.warrior.battle_cry",
+  "kind": "ability",
+  "name": "Боевой клич",
+  "ops": [
+   {
+    "effect": "effect.might.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "builtin",
+  "passive": false,
+  "range": 0,
+  "seed": 3955031217,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "cooldown_turns": 0,
+  "description": "Пассивно: постоянно защита +1 (не занимает слот усиления).",
+  "family": "warrior",
+  "id": "ability.warrior.hardened",
+  "kind": "ability",
+  "name": "Закалка бойца",
+  "ops": [
+   {
+    "effect": "effect.guarded.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "origin": "builtin",
+  "passive": true,
+  "range": 0,
+  "seed": 2583453820,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "tags": [],
+  "target": "self",
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 4,
+   "name": "Мощный удар",
+   "on_hit": [],
+   "range": 1,
+   "stat": "strength"
+  },
+  "cooldown_turns": 1,
+  "description": "Атака силой: урон 4, точность −1. Перезарядка 1 х.",
+  "family": "warrior",
+  "id": "ability.warrior.power_strike",
+  "kind": "ability",
+  "name": "Мощный удар",
+  "ops": [],
+  "origin": "builtin",
+  "passive": false,
+  "range": 1,
+  "seed": 2341767439,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "target": "enemy",
+  "version": 1
+ }
+]

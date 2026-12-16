@@ -1,0 +1,60 @@
+[
+ {
+  "category": "negative",
+  "contexts": [
+   "station"
+  ],
+  "description": "Свет гаснет, появляется патруль дронов.",
+  "family": "outage",
+  "id": "event.scifi_outage.power",
+  "impact": 2.0,
+  "kind": "event",
+  "name": "Отключение питания",
+  "ops": [
+   {
+    "encounter": "encounter.scifi_drone.patrol",
+    "op": "spawn_encounter"
+   }
+  ],
+  "origin": "procedural",
+  "scope": "local",
+  "seed": 292806236,
+  "sets": [],
+  "setting": "scifi",
+  "status": "supported",
+  "tags": [
+   "negative",
+   "station"
+  ],
+  "version": 1
+ },
+ {
+  "category": "positive",
+  "contexts": [
+   "station"
+  ],
+  "description": "Находка: инъектор стимулятора.",
+  "family": "supply",
+  "id": "event.scifi_supply.drop",
+  "impact": 0.5,
+  "kind": "event",
+  "name": "Сброс припасов",
+  "ops": [
+   {
+    "item": "consumable.scifi_stim.combat",
+    "op": "give_item"
+   }
+  ],
+  "origin": "procedural",
+  "scope": "local",
+  "seed": 1240266629,
+  "sets": [],
+  "setting": "scifi",
+  "status": "supported",
+  "tags": [
+   "positive",
+   "station"
+  ],
+  "version": 1
+ }
+]

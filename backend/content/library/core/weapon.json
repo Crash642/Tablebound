@@ -1,0 +1,2371 @@
+[
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 5,
+   "name": "Рубящий удар",
+   "on_hit": [],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила-1) против защиты цели, дальность 1, урон 5.",
+  "family": "axe",
+  "id": "weapon.axe.base",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.axe"
+  },
+  "movement_mod": 0,
+  "name": "Боевой топор",
+  "origin": "builtin",
+  "seed": 2979803741,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 4,
+   "name": "Рубящий удар",
+   "on_hit": [
+    {
+     "effect": "effect.slow.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила-1) против защиты цели, дальность 1, урон 4. Свойство: замедляет, урон −1.",
+  "family": "axe",
+  "id": "weapon.axe.frost",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.axe"
+  },
+  "movement_mod": 0,
+  "name": "Морозный боевой топор",
+  "origin": "procedural",
+  "seed": 3233995844,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "frost",
+   "melee"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -2,
+   "damage": 6,
+   "name": "Рубящий удар",
+   "on_hit": [],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила-2) против защиты цели, дальность 1, урон 6. Свойство: урон +1, точность −1.",
+  "family": "axe",
+  "id": "weapon.axe.heavy",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.axe"
+  },
+  "movement_mod": 0,
+  "name": "Тяжёлый боевой топор",
+  "origin": "procedural",
+  "seed": 3910887515,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "heavy",
+   "melee"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -2,
+   "damage": 5,
+   "name": "Рубящий удар",
+   "on_hit": [
+    {
+     "effect": "effect.bleed.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила-2) против защиты цели, дальность 1, урон 5. Свойство: вызывает кровотечение, точность −1.",
+  "family": "axe",
+  "id": "weapon.axe.serrated",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.axe"
+  },
+  "movement_mod": 0,
+  "name": "Зазубренный боевой топор",
+  "origin": "procedural",
+  "seed": 3873563741,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee",
+   "serrated"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 3,
+   "name": "Удар дубиной",
+   "on_hit": [],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила+0) против защиты цели, дальность 1, урон 3.",
+  "family": "club",
+  "id": "weapon.club.base",
+  "kind": "weapon",
+  "media": {},
+  "movement_mod": 0,
+  "name": "Дубина",
+  "origin": "builtin",
+  "seed": 2064937164,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 4,
+   "name": "Удар дубиной",
+   "on_hit": [],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила-1) против защиты цели, дальность 1, урон 4. Свойство: урон +1, точность −1.",
+  "family": "club",
+  "id": "weapon.club.heavy",
+  "kind": "weapon",
+  "media": {},
+  "movement_mod": 0,
+  "name": "Тяжёлая дубина",
+  "origin": "procedural",
+  "seed": 3864938310,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "heavy",
+   "melee"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 2,
+   "name": "Удар дубиной",
+   "on_hit": [
+    {
+     "effect": "effect.stun.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила-1) против защиты цели, дальность 1, урон 2. Свойство: может оглушить, урон −1, точность −1.",
+  "family": "club",
+  "id": "weapon.club.stunning",
+  "kind": "weapon",
+  "media": {},
+  "movement_mod": 0,
+  "name": "Оглушающая дубина",
+  "origin": "procedural",
+  "seed": 933301310,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee",
+   "stunning"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 5,
+   "name": "Выстрел болтом",
+   "on_hit": [],
+   "range": 6,
+   "stat": "perception"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (восприятие+0) против защиты цели, дальность 6, урон 5. Двуручное: щит не используется.",
+  "family": "crossbow",
+  "id": "weapon.crossbow.base",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.crossbow"
+  },
+  "movement_mod": 0,
+  "name": "Арбалет",
+  "origin": "builtin",
+  "seed": 606513167,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ranged"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 4,
+   "name": "Выстрел болтом",
+   "on_hit": [
+    {
+     "effect": "effect.slow.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 6,
+   "stat": "perception"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (восприятие+0) против защиты цели, дальность 6, урон 4. Двуручное: щит не используется. Свойство: замедляет, урон −1.",
+  "family": "crossbow",
+  "id": "weapon.crossbow.frost",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.crossbow"
+  },
+  "movement_mod": 0,
+  "name": "Морозный арбалет",
+  "origin": "procedural",
+  "seed": 2962594255,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "frost",
+   "ranged"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 6,
+   "name": "Выстрел болтом",
+   "on_hit": [],
+   "range": 6,
+   "stat": "perception"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (восприятие-1) против защиты цели, дальность 6, урон 6. Двуручное: щит не используется. Свойство: урон +1, точность −1.",
+  "family": "crossbow",
+  "id": "weapon.crossbow.heavy",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.crossbow"
+  },
+  "movement_mod": 0,
+  "name": "Тяжёлый арбалет",
+  "origin": "procedural",
+  "seed": 1869295620,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "heavy",
+   "ranged"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 4,
+   "name": "Выстрел болтом",
+   "on_hit": [],
+   "range": 8,
+   "stat": "perception"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (восприятие+0) против защиты цели, дальность 8, урон 4. Двуручное: щит не используется. Свойство: дальность +2, урон −1.",
+  "family": "crossbow",
+  "id": "weapon.crossbow.long",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.crossbow"
+  },
+  "movement_mod": 0,
+  "name": "Дальнобойный арбалет",
+  "origin": "procedural",
+  "seed": 185545505,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "long",
+   "ranged"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 2,
+   "damage": 3,
+   "name": "Укол",
+   "on_hit": [],
+   "range": 1,
+   "stat": "dexterity"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (ловкость+2) против защиты цели, дальность 1, урон 3.",
+  "family": "dagger",
+  "id": "weapon.dagger.base",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.dagger"
+  },
+  "movement_mod": 0,
+  "name": "Кинжал",
+  "origin": "builtin",
+  "seed": 520830353,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 2,
+   "damage": 2,
+   "name": "Укол",
+   "on_hit": [
+    {
+     "effect": "effect.slow.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "dexterity"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (ловкость+2) против защиты цели, дальность 1, урон 2. Свойство: замедляет, урон −1.",
+  "family": "dagger",
+  "id": "weapon.dagger.frost",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.dagger"
+  },
+  "movement_mod": 0,
+  "name": "Морозный кинжал",
+  "origin": "procedural",
+  "seed": 1169672830,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "frost",
+   "melee"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 2,
+   "damage": 2,
+   "name": "Укол",
+   "on_hit": [
+    {
+     "effect": "effect.poison.std",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "dexterity"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (ловкость+2) против защиты цели, дальность 1, урон 2. Свойство: отравляет, урон −1.",
+  "family": "dagger",
+  "id": "weapon.dagger.poisoned",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.dagger"
+  },
+  "movement_mod": 0,
+  "name": "Отравленный кинжал",
+  "origin": "procedural",
+  "seed": 1125972177,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee",
+   "poisoned"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 1,
+   "damage": 3,
+   "name": "Укол",
+   "on_hit": [
+    {
+     "effect": "effect.bleed.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "dexterity"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (ловкость+1) против защиты цели, дальность 1, урон 3. Свойство: вызывает кровотечение, точность −1.",
+  "family": "dagger",
+  "id": "weapon.dagger.serrated",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.dagger"
+  },
+  "movement_mod": 0,
+  "name": "Зазубренный кинжал",
+  "origin": "procedural",
+  "seed": 2037085733,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee",
+   "serrated"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -2,
+   "damage": 5,
+   "name": "Хлёсткий удар",
+   "on_hit": [],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила-2) против защиты цели, дальность 1, урон 5.",
+  "family": "flail",
+  "id": "weapon.flail.base",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.flail"
+  },
+  "movement_mod": 0,
+  "name": "Цеп",
+  "origin": "builtin",
+  "seed": 1489215654,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -3,
+   "damage": 5,
+   "name": "Хлёсткий удар",
+   "on_hit": [
+    {
+     "effect": "effect.bleed.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила-3) против защиты цели, дальность 1, урон 5. Свойство: вызывает кровотечение, точность −1.",
+  "family": "flail",
+  "id": "weapon.flail.serrated",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.flail"
+  },
+  "movement_mod": 0,
+  "name": "Зазубренный цеп",
+  "origin": "procedural",
+  "seed": 548896026,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee",
+   "serrated"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -3,
+   "damage": 4,
+   "name": "Хлёсткий удар",
+   "on_hit": [
+    {
+     "effect": "effect.stun.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила-3) против защиты цели, дальность 1, урон 4. Свойство: может оглушить, урон −1, точность −1.",
+  "family": "flail",
+  "id": "weapon.flail.stunning",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.flail"
+  },
+  "movement_mod": 0,
+  "name": "Оглушающий цеп",
+  "origin": "procedural",
+  "seed": 1719681194,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee",
+   "stunning"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 6,
+   "name": "Размашистый удар",
+   "on_hit": [],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила+0) против защиты цели, дальность 1, урон 6. Двуручное: щит не используется. Тяжёлое: движение -1.",
+  "family": "greatsword",
+  "id": "weapon.greatsword.base",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.sword"
+  },
+  "movement_mod": -1,
+  "name": "Двуручный меч",
+  "origin": "builtin",
+  "seed": 3731679702,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 5,
+   "name": "Размашистый удар",
+   "on_hit": [
+    {
+     "effect": "effect.burn.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила+0) против защиты цели, дальность 1, урон 5. Двуручное: щит не используется. Тяжёлое: движение -1. Свойство: поджигает, урон −1.",
+  "family": "greatsword",
+  "id": "weapon.greatsword.flaming",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.sword"
+  },
+  "movement_mod": -1,
+  "name": "Пылающий двуручный меч",
+  "origin": "procedural",
+  "seed": 125695249,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "flaming",
+   "melee"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 1,
+   "damage": 5,
+   "name": "Размашистый удар",
+   "on_hit": [],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила+1) против защиты цели, дальность 1, урон 5. Двуручное: щит не используется. Тяжёлое: движение -1. Свойство: точность +1, урон −1.",
+  "family": "greatsword",
+  "id": "weapon.greatsword.precise",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.sword"
+  },
+  "movement_mod": -1,
+  "name": "Выверенный двуручный меч",
+  "origin": "procedural",
+  "seed": 3134735152,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee",
+   "precise"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 3,
+   "name": "Слово силы",
+   "on_hit": [],
+   "range": 4,
+   "stat": "intellect"
+  },
+  "category": "magic",
+  "description": "Магия. Атака: проверка (интеллект+0) против защиты цели, дальность 4, урон 3.",
+  "family": "grimoire",
+  "id": "weapon.grimoire.base",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.spellbook"
+  },
+  "movement_mod": 0,
+  "name": "Гримуар",
+  "origin": "builtin",
+  "seed": 4189199515,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "magic"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 3,
+   "name": "Слово силы",
+   "on_hit": [
+    {
+     "effect": "effect.curse.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 4,
+   "stat": "intellect"
+  },
+  "category": "magic",
+  "description": "Магия. Атака: проверка (интеллект-1) против защиты цели, дальность 4, урон 3. Свойство: насылает дурной знак, точность −1.",
+  "family": "grimoire",
+  "id": "weapon.grimoire.hexing",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.spellbook"
+  },
+  "movement_mod": 0,
+  "name": "Сглазный гримуар",
+  "origin": "procedural",
+  "seed": 722126731,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "hexing",
+   "magic"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 2,
+   "name": "Слово силы",
+   "on_hit": [],
+   "range": 6,
+   "stat": "intellect"
+  },
+  "category": "magic",
+  "description": "Магия. Атака: проверка (интеллект+0) против защиты цели, дальность 6, урон 2. Свойство: дальность +2, урон −1.",
+  "family": "grimoire",
+  "id": "weapon.grimoire.long",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.spellbook"
+  },
+  "movement_mod": 0,
+  "name": "Дальнобойный гримуар",
+  "origin": "procedural",
+  "seed": 297549608,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "long",
+   "magic"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 2,
+   "name": "Слово силы",
+   "on_hit": [
+    {
+     "effect": "effect.stun.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 4,
+   "stat": "intellect"
+  },
+  "category": "magic",
+  "description": "Магия. Атака: проверка (интеллект-1) против защиты цели, дальность 4, урон 2. Свойство: может оглушить, урон −1, точность −1.",
+  "family": "grimoire",
+  "id": "weapon.grimoire.stunning",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.spellbook"
+  },
+  "movement_mod": 0,
+  "name": "Оглушающий гримуар",
+  "origin": "procedural",
+  "seed": 1108408180,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "magic",
+   "stunning"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 4,
+   "name": "Бросок дротика",
+   "on_hit": [],
+   "range": 4,
+   "stat": "strength"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (сила+0) против защиты цели, дальность 4, урон 4.",
+  "family": "javelin",
+  "id": "weapon.javelin.base",
+  "kind": "weapon",
+  "media": {},
+  "movement_mod": 0,
+  "name": "Дротики",
+  "origin": "builtin",
+  "seed": 3049158402,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ranged"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 5,
+   "name": "Бросок дротика",
+   "on_hit": [],
+   "range": 4,
+   "stat": "strength"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (сила-1) против защиты цели, дальность 4, урон 5. Свойство: урон +1, точность −1.",
+  "family": "javelin",
+  "id": "weapon.javelin.heavy",
+  "kind": "weapon",
+  "media": {},
+  "movement_mod": 0,
+  "name": "Тяжёлые дротики",
+  "origin": "procedural",
+  "seed": 2127069299,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "heavy",
+   "ranged"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 4,
+   "name": "Бросок дротика",
+   "on_hit": [
+    {
+     "effect": "effect.bleed.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 4,
+   "stat": "strength"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (сила-1) против защиты цели, дальность 4, урон 4. Свойство: вызывает кровотечение, точность −1.",
+  "family": "javelin",
+  "id": "weapon.javelin.serrated",
+  "kind": "weapon",
+  "media": {},
+  "movement_mod": 0,
+  "name": "Зазубренные дротики",
+  "origin": "procedural",
+  "seed": 1276943285,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ranged",
+   "serrated"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 1,
+   "damage": 3,
+   "name": "Бросок ножа",
+   "on_hit": [],
+   "range": 4,
+   "stat": "dexterity"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (ловкость+1) против защиты цели, дальность 4, урон 3.",
+  "family": "knives",
+  "id": "weapon.knives.base",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.dagger"
+  },
+  "movement_mod": 0,
+  "name": "Метательные ножи",
+  "origin": "builtin",
+  "seed": 2488073508,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ranged"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 1,
+   "damage": 2,
+   "name": "Бросок ножа",
+   "on_hit": [
+    {
+     "effect": "effect.poison.std",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 4,
+   "stat": "dexterity"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (ловкость+1) против защиты цели, дальность 4, урон 2. Свойство: отравляет, урон −1.",
+  "family": "knives",
+  "id": "weapon.knives.poisoned",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.dagger"
+  },
+  "movement_mod": 0,
+  "name": "Отравленные метательные ножи",
+  "origin": "procedural",
+  "seed": 2181544110,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "poisoned",
+   "ranged"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 3,
+   "name": "Бросок ножа",
+   "on_hit": [
+    {
+     "effect": "effect.bleed.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 4,
+   "stat": "dexterity"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (ловкость+0) против защиты цели, дальность 4, урон 3. Свойство: вызывает кровотечение, точность −1.",
+  "family": "knives",
+  "id": "weapon.knives.serrated",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.dagger"
+  },
+  "movement_mod": 0,
+  "name": "Зазубренные метательные ножи",
+  "origin": "procedural",
+  "seed": 1740408841,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ranged",
+   "serrated"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 4,
+   "name": "Выстрел",
+   "on_hit": [],
+   "range": 9,
+   "stat": "perception"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (восприятие-1) против защиты цели, дальность 9, урон 4. Двуручное: щит не используется.",
+  "family": "longbow",
+  "id": "weapon.longbow.base",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.bow"
+  },
+  "movement_mod": 0,
+  "name": "Длинный лук",
+  "origin": "builtin",
+  "seed": 2566169098,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ranged"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 3,
+   "name": "Выстрел",
+   "on_hit": [],
+   "range": 9,
+   "stat": "perception"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (восприятие+0) против защиты цели, дальность 9, урон 3. Двуручное: щит не используется. Свойство: точность +1, урон −1.",
+  "family": "longbow",
+  "id": "weapon.longbow.precise",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.bow"
+  },
+  "movement_mod": 0,
+  "name": "Выверенный длинный лук",
+  "origin": "procedural",
+  "seed": 3402269127,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "precise",
+   "ranged"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -2,
+   "damage": 4,
+   "name": "Выстрел",
+   "on_hit": [
+    {
+     "effect": "effect.bleed.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 9,
+   "stat": "perception"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (восприятие-2) против защиты цели, дальность 9, урон 4. Двуручное: щит не используется. Свойство: вызывает кровотечение, точность −1.",
+  "family": "longbow",
+  "id": "weapon.longbow.serrated",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.bow"
+  },
+  "movement_mod": 0,
+  "name": "Зазубренный длинный лук",
+  "origin": "procedural",
+  "seed": 1342647115,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ranged",
+   "serrated"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 3,
+   "name": "Дробящий удар",
+   "on_hit": [
+    {
+     "effect": "effect.exposed.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила+0) против защиты цели, дальность 1, урон 3. Свойство: дробит защиту (открытая стойка).",
+  "family": "mace",
+  "id": "weapon.mace.base",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.mace"
+  },
+  "movement_mod": 0,
+  "name": "Булава",
+  "origin": "builtin",
+  "seed": 3620766179,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 4,
+   "name": "Дробящий удар",
+   "on_hit": [
+    {
+     "effect": "effect.exposed.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила-1) против защиты цели, дальность 1, урон 4. Свойство: урон +1, точность −1; дробит защиту.",
+  "family": "mace",
+  "id": "weapon.mace.heavy",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.mace"
+  },
+  "movement_mod": 0,
+  "name": "Тяжёлая булава",
+  "origin": "procedural",
+  "seed": 3018582979,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "heavy",
+   "melee"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 1,
+   "damage": 2,
+   "name": "Дробящий удар",
+   "on_hit": [
+    {
+     "effect": "effect.exposed.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила+1) против защиты цели, дальность 1, урон 2. Свойство: точность +1, урон −1; дробит защиту.",
+  "family": "mace",
+  "id": "weapon.mace.precise",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.mace"
+  },
+  "movement_mod": 0,
+  "name": "Выверенная булава",
+  "origin": "procedural",
+  "seed": 1858352728,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee",
+   "precise"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 2,
+   "name": "Дробящий удар",
+   "on_hit": [
+    {
+     "effect": "effect.exposed.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    },
+    {
+     "effect": "effect.stun.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила-1) против защиты цели, дальность 1, урон 2. Свойство: может оглушить, урон −1, точность −1; дробит защиту.",
+  "family": "mace",
+  "id": "weapon.mace.stunning",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.mace"
+  },
+  "movement_mod": 0,
+  "name": "Оглушающая булава",
+  "origin": "procedural",
+  "seed": 949797363,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee",
+   "stunning"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 4,
+   "name": "Укол",
+   "on_hit": [],
+   "range": 1,
+   "stat": "dexterity"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (ловкость+0) против защиты цели, дальность 1, урон 4.",
+  "family": "rapier",
+  "id": "weapon.rapier.base",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.sword"
+  },
+  "movement_mod": 0,
+  "name": "Рапира",
+  "origin": "builtin",
+  "seed": 2402977604,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 3,
+   "name": "Укол",
+   "on_hit": [
+    {
+     "effect": "effect.poison.std",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "dexterity"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (ловкость+0) против защиты цели, дальность 1, урон 3. Свойство: отравляет, урон −1.",
+  "family": "rapier",
+  "id": "weapon.rapier.poisoned",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.sword"
+  },
+  "movement_mod": 0,
+  "name": "Отравленная рапира",
+  "origin": "procedural",
+  "seed": 624169241,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee",
+   "poisoned"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 1,
+   "damage": 3,
+   "name": "Укол",
+   "on_hit": [],
+   "range": 1,
+   "stat": "dexterity"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (ловкость+1) против защиты цели, дальность 1, урон 3. Свойство: точность +1, урон −1.",
+  "family": "rapier",
+  "id": "weapon.rapier.precise",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.sword"
+  },
+  "movement_mod": 0,
+  "name": "Выверенная рапира",
+  "origin": "procedural",
+  "seed": 3977459268,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee",
+   "precise"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 1,
+   "damage": 3,
+   "name": "Выстрел",
+   "on_hit": [],
+   "range": 6,
+   "stat": "perception"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (восприятие+1) против защиты цели, дальность 6, урон 3. Двуручное: щит не используется.",
+  "family": "shortbow",
+  "id": "weapon.shortbow.base",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.bow"
+  },
+  "movement_mod": 0,
+  "name": "Короткий лук",
+  "origin": "builtin",
+  "seed": 3088211098,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ranged"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 1,
+   "damage": 2,
+   "name": "Выстрел",
+   "on_hit": [
+    {
+     "effect": "effect.burn.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 6,
+   "stat": "perception"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (восприятие+1) против защиты цели, дальность 6, урон 2. Двуручное: щит не используется. Свойство: поджигает, урон −1.",
+  "family": "shortbow",
+  "id": "weapon.shortbow.flaming",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.bow"
+  },
+  "movement_mod": 0,
+  "name": "Пылающий короткий лук",
+  "origin": "procedural",
+  "seed": 2075998809,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "flaming",
+   "ranged"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 4,
+   "name": "Выстрел",
+   "on_hit": [],
+   "range": 6,
+   "stat": "perception"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (восприятие+0) против защиты цели, дальность 6, урон 4. Двуручное: щит не используется. Свойство: урон +1, точность −1.",
+  "family": "shortbow",
+  "id": "weapon.shortbow.heavy",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.bow"
+  },
+  "movement_mod": 0,
+  "name": "Тяжёлый короткий лук",
+  "origin": "procedural",
+  "seed": 3374568164,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "heavy",
+   "ranged"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 1,
+   "damage": 2,
+   "name": "Выстрел",
+   "on_hit": [],
+   "range": 8,
+   "stat": "perception"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (восприятие+1) против защиты цели, дальность 8, урон 2. Двуручное: щит не используется. Свойство: дальность +2, урон −1.",
+  "family": "shortbow",
+  "id": "weapon.shortbow.long",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.bow"
+  },
+  "movement_mod": 0,
+  "name": "Дальнобойный короткий лук",
+  "origin": "procedural",
+  "seed": 4070820551,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "long",
+   "ranged"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 1,
+   "damage": 2,
+   "name": "Выстрел",
+   "on_hit": [
+    {
+     "effect": "effect.poison.std",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 6,
+   "stat": "perception"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (восприятие+1) против защиты цели, дальность 6, урон 2. Двуручное: щит не используется. Свойство: отравляет, урон −1.",
+  "family": "shortbow",
+  "id": "weapon.shortbow.poisoned",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.bow"
+  },
+  "movement_mod": 0,
+  "name": "Отравленный короткий лук",
+  "origin": "procedural",
+  "seed": 1373543798,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "poisoned",
+   "ranged"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 3,
+   "name": "Бросок камня",
+   "on_hit": [],
+   "range": 5,
+   "stat": "perception"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (восприятие+0) против защиты цели, дальность 5, урон 3.",
+  "family": "sling",
+  "id": "weapon.sling.base",
+  "kind": "weapon",
+  "media": {},
+  "movement_mod": 0,
+  "name": "Праща",
+  "origin": "builtin",
+  "seed": 2272368628,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ranged"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 2,
+   "name": "Бросок камня",
+   "on_hit": [],
+   "range": 7,
+   "stat": "perception"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (восприятие+0) против защиты цели, дальность 7, урон 2. Свойство: дальность +2, урон −1.",
+  "family": "sling",
+  "id": "weapon.sling.long",
+  "kind": "weapon",
+  "media": {},
+  "movement_mod": 0,
+  "name": "Дальнобойная праща",
+  "origin": "procedural",
+  "seed": 188577413,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "long",
+   "ranged"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 2,
+   "name": "Бросок камня",
+   "on_hit": [
+    {
+     "effect": "effect.stun.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 5,
+   "stat": "perception"
+  },
+  "category": "ranged",
+  "description": "Дальний бой. Атака: проверка (восприятие-1) против защиты цели, дальность 5, урон 2. Свойство: может оглушить, урон −1, точность −1.",
+  "family": "sling",
+  "id": "weapon.sling.stunning",
+  "kind": "weapon",
+  "media": {},
+  "movement_mod": 0,
+  "name": "Оглушающая праща",
+  "origin": "procedural",
+  "seed": 1376194833,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ranged",
+   "stunning"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 4,
+   "name": "Выпад",
+   "on_hit": [],
+   "range": 2,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила-1) против защиты цели, дальность 2, урон 4. Двуручное: щит не используется.",
+  "family": "spear",
+  "id": "weapon.spear.base",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.trident"
+  },
+  "movement_mod": 0,
+  "name": "Копьё",
+  "origin": "builtin",
+  "seed": 2084501773,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 3,
+   "name": "Выпад",
+   "on_hit": [
+    {
+     "effect": "effect.poison.std",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 2,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила-1) против защиты цели, дальность 2, урон 3. Двуручное: щит не используется. Свойство: отравляет, урон −1.",
+  "family": "spear",
+  "id": "weapon.spear.poisoned",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.trident"
+  },
+  "movement_mod": 0,
+  "name": "Отравленное копьё",
+  "origin": "procedural",
+  "seed": 1673917654,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee",
+   "poisoned"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 3,
+   "name": "Выпад",
+   "on_hit": [],
+   "range": 2,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила+0) против защиты цели, дальность 2, урон 3. Двуручное: щит не используется. Свойство: точность +1, урон −1.",
+  "family": "spear",
+  "id": "weapon.spear.precise",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.trident"
+  },
+  "movement_mod": 0,
+  "name": "Выверенное копьё",
+  "origin": "procedural",
+  "seed": 2696732375,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee",
+   "precise"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -2,
+   "damage": 4,
+   "name": "Выпад",
+   "on_hit": [
+    {
+     "effect": "effect.bleed.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 2,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила-2) против защиты цели, дальность 2, урон 4. Двуручное: щит не используется. Свойство: вызывает кровотечение, точность −1.",
+  "family": "spear",
+  "id": "weapon.spear.serrated",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.trident"
+  },
+  "movement_mod": 0,
+  "name": "Зазубренное копьё",
+  "origin": "procedural",
+  "seed": 3021952153,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee",
+   "serrated"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 4,
+   "name": "Магический снаряд",
+   "on_hit": [],
+   "range": 5,
+   "stat": "intellect"
+  },
+  "category": "magic",
+  "description": "Магия. Атака: проверка (интеллект+0) против защиты цели, дальность 5, урон 4. Двуручное: щит не используется.",
+  "family": "staff",
+  "id": "weapon.staff.base",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.staff"
+  },
+  "movement_mod": 0,
+  "name": "Посох",
+  "origin": "builtin",
+  "seed": 1389720025,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "magic"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 3,
+   "name": "Магический снаряд",
+   "on_hit": [
+    {
+     "effect": "effect.burn.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 5,
+   "stat": "intellect"
+  },
+  "category": "magic",
+  "description": "Магия. Атака: проверка (интеллект+0) против защиты цели, дальность 5, урон 3. Двуручное: щит не используется. Свойство: поджигает, урон −1.",
+  "family": "staff",
+  "id": "weapon.staff.flaming",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.staff"
+  },
+  "movement_mod": 0,
+  "name": "Пылающий посох",
+  "origin": "procedural",
+  "seed": 2560839005,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "flaming",
+   "magic"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 3,
+   "name": "Магический снаряд",
+   "on_hit": [
+    {
+     "effect": "effect.slow.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 5,
+   "stat": "intellect"
+  },
+  "category": "magic",
+  "description": "Магия. Атака: проверка (интеллект+0) против защиты цели, дальность 5, урон 3. Двуручное: щит не используется. Свойство: замедляет, урон −1.",
+  "family": "staff",
+  "id": "weapon.staff.frost",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.staff"
+  },
+  "movement_mod": 0,
+  "name": "Морозный посох",
+  "origin": "procedural",
+  "seed": 2495793185,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "frost",
+   "magic"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 4,
+   "name": "Магический снаряд",
+   "on_hit": [
+    {
+     "effect": "effect.curse.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 5,
+   "stat": "intellect"
+  },
+  "category": "magic",
+  "description": "Магия. Атака: проверка (интеллект-1) против защиты цели, дальность 5, урон 4. Двуручное: щит не используется. Свойство: насылает дурной знак, точность −1.",
+  "family": "staff",
+  "id": "weapon.staff.hexing",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.staff"
+  },
+  "movement_mod": 0,
+  "name": "Сглазный посох",
+  "origin": "procedural",
+  "seed": 1709750573,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "hexing",
+   "magic"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 3,
+   "name": "Магический снаряд",
+   "on_hit": [],
+   "range": 7,
+   "stat": "intellect"
+  },
+  "category": "magic",
+  "description": "Магия. Атака: проверка (интеллект+0) против защиты цели, дальность 7, урон 3. Двуручное: щит не используется. Свойство: дальность +2, урон −1.",
+  "family": "staff",
+  "id": "weapon.staff.long",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.staff"
+  },
+  "movement_mod": 0,
+  "name": "Дальнобойный посох",
+  "origin": "procedural",
+  "seed": 2112973843,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "long",
+   "magic"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 4,
+   "name": "Рубящий удар",
+   "on_hit": [],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила+0) против защиты цели, дальность 1, урон 4.",
+  "family": "sword",
+  "id": "weapon.sword.base",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.sword"
+  },
+  "movement_mod": 0,
+  "name": "Меч",
+  "origin": "builtin",
+  "seed": 1659123133,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 3,
+   "name": "Рубящий удар",
+   "on_hit": [
+    {
+     "effect": "effect.burn.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила+0) против защиты цели, дальность 1, урон 3. Свойство: поджигает, урон −1.",
+  "family": "sword",
+  "id": "weapon.sword.flaming",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.sword"
+  },
+  "movement_mod": 0,
+  "name": "Пылающий меч",
+  "origin": "procedural",
+  "seed": 2393518082,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "flaming",
+   "melee"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 4,
+   "name": "Рубящий удар",
+   "on_hit": [
+    {
+     "effect": "effect.curse.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила-1) против защиты цели, дальность 1, урон 4. Свойство: насылает дурной знак, точность −1.",
+  "family": "sword",
+  "id": "weapon.sword.hexing",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.sword"
+  },
+  "movement_mod": 0,
+  "name": "Сглазный меч",
+  "origin": "procedural",
+  "seed": 573022920,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "hexing",
+   "melee"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 1,
+   "damage": 3,
+   "name": "Рубящий удар",
+   "on_hit": [],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила+1) против защиты цели, дальность 1, урон 3. Свойство: точность +1, урон −1.",
+  "family": "sword",
+  "id": "weapon.sword.precise",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.sword"
+  },
+  "movement_mod": 0,
+  "name": "Выверенный меч",
+  "origin": "procedural",
+  "seed": 2758452539,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee",
+   "precise"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 4,
+   "name": "Рубящий удар",
+   "on_hit": [
+    {
+     "effect": "effect.bleed.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила-1) против защиты цели, дальность 1, урон 4. Свойство: вызывает кровотечение, точность −1.",
+  "family": "sword",
+  "id": "weapon.sword.serrated",
+  "kind": "weapon",
+  "media": {
+   "icon": "icon.item.sword"
+  },
+  "movement_mod": 0,
+  "name": "Зазубренный меч",
+  "origin": "procedural",
+  "seed": 3161540036,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee",
+   "serrated"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 1,
+   "damage": 3,
+   "name": "Искра",
+   "on_hit": [],
+   "range": 6,
+   "stat": "intellect"
+  },
+  "category": "magic",
+  "description": "Магия. Атака: проверка (интеллект+1) против защиты цели, дальность 6, урон 3.",
+  "family": "wand",
+  "id": "weapon.wand.base",
+  "kind": "weapon",
+  "media": {},
+  "movement_mod": 0,
+  "name": "Жезл",
+  "origin": "builtin",
+  "seed": 3354430927,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "magic"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 1,
+   "damage": 2,
+   "name": "Искра",
+   "on_hit": [
+    {
+     "effect": "effect.burn.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 6,
+   "stat": "intellect"
+  },
+  "category": "magic",
+  "description": "Магия. Атака: проверка (интеллект+1) против защиты цели, дальность 6, урон 2. Свойство: поджигает, урон −1.",
+  "family": "wand",
+  "id": "weapon.wand.flaming",
+  "kind": "weapon",
+  "media": {},
+  "movement_mod": 0,
+  "name": "Пылающий жезл",
+  "origin": "procedural",
+  "seed": 3296192107,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "flaming",
+   "magic"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 1,
+   "damage": 2,
+   "name": "Искра",
+   "on_hit": [
+    {
+     "effect": "effect.slow.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 6,
+   "stat": "intellect"
+  },
+  "category": "magic",
+  "description": "Магия. Атака: проверка (интеллект+1) против защиты цели, дальность 6, урон 2. Свойство: замедляет, урон −1.",
+  "family": "wand",
+  "id": "weapon.wand.frost",
+  "kind": "weapon",
+  "media": {},
+  "movement_mod": 0,
+  "name": "Морозный жезл",
+  "origin": "procedural",
+  "seed": 458056608,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "frost",
+   "magic"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 4,
+   "name": "Искра",
+   "on_hit": [],
+   "range": 6,
+   "stat": "intellect"
+  },
+  "category": "magic",
+  "description": "Магия. Атака: проверка (интеллект+0) против защиты цели, дальность 6, урон 4. Свойство: урон +1, точность −1.",
+  "family": "wand",
+  "id": "weapon.wand.heavy",
+  "kind": "weapon",
+  "media": {},
+  "movement_mod": 0,
+  "name": "Тяжёлый жезл",
+  "origin": "procedural",
+  "seed": 3058253578,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "heavy",
+   "magic"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": 0,
+   "damage": 3,
+   "name": "Искра",
+   "on_hit": [
+    {
+     "effect": "effect.curse.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 6,
+   "stat": "intellect"
+  },
+  "category": "magic",
+  "description": "Магия. Атака: проверка (интеллект+0) против защиты цели, дальность 6, урон 3. Свойство: насылает дурной знак, точность −1.",
+  "family": "wand",
+  "id": "weapon.wand.hexing",
+  "kind": "weapon",
+  "media": {},
+  "movement_mod": 0,
+  "name": "Сглазный жезл",
+  "origin": "procedural",
+  "seed": 2745973443,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "hexing",
+   "magic"
+  ],
+  "two_handed": false,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -1,
+   "damage": 5,
+   "name": "Сокрушающий удар",
+   "on_hit": [],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила-1) против защиты цели, дальность 1, урон 5. Двуручное: щит не используется. Тяжёлое: движение -1.",
+  "family": "warhammer",
+  "id": "weapon.warhammer.base",
+  "kind": "weapon",
+  "media": {},
+  "movement_mod": -1,
+  "name": "Боевой молот",
+  "origin": "builtin",
+  "seed": 2206421742,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -2,
+   "damage": 6,
+   "name": "Сокрушающий удар",
+   "on_hit": [],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила-2) против защиты цели, дальность 1, урон 6. Двуручное: щит не используется. Тяжёлое: движение -1. Свойство: урон +1, точность −1.",
+  "family": "warhammer",
+  "id": "weapon.warhammer.heavy",
+  "kind": "weapon",
+  "media": {},
+  "movement_mod": -1,
+  "name": "Тяжёлый боевой молот",
+  "origin": "procedural",
+  "seed": 4104706600,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "heavy",
+   "melee"
+  ],
+  "two_handed": true,
+  "version": 1
+ },
+ {
+  "attack": {
+   "accuracy": -2,
+   "damage": 4,
+   "name": "Сокрушающий удар",
+   "on_hit": [
+    {
+     "effect": "effect.stun.weak",
+     "op": "apply_effect",
+     "target": "enemy"
+    }
+   ],
+   "range": 1,
+   "stat": "strength"
+  },
+  "category": "melee",
+  "description": "Ближний бой. Атака: проверка (сила-2) против защиты цели, дальность 1, урон 4. Двуручное: щит не используется. Тяжёлое: движение -1. Свойство: может оглушить, урон −1, точность −1.",
+  "family": "warhammer",
+  "id": "weapon.warhammer.stunning",
+  "kind": "weapon",
+  "media": {},
+  "movement_mod": -1,
+  "name": "Оглушающий боевой молот",
+  "origin": "procedural",
+  "seed": 1644938154,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "melee",
+   "stunning"
+  ],
+  "two_handed": true,
+  "version": 1
+ }
+]

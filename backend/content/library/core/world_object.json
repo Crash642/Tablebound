@@ -1,0 +1,6181 @@
+[
+ {
+  "description": "Контейнер. Открыть без проверки. Содержимое (2) задаётся при подготовке из группы «Наполнение: полка алхимика».",
+  "family": "container",
+  "fill_count": 2,
+  "fill_group": "group.fill.alchemist",
+  "id": "world_object.container.alchemist_shelf",
+  "initial_state": "closed",
+  "interactions": [
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Полка алхимика",
+  "origin": "procedural",
+  "seed": 2723235101,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Заперт (часовни): ключ, вскрыть (обычная), взломать (обычная). Содержимое (1) задаётся при подготовке из группы «Наполнение: шкатулка с украшениями».",
+  "family": "container",
+  "fill_count": 1,
+  "fill_group": "group.fill.jewelry",
+  "id": "world_object.container.alms_box",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.chapel",
+    "to_state": "closed"
+   },
+   {
+    "action": "pick_lock",
+    "check": {
+     "difficulty": "normal",
+     "stat": "dexterity",
+     "tool_group": "group.tool.lockpick"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "closed"
+   },
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "normal",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Ящик для подаяний",
+  "origin": "procedural",
+  "seed": 1910510343,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Открыть без проверки. Содержимое (1) задаётся при подготовке из группы «Наполнение: доспешная стойка».",
+  "family": "container",
+  "fill_count": 1,
+  "fill_group": "group.fill.armor",
+  "id": "world_object.container.armor_stand",
+  "initial_state": "closed",
+  "interactions": [
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Доспешная стойка",
+  "origin": "procedural",
+  "seed": 2044487611,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Обыскать (восприятие, обычная). Содержимое (2) задаётся при подготовке из группы «Наполнение: разбойничий тайник».",
+  "family": "container",
+  "fill_count": 2,
+  "fill_group": "group.fill.bandit",
+  "id": "world_object.container.bandit_stash",
+  "initial_state": "hidden",
+  "interactions": [
+   {
+    "action": "search",
+    "check": {
+     "difficulty": "normal",
+     "stat": "perception",
+     "tool_group": "group.tool.light"
+    },
+    "from_states": [
+     "hidden"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Разбойничий тайник",
+  "origin": "procedural",
+  "seed": 496412134,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "hidden",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Открыть без проверки. Содержимое (1) задаётся при подготовке из группы «Наполнение: кухня и кладовая».",
+  "family": "container",
+  "fill_count": 1,
+  "fill_group": "group.fill.kitchen",
+  "id": "world_object.container.barrel",
+  "initial_state": "closed",
+  "interactions": [
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.barrel",
+   "sfx": {
+    "open": "sfx.lock.latch",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Бочка",
+  "origin": "procedural",
+  "seed": 3236860151,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Обыскать (сила, лёгкая). Содержимое (1) задаётся при подготовке из группы «Наполнение: кости и трофеи».",
+  "family": "container",
+  "fill_count": 1,
+  "fill_group": "group.fill.trophies",
+  "id": "world_object.container.bone_pile",
+  "initial_state": "hidden",
+  "interactions": [
+   {
+    "action": "search",
+    "check": {
+     "difficulty": "easy",
+     "stat": "strength",
+     "tool_group": "group.tool.dig"
+    },
+    "from_states": [
+     "hidden"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Куча костей",
+  "origin": "procedural",
+  "seed": 1628742882,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "hidden",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Обыскать (интеллект, лёгкая). Содержимое (2) задаётся при подготовке из группы «Наполнение: книжные полки».",
+  "family": "container",
+  "fill_count": 2,
+  "fill_group": "group.fill.library",
+  "id": "world_object.container.bookshelf",
+  "initial_state": "hidden",
+  "interactions": [
+   {
+    "action": "search",
+    "check": {
+     "difficulty": "easy",
+     "stat": "intellect",
+     "tool_group": "group.tool.lore"
+    },
+    "from_states": [
+     "hidden"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Книжный шкаф",
+  "origin": "procedural",
+  "seed": 2520715147,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "hidden",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Открыть без проверки. Содержимое (2) задаётся при подготовке из группы «Наполнение: припасы».",
+  "family": "container",
+  "fill_count": 2,
+  "fill_group": "group.fill.supplies",
+  "id": "world_object.container.chest",
+  "initial_state": "closed",
+  "interactions": [
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.chest.closed",
+   "sfx": {
+    "open": "sfx.lock.latch",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Сундук",
+  "origin": "procedural",
+  "seed": 22527452,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Заперт (железные): ключ, вскрыть (обычная), взломать (сложная). Содержимое (2) задаётся при подготовке из группы «Наполнение: сокровища».",
+  "family": "container",
+  "fill_count": 2,
+  "fill_group": "group.fill.treasure",
+  "id": "world_object.container.chest_locked",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.iron",
+    "to_state": "closed"
+   },
+   {
+    "action": "pick_lock",
+    "check": {
+     "difficulty": "normal",
+     "stat": "dexterity",
+     "tool_group": "group.tool.lockpick"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "closed"
+   },
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "hard",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.chest.closed",
+   "sfx": {
+    "open": "sfx.lock.latch",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Запертый сундук",
+  "origin": "procedural",
+  "seed": 2807692341,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Заперт (старые ржавые): ключ, вскрыть (лёгкая), взломать (лёгкая). Содержимое (2) задаётся при подготовке из группы «Наполнение: припасы».",
+  "family": "container",
+  "fill_count": 2,
+  "fill_group": "group.fill.supplies",
+  "id": "world_object.container.chest_old",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.old",
+    "to_state": "closed"
+   },
+   {
+    "action": "pick_lock",
+    "check": {
+     "difficulty": "easy",
+     "stat": "dexterity",
+     "tool_group": "group.tool.lockpick"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "closed"
+   },
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "easy",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.chest.closed",
+   "sfx": {
+    "open": "sfx.lock.latch",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Старый сундук",
+  "origin": "procedural",
+  "seed": 1742034671,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Заперт (рунные): ключ, руны (обычная). Содержимое (3) задаётся при подготовке из группы «Наполнение: сокровища».",
+  "family": "container",
+  "fill_count": 3,
+  "fill_group": "group.fill.treasure",
+  "id": "world_object.container.chest_rune",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.rune",
+    "to_state": "closed"
+   },
+   {
+    "action": "read",
+    "check": {
+     "difficulty": "normal",
+     "stat": "intellect",
+     "tool_group": "group.tool.lore"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "closed"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.chest.closed",
+   "sfx": {
+    "open": "sfx.lock.latch",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Сундук с рунами",
+  "origin": "procedural",
+  "seed": 4113370168,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Заперт (бронзовые): ключ, вскрыть (сложная). Содержимое (1) задаётся при подготовке из группы «Наполнение: шкатулка с украшениями».",
+  "family": "container",
+  "fill_count": 1,
+  "fill_group": "group.fill.jewelry",
+  "id": "world_object.container.coffer",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.bronze",
+    "to_state": "closed"
+   },
+   {
+    "action": "pick_lock",
+    "check": {
+     "difficulty": "hard",
+     "stat": "dexterity",
+     "tool_group": "group.tool.lockpick"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "closed"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Шкатулка",
+  "origin": "procedural",
+  "seed": 3070928672,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Открыть без проверки. Содержимое (1) задаётся при подготовке из группы «Наполнение: подношения склепа».",
+  "family": "container",
+  "fill_count": 1,
+  "fill_group": "group.fill.crypt",
+  "id": "world_object.container.coffin",
+  "initial_state": "closed",
+  "interactions": [
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.coffin",
+   "sfx": {
+    "open": "sfx.lock.latch",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Гроб",
+  "origin": "procedural",
+  "seed": 385313371,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Открыть без проверки. Содержимое (1) задаётся при подготовке из группы «Наполнение: припасы».",
+  "family": "container",
+  "fill_count": 1,
+  "fill_group": "group.fill.supplies",
+  "id": "world_object.container.crate",
+  "initial_state": "closed",
+  "interactions": [
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.crate",
+   "sfx": {
+    "open": "sfx.lock.latch",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Ящик",
+  "origin": "procedural",
+  "seed": 3878567690,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Вскрыть силой (сила, лёгкая). Содержимое (2) задаётся при подготовке из группы «Наполнение: инструменты».",
+  "family": "container",
+  "fill_count": 2,
+  "fill_group": "group.fill.tools",
+  "id": "world_object.container.crate_nailed",
+  "initial_state": "closed",
+  "interactions": [
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "easy",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.crate",
+   "sfx": {
+    "open": "sfx.lock.latch",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Заколоченный ящик",
+  "origin": "procedural",
+  "seed": 2470544976,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Открыть без проверки. Содержимое (2) задаётся при подготовке из группы «Наполнение: кухня и кладовая».",
+  "family": "container",
+  "fill_count": 2,
+  "fill_group": "group.fill.kitchen",
+  "id": "world_object.container.cupboard",
+  "initial_state": "closed",
+  "interactions": [
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Кухонный шкаф",
+  "origin": "procedural",
+  "seed": 2787722990,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Открыть без проверки. Содержимое (2) задаётся при подготовке из группы «Наполнение: домашний скарб».",
+  "family": "container",
+  "fill_count": 2,
+  "fill_group": "group.fill.household",
+  "id": "world_object.container.dresser",
+  "initial_state": "closed",
+  "interactions": [
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Комод",
+  "origin": "procedural",
+  "seed": 2583505719,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Обыскать (сила, обычная). Содержимое (1) задаётся при подготовке из группы «Наполнение: подношения склепа».",
+  "family": "container",
+  "fill_count": 1,
+  "fill_group": "group.fill.crypt",
+  "id": "world_object.container.grave",
+  "initial_state": "hidden",
+  "interactions": [
+   {
+    "action": "search",
+    "check": {
+     "difficulty": "normal",
+     "stat": "strength",
+     "tool_group": "group.tool.dig"
+    },
+    "from_states": [
+     "hidden"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Свежая могила",
+  "origin": "procedural",
+  "seed": 3901414918,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "hidden",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Открыть без проверки. Содержимое (2) задаётся при подготовке из группы «Наполнение: травы».",
+  "family": "container",
+  "fill_count": 2,
+  "fill_group": "group.fill.herbs",
+  "id": "world_object.container.herb_basket",
+  "initial_state": "closed",
+  "interactions": [
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Корзина трав",
+  "origin": "procedural",
+  "seed": 2135301489,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Заперт (темницы): ключ, вскрыть (обычная). Содержимое (2) задаётся при подготовке из группы «Наполнение: припасы».",
+  "family": "container",
+  "fill_count": 2,
+  "fill_group": "group.fill.supplies",
+  "id": "world_object.container.jailer_chest",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.cell",
+    "to_state": "closed"
+   },
+   {
+    "action": "pick_lock",
+    "check": {
+     "difficulty": "normal",
+     "stat": "dexterity",
+     "tool_group": "group.tool.lockpick"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "closed"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.chest.closed",
+   "sfx": {
+    "open": "sfx.lock.latch",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Сундук тюремщика",
+  "origin": "procedural",
+  "seed": 2545947486,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Открыть без проверки. Содержимое (1) задаётся при подготовке из группы «Наполнение: домашний скарб».",
+  "family": "container",
+  "fill_count": 1,
+  "fill_group": "group.fill.household",
+  "id": "world_object.container.sack",
+  "initial_state": "closed",
+  "interactions": [
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Мешок",
+  "origin": "procedural",
+  "seed": 2786100540,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Вскрыть силой (сила, обычная). Содержимое (2) задаётся при подготовке из группы «Наполнение: подношения склепа».",
+  "family": "container",
+  "fill_count": 2,
+  "fill_group": "group.fill.crypt",
+  "id": "world_object.container.sarcophagus",
+  "initial_state": "closed",
+  "interactions": [
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "normal",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.coffin",
+   "sfx": {
+    "open": "sfx.lock.latch",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Саркофаг",
+  "origin": "procedural",
+  "seed": 2641194547,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Заперт (сокровищницы): ключ, вскрыть (очень сложная), взломать (очень сложная). Содержимое (1) задаётся при подготовке из группы «Наполнение: сокровища».",
+  "family": "container",
+  "fill_count": 1,
+  "fill_group": "group.fill.treasure",
+  "id": "world_object.container.strongbox",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.treasury",
+    "to_state": "closed"
+   },
+   {
+    "action": "pick_lock",
+    "check": {
+     "difficulty": "very_hard",
+     "stat": "dexterity",
+     "tool_group": "group.tool.lockpick"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "closed"
+   },
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "very_hard",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "icon.item.chest_locked",
+   "sfx": {
+    "open": "sfx.lock.latch",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Железный ларец",
+  "origin": "procedural",
+  "seed": 3514946221,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Открыть без проверки. Содержимое (2) задаётся при подготовке из группы «Наполнение: инструменты».",
+  "family": "container",
+  "fill_count": 2,
+  "fill_group": "group.fill.tools",
+  "id": "world_object.container.tool_chest",
+  "initial_state": "closed",
+  "interactions": [
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.crate_small",
+   "sfx": {
+    "open": "sfx.lock.latch",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Ящик с инструментами",
+  "origin": "procedural",
+  "seed": 308556881,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Контейнер. Открыть без проверки. Содержимое (1) задаётся при подготовке из группы «Наполнение: оружейная стойка».",
+  "family": "container",
+  "fill_count": 1,
+  "fill_group": "group.fill.weapons",
+  "id": "world_object.container.weapon_rack",
+  "initial_state": "closed",
+  "interactions": [
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Оружейная стойка",
+  "origin": "procedural",
+  "seed": 4287110949,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "container",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "barred": true,
+   "open": false
+  },
+  "description": "Доски крест-накрест. Выломать (сила, обычная, лом даёт бонус).",
+  "family": "door",
+  "id": "world_object.door.barricade",
+  "initial_state": "barred",
+  "interactions": [
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "normal",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "barred"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.door.closed"
+  },
+  "name": "Заколоченная дверь",
+  "origin": "procedural",
+  "seed": 699799012,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "barred",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "broken": false,
+   "closed": true,
+   "locked": true,
+   "open": false
+  },
+  "campaign_bound": true,
+  "description": "Дверь. Заперта (Замок Чёрной башни (сюжет)): отпереть ключом группы; выломать (сила, героическая, лом даёт бонус). Закрытая и запертая преграждает путь. Сюжетные врата конкретной кампании.",
+  "family": "door",
+  "id": "world_object.door.black_tower",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.black_tower",
+    "to_state": "closed"
+   },
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "heroic",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "locked",
+     "closed"
+    ],
+    "to_state": "broken"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "close",
+    "from_states": [
+     "open"
+    ],
+    "to_state": "closed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.door.closed",
+   "sfx": {
+    "close": "sfx.door.close",
+    "force": "sfx.hit.wood",
+    "open": "sfx.door.open",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Врата Чёрной башни",
+  "origin": "procedural",
+  "seed": 1330256015,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open",
+   "broken"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "broken": false,
+   "closed": true,
+   "locked": true,
+   "open": false
+  },
+  "campaign_bound": false,
+  "description": "Дверь. Заперта (бронзовые): отпереть ключом группы; вскрыть (ловкость, сложная, отмычки дают бонус); выломать (сила, очень сложная, лом даёт бонус). Закрытая и запертая преграждает путь.",
+  "family": "door",
+  "id": "world_object.door.bronze",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.bronze",
+    "to_state": "closed"
+   },
+   {
+    "action": "pick_lock",
+    "check": {
+     "difficulty": "hard",
+     "stat": "dexterity",
+     "tool_group": "group.tool.lockpick"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "closed"
+   },
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "very_hard",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "locked",
+     "closed"
+    ],
+    "to_state": "broken"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "close",
+    "from_states": [
+     "open"
+    ],
+    "to_state": "closed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.door.closed",
+   "sfx": {
+    "close": "sfx.door.close",
+    "force": "sfx.hit.wood",
+    "open": "sfx.door.open",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Бронзовые ворота",
+  "origin": "procedural",
+  "seed": 725516753,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open",
+   "broken"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "broken": false,
+   "closed": true,
+   "locked": true,
+   "open": false
+  },
+  "campaign_bound": false,
+  "description": "Дверь. Заперта (темницы): отпереть ключом группы; вскрыть (ловкость, обычная, отмычки дают бонус); выломать (сила, сложная, лом даёт бонус). Закрытая и запертая преграждает путь.",
+  "family": "door",
+  "id": "world_object.door.cell",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.cell",
+    "to_state": "closed"
+   },
+   {
+    "action": "pick_lock",
+    "check": {
+     "difficulty": "normal",
+     "stat": "dexterity",
+     "tool_group": "group.tool.lockpick"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "closed"
+   },
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "hard",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "locked",
+     "closed"
+    ],
+    "to_state": "broken"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "close",
+    "from_states": [
+     "open"
+    ],
+    "to_state": "closed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.door.closed",
+   "sfx": {
+    "close": "sfx.door.close",
+    "force": "sfx.hit.wood",
+    "open": "sfx.door.open",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Решётка темницы",
+  "origin": "procedural",
+  "seed": 4046614726,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open",
+   "broken"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "broken": false,
+   "closed": true,
+   "locked": true,
+   "open": false
+  },
+  "campaign_bound": false,
+  "description": "Дверь. Заперта (погреба): отпереть ключом группы; вскрыть (ловкость, лёгкая, отмычки дают бонус); выломать (сила, обычная, лом даёт бонус). Закрытая и запертая преграждает путь.",
+  "family": "door",
+  "id": "world_object.door.cellar",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.cellar",
+    "to_state": "closed"
+   },
+   {
+    "action": "pick_lock",
+    "check": {
+     "difficulty": "easy",
+     "stat": "dexterity",
+     "tool_group": "group.tool.lockpick"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "closed"
+   },
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "normal",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "locked",
+     "closed"
+    ],
+    "to_state": "broken"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "close",
+    "from_states": [
+     "open"
+    ],
+    "to_state": "closed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.door.closed",
+   "sfx": {
+    "close": "sfx.door.close",
+    "force": "sfx.hit.wood",
+    "open": "sfx.door.open",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Дверь погреба",
+  "origin": "procedural",
+  "seed": 364169715,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open",
+   "broken"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "broken": false,
+   "closed": true,
+   "locked": true,
+   "open": false
+  },
+  "campaign_bound": false,
+  "description": "Дверь. Заперта (часовни): отпереть ключом группы; вскрыть (ловкость, обычная, отмычки дают бонус); выломать (сила, обычная, лом даёт бонус). Закрытая и запертая преграждает путь.",
+  "family": "door",
+  "id": "world_object.door.chapel",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.chapel",
+    "to_state": "closed"
+   },
+   {
+    "action": "pick_lock",
+    "check": {
+     "difficulty": "normal",
+     "stat": "dexterity",
+     "tool_group": "group.tool.lockpick"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "closed"
+   },
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "normal",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "locked",
+     "closed"
+    ],
+    "to_state": "broken"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "close",
+    "from_states": [
+     "open"
+    ],
+    "to_state": "closed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.door.closed",
+   "sfx": {
+    "close": "sfx.door.close",
+    "force": "sfx.hit.wood",
+    "open": "sfx.door.open",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Двери часовни",
+  "origin": "procedural",
+  "seed": 1884052733,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open",
+   "broken"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "broken": false,
+   "closed": true,
+   "locked": true,
+   "open": false
+  },
+  "campaign_bound": false,
+  "description": "Дверь. Заперта (медные): отпереть ключом группы; вскрыть (ловкость, обычная, отмычки дают бонус); выломать (сила, обычная, лом даёт бонус). Закрытая и запертая преграждает путь.",
+  "family": "door",
+  "id": "world_object.door.copper",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.copper",
+    "to_state": "closed"
+   },
+   {
+    "action": "pick_lock",
+    "check": {
+     "difficulty": "normal",
+     "stat": "dexterity",
+     "tool_group": "group.tool.lockpick"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "closed"
+   },
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "normal",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "locked",
+     "closed"
+    ],
+    "to_state": "broken"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "close",
+    "from_states": [
+     "open"
+    ],
+    "to_state": "closed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.door.closed",
+   "sfx": {
+    "close": "sfx.door.close",
+    "force": "sfx.hit.wood",
+    "open": "sfx.door.open",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Дверь с медным замком",
+  "origin": "procedural",
+  "seed": 3586427738,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open",
+   "broken"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "broken": false,
+   "closed": true,
+   "locked": true,
+   "open": false
+  },
+  "campaign_bound": false,
+  "description": "Дверь. Заперта (склепы): отпереть ключом группы; вскрыть (ловкость, сложная, отмычки дают бонус); выломать (сила, сложная, лом даёт бонус). Закрытая и запертая преграждает путь.",
+  "family": "door",
+  "id": "world_object.door.crypt",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.crypt",
+    "to_state": "closed"
+   },
+   {
+    "action": "pick_lock",
+    "check": {
+     "difficulty": "hard",
+     "stat": "dexterity",
+     "tool_group": "group.tool.lockpick"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "closed"
+   },
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "hard",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "locked",
+     "closed"
+    ],
+    "to_state": "broken"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "close",
+    "from_states": [
+     "open"
+    ],
+    "to_state": "closed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.door.closed",
+   "sfx": {
+    "close": "sfx.door.close",
+    "force": "sfx.hit.wood",
+    "open": "sfx.door.open",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Каменная плита склепа",
+  "origin": "procedural",
+  "seed": 401442692,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open",
+   "broken"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "broken": false,
+   "closed": true,
+   "locked": true,
+   "open": false
+  },
+  "campaign_bound": false,
+  "description": "Дверь. Заперта (железные): отпереть ключом группы; вскрыть (ловкость, обычная, отмычки дают бонус); выломать (сила, сложная, лом даёт бонус). Закрытая и запертая преграждает путь.",
+  "family": "door",
+  "id": "world_object.door.ironbound",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.iron",
+    "to_state": "closed"
+   },
+   {
+    "action": "pick_lock",
+    "check": {
+     "difficulty": "normal",
+     "stat": "dexterity",
+     "tool_group": "group.tool.lockpick"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "closed"
+   },
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "hard",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "locked",
+     "closed"
+    ],
+    "to_state": "broken"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "close",
+    "from_states": [
+     "open"
+    ],
+    "to_state": "closed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.door.closed",
+   "sfx": {
+    "close": "sfx.door.close",
+    "force": "sfx.hit.wood",
+    "open": "sfx.door.open",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Окованная дверь",
+  "origin": "procedural",
+  "seed": 1555178084,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open",
+   "broken"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "broken": false,
+   "closed": true,
+   "locked": true,
+   "open": false
+  },
+  "campaign_bound": false,
+  "description": "Дверь. Заперта (железные): отпереть ключом группы; вскрыть (ловкость, сложная, отмычки дают бонус); выломать (сила, очень сложная, лом даёт бонус). Закрытая и запертая преграждает путь.",
+  "family": "door",
+  "id": "world_object.door.ironbound_heavy",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.iron",
+    "to_state": "closed"
+   },
+   {
+    "action": "pick_lock",
+    "check": {
+     "difficulty": "hard",
+     "stat": "dexterity",
+     "tool_group": "group.tool.lockpick"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "closed"
+   },
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "very_hard",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "locked",
+     "closed"
+    ],
+    "to_state": "broken"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "close",
+    "from_states": [
+     "open"
+    ],
+    "to_state": "closed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.door.closed",
+   "sfx": {
+    "close": "sfx.door.close",
+    "force": "sfx.hit.wood",
+    "open": "sfx.door.open",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Тяжёлая окованная дверь",
+  "origin": "procedural",
+  "seed": 3833683155,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open",
+   "broken"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "broken": false,
+   "closed": true,
+   "locked": true,
+   "open": false
+  },
+  "campaign_bound": false,
+  "description": "Дверь. Заперта (старые ржавые): отпереть ключом группы; вскрыть (ловкость, лёгкая, отмычки дают бонус); выломать (сила, лёгкая, лом даёт бонус). Закрытая и запертая преграждает путь.",
+  "family": "door",
+  "id": "world_object.door.old",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.old",
+    "to_state": "closed"
+   },
+   {
+    "action": "pick_lock",
+    "check": {
+     "difficulty": "easy",
+     "stat": "dexterity",
+     "tool_group": "group.tool.lockpick"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "closed"
+   },
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "easy",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "locked",
+     "closed"
+    ],
+    "to_state": "broken"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "close",
+    "from_states": [
+     "open"
+    ],
+    "to_state": "closed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.door.closed",
+   "sfx": {
+    "close": "sfx.door.close",
+    "force": "sfx.hit.wood",
+    "open": "sfx.door.open",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Старая дверь с ржавым замком",
+  "origin": "procedural",
+  "seed": 634043283,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open",
+   "broken"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "closed": true,
+   "open": false
+  },
+  "description": "Поднимается, когда рычаг с синей меткой опущен (флаг mech.blue); иначе только поднять силой (очень сложная).",
+  "family": "door",
+  "id": "world_object.door.portcullis_blue",
+  "initial_state": "closed",
+  "interactions": [
+   {
+    "action": "open",
+    "condition": {
+     "flag": "mech.blue"
+    },
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "very_hard",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "sfx": {
+    "open": "sfx.door.creak"
+   }
+  },
+  "name": "Решётка с синей меткой",
+  "origin": "procedural",
+  "seed": 4279421152,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "closed": true,
+   "open": false
+  },
+  "description": "Поднимается, когда рычаг с золотой меткой опущен (флаг mech.gold); иначе только поднять силой (очень сложная).",
+  "family": "door",
+  "id": "world_object.door.portcullis_gold",
+  "initial_state": "closed",
+  "interactions": [
+   {
+    "action": "open",
+    "condition": {
+     "flag": "mech.gold"
+    },
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "very_hard",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "sfx": {
+    "open": "sfx.door.creak"
+   }
+  },
+  "name": "Решётка с золотой меткой",
+  "origin": "procedural",
+  "seed": 206850958,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "closed": true,
+   "open": false
+  },
+  "description": "Поднимается, когда рычаг с зелёной меткой опущен (флаг mech.green); иначе только поднять силой (очень сложная).",
+  "family": "door",
+  "id": "world_object.door.portcullis_green",
+  "initial_state": "closed",
+  "interactions": [
+   {
+    "action": "open",
+    "condition": {
+     "flag": "mech.green"
+    },
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "very_hard",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "sfx": {
+    "open": "sfx.door.creak"
+   }
+  },
+  "name": "Решётка с зелёной меткой",
+  "origin": "procedural",
+  "seed": 3274937966,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "closed": true,
+   "open": false
+  },
+  "description": "Поднимается, когда рычаг с красной меткой опущен (флаг mech.red); иначе только поднять силой (очень сложная).",
+  "family": "door",
+  "id": "world_object.door.portcullis_red",
+  "initial_state": "closed",
+  "interactions": [
+   {
+    "action": "open",
+    "condition": {
+     "flag": "mech.red"
+    },
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "very_hard",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "sfx": {
+    "open": "sfx.door.creak"
+   }
+  },
+  "name": "Решётка с красной меткой",
+  "origin": "procedural",
+  "seed": 1797562334,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "broken": false,
+   "closed": true,
+   "locked": true,
+   "open": false
+  },
+  "campaign_bound": false,
+  "description": "Дверь. Заперта (рунные): отпереть ключом группы; разгадать руны (интеллект, сложная). Закрытая и запертая преграждает путь.",
+  "family": "door",
+  "id": "world_object.door.rune",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.rune",
+    "to_state": "closed"
+   },
+   {
+    "action": "read",
+    "check": {
+     "difficulty": "hard",
+     "stat": "intellect",
+     "tool_group": "group.tool.lore"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "closed"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "close",
+    "from_states": [
+     "open"
+    ],
+    "to_state": "closed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.door.closed",
+   "sfx": {
+    "close": "sfx.door.close",
+    "force": "sfx.hit.wood",
+    "open": "sfx.door.open",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Рунная дверь",
+  "origin": "procedural",
+  "seed": 4132111926,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open",
+   "broken"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "closed": true,
+   "hidden": true,
+   "open": false
+  },
+  "description": "Выглядит как стена. Обыскать (восприятие, обычная, свет даёт бонус) — дверь обнаружена; затем открыть.",
+  "family": "door",
+  "id": "world_object.door.secret",
+  "initial_state": "hidden",
+  "interactions": [
+   {
+    "action": "search",
+    "check": {
+     "difficulty": "normal",
+     "stat": "perception",
+     "tool_group": "group.tool.light"
+    },
+    "from_states": [
+     "hidden"
+    ],
+    "to_state": "closed"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "close",
+    "from_states": [
+     "open"
+    ],
+    "to_state": "closed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.wall.secret"
+  },
+  "name": "Потайная дверь",
+  "origin": "procedural",
+  "seed": 2137984872,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "hidden",
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "broken": false,
+   "closed": true,
+   "locked": true,
+   "open": false
+  },
+  "campaign_bound": false,
+  "description": "Дверь. Заперта (сокровищницы): отпереть ключом группы; вскрыть (ловкость, очень сложная, отмычки дают бонус); выломать (сила, героическая, лом даёт бонус). Закрытая и запертая преграждает путь.",
+  "family": "door",
+  "id": "world_object.door.treasury",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.treasury",
+    "to_state": "closed"
+   },
+   {
+    "action": "pick_lock",
+    "check": {
+     "difficulty": "very_hard",
+     "stat": "dexterity",
+     "tool_group": "group.tool.lockpick"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "closed"
+   },
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "heroic",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "locked",
+     "closed"
+    ],
+    "to_state": "broken"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "close",
+    "from_states": [
+     "open"
+    ],
+    "to_state": "closed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.door.closed",
+   "sfx": {
+    "close": "sfx.door.close",
+    "force": "sfx.hit.wood",
+    "open": "sfx.door.open",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Дверь сокровищницы",
+  "origin": "procedural",
+  "seed": 1360955642,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open",
+   "broken"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "broken": false,
+   "closed": true,
+   "open": false
+  },
+  "campaign_bound": false,
+  "description": "Дверь. выломать (сила, лёгкая, лом даёт бонус). Закрытая и запертая преграждает путь.",
+  "family": "door",
+  "id": "world_object.door.wooden",
+  "initial_state": "closed",
+  "interactions": [
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "easy",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "broken"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "close",
+    "from_states": [
+     "open"
+    ],
+    "to_state": "closed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.door.closed",
+   "sfx": {
+    "close": "sfx.door.close",
+    "force": "sfx.hit.wood",
+    "open": "sfx.door.open",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Деревянная дверь",
+  "origin": "procedural",
+  "seed": 3229408020,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "closed",
+   "open",
+   "broken"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Забрать воск: Брусок пчелиного воска, но пчёлы жалят (1 урона).",
+  "family": "env",
+  "id": "world_object.env.beehive",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "take",
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "item": "item.material.wax",
+      "op": "give_item"
+     },
+     {
+      "amount": 1,
+      "op": "damage",
+      "target": "self"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Дикий улей",
+  "origin": "procedural",
+  "seed": 318160731,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "environment",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Погреться: вся партия восстанавливает 2 ОЗ. Один раз, потом угли.",
+  "family": "env",
+  "id": "world_object.env.campfire",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "use",
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "amount": 2,
+      "op": "heal",
+      "target": "party"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.campfire"
+  },
+  "name": "Костёр",
+  "origin": "procedural",
+  "seed": 1654015780,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "environment",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Выбить (сила, обычная, кирка даёт бонус): Друза горного хрусталя.",
+  "family": "env",
+  "id": "world_object.env.crystal_vein",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "search",
+    "check": {
+     "difficulty": "normal",
+     "stat": "strength",
+     "tool_group": "group.tool.dig"
+    },
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "item": "item.material.crystal",
+      "op": "give_item"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Хрустальная жила",
+  "origin": "procedural",
+  "seed": 4235762928,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "environment",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Умыться: снимает ослепление и помутнение. Один раз.",
+  "family": "env",
+  "id": "world_object.env.fountain",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "use",
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "effect": "effect.cleanse.clarity",
+      "op": "apply_effect",
+      "target": "self"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Чистый фонтан",
+  "origin": "procedural",
+  "seed": 4004104170,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "environment",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Пошарить в сене (удача, лёгкая): что-то из домашнего скарба.",
+  "family": "env",
+  "id": "world_object.env.haystack",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "search",
+    "check": {
+     "difficulty": "easy",
+     "stat": "luck"
+    },
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "group": "group.fill.household",
+      "op": "give_item"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Стог сена",
+  "origin": "procedural",
+  "seed": 576798487,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "environment",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Сорвать: Целебная трава в инвентарь. Один раз.",
+  "family": "env",
+  "id": "world_object.env.herb_bush",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "take",
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "item": "consumable.herb.healing",
+      "op": "give_item"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.plants"
+  },
+  "name": "Куст целебной травы",
+  "origin": "procedural",
+  "seed": 2342544528,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "environment",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Под камнем может быть тайник (удача, сложная): что-то из сокровищ.",
+  "family": "env",
+  "id": "world_object.env.mossy_stone",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "search",
+    "check": {
+     "difficulty": "hard",
+     "stat": "luck",
+     "tool_group": "group.tool.dig"
+    },
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "group": "group.fill.treasure",
+      "op": "give_item"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Мшистый камень",
+  "origin": "procedural",
+  "seed": 2181849205,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "environment",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Собрать: 2 Сомнительных гриба (рискованная еда). Один раз.",
+  "family": "env",
+  "id": "world_object.env.mushrooms",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "take",
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "count": 2,
+      "item": "consumable.herb.mushroom",
+      "op": "give_item"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Грибная поляна",
+  "origin": "procedural",
+  "seed": 2242690537,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "environment",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Порыться в золе (удача, лёгкая): что-то из припасов.",
+  "family": "env",
+  "id": "world_object.env.old_hearth",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "search",
+    "check": {
+     "difficulty": "easy",
+     "stat": "luck",
+     "tool_group": "group.tool.light"
+    },
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "group": "group.fill.supplies",
+      "op": "give_item"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Старое кострище",
+  "origin": "procedural",
+  "seed": 411471051,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "environment",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Снять со стены: Факел в инвентарь.",
+  "family": "env",
+  "id": "world_object.env.sconce",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "take",
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "item": "tool.light.torch",
+      "op": "give_item"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "icon.item.torch"
+  },
+  "name": "Настенный факел",
+  "origin": "procedural",
+  "seed": 114075194,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "environment",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Испить: восстановить 4 ОЗ. Один раз.",
+  "family": "env",
+  "id": "world_object.env.spring",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "use",
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "amount": 4,
+      "op": "heal",
+      "target": "self"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Целебный ключ",
+  "origin": "procedural",
+  "seed": 2552898150,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "environment",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Окружение: не преграждает путь, укрытие только визуальное (без механики).",
+  "family": "env",
+  "id": "world_object.env.thick_brush",
+  "initial_state": "default",
+  "interactions": [],
+  "kind": "world_object",
+  "media": {},
+  "name": "Густой кустарник",
+  "origin": "procedural",
+  "seed": 2601925542,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "default"
+  ],
+  "status": "research_candidate",
+  "subtype": "environment",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Напиться чистой воды: снимает яд, кровотечение, горение и недуг. Один раз.",
+  "family": "env",
+  "id": "world_object.env.well",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "use",
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "effect": "effect.cleanse.purify",
+      "op": "apply_effect",
+      "target": "self"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Колодец",
+  "origin": "procedural",
+  "seed": 3967771227,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "environment",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": true,
+  "description": "Ключ. Открывает замки группы: Замок Чёрной башни (сюжет). Не расходуется.",
+  "family": "key",
+  "id": "world_object.key.black_tower",
+  "interactions": [
+   {
+    "action": "take"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "icon.item.key"
+  },
+  "name": "Ключ от Чёрной башни",
+  "origin": "builtin",
+  "portable": true,
+  "seed": 2320066093,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "key",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Ключ. Открывает замки группы: склепы. Не расходуется.",
+  "family": "key",
+  "id": "world_object.key.bone",
+  "interactions": [
+   {
+    "action": "take"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "icon.item.key"
+  },
+  "name": "Костяной ключ",
+  "origin": "builtin",
+  "portable": true,
+  "seed": 3715581294,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "key",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Ключ. Открывает замки группы: бронзовые. Не расходуется.",
+  "family": "key",
+  "id": "world_object.key.bronze",
+  "interactions": [
+   {
+    "action": "take"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "icon.item.key"
+  },
+  "name": "Бронзовый ключ",
+  "origin": "builtin",
+  "portable": true,
+  "seed": 1912130523,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "key",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Ключ. Открывает замки группы: темницы. Не расходуется.",
+  "family": "key",
+  "id": "world_object.key.cell",
+  "interactions": [
+   {
+    "action": "take"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "icon.item.key"
+  },
+  "name": "Ключ от темницы",
+  "origin": "builtin",
+  "portable": true,
+  "seed": 4258413933,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "key",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Ключ. Открывает замки группы: погреба. Не расходуется.",
+  "family": "key",
+  "id": "world_object.key.cellar",
+  "interactions": [
+   {
+    "action": "take"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "icon.item.key"
+  },
+  "name": "Ключ от погреба",
+  "origin": "builtin",
+  "portable": true,
+  "seed": 3435684372,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "key",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Ключ. Открывает замки группы: часовни. Не расходуется.",
+  "family": "key",
+  "id": "world_object.key.chapel",
+  "interactions": [
+   {
+    "action": "take"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "icon.item.key"
+  },
+  "name": "Ключ от часовни",
+  "origin": "builtin",
+  "portable": true,
+  "seed": 1362163492,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "key",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Ключ. Открывает замки группы: медные. Не расходуется.",
+  "family": "key",
+  "id": "world_object.key.copper",
+  "interactions": [
+   {
+    "action": "take"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "icon.item.key"
+  },
+  "name": "Медный ключ",
+  "origin": "builtin",
+  "portable": true,
+  "seed": 766354373,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "key",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Ключ. Открывает замки группы: железные. Не расходуется.",
+  "family": "key",
+  "id": "world_object.key.iron",
+  "interactions": [
+   {
+    "action": "take"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "icon.item.key"
+  },
+  "name": "Железный ключ",
+  "origin": "builtin",
+  "portable": true,
+  "seed": 2718079063,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "key",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Ключ. Открывает замки группы: темницы, железные, погреба. Не расходуется.",
+  "family": "key",
+  "id": "world_object.key.jailer",
+  "interactions": [
+   {
+    "action": "take"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "icon.item.keyring"
+  },
+  "name": "Связка тюремщика",
+  "origin": "builtin",
+  "portable": true,
+  "seed": 3168749472,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "key",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Ключ. Открывает замки группы: рунные. Не расходуется.",
+  "family": "key",
+  "id": "world_object.key.rune",
+  "interactions": [
+   {
+    "action": "take"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "icon.item.key"
+  },
+  "name": "Рунный ключ",
+  "origin": "builtin",
+  "portable": true,
+  "seed": 104408729,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "key",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Ключ. Открывает замки группы: старые ржавые. Не расходуется.",
+  "family": "key",
+  "id": "world_object.key.rusty",
+  "interactions": [
+   {
+    "action": "take"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "icon.item.key"
+  },
+  "name": "Ржавый ключ",
+  "origin": "builtin",
+  "portable": true,
+  "seed": 3300846810,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "key",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Ключ. Открывает замки группы: сокровищницы. Не расходуется.",
+  "family": "key",
+  "id": "world_object.key.treasury",
+  "interactions": [
+   {
+    "action": "take"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "icon.item.key"
+  },
+  "name": "Ключ от сокровищницы",
+  "origin": "builtin",
+  "portable": true,
+  "seed": 2729265823,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "key",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Ключ. Открывает замки группы: склепы, часовни. Не расходуется.",
+  "family": "key",
+  "id": "world_object.key.warden_seal",
+  "interactions": [
+   {
+    "action": "take"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "icon.item.keyring"
+  },
+  "name": "Печать хранителя склепа",
+  "origin": "builtin",
+  "portable": true,
+  "seed": 2417266884,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "key",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Ударить в колокол: флаг alarm.raised и появляется разбойничий дозор. Опасно.",
+  "family": "mechanism",
+  "id": "world_object.mechanism.alarm_bell",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "use",
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "flag": "alarm.raised",
+      "op": "set_flag"
+     },
+     {
+      "encounter": "encounter.bandit.patrol",
+      "op": "spawn_encounter"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Сигнальный колокол",
+  "origin": "procedural",
+  "seed": 763588800,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "mechanism",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Разобраться и повернуть (интеллект, обычная): флаг mech.rotate.",
+  "family": "mechanism",
+  "id": "world_object.mechanism.crank",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "use",
+    "check": {
+     "difficulty": "normal",
+     "stat": "intellect"
+    },
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "flag": "mech.rotate",
+      "op": "set_flag"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Поворотный механизм",
+  "origin": "procedural",
+  "seed": 2673658834,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "mechanism",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Опустить — флаг mech.blue (поднимает решётку с синей меткой); поднять — снять флаг. Простое действие.",
+  "family": "mechanism",
+  "id": "world_object.mechanism.lever_blue",
+  "initial_state": "up",
+  "interactions": [
+   {
+    "action": "pull",
+    "from_states": [
+     "up"
+    ],
+    "ops": [
+     {
+      "flag": "mech.blue",
+      "op": "set_flag",
+      "value": true
+     }
+    ],
+    "to_state": "down"
+   },
+   {
+    "action": "pull",
+    "from_states": [
+     "down"
+    ],
+    "ops": [
+     {
+      "flag": "mech.blue",
+      "op": "set_flag",
+      "value": false
+     }
+    ],
+    "to_state": "up"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Рычаг с синей меткой",
+  "origin": "procedural",
+  "seed": 76206002,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "up",
+   "down"
+  ],
+  "status": "supported",
+  "subtype": "mechanism",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Опустить — флаг mech.gold (поднимает решётку с золотой меткой); поднять — снять флаг. Простое действие.",
+  "family": "mechanism",
+  "id": "world_object.mechanism.lever_gold",
+  "initial_state": "up",
+  "interactions": [
+   {
+    "action": "pull",
+    "from_states": [
+     "up"
+    ],
+    "ops": [
+     {
+      "flag": "mech.gold",
+      "op": "set_flag",
+      "value": true
+     }
+    ],
+    "to_state": "down"
+   },
+   {
+    "action": "pull",
+    "from_states": [
+     "down"
+    ],
+    "ops": [
+     {
+      "flag": "mech.gold",
+      "op": "set_flag",
+      "value": false
+     }
+    ],
+    "to_state": "up"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Рычаг с золотой меткой",
+  "origin": "procedural",
+  "seed": 4211877072,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "up",
+   "down"
+  ],
+  "status": "supported",
+  "subtype": "mechanism",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Опустить — флаг mech.green (поднимает решётку с зелёной меткой); поднять — снять флаг. Простое действие.",
+  "family": "mechanism",
+  "id": "world_object.mechanism.lever_green",
+  "initial_state": "up",
+  "interactions": [
+   {
+    "action": "pull",
+    "from_states": [
+     "up"
+    ],
+    "ops": [
+     {
+      "flag": "mech.green",
+      "op": "set_flag",
+      "value": true
+     }
+    ],
+    "to_state": "down"
+   },
+   {
+    "action": "pull",
+    "from_states": [
+     "down"
+    ],
+    "ops": [
+     {
+      "flag": "mech.green",
+      "op": "set_flag",
+      "value": false
+     }
+    ],
+    "to_state": "up"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Рычаг с зелёной меткой",
+  "origin": "procedural",
+  "seed": 2078183713,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "up",
+   "down"
+  ],
+  "status": "supported",
+  "subtype": "mechanism",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Опустить — флаг mech.red (поднимает решётку с красной меткой); поднять — снять флаг. Простое действие.",
+  "family": "mechanism",
+  "id": "world_object.mechanism.lever_red",
+  "initial_state": "up",
+  "interactions": [
+   {
+    "action": "pull",
+    "from_states": [
+     "up"
+    ],
+    "ops": [
+     {
+      "flag": "mech.red",
+      "op": "set_flag",
+      "value": true
+     }
+    ],
+    "to_state": "down"
+   },
+   {
+    "action": "pull",
+    "from_states": [
+     "down"
+    ],
+    "ops": [
+     {
+      "flag": "mech.red",
+      "op": "set_flag",
+      "value": false
+     }
+    ],
+    "to_state": "up"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Рычаг с красной меткой",
+  "origin": "procedural",
+  "seed": 936552451,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "up",
+   "down"
+  ],
+  "status": "supported",
+  "subtype": "mechanism",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Встать и нажать: флаг mech.plate. Простое действие.",
+  "family": "mechanism",
+  "id": "world_object.mechanism.plate",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "use",
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "flag": "mech.plate",
+      "op": "set_flag"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Нажимная плита",
+  "origin": "procedural",
+  "seed": 2372742071,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "mechanism",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Повернуть (сила, лёгкая): флаг mech.drain спускает воду.",
+  "family": "mechanism",
+  "id": "world_object.mechanism.valve",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "use",
+    "check": {
+     "difficulty": "easy",
+     "stat": "strength"
+    },
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "flag": "mech.drain",
+      "op": "set_flag"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Вентиль затопленного зала",
+  "origin": "procedural",
+  "seed": 3297052047,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "mechanism",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Повернуть (сила, обычная): флаг mech.bridge опускает мост.",
+  "family": "mechanism",
+  "id": "world_object.mechanism.winch",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "use",
+    "check": {
+     "difficulty": "normal",
+     "stat": "strength"
+    },
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "flag": "mech.bridge",
+      "op": "set_flag"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Ворот подъёмного моста",
+  "origin": "procedural",
+  "seed": 730876165,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "mechanism",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "blocked": true,
+   "cleared": false
+  },
+  "description": "Преграда. Откатить (сила, сложная).",
+  "family": "obstacle",
+  "id": "world_object.obstacle.boulder",
+  "initial_state": "blocked",
+  "interactions": [
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "hard",
+     "stat": "strength"
+    },
+    "from_states": [
+     "blocked"
+    ],
+    "to_state": "cleared"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Валун",
+  "origin": "procedural",
+  "seed": 3013351348,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "blocked",
+   "cleared"
+  ],
+  "status": "supported",
+  "subtype": "obstacle",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "blocked": true,
+   "cleared": false
+  },
+  "description": "Преграда. Разобрать (сила, сложная, лом даёт бонус).",
+  "family": "obstacle",
+  "id": "world_object.obstacle.cave_in",
+  "initial_state": "blocked",
+  "interactions": [
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "hard",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "blocked"
+    ],
+    "to_state": "cleared"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Обвал",
+  "origin": "procedural",
+  "seed": 764991628,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "blocked",
+   "cleared"
+  ],
+  "status": "supported",
+  "subtype": "obstacle",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "blocked": true,
+   "bridged": false
+  },
+  "description": "Преграда. Закрепить верёвку и перебраться (ловкость, обычная; без инструмента лазания нельзя).",
+  "family": "obstacle",
+  "id": "world_object.obstacle.chasm",
+  "initial_state": "blocked",
+  "interactions": [
+   {
+    "action": "use",
+    "check": {
+     "difficulty": "normal",
+     "stat": "dexterity",
+     "tool_group": "group.tool.climb",
+     "tool_required": true
+    },
+    "from_states": [
+     "blocked"
+    ],
+    "to_state": "bridged"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Расщелина",
+  "origin": "procedural",
+  "seed": 2287343923,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "blocked",
+   "bridged"
+  ],
+  "status": "supported",
+  "subtype": "obstacle",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "blocked": true,
+   "roped": false
+  },
+  "description": "Преграда. Спуститься по верёвке (ловкость, сложная; нужен инструмент лазания).",
+  "family": "obstacle",
+  "id": "world_object.obstacle.cliff",
+  "initial_state": "blocked",
+  "interactions": [
+   {
+    "action": "use",
+    "check": {
+     "difficulty": "hard",
+     "stat": "dexterity",
+     "tool_group": "group.tool.climb",
+     "tool_required": true
+    },
+    "from_states": [
+     "blocked"
+    ],
+    "to_state": "roped"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Обрыв",
+  "origin": "procedural",
+  "seed": 2977784128,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "blocked",
+   "roped"
+  ],
+  "status": "supported",
+  "subtype": "obstacle",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "lowered": false,
+   "raised": true
+  },
+  "description": "Мост опускается, когда ворот подъёмного моста повёрнут (флаг mech.bridge).",
+  "family": "obstacle",
+  "id": "world_object.obstacle.drawbridge",
+  "initial_state": "raised",
+  "interactions": [
+   {
+    "action": "use",
+    "condition": {
+     "flag": "mech.bridge"
+    },
+    "from_states": [
+     "raised"
+    ],
+    "to_state": "lowered"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Поднятый мост",
+  "origin": "procedural",
+  "seed": 11324997,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "raised",
+   "lowered"
+  ],
+  "status": "supported",
+  "subtype": "obstacle",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "blocked": true,
+   "cleared": false
+  },
+  "description": "Преграда. Распилить (сила, обычная, пила даёт бонус).",
+  "family": "obstacle",
+  "id": "world_object.obstacle.fallen_tree",
+  "initial_state": "blocked",
+  "interactions": [
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "normal",
+     "stat": "strength",
+     "tool_group": "group.tool.cut"
+    },
+    "from_states": [
+     "blocked"
+    ],
+    "to_state": "cleared"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Упавшее дерево",
+  "origin": "procedural",
+  "seed": 2168769129,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "blocked",
+   "cleared"
+  ],
+  "status": "supported",
+  "subtype": "obstacle",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "drained": false,
+   "flooded": true
+  },
+  "description": "Проход свободен, когда вода спущена вентилем (флаг mech.drain).",
+  "family": "obstacle",
+  "id": "world_object.obstacle.flooded",
+  "initial_state": "flooded",
+  "interactions": [
+   {
+    "action": "use",
+    "condition": {
+     "flag": "mech.drain"
+    },
+    "from_states": [
+     "flooded"
+    ],
+    "to_state": "drained"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Затопленный проход",
+  "origin": "procedural",
+  "seed": 3372092060,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "flooded",
+   "drained"
+  ],
+  "status": "supported",
+  "subtype": "obstacle",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "blocked": true,
+   "cleared": false
+  },
+  "description": "Преграда. Проломить гнилые колья (сила, лёгкая, лом даёт бонус).",
+  "family": "obstacle",
+  "id": "world_object.obstacle.palisade",
+  "initial_state": "blocked",
+  "interactions": [
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "easy",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "blocked"
+    ],
+    "to_state": "cleared"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Частокол",
+  "origin": "procedural",
+  "seed": 115301699,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "blocked",
+   "cleared"
+  ],
+  "status": "supported",
+  "subtype": "obstacle",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "blocked": true,
+   "cleared": false
+  },
+  "description": "Преграда. Разобрать (сила, обычная, лом даёт бонус).",
+  "family": "obstacle",
+  "id": "world_object.obstacle.rubble",
+  "initial_state": "blocked",
+  "interactions": [
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "normal",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "blocked"
+    ],
+    "to_state": "cleared"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Завал",
+  "origin": "procedural",
+  "seed": 1188866450,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "blocked",
+   "cleared"
+  ],
+  "status": "supported",
+  "subtype": "obstacle",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "blocked": true,
+   "cleared": false
+  },
+  "description": "Преграда. Прорубиться (сила, лёгкая, тесак даёт бонус).",
+  "family": "obstacle",
+  "id": "world_object.obstacle.thorns",
+  "initial_state": "blocked",
+  "interactions": [
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "easy",
+     "stat": "strength",
+     "tool_group": "group.tool.cut"
+    },
+    "from_states": [
+     "blocked"
+    ],
+    "to_state": "cleared"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Колючие заросли",
+  "origin": "procedural",
+  "seed": 2331411354,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "blocked",
+   "cleared"
+  ],
+  "status": "supported",
+  "subtype": "obstacle",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "blocked": true,
+   "dispelled": false
+  },
+  "description": "Преграда. Развеять (интеллект, обычная, священный символ даёт бонус).",
+  "family": "obstacle",
+  "id": "world_object.obstacle.unholy_barrier",
+  "initial_state": "blocked",
+  "interactions": [
+   {
+    "action": "use",
+    "check": {
+     "difficulty": "normal",
+     "stat": "intellect",
+     "tool_group": "group.tool.holy"
+    },
+    "from_states": [
+     "blocked"
+    ],
+    "to_state": "dispelled"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Нечистый барьер",
+  "origin": "procedural",
+  "seed": 2180153628,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "blocked",
+   "dispelled"
+  ],
+  "status": "supported",
+  "subtype": "obstacle",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "blocks_movement": {
+   "blocked": true,
+   "cleared": false
+  },
+  "description": "Преграда. Разорвать или выжечь (сила, лёгкая, факел/фонарь дают бонус).",
+  "family": "obstacle",
+  "id": "world_object.obstacle.web",
+  "initial_state": "blocked",
+  "interactions": [
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "easy",
+     "stat": "strength",
+     "tool_group": "group.tool.light"
+    },
+    "from_states": [
+     "blocked"
+    ],
+    "to_state": "cleared"
+   }
+  ],
+  "kind": "world_object",
+  "name": "Густая паутина",
+  "origin": "procedural",
+  "seed": 220592631,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "blocked",
+   "cleared"
+  ],
+  "status": "supported",
+  "subtype": "obstacle",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Помолиться: вся партия получает «Осторожность» (защита +1, 3 х), флаг story.altar_light. Один раз.",
+  "family": "story",
+  "id": "world_object.story.altar_light",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "use",
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "effect": "effect.guarded.weak",
+      "op": "apply_effect",
+      "target": "party"
+     },
+     {
+      "flag": "story.altar_light",
+      "op": "set_flag"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Алтарь света",
+  "origin": "procedural",
+  "portable": false,
+  "seed": 1992293572,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "story_object",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Заговорить: кристалл просыпается (флаг story.crystal_woke) и просит зажечь алтарь света — начинается задание.",
+  "family": "story",
+  "id": "world_object.story.crystal",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "talk",
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "flag": "story.crystal_woke",
+      "op": "set_flag"
+     },
+     {
+      "op": "start_quest",
+      "quest": "quest.interact.altar_light"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Говорящий кристалл",
+  "origin": "procedural",
+  "portable": false,
+  "seed": 4131420765,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "story_object",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Раскопать (восприятие, обычная): украшение из группы, но потревоживший получает «Дурной знак». Выбор за героем.",
+  "family": "story",
+  "id": "world_object.story.hero_grave",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "search",
+    "check": {
+     "difficulty": "normal",
+     "stat": "perception",
+     "tool_group": "group.tool.dig"
+    },
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "group": "group.fill.jewelry",
+      "op": "give_item"
+     },
+     {
+      "effect": "effect.curse.weak",
+      "op": "apply_effect",
+      "target": "self"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Могила героя",
+  "origin": "procedural",
+  "portable": false,
+  "seed": 1105321667,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "story_object",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Сюжетная вещь, переносится в инвентаре. Взять: флаг story.medallion_found.",
+  "family": "story",
+  "id": "world_object.story.medallion",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "take",
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "flag": "story.medallion_found",
+      "op": "set_flag"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "icon.item.necklace"
+  },
+  "name": "Медальон пропавшей дочери",
+  "origin": "procedural",
+  "portable": true,
+  "seed": 91185472,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "story_object",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Прочесть имена павших: флаг lore.memorial. Простое действие.",
+  "family": "story",
+  "id": "world_object.story.memorial",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "read",
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "flag": "lore.memorial",
+      "op": "set_flag"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Памятный камень",
+  "origin": "procedural",
+  "portable": false,
+  "seed": 3321759952,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "story_object",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Прочесть объявление: начинается задание на гоблинов (повторное чтение задание не дублирует).",
+  "family": "story",
+  "id": "world_object.story.notice_board",
+  "initial_state": "default",
+  "interactions": [
+   {
+    "action": "read",
+    "ops": [
+     {
+      "op": "start_quest",
+      "quest": "quest.defeat.goblin"
+     }
+    ]
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Доска объявлений",
+  "origin": "procedural",
+  "portable": false,
+  "seed": 768395835,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "default"
+  ],
+  "status": "supported",
+  "subtype": "story_object",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Прочесть (интеллект, сложная): партия получает «Зоркость» (восприятие +2, 3 х), флаг lore.obelisk.",
+  "family": "story",
+  "id": "world_object.story.obelisk",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "read",
+    "check": {
+     "difficulty": "hard",
+     "stat": "intellect",
+     "tool_group": "group.tool.lore"
+    },
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "effect": "effect.keen.std",
+      "op": "apply_effect",
+      "target": "party"
+     },
+     {
+      "flag": "lore.obelisk",
+      "op": "set_flag"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Обелиск предков",
+  "origin": "procedural",
+  "portable": false,
+  "seed": 385421468,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "story_object",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Оставить подношение: «Благословение удачи» (удача +2, 3 х) тому, кто молился. Один раз.",
+  "family": "story",
+  "id": "world_object.story.shrine_luck",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "use",
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "effect": "effect.fortune.std",
+      "op": "apply_effect",
+      "target": "self"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Святилище удачи",
+  "origin": "procedural",
+  "portable": false,
+  "seed": 2141642880,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "story_object",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Прочесть надпись (интеллект, лёгкая): флаг lore.statue (ключ к заданиям и диалогам).",
+  "family": "story",
+  "id": "world_object.story.statue",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "read",
+    "check": {
+     "difficulty": "easy",
+     "stat": "intellect",
+     "tool_group": "group.tool.lore"
+    },
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "flag": "lore.statue",
+      "op": "set_flag"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Статуя с надписью",
+  "origin": "procedural",
+  "portable": false,
+  "seed": 306667736,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "story_object",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": false,
+  "description": "Прочесть (интеллект, обычная): флаг lore.tome и Свиток защиты из закладки.",
+  "family": "story",
+  "id": "world_object.story.tome",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "read",
+    "check": {
+     "difficulty": "normal",
+     "stat": "intellect",
+     "tool_group": "group.tool.lore"
+    },
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "flag": "lore.tome",
+      "op": "set_flag"
+     },
+     {
+      "item": "consumable.scroll.warding",
+      "op": "give_item"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "icon.item.spellbook"
+  },
+  "name": "Древний фолиант",
+  "origin": "procedural",
+  "portable": false,
+  "seed": 3581006138,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "story_object",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": true,
+  "description": "Сюжетный объект кампании: разрушить (интеллект, очень сложная, святыни дают бонус).",
+  "family": "story",
+  "id": "world_object.story.tower_heart",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "use",
+    "check": {
+     "difficulty": "very_hard",
+     "stat": "intellect",
+     "tool_group": "group.tool.holy"
+    },
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "flag": "story.tower_heart_broken",
+      "op": "set_flag"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Сердце Чёрной башни",
+  "origin": "procedural",
+  "portable": false,
+  "seed": 1890844440,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "story_object",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": true,
+  "description": "Сюжетная переносимая печать кампании. Взять: флаг story.seal_taken.",
+  "family": "story",
+  "id": "world_object.story.tower_seal",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "take",
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "flag": "story.seal_taken",
+      "op": "set_flag"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Печать Хозяина башни",
+  "origin": "procedural",
+  "portable": true,
+  "seed": 962615511,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "story_object",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "campaign_bound": true,
+  "description": "Сюжетный объект кампании: занять трон — флаг story.throne_claimed.",
+  "family": "story",
+  "id": "world_object.story.tower_throne",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "use",
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "flag": "story.throne_claimed",
+      "op": "set_flag"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Трон Чёрной башни",
+  "origin": "procedural",
+  "portable": false,
+  "seed": 2516615046,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "story_object",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Переход между сценами (точки связывает кампания). Простое действие.",
+  "family": "transition",
+  "id": "world_object.transition.cave_mouth",
+  "interactions": [
+   {
+    "action": "travel"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Вход в пещеру",
+  "origin": "procedural",
+  "seed": 1565919347,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "transition",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Переход между сценами (точки связывает кампания). Протиснуться (ловкость, лёгкая).",
+  "family": "transition",
+  "id": "world_object.transition.crawlway",
+  "interactions": [
+   {
+    "action": "travel",
+    "check": {
+     "difficulty": "easy",
+     "stat": "dexterity"
+    }
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Лаз в стене",
+  "origin": "procedural",
+  "seed": 2265339362,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "transition",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Переход между сценами (точки связывает кампания). Простое действие.",
+  "family": "transition",
+  "id": "world_object.transition.crypt_exit",
+  "interactions": [
+   {
+    "action": "travel"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Выход из склепа",
+  "origin": "procedural",
+  "seed": 4024710492,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "transition",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Переход между сценами (точки связывает кампания). Простое действие.",
+  "family": "transition",
+  "id": "world_object.transition.forest_path",
+  "interactions": [
+   {
+    "action": "travel"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Тропа в чащу",
+  "origin": "procedural",
+  "seed": 3101242265,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "transition",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Переход между сценами (точки связывает кампания). Нужен инструмент лазания в инвентаре.",
+  "family": "transition",
+  "id": "world_object.transition.rope_descent",
+  "interactions": [
+   {
+    "action": "travel",
+    "condition": {
+     "has_item_in_group": "group.tool.climb"
+    }
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Спуск в колодец",
+  "origin": "procedural",
+  "seed": 4206722400,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "transition",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Переход между сценами (точки связывает кампания). Активируется рунным ключом в инвентаре.",
+  "family": "transition",
+  "id": "world_object.transition.rune_portal",
+  "interactions": [
+   {
+    "action": "travel",
+    "condition": {
+     "has_item_in_group": "group.open.rune"
+    }
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Рунический портал",
+  "origin": "procedural",
+  "seed": 266873681,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "transition",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Переход между сценами (точки связывает кампания). Простое действие.",
+  "family": "transition",
+  "id": "world_object.transition.stairs_down",
+  "interactions": [
+   {
+    "action": "travel"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.stairs.down"
+  },
+  "name": "Лестница вниз",
+  "origin": "procedural",
+  "seed": 1315488079,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "transition",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Переход между сценами (точки связывает кампания). Простое действие.",
+  "family": "transition",
+  "id": "world_object.transition.stairs_up",
+  "interactions": [
+   {
+    "action": "travel"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Лестница наверх",
+  "origin": "procedural",
+  "seed": 2187083205,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "transition",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Люк. Заперт (погреба): ключ или вскрыть (лёгкая); открыть и спуститься.",
+  "family": "transition",
+  "id": "world_object.transition.trapdoor",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.cellar",
+    "to_state": "closed"
+   },
+   {
+    "action": "pick_lock",
+    "check": {
+     "difficulty": "easy",
+     "stat": "dexterity",
+     "tool_group": "group.tool.lockpick"
+    },
+    "from_states": [
+     "locked"
+    ],
+    "to_state": "closed"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "travel",
+    "from_states": [
+     "open"
+    ]
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.trapdoor.square"
+  },
+  "name": "Люк в подвал",
+  "origin": "procedural",
+  "seed": 2568657090,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open"
+  ],
+  "status": "supported",
+  "subtype": "transition",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Переход между сценами (точки связывает кампания). Простое действие.",
+  "family": "transition",
+  "id": "world_object.transition.village_gate",
+  "interactions": [
+   {
+    "action": "travel"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Ворота деревни",
+  "origin": "procedural",
+  "seed": 1723863708,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "transition",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (лёгкая). Обезвредить: ловкость (лёгкая), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.alarm_crude",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "easy",
+     "stat": "dexterity",
+     "tool_group": "group.tool.trap"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Сигнальная растяжка",
+  "origin": "procedural",
+  "seed": 4219788339,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "flag": "alarm.raised",
+    "op": "set_flag"
+   },
+   {
+    "encounter": "encounter.bandit.patrol",
+    "op": "spawn_encounter"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "easy",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (обычная). Обезвредить: ловкость (лёгкая), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.alarm_fine",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "easy",
+     "stat": "dexterity",
+     "tool_group": "group.tool.trap"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Колокольцы на нити",
+  "origin": "procedural",
+  "seed": 3266515078,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "flag": "alarm.raised",
+    "op": "set_flag"
+   },
+   {
+    "encounter": "encounter.goblin.ambush",
+    "op": "spawn_encounter"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "normal",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (обычная). Обезвредить: ловкость (обычная), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.blade_crude",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "normal",
+     "stat": "dexterity",
+     "tool_group": "group.tool.trap"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Маятник-лезвие",
+  "origin": "procedural",
+  "seed": 3633383116,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "amount": 2,
+    "op": "damage",
+    "target": "any_character"
+   },
+   {
+    "effect": "effect.bleed.std",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "normal",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (сложная). Обезвредить: ловкость (сложная), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.blade_fine",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "hard",
+     "stat": "dexterity",
+     "tool_group": "group.tool.trap"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Вращающиеся лезвия",
+  "origin": "procedural",
+  "seed": 857155816,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "amount": 3,
+    "op": "damage",
+    "target": "any_character"
+   },
+   {
+    "effect": "effect.bleed.strong",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "hard",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (обычная). Обезвредить: ловкость (лёгкая), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.darts_crude",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "easy",
+     "stat": "dexterity",
+     "tool_group": "group.tool.trap"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.trap.wall"
+  },
+  "name": "Дротиковая ловушка",
+  "origin": "procedural",
+  "seed": 1380262883,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "amount": 1,
+    "op": "damage",
+    "target": "any_character"
+   },
+   {
+    "effect": "effect.poison.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "normal",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (сложная). Обезвредить: ловкость (обычная), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.darts_fine",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "normal",
+     "stat": "dexterity",
+     "tool_group": "group.tool.trap"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.trap.wall"
+  },
+  "name": "Стена дротиков",
+  "origin": "procedural",
+  "seed": 517875531,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "amount": 2,
+    "op": "damage",
+    "target": "any_character"
+   },
+   {
+    "effect": "effect.poison.std",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "hard",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (обычная). Обезвредить: ловкость (обычная), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.fire_plate_crude",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "normal",
+     "stat": "dexterity",
+     "tool_group": "group.tool.trap"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Огненная плита",
+  "origin": "procedural",
+  "seed": 972244222,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "amount": 1,
+    "op": "damage",
+    "target": "any_character"
+   },
+   {
+    "effect": "effect.burn.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "normal",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (сложная). Обезвредить: ловкость (сложная), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.fire_plate_fine",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "hard",
+     "stat": "dexterity",
+     "tool_group": "group.tool.trap"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Пламенная печать",
+  "origin": "procedural",
+  "seed": 346914089,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "amount": 2,
+    "op": "damage",
+    "target": "any_character"
+   },
+   {
+    "effect": "effect.burn.std",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "hard",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (обычная). Обезвредить: интеллект (обычная), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.frost_rune_crude",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "normal",
+     "stat": "intellect",
+     "tool_group": "group.tool.holy"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Руна холода",
+  "origin": "procedural",
+  "seed": 1995319139,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "effect": "effect.slow.std",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "normal",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (сложная). Обезвредить: интеллект (сложная), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.frost_rune_fine",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "hard",
+     "stat": "intellect",
+     "tool_group": "group.tool.holy"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Руна вечной зимы",
+  "origin": "procedural",
+  "seed": 2305798601,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "amount": 2,
+    "op": "damage",
+    "target": "any_character"
+   },
+   {
+    "effect": "effect.slow.strong",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "hard",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (обычная). Обезвредить: ловкость (лёгкая), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.gas_crude",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "easy",
+     "stat": "dexterity",
+     "tool_group": "group.tool.trap"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Дурманящий газ",
+  "origin": "procedural",
+  "seed": 138252996,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "effect": "effect.daze.std",
+    "op": "apply_effect",
+    "target": "area"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "normal",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (сложная). Обезвредить: ловкость (обычная), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.gas_fine",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "normal",
+     "stat": "dexterity",
+     "tool_group": "group.tool.trap"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Удушливый газ",
+  "origin": "procedural",
+  "seed": 1325235822,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "effect": "effect.sickness.std",
+    "op": "apply_effect",
+    "target": "area"
+   },
+   {
+    "effect": "effect.blind.weak",
+    "op": "apply_effect",
+    "target": "area"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "hard",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (обычная). Обезвредить: интеллект (обычная), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.hex_glyph_crude",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "normal",
+     "stat": "intellect",
+     "tool_group": "group.tool.holy"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Знак порчи",
+  "origin": "procedural",
+  "seed": 4001609187,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "effect": "effect.curse.std",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "normal",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (сложная). Обезвредить: интеллект (сложная), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.hex_glyph_fine",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "hard",
+     "stat": "intellect",
+     "tool_group": "group.tool.holy"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Печать чёрного проклятия",
+  "origin": "procedural",
+  "seed": 1568805809,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "effect": "effect.curse.strong",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "hard",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (лёгкая). Обезвредить: ловкость (лёгкая), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.needles_crude",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "easy",
+     "stat": "dexterity",
+     "tool_group": "group.tool.trap"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Ядовитые иглы",
+  "origin": "procedural",
+  "seed": 1576032284,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "effect": "effect.poison.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "easy",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (сложная). Обезвредить: ловкость (сложная), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.needles_fine",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "hard",
+     "stat": "dexterity",
+     "tool_group": "group.tool.trap"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Иглы с чёрным ядом",
+  "origin": "procedural",
+  "seed": 1156185626,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "effect": "effect.poison.strong",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "hard",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (лёгкая). Обезвредить: ловкость (лёгкая), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.net_crude",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "easy",
+     "stat": "dexterity",
+     "tool_group": "group.tool.trap"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Ловчая петля",
+  "origin": "procedural",
+  "seed": 1148985401,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "effect": "effect.root.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "easy",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (обычная). Обезвредить: ловкость (обычная), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.net_fine",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "normal",
+     "stat": "dexterity",
+     "tool_group": "group.tool.trap"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Падающая сеть",
+  "origin": "procedural",
+  "seed": 1017707179,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "effect": "effect.root.std",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "normal",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (лёгкая). Обезвредить: ловкость (обычная), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.rocks_crude",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "normal",
+     "stat": "dexterity",
+     "tool_group": "group.tool.trap"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Осыпь камней",
+  "origin": "procedural",
+  "seed": 1420956055,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "amount": 3,
+    "op": "damage",
+    "target": "any_character"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "easy",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (сложная). Обезвредить: ловкость (сложная), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.rocks_fine",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "hard",
+     "stat": "dexterity",
+     "tool_group": "group.tool.trap"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Обрушивающийся свод",
+  "origin": "procedural",
+  "seed": 2094391900,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "amount": 5,
+    "op": "damage",
+    "target": "any_character"
+   },
+   {
+    "op": "end_turn"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "hard",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (лёгкая). Обезвредить: ловкость (лёгкая), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.spikes_crude",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "easy",
+     "stat": "dexterity",
+     "tool_group": "group.tool.trap"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.trap.spikes"
+  },
+  "name": "Яма с кольями",
+  "origin": "procedural",
+  "seed": 2100922780,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "amount": 2,
+    "op": "damage",
+    "target": "any_character"
+   },
+   {
+    "op": "end_turn"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "easy",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (сложная). Обезвредить: ловкость (обычная), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.spikes_hidden",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "normal",
+     "stat": "dexterity",
+     "tool_group": "group.tool.trap"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.trap.spikes"
+  },
+  "name": "Скрытая яма с кольями",
+  "origin": "procedural",
+  "seed": 3688386646,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "amount": 4,
+    "op": "damage",
+    "target": "any_character"
+   },
+   {
+    "op": "end_turn"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "hard",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (обычная). Обезвредить: интеллект (обычная), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.thunder_rune_crude",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "normal",
+     "stat": "intellect",
+     "tool_group": "group.tool.holy"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Громовая руна",
+  "origin": "procedural",
+  "seed": 779664977,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "effect": "effect.stun.weak",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "normal",
+   "stat": "perception"
+  },
+  "version": 1
+ },
+ {
+  "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (сложная). Обезвредить: интеллект (сложная), инструменты дают бонус.",
+  "family": "trap",
+  "id": "world_object.trap.thunder_rune_fine",
+  "initial_state": "armed",
+  "interactions": [
+   {
+    "action": "disarm",
+    "check": {
+     "difficulty": "hard",
+     "stat": "intellect",
+     "tool_group": "group.tool.holy"
+    },
+    "from_states": [
+     "armed"
+    ],
+    "to_state": "disarmed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Руна сокрушения",
+  "origin": "procedural",
+  "seed": 2208512616,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "armed",
+   "disarmed"
+  ],
+  "status": "supported",
+  "subtype": "trap",
+  "tags": [
+   "trap"
+  ],
+  "trap": [
+   {
+    "amount": 2,
+    "op": "damage",
+    "target": "any_character"
+   },
+   {
+    "effect": "effect.stun.std",
+    "op": "apply_effect",
+    "target": "any_character"
+   }
+  ],
+  "trap_detect": {
+   "difficulty": "hard",
+   "stat": "perception"
+  },
+  "version": 1
+ }
+]

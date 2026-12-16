@@ -1,0 +1,3177 @@
+[
+ {
+  "activation": "trigger",
+  "description": "Собрать: Разбойничья бляха ×2. Награда — из группы «Награды: средние».",
+  "family": "collect",
+  "id": "quest.collect.badges",
+  "kind": "quest",
+  "name": "Разбойничьи бляхи для стражи",
+  "objective": {
+   "count": 2,
+   "target": "item.trophy.bandit_badge",
+   "type": "collect"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1873473224,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Собрать: Гоблинский амулет ×3. Награда — из группы «Награды: малые».",
+  "family": "collect",
+  "id": "quest.collect.charms",
+  "kind": "quest",
+  "name": "Гоблинские обереги",
+  "objective": {
+   "count": 3,
+   "target": "item.trophy.goblin_charm",
+   "type": "collect"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3016877402,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Собрать: Медвежий коготь ×1. Награда — из группы «Награды: малые».",
+  "family": "collect",
+  "id": "quest.collect.claw",
+  "kind": "quest",
+  "name": "Медвежий коготь на счастье",
+  "objective": {
+   "count": 1,
+   "target": "item.trophy.bear_claw",
+   "type": "collect"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2648984551,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Собрать: Склянка эктоплазмы ×2. Награда — из группы «Награды: средние».",
+  "family": "collect",
+  "id": "quest.collect.ectoplasm",
+  "kind": "quest",
+  "name": "Эктоплазма для алхимика",
+  "objective": {
+   "count": 2,
+   "target": "item.trophy.ectoplasm",
+   "type": "collect"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1296597350,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Собрать: Тлеющее ядро ×1. Награда — из группы «Награды: средние».",
+  "family": "collect",
+  "id": "quest.collect.ember",
+  "kind": "quest",
+  "name": "Тлеющее ядро для кузнеца",
+  "objective": {
+   "count": 1,
+   "target": "item.trophy.ember_core",
+   "type": "collect"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2208262184,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Собрать: Комок слизи ×2. Награда — из группы «Награды: малые».",
+  "family": "collect",
+  "id": "quest.collect.gel",
+  "kind": "quest",
+  "name": "Слизь для опытов",
+  "objective": {
+   "count": 2,
+   "target": "item.trophy.slime_gel",
+   "type": "collect"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 4285300618,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Собрать любые предметы группы «Цели: травы» ×3.",
+  "family": "collect",
+  "id": "quest.collect.herbs",
+  "kind": "quest",
+  "name": "Травы для лекаря",
+  "objective": {
+   "count": 3,
+   "group": "group.target.herbs",
+   "type": "collect"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2762475613,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Собрать любые предметы группы «Цели: домашние вещи» ×2.",
+  "family": "collect",
+  "id": "quest.collect.lost_things",
+  "kind": "quest",
+  "name": "Потерянные вещи деревни",
+  "objective": {
+   "count": 2,
+   "group": "group.target.household",
+   "type": "collect"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2440146318,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Собрать: Маска культиста ×1. Награда — из группы «Награды: средние».",
+  "family": "collect",
+  "id": "quest.collect.mask",
+  "kind": "quest",
+  "name": "Улика против культа",
+  "objective": {
+   "count": 1,
+   "target": "item.trophy.cult_mask",
+   "type": "collect"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3361504068,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Собрать любые предметы группы «Цели: материалы» ×3.",
+  "family": "collect",
+  "id": "quest.collect.materials",
+  "kind": "quest",
+  "name": "Материалы для мастера",
+  "objective": {
+   "count": 3,
+   "group": "group.target.materials",
+   "type": "collect"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2829394834,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Собрать любые предметы группы «Цели: документы» ×2.",
+  "family": "collect",
+  "id": "quest.collect.papers",
+  "kind": "quest",
+  "name": "Бумаги для архивариуса",
+  "objective": {
+   "count": 2,
+   "group": "group.target.documents",
+   "type": "collect"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2707327594,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Собрать: Волчья шкура ×3. Награда — из группы «Награды: средние».",
+  "family": "collect",
+  "id": "quest.collect.pelts",
+  "kind": "quest",
+  "name": "Шкуры для скорняка",
+  "objective": {
+   "count": 3,
+   "target": "item.trophy.wolf_pelt",
+   "type": "collect"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2279406386,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Собрать любые предметы группы «Цели: ценности» ×3.",
+  "family": "collect",
+  "id": "quest.collect.ransom",
+  "kind": "quest",
+  "name": "Выкуп за пленника",
+  "objective": {
+   "count": 3,
+   "group": "group.target.valuables",
+   "type": "collect"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.large",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1344977443,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "initial",
+  "description": "Личная цель: 3 клыка орков. Видна только этому герою.",
+  "family": "collect",
+  "id": "quest.collect.secret_clan_trophy",
+  "kind": "quest",
+  "name": "Трофей для клана",
+  "objective": {
+   "count": 3,
+   "target": "item.trophy.orc_tusk",
+   "type": "collect"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": true,
+  "seed": 2118276950,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "secret"
+  ],
+  "version": 1
+ },
+ {
+  "activation": "initial",
+  "description": "Личная цель: собрать 4 ценности. Видна только этому герою.",
+  "family": "collect",
+  "id": "quest.collect.secret_greed",
+  "kind": "quest",
+  "name": "Тайная жадность",
+  "objective": {
+   "count": 4,
+   "group": "group.target.valuables",
+   "type": "collect"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.large",
+    "op": "give_item"
+   }
+  ],
+  "secret": true,
+  "seed": 2097975034,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "secret"
+  ],
+  "version": 1
+ },
+ {
+  "activation": "initial",
+  "description": "Личная цель: найти кусок янтаря. Видна только этому герою.",
+  "family": "collect",
+  "id": "quest.collect.secret_relic_hunt",
+  "kind": "quest",
+  "name": "Охота за янтарём",
+  "objective": {
+   "target": "item.valuable.amber",
+   "type": "collect"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": true,
+  "seed": 2171571720,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "secret"
+  ],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Собрать: Паучий шёлк ×2. Награда — из группы «Награды: малые».",
+  "family": "collect",
+  "id": "quest.collect.silk",
+  "kind": "quest",
+  "name": "Паучий шёлк для ткачихи",
+  "objective": {
+   "count": 2,
+   "target": "item.trophy.spider_silk",
+   "type": "collect"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 548215672,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Собрать: Клык орка ×2. Награда — из группы «Награды: средние».",
+  "family": "collect",
+  "id": "quest.collect.tusks",
+  "kind": "quest",
+  "name": "Клыки орков для знахаря",
+  "objective": {
+   "count": 2,
+   "target": "item.trophy.orc_tusk",
+   "type": "collect"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2941836189,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Победить: Вожак стаи.",
+  "family": "defeat",
+  "id": "quest.defeat.alpha",
+  "kind": "quest",
+  "name": "Конец вожака стаи",
+  "objective": {
+   "count": 1,
+   "target": "enemy.beast.alpha",
+   "type": "defeat"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.large",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3058485349,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Победить врагов группы «Цели: разбойники» ×3.",
+  "family": "defeat",
+  "id": "quest.defeat.bandit",
+  "kind": "quest",
+  "name": "Очистить тракт",
+  "objective": {
+   "count": 3,
+   "group": "group.target.bandit",
+   "type": "defeat"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1909703365,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Победить врагов группы «Цели: звери» ×3.",
+  "family": "defeat",
+  "id": "quest.defeat.beast",
+  "kind": "quest",
+  "name": "Опасные звери",
+  "objective": {
+   "count": 3,
+   "group": "group.target.beast",
+   "type": "defeat"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1424817018,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Победить: Атаман разбойников.",
+  "family": "defeat",
+  "id": "quest.defeat.captain",
+  "kind": "quest",
+  "name": "Голова атамана",
+  "objective": {
+   "count": 1,
+   "target": "enemy.bandit.captain",
+   "type": "defeat"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.large",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2363297765,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Победить врагов группы «Цели: культисты» ×3.",
+  "family": "defeat",
+  "id": "quest.defeat.cultist",
+  "kind": "quest",
+  "name": "Разогнать культ",
+  "objective": {
+   "count": 3,
+   "group": "group.target.cultist",
+   "type": "defeat"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1700399087,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Победить врагов группы «Цели: элементали» ×2.",
+  "family": "defeat",
+  "id": "quest.defeat.elemental",
+  "kind": "quest",
+  "name": "Унять стихию",
+  "objective": {
+   "count": 2,
+   "group": "group.target.elemental",
+   "type": "defeat"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 98888843,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Победить врагов группы «Цели: гоблины» ×4.",
+  "family": "defeat",
+  "id": "quest.defeat.goblin",
+  "kind": "quest",
+  "name": "Гоблинская напасть",
+  "objective": {
+   "count": 4,
+   "group": "group.target.goblin",
+   "type": "defeat"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2313414770,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Победить: Скелет-рыцарь.",
+  "family": "defeat",
+  "id": "quest.defeat.knight",
+  "kind": "quest",
+  "name": "Павший рыцарь",
+  "objective": {
+   "count": 1,
+   "target": "enemy.skeleton.knight",
+   "type": "defeat"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.large",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 4178177702,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Победить врагов группы «Цели: маги-отступники» ×2.",
+  "family": "defeat",
+  "id": "quest.defeat.mage",
+  "kind": "quest",
+  "name": "Отступники вне закона",
+  "objective": {
+   "count": 2,
+   "group": "group.target.mage",
+   "type": "defeat"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.large",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3583900947,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Победить врагов группы «Цели: орки» ×3.",
+  "family": "defeat",
+  "id": "quest.defeat.orc",
+  "kind": "quest",
+  "name": "Орки у границы",
+  "objective": {
+   "count": 3,
+   "group": "group.target.orc",
+   "type": "defeat"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3429930002,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Победить: Огненный маг.",
+  "family": "defeat",
+  "id": "quest.defeat.pyromancer",
+  "kind": "quest",
+  "name": "Укротить огненного мага",
+  "objective": {
+   "count": 1,
+   "target": "enemy.mage.pyromancer",
+   "type": "defeat"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.large",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2314069284,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "initial",
+  "description": "Личная цель: упокоить троих мертвецов. Видна только этому герою.",
+  "family": "defeat",
+  "id": "quest.defeat.secret_purge",
+  "kind": "quest",
+  "name": "Очищение огнём",
+  "objective": {
+   "count": 3,
+   "group": "group.target.undead",
+   "type": "defeat"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": true,
+  "seed": 269103223,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "secret"
+  ],
+  "version": 1
+ },
+ {
+  "activation": "initial",
+  "description": "Личная цель: одолеть атамана разбойников. Видна только этому герою.",
+  "family": "defeat",
+  "id": "quest.defeat.secret_revenge",
+  "kind": "quest",
+  "name": "Личная месть",
+  "objective": {
+   "target": "enemy.bandit.captain",
+   "type": "defeat"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": true,
+  "seed": 3150635426,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "secret"
+  ],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Победить врагов группы «Цели: скелеты» ×4.",
+  "family": "defeat",
+  "id": "quest.defeat.skeleton",
+  "kind": "quest",
+  "name": "Упокоить кости",
+  "objective": {
+   "count": 4,
+   "group": "group.target.skeleton",
+   "type": "defeat"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2453951972,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Победить врагов группы «Цели: слизни» ×3.",
+  "family": "defeat",
+  "id": "quest.defeat.slime",
+  "kind": "quest",
+  "name": "Слизь в погребе",
+  "objective": {
+   "count": 3,
+   "group": "group.target.slime",
+   "type": "defeat"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3551570729,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Победить врагов группы «Цели: нежить» ×4.",
+  "family": "defeat",
+  "id": "quest.defeat.undead",
+  "kind": "quest",
+  "name": "Ночь мертвецов",
+  "objective": {
+   "count": 4,
+   "group": "group.target.undead",
+   "type": "defeat"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.large",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3744078087,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Победить: Умертвие.",
+  "family": "defeat",
+  "id": "quest.defeat.wight",
+  "kind": "quest",
+  "name": "Упокоить умертвие",
+  "objective": {
+   "count": 1,
+   "target": "enemy.undead.wight",
+   "type": "defeat"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.large",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3030092998,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Доставить: Листок с балладой адресату задания.",
+  "family": "deliver",
+  "id": "quest.deliver.ballad",
+  "kind": "quest",
+  "name": "Баллада для барда",
+  "objective": {
+   "target": "item.document.song",
+   "type": "deliver"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2711949553,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Доставить: Объявление о награде адресату задания.",
+  "family": "deliver",
+  "id": "quest.deliver.bounty",
+  "kind": "quest",
+  "name": "Объявление для стражи",
+  "objective": {
+   "target": "item.document.bounty",
+   "type": "deliver"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3085601808,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Доставить: Указ старосты адресату задания.",
+  "family": "deliver",
+  "id": "quest.deliver.decree",
+  "kind": "quest",
+  "name": "Указ старосты на заставу",
+  "objective": {
+   "target": "item.document.decree",
+   "type": "deliver"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 622191875,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Доставить: Счётная книга адресату задания.",
+  "family": "deliver",
+  "id": "quest.deliver.ledger",
+  "kind": "quest",
+  "name": "Счётная книга купца",
+  "objective": {
+   "target": "item.document.ledger",
+   "type": "deliver"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3138254032,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Доставить: Запечатанное письмо адресату задания.",
+  "family": "deliver",
+  "id": "quest.deliver.letter",
+  "kind": "quest",
+  "name": "Письмо для мельника",
+  "objective": {
+   "target": "item.document.letter",
+   "type": "deliver"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1699376510,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Доставить: Старая карта округи адресату задания.",
+  "family": "deliver",
+  "id": "quest.deliver.map",
+  "kind": "quest",
+  "name": "Карта для следопыта",
+  "objective": {
+   "target": "item.document.map",
+   "type": "deliver"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1956936119,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Доставить: Медальон пропавшей дочери адресату задания.",
+  "family": "deliver",
+  "id": "quest.deliver.medallion",
+  "kind": "quest",
+  "name": "Вернуть медальон матери",
+  "objective": {
+   "target": "world_object.story.medallion",
+   "type": "deliver"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.large",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 4006717716,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Доставить: Перевязанный свёрток адресату задания.",
+  "family": "deliver",
+  "id": "quest.deliver.parcel",
+  "kind": "quest",
+  "name": "Посылка в соседнюю деревню",
+  "objective": {
+   "target": "item.document.parcel",
+   "type": "deliver"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 4108476302,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Доставить: Долговая расписка адресату задания.",
+  "family": "deliver",
+  "id": "quest.deliver.receipt",
+  "kind": "quest",
+  "name": "Расписка для ростовщика",
+  "objective": {
+   "target": "item.document.receipt",
+   "type": "deliver"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 656246554,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Доставить: Рецепт бабушкиного пирога адресату задания.",
+  "family": "deliver",
+  "id": "quest.deliver.recipe",
+  "kind": "quest",
+  "name": "Рецепт для трактирщицы",
+  "objective": {
+   "target": "item.document.recipe",
+   "type": "deliver"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 754047516,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "initial",
+  "description": "Личная цель: вернуть долговую расписку. Видна только этому герою.",
+  "family": "deliver",
+  "id": "quest.deliver.secret_old_debt",
+  "kind": "quest",
+  "name": "Старый долг",
+  "objective": {
+   "target": "item.document.receipt",
+   "type": "deliver"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": true,
+  "seed": 1905404974,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "secret"
+  ],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Завершить разговор: Селянин: совет старосты.",
+  "family": "dialogue",
+  "id": "quest.dialogue.elder",
+  "kind": "quest",
+  "name": "Совет старосты",
+  "objective": {
+   "target": "dialogue.villager.elder",
+   "type": "dialogue"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2554616733,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Завершить разговор: Стражник: у ворот.",
+  "family": "dialogue",
+  "id": "quest.dialogue.gate",
+  "kind": "quest",
+  "name": "Пройти через ворота",
+  "objective": {
+   "target": "dialogue.guard.gate",
+   "type": "dialogue"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 12323665,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Завершить разговор: Стражник: ночной дозор.",
+  "family": "dialogue",
+  "id": "quest.dialogue.patrol",
+  "kind": "quest",
+  "name": "Сведения ночного дозора",
+  "objective": {
+   "target": "dialogue.guard.patrol",
+   "type": "dialogue"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3826867610,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Завершить разговор: Путник: паломник.",
+  "family": "dialogue",
+  "id": "quest.dialogue.pilgrim",
+  "kind": "quest",
+  "name": "Исповедь паломника",
+  "objective": {
+   "target": "dialogue.traveler.pilgrim",
+   "type": "dialogue"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2848991790,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Завершить разговор: Мудрец: загадка.",
+  "family": "dialogue",
+  "id": "quest.dialogue.riddle",
+  "kind": "quest",
+  "name": "Загадка мудреца",
+  "objective": {
+   "target": "dialogue.sage.riddle",
+   "type": "dialogue"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2144028400,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Завершить разговор: Путник: слухи с дороги.",
+  "family": "dialogue",
+  "id": "quest.dialogue.rumors",
+  "kind": "quest",
+  "name": "Выслушать путника",
+  "objective": {
+   "target": "dialogue.traveler.rumors",
+   "type": "dialogue"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 320947269,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Завершить разговор: Мудрец: о звёздах.",
+  "family": "dialogue",
+  "id": "quest.dialogue.sage",
+  "kind": "quest",
+  "name": "Беседа о звёздах",
+  "objective": {
+   "target": "dialogue.sage.stars",
+   "type": "dialogue"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 951619596,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "initial",
+  "description": "Личная цель: выведать у дозорного о патрулях. Видна только этому герою.",
+  "family": "dialogue",
+  "id": "quest.dialogue.secret_spy",
+  "kind": "quest",
+  "name": "Глаза и уши",
+  "objective": {
+   "target": "dialogue.guard.patrol",
+   "type": "dialogue"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": true,
+  "seed": 1527276326,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "secret"
+  ],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Завершить разговор: Селянин: кузнец.",
+  "family": "dialogue",
+  "id": "quest.dialogue.smith",
+  "kind": "quest",
+  "name": "Разговор с кузнецом",
+  "objective": {
+   "target": "dialogue.villager.smith",
+   "type": "dialogue"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3637831785,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Задание выполняется, когда происходит событие «Вестник с дурными вестями».",
+  "family": "event",
+  "id": "quest.event.herald",
+  "kind": "quest",
+  "name": "Встретить вестника",
+  "objective": {
+   "target": "event.story.herald",
+   "type": "event"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3883198653,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Задание выполняется, когда происходит событие «Знамение».",
+  "family": "event",
+  "id": "quest.event.omen",
+  "kind": "quest",
+  "name": "Дождаться знамения",
+  "objective": {
+   "target": "event.story.omen",
+   "type": "event"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1461461678,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Задание выполняется, когда происходит событие «Обретение реликвии».",
+  "family": "event",
+  "id": "quest.event.relic",
+  "kind": "quest",
+  "name": "В ожидании реликвии",
+  "objective": {
+   "target": "event.story.relic",
+   "type": "event"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1662137113,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "initial",
+  "description": "Личная цель: дождаться знамения. Видна только этому герою.",
+  "family": "event",
+  "id": "quest.event.secret_prophecy",
+  "kind": "quest",
+  "name": "Исполнить пророчество",
+  "objective": {
+   "target": "event.story.omen",
+   "type": "event"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": true,
+  "seed": 3810776728,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "secret"
+  ],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Задание выполняется, когда происходит событие «Целебный родник в лесу».",
+  "family": "event",
+  "id": "quest.event.spring",
+  "kind": "quest",
+  "name": "Найти целебный родник",
+  "objective": {
+   "target": "event.positive.spring_forest",
+   "type": "event"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2198322324,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Задание выполняется, когда происходит событие «Таинственный незнакомец на тракте».",
+  "family": "event",
+  "id": "quest.event.stranger",
+  "kind": "quest",
+  "name": "Таинственный незнакомец",
+  "objective": {
+   "target": "event.neutral.stranger_road",
+   "type": "event"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1855181231,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Задание выполняется, когда происходит событие «Странные следы в лесу».",
+  "family": "event",
+  "id": "quest.event.tracks",
+  "kind": "quest",
+  "name": "Найти странные следы",
+  "objective": {
+   "target": "event.neutral.tracks_forest",
+   "type": "event"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 125913279,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Выполняется, когда установлен флаг mech.bridge.",
+  "family": "flag",
+  "id": "quest.flag.bridge",
+  "kind": "quest",
+  "name": "Мост через ров",
+  "objective": {
+   "flag": "mech.bridge",
+   "type": "flag"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1729854106,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Выполняется, когда установлен флаг rumor.cache.",
+  "family": "flag",
+  "id": "quest.flag.cache",
+  "kind": "quest",
+  "name": "Слух о тайнике",
+  "objective": {
+   "flag": "rumor.cache",
+   "type": "flag"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 457759327,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Выполняется, когда установлен флаг story.crystal_woke.",
+  "family": "flag",
+  "id": "quest.flag.crystal",
+  "kind": "quest",
+  "name": "Голос кристалла",
+  "objective": {
+   "flag": "story.crystal_woke",
+   "type": "flag"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1868854846,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Выполняется, когда установлен флаг mech.drain.",
+  "family": "flag",
+  "id": "quest.flag.drain",
+  "kind": "quest",
+  "name": "Осушить зал",
+  "objective": {
+   "flag": "mech.drain",
+   "type": "flag"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1599203152,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Выполняется, когда установлен флаг lore.obelisk.",
+  "family": "flag",
+  "id": "quest.flag.obelisk",
+  "kind": "quest",
+  "name": "Знание предков",
+  "objective": {
+   "flag": "lore.obelisk",
+   "type": "flag"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2431532513,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Выполняется, когда установлен флаг mech.plate.",
+  "family": "flag",
+  "id": "quest.flag.plate",
+  "kind": "quest",
+  "name": "Тайная плита",
+  "objective": {
+   "flag": "mech.plate",
+   "type": "flag"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3509403568,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "initial",
+  "description": "Личная цель: разгадать обелиск предков. Видна только этому герою.",
+  "family": "flag",
+  "id": "quest.flag.secret_forbidden",
+  "kind": "quest",
+  "name": "Запретное знание",
+  "objective": {
+   "flag": "lore.obelisk",
+   "type": "flag"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": true,
+  "seed": 3932545240,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "secret"
+  ],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Выполняется, когда установлен флаг lore.tome.",
+  "family": "flag",
+  "id": "quest.flag.tome",
+  "kind": "quest",
+  "name": "Знание фолианта",
+  "objective": {
+   "flag": "lore.tome",
+   "type": "flag"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3308033490,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Выполняется, когда установлен флаг clue.tracks.",
+  "family": "flag",
+  "id": "quest.flag.tracks",
+  "kind": "quest",
+  "name": "По следу",
+  "objective": {
+   "flag": "clue.tracks",
+   "type": "flag"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1246498893,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Взаимодействовать: Алтарь света.",
+  "family": "interact",
+  "id": "quest.interact.altar_light",
+  "kind": "quest",
+  "name": "Зажечь алтарь света",
+  "objective": {
+   "target": "world_object.story.altar_light",
+   "type": "interact"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3314416855,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Взаимодействовать: Костёр.",
+  "family": "interact",
+  "id": "quest.interact.campfire",
+  "kind": "quest",
+  "name": "Привал у костра",
+  "objective": {
+   "target": "world_object.env.campfire",
+   "type": "interact"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 4192000464,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Взаимодействовать: Говорящий кристалл.",
+  "family": "interact",
+  "id": "quest.interact.crystal",
+  "kind": "quest",
+  "name": "Разбудить кристалл",
+  "objective": {
+   "target": "world_object.story.crystal",
+   "type": "interact"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2414947584,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Взаимодействовать: Чистый фонтан.",
+  "family": "interact",
+  "id": "quest.interact.fountain",
+  "kind": "quest",
+  "name": "Умыться у фонтана",
+  "objective": {
+   "target": "world_object.env.fountain",
+   "type": "interact"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1857437678,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Взаимодействовать: Могила героя.",
+  "family": "interact",
+  "id": "quest.interact.grave",
+  "kind": "quest",
+  "name": "Потревожить могилу героя",
+  "objective": {
+   "target": "world_object.story.hero_grave",
+   "type": "interact"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3695589447,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Взаимодействовать: Рычаг с красной меткой.",
+  "family": "interact",
+  "id": "quest.interact.lever",
+  "kind": "quest",
+  "name": "Красный рычаг",
+  "objective": {
+   "target": "world_object.mechanism.lever_red",
+   "type": "interact"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 126492637,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Взаимодействовать: Памятный камень.",
+  "family": "interact",
+  "id": "quest.interact.memorial",
+  "kind": "quest",
+  "name": "Почтить павших",
+  "objective": {
+   "target": "world_object.story.memorial",
+   "type": "interact"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2715631268,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Взаимодействовать: Обелиск предков.",
+  "family": "interact",
+  "id": "quest.interact.obelisk",
+  "kind": "quest",
+  "name": "Тайна обелиска предков",
+  "objective": {
+   "target": "world_object.story.obelisk",
+   "type": "interact"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.large",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2450957283,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "initial",
+  "description": "Личная цель: совершить подношение в святилище удачи. Видна только этому герою.",
+  "family": "interact",
+  "id": "quest.interact.secret_rite",
+  "kind": "quest",
+  "name": "Тайный обряд",
+  "objective": {
+   "target": "world_object.story.shrine_luck",
+   "type": "interact"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": true,
+  "seed": 3196256911,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "secret"
+  ],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Взаимодействовать: Статуя с надписью.",
+  "family": "interact",
+  "id": "quest.interact.statue",
+  "kind": "quest",
+  "name": "Прочесть надпись на статуе",
+  "objective": {
+   "target": "world_object.story.statue",
+   "type": "interact"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 4206476123,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Взаимодействовать: Древний фолиант.",
+  "family": "interact",
+  "id": "quest.interact.tome",
+  "kind": "quest",
+  "name": "Прочесть древний фолиант",
+  "objective": {
+   "target": "world_object.story.tome",
+   "type": "interact"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 214618294,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Взаимодействовать: Колодец.",
+  "family": "interact",
+  "id": "quest.interact.well",
+  "kind": "quest",
+  "name": "Чистая вода колодца",
+  "objective": {
+   "target": "world_object.env.well",
+   "type": "interact"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1846360898,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Взаимодействовать: Ворот подъёмного моста.",
+  "family": "interact",
+  "id": "quest.interact.winch",
+  "kind": "quest",
+  "name": "Опустить подъёмный мост",
+  "objective": {
+   "target": "world_object.mechanism.winch",
+   "type": "interact"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2170868290,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Выполнить задание «Зажечь алтарь света».",
+  "family": "quest",
+  "id": "quest.quest.crypt_path",
+  "kind": "quest",
+  "name": "Путь в склеп",
+  "objective": {
+   "target": "quest.interact.altar_light",
+   "type": "quest"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3303457231,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Выполнить задание «Гоблинская напасть».",
+  "family": "quest",
+  "id": "quest.quest.goblin_peace",
+  "kind": "quest",
+  "name": "Мир на границе",
+  "objective": {
+   "target": "quest.defeat.goblin",
+   "type": "quest"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1498950863,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Выполнить задание «Опасные звери».",
+  "family": "quest",
+  "id": "quest.quest.hunter",
+  "kind": "quest",
+  "name": "Признание охотников",
+  "objective": {
+   "target": "quest.defeat.beast",
+   "type": "quest"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1418485562,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Выполнить задание «Прочесть древний фолиант».",
+  "family": "quest",
+  "id": "quest.quest.scholar",
+  "kind": "quest",
+  "name": "Ученик архивариуса",
+  "objective": {
+   "target": "quest.interact.tome",
+   "type": "quest"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2394914994,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "initial",
+  "description": "Личная цель: выполнить «Тайна обелиска предков». Видна только этому герою.",
+  "family": "quest",
+  "id": "quest.quest.secret_patron",
+  "kind": "quest",
+  "name": "Скрытый покровитель",
+  "objective": {
+   "target": "quest.interact.obelisk",
+   "type": "quest"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.large",
+    "op": "give_item"
+   }
+  ],
+  "secret": true,
+  "seed": 2551438892,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "secret"
+  ],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Выполнить задание «Тлеющее ядро для кузнеца».",
+  "family": "quest",
+  "id": "quest.quest.smith_friend",
+  "kind": "quest",
+  "name": "Дружба кузнеца",
+  "objective": {
+   "target": "quest.collect.ember",
+   "type": "quest"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3439507161,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Выполнить задание «Очистить тракт».",
+  "family": "quest",
+  "id": "quest.quest.trust",
+  "kind": "quest",
+  "name": "Доверие деревни",
+  "objective": {
+   "target": "quest.defeat.bandit",
+   "type": "quest"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3460105997,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Испытание за столом: Придумайте вежливый и добрый комплимент последнему противнику своего героя. Можно отказаться без штрафа. Оценивают другие участники (или мастер); при успехе — малая награда и «Попутный ветер».",
+  "family": "real_world",
+  "id": "quest.real_world.compliment",
+  "kind": "quest",
+  "name": "Комплимент сопернику",
+  "objective": {
+   "instruction": "Придумайте вежливый и добрый комплимент последнему противнику своего героя. Можно отказаться без штрафа.",
+   "type": "real_world"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   },
+   {
+    "effect": "effect.fortune.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "secret": false,
+  "seed": 3414418904,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Испытание за столом: Без слов, сидя за столом, покажите действие своего героя; остальные угадывают. Можно отказаться без штрафа. Оценивают другие участники (или мастер); при успехе — малая награда и «Попутный ветер».",
+  "family": "real_world",
+  "id": "quest.real_world.mime",
+  "kind": "quest",
+  "name": "Пантомима",
+  "objective": {
+   "instruction": "Без слов, сидя за столом, покажите действие своего героя; остальные угадывают. Можно отказаться без штрафа.",
+   "type": "real_world"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   },
+   {
+    "effect": "effect.fortune.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "secret": false,
+  "seed": 4096124183,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Испытание за столом: Придумайте рифму к слову «дракон» и прочтите строчку с ней. Можно отказаться без штрафа. Оценивают другие участники (или мастер); при успехе — малая награда и «Попутный ветер».",
+  "family": "real_world",
+  "id": "quest.real_world.rhyme",
+  "kind": "quest",
+  "name": "Рифма мастера",
+  "objective": {
+   "instruction": "Придумайте рифму к слову «дракон» и прочтите строчку с ней. Можно отказаться без штрафа.",
+   "type": "real_world"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   },
+   {
+    "effect": "effect.fortune.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "secret": false,
+  "seed": 600424716,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Испытание за столом: Загадайте остальным игрокам любую загадку. Если её отгадают за минуту — испытание выполнено. Можно отказаться без штрафа. Оценивают другие участники (или мастер); при успехе — малая награда и «Попутный ветер».",
+  "family": "real_world",
+  "id": "quest.real_world.riddle",
+  "kind": "quest",
+  "name": "Загадка у костра",
+  "objective": {
+   "instruction": "Загадайте остальным игрокам любую загадку. Если её отгадают за минуту — испытание выполнено. Можно отказаться без штрафа.",
+   "type": "real_world"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   },
+   {
+    "effect": "effect.fortune.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "secret": false,
+  "seed": 791027609,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Испытание за столом: Напойте или продекламируйте пару строк любой песни или стихотворения. Можно заменить пересказом своими словами. Оценивают другие участники (или мастер); при успехе — малая награда и «Попутный ветер».",
+  "family": "real_world",
+  "id": "quest.real_world.song",
+  "kind": "quest",
+  "name": "Песня таверны",
+  "objective": {
+   "instruction": "Напойте или продекламируйте пару строк любой песни или стихотворения. Можно заменить пересказом своими словами.",
+   "type": "real_world"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   },
+   {
+    "effect": "effect.fortune.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "secret": false,
+  "seed": 2443617798,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Испытание за столом: Расскажите за полминуты короткую выдуманную историю из прошлого своего героя. Можно отказаться без штрафа. Оценивают другие участники (или мастер); при успехе — малая награда и «Попутный ветер».",
+  "family": "real_world",
+  "id": "quest.real_world.tale",
+  "kind": "quest",
+  "name": "Байка странника",
+  "objective": {
+   "instruction": "Расскажите за полминуты короткую выдуманную историю из прошлого своего героя. Можно отказаться без штрафа.",
+   "type": "real_world"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   },
+   {
+    "effect": "effect.fortune.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "secret": false,
+  "seed": 1014873198,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Испытание за столом: Произнесите вслух короткий тост за свою партию (одна-две фразы). Можно отказаться без штрафа. Оценивают другие участники (или мастер); при успехе — малая награда и «Попутный ветер».",
+  "family": "real_world",
+  "id": "quest.real_world.toast",
+  "kind": "quest",
+  "name": "Тост за отряд",
+  "objective": {
+   "instruction": "Произнесите вслух короткий тост за свою партию (одна-две фразы). Можно отказаться без штрафа.",
+   "type": "real_world"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   },
+   {
+    "effect": "effect.fortune.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "secret": false,
+  "seed": 519195158,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Испытание за столом: Произнесите любую скороговорку без запинки, до трёх попыток. Можно выбрать другую по желанию. Оценивают другие участники (или мастер); при успехе — малая награда и «Попутный ветер».",
+  "family": "real_world",
+  "id": "quest.real_world.tongue",
+  "kind": "quest",
+  "name": "Скороговорка",
+  "objective": {
+   "instruction": "Произнесите любую скороговорку без запинки, до трёх попыток. Можно выбрать другую по желанию.",
+   "type": "real_world"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   },
+   {
+    "effect": "effect.fortune.weak",
+    "op": "apply_effect",
+    "target": "self"
+   }
+  ],
+  "secret": false,
+  "seed": 2233959292,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Использовать: Противоядие.",
+  "family": "use_item",
+  "id": "quest.use_item.antidote",
+  "kind": "quest",
+  "name": "Испытать противоядие",
+  "objective": {
+   "target": "consumable.cleanser.antidote",
+   "type": "use_item"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3812049085,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Использовать: Бинт.",
+  "family": "use_item",
+  "id": "quest.use_item.bandage",
+  "kind": "quest",
+  "name": "Перевязать раненого",
+  "objective": {
+   "target": "consumable.cleanser.bandage",
+   "type": "use_item"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 552498854,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Использовать: Огненная склянка.",
+  "family": "use_item",
+  "id": "quest.use_item.fire_flask",
+  "kind": "quest",
+  "name": "Проверить огненную склянку",
+  "objective": {
+   "target": "consumable.throwable.fire_flask",
+   "type": "use_item"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2212494400,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Использовать: Склянка святой воды.",
+  "family": "use_item",
+  "id": "quest.use_item.holy_water",
+  "kind": "quest",
+  "name": "Окропить святой водой",
+  "objective": {
+   "target": "consumable.throwable.holy_water",
+   "type": "use_item"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1157753568,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Использовать: Свиток молнии.",
+  "family": "use_item",
+  "id": "quest.use_item.lightning",
+  "kind": "quest",
+  "name": "Прочесть свиток молнии",
+  "objective": {
+   "target": "consumable.scroll.lightning",
+   "type": "use_item"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3257308671,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Использовать: Эликсир мощи.",
+  "family": "use_item",
+  "id": "quest.use_item.might",
+  "kind": "quest",
+  "name": "Испытание эликсира мощи",
+  "objective": {
+   "target": "consumable.elixir.might_std",
+   "type": "use_item"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 148486328,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Использовать: Сомнительный гриб.",
+  "family": "use_item",
+  "id": "quest.use_item.mushroom",
+  "kind": "quest",
+  "name": "Отведать сомнительный гриб",
+  "objective": {
+   "target": "consumable.herb.mushroom",
+   "type": "use_item"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2423311367,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "initial",
+  "description": "Личная цель: применить свиток молнии. Видна только этому герою.",
+  "family": "use_item",
+  "id": "quest.use_item.secret_exam",
+  "kind": "quest",
+  "name": "Тайный экзамен",
+  "objective": {
+   "target": "consumable.scroll.lightning",
+   "type": "use_item"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.medium",
+    "op": "give_item"
+   }
+  ],
+  "secret": true,
+  "seed": 143035949,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "secret"
+  ],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Использовать: Согревающий чай.",
+  "family": "use_item",
+  "id": "quest.use_item.tea",
+  "kind": "quest",
+  "name": "Согреться в стужу",
+  "objective": {
+   "target": "consumable.cleanser.tea",
+   "type": "use_item"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3041987617,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Добраться до области «bridge» на карте.",
+  "family": "visit",
+  "id": "quest.visit.bridge",
+  "kind": "quest",
+  "name": "Каменный мост",
+  "objective": {
+   "area": "bridge",
+   "type": "visit"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 429076834,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Добраться до области «cave» на карте.",
+  "family": "visit",
+  "id": "quest.visit.cave",
+  "kind": "quest",
+  "name": "Тёмная пещера",
+  "objective": {
+   "area": "cave",
+   "type": "visit"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2261455759,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Добраться до области «old_mill» на карте.",
+  "family": "visit",
+  "id": "quest.visit.mill",
+  "kind": "quest",
+  "name": "Старая мельница",
+  "objective": {
+   "area": "old_mill",
+   "type": "visit"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 545877189,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Добраться до области «ruins_center» на карте.",
+  "family": "visit",
+  "id": "quest.visit.ruins",
+  "kind": "quest",
+  "name": "Сердце руин",
+  "objective": {
+   "area": "ruins_center",
+   "type": "visit"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 2218362157,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Добраться до области «shrine» на карте.",
+  "family": "visit",
+  "id": "quest.visit.shrine",
+  "kind": "quest",
+  "name": "Паломничество к святилищу",
+  "objective": {
+   "area": "shrine",
+   "type": "visit"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 3677574742,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "tags": [],
+  "version": 1
+ },
+ {
+  "activation": "trigger",
+  "description": "Добраться до области «watchtower» на карте.",
+  "family": "visit",
+  "id": "quest.visit.tower",
+  "kind": "quest",
+  "name": "Дозорная башня",
+  "objective": {
+   "area": "watchtower",
+   "type": "visit"
+  },
+  "optional": true,
+  "origin": "procedural",
+  "rewards": [
+   {
+    "group": "group.reward.small",
+    "op": "give_item"
+   }
+  ],
+  "secret": false,
+  "seed": 1498505548,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "research_candidate",
+  "tags": [],
+  "version": 1
+ }
+]

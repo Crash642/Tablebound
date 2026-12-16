@@ -1,0 +1,4458 @@
+[
+ {
+  "description": "Разговор: расспросить; рискованный вариант — проверка: сила, сложная.",
+  "family": "guard",
+  "id": "dialogue.guard.armory",
+  "kind": "dialogue",
+  "name": "Стражник: оружейная",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о снаряжении"
+     },
+     {
+      "check": {
+       "difficulty": "hard",
+       "stat": "strength"
+      },
+      "fail_ops": [
+       {
+        "amount": 1,
+        "op": "damage",
+        "target": "self"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "group": "group.fill.weapons",
+        "op": "give_item"
+       }
+      ],
+      "text": "Побороться на руках (сила, сложная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Оружейник гарнизона",
+    "text": "Оружие казённое. Чего надо?"
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Оружейник гарнизона",
+    "text": "Старые клинки списаны. Справишься со мной на руках — отдам один."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 1929994532,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: интеллект, сложная.",
+  "family": "guard",
+  "id": "dialogue.guard.curfew",
+  "kind": "dialogue",
+  "name": "Стражник: комендантский час",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить, чего опасаются"
+     },
+     {
+      "check": {
+       "difficulty": "hard",
+       "stat": "intellect"
+      },
+      "fail_ops": [
+       {
+        "flag": "guard.suspicious",
+        "op": "set_flag"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "flag": "curfew.allowed",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Сослаться на важное поручение (интеллект, сложная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Стражник с алебардой",
+    "text": "Комендантский час! По домам!"
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "rumor.undead",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Стражник с алебардой",
+    "text": "Мертвецы встают на старом кладбище. Пока не разберутся — никого не выпускаем."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 3030148092,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: выносливость, обычная.",
+  "family": "guard",
+  "id": "dialogue.guard.drunk",
+  "kind": "dialogue",
+  "name": "Стражник: подвыпивший стражник",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Послушать его байки"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "endurance"
+      },
+      "fail_ops": [
+       {
+        "effect": "effect.sickness.weak",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "flag": "drunk.friend",
+        "op": "set_flag"
+       },
+       {
+        "group": "group.fill.kitchen",
+        "op": "give_item"
+       }
+      ],
+      "text": "Выпить с ним на равных (выносливость, обычная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Подвыпивший стражник",
+    "text": "Эй, друг... ик... угостишь?"
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "rumor.secret_door",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Подвыпивший стражник",
+    "text": "В подвале казармы есть потайная дверь. Только т-с-с!"
+   }
+  ],
+  "origin": "procedural",
+  "seed": 2142089644,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: интеллект, обычная; особый вариант доступен при условии.",
+  "family": "guard",
+  "id": "dialogue.guard.gate",
+  "kind": "dialogue",
+  "name": "Стражник: у ворот",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить, что слышно в округе"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "intellect"
+      },
+      "fail_ops": [
+       {
+        "flag": "guard.suspicious",
+        "op": "set_flag"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "flag": "gate.passed",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Убедить пропустить без досмотра (интеллект, обычная)"
+     },
+     {
+      "condition": {
+       "has_item": "item.document.decree"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "flag": "gate.passed",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Показать указ старосты"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Стражник у ворот",
+    "text": "Стой! Кто такие и по какому делу?"
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "rumor.bandits",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Стражник у ворот",
+    "text": "Говорят, на тракте опять шалят разбойники. Без нужды за ворота не суйтесь."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 3763923731,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: интеллект, лёгкая.",
+  "family": "guard",
+  "id": "dialogue.guard.lost_post",
+  "kind": "dialogue",
+  "name": "Стражник: заблудившийся патруль",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Расспросить, где он их потерял"
+     },
+     {
+      "check": {
+       "difficulty": "easy",
+       "stat": "intellect"
+      },
+      "fail_ops": [],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "group": "group.reward.small",
+        "op": "give_item"
+       }
+      ],
+      "text": "Объяснить дорогу назад (интеллект, лёгкая)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Молодой стражник",
+    "text": "Вы не видели мой отряд? Мы разошлись в лесу."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "rumor.wolves",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Молодой стражник",
+    "text": "У старой мельницы. Там выли волки."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 2656565340,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: удача, обычная; особый вариант доступен при условии.",
+  "family": "guard",
+  "id": "dialogue.guard.patrol",
+  "kind": "dialogue",
+  "name": "Стражник: ночной дозор",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Расспросить о маршрутах патрулей"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "luck"
+      },
+      "fail_ops": [
+       {
+        "flag": "guard.annoyed",
+        "op": "set_flag"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "item": "tool.light.lantern",
+        "op": "give_item"
+       }
+      ],
+      "text": "Выпросить фонарь на ночь (удача, обычная)"
+     },
+     {
+      "condition": {
+       "flag": "clue.tracks"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "flag": "guard.warned",
+        "op": "set_flag"
+       },
+       {
+        "group": "group.reward.small",
+        "op": "give_item"
+       }
+      ],
+      "text": "Рассказать о странных следах"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Дозорный",
+    "text": "Тише. Ночью тут всякое шастает."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "intel.patrols",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Дозорный",
+    "text": "Мы обходим северную стену в полночь. Южная — без присмотра, сам понимаешь."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 3982098053,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: удача, сложная; особый вариант доступен при условии.",
+  "family": "guard",
+  "id": "dialogue.guard.prisoner",
+  "kind": "dialogue",
+  "name": "Стражник: о пленнике",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить, кого стерегут"
+     },
+     {
+      "check": {
+       "difficulty": "hard",
+       "stat": "luck"
+      },
+      "fail_ops": [
+       {
+        "flag": "guard.suspicious",
+        "op": "set_flag"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "flag": "prisoner.talked",
+        "op": "set_flag"
+       },
+       {
+        "op": "start_quest",
+        "quest": "quest.defeat.captain"
+       }
+      ],
+      "text": "Уговорить пустить к пленнику (удача, сложная)"
+     },
+     {
+      "condition": {
+       "has_item_in_group": "group.open.cell"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "flag": "prisoner.freed",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Показать ключ от темницы"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Тюремный стражник",
+    "text": "Тут не на что глазеть."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "rumor.cache",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Тюремный стражник",
+    "text": "Сидит один разбойник, болтает про тайник атамана. Мы ему не верим."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 101401123,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить; рискованный вариант — проверка: сила, обычная.",
+  "family": "guard",
+  "id": "dialogue.guard.recruit",
+  "kind": "dialogue",
+  "name": "Стражник: вербовщик",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить об условиях службы"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "strength"
+      },
+      "fail_ops": [
+       {
+        "effect": "effect.weakness.weak",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "effect": "effect.might.weak",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "text": "Показать удаль (сила, обычная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Вербовщик",
+    "text": "Крепкие руки нужны гарнизону!"
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Вербовщик",
+    "text": "Кормёжка, крыша и честь. А ещё — ночные дежурства."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 3125434769,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить; рискованный вариант — проверка: удача, обычная; особый вариант доступен при условии.",
+  "family": "guard",
+  "id": "dialogue.guard.toll",
+  "kind": "dialogue",
+  "name": "Стражник: мостовая пошлина",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить, на что идут сборы"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "luck"
+      },
+      "fail_ops": [
+       {
+        "flag": "toll.angry",
+        "op": "set_flag"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "flag": "toll.free",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Сторговаться о бесплатном проходе (удача, обычная)"
+     },
+     {
+      "condition": {
+       "has_item": "item.valuable.coins"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "flag": "toll.paid",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Заплатить горстью монет"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Сборщик пошлины",
+    "text": "Проход по мосту — по монете с ноги."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Сборщик пошлины",
+    "text": "На ремонт моста, разумеется. Ну и мне на пиво."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 3014732010,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: восприятие, обычная.",
+  "family": "guard",
+  "id": "dialogue.guard.tower",
+  "kind": "dialogue",
+  "name": "Стражник: дозорная башня",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить, что видно с башни"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "perception"
+      },
+      "fail_ops": [],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "flag": "intel.goblin_camp",
+        "op": "set_flag"
+       },
+       {
+        "op": "start_quest",
+        "quest": "quest.defeat.goblin"
+       }
+      ],
+      "text": "Помочь разглядеть, что там (восприятие, обычная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Часовой на башне",
+    "text": "Сверху всё видно, путник."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "intel.smoke",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Часовой на башне",
+    "text": "На востоке дым над лесом — то ли костры, то ли гоблины."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 1352067098,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: интеллект, обычная.",
+  "family": "guard",
+  "id": "dialogue.guard.veteran",
+  "kind": "dialogue",
+  "name": "Стражник: ветеран гарнизона",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Попросить совета"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "intellect"
+      },
+      "fail_ops": [],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "effect": "effect.guarded.weak",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "text": "Попросить показать приём (интеллект, обычная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Старый ветеран",
+    "text": "В мои годы гоблины были крупнее."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "advice.undead",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Старый ветеран",
+    "text": "Против скелетов бери дробящее. Против гулей — не давай себя схватить."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 708772482,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); особый вариант доступен при условии.",
+  "family": "guard",
+  "id": "dialogue.guard.wanted",
+  "kind": "dialogue",
+  "name": "Стражник: розыск",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Рассмотреть объявление"
+     },
+     {
+      "condition": {
+       "flag": "story.showdown"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "group": "group.reward.medium",
+        "op": "give_item"
+       }
+      ],
+      "text": "Доложить о стычке с предводителем"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Сержант стражи",
+    "text": "Видели этого человека? За него назначена награда."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "item": "item.document.bounty",
+        "op": "give_item"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Сержант стражи",
+    "text": "Атаман по кличке Седой Ворон. Живым или мёртвым."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 1514447469,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: интеллект, сложная.",
+  "family": "sage",
+  "id": "dialogue.sage.alchemy",
+  "kind": "dialogue",
+  "name": "Мудрец: алхимия",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о взрывных смесях"
+     },
+     {
+      "check": {
+       "difficulty": "hard",
+       "stat": "intellect"
+      },
+      "fail_ops": [
+       {
+        "amount": 2,
+        "op": "damage",
+        "target": "self"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "count": 2,
+        "group": "group.fill.alchemist",
+        "op": "give_item"
+       }
+      ],
+      "text": "Помочь с опытом (интеллект, сложная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Алхимик-отшельник",
+    "text": "Не трогай колбы!"
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "lore.alchemy",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Алхимик-отшельник",
+    "text": "Взрывной горшок бьёт сильно, но руки береги."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 3752262561,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); особый вариант доступен при условии.",
+  "family": "sage",
+  "id": "dialogue.sage.dreams",
+  "kind": "dialogue",
+  "name": "Мудрец: толкование снов",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Рассказать о сне"
+     },
+     {
+      "condition": {
+       "flag": "lore.pool"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "group": "group.reward.medium",
+        "op": "give_item"
+       }
+      ],
+      "text": "Рассказать о видении в озерце"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Толковательница снов",
+    "text": "Расскажи свой сон."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "lore.pool_hint",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Толковательница снов",
+    "text": "Тебе снилась вода? Значит, ищи ответ у зеркального озерца."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 1621573674,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: интеллект, лёгкая.",
+  "family": "sage",
+  "id": "dialogue.sage.herbs",
+  "kind": "dialogue",
+  "name": "Мудрец: травничество",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о ядах"
+     },
+     {
+      "check": {
+       "difficulty": "easy",
+       "stat": "intellect"
+      },
+      "fail_ops": [],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "item": "consumable.cleanser.antidote",
+        "op": "give_item"
+       }
+      ],
+      "text": "Попросить снадобье (интеллект, лёгкая)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Старый знахарь",
+    "text": "Корень от хвори, лист от раны."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "lore.poisons",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Старый знахарь",
+    "text": "От любого яда — очищающий отвар. Но лучше не пить из луж."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 2752194507,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: интеллект, обычная.",
+  "family": "sage",
+  "id": "dialogue.sage.history",
+  "kind": "dialogue",
+  "name": "Мудрец: история края",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о Чёрной башне"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "intellect"
+      },
+      "fail_ops": [],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "item": "item.document.diary",
+        "op": "give_item"
+       }
+      ],
+      "text": "Попросить показать летопись (интеллект, обычная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Летописец",
+    "text": "Всё уже было, юноша."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "lore.tower",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Летописец",
+    "text": "Её хозяин заключил договор с тьмой. Башня стоит, пока бьётся её сердце."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 3013285944,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: интеллект, обычная.",
+  "family": "sage",
+  "id": "dialogue.sage.maps",
+  "kind": "dialogue",
+  "name": "Мудрец: картограф",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о дорогах"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "intellect"
+      },
+      "fail_ops": [],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "item": "item.document.map",
+        "op": "give_item"
+       }
+      ],
+      "text": "Помочь дорисовать карту (интеллект, обычная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Картограф",
+    "text": "Каждая тропа — линия на карте."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "lore.shortcut",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Картограф",
+    "text": "Через ущелье есть короткий путь — но без верёвки не перебраться."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 1617867683,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: восприятие, обычная; особый вариант доступен при условии.",
+  "family": "sage",
+  "id": "dialogue.sage.monsters",
+  "kind": "dialogue",
+  "name": "Мудрец: о чудовищах",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о мимиках"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "perception"
+      },
+      "fail_ops": [],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "group": "group.reward.small",
+        "op": "give_item"
+       }
+      ],
+      "text": "Описать увиденное чудовище (восприятие, обычная)"
+     },
+     {
+      "condition": {
+       "flag": "clue.warning"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "effect": "effect.keen.weak",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "text": "Спросить о предостерегающей надписи"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Бестиарист",
+    "text": "Знаешь врага — наполовину победил."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "lore.mimic",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Бестиарист",
+    "text": "Мимик замирает, пока к нему не прикоснутся. Ткни сундук палкой."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 1038622666,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: удача, обычная.",
+  "family": "sage",
+  "id": "dialogue.sage.prophecy",
+  "kind": "dialogue",
+  "name": "Мудрец: пророчество",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о будущем"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "luck"
+      },
+      "fail_ops": [
+       {
+        "effect": "effect.curse.weak",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "flag": "story.vision",
+        "op": "set_flag"
+       },
+       {
+        "effect": "effect.keen.std",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "text": "Попросить взглянуть глубже (удача, обычная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Провидица",
+    "text": "Я ждала тебя."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "op": "start_quest",
+        "quest": "quest.interact.altar_light"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Провидица",
+    "text": "Тот, кто зажжёт алтарь, увидит путь сквозь тьму."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 1571766200,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: интеллект, сложная.",
+  "family": "sage",
+  "id": "dialogue.sage.riddle",
+  "kind": "dialogue",
+  "name": "Мудрец: загадка",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Попросить загадку"
+     },
+     {
+      "check": {
+       "difficulty": "hard",
+       "stat": "intellect"
+      },
+      "fail_ops": [
+       {
+        "effect": "effect.daze.weak",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "flag": "riddle.solved",
+        "op": "set_flag"
+       },
+       {
+        "group": "group.reward.medium",
+        "op": "give_item"
+       }
+      ],
+      "text": "Дать ответ (интеллект, сложная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Загадочный старец",
+    "text": "Отгадай загадку — получишь подсказку."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "riddle.heard",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Загадочный старец",
+    "text": "«Не живое, а дышит; не ходит, а растёт». Ответ — огонь."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 1995414069,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: интеллект, обычная; особый вариант доступен при условии.",
+  "family": "sage",
+  "id": "dialogue.sage.runes",
+  "kind": "dialogue",
+  "name": "Мудрец: руны",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о рунных дверях"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "intellect"
+      },
+      "fail_ops": [],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "effect": "effect.focus.weak",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "text": "Попросить урок (интеллект, обычная)"
+     },
+     {
+      "condition": {
+       "has_item_in_group": "group.open.rune"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "flag": "lore.rune_key",
+        "op": "set_flag"
+       },
+       {
+        "group": "group.reward.small",
+        "op": "give_item"
+       }
+      ],
+      "text": "Показать рунный ключ"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Рунознатец",
+    "text": "Руны — язык древних. Хочешь учиться?"
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "lore.rune_doors",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Рунознатец",
+    "text": "Рунную дверь открывает рунный ключ — или терпеливый ум."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 3273600724,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: интеллект, обычная; особый вариант доступен при условии.",
+  "family": "sage",
+  "id": "dialogue.sage.stars",
+  "kind": "dialogue",
+  "name": "Мудрец: о звёздах",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить, что говорят звёзды"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "intellect"
+      },
+      "fail_ops": [
+       {
+        "effect": "effect.daze.weak",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "item": "tool.lore.chart",
+        "op": "give_item"
+       }
+      ],
+      "text": "Помочь с расчётами (интеллект, обычная)"
+     },
+     {
+      "condition": {
+       "flag": "lore.obelisk"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "effect": "effect.focus.std",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "text": "Рассказать о знаках обелиска"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Звездочёт",
+    "text": "Звёзды говорят, если слушать."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "lore.eclipse",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Звездочёт",
+    "text": "Скоро затмение. В такие ночи печати слабеют."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 4015584260,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: удача, обычная.",
+  "family": "story",
+  "id": "dialogue.story.captive_knight",
+  "kind": "dialogue",
+  "name": "Сюжетный разговор: пленный рыцарь",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о пути"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "luck"
+      },
+      "fail_ops": [
+       {
+        "flag": "story.knight_lied",
+        "op": "set_flag"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "flag": "story.knight_ally",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Довериться рыцарю (удача, обычная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Пленный рыцарь",
+    "text": "Освободите меня, и я покажу путь!"
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "story.secret_stair",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Пленный рыцарь",
+    "text": "За тронным залом есть потайная лестница."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 839066761,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": false,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: восприятие, обычная.",
+  "family": "story",
+  "id": "dialogue.story.defector",
+  "kind": "dialogue",
+  "name": "Сюжетный разговор: беглый культист",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Расспросить о культе"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "perception"
+      },
+      "fail_ops": [
+       {
+        "flag": "story.defector_fled",
+        "op": "set_flag"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "flag": "story.defector_honest",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Проверить, не лжёт ли он (восприятие, обычная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Беглый культист",
+    "text": "Не убивайте! Я ушёл от них!"
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "story.cult_rite_known",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Беглый культист",
+    "text": "Их тёмный жрец проводит обряд в склепе в ночь затмения."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 2444874604,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": false,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: интеллект, очень сложная.",
+  "family": "story",
+  "id": "dialogue.story.lich_bargain",
+  "kind": "dialogue",
+  "name": "Сюжетный разговор: сделка с Королём-личом",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Выслушать предложение"
+     },
+     {
+      "check": {
+       "difficulty": "very_hard",
+       "stat": "intellect"
+      },
+      "fail_ops": [
+       {
+        "effect": "effect.curse.strong",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "flag": "story.lich_tricked",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Обмануть лича (интеллект, очень сложная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Король-лич",
+    "text": "Смертные... Предлагаю сделку."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "story.lich_offer",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Король-лич",
+    "text": "Принесите мне печать хранителя, и я отпущу деревню."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 4014277375,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": false,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); особый вариант доступен при условии.",
+  "family": "story",
+  "id": "dialogue.story.mother",
+  "kind": "dialogue",
+  "name": "Сюжетный разговор: мать пропавшей дочери",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о дочери"
+     },
+     {
+      "condition": {
+       "has_item": "world_object.story.medallion"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "flag": "story.medallion_returned",
+        "op": "set_flag"
+       },
+       {
+        "group": "group.reward.large",
+        "op": "give_item"
+       }
+      ],
+      "text": "Отдать медальон"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Мать пропавшей",
+    "text": "Вы нашли её? Хоть что-нибудь?"
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "op": "start_quest",
+        "quest": "quest.deliver.medallion"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Мать пропавшей",
+    "text": "Она носила медальон с портретом отца."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 647153751,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": false,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: удача, сложная.",
+  "family": "story",
+  "id": "dialogue.story.raven_offer",
+  "kind": "dialogue",
+  "name": "Сюжетный разговор: предложение Седого Ворона",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о его планах"
+     },
+     {
+      "check": {
+       "difficulty": "hard",
+       "stat": "luck"
+      },
+      "fail_ops": [
+       {
+        "op": "start_quest",
+        "quest": "quest.defeat.captain"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "flag": "story.raven_trusts",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Сделать вид, что согласны (удача, сложная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Седой Ворон",
+    "text": "Присоединяйтесь ко мне — или уходите."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "story.raven_plan",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Седой Ворон",
+    "text": "Казна наместника. И вы мне поможете."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 3743451310,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": false,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: интеллект, очень сложная.",
+  "family": "story",
+  "id": "dialogue.story.tower_parley",
+  "kind": "dialogue",
+  "name": "Сюжетный разговор: переговоры с Хозяином башни",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить, чего он хочет"
+     },
+     {
+      "check": {
+       "difficulty": "very_hard",
+       "stat": "intellect"
+      },
+      "fail_ops": [
+       {
+        "flag": "story.master_angered",
+        "op": "set_flag"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "flag": "story.pact_loophole",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Найти лазейку в договоре (интеллект, очень сложная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Хозяин Чёрной башни",
+    "text": "Вы пришли за моим сердцем? Смело."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "story.parley",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Хозяин Чёрной башни",
+    "text": "Свободы от договора. Но цена — ваша верность."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 812226770,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": false,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: ловкость, обычная.",
+  "family": "traveler",
+  "id": "dialogue.traveler.courier",
+  "kind": "dialogue",
+  "name": "Путник: гонец",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить, куда спешит"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "dexterity"
+      },
+      "fail_ops": [
+       {
+        "flag": "courier.offended",
+        "op": "set_flag"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "flag": "intel.courier",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Подсмотреть адрес на письме (ловкость, обычная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Гонец",
+    "text": "Некогда, некогда!"
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "rumor.undead",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Гонец",
+    "text": "Везу письмо в гарнизон: на юге видели нежить."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 3569590997,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить; рискованный вариант — проверка: удача, сложная.",
+  "family": "traveler",
+  "id": "dialogue.traveler.gambler",
+  "kind": "dialogue",
+  "name": "Путник: игрок",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о правилах"
+     },
+     {
+      "check": {
+       "difficulty": "hard",
+       "stat": "luck"
+      },
+      "fail_ops": [
+       {
+        "effect": "effect.curse.weak",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "item": "item.valuable.coins",
+        "op": "give_item"
+       },
+       {
+        "item": "item.household.cards",
+        "op": "give_item"
+       }
+      ],
+      "text": "Сыграть партию (удача, сложная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Шулер",
+    "text": "Сыграем по маленькой?"
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Шулер",
+    "text": "Кости честные. Почти."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 3705826708,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: восприятие, обычная.",
+  "family": "traveler",
+  "id": "dialogue.traveler.hunter",
+  "kind": "dialogue",
+  "name": "Путник: охотник",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о звере в лесу"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "perception"
+      },
+      "fail_ops": [],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "group": "group.fill.trophies",
+        "op": "give_item"
+       }
+      ],
+      "text": "Помочь выследить зверя (восприятие, обычная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Охотник",
+    "text": "Тише, спугнёте дичь."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "rumor.bear",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Охотник",
+    "text": "Медведь-шатун у ручья. Обходите малинник."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 3278463256,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: интеллект, лёгкая.",
+  "family": "traveler",
+  "id": "dialogue.traveler.lost_child",
+  "kind": "dialogue",
+  "name": "Путник: потерявшийся мальчик",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить, как его зовут"
+     },
+     {
+      "check": {
+       "difficulty": "easy",
+       "stat": "intellect"
+      },
+      "fail_ops": [],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "flag": "child.helped",
+        "op": "set_flag"
+       },
+       {
+        "group": "group.reward.small",
+        "op": "give_item"
+       }
+      ],
+      "text": "Успокоить и показать дорогу (интеллект, лёгкая)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Мальчик",
+    "text": "Я потерялся... Мама у мельницы."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "rumor.wolves",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Мальчик",
+    "text": "Его зовут Тим, и он видел в лесу светящиеся глаза."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 3679878333,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); особый вариант доступен при условии.",
+  "family": "traveler",
+  "id": "dialogue.traveler.merchant",
+  "kind": "dialogue",
+  "name": "Путник: ограбленный купец",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Расспросить о нападении"
+     },
+     {
+      "condition": {
+       "has_item": "item.document.ledger"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "group": "group.reward.medium",
+        "op": "give_item"
+       },
+       {
+        "flag": "merchant.grateful",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Вернуть счётную книгу"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Ограбленный купец",
+    "text": "Разбойники забрали всё! Всё!"
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "rumor.bandits",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Ограбленный купец",
+    "text": "Их было трое, один с арбалетом. Ушли на север, к лесу."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 2403350745,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: удача, обычная.",
+  "family": "traveler",
+  "id": "dialogue.traveler.minstrel",
+  "kind": "dialogue",
+  "name": "Путник: менестрель",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Попросить спеть"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "luck"
+      },
+      "fail_ops": [
+       {
+        "effect": "effect.daze.weak",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "effect": "effect.might.weak",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "text": "Подпеть в такт (удача, обычная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Менестрель",
+    "text": "Песню за историю, друзья?"
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "lore.tower_song",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Менестрель",
+    "text": "Он поёт о башне, где хозяин не спит веками."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 309200594,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить; рискованный вариант — проверка: выносливость, обычная.",
+  "family": "traveler",
+  "id": "dialogue.traveler.monk",
+  "kind": "dialogue",
+  "name": "Путник: странствующий монах",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о медитации"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "endurance"
+      },
+      "fail_ops": [],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "effect": "effect.cleanse.release",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "text": "Помедитировать вместе (выносливость, обычная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Странствующий монах",
+    "text": "Тишина — лучший учитель."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Странствующий монах",
+    "text": "Ровное дыхание снимает оцепенение. Попробуй."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 2836404420,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); особый вариант доступен при условии.",
+  "family": "traveler",
+  "id": "dialogue.traveler.peddler",
+  "kind": "dialogue",
+  "name": "Путник: бродячий сказочник",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Послушать сказку"
+     },
+     {
+      "condition": {
+       "flag": "lore.tower_song"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "group": "group.reward.small",
+        "op": "give_item"
+       }
+      ],
+      "text": "Пересказать песню о башне"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Бродячий сказочник",
+    "text": "Хотите сказку? Даром!"
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "lore.mimic",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Бродячий сказочник",
+    "text": "Сказка о мимике, что прикинулся сундуком у самой двери сокровищницы."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 1377667627,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: интеллект, обычная; особый вариант доступен при условии.",
+  "family": "traveler",
+  "id": "dialogue.traveler.pilgrim",
+  "kind": "dialogue",
+  "name": "Путник: паломник",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о святилище"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "intellect"
+      },
+      "fail_ops": [],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "effect": "effect.fortune.weak",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "text": "Попросить благословения (интеллект, обычная)"
+     },
+     {
+      "condition": {
+       "has_item_in_group": "group.tool.holy"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "amount": 3,
+        "op": "heal",
+        "target": "self"
+       }
+      ],
+      "text": "Показать священный символ"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Паломник",
+    "text": "Мир вам. Иду к святилищу света."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "lore.altar",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Паломник",
+    "text": "Алтарь света даёт защиту тем, кто молится с чистым сердцем."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 301413066,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: интеллект, лёгкая; особый вариант доступен при условии.",
+  "family": "traveler",
+  "id": "dialogue.traveler.refugee",
+  "kind": "dialogue",
+  "name": "Путник: беженка",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить, куда ушли орки"
+     },
+     {
+      "check": {
+       "difficulty": "easy",
+       "stat": "intellect"
+      },
+      "fail_ops": [],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "flag": "refugee.helped",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Утешить и дать совет (интеллект, лёгкая)"
+     },
+     {
+      "condition": {
+       "has_item_in_group": "group.fill.supplies"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "flag": "refugee.fed",
+        "op": "set_flag"
+       },
+       {
+        "group": "group.reward.small",
+        "op": "give_item"
+       }
+      ],
+      "text": "Поделиться припасами"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Беженка",
+    "text": "Наша деревня сожжена. Орки..."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "rumor.orcs",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Беженка",
+    "text": "К старой крепости в руинах. Их вождь носит рогатый шлем."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 1451608390,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: удача, лёгкая; особый вариант доступен при условии.",
+  "family": "traveler",
+  "id": "dialogue.traveler.rumors",
+  "kind": "dialogue",
+  "name": "Путник: слухи с дороги",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Расспросить о новостях"
+     },
+     {
+      "check": {
+       "difficulty": "easy",
+       "stat": "luck"
+      },
+      "fail_ops": [],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "group": "group.fill.supplies",
+        "op": "give_item"
+       }
+      ],
+      "text": "Попросить поделиться припасами (удача, лёгкая)"
+     },
+     {
+      "condition": {
+       "flag": "rumor.cache"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "flag": "cache.location",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Спросить о тайнике из слухов"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Усталый путник",
+    "text": "Ох, дорога длинная... Присяду."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "rumor.ruins",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Усталый путник",
+    "text": "В руинах на холме видели огни. И кто-то копал в старом склепе."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 1161532454,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: интеллект, сложная.",
+  "family": "traveler",
+  "id": "dialogue.traveler.scholar",
+  "kind": "dialogue",
+  "name": "Путник: странствующий учёный",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о его изысканиях"
+     },
+     {
+      "check": {
+       "difficulty": "hard",
+       "stat": "intellect"
+      },
+      "fail_ops": [
+       {
+        "effect": "effect.daze.weak",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "item": "tool.lore.lexicon",
+        "op": "give_item"
+       }
+      ],
+      "text": "Поспорить о толковании рун (интеллект, сложная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Странствующий учёный",
+    "text": "А, коллеги-исследователи?"
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "lore.runes",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Странствующий учёный",
+    "text": "Руны на обелисках — это календарь. Я почти уверен."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 3679716946,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: сила, обычная.",
+  "family": "traveler",
+  "id": "dialogue.traveler.soldier",
+  "kind": "dialogue",
+  "name": "Путник: старый солдат",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Расспросить о войне"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "strength"
+      },
+      "fail_ops": [
+       {
+        "effect": "effect.weakness.weak",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "group": "group.reward.small",
+        "op": "give_item"
+       }
+      ],
+      "text": "Помочь нести тяжёлый мешок (сила, обычная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Старый солдат",
+    "text": "Отвоевал своё. Теперь иду домой."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "advice.orcs",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Старый солдат",
+    "text": "Орки бьют в барабан перед атакой. Убей барабанщика — и они дрогнут."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 3730197417,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить; рискованный вариант — проверка: ловкость, обычная.",
+  "family": "villager",
+  "id": "dialogue.villager.beekeeper",
+  "kind": "dialogue",
+  "name": "Селянин: пасечник",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о диких ульях"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "dexterity"
+      },
+      "fail_ops": [
+       {
+        "amount": 1,
+        "op": "damage",
+        "target": "self"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "item": "item.material.wax",
+        "op": "give_item"
+       }
+      ],
+      "text": "Помочь собрать рой (ловкость, обычная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Пасечник",
+    "text": "Пчёлы нынче злые, не подходите."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Пасечник",
+    "text": "Дикий улей в лесу — воск хороший, но пчёлы кусаются больно."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 1832758982,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: удача, пустяковая.",
+  "family": "villager",
+  "id": "dialogue.villager.child",
+  "kind": "dialogue",
+  "name": "Селянин: любопытная девочка",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить, что она знает"
+     },
+     {
+      "check": {
+       "difficulty": "trivial",
+       "stat": "luck"
+      },
+      "fail_ops": [],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "item": "item.household.doll",
+        "op": "give_item"
+       }
+      ],
+      "text": "Показать фокус (удача, пустяковая)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Любопытная девочка",
+    "text": "А вы правда герои?"
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "rumor.well",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Любопытная девочка",
+    "text": "В колодце кто-то шепчется по ночам!"
+   }
+  ],
+  "origin": "procedural",
+  "seed": 4279654158,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: интеллект, обычная; особый вариант доступен при условии.",
+  "family": "villager",
+  "id": "dialogue.villager.elder",
+  "kind": "dialogue",
+  "name": "Селянин: совет старосты",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить, что случилось"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "intellect"
+      },
+      "fail_ops": [
+       {
+        "op": "start_quest",
+        "quest": "quest.defeat.goblin"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "op": "start_quest",
+        "quest": "quest.defeat.goblin"
+       },
+       {
+        "group": "group.reward.small",
+        "op": "give_item"
+       }
+      ],
+      "text": "Обсудить плату за помощь (интеллект, обычная)"
+     },
+     {
+      "condition": {
+       "flag": "gate.passed"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "item": "item.document.decree",
+        "op": "give_item"
+       }
+      ],
+      "text": "Сказать, что стража вас пропустила"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Деревенский староста",
+    "text": "Добро пожаловать. Беда у нас."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "village.troubles",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Деревенский староста",
+    "text": "Гоблины крадут скот, а на кладбище неспокойно. Нам нужны смельчаки."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 4110054917,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: сила, лёгкая.",
+  "family": "villager",
+  "id": "dialogue.villager.farmer",
+  "kind": "dialogue",
+  "name": "Селянин: фермер",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить, кто потоптал"
+     },
+     {
+      "check": {
+       "difficulty": "easy",
+       "stat": "strength"
+      },
+      "fail_ops": [],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "group": "group.fill.kitchen",
+        "op": "give_item"
+       }
+      ],
+      "text": "Помочь починить изгородь (сила, лёгкая)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Фермер",
+    "text": "Опять урожай потоптали..."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "rumor.boars",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Фермер",
+    "text": "Вепри из леса. Злые, как черти."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 2667422733,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: восприятие, обычная.",
+  "family": "villager",
+  "id": "dialogue.villager.fisherman",
+  "kind": "dialogue",
+  "name": "Селянин: рыбак",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить об озере"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "perception"
+      },
+      "fail_ops": [],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "item": "consumable.throwable.net",
+        "op": "give_item"
+       }
+      ],
+      "text": "Помочь распутать сеть (восприятие, обычная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Рыбак",
+    "text": "Не клюёт сегодня."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "lore.pool_rumor",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Рыбак",
+    "text": "В озерце у руин вода как зеркало. Говорят, видения показывает."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 672620311,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: выносливость, обычная.",
+  "family": "villager",
+  "id": "dialogue.villager.gravedigger",
+  "kind": "dialogue",
+  "name": "Селянин: могильщик",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о кладбище"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "endurance"
+      },
+      "fail_ops": [
+       {
+        "effect": "effect.sickness.weak",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "item": "tool.dig.shovel",
+        "op": "give_item"
+       }
+      ],
+      "text": "Помочь засыпать могилу (выносливость, обычная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Могильщик",
+    "text": "Работы много, людей мало."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "rumor.undead",
+        "op": "set_flag"
+       },
+       {
+        "op": "start_quest",
+        "quest": "quest.defeat.undead"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Могильщик",
+    "text": "Свежие могилы разрыты изнутри. Изнутри, понимаете?"
+   }
+  ],
+  "origin": "procedural",
+  "seed": 1465416194,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: интеллект, обычная; особый вариант доступен при условии.",
+  "family": "villager",
+  "id": "dialogue.villager.herbalist",
+  "kind": "dialogue",
+  "name": "Селянин: травница",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о целебных травах"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "intellect"
+      },
+      "fail_ops": [
+       {
+        "effect": "effect.sickness.weak",
+        "op": "apply_effect",
+        "target": "self"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "group": "group.fill.herbs",
+        "op": "give_item"
+       }
+      ],
+      "text": "Помочь разобрать сбор (интеллект, обычная)"
+     },
+     {
+      "condition": {
+       "has_item_in_group": "group.target.herbs"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "group": "group.reward.medium",
+        "op": "give_item"
+       }
+      ],
+      "text": "Принести ей травы"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Травница",
+    "text": "Ищете травы или совет?"
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "lore.herbs",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Травница",
+    "text": "Целебная трава растёт у ручья, а грибы под елями — не все съедобны!"
+   }
+  ],
+  "origin": "procedural",
+  "seed": 736084741,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: удача, лёгкая; особый вариант доступен при условии.",
+  "family": "villager",
+  "id": "dialogue.villager.innkeeper",
+  "kind": "dialogue",
+  "name": "Селянин: трактирщица",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о постояльцах"
+     },
+     {
+      "check": {
+       "difficulty": "easy",
+       "stat": "luck"
+      },
+      "fail_ops": [],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "amount": 2,
+        "op": "heal",
+        "target": "self"
+       }
+      ],
+      "text": "Попросить добавки (удача, лёгкая)"
+     },
+     {
+      "condition": {
+       "has_item": "item.document.recipe"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "count": 2,
+        "group": "group.fill.kitchen",
+        "op": "give_item"
+       }
+      ],
+      "text": "Отдать рецепт пирога"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Трактирщица",
+    "text": "Садитесь, похлёбка горячая!"
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "rumor.scholar",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Трактирщица",
+    "text": "Наверху живёт учёный, всё бормочет про обелиски."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 2475586025,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: сила, обычная.",
+  "family": "villager",
+  "id": "dialogue.villager.mason",
+  "kind": "dialogue",
+  "name": "Селянин: каменщик",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о старых постройках"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "strength"
+      },
+      "fail_ops": [
+       {
+        "amount": 1,
+        "op": "damage",
+        "target": "self"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "item": "tool.pry.crowbar",
+        "op": "give_item"
+       }
+      ],
+      "text": "Помочь с тяжёлым камнем (сила, обычная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Каменщик",
+    "text": "Стена сама себя не сложит."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "rumor.secret_door",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Каменщик",
+    "text": "В руинах есть ход за плитой с рунами. Мы туда не лезем."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 1490282720,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); особый вариант доступен при условии.",
+  "family": "villager",
+  "id": "dialogue.villager.miller",
+  "kind": "dialogue",
+  "name": "Селянин: мельник",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о новостях"
+     },
+     {
+      "condition": {
+       "has_item": "item.document.letter"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "group": "group.reward.small",
+        "op": "give_item"
+       },
+       {
+        "flag": "miller.letter",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Отдать письмо"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Мельник",
+    "text": "Мука нынче дорогая."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "op": "start_quest",
+        "quest": "quest.deliver.letter"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Мельник",
+    "text": "Жду письма от брата из города. Гонцы что-то не едут."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 2509141522,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: восприятие, лёгкая.",
+  "family": "villager",
+  "id": "dialogue.villager.night_watch",
+  "kind": "dialogue",
+  "name": "Селянин: сторож амбара",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить, что он охраняет"
+     },
+     {
+      "check": {
+       "difficulty": "easy",
+       "stat": "perception"
+      },
+      "fail_ops": [],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "group": "group.reward.small",
+        "op": "give_item"
+       }
+      ],
+      "text": "Помочь найти крысиную нору (восприятие, лёгкая)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Сторож амбара",
+    "text": "Кто идёт?! А, свои."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "rumor.rats",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Сторож амбара",
+    "text": "Крысы размером с собаку повадились в погреб."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 484572811,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); особый вариант доступен при условии.",
+  "family": "villager",
+  "id": "dialogue.villager.shepherd",
+  "kind": "dialogue",
+  "name": "Селянин: пастух",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить, откуда приходят волки"
+     },
+     {
+      "condition": {
+       "has_item": "item.trophy.wolf_pelt"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "group": "group.reward.small",
+        "op": "give_item"
+       }
+      ],
+      "text": "Показать волчью шкуру"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Пастух",
+    "text": "Волки опять унесли ягнёнка."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "rumor.wolves",
+        "op": "set_flag"
+       },
+       {
+        "op": "start_quest",
+        "quest": "quest.defeat.alpha"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Пастух",
+    "text": "Из-за старой мельницы. Вожак у них — огромный, седой."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 4225220881,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); рискованный вариант — проверка: сила, обычная.",
+  "family": "villager",
+  "id": "dialogue.villager.smith",
+  "kind": "dialogue",
+  "name": "Селянин: кузнец",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Спросить о работе"
+     },
+     {
+      "check": {
+       "difficulty": "normal",
+       "stat": "strength"
+      },
+      "fail_ops": [
+       {
+        "amount": 1,
+        "op": "damage",
+        "target": "self"
+       }
+      ],
+      "id": "try",
+      "next": null,
+      "ops": [
+       {
+        "group": "group.fill.tools",
+        "op": "give_item"
+       }
+      ],
+      "text": "Помочь у наковальни (сила, обычная)"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Кузнец",
+    "text": "Осторожно, горячо!"
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "op": "start_quest",
+        "quest": "quest.collect.ember"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Кузнец",
+    "text": "Без тлеющего ядра огненного духа хорошую сталь не закалишь."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 1241176606,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ },
+ {
+  "description": "Разговор: расспросить (сведения/флаг); особый вариант доступен при условии.",
+  "family": "villager",
+  "id": "dialogue.villager.widow",
+  "kind": "dialogue",
+  "name": "Селянин: вдова",
+  "nodes": [
+   {
+    "id": "start",
+    "options": [
+     {
+      "id": "ask",
+      "next": "info",
+      "text": "Расспросить о муже"
+     },
+     {
+      "condition": {
+       "has_item": "item.valuable.ring"
+      },
+      "id": "special",
+      "next": null,
+      "ops": [
+       {
+        "group": "group.reward.medium",
+        "op": "give_item"
+       },
+       {
+        "flag": "widow.ring",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Вернуть золотой перстень"
+     },
+     {
+      "id": "leave",
+      "next": null,
+      "text": "Попрощаться"
+     }
+    ],
+    "speaker": "Вдова",
+    "text": "Мой муж ушёл в склеп и не вернулся."
+   },
+   {
+    "id": "info",
+    "options": [
+     {
+      "id": "thanks",
+      "next": null,
+      "ops": [
+       {
+        "flag": "rumor.crypt",
+        "op": "set_flag"
+       }
+      ],
+      "text": "Поблагодарить и попрощаться"
+     },
+     {
+      "id": "back",
+      "next": "start",
+      "text": "Спросить о другом"
+     }
+    ],
+    "speaker": "Вдова",
+    "text": "Он искал фамильный перстень. Взял с собой фонарь и лопату."
+   }
+  ],
+  "origin": "procedural",
+  "seed": 1912531655,
+  "sets": [],
+  "setting": "fantasy",
+  "start": "start",
+  "status": "supported",
+  "tags": [],
+  "universal": true,
+  "version": 1
+ }
+]

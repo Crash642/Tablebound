@@ -1,0 +1,416 @@
+[
+ {
+  "abilities": [
+   "ability.berserker.rage",
+   "ability.berserker.crush",
+   "ability.berserker.roar"
+  ],
+  "description": "Рискованный боец: огромный урон, слабая защита. Модификаторы: выносливость +1, интеллект -1, восприятие -1, сила +2; ОЗ +3.",
+  "family": "class",
+  "hp_bonus": 3,
+  "id": "class.class.berserker",
+  "kind": "class",
+  "name": "Берсерк",
+  "origin": "builtin",
+  "seed": 4144174976,
+  "sets": [],
+  "setting": "fantasy",
+  "starting_items": [
+   "weapon.axe.base",
+   "gear.padded.base",
+   "consumable.food.jerky"
+  ],
+  "stat_mods": {
+   "endurance": 1,
+   "intellect": -1,
+   "perception": -1,
+   "strength": 2
+  },
+  "status": "supported",
+  "tags": [],
+  "version": 1,
+  "weapon_categories": [
+   "melee"
+  ]
+ },
+ {
+  "abilities": [
+   "ability.envoy.inspire",
+   "ability.envoy.mock",
+   "ability.envoy.rest_song"
+  ],
+  "description": "Слово и песня: поддержка партии, острый язык. Модификаторы: выносливость -1, интеллект +2, удача +1, сила -1; ОЗ +0.",
+  "family": "class",
+  "hp_bonus": 0,
+  "id": "class.class.envoy",
+  "kind": "class",
+  "name": "Посланник",
+  "origin": "builtin",
+  "seed": 1468463289,
+  "sets": [],
+  "setting": "fantasy",
+  "starting_items": [
+   "weapon.rapier.base",
+   "gear.padded.base",
+   "item.document.song"
+  ],
+  "stat_mods": {
+   "endurance": -1,
+   "intellect": 2,
+   "luck": 1,
+   "strength": -1
+  },
+  "status": "supported",
+  "tags": [],
+  "version": 1,
+  "weapon_categories": [
+   "magic",
+   "melee"
+  ]
+ },
+ {
+  "abilities": [
+   "ability.fortune_seeker.throw_vial",
+   "ability.fortune_seeker.draught",
+   "ability.fortune_seeker.antidote"
+  ],
+  "description": "Живёт удачей: находки, склянки, рискованные броски. Модификаторы: выносливость -1, удача +2, восприятие +1, сила -1; ОЗ +0.",
+  "family": "class",
+  "hp_bonus": 0,
+  "id": "class.class.fortune_seeker",
+  "kind": "class",
+  "name": "Искатель удачи",
+  "origin": "builtin",
+  "seed": 1480997892,
+  "sets": [],
+  "setting": "fantasy",
+  "starting_items": [
+   "weapon.sling.base",
+   "consumable.throwable.fire_flask",
+   "consumable.cleanser.antidote"
+  ],
+  "stat_mods": {
+   "endurance": -1,
+   "luck": 2,
+   "perception": 1,
+   "strength": -1
+  },
+  "status": "supported",
+  "tags": [],
+  "version": 1,
+  "weapon_categories": [
+   "ranged",
+   "melee"
+  ]
+ },
+ {
+  "abilities": [
+   "ability.guardian.shield_bash",
+   "ability.guardian.stance",
+   "ability.guardian.cover"
+  ],
+  "description": "Живой щит партии: много здоровья, медлительный. Модификаторы: ловкость -1, выносливость +2, интеллект -1, сила +1; ОЗ +4.",
+  "family": "class",
+  "hp_bonus": 4,
+  "id": "class.class.guardian",
+  "kind": "class",
+  "name": "Страж",
+  "origin": "builtin",
+  "seed": 3034750036,
+  "sets": [],
+  "setting": "fantasy",
+  "starting_items": [
+   "weapon.mace.base",
+   "gear.round.base",
+   "gear.chain.base"
+  ],
+  "stat_mods": {
+   "dexterity": -1,
+   "endurance": 2,
+   "intellect": -1,
+   "strength": 1
+  },
+  "status": "supported",
+  "tags": [],
+  "version": 1,
+  "weapon_categories": [
+   "melee"
+  ]
+ },
+ {
+  "abilities": [
+   "ability.healer.prayer",
+   "ability.healer.blessing",
+   "ability.healer.lift_curse"
+  ],
+  "description": "Лечит и снимает порчу. Модификаторы: ловкость -1, выносливость +1, интеллект +2, сила -1; ОЗ +1.",
+  "family": "class",
+  "hp_bonus": 1,
+  "id": "class.class.healer",
+  "kind": "class",
+  "name": "Целитель",
+  "origin": "builtin",
+  "seed": 3965956953,
+  "sets": [],
+  "setting": "fantasy",
+  "starting_items": [
+   "weapon.mace.base",
+   "gear.heater.base",
+   "tool.holy.symbol"
+  ],
+  "stat_mods": {
+   "dexterity": -1,
+   "endurance": 1,
+   "intellect": 2,
+   "strength": -1
+  },
+  "status": "supported",
+  "tags": [],
+  "version": 1,
+  "weapon_categories": [
+   "magic",
+   "melee"
+  ]
+ },
+ {
+  "abilities": [
+   "ability.mage.fire_bolt",
+   "ability.mage.frost_chains",
+   "ability.mage.lightning"
+  ],
+  "description": "Сильная магия на расстоянии, хрупкий вблизи. Модификаторы: выносливость -1, интеллект +2, восприятие +1, сила -1; ОЗ +0.",
+  "family": "class",
+  "hp_bonus": 0,
+  "id": "class.class.mage",
+  "kind": "class",
+  "name": "Маг",
+  "origin": "builtin",
+  "seed": 836838171,
+  "sets": [],
+  "setting": "fantasy",
+  "starting_items": [
+   "weapon.staff.base",
+   "gear.robe.base",
+   "consumable.scroll.warding"
+  ],
+  "stat_mods": {
+   "endurance": -1,
+   "intellect": 2,
+   "perception": 1,
+   "strength": -1
+  },
+  "status": "supported",
+  "tags": [],
+  "version": 1,
+  "weapon_categories": [
+   "magic"
+  ]
+ },
+ {
+  "abilities": [
+   "ability.paladin.smite",
+   "ability.paladin.banish",
+   "ability.paladin.consecrate"
+  ],
+  "description": "Святой воин: тяжёлая броня, печати против нечисти. Модификаторы: ловкость -1, выносливость +1, интеллект +1, удача -1, сила +1; ОЗ +2.",
+  "family": "class",
+  "hp_bonus": 2,
+  "id": "class.class.paladin",
+  "kind": "class",
+  "name": "Паладин",
+  "origin": "builtin",
+  "seed": 1640608424,
+  "sets": [],
+  "setting": "fantasy",
+  "starting_items": [
+   "weapon.sword.base",
+   "gear.chain.base",
+   "tool.holy.symbol"
+  ],
+  "stat_mods": {
+   "dexterity": -1,
+   "endurance": 1,
+   "intellect": 1,
+   "luck": -1,
+   "strength": 1
+  },
+  "status": "supported",
+  "tags": [],
+  "version": 1,
+  "weapon_categories": [
+   "melee"
+  ]
+ },
+ {
+  "abilities": [
+   "ability.ranger.aimed_shot",
+   "ability.ranger.pinning_shot",
+   "ability.ranger.keen_eye"
+  ],
+  "description": "Стрелок и разведчик дикой местности. Модификаторы: ловкость +1, интеллект -1, удача -1, восприятие +2; ОЗ +1.",
+  "family": "class",
+  "hp_bonus": 1,
+  "id": "class.class.ranger",
+  "kind": "class",
+  "name": "Следопыт",
+  "origin": "builtin",
+  "seed": 2465875658,
+  "sets": [],
+  "setting": "fantasy",
+  "starting_items": [
+   "weapon.longbow.base",
+   "gear.leather.base",
+   "tool.climb.rope"
+  ],
+  "stat_mods": {
+   "dexterity": 1,
+   "intellect": -1,
+   "luck": -1,
+   "perception": 2
+  },
+  "status": "supported",
+  "tags": [],
+  "version": 1,
+  "weapon_categories": [
+   "ranged",
+   "melee"
+  ]
+ },
+ {
+  "abilities": [
+   "ability.rogue.backstab",
+   "ability.rogue.evade",
+   "ability.rogue.sand"
+  ],
+  "description": "Замки, ловушки и удары исподтишка. Модификаторы: ловкость +2, выносливость -1, удача +1, сила -1; ОЗ +0.",
+  "family": "class",
+  "hp_bonus": 0,
+  "id": "class.class.rogue",
+  "kind": "class",
+  "name": "Плут",
+  "origin": "builtin",
+  "seed": 3330767379,
+  "sets": [],
+  "setting": "fantasy",
+  "starting_items": [
+   "weapon.dagger.base",
+   "gear.leather.base",
+   "tool.lockpick.simple"
+  ],
+  "stat_mods": {
+   "dexterity": 2,
+   "endurance": -1,
+   "luck": 1,
+   "strength": -1
+  },
+  "status": "supported",
+  "tags": [],
+  "version": 1,
+  "weapon_categories": [
+   "melee",
+   "ranged"
+  ]
+ },
+ {
+  "abilities": [
+   "ability.scout.flurry",
+   "ability.scout.sweep",
+   "ability.scout.inner_calm"
+  ],
+  "description": "Быстрый лёгкий боец: метательное оружие и подсечки. Модификаторы: ловкость +2, выносливость -1, восприятие +1, сила -1; ОЗ +0.",
+  "family": "class",
+  "hp_bonus": 0,
+  "id": "class.class.scout",
+  "kind": "class",
+  "name": "Разведчик",
+  "origin": "builtin",
+  "seed": 4210444893,
+  "sets": [],
+  "setting": "fantasy",
+  "starting_items": [
+   "weapon.knives.base",
+   "gear.boots.soft",
+   "consumable.cleanser.bandage"
+  ],
+  "stat_mods": {
+   "dexterity": 2,
+   "endurance": -1,
+   "perception": 1,
+   "strength": -1
+  },
+  "status": "supported",
+  "tags": [],
+  "version": 1,
+  "weapon_categories": [
+   "ranged",
+   "melee"
+  ]
+ },
+ {
+  "abilities": [
+   "ability.wanderer.second_wind",
+   "ability.wanderer.quick_wits",
+   "ability.wanderer.precise_hit"
+  ],
+  "description": "Универсал без слабых мест и без пиков (исследование предлагает свободный +1 к характеристике при создании — в контракте пока нет). Модификаторы: ; ОЗ +1.",
+  "family": "class",
+  "hp_bonus": 1,
+  "id": "class.class.wanderer",
+  "kind": "class",
+  "name": "Странник",
+  "origin": "builtin",
+  "seed": 1897480528,
+  "sets": [],
+  "setting": "fantasy",
+  "starting_items": [
+   "weapon.spear.base",
+   "gear.leather.base",
+   "tool.climb.rope",
+   "tool.lockpick.simple",
+   "consumable.healing_potion.minor"
+  ],
+  "stat_mods": {},
+  "status": "supported",
+  "tags": [],
+  "version": 1,
+  "weapon_categories": [
+   "melee",
+   "ranged",
+   "magic"
+  ]
+ },
+ {
+  "abilities": [
+   "ability.warrior.power_strike",
+   "ability.warrior.battle_cry"
+  ],
+  "description": "Мастер ближнего боя в тяжёлой броне. Модификаторы: выносливость +1, интеллект -1, удача -1, сила +2; ОЗ +2.",
+  "family": "class",
+  "hp_bonus": 2,
+  "id": "class.class.warrior",
+  "kind": "class",
+  "name": "Воин",
+  "origin": "builtin",
+  "seed": 3938445549,
+  "sets": [],
+  "setting": "fantasy",
+  "starting_items": [
+   "weapon.sword.base",
+   "gear.chain.base",
+   "consumable.healing_potion.minor"
+  ],
+  "stat_mods": {
+   "endurance": 1,
+   "intellect": -1,
+   "luck": -1,
+   "strength": 2
+  },
+  "status": "supported",
+  "tags": [],
+  "version": 1,
+  "weapon_categories": [
+   "melee",
+   "ranged"
+  ]
+ }
+]

@@ -1,0 +1,23 @@
+[
+ {
+  "defense": 3,
+  "description": "Доспех: защита +3, движение −1, сила +1, ловкость −1.",
+  "family": "exo",
+  "id": "gear.scifi_exo.frame",
+  "kind": "gear",
+  "movement_mod": -1,
+  "name": "Экзокаркас",
+  "origin": "procedural",
+  "seed": 4137101921,
+  "sets": [],
+  "setting": "scifi",
+  "slot": "armor",
+  "stat_mods": {
+   "dexterity": -1,
+   "strength": 1
+  },
+  "status": "supported",
+  "tags": [],
+  "version": 1
+ }
+]
