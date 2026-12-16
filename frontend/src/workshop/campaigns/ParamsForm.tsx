@@ -68,7 +68,7 @@ export function ParamsForm({ c, set, errors = {}, full }: { c: Campaign; set: (p
       {full && (
         <>
           <Labeled label={t('campaign.allowed_classes')} hint={t('campaign.allowed_classes_hint')}>
-            <RefList kinds={['class']} value={party.allowed_classes} onChange={(v) => setParty({ allowed_classes: v })} />
+            <div data-testid="party-classes"><RefList kinds={['class']} value={party.allowed_classes} onChange={(v) => setParty({ allowed_classes: v })} /></div>
           </Labeled>
           <Labeled label={t('campaign.hero_templates')}>
             <RefList kinds={['hero_template']} value={party.hero_templates} onChange={(v) => setParty({ hero_templates: v })} />

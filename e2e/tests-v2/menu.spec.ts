@@ -42,7 +42,12 @@ test('U07: last save card with quick continue, other saves, mode → catalog', a
   await shot(page, 'u07-02-menu-with-saves');
   await page.getByTestId('continue').click();
   await expect(page).toHaveURL(new RegExp(`/game\\?playthrough=${lastId}`));
-  await expect(page.getByTestId('not-available')).toBeVisible(); // the play screens are not routed here yet: said plainly
+  // PLAY-UI's GameRoute resumes the saved playthrough (same heroes, pinned version) and shows its screen
+  await expect(page.getByTestId('not-available')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByTestId('game-error')).toHaveCount(0);
+  const lobby = await page.request.get(`/api/v2/play/${lastId}/lobby`);
+  test.info().annotations.push({ type: 'lobby-after-continue', description: `${lobby.status()} ${(await lobby.text()).slice(0, 200)}` });
 
   await page.goto('/start');
   await expect(page.getByTestId('mode-ai_dynamic')).toBeDisabled();

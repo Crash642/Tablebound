@@ -194,7 +194,8 @@ const KIND_FIELDS: Record<Kind, FieldSpec[]> = {
 };
 
 /** Kinds whose numbers the autobalance service can assess (when the endpoint exists). */
-export const BALANCED_KINDS: Kind[] = ['class', 'hero_template', 'enemy', 'weapon', 'gear', 'consumable', 'ability', 'event', 'encounter', 'effect'];
+/** Kinds the server's autobalance supports (app.game.autobalance.SUPPORTED_KINDS). */
+export const BALANCED_KINDS: Kind[] = ['enemy', 'weapon', 'gear', 'consumable', 'event', 'effect'];
 
 export function fieldsOf(kind: Kind): FieldSpec[] {
   return [...KIND_FIELDS[kind], ...COMMON_DESCRIBE, ...COMMON_LINKS];

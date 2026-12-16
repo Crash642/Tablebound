@@ -108,9 +108,28 @@ test('U02/U04: campaign draft → missing map → scenes and transition → chec
   await expect(page.getByTestId('published')).toBeVisible();
   await shot(page, 'u04-03-published');
 
-  // optional debug launch: a test playthrough of the published version (never saved, never listed)
+  // optional debug launch from the current draft: needs the party rules (allowed classes) for test heroes
+  await expect(page.getByTestId('test-needs-party')).toBeVisible();
+  await page.getByTestId('ws-tab-params').click();
+  const classSelect = page.getByTestId('party-classes').locator('select');
+  const firstClass = await classSelect.locator('option').nth(1).getAttribute('value');
+  await classSelect.selectOption(firstClass!);
+  await page.getByTestId('campaign-save').click();
+  await expect(page.getByTestId('draft-state')).toContainText(/сохранён|saved/);
+  await page.getByTestId('ws-tab-check').click();
+  await expect(page.getByTestId('test-heroes')).toBeVisible();
+  await shot(page, 'u04-04-test-heroes');
+  // a hidden test version (never saved, never listed) started with the test hero → /game
   await page.getByTestId('test-launch').click();
-  await expect(page).toHaveURL(/\/game\?playthrough=[0-9a-f]+&test=1/);
+  await expect(page).toHaveURL(/\/game\?playthrough=[0-9a-f]+$/);
+  const pid = new URL(page.url()).searchParams.get('playthrough');
+  // the started test playthrough (the GM screen itself belongs to PLAY-UI: see report — view.names shape)
+  const st = await (await page.request.get(`/api/v2/playthroughs/${pid}/state`)).json();
+  expect(st.test).toBe(true);
+  expect(JSON.stringify(st.state)).toContain('"started":true');
+  await shot(page, 'u04-05-test-from-draft-game-route');
+  const plays = await (await page.request.get('/api/v2/playthroughs')).json();
+  expect(plays.some((p: { id: string }) => p.id === pid)).toBe(false); // test playthroughs are not in the normal list
   const saves = await (await page.request.get('/api/v2/saves')).json();
   expect(saves.some((x: { campaign_name: string }) => x.campaign_name === NAME)).toBe(false);
 
@@ -119,5 +138,6 @@ test('U02/U04: campaign draft → missing map → scenes and transition → chec
   await page.getByTestId('menu-start').click();
   await page.getByTestId('mode-solo').click();
   await expect(page.getByTestId('catalog-list')).toContainText(NAME);
+  await expect(page.getByTestId('catalog-list').locator('li', { hasText: NAME })).toHaveCount(1); // the hidden test version is not listed
   await shot(page, 'u07-01-catalog');
 });

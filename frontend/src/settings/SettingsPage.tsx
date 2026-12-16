@@ -6,9 +6,10 @@
  */
 import { useCallback, useMemo, useState } from 'react';
 import { api } from '../api/http';
+import { v2, type ModuleInfo } from '../api/v2';
 import { setQuery, useRoute } from '../app/router';
 import { Shell } from '../app/Shell';
-import { describeError, Labeled, LoadState, NotAvailable, useLoad } from '../app/ui';
+import { describeError, isMissing, Labeled, LoadState, NotAvailable, useLoad } from '../app/ui';
 import { CalibrationTab } from '../gm/CalibrationTab';
 import { errorText as gmErrorText, type GmCtx } from '../gm/ui';
 import { setLanguage, useT } from '../i18n';
@@ -175,55 +176,65 @@ function Screens() {
 }
 
 /** Candidate status endpoints for optional local modules; the first that exists is used. */
-const MODULE_ENDPOINTS = ['/api/v2/modules', '/api/modules', '/api/ai/status'];
+/** Status label of a module from the server's honest detection (GET /api/v2/modules). */
+function moduleState(m: ModuleInfo): { key: string; tone: string } {
+  if (m.status === 'installed' && m.available === true) return { key: 'available', tone: 'ok' };
+  if (m.status === 'installed' && m.available === null) return { key: 'not_probed', tone: 'warn' };
+  if (m.status === 'installed') return { key: 'installed_unused', tone: 'warn' };
+  if (m.status === 'unavailable') return { key: 'unavailable', tone: 'offline' };
+  return { key: 'not_installed', tone: '' };
+}
 
-interface ModuleInfo { id: string; name?: string; kind?: string; installed?: boolean; available?: boolean; enabled?: boolean; detail?: string; size_mb?: number; license?: string; reason?: string }
+const mb = (v: number | null | undefined) => (v == null ? '—' : `${Math.round(v / 1024 * 10) / 10}`);
 
 function Modules() {
   const t = useT();
-  const loaded = useLoad(async (signal) => {
-    let last: unknown = null;
-    for (const p of MODULE_ENDPOINTS) {
-      try {
-        const b = await api.get<{ modules?: ModuleInfo[] } | ModuleInfo[]>(p, signal);
-        return Array.isArray(b) ? b : (b.modules ?? []);
-      } catch (e) {
-        last = e;
-      }
-    }
-    throw last;
-  }, 'modules');
+  const loaded = useLoad(() => v2.modules(true), 'modules');
+  const hw = loaded.data?.hardware;
   return (
     <section className="page-narrow" data-testid="settings-modules">
-      <p className="muted">{t('settings.modules.core')}</p>
+      <div className="row">
+        <p className="muted grow">{loaded.data?.core.detail ?? t('settings.modules.core')}</p>
+        <button onClick={loaded.reload} disabled={loaded.loading} data-testid="modules-recheck">{t('settings.modules.recheck')}</button>
+      </div>
       {loaded.error ? (
         <>
-          <NotAvailable what={MODULE_ENDPOINTS.join(', ')} />
-          <ul className="module-list" data-testid="module-list">
-            {(['llm', 'silero', 'qwen_voice'] as const).map((m) => (
-              <li key={m} className="module">
-                <strong>{t(`settings.module.${m}`)}</strong>
-                <span className="pill">{t('settings.modules.unknown')}</span>
-                <span className="muted">{t(`settings.module.${m}.need`)}</span>
-              </li>
-            ))}
-          </ul>
+          {isMissing(loaded.error) ? <NotAvailable what="/api/v2/modules" /> : <div className="notice err" role="alert">{describeError(loaded.error)}</div>}
           <p className="muted">{t('settings.modules.no_api')}</p>
         </>
-      ) : loaded.data === undefined ? <p className="muted">{t('common.loading')}</p> : (
-        <ul className="module-list" data-testid="module-list">
-          {loaded.data.length === 0 && <li className="muted">{t('settings.modules.none')}</li>}
-          {loaded.data.map((m) => (
-            <li key={m.id} className="module">
-              <strong>{m.name ?? m.id}</strong>
-              <span className={`pill ${m.available ? 'ok' : ''}`}>{m.available ? t('settings.modules.available') : m.installed ? t('settings.modules.installed_unavailable') : t('settings.modules.not_installed')}</span>
-              {m.detail && <span className="muted">{m.detail}</span>}
-              {m.reason && <span className="muted">{m.reason}</span>}
-              {m.size_mb !== undefined && <span className="muted">{t('settings.modules.size', { mb: m.size_mb })}</span>}
-              {m.license && <span className="muted">{m.license}</span>}
-            </li>
-          ))}
-        </ul>
+      ) : loaded.data === undefined ? <p className="muted" aria-busy="true">{t('common.loading')}</p> : (
+        <>
+          <ul className="module-list" data-testid="module-list">
+            {loaded.data.modules.map((m) => {
+              const st = moduleState(m);
+              return (
+                <li key={m.id} className="module" data-testid={`module-${m.id}`} data-status={m.status}>
+                  <strong>{m.name || t(`settings.module.${m.id}`)}</strong>
+                  <span className={`pill ${st.tone}`} data-testid={`module-${m.id}-status`}>{t(`settings.modules.state.${st.key}`)}</span>
+                  {m.detail && <span className="muted">{m.detail}</span>}
+                  {m.need && <span className="hint">{m.need}</span>}
+                  {m.model && <span className="muted">{t('settings.modules.model', { model: m.model, endpoint: m.endpoint ?? '' })}</span>}
+                  {m.size_mb != null && <span className="muted">{t('settings.modules.size', { mb: m.size_mb })}</span>}
+                  {m.license && <span className="muted">{t('settings.modules.license', { license: m.license })}</span>}
+                </li>
+              );
+            })}
+          </ul>
+          {hw && (
+            <section className="card-section" data-testid="hardware">
+              <h3>{t('settings.hw.title')}</h3>
+              <dl className="summary">
+                <dt>{t('settings.hw.os')}</dt><dd>{[hw.os, hw.os_release, hw.machine].filter(Boolean).join(' ')}</dd>
+                <dt>{t('settings.hw.cpu')}</dt><dd>{hw.cpu_logical ?? '—'}</dd>
+                <dt>{t('settings.hw.ram')}</dt><dd>{t('settings.hw.gb', { free: mb(hw.memory?.available_mb), total: mb(hw.memory?.total_mb) })}</dd>
+                <dt>{t('settings.hw.disk')}</dt><dd>{t('settings.hw.gb', { free: mb(hw.disk_data_folder?.free_mb), total: mb(hw.disk_data_folder?.total_mb) })}</dd>
+                <dt>{t('settings.hw.gpu')}</dt><dd>{hw.gpu?.detail ?? '—'}</dd>
+              </dl>
+              {hw.limits?.detail && <p className="muted">{hw.limits.detail}</p>}
+            </section>
+          )}
+          {loaded.data.policy && <p className="hint" data-testid="modules-policy">{loaded.data.policy}</p>}
+        </>
       )}
       <p className="hint">{t('settings.modules.policy')}</p>
     </section>

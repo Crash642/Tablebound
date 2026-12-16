@@ -45,9 +45,23 @@ test('U01: create a weapon step by step, edit in one card, duplicate, use it, de
   await page.getByTestId('f-attack-damage').fill('3');
   await shot(page, 'u01-03-mechanics');
   await page.getByTestId('step-next').click();
-  // step 3: autobalance — honest state when the backend has no endpoint
+  // step 3: autobalance — live assessment of the draft, then a request in human terms → server proposal
   await expect(page.getByTestId('step-balance')).toBeVisible();
-  await expect(page.getByTestId('not-available').or(page.getByTestId('autobalance'))).toBeVisible();
+  await expect(page.getByTestId('ab-verdict')).toBeVisible();
+  // a fake drawback is refused by the server: two real counterweights asked for a much stronger blade
+  await page.getByTestId('ab-tier').selectOption('fine');
+  await page.getByTestId('ab-properties-damage').fill('8');
+  await page.getByTestId('ab-propose').click();
+  await expect(page.getByTestId('ab-proposal')).toBeVisible();
+  await shot(page, 'u01-03b-autobalance-request');
+  await page.getByTestId('ab-properties-damage').fill('1');
+  await page.getByTestId('ab-counterweights-two_handed').check();
+  await page.getByTestId('ab-propose').click();
+  await expect(page.getByTestId('ab-proposal')).toHaveClass(/ok/);
+  await expect(page.getByTestId('ab-proposal')).toContainText(/Противовес|двуруч/i);
+  await page.getByTestId('apply-balance').click();
+  await expect(page.getByTestId('ab-verdict')).toHaveAttribute('data-verdict', /^(ok|weak|strong)$/);
+  await shot(page, 'u01-03c-autobalance-applied');
   await page.getByTestId('step-next').click();
   // step 4: description — the system suggests a name
   await expect(page.getByTestId('step-describe')).toBeVisible();
@@ -65,13 +79,16 @@ test('U01: create a weapon step by step, edit in one card, duplicate, use it, de
   await expect(page.getByTestId('card-msg')).toBeVisible();
   await expect(page.getByTestId('f-name')).toHaveValue(BLADE);
   await expect(page.getByTestId('f-category')).toBeVisible();
-  await expect(page.getByTestId('f-attack-damage')).toHaveValue('3');
+  const proposedDamage = await page.getByTestId('f-attack-damage').inputValue(); // the applied proposal
+  expect(Number(proposedDamage)).toBeGreaterThan(0);
   const weaponUrl = page.url();
-  await page.getByTestId('f-attack-damage').fill('4');
+  const edited = String(Math.max(1, Number(proposedDamage) - 1));
+  await page.getByTestId('f-attack-damage').fill(edited);
+  await expect(page.getByTestId('ab-verdict')).toBeVisible(); // live assessment in the edit card
   await page.getByTestId('save').click();
   await expect(page.getByTestId('card-msg')).toContainText(/Сохранено|Saved/);
   await page.reload();
-  await expect(page.getByTestId('f-attack-damage')).toHaveValue('4');
+  await expect(page.getByTestId('f-attack-damage')).toHaveValue(edited);
   await shot(page, 'u01-05-edit-card');
 
   // duplicate: new id, new meaningful unique name
@@ -87,6 +104,18 @@ test('U01: create a weapon step by step, edit in one card, duplicate, use it, de
   await page.getByTestId('save').click();
   await expect(page.locator('.field.has-error .field-error')).toContainText(/занят|taken/);
   await shot(page, 'u01-06-name-taken');
+
+  // validate before save while creating: the dry run finds the taken name, nothing is written
+  await page.goto('/workshop/content/new?kind=weapon');
+  await nextUntil(page, 'describe');
+  await page.getByTestId('f-name').fill(BLADE);
+  await nextUntil(page, 'review');
+  await page.getByTestId('save-new').click();
+  await expect(page.getByTestId('def-report')).toBeVisible();
+  await expect(page.getByTestId('def-report')).toContainText(/name_taken/);
+  await expect(page.getByTestId('save-error')).toBeVisible();
+  await expect(page).toHaveURL(/content\/new/);
+  await shot(page, 'u01-06b-validate-before-save');
 
   // use it: a class whose starting items reference the weapon
   await page.goto('/workshop/content/new?kind=class');

@@ -4,7 +4,7 @@
  * imported until all are resolved — never a silent overwrite, never a partial import.
  */
 import { useRef, useState } from 'react';
-import { ApiError } from '../api/http';
+import { ApiError, langHeaders } from '../api/http';
 import { V2 } from '../api/v2';
 import { describeError } from '../app/ui';
 import { useT } from '../i18n';
@@ -19,7 +19,7 @@ async function send(file: File, resolutions: Record<string, Resolution>, dryRun:
   fd.append('file', file);
   fd.append('resolutions', JSON.stringify(resolutions));
   fd.append('dry_run', dryRun ? 'true' : 'false');
-  const r = await fetch(`${V2}/import`, { method: 'POST', body: fd });
+  const r = await fetch(`${V2}/import`, { method: 'POST', body: fd, headers: langHeaders() });
   const body = await r.json().catch(() => null);
   if (!r.ok) {
     const e = body?.error ?? {};

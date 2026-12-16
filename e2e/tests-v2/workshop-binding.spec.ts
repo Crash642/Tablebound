@@ -98,6 +98,11 @@ test('settings: language switch, honest modules, reused calibration', async ({ p
   await page.getByTestId('settings-tab-modules').click();
   await expect(page.getByTestId('settings-modules')).toBeVisible();
   await expect(page.getByTestId('module-list')).toBeVisible();
+  // honest statuses from GET /api/v2/modules (nothing configured in the test data dir)
+  for (const id of ['llm', 'silero', 'qwen_voice']) await expect(page.getByTestId(`module-${id}`)).toBeVisible();
+  await expect(page.getByTestId('module-llm')).toHaveAttribute('data-status', /not_installed|unavailable|installed/);
+  await expect(page.getByTestId('hardware')).toBeVisible();
+  await expect(page.getByTestId('modules-policy')).toBeVisible();
   await expect(page.getByTestId('settings-modules')).not.toContainText(/Install|Установить/);
   await shot(page, 'u13-01-modules');
   await page.getByTestId('settings-tab-general').click();

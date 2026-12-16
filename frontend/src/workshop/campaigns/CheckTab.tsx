@@ -4,13 +4,14 @@
  * draft changed since the check), optional debug/test launch. Manual playtest is never required.
  */
 import { useState } from 'react';
-import type { Issue } from '../../api/types';
+import { STATS, type Issue } from '../../api/types';
 import { v2, type ValidationReport } from '../../api/v2';
 import { ApiError } from '../../api/http';
 import { navigate } from '../../app/router';
 import { describeError, isMissing, LoadState, NotAvailable, useLoad } from '../../app/ui';
 import { useT } from '../../i18n';
-import { IssueList } from '../content/DefinitionCard';
+import { IssueList } from '../content/IssueList';
+import { Stats } from '../forms/fields';
 import { useLibraryIndex } from '../libraryIndex';
 import { useWorkspace } from './CampaignWorkspace';
 
@@ -24,6 +25,7 @@ export function CheckTab() {
   const [busy, setBusy] = useState(false);
   const [published, setPublished] = useState<{ version: number } | null>(null);
   const [testState, setTestState] = useState<unknown>(null);
+  const [testIssues, setTestIssues] = useState<Issue[] | null>(null);
   const versions = useLoad((s) => v2.campaigns.versions(ws.id).catch((e) => { if (isMissing(e)) return []; throw e; }).then((x) => (s.aborted ? [] : x)), `versions-${ws.id}-${published?.version ?? 0}`);
 
   const snapshot = JSON.stringify(ws.c);
@@ -59,19 +61,22 @@ export function CheckTab() {
       setBusy(false);
     }
   };
-  const test = async () => {
+  const test = async (heroes: Record<string, unknown>[]) => {
     setTestState(null);
+    setTestIssues(null);
     try {
       if (ws.dirty && !(await ws.save())) return;
-      const latest = Math.max(0, published?.version ?? 0, ...(versions.data ?? []).map((v) => v.version));
-      if (!latest) {
-        setTestState(new Error(t('campaign.test_needs_publish')));
+      // the CURRENT DRAFT becomes a hidden test version (never in the catalog), started with the test heroes
+      const r = await v2.playthroughs.testFromDraft({ campaign_id: ws.id, heroes, ...(ws.scene ? { scene: ws.scene } : {}) });
+      if (r.start && r.start.status !== 'committed') {
+        const e = (r.start.error ?? {}) as { code?: string; message?: string; params?: Record<string, string | number> };
+        setTestState(new ApiError(422, e.code ?? 'start_rejected', e.message ?? '', e.params ?? {}, false, r.start));
         return;
       }
-      const mode = ws.c.party?.modes?.[0] ?? 'solo';
-      const r = await v2.playthroughs.create({ campaign_id: ws.id, version: latest, mode, test: true, setup: ws.scene ? { scene: ws.scene } : {} });
-      navigate(`/game?playthrough=${encodeURIComponent(r.id)}&test=1`);
+      navigate(`/game?playthrough=${encodeURIComponent(r.id)}`);
     } catch (e) {
+      const issues = e instanceof ApiError ? ((e.body as { error?: { params?: { issues?: Issue[] } } })?.error?.params?.issues) : undefined;
+      if (issues?.length) setTestIssues(issues);
       setTestState(e);
     }
   };
@@ -130,9 +135,59 @@ export function CheckTab() {
       <section className="card-section">
         <h3>{t('campaign.test')}</h3>
         <p className="muted">{t('campaign.test_hint')}</p>
-        <button onClick={test} data-testid="test-launch">{t('campaign.test_btn')}</button>
-        {testState !== null && (isMissing(testState) ? <NotAvailable error={testState} /> : <div className="notice err" role="alert">{describeError(testState)}</div>)}
+        <TestHeroes onLaunch={(h) => void test(h)} />
+        {testState !== null && (isMissing(testState) ? <NotAvailable error={testState} /> : <div className="notice err" role="alert" data-testid="test-error">{describeError(testState)}</div>)}
+        {testIssues && <IssueList issues={testIssues} onOpen={open} />}
       </section>
+    </div>
+  );
+}
+
+type TestHero = { pick: string; name: string; stats: Record<string, number> };
+
+/** Test heroes from the campaign's party rules: a hero template, or a class with explicit stats (the server validates). */
+function TestHeroes({ onLaunch }: { onLaunch: (heroes: Record<string, unknown>[]) => void }) {
+  const t = useT();
+  const ws = useWorkspace();
+  const idx = useLibraryIndex();
+  const party = ws.c.party ?? {};
+  const options = [
+    ...(party.hero_templates ?? []).map((id) => ({ v: `tpl:${id}`, label: t('campaign.test_template', { name: idx.byId(id)?.name ?? id }) })),
+    ...(party.allowed_classes ?? []).map((id) => ({ v: `cls:${id}`, label: t('campaign.test_class', { name: idx.byId(id)?.name ?? id }) })),
+  ];
+  const max = Math.max(1, party.max_heroes ?? 2);
+  const [heroes, setHeroes] = useState<TestHero[]>([]);
+  const list: TestHero[] = heroes.length ? heroes : options.length ? [{ pick: options[0].v, name: t('campaign.test_hero_name', { n: 1 }), stats: {} }] : [];
+  const setAt = (i: number, h: TestHero) => setHeroes(list.map((x, j) => (j === i ? h : x)));
+  if (!options.length) return <div className="notice warn" data-testid="test-needs-party">{t('campaign.test_needs_party')}</div>;
+  const launch = () => onLaunch(list.map((h, i) => {
+    const [k, id] = [h.pick.slice(0, 3), h.pick.slice(4)];
+    return k === 'tpl' ? { id: `t${i + 1}`, name: h.name, template_id: id } : { id: `t${i + 1}`, name: h.name, class_id: id, base_stats: Object.fromEntries(STATS.map((s) => [s, h.stats[s] ?? 0])) };
+  }));
+  return (
+    <div className="col" data-testid="test-heroes">
+      {list.map((h, i) => (
+        <div key={i} className="card-section">
+          <div className="row wrap">
+            <input value={h.name} maxLength={40} aria-label={t('campaign.test_hero_name_label')} onChange={(e) => setAt(i, { ...h, name: e.target.value })} data-testid={`test-hero-name-${i}`} />
+            <select value={h.pick} onChange={(e) => setAt(i, { ...h, pick: e.target.value })} aria-label={t('campaign.test_hero_pick')} data-testid={`test-hero-pick-${i}`}>
+              {options.map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
+            </select>
+            {list.length > 1 && <button className="small" onClick={() => setHeroes(list.filter((_, j) => j !== i))}>{t('common.remove')}</button>}
+          </div>
+          {h.pick.startsWith('cls:') && (
+            <>
+              <p className="muted small">{t('campaign.test_stats_hint')}</p>
+              <Stats value={h.stats} all min={-3} max={10} onChange={(v) => setAt(i, { ...h, stats: v as Record<string, number> })} />
+            </>
+          )}
+        </div>
+      ))}
+      <div className="row">
+        {list.length < max && <button onClick={() => setHeroes([...list, { pick: options[0].v, name: t('campaign.test_hero_name', { n: list.length + 1 }), stats: {} }])} data-testid="test-hero-add">{t('campaign.test_hero_add')}</button>}
+        <span className="grow" />
+        <button className="primary" disabled={list.some((h) => !h.name.trim())} onClick={launch} data-testid="test-launch">{t('campaign.test_btn')}</button>
+      </div>
     </div>
   );
 }

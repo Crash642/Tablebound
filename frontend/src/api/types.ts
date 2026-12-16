@@ -281,7 +281,11 @@ export interface Campaign {
 export interface Issue {
   level: 'error' | 'warning' | 'ok';
   code: string;
+  /** English, from the server. */
   message: string;
+  /** Russian text, present when the request said `Accept-Language: ru`. */
+  text?: string | null;
+  params?: Record<string, unknown>;
   scene?: string | null;
   ref?: string | null;
 }

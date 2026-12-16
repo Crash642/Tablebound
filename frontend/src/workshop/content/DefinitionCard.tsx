@@ -5,15 +5,19 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { ApiError } from '../../api/http';
-import { BALANCED_KINDS, blankDefinition, fieldsOf, stepsOf, subtypeOf, type FieldSpec, type Step } from '../../api/schema';
+import { blankDefinition, fieldsOf, stepsOf, subtypeOf, type FieldSpec, type Step } from '../../api/schema';
 import { KINDS, type Definition, type Kind } from '../../api/types';
-import { v2, type AutobalanceResult, type ValidationReport, type WhereUsed } from '../../api/v2';
+import { v2, type LibraryValidation, type WhereUsed } from '../../api/v2';
 import { navigate } from '../../app/router';
 import { describeError, isMissing, Labeled, NotAvailable } from '../../app/ui';
 import { useT } from '../../i18n';
 import { FieldEditor } from '../forms/fields';
 import { invalidateLibrary } from '../libraryIndex';
 import { newId } from '../ids';
+import { AUTOBALANCE_KINDS, BalancePanel } from './balance';
+import { IssueList } from './IssueList';
+
+export { IssueList };
 
 type Rec = Record<string, unknown>;
 
@@ -110,7 +114,7 @@ export function CreateDefinition({ kind, returnTo }: { kind: Kind | null; return
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [general, setGeneral] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [report, setReport] = useState<ValidationReport | null | 'missing'>(null);
+  const [report, setReport] = useState<LibraryValidation | null | 'missing'>(null);
   const suggest = useSuggest(def, setDef, setErrors);
 
   if (!def) {
@@ -125,15 +129,29 @@ export function CreateDefinition({ kind, returnTo }: { kind: Kind | null; return
     if (steps[i] === 'describe') void suggest(false);
   };
 
+  const body = () => ({ ...def, id: def.id || newId(def.kind, def.name) });
+
   const save = async () => {
     setBusy(true);
     setErrors({});
     setGeneral(null);
     try {
-      const body = { ...def, id: def.id || newId(def.kind, def.name) };
-      const saved = await v2.library.create(body);
+      // validate before save: the server's dry run (schema, references, uniqueness, autobalance)
+      const pre = await dryRun(body());
+      if (pre && pre !== 'missing') {
+        setReport(pre);
+        if ((pre.errors ?? 0) > 0) {
+          const nameIssue = pre.issues.find((i) => i.code === 'name_taken');
+          if (nameIssue) setErrors({ name: nameIssue.text || nameIssue.message });
+          setGeneral(t('ws.validate_blocked', { count: pre.errors ?? 0 }));
+          setStep(steps.length - 1);
+          return;
+        }
+      }
+      const b = body();
+      const saved = await v2.library.create(b);
       invalidateLibrary();
-      const id = saved?.id ?? body.id;
+      const id = saved?.id ?? b.id;
       navigate(returnTo ? withCreated(returnTo, id) : `/workshop/content/${encodeURIComponent(id)}?created=1`);
     } catch (e) {
       const f = errorField(e);
@@ -149,10 +167,9 @@ export function CreateDefinition({ kind, returnTo }: { kind: Kind | null; return
 
   const check = async () => {
     try {
-      setReport(await v2.library.validate({ ...def, id: def.id || newId(def.kind, def.name) }));
+      setReport(await dryRun(body()));
     } catch (e) {
-      if (isMissing(e)) setReport('missing');
-      else setGeneral(describeError(e));
+      setGeneral(describeError(e));
     }
   };
 
@@ -171,7 +188,7 @@ export function CreateDefinition({ kind, returnTo }: { kind: Kind | null; return
       </ol>
       <section className="step-body" data-testid={`step-${current}`}>
         <p className="muted">{t(`ws.step.${current}.hint`)}</p>
-        {current === 'balance' && <BalancePanel def={def} onApply={(p) => setDef({ ...def, ...p } as Definition)} />}
+        {current === 'balance' && <BalancePanel def={def} proposeOpen onApply={(p) => setDef({ ...def, ...p } as Definition)} />}
         {current === 'review' ? (
           <ReviewPanel def={def} report={report} onCheck={check} />
         ) : (
@@ -196,7 +213,29 @@ function withCreated(url: string, id: string): string {
   return u.pathname + u.search;
 }
 
-function ReviewPanel({ def, report, onCheck }: { def: Definition; report: ValidationReport | null | 'missing'; onCheck: () => void }) {
+/** POST /library/validate; 'missing' when this backend has no dry run (the store still validates on save). */
+async function dryRun(def: Definition): Promise<LibraryValidation | 'missing'> {
+  try {
+    return await v2.library.validate(def);
+  } catch (e) {
+    if (isMissing(e)) return 'missing';
+    throw e;
+  }
+}
+
+function ReportView({ report }: { report: LibraryValidation }) {
+  const t = useT();
+  return (
+    <div className="col" data-testid="def-report">
+      <div className={`notice ${report.ok ? 'ok' : 'err'}`} data-testid="def-report-summary">
+        {report.ok ? t('ws.validate_ok') : t('ws.validate_errors', { errors: report.errors ?? 0, warnings: report.warnings ?? 0 })}
+      </div>
+      <IssueList issues={report.issues} />
+    </div>
+  );
+}
+
+function ReviewPanel({ def, report, onCheck }: { def: Definition; report: LibraryValidation | null | 'missing'; onCheck: () => void }) {
   const t = useT();
   const missingName = !def.name.trim();
   return (
@@ -213,51 +252,7 @@ function ReviewPanel({ def, report, onCheck }: { def: Definition; report: Valida
         <span className="muted">{t('ws.validate_hint')}</span>
       </div>
       {report === 'missing' && <NotAvailable what="/api/v2/library/validate" />}
-      {report && report !== 'missing' && <IssueList issues={report.issues} />}
-    </div>
-  );
-}
-
-export function IssueList({ issues, onOpen }: { issues: ValidationReport['issues']; onOpen?: (i: ValidationReport['issues'][number]) => void }) {
-  const t = useT();
-  if (!issues.length) return <div className="notice ok">{t('ws.no_issues')}</div>;
-  const order = { error: 0, warning: 1, ok: 2 } as const;
-  return (
-    <ul className="issues" data-testid="issues">
-      {[...issues].sort((a, b) => order[a.level] - order[b.level]).map((i, n) => (
-        <li key={n} className={`issue ${i.level}`}>
-          <span className={`pill ${i.level === 'error' ? 'offline' : i.level === 'warning' ? 'warn' : 'ok'}`}>{t(`issue.${i.level}`)}</span>
-          {onOpen && (i.scene || i.ref)
-            ? <button className="link" onClick={() => onOpen(i)} data-testid="issue-open">{i.message}</button>
-            : <span>{i.message}</span>}
-          <span className="muted"> {i.code}{i.scene ? ` · ${i.scene}` : ''}{i.ref ? ` · ${i.ref}` : ''}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function BalancePanel({ def, onApply }: { def: Definition; onApply: (proposal: Rec) => void }) {
-  const t = useT();
-  const [res, setRes] = useState<AutobalanceResult | null>(null);
-  const [err, setErr] = useState<unknown>(null);
-  const key = JSON.stringify(def);
-  useEffect(() => {
-    if (!BALANCED_KINDS.includes(def.kind)) return;
-    const timer = window.setTimeout(() => {
-      v2.autobalance(def).then((r) => { setRes(r); setErr(null); }, setErr);
-    }, 400); // recalculated when the draft changes
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  if (err) return isMissing(err) ? <NotAvailable error={err} /> : <div className="notice err">{describeError(err)}</div>;
-  if (!res) return <p className="muted">{t('common.loading')}</p>;
-  return (
-    <div className={`notice ${res.ok ? 'ok' : 'warn'}`} data-testid="autobalance">
-      {res.ok ? t('ws.balance.ok') : t('ws.balance.refused', { reason: res.refusal ?? '' })}
-      {res.threat !== undefined && <div>{t('ws.balance.threat', { value: res.threat })}</div>}
-      {res.explanations?.length ? <ul>{res.explanations.map((x, i) => <li key={i}>{x}</li>)}</ul> : null}
-      {res.proposal && Object.keys(res.proposal).length > 0 && <button onClick={() => onApply(res.proposal!)} data-testid="apply-balance">{t('ws.balance.apply')}</button>}
+      {report && report !== 'missing' && <ReportView report={report} />}
     </div>
   );
 }
@@ -272,6 +267,7 @@ export function EditDefinition({ id, justCreated }: { id: string; justCreated: b
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(justCreated ? { kind: 'ok', text: t('ws.created') } : null);
   const [used, setUsed] = useState<WhereUsed[] | 'missing' | null>(null);
   const [busy, setBusy] = useState(false);
+  const [report, setReport] = useState<LibraryValidation | null>(null);
   const suggest = useSuggest(def, (fn) => { setDef(fn); setDirty(true); }, setErrors);
 
   useEffect(() => {
@@ -295,6 +291,14 @@ export function EditDefinition({ id, justCreated }: { id: string; justCreated: b
     setErrors({});
     setMsg(null);
     try {
+      const pre = await dryRun(def);
+      setReport(pre === 'missing' ? null : pre);
+      if (pre !== 'missing' && (pre.errors ?? 0) > 0) {
+        const nameIssue = pre.issues.find((i) => i.code === 'name_taken');
+        if (nameIssue) setErrors({ name: nameIssue.text || nameIssue.message });
+        setMsg({ kind: 'err', text: t('ws.validate_blocked', { count: pre.errors ?? 0 }) });
+        return;
+      }
       const saved = await v2.library.update(id, def, def.version);
       if (saved?.definition) setDef({ ...saved.definition, version: saved.version });
       setDirty(false);
@@ -350,6 +354,7 @@ export function EditDefinition({ id, justCreated }: { id: string; justCreated: b
         <button className="danger" onClick={remove} data-testid="delete">{t('common.delete')}</button>
       </header>
       {msg && <div className={`notice ${msg.kind}`} role="status" data-testid="card-msg">{msg.text}</div>}
+      {report && !report.ok && <ReportView report={report} />}
       {used === 'missing' && <NotAvailable what="/api/v2/library/{id}/where-used" />}
       {Array.isArray(used) && (
         <div className="notice" data-testid="where-used-list">
@@ -368,10 +373,10 @@ export function EditDefinition({ id, justCreated }: { id: string; justCreated: b
             {s.step === 'balance' ? null : <Fields list={s.fields} def={def} set={set} errors={errors} onSuggest={s.step === 'describe' ? () => void suggest(true) : undefined} />}
           </section>
         ))}
-        {BALANCED_KINDS.includes(def.kind) && (
+        {AUTOBALANCE_KINDS.includes(def.kind) && (
           <section className="card-section">
             <h3>{t('ws.step.balance')}</h3>
-            <BalancePanel def={def} onApply={(p) => { setDef({ ...def, ...p } as Definition); setDirty(true); }} />
+            <BalancePanel def={def} proposeOpen={false} onApply={(p) => { setDef({ ...def, ...p } as Definition); setDirty(true); }} />
           </section>
         )}
       </div>

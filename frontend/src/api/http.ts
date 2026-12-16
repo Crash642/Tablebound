@@ -5,6 +5,13 @@
  * instead of inventing a result.
  */
 
+import { getLanguage } from '../i18n';
+
+/** Sent with every request so the server can add Russian texts to issues (`text`). */
+export function langHeaders(extra?: Record<string, string>): Record<string, string> {
+  return { 'Accept-Language': getLanguage(), ...extra };
+}
+
 export interface ApiErrorBody {
   code?: string;
   message?: string;
@@ -59,7 +66,7 @@ export async function request<T>(method: string, path: string, body?: unknown, s
     r = await fetch(path, {
       method,
       signal,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers: langHeaders(body === undefined ? undefined : { 'Content-Type': 'application/json' }),
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch (e) {

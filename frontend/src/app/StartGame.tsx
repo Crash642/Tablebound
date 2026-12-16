@@ -19,6 +19,9 @@ function fits(item: LaunchItem, mode: Mode): boolean {
   return !item.modes || item.modes.includes(mode);
 }
 
+
+const RESULT_TONE = { victory: 'ok', defeat: 'offline', never_finished: 'warn' } as const;
+
 export function StartGame() {
   const t = useT();
   const route = useRoute();
@@ -79,7 +82,11 @@ function CatalogList({ items, mode, q, players }: { items: LaunchItem[]; mode: M
           <div className="grow">
             <strong>{i.name}</strong> <span className="pill">v{i.version}</span>
             {i.origin && <span className="pill">{t(`origin.${i.origin}`)}</span>}
-            {i.completion && i.completion !== 'not_started' && <span className={`pill ${i.completion === 'completed' ? 'ok' : ''}`}>{t(`start.completion.${i.completion}`)}</span>}
+            {i.result && i.result !== 'not_started'
+              ? <span className={`pill ${RESULT_TONE[i.result]}`} data-testid="catalog-result" data-result={i.result}
+                  title={i.results ? t('start.results', { victory: i.results.victory, defeat: i.results.defeat, open: i.results.never_finished }) : undefined}>{t(`start.result.${i.result}`)}</span>
+              : i.completion === 'completed' && <span className="pill ok">{t('start.completion.completed')}</span>}
+            {i.completion === 'in_progress' && <span className="pill" data-testid="catalog-saved">{t('start.completion.in_progress')}</span>}
             {i.premise && <p className="muted clamp">{i.premise}</p>}
             <div className="muted">
               {t('start.heroes_range', { min: i.players?.min ?? 1, max: i.players?.max ?? 1 })}

@@ -45,6 +45,14 @@ export interface CampaignSummary { id: string; name: string; updated_at?: string
 
 export interface ValidationReport { issues: Issue[]; ok?: boolean; errors?: number; warnings?: number }
 
+/** POST /library/validate: dry run (schema, references, uniqueness, autobalance); nothing is written. */
+export interface LibraryValidation extends ValidationReport {
+  mode?: 'create' | 'update' | null;
+  definition?: Definition | null;
+  assessment?: Omit<AutobalanceAssessment, 'issues' | 'ok' | 'mode'> | null;
+  written?: boolean;
+}
+
 export interface LaunchItem {
   campaign_id: string;
   version: number;
@@ -57,6 +65,9 @@ export interface LaunchItem {
   modes?: string[];
   published_at?: string;
   completion?: 'completed' | 'in_progress' | 'not_started';
+  /** Outcome of this campaign's non-test playthroughs: victory beats defeat beats never_finished. */
+  result?: 'victory' | 'defeat' | 'never_finished' | 'not_started';
+  results?: { victory: number; defeat: number; never_finished: number };
   versions?: number;
 }
 
@@ -74,7 +85,75 @@ export interface SaveSummary {
   saved_at?: string;
 }
 
-export interface AutobalanceResult { ok: boolean; proposal?: Record<string, unknown>; explanations?: string[]; refusal?: string; threat?: number }
+/** POST /autobalance {kind, request}: concrete values for a request in human terms, or a refusal. */
+export interface AutobalanceProposal {
+  mode: 'propose';
+  ok: boolean;
+  kind: string;
+  values: Record<string, unknown>;
+  explanation: string[];
+  alternatives: Record<string, unknown>[];
+  refusal_code: string | null;
+  refusal_params?: Record<string, unknown>;
+  refusal_text?: string;
+  assessment?: Record<string, unknown> | null;
+  version?: string;
+}
+
+/** POST /autobalance {definition}: budget / threat / impact of an existing draft. */
+export interface AutobalanceAssessment {
+  mode: 'evaluate';
+  ok: boolean;
+  kind: string;
+  verdict: 'ok' | 'weak' | 'strong' | 'out_of_range' | 'refused' | 'not_applicable';
+  budget?: Record<string, unknown>;
+  threat?: number | null;
+  impact?: number | null;
+  issues: Issue[];
+  explanation: string[];
+  /** A suggested correction (e.g. the computed threat) the author may apply. */
+  proposal?: Record<string, unknown> | null;
+  version?: string;
+}
+
+export interface ModuleInfo {
+  id: string;
+  name: string;
+  kind?: string;
+  status: 'installed' | 'not_installed' | 'unavailable' | string;
+  installed?: boolean;
+  available?: boolean | null;
+  enabled?: boolean;
+  reason?: string | null;
+  need?: string | null;
+  detail?: string | null;
+  license?: string | null;
+  size_mb?: number | null;
+  model?: string;
+  endpoint?: string;
+}
+export interface ModulesStatus {
+  core: { status: string; detail?: string };
+  modules: ModuleInfo[];
+  hardware?: {
+    os?: string; os_release?: string; machine?: string; cpu_logical?: number | null;
+    memory?: { total_mb: number | null; available_mb: number | null };
+    disk_data_folder?: { free_mb: number | null; total_mb: number | null };
+    gpu?: { detected: boolean | null; detail?: string };
+    limits?: { hard_caps: boolean; detail?: string };
+  };
+  policy?: string;
+}
+
+export interface TestFromDraftResult {
+  id: string;
+  campaign_id: string;
+  campaign_version?: number;
+  draft_campaign_id: string;
+  test_version: number;
+  hidden: boolean;
+  start?: { status?: string; revision?: number; error?: unknown };
+}
 
 type List<T> = { items: T[]; total?: number };
 
@@ -115,9 +194,13 @@ export const v2 = {
       const r = await api.post<{ name?: string | null; free?: boolean; names?: string[] }>(`${V2}/library/suggest-name`, { kind, ...hint });
       return r.name ?? r.names?.[0] ?? '';
     },
-    validate: (def: Definition) => api.post<ValidationReport>(`${V2}/library/validate`, def),
+    validate: (def: Definition) => api.post<LibraryValidation>(`${V2}/library/validate`, { definition: def }),
   },
-  autobalance: (def: Definition) => api.post<AutobalanceResult>(`${V2}/autobalance`, def),
+  autobalance: {
+    propose: (kind: Kind, request: Record<string, unknown>) => api.post<AutobalanceProposal>(`${V2}/autobalance`, { kind, request }),
+    evaluate: (def: Definition) => api.post<AutobalanceAssessment>(`${V2}/autobalance`, { definition: def }),
+  },
+  modules: (probe = true) => api.get<ModulesStatus>(`${V2}/modules${qs({ probe })}`),
 
   // --- maps ---------------------------------------------------------------------------
   maps: {
@@ -155,6 +238,9 @@ export const v2 = {
   playthroughs: {
     create: (body: { campaign_id: string; version: number; mode: string; test?: boolean; setup?: Record<string, unknown> }) =>
       api.post<{ id: string; campaign_id: string; campaign_version: number; test?: boolean }>(`${V2}/playthroughs`, body),
+    /** Editor test of the CURRENT DRAFT: a hidden test version (never in the catalog), then a test playthrough. */
+    testFromDraft: (body: { campaign_id: string; scene?: string; heroes?: Record<string, unknown>[]; dice_mode?: 'digital' | 'physical' }) =>
+      api.post<TestFromDraftResult>(`${V2}/playthroughs/test-from-draft`, body),
   },
 
   // --- launch / saves / legacy ------------------------------------------------------------
