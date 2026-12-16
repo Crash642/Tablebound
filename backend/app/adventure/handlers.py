@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.adventure import engine, rules
+from app.adventure import engine
 from app.adventure.engine import EngineError, Outcome
 from app.adventure.scenario import (
     CURRENT_LOCK, Scenario, ScenarioError, load_scenario, map_geometry, scenario_lock,
@@ -98,9 +98,6 @@ def _engine(fn):
 class AdvStart(_P):
     scenario: str = Field(pattern=ID)
     mode: Literal["turns", "free"] = "turns"
-    # follow-up E4: an explicit rules profile ("table_dice@1"); absent = keep the campaign's (none)
-    rules: str | None = Field(None, pattern=rules.PROFILE_REF)
-    with_gm: bool = False
 
 
 def build_maps(ctx: Ctx, s: SessionState, scn: Scenario) -> None:
@@ -152,11 +149,8 @@ def adv_start(ctx: Ctx, s: SessionState, p: AdvStart) -> None:
         # ordinary campaign that already has its own scenes/game is never rebound silently (that
         # would stop the GM's own uploads); the scenario starts in a new campaign instead.
         raise Rejected("needs_new_campaign", "Этот сценарий запускается в новой кампании")
-    pinned = rules.pin(p.rules, p.with_gm, s.rules, running=s.adventure is not None)
     if lock is not None:
         s.content_lock = lock
-    s.rules, s.pending_roll = pinned, None
-    s.requests = []
     build_maps(ctx, s, scn)
     st, out = engine.start(scn, p.mode)
     s.adventure = st
@@ -175,19 +169,9 @@ class AdvChoose(_P):
 def adv_choose(ctx: Ctx, s: SessionState, p: AdvChoose) -> None:
     st, scn = _adv(s)
     _actor(ctx, s, p.hero_id)
-    rules.no_pending(s)
     if p.node_id != st.node_id:
         raise Rejected("stale", "Сцена уже сменилась — экран обновлён")
-    if rules.needs_approval(ctx, s):  # E4 gm_approval: the choice waits for the GM
-        rules.enqueue_choice(ctx, s, scn, p.node_id, p.choice_id, p.hero_id)
-        return
-    _do_choose(ctx, s, st, scn, p.choice_id, p.hero_id)
-
-
-def _do_choose(ctx: Ctx, s: SessionState, st, scn: Scenario, choice_id: str, hero_id: str) -> None:
-    if rules.physical(s) and rules.begin_check(ctx, s, scn, choice_id, hero_id):
-        return  # E4 physical/mixed dice: the check waits for the faces (adv.roll_submit)
-    out = _engine(lambda: engine.choose(scn, st, choice_id, hero_id, _roller(ctx, s)))
+    out = _engine(lambda: engine.choose(scn, st, p.choice_id, p.hero_id, _roller(ctx, s)))
     _apply(ctx, s, out)
 
 
@@ -200,7 +184,6 @@ class AdvUse(_P):
 def adv_use(ctx: Ctx, s: SessionState, p: AdvUse) -> None:
     st, scn = _adv(s)
     _actor(ctx, s, p.hero_id)
-    rules.no_pending(s)
     _apply(ctx, s, _engine(lambda: engine.use_item(scn, st, p.hero_id, p.item_id, p.target_id)))
 
 
@@ -213,7 +196,6 @@ class AdvGive(_P):
 def adv_give(ctx: Ctx, s: SessionState, p: AdvGive) -> None:
     st, scn = _adv(s)
     _actor(ctx, s, p.hero_id)
-    rules.no_pending(s)
     _engine(lambda: engine.give(scn, st, p.hero_id, p.item_id, p.to_id))
 
 
@@ -225,7 +207,6 @@ def adv_recover(ctx: Ctx, s: SessionState, p: Empty) -> None:
     st, scn = _adv(s)
     if s.paused:
         raise Rejected("paused", "Игра на паузе")
-    rules.no_pending(s)
     if ctx.principal.role == "hero" and ctx.principal.session_id != ctx.session_id:
         raise Rejected("not_your_hero", "Этот телефон из другой кампании")
     _apply(ctx, s, _engine(lambda: engine.recover(scn, st)))
@@ -277,69 +258,6 @@ def session_pause(ctx: Ctx, s: SessionState, p: Pause) -> None:
     s.paused = p.on
 
 
-# --- follow-up E4: dice for a waiting check, the GM request queue ------------------------------
-
-def adv_roll_submit(ctx: Ctx, s: SessionState, p: rules.RollSubmit) -> None:
-    """Two raw faces of physical dice for exactly the waiting roll; bonus, DC and the double-six /
-    double-one outcomes are the server's. Applied once: the roll is cleared in the same command."""
-    st, scn = _adv(s)
-    if not rules.physical(s):
-        raise Rejected("digital_rules", "В этой игре кубики бросает программа")
-    pr = rules.take_pending(ctx, s, p.roll_id)
-    _resolve_roll(ctx, s, st, scn, pr, list(p.values), "manual")
-
-
-def adv_roll_digital(ctx: Ctx, s: SessionState, p: rules.RollRef) -> None:
-    """Mixed profile: the waiting roll is thrown by the server RNG instead."""
-    st, scn = _adv(s)
-    if s.rules is None or s.rules.checks != "mixed":
-        raise Rejected("physical_only", "В этой игре бросают настоящие кубики")
-    pr = rules.take_pending(ctx, s, p.roll_id)
-    _resolve_roll(ctx, s, st, scn, pr, rules.digital_values(ctx, pr.bonus), "digital")
-
-
-def _resolve_roll(ctx: Ctx, s: SessionState, st, scn: Scenario, pr, values: list[int], source) -> None:
-    s.pending_roll = None
-    roller = rules.fixed_roller(ctx, s, pr, values, source, _publish_roll)
-    _apply(ctx, s, _engine(lambda: engine.choose(scn, st, pr.choice_id, pr.hero_id, roller)))
-
-
-def adv_roll_cancel(ctx: Ctx, s: SessionState, p: rules.RollRef) -> None:
-    """The waiting check is dropped without any effect (the choice stays available)."""
-    rules.take_pending(ctx, s, p.roll_id)
-    s.pending_roll = None
-
-
-def adv_request(ctx: Ctx, s: SessionState, p: rules.NarrativeRequest) -> None:
-    rules.narrative(ctx, s, p)
-
-
-def queue_accept(ctx: Ctx, s: SessionState, p: rules.RequestRef) -> None:
-    """The GM accepts: the stored, already validated action runs through the normal engine path in
-    THIS command (all-or-nothing). A request made on another scene is refused, never re-targeted."""
-    r = rules.find_open(s, p.request_id)
-    if r.kind == "action":
-        st, scn = _adv(s)
-        rules.no_pending(s)
-        a = r.action or {}
-        if a.get("node_id") != st.node_id:
-            raise Rejected("stale_request", "Запрос сделан в другой сцене: отклоните его")
-        _do_choose(ctx, s, st, scn, a["choice_id"], a["hero_id"])
-    r.status, r.resolved_revision = "accepted", s.revision
-
-
-def queue_reject(ctx: Ctx, s: SessionState, p: rules.RequestAnswer) -> None:
-    r = rules.find_open(s, p.request_id)
-    r.status, r.note, r.resolved_revision = "rejected", p.note, s.revision
-
-
-def queue_clarify(ctx: Ctx, s: SessionState, p: rules.RequestAnswer) -> None:
-    r = rules.find_open(s, p.request_id)
-    if not p.note:
-        raise Rejected("note_required", "Напишите, что уточнить")
-    r.status, r.note = "clarify", p.note
-
-
 ADVENTURE_HANDLERS: dict[str, Spec] = {
     "adv.start": Spec(AdvStart, adv_start, PLAY),
     "session.pause": Spec(Pause, session_pause, ACT),
@@ -351,11 +269,4 @@ ADVENTURE_HANDLERS: dict[str, Spec] = {
     "adv.recover": Spec(Empty, adv_recover, ACT, observed=True),
     "adv.save": Spec(Slot, adv_save, ACT),
     "adv.load": Spec(Slot, adv_load, ACT, observed=True),
-    "adv.roll_submit": Spec(rules.RollSubmit, adv_roll_submit, ACT),
-    "adv.roll_digital": Spec(rules.RollRef, adv_roll_digital, ACT),
-    "adv.roll_cancel": Spec(rules.RollRef, adv_roll_cancel, ACT),
-    "adv.request": Spec(rules.NarrativeRequest, adv_request, ACT),
-    "queue.accept": Spec(rules.RequestRef, queue_accept, frozenset({"gm"})),
-    "queue.reject": Spec(rules.RequestAnswer, queue_reject, frozenset({"gm"})),
-    "queue.clarify": Spec(rules.RequestAnswer, queue_clarify, frozenset({"gm"})),
 }
