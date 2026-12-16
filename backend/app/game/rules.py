@@ -104,6 +104,11 @@ class CapacityRules(Strict):
     cells_per_reward: float = Field(gt=0)
     entry_reserve_radius: int = Field(ge=0, le=5)
     no_grid_manual_cap: int = Field(ge=0, le=50)
+    # Sublinear scaling of large areas (capacity.py): with U = usable cells (accessible minus entry reserves
+    # minus mandatory paths), effective area A = U if U <= area_knee else area_knee * (U / area_knee) ** area_exponent;
+    # budget[c] = floor(A / cells_per_c). Exponent 1 = linear.
+    area_knee: int = Field(default=300, ge=1, le=40000)
+    area_exponent: float = Field(default=0.75, gt=0, le=1)
 
 
 class DeathRules(Strict):

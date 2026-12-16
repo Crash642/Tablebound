@@ -161,7 +161,7 @@ def test_group_request_honours_desired_region():
     defs = dict(catalog.defs)
     defs["grp.chests"] = GroupDef(id="grp.chests", name="Chests", kind="group", purpose="fill", members=["chest.supplies"])
     catalog = Catalog(defs=defs)
-    rows = ["#" * 20] + ["#E" + "." * 17 + "#"] + ["#" + "." * 18 + "#"] * 3 + ["#" + "." * 17 + "X#"] + ["#" * 20]
+    rows = ["#" * 20] + ["#E" + "." * 17 + "#"] + ["#" + "." * 18 + "#"] * 7 + ["#" + "." * 17 + "X#"] + ["#" * 20]
     m, _ = ascii_map("m.big", rows, regions=[region("east", 12, 1, 3, 2, kinds=["container"])])
     assert compute_capacity(m, RS).budgets["containers"] >= 2
     c = campaign([scene("s", m)], kind="free_table")

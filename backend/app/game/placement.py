@@ -23,9 +23,8 @@ from app.game.capacity import (
     adjacency,
     entry_cells,
     flood,
-    point_cells,
+    mandatory_path_cells,
     reserve_cells,
-    shortest_path,
     static_free,
 )
 from app.game.world import MapDef, Placement
@@ -59,25 +58,6 @@ class PlaceOutcome:
 
 def occupied_cells(placements: Iterable[Placement]) -> set[Cell]:
     return {(p.cell.x, p.cell.y) for p in placements if p.cell is not None}
-
-
-def mandatory_path_cells(m: MapDef, targets: Iterable[Cell] = (), ruleset: rules_mod.Ruleset | None = None) -> set[Cell]:
-    """Union of shortest paths from every entry/spawn point to every exit point and every target cell."""
-    if m.grid is None:
-        return set()
-    adj = adjacency(ruleset)
-    starts, _ = entry_cells(m)
-    starts = starts[:8]                         # many synthetic "free cell" starts: keep it cheap
-    goals = point_cells(m, ("exit",)) + list(targets)
-    out: set[Cell] = set()
-    for s in starts:
-        for g in goals:
-            if g == s:
-                continue
-            p = shortest_path(m, s, g, adj)
-            if p:
-                out.update(p)
-    return out
 
 
 def region_cells(m: MapDef, region_ids: Iterable[str]) -> set[Cell]:

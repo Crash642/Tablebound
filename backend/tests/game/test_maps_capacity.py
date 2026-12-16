@@ -28,8 +28,28 @@ def test_same_total_area_different_accessibility_gives_different_capacity():
     ca, cb = compute_capacity(a, RS), compute_capacity(b, RS)
     assert ca.accessible == 42 and cb.accessible == 12
     assert ca.budgets != cb.budgets
-    assert ca.budgets["containers"] > cb.budgets["containers"]
+    assert ca.budgets["enemies"] > cb.budgets["enemies"]
     assert ca.usable > cb.usable
+
+
+def test_budgets_use_usable_cells_and_scale_sublinearly():
+    from app.game.capacity import effective_area
+    knee, exp = RS.capacity.area_knee, RS.capacity.area_exponent
+    assert effective_area(knee, RS) == knee
+    assert effective_area(4 * knee, RS) == pytest.approx(knee * 4 ** exp)
+    hall = SHAPES["large_hall"](0)
+    c = compute_capacity(hall, RS)
+    base = c.accessible - c.reserved - c.path
+    assert c.effective_area < base
+    assert c.budgets["enemies"] < base // RS.capacity.cells_per_enemy          # below the linear budget
+    linear = RS.model_copy(update={"capacity": RS.capacity.model_copy(update={"area_exponent": 1.0})})
+    assert compute_capacity(hall, linear).budgets["enemies"] == base // RS.capacity.cells_per_enemy
+    # corridors: mandatory paths take a large share of the accessible cells -> lower budget than an open
+    # field with about the same accessible area
+    corr, field = SHAPES["corridors"](0), SHAPES["open_field"](0)
+    cc, cf = compute_capacity(corr, RS), compute_capacity(field, RS)
+    assert abs(cc.accessible - cf.accessible) < 0.1 * cf.accessible
+    assert cc.path > cf.path and cc.budgets["enemies"] < cf.budgets["enemies"]
 
 
 def test_no_grid_fallback_is_manual_cap_and_says_geometry_not_verified():

@@ -1,7 +1,8 @@
 """Scene capacity from ACTUALLY accessible cells (master task §4.1 "Ёмкость", §7.2, S6).
 
-Capacity is computed from the cells a hero can reach from the map's entry/spawn points over the
-static mask (and, when given, cells blocked by objects), never from the image size or the full grid.
+Capacity is computed from the USABLE cells a hero can reach from the map's entry/spawn points over the
+static mask (accessible minus entry/exit reserves minus mandatory paths), never from the image size or
+the full grid; large areas scale sublinearly (``effective_area``, parameters in ``Ruleset.capacity``).
 Separate budgets: containers, enemies, event triggers, rewards (``Ruleset.capacity.cells_per_*``).
 A no-grid scene gets the manual cap of the ruleset and an explicit "geometry not verified" warning.
 
@@ -167,6 +168,34 @@ def category_of(d: Definition | None) -> str | None:
     return None
 
 
+def mandatory_path_cells(m: MapDef, targets: Iterable[Cell] = (), ruleset: rules_mod.Ruleset | None = None) -> set[Cell]:
+    """Union of shortest paths from every entry/spawn point to every exit point and every target cell."""
+    if m.grid is None:
+        return set()
+    adj = adjacency(ruleset)
+    starts, _ = entry_cells(m)
+    starts = starts[:8]                         # many synthetic "free cell" starts: keep it cheap
+    goals = point_cells(m, ("exit",)) + list(targets)
+    out: set[Cell] = set()
+    for s in starts:
+        for g in goals:
+            if g == s:
+                continue
+            p = shortest_path(m, s, g, adj)
+            if p:
+                out.update(p)
+    return out
+
+
+def effective_area(usable_cells: int, ruleset: rules_mod.Ruleset | None = None) -> float:
+    """Sublinear area used for budgets: U below the knee, knee * (U / knee) ** exponent above it."""
+    cap = (ruleset or rules_mod.BUILTIN).capacity
+    u = max(0, usable_cells)
+    if u <= cap.area_knee:
+        return float(u)
+    return cap.area_knee * (u / cap.area_knee) ** cap.area_exponent
+
+
 @dataclass(frozen=True)
 class Capacity:
     geometry_verified: bool
@@ -179,15 +208,20 @@ class Capacity:
     usable: int                 # accessible - reserved - path - occupied: where new objects may go
     budgets: dict[str, int] = field(default_factory=dict)
     warnings: tuple[str, ...] = ()
+    effective_area: float = 0.0  # sublinear area the budgets are computed from
 
 
 def compute_capacity(m: MapDef, ruleset: rules_mod.Ruleset | None = None, *,
-                     occupied: Iterable[Cell] = (), path: Iterable[Cell] = (),
+                     occupied: Iterable[Cell] = (), path: Iterable[Cell] | None = None,
                      blocked: frozenset | set = frozenset(), manual_cap: int | None = None) -> Capacity:
-    """Capacity of one map / scene from its accessible cells.
+    """Capacity of one map / scene from its USABLE accessible cells.
 
-    budget[c] = min(floor(accessible / cells_per_c), usable). No grid -> every budget = manual cap
-    (default ``ruleset.capacity.no_grid_manual_cap``) and ``geometry_verified=False``.
+    U = accessible - entry/exit reserves - mandatory paths (``path``; default = shortest paths
+    entry -> exits). A = effective_area(U) (sublinear above ``capacity.area_knee``).
+    budget[c] = min(floor(A / cells_per_c), usable), usable = U - occupied (free slots right now).
+    Occupied cells never shrink the budget itself (a scene's own objects are counted against it).
+    No grid -> every budget = manual cap (default ``ruleset.capacity.no_grid_manual_cap``) and
+    ``geometry_verified=False``.
     """
     rs = ruleset or rules_mod.BUILTIN
     cap = rs.capacity
@@ -196,17 +230,21 @@ def compute_capacity(m: MapDef, ruleset: rules_mod.Ruleset | None = None, *,
         return Capacity(False, 0, 0, 0, 0, 0, 0, 0, {c: n for c in CATEGORIES},
                         ("geometry not verified: no-grid scene uses the manual cap",))
     acc, warns = accessible_cells(m, rs, blocked)
+    if path is None:
+        path = mandatory_path_cells(m, (), rs)
     res = reserve_cells(m, cap.entry_reserve_radius) & acc
     pth = (set(path) & acc) - res
     occ = (set(occupied) & acc) - res - pth
-    usable = len(acc) - len(res) - len(pth) - len(occ)
+    base = len(acc) - len(res) - len(pth)
+    usable = base - len(occ)
+    area = effective_area(base, rs)
     per = {"containers": cap.cells_per_container, "enemies": cap.cells_per_enemy,
            "event_triggers": cap.cells_per_event_trigger, "rewards": cap.cells_per_reward}
-    budgets = {c: max(0, min(math.floor(len(acc) / per[c]), usable)) for c in CATEGORIES}
+    budgets = {c: max(0, min(math.floor(area / per[c]), usable)) for c in CATEGORIES}
     if not acc:
         warns = warns + ["no accessible cell from the entry points"]
     return Capacity(True, m.grid.cols * m.grid.rows, m.free_cells(), len(acc), len(res), len(pth), len(occ),
-                    usable, budgets, tuple(warns))
+                    usable, budgets, tuple(warns), round(area, 2))
 
 
 def scene_usage(scene: Scene, m: MapDef | None, catalog: Catalog) -> dict[str, int]:
