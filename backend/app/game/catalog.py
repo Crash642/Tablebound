@@ -259,6 +259,7 @@ class WeaponDef(DefBase):
     category: Literal["melee", "ranged", "magic"]
     attack: Attack
     two_handed: bool = False
+    movement_mod: int = Field(default=0, ge=-3, le=0)    # heavy weapon counterweight while equipped
 
 
 class GearDef(DefBase):

@@ -65,6 +65,7 @@ class DerivedRules(Strict):
     defense: Linear          # target number for attacks against this character
     movement: Linear         # cells per turn on a grid scene
     melee_damage_bonus: Linear
+    spell_damage_bonus: Linear | None = None   # magic attacks; None = no stat bonus
     initiative_note: str = "fixed hero order, no initiative roll"
 
 
@@ -78,7 +79,7 @@ class CombatRules(Strict):
 
 class StatusRules(Strict):
     temp_buff_slots: Literal[1] = 1
-    debuff_replace: Literal["potency_then_remaining"] = "potency_then_remaining"
+    debuff_replace: Literal["potency_then_remaining", "total_harm"] = "potency_then_remaining"
     stun_exit_stat: Stat = "endurance"
     control_immunity_turns: int = Field(ge=0, le=5)   # after a control ends, a fresh control cannot land
     max_control_turns: int = Field(ge=1, le=10)       # hard cap of any single control effect
