@@ -32,14 +32,20 @@ def profile_counts(ref, cell=(2, 2), seeds=400, hp=None):
 
 
 def test_g09_profiles_produce_different_distributions():
+    # adjacent to the hero: attack is legal, so 'hold' is not (research S3) and advance is pointless
     gob, _, acts = profile_counts("en.goblin")
     cow, _, _ = profile_counts("en.coward")
     grd, _, _ = profile_counts("en.guard")
-    assert set(acts) == {"attack", "retreat", "hold"}          # adjacent: advance is not legal
-    assert gob["attack"] / 400 > 0.75 and gob["retreat"] == 0  # no retreat weight -> never
-    assert cow["retreat"] / 400 > 0.5 and cow["attack"] / 400 < 0.2
-    assert grd["hold"] / 400 > 0.55 and grd["retreat"] == 0
-    assert gob.most_common(1)[0][0] != cow.most_common(1)[0][0] != grd.most_common(1)[0][0]
+    assert set(acts) == {"attack", "retreat"}
+    assert gob["attack"] == 400 and grd["attack"] == 400           # no retreat weight -> always attack
+    assert cow["retreat"] / 400 > 0.7 and 0 < cow["attack"] / 400 < 0.3
+    # out of reach: aggressive advances, defensive holds, cautious retreats/holds
+    gob_far, _, acts_far = profile_counts("en.goblin", cell=(5, 5))
+    grd_far, _, _ = profile_counts("en.guard", cell=(5, 5))
+    cow_far, _, _ = profile_counts("en.coward", cell=(5, 5))
+    assert "hold" in acts_far and "attack" not in acts_far
+    assert gob_far["advance"] / 400 > 0.6 and grd_far["hold"] == 400
+    assert cow_far["advance"] == 0 and cow_far["retreat"] + cow_far["hold"] == 400
 
 
 def test_g09_only_legal_actions_are_chosen():

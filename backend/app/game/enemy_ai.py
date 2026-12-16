@@ -1,6 +1,9 @@
 """Enemy behaviour (master task §3.3, G09).
 
 1. Enumerate LEGAL actions only (range, movement, cooldown, silence, living visible targets).
+   ``hold`` is legal only when no attack is legal: a defensive profile still prefers
+   holding its position over advancing/retreating, but never idles next to a target
+   (research S3: defensive enemies held 56% of turns in the model).
 2. Weight the legal categories with the enemy definition's ``behaviour.weights``
    (attack / advance / retreat / hold / ability / support); categories with weight 0
    or no legal option are dropped.
@@ -123,7 +126,8 @@ def legal_actions(tx: "Tx", e: Character) -> dict[str, list]:
         acts["ability"] = off
     if sup:
         acts["support"] = sup
-    acts["hold"] = [None]
+    if not atk:
+        acts["hold"] = [None]      # holding is only an option when no attack is legal (research S3)
     return acts
 
 

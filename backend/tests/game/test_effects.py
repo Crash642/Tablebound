@@ -252,3 +252,41 @@ def test_g08_active_control_is_never_refreshed_by_a_second_source():
     assert pt.characters["bob"].debuffs["stun"].remaining == 1
     pt, landed, _ = with_effect(pt, ctx, "bob", "fx.root")
     assert not landed and "root" not in pt.characters["bob"].debuffs
+
+
+def test_g07_total_harm_policy_selected_by_ruleset():
+    from app.game.rules import BUILTIN
+    rs = BUILTIN.model_copy(update={"statuses": BUILTIN.statuses.model_copy(update={"debuff_replace": "total_harm"})})
+    pt, ctx = start_game(make_version(), [hero("ann")], ruleset=rs)
+    pt, _, _ = with_effect(pt, ctx, "ann", "fx.poison")               # 2 x 3 = 6
+    pt, landed, _ = with_effect(pt, ctx, "ann", "fx.poison_weak_long")  # 1 x 6 = 6: not greater -> kept
+    assert not landed and pt.characters["ann"].debuffs["poison"].ref == "fx.poison"
+    pt, landed, _ = with_effect(pt, ctx, "ann", "fx.poison_strong")    # 4 x 1 = 4 < 6: weaker in total -> kept
+    assert not landed
+    pt, landed, _ = with_effect(pt, ctx, "ann", "fx.poison_equal_long")  # 2 x 5 = 10 > 6 -> replaces
+    assert landed and pt.characters["ann"].debuffs["poison"].remaining == 5
+    pt.characters["ann"].debuffs["poison"].remaining = 1                # 2 x 1 = 2 left
+    pt, landed, _ = with_effect(pt, ctx, "ann", "fx.poison_weak_long")  # 6 > 2 -> replaces
+    assert landed and pt.characters["ann"].debuffs["poison"].ref == "fx.poison_weak_long"
+
+
+def test_weapon_movement_counterweight_and_spell_damage_bonus():
+    from app.game.rules import BUILTIN, Linear
+    heavy = {"id": "wpn.maul", "kind": "weapon", "name": "Maul", "category": "melee", "two_handed": True,
+             "movement_mod": -1, "attack": {"name": "maul", "stat": "strength", "range": 1, "damage": 4}}
+    mage = {"id": "cls.mage", "kind": "class", "name": "Mage", "weapon_categories": ["magic"],
+            "starting_items": ["wpn.staff"]}
+    rs = BUILTIN.model_copy(update={"derived": BUILTIN.derived.model_copy(
+        update={"spell_damage_bonus": Linear(base=0, per={"intellect": 1}, min=0, max=5)})})
+    v = make_version([{"id": "g", "ref": "en.statue", "cell": {"x": 3, "y": 2}}], extra_defs=[heavy, mage])
+    pt, ctx = start_game(v, [hero("ann"), hero("mia", cls="cls.mage")], ruleset=rs)
+    base = fx.movement(ctx, pt.characters["ann"])
+    pt = pt.model_copy(deep=True)
+    pt.characters["ann"].inventory.append("wpn.maul")
+    pt, _ = ok(pt, ctx, {"type": "equip", "hero": "ann", "item": "wpn.maul"})
+    assert fx.movement(ctx, pt.characters["ann"]) == base - 1
+    pt, _ = ok(pt, ctx, {"type": "end_turn", "hero": "ann"})
+    hp = pt.characters["s1.g"].hp
+    ctx.rng.push(5, 5)
+    pt, out = ok(pt, ctx, {"type": "attack", "hero": "mia", "target": "s1.g"})   # staff 2 + intellect 2
+    assert hp - pt.characters["s1.g"].hp == 4

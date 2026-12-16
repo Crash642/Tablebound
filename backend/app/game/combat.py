@@ -88,7 +88,11 @@ def unarmed(tx: "Tx") -> Attack:
 def attack_check(tx: "Tx", attacker: Character, target: Character, attack: Attack, origin: str,
                  extra_ops: list[Any] | None = None) -> PendingCheck | None:
     """An active attack is ALWAYS a check vs the target's defense (no auto-hit, even 'unblockable')."""
-    ctx = {"target": target.id, "attack": attack.model_dump(mode="json"), "origin": origin,
+    from app.game.catalog import WeaponDef
+    src = tx.ctx.catalog.defs.get(origin)
+    # magic: a magic-category weapon, or a non-weapon attack (ability / item) driven by intellect
+    magic = src.category == "magic" if isinstance(src, WeaponDef) else attack.stat == "intellect"
+    ctx = {"target": target.id, "attack": attack.model_dump(mode="json"), "origin": origin, "magic": magic,
            "extra_ops": [o.model_dump(mode="json") for o in (extra_ops or [])]}
     return start_check(tx, attacker, "attack", attack.stat, defense(tx.ctx, target), attack.accuracy, ctx)
 
@@ -104,7 +108,7 @@ def _attack_cont(tx: "Tx", pc: PendingCheck, success: bool, faces: list[int], to
         return
     atk = Attack.model_validate(pc.context["attack"])
     rules = tx.ctx.ruleset.combat
-    dmg = atk.damage + damage_bonus(tx.ctx, attacker, melee=atk.range == 1)
+    dmg = atk.damage + damage_bonus(tx.ctx, attacker, melee=atk.range == 1, magic=bool(pc.context.get("magic")))
     if pc.context.get("_crit"):
         dmg = dmg * 2 if rules.crit == "max_roll_double" else dmg + 2
     dmg = max(rules.min_damage_on_hit, dmg)

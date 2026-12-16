@@ -7,10 +7,13 @@ Deterministic status policy (research default, documented here and in tests):
   ``ruleset.stats.effective_min..effective_max``.
 * One temporary buff per character: ANY newly applied lasting buff replaces the
   current one (even if weaker or of another type); the old one never returns.
-* Debuffs / neutral lasting effects coexist by ``canonical``. Same canonical: the
-  new one replaces the old only if potency is higher, or potency is equal and its
-  duration is longer than the remaining turns. A weaker one never removes or
-  shortens a stronger one.
+* Debuffs / neutral lasting effects coexist by ``canonical``. Same canonical, policy
+  ``ruleset.statuses.debuff_replace``:
+  - ``potency_then_remaining``: the new one replaces the old only if potency is higher,
+    or potency is equal and its duration is longer than the remaining turns;
+  - ``total_harm``: the new one replaces the old only if potency x duration is greater
+    than old potency x remaining turns.
+  Either way a weaker one never removes or shortens a stronger one.
 * Permanent properties (passive abilities, gear) and instant effects never use the buff slot.
 * Order at the start of a character's own turn: (1) control immunity -1,
   (2) periodic ticks (debuffs by canonical order, then the buff), (3) control check
@@ -30,6 +33,7 @@ from typing import TYPE_CHECKING, Any
 from app.game.catalog import (
     ClassDef, EffectDef, EffectDef_, EncounterDef, GearDef, OpApplyEffect, OpAtmosphere, OpDamage, OpEndTurn,
     OpGiveItem, OpHeal, OpNarrate, OpRemoveEffect, OpRevealArea, OpSetFlag, OpSpawnEncounter, OpStartQuest,
+    WeaponDef,
 )
 from app.game.rules import STATS
 from app.game.state import Character, EngineReject, StatusInst
@@ -45,6 +49,12 @@ def _effect(ctx: "EngineContext", ref: str) -> EffectDef_:
     if not isinstance(d, EffectDef):
         raise EngineReject("bad_reference", f"{ref} is not an effect")
     return d.effect
+
+
+def _weapon(ctx: "EngineContext", ch: Character) -> WeaponDef | None:
+    ref = ch.equipped.get("weapon")
+    d = ctx.catalog.defs.get(ref) if ref else None
+    return d if isinstance(d, WeaponDef) else None
 
 
 def _gear(ctx: "EngineContext", ch: Character) -> list[GearDef]:
@@ -100,13 +110,20 @@ def movement(ctx: "EngineContext", ch: Character) -> int:
         return 0
     v = ctx.ruleset.eval(ctx.ruleset.derived.movement, effective_stats(ctx, ch))
     v += sum(g.movement_mod for g in _gear(ctx, ch))
+    w = _weapon(ctx, ch)
+    if w is not None:
+        v += w.movement_mod          # heavy weapon counterweight (<= 0)
     v += sum(e.movement_mod for e in active_modifiers(ctx, ch))
     return max(0, v)
 
 
-def damage_bonus(ctx: "EngineContext", ch: Character, melee: bool) -> int:
+def damage_bonus(ctx: "EngineContext", ch: Character, melee: bool, magic: bool = False) -> int:
+    """Effect damage mods + melee stat bonus (range-1 non-magic attacks) or spell bonus (magic attacks)."""
     v = sum(e.damage_mod for e in active_modifiers(ctx, ch))
-    if melee:
+    spell = ctx.ruleset.derived.spell_damage_bonus
+    if magic and spell is not None:
+        v += ctx.ruleset.eval(spell, effective_stats(ctx, ch))
+    elif melee and not magic:
         v += ctx.ruleset.eval(ctx.ruleset.derived.melee_damage_bonus, effective_stats(ctx, ch))
     return v
 
@@ -208,7 +225,11 @@ def apply_effect(tx: "Tx", target: Character, ref: str, source: str | None) -> b
         return True
     old = target.debuffs.get(e.canonical)
     if old is not None:
-        stronger = e.potency > old.potency or (e.potency == old.potency and duration > old.remaining)
+        if tx.ctx.ruleset.statuses.debuff_replace == "total_harm":
+            # potency x remaining turns; the new one must be strictly worse for the target
+            stronger = e.potency * duration > old.potency * old.remaining
+        else:
+            stronger = e.potency > old.potency or (e.potency == old.potency and duration > old.remaining)
         if not stronger:
             tx.log("status_kept", aud, target=target.id, effect=ref, canonical=e.canonical,
                    kept=old.ref, remaining=old.remaining)
