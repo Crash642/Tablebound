@@ -1,8 +1,7 @@
 // Projection table session (kept infrastructure, ADR-0012): Settings → Projector drives /display.
-// Replaces the prototype /gm + /display specs (sync/m1/audit), whose pages were removed with the G1 engine.
 import { expect, test, type Page } from '@playwright/test';
 
-const PUBLIC_KEYS = ['blackout', 'dice', 'projection', 'revision', 'scene', 'test_pattern'];
+const PUBLIC_KEYS = ['blackout', 'projection', 'revision', 'test_pattern'];
 
 /** Fraction of sampled canvas pixels that are not black (WebGL2 with preserveDrawingBuffer). */
 async function litFraction(page: Page): Promise<number> {
@@ -54,7 +53,6 @@ test('settings projector lights the table and shows the test pattern on /display
   for (const m of states) {
     expect(m.role).toBe('display');
     expect(Object.keys(m.state).sort()).toEqual(PUBLIC_KEYS);
-    expect(m.state.scene).toBeNull();
   }
   await dispCtx.close();
 });
@@ -78,7 +76,7 @@ test('removed prototype pages are gone and the old routes answer 404', async ({ 
     await page.goto(path);
     await expect(page.getByText(/Неизвестный адрес|Unknown address/).first()).toBeVisible();
   }
-  for (const url of ['/api/campaigns', '/api/adventures', '/api/library/packs', '/api/tablesets']) {
+  for (const url of ['/api/campaigns', '/api/adventures', '/api/library/packs', '/api/tablesets', '/api/remote/devices']) {
     expect((await page.request.get(url)).status()).toBe(404);
   }
 });

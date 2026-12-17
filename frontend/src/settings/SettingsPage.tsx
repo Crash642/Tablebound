@@ -13,10 +13,10 @@ import { Modal } from '../app/menu/Modal';
 import { MENU_AUDIO_SLOT, menuAudioPresent, publishAudio } from '../app/menu/useMenuAudio';
 import { navigate, setQuery, useRoute } from '../app/router';
 import { describeError, isMissing, LoadState, NotAvailable, useLoad } from '../app/ui';
-import { CalibrationTab } from '../gm/CalibrationTab';
+import { CalibrationTab } from '../calibration/CalibrationTab';
 import { gridStyle } from '../game/Board';
 import { LanPanel } from '../game/LanPanel';
-import { errorText as gmErrorText, type GmCtx } from '../gm/ui';
+import { errorText as calibrationErrorText, type CalibrationCtx } from '../calibration/ui';
 import { applyMotion, setLanguage, useT } from '../i18n';
 import { publicFromSession } from '../shared/protocol';
 import { useSession } from '../state/session';
@@ -233,7 +233,7 @@ function Projector() {
   const notify = useCallback((kind: 'ok' | 'err', text: string) => setNote({ kind, text }), []);
   const run = useCallback(async (type: string, payload: object, okText?: string) => {
     const r = await send(type, payload);
-    if (r.status === 'committed') { if (okText) notify('ok', okText); } else notify('err', gmErrorText(r));
+    if (r.status === 'committed') { if (okText) notify('ok', okText); } else notify('err', calibrationErrorText(r));
     return r;
   }, [send, notify]);
   return (
@@ -242,7 +242,7 @@ function Projector() {
       {note && <div className={`notice ${note.kind}`} role="status" onClick={() => setNote(null)}>{note.text}</div>}
       {!state || !sessionId
         ? <p className="muted">{status === 'offline' ? t('settings.projector.offline') : status === 'unauthorized' ? t('settings.projector.unauthorized') : t('common.loading')}</p>
-        : <div className="calibration-host"><CalibrationTab ctx={{ state, sessionId, run, notify } as GmCtx} pub={pub} displays={displays} /></div>}
+        : <div className="calibration-host"><CalibrationTab ctx={{ state, run, notify } as CalibrationCtx} pub={pub} displays={displays} /></div>}
     </div>
   );
 }

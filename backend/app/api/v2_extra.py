@@ -391,10 +391,7 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, playthrou
         if body.heroes:
             out["start"] = {"status": "committed", "revision": info["revision"], "error": None}
         info2, state = plays.load(info["id"])
-        try:
-            out["state"] = plays.view(info2, state, Actor("gm"), False)
-        except StoreError:
-            out["state"], out["state_unavailable"] = None, "views_not_implemented"
+        out["state"] = plays.view(info2, state, Actor("gm"), False)
         return out
 
     return router

@@ -134,8 +134,6 @@ def test_player_roles_never_get_gm_view(c):
     pl = {"x-role": "player", "x-device": "d1"}
     r = c.get(f"/api/v2/playthroughs/{pid}/state", headers=pl)
     assert r.status_code == 200 and r.json()["state"]["audience"] == "public" and "gm-only" not in r.text
-    rem = c.get(f"/api/v2/playthroughs/{pid}/state", headers={"x-role": "remote", "x-device": "d2"})
-    assert rem.status_code == 403 and "gm-only" not in rem.text              # legacy projector remote: not bound (QA-007)
     nogm = c.post("/api/v2/playthroughs", json={"campaign_id": "camp.one", "version": 1, "mode": "no_gm"}).json()
     assert "gm-only" not in json.dumps(nogm)                                 # the host of a no-GM game is not a GM
     assert c.get(f"/api/v2/playthroughs/{nogm['id']}/state").json()["state"]["audience"] == "public"
@@ -168,18 +166,6 @@ def test_device_sees_only_the_heroes_it_controls():
     assert audience_for(Actor("gm"), False, "no_gm", True, st) == Audience("gm")        # editor test author
 
 
-def test_without_views_module_state_is_refused_not_leaked(published, monkeypatch):
-    import sys
-
-    monkeypatch.setitem(sys.modules, "app.game.views", None)
-    a = FastAPI()
-    a.include_router(build_router(published, resolver, playthroughs=Playthroughs(
-        published, reducer=fake_reducer, initializer=fake_init)))
-    c = TestClient(a)
-    created = c.post("/api/v2/playthroughs", json={"campaign_id": "camp.one", "version": 1, "mode": "gm"}).json()
-    assert created["state"] is None and "gm-only" not in json.dumps(created)
-    r = c.get(f"/api/v2/playthroughs/{created['id']}/state", headers={"x-role": "player", "x-device": "d1"})
-    assert r.status_code == 501 and "gm-only" not in r.text
 
 
 def test_test_playthrough_hidden_from_players_and_lists(c):

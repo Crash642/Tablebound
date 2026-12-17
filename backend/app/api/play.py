@@ -47,7 +47,7 @@ from app.play.table import board_for
 from app.play.testplay import DebugIn, PlayStore, create_test
 from app.services.lan import is_lan, local_interfaces, qr_svg
 from app.store.db import Store
-from app.store.errors import Conflict, Gated, NotFound, StoreError
+from app.store.errors import Conflict, NotFound, StoreError
 from app.store.playthroughs import PlayCommand, StaleRevision, audience_for, visible_log
 
 
@@ -146,10 +146,7 @@ class PlayService:
     def view(self, pid: str, who: PlayPrincipal) -> dict:
         info = self.bound(who, pid)
         info, state = self.plays.load(pid)
-        try:
-            msg = render(self.plays, who, info, state, self.plays.version_of(pid))
-        except Gated:
-            raise
+        msg = render(self.plays, who, info, state, self.plays.version_of(pid))
         return {k: info[k] for k in ("id", "mode", "test", "status", "revision")} | {"view": msg["view"]}
 
     def command(self, pid: str, cmd: PlayCommand, who: PlayPrincipal, publish: bool = True) -> dict:
@@ -166,11 +163,8 @@ class PlayService:
         try:
             res = self.plays.apply(pid, cmd, actor)
         except StaleRevision as e:
-            try:
-                info2, st2 = self.plays.load(pid)
-                e.view = render(self.plays, who, info2, st2, self.plays.version_of(pid))["view"]
-            except Gated:
-                e.view = None
+            info2, st2 = self.plays.load(pid)
+            e.view = render(self.plays, who, info2, st2, self.plays.version_of(pid))["view"]
             raise
         log = res.get("log") or []
         if publish and res.get("status") == "committed" and not res.get("replayed"):

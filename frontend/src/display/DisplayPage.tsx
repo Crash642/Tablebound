@@ -1,10 +1,10 @@
 /**
- * /display — the clean projector output. No panels, no cursor, no GM data
- * (the server only ever sends the public DTO and public dice to this role).
+ * /display — the clean projector output of the calibration table session (Settings → Projector): black or the
+ * calibration test pattern. No panels, no cursor, no GM data (the server only sends the public DTO here).
  */
 import { useEffect, useState } from 'react';
 import { ProjectionCanvas } from '../renderer/ProjectionCanvas';
-import { useDiceTray } from '../renderer/useDiceTray';
+import { useT } from '../i18n';
 import { useSession } from '../state/session';
 
 function deviceSize() {
@@ -19,20 +19,8 @@ function report(ws: WebSocket) {
 
 export function DisplayPage() {
   const [size, setSize] = useState(deviceSize);
-  const tray = useDiceTray();
-  const { state, status, ws, sessionId } = useSession('display', {
-    onOpen: report,
-    // `state` is read when the message arrives (after render), i.e. the latest snapshot.
-    onLive: (m) => m.type === 'dice' && tray.add(m.roll, state?.dice),
-  });
-  const blackout = state?.blackout ?? true;
-  const { clear } = tray;
-  useEffect(() => {
-    if (blackout) clear(); // blackout wins: dice never reappear after it is lifted
-  }, [blackout, clear]);
-  useEffect(() => {
-    clear(); // another campaign: rolls of the previous one never finish on this table (audit А-04)
-  }, [sessionId, clear]);
+  const t = useT();
+  const { state, status, ws } = useSession('display', { onOpen: report });
 
   useEffect(() => {
     const onResize = () => {
@@ -50,14 +38,12 @@ export function DisplayPage() {
     >
       <ProjectionCanvas
         state={state}
-        sessionId={sessionId}
-        rolls={tray.rolls}
         outW={size.w}
         outH={size.h}
         style={{ width: '100vw', height: '100vh', display: 'block' }}
       />
-      {status === 'offline' && <div className="display-offline" title="Нет связи с сервером; показано последнее состояние" />}
-      {!state && status !== 'offline' && <div className="display-hint">Ожидание пульта ведущего…</div>}
+      {status === 'offline' && <div className="display-offline" title={t('display.offline')} />}
+      {!state && status !== 'offline' && <div className="display-hint">{t('display.waiting')}</div>}
     </div>
   );
 }

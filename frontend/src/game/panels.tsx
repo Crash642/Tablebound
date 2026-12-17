@@ -391,18 +391,6 @@ export function turnState(view: GameView, heroId: string | null | undefined, bus
   return { myTurn, canAct, canEnd, reason };
 }
 
-/** The line next to "end turn": your turn / why it cannot be ended now / waiting. */
-export function TurnHint({ view, heroId }: { view: GameView; heroId: string | null | undefined }) {
-  const t = useT();
-  const { myTurn, reason } = turnState(view, heroId);
-  return (
-    <span className="grow" data-testid="turn-hint">
-      <strong>{myTurn ? t('play.your_turn') : t('play.wait_turn')}</strong>
-      {reason && reason !== 'over' && <span className="muted small block" data-testid="end-blocked">{t(`play.end_blocked.${reason}`)}</span>}
-    </span>
-  );
-}
-
 /** P5: a turn change is announced (in a solo game the same hero acts again in the next round — visibly). */
 export function TurnBanner({ view }: { view: GameView }) {
   const t = useT();

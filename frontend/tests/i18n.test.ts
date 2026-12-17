@@ -6,16 +6,6 @@ import { CATALOGS, errorText, setLanguage, t, translate } from '../src/i18n';
 const SRC = join(__dirname, '..', 'src');
 const CYRILLIC = /[А-Яа-яЁё]/;
 
-/**
- * Screens written before G0.1 still carry Russian literals; they move to the catalogs gradually
- * (ADR-0010 clarification 3). The list only shrinks: a new .tsx file must not be added here, and a
- * file that no longer has literals must be removed from it (the test says so).
- */
-const LEGACY = new Set([
-  'display/DisplayPage.tsx',
-  'gm/CalibrationTab.tsx',
-  'gm/ui.tsx',
-]);
 
 function tsxFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -30,15 +20,9 @@ function code(text: string): string {
 describe('localization (G0-15)', () => {
   const files = tsxFiles(SRC).map((f) => ({ rel: relative(SRC, f).replaceAll('\\', '/'), text: code(readFileSync(f, 'utf8')) }));
 
-  it('new screens have no literal Russian text in .tsx', () => {
-    const offenders = files.filter((f) => !LEGACY.has(f.rel) && CYRILLIC.test(f.text)).map((f) => f.rel);
+  it('no screen has literal Russian text in .tsx (every text comes from the catalogs)', () => {
+    const offenders = files.filter((f) => CYRILLIC.test(f.text)).map((f) => f.rel);
     expect(offenders).toEqual([]);
-  });
-
-  it('the legacy list only shrinks', () => {
-    const clean = files.filter((f) => LEGACY.has(f.rel) && !CYRILLIC.test(f.text)).map((f) => f.rel);
-    const gone = [...LEGACY].filter((rel) => !files.some((f) => f.rel === rel));
-    expect({ remove_from_LEGACY: [...clean, ...gone] }).toEqual({ remove_from_LEGACY: [] });
   });
 
   it('ru and en catalogs have the same keys and the same {params}', () => {

@@ -5,8 +5,8 @@
   GET  /api/v2/media/credits    attribution lines (author, licence, attribution text; no ids, no paths);
                                 main listener, or a LAN request carrying a paired device token
   GET  /api/v2/media/{asset_id} the bytes of one asset by id, exact MIME, nosniff; main listener, or a LAN
-                                request carrying a paired device token (Authorization header): a rules-v2
-                                play device (app.play.principal) or a legacy remote-pairing device
+                                request carrying a paired play device token (Authorization header,
+                                app.play.principal)
 Without a pack every list is empty and every id answers 404 — the clients show their placeholders.
 """
 
@@ -33,20 +33,16 @@ def _err(status: int, code: str, message: str) -> JSONResponse:
 
 
 def build_router(store: Store, principal: Callable[[Request], Any],
-                 play_principal: Callable[[Request], Any] | None = None) -> APIRouter:
-    """``principal``: main.py's resolver (loopback GM / legacy paired devices); ``play_principal``: the play
-    layer's resolver (a valid, not revoked v2-play device token -> its principal, otherwise None)."""
+                 play_principal: Callable[[Request], Any]) -> APIRouter:
+    """``principal``: main.py's resolver (the GM on this computer); ``play_principal``: the play layer's
+    resolver (a valid, not revoked play device token -> its principal, otherwise None)."""
     router = APIRouter(prefix="/api/v2/media")
     media.ensure_tables(store)
 
     def lan_device_missing(request: Request) -> JSONResponse | None:
         """Read access to media bytes / credits: always on the main listener; on the LAN only with a paired
-        device token (legacy or v2-play). Anonymous LAN requests are refused."""
-        if not is_lan(request.scope):
-            return None
-        if principal(request) is not None:
-            return None
-        if play_principal is not None and play_principal(request) is not None:
+        device token. Anonymous LAN requests are refused."""
+        if not is_lan(request.scope) or play_principal(request) is not None:
             return None
         return _err(401, "unauthorized", "Требуется сопряжение устройства")
 

@@ -160,13 +160,16 @@ def test_pixel_bomb_refused(store, tmp_path):
     assert rep["problems"] == [{"id": "icon.big", "code": "too_many_pixels"}]
 
 
-def _client(store, role="gm", lan=False):
+def _client(store, role="gm", lan=False, device=False):
+    """``role``: what main.py's resolver says (the GM on this computer, never on the LAN); ``device``: the
+    request carries a valid play device token (a paired phone)."""
     class P:
         def __init__(self, r):
             self.role, self.device_id = r, None
 
     app = FastAPI()
-    app.include_router(api_media.build_router(store, lambda request: P(role) if role else None))
+    app.include_router(api_media.build_router(store, lambda request: P(role) if role else None,
+                                              play_principal=lambda request: P("hero") if device else None))
     if not lan:
         return TestClient(app)
 
@@ -210,8 +213,8 @@ def test_api_import_list_serve_and_credits(store, monkeypatch, tmp_path):
 def test_api_listing_and_import_are_gm_on_this_computer_only(store, monkeypatch, tmp_path):
     monkeypatch.setenv("TABLEBOUND_MEDIA_PACK", str(good_pack(tmp_path)))
     _client(store).post("/api/v2/media/import")
-    assert _client(store, role="remote").get("/api/v2/media").status_code == 403
-    assert _client(store, role="remote").post("/api/v2/media/import").status_code == 403
+    assert _client(store, role=None, device=True).get("/api/v2/media").status_code == 401   # a phone is no GM
+    assert _client(store, role=None, device=True).post("/api/v2/media/import").status_code == 401
     assert _client(store, role=None).get("/api/v2/media").status_code == 401
 
 
@@ -219,7 +222,7 @@ def test_lan_files_need_a_paired_device_and_never_list(store, monkeypatch, tmp_p
     monkeypatch.setenv("TABLEBOUND_MEDIA_PACK", str(good_pack(tmp_path)))
     _client(store).post("/api/v2/media/import")
     assert _client(store, role=None, lan=True).get("/api/v2/media/icon.item.a").status_code == 401
-    assert _client(store, role="remote", lan=True).get("/api/v2/media/icon.item.a").status_code == 200
+    assert _client(store, role=None, lan=True, device=True).get("/api/v2/media/icon.item.a").status_code == 200
     assert _client(store, role="gm", lan=True).get("/api/v2/media").status_code == 403
     assert _client(store, role="gm", lan=True).post("/api/v2/media/import").status_code == 403
 

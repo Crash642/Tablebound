@@ -7,10 +7,9 @@ import uuid
 
 from pydantic import BaseModel
 
-from app.domain.dice import seeded_rng
 from app.main import create_app
 from app.services import hardware
-from app.services.commands import GM, CommandIn, CommandService, Live, Rejected, Spec
+from app.services.commands import GM, CommandIn, CommandService, Rejected, Spec
 from app.services.handlers import HANDLERS
 from app.storage.db import CommandRow, ProjectionProfileRow
 from tests.conftest import Api, LoopbackClient, cmd
@@ -46,7 +45,7 @@ def test_health_and_fresh_table_session(client, data_dir):
     a = Api(client)
     s = a.state()
     assert s["blackout"] is True and s["test_pattern"] is False and s["revision"] == 0
-    assert set(s) == {"name", "revision", "blackout", "test_pattern", "projection", "dice"}
+    assert set(s) == {"name", "revision", "blackout", "test_pattern", "projection"}
     assert sorted(p.name for p in data_dir.iterdir() if p.suffix == ".db") == ["tablebound2.db"]
 
 
@@ -106,8 +105,8 @@ def test_display_ws_gets_public_dto_only_and_blackout(api):  # AC-02
     with api.c.websocket_connect(f"/ws/sessions/{api.sid}?role=display") as ws:
         assert ws.receive_json()["type"] == "hello"
         msg = ws.receive_json()
-        assert msg["role"] == "display" and msg["state"]["scene"] is None
-        assert set(msg["state"]) == {"revision", "blackout", "test_pattern", "projection", "scene", "dice"}
+        assert msg["role"] == "display"
+        assert set(msg["state"]) == {"revision", "blackout", "test_pattern", "projection"}
         api.ok("test_pattern.set", {"on": True})
         assert ws.receive_json()["state"]["test_pattern"] is False  # dark table: no test pattern either
         api.ok("blackout.set", {"on": False})
@@ -200,30 +199,33 @@ def test_handler_failure_rolls_back_side_writes(app, client):
         ctx.db.flush()
         raise Rejected("boom", "fails after a side write")
 
-    failing = CommandService(service._sm, HANDLERS | {"test.fail": Spec(_Any, half_then_fail)}, seeded_rng(1))
+    failing = CommandService(service._sm, HANDLERS | {"test.fail": Spec(_Any, half_then_fail)})
     st = service.load(sid)
-    res, after, changed, live = failing.apply(sid, CommandIn(command_id=uuid.uuid4().hex, type="test.fail"), GM)
-    assert res.status == "rejected" and not changed and not live
+    res, after, changed = failing.apply(sid, CommandIn(command_id=uuid.uuid4().hex, type="test.fail"), GM)
+    assert res.status == "rejected" and not changed
     assert service.load(sid) == st
     with service._sm() as db:
         assert db.get(ProjectionProfileRow, "half") is None
         assert db.get(CommandRow, (sid, res.command_id)) is not None  # the rejection itself is recorded
 
 
-def test_retry_emits_no_second_live_message(app, client):
-    """Ephemeral live messages go out once after the commit, never on a retry (no second animation)."""
+def test_snapshot_written_with_projector_dice_settings_still_loads(app, client):
+    """Format step: table-session snapshots written before 2026-12-18 carry the removed `dice` settings."""
+    import json
+
+    from app.storage.db import SessionRow
     service: CommandService = app.state.service
     sid = client.get("/api/active").json()["session_id"]
-
-    def flash(ctx, s, p):
-        s.test_pattern = not s.test_pattern
-        ctx.live.append(Live(frozenset({"gm"}), {"type": "flash"}))
-
-    svc = CommandService(service._sm, HANDLERS | {"test.flash": Spec(_Any, flash)}, seeded_rng(1))
-    c = CommandIn(command_id=uuid.uuid4().hex, type="test.flash")
-    r1, _, changed1, live1 = svc.apply(sid, c, GM)
-    r2, _, changed2, live2 = svc.apply(sid, c, GM)
-    assert r1 == r2 and changed1 and len(live1) == 1 and not changed2 and live2 == []
+    with service._sm() as db:
+        row = db.get(SessionRow, sid)
+        row.state_json = json.dumps(json.loads(row.state_json) | {"dice": {"animate": True, "duration_s": 8}})
+        db.commit()
+    st = service.load(sid)
+    assert st.blackout is True and "dice" not in st.model_dump()
+    r = client.post(f"/api/sessions/{sid}/commands", json=cmd("blackout.set", {"on": False})).json()
+    assert r["status"] == "committed"
+    with service._sm() as db:
+        assert "dice" not in json.loads(db.get(SessionRow, sid).state_json)
 
 
 def test_ws_receives_revisions_in_order_under_concurrency(api):
@@ -259,6 +261,8 @@ def test_removed_prototype_routes_are_gone(client):
                          ("get", "/api/tablesets"), ("get", "/api/authoring/scenarios"),
                          ("post", "/api/generator/preview"), ("post", "/api/ai/draft"), ("get", "/api/library/packs"),
                          ("get", "/api/sessions/main/dice"), ("get", "/api/sessions/main/events/log"),
-                         ("get", "/api/sessions/main/scenes/x/fog.png")):
+                         ("get", "/api/sessions/main/scenes/x/fog.png"), ("get", "/api/sessions/main/remote-state"),
+                         ("post", "/api/remote/invitations"), ("post", "/api/remote/pair"), ("get", "/api/remote/me"),
+                         ("get", "/api/remote/devices")):
         r = getattr(client, method)(path)
         assert r.status_code in (404, 405), (path, r.status_code)

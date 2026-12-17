@@ -13,9 +13,6 @@ from app.services import hardware
 from app.services.commands import Ctx, Rejected, Spec, new_id
 
 
-GM_REMOTE = frozenset({"gm", "remote"})
-
-
 class _P(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
@@ -99,6 +96,6 @@ HANDLERS: dict[str, Spec] = {
     "projection.mark_verified": Spec(Verified, projection_mark_verified),
     "projection.save_profile": Spec(Name, projection_save_profile),
     "projection.load_profile": Spec(ProfileRef, projection_load_profile),
-    "blackout.set": Spec(Flag, blackout_set, GM_REMOTE),
+    "blackout.set": Spec(Flag, blackout_set),
     "test_pattern.set": Spec(Flag, test_pattern_set),
 }

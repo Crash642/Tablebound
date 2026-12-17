@@ -3,11 +3,10 @@
  * the math; they do not replace measuring the real projected image with a ruler.
  */
 import { describe, expect, it } from 'vitest';
-import { apply, distance, homography, mapToTable, validateQuad, type Vec2 } from '../src/calibration/geometry';
+import { apply, distance, homography, validateQuad, type Vec2 } from '../src/calibration/geometry';
 import { outputTransform } from '../src/renderer/ProjectionCanvas';
-import { sceneMapToTable } from '../src/renderer/renderTable';
-import { fitView, screenToMap, zoomAt } from '../src/gm/editorMath';
-import type { Grid, Placement, ProjectionProfile } from '../src/shared/protocol';
+import { fitView, screenToMap, zoomAt } from '../src/workshop/maps/view';
+import type { ProjectionProfile } from '../src/shared/protocol';
 
 const full = (w: number, h: number): Vec2[] => [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }];
 
@@ -123,43 +122,14 @@ describe('invalid profiles', () => {
   }
 });
 
-describe('physical scale under pan / zoom / rotation', () => {
-  const grid: Grid = { kind: 'square', map_cell_px: 70, origin_map_px: { x: 0, y: 0 }, opacity: 0.5, color: '#000000', snap: true, units_per_cell: 5, unit_name: 'фт' };
-  const base: Placement = { scale_mode: 'true', cell_mm: 25.4, rotation: 0, center_mm: { x: 450, y: 250 }, anchor_map_px: { x: 1050, y: 700 } };
-  const scene = (pl: Placement) => ({ placement: pl, grid, map_w_px: 2100, map_h_px: 1400 });
-
-  for (const rotation of [0, 90, 180, 270] as const) {
-    for (const center of [{ x: 450, y: 250 }, { x: -300, y: 1200 }]) {
-      it(`one cell = 25.4 mm at rotation ${rotation}°, centre ${center.x},${center.y}`, () => {
-        const M = sceneMapToTable(scene({ ...base, rotation, center_mm: center }), profile());
-        const a = apply(M, { x: 700, y: 700 }), b = apply(M, { x: 770, y: 700 }), c = apply(M, { x: 700, y: 770 });
-        expect(distance(a, b)).toBeCloseTo(25.4, 9);
-        expect(distance(a, c)).toBeCloseTo(25.4, 9);
-      });
-    }
-  }
-
-  it('GM editor zoom/pan never changes the table transform', () => {
-    const pl = { ...base };
-    const before = sceneMapToTable(scene(pl), profile());
+describe('map editor view', () => {
+  it('zoom keeps the map point under the cursor', () => {
     let v = fitView(2100, 1400, 1200, 800);
     const anchor = { x: 400, y: 300 };
     const m0 = screenToMap(v, anchor);
     v = zoomAt(zoomAt(v, anchor, 3), anchor, 0.7);
     const m1 = screenToMap(v, anchor);
-    expect(m1.x).toBeCloseTo(m0.x, 9); // zoom keeps the point under the cursor
+    expect(m1.x).toBeCloseTo(m0.x, 9);
     expect(m1.y).toBeCloseTo(m0.y, 9);
-    expect(sceneMapToTable(scene(pl), profile())).toEqual(before);
-  });
-
-  it('a different table size changes nothing about true-scale cells', () => {
-    const M = sceneMapToTable(scene(base), profile({ table_w_mm: 1500, table_h_mm: 900 }));
-    expect(distance(apply(M, { x: 0, y: 0 }), apply(M, { x: 70, y: 0 }))).toBeCloseTo(25.4, 9);
-    expect(mapToTable({ ...base, map_cell_px: 70 })).toEqual(sceneMapToTable(scene(base), profile()));
-  });
-
-  it('fit mode is NOT true scale (and the UI must say so)', () => {
-    const M = sceneMapToTable(scene({ ...base, scale_mode: 'fit' }), profile());
-    expect(distance(apply(M, { x: 0, y: 0 }), apply(M, { x: 70, y: 0 }))).not.toBeCloseTo(25.4, 1);
   });
 });

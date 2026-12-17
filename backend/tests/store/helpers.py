@@ -61,8 +61,9 @@ def a_campaign(id_: str = "camp.one", name: str = "Башня", map_id: str = "m
             "start_scene": "s1", "start_point": "in", "texts": {"end": "Финал-спойлер"}}
 
 
-def fake_publish(campaign, maps, catalog, ruleset):
-    """Stand-in for app.game.publish.publish: pins every referenced definition snapshot."""
+def fake_publish(campaign, maps, catalog, *, ruleset, version):
+    """Stand-in for app.game.publish.publish_campaign (no content validation): pins every referenced definition
+    snapshot, so the store tests run on a minimal campaign."""
     import json
 
     from app.game.world import CampaignVersion
@@ -79,14 +80,14 @@ def fake_publish(campaign, maps, catalog, ruleset):
                 refs.add(r)
                 todo.append(r)
     defs = {r: json.loads(catalog.defs[r].model_dump_json()) for r in sorted(refs)}
-    return CampaignVersion(campaign_id=campaign.id, version=1, campaign=campaign, maps=maps, defs=defs,
+    return CampaignVersion(campaign_id=campaign.id, version=version, campaign=campaign, maps=maps, defs=defs,
                            ruleset=ruleset.id, ruleset_version=ruleset.version, seed=campaign.seed, content_hash="")
 
 
 @pytest.fixture
 def publish_module(monkeypatch):
     mod = types.ModuleType("app.game.publish")
-    mod.publish = fake_publish
+    mod.publish_campaign = fake_publish
     monkeypatch.setitem(sys.modules, "app.game.publish", mod)
     return mod
 

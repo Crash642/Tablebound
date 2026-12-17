@@ -41,7 +41,7 @@ def test_new_store_created_format2_schema1(tmp_path):
         tables = {r[0] for r in s.engine.connect().exec_driver_sql(
             "SELECT name FROM sqlite_master WHERE type='table'")}
         assert {"definitions", "maps", "campaigns", "campaign_versions", "playthroughs", "playthrough_commands",
-                "playthrough_saves", "app_settings", "assets", "devices", "pairing_codes",
+                "playthrough_saves", "app_settings", "assets",
                 "projection_profiles"} <= tables
         assert not {"sessions", "saves", "adventure_saves", "commands"} & tables   # no prototype play tables
     finally:
@@ -88,16 +88,12 @@ def test_newer_schema_refused(tmp_path):
 
 def test_infra_services_work_on_the_new_file(tmp_path):
     from app.services import settings as settings_svc
-    from app.services.auth import AuthService
+    from app.storage.db import ProjectionProfileRow
 
     s = open_store(tmp_path, seed=False)
     try:
-        auth = AuthService(s.sm)
-        code, _ = auth.create_pairing()
-        dev, token = auth.pair(code, "Телефон")
-        assert auth.resolve(token).device_id == dev
-        assert auth.pair(code, "второй") is None
         with s.sm() as db:
+            assert db.query(ProjectionProfileRow).count() == 0
             cfg = settings_svc.load(db)
             settings_svc.store(db, cfg)
             db.commit()

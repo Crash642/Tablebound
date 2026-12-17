@@ -16,7 +16,6 @@ type Entry = string | Partial<Record<Intl.LDMLPluralRule, string>>;
 type Catalog = Record<string, Entry>;
 
 export const CATALOGS: Record<Lang, Catalog> = { ru, en };
-export const LANGS: Lang[] = ['ru', 'en'];
 
 let lang: Lang = 'ru';
 const listeners = new Set<() => void>();

@@ -4,13 +4,13 @@ No app is created at import time, so importing this module (e.g. in tests) never
 All persistent data lives in the format-2 store `tablebound2.db` (ADR-0012); a prototype `tabletop.db`
 in the data folder is only detected and reported (/api/v2/store, /api/v2/legacy), never opened.
 
-Roles (ADR-0003, ADR-0005):
+Roles (ADR-0003, ADR-0013):
   main listener (127.0.0.1)  loopback client -> GM; WS role=display -> public view only
-  LAN listener (explicit)    only paired devices with a token -> role of the device
+  LAN listener (explicit)    phones paired through /api/v2/play (hero / gm_remote); nothing here
 
 Routes here are the kept infrastructure: health, settings, uploaded map assets, projection profiles, the
-projection table session (calibration / blackout / test pattern for /display and Settings → Projector),
-LAN and device pairing. The game is /api/v2 (store, workshop, playthroughs) and /api/v2/play.
+projection table session (calibration / blackout / test pattern for /display and Settings → Projector) and
+the LAN switch. The game is /api/v2 (store, workshop, playthroughs) and /api/v2/play (lobby, phones).
 """
 
 from __future__ import annotations
@@ -27,27 +27,25 @@ from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, ValidationError
 from sqlalchemy import select
 
 from app import config
 from app.api import media as api_media
 from app.api import play as api_play
 from app.api import v2 as api_v2
-from app.domain.dice import Rng, system_rng
 from app.domain.state import SessionState, public_view, snapshot_json
 from app.realtime.hub import Conn, Hub, view_for
 from app.services import assets as asset_svc
 from app.services import hardware as hw_svc
 from app.services import settings as settings_svc
-from app.services.auth import AuthService
 from app.services.commands import (
     GM, CommandIn, CommandService, Principal, RevisionConflict, SessionNotFound, dumps,
 )
 from app.services.guard import LOOPBACK_HOSTS, LocalGuard
 from app.services.handlers import HANDLERS
 from app.services.firewall import Firewall
-from app.services.lan import LanServer, is_lan, qr_svg
+from app.services.lan import LanServer, is_lan
 from app.storage import instance_lock
 from app.storage.db import AssetRow, ProjectionProfileRow, SessionRow
 from app.store.db import open_store
@@ -73,12 +71,7 @@ class LanToggle(BaseModel):
     enabled: bool
 
 
-class PairIn(BaseModel):
-    code: str = Field(min_length=8, max_length=100)
-    name: str = Field("Телефон", max_length=60)
-
-
-def create_app(data_dir: Path | None = None, rng: Rng | None = None,
+def create_app(data_dir: Path | None = None,
                lan_host: str | None = None, lan_port: int | None = None,
                allowed_hosts: frozenset[str] = LOOPBACK_HOSTS, firewall: Firewall | None = None) -> FastAPI:
     if data_dir is None:  # the real data folder (desktop app, dev server): one TABLEBOUND per folder,
@@ -87,8 +80,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
     store2 = open_store(data_dir, builtin=True)  # rules v2 format-2 store (tablebound2.db); the instance lock above covers it
     sm = store2.sm
     hw = hw_svc.Hardware()
-    service = CommandService(sm, HANDLERS, rng or system_rng(), hw)
-    auth = AuthService(sm)
+    service = CommandService(sm, HANDLERS, hw)
     hub = Hub()
     lock = asyncio.Lock()
     assets_dir = data_dir / "assets"
@@ -115,14 +107,14 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
     lan = LanServer(app, host=lan_host or os.environ.get("TABLETOP_LAN_HOST", "0.0.0.0"),
                     port=lan_port or int(os.environ.get("TABLETOP_LAN_PORT", "8001")),
                     firewall=firewall if firewall is not None else Firewall())
-    app.state.service, app.state.hub, app.state.auth, app.state.lan = service, hub, auth, lan
+    app.state.service, app.state.hub, app.state.lan = service, hub, lan
     app.state.store = store2
 
     # --- principals ---------------------------------------------------------------
     def principal_http(request: Request) -> Principal | None:
+        """The GM on this computer; a LAN request is nobody here (phones use the play layer's own tokens)."""
         if is_lan(request.scope):
-            h = request.headers.get("authorization", "")
-            return auth.resolve(h[7:].strip() if h.lower().startswith("bearer ") else None)
+            return None
         return GM if _is_loopback(request.client.host if request.client else None) else None
 
     def need(request: Request, *roles: str) -> Principal:
@@ -214,17 +206,12 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
         need_main(request)
         return dumps(public_view(load(sid)))
 
-    @app.get("/api/sessions/{sid}/remote-state")
-    def remote_state(sid: str, request: Request):
-        need(request, "gm", "remote")
-        return view_for("remote", load(sid))
-
     @app.post("/api/sessions/{sid}/commands")
     async def command(sid: str, cmd: CommandIn, request: Request):
-        p = need(request, "gm", "remote")
+        p = need(request, "gm")
         async with lock:  # commit + broadcast in one critical section => ordered delivery
             try:
-                result, state, changed, live = await asyncio.to_thread(service.apply, sid, cmd, p)
+                result, state, changed = await asyncio.to_thread(service.apply, sid, cmd, p)
             except RevisionConflict as c:
                 return JSONResponse(status_code=409, content={
                     "error": {"code": "revision_conflict", "message": "Состояние изменилось; получен актуальный снимок"},
@@ -233,8 +220,6 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
                 raise HTTPException(404, "Сессия стола не найдена") from None
             if changed:
                 hub.broadcast_state(sid, state)
-                for lv in live:
-                    hub.broadcast_live(sid, lv.audience, lv.msg)
         return dumps(result)
 
     # --- assets & profiles -----------------------------------------------------------
@@ -280,7 +265,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
             return {"active": hw.active_id, "profiles": [
                 {**json.loads(r.profile_json), "id": r.id, "name": r.name, "updated_at": r.updated_at} for r in rows]}
 
-    # --- LAN & paired devices -------------------------------------------------------------
+    # --- LAN ------------------------------------------------------------------------------
     def lan_status() -> dict:
         return lan.status()   # D20: state + addresses + diagnosis
 
@@ -310,54 +295,12 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
         status = await asyncio.to_thread(lan_status)
         return {"result": result, "lan": status}
 
-    @app.post("/api/remote/invitations")
-    def invite(request: Request):
-        need(request, "gm")
-        need_main(request)
-        if not lan.running:
-            return JSONResponse(status_code=409, content={"error": {
-                "code": "lan_off", "message": "Сначала включите доступ по локальной сети"}})
-        code, expires = auth.create_pairing("remote")
-        return {"code": code, "expires_at": expires, "urls": lan.urls(),
-                "qr_svg": qr_svg(lan.urls()[0]) if lan.urls() else None}
-
-    @app.get("/api/remote/devices")
-    def devices(request: Request):
-        need(request, "gm")
-        return {"devices": auth.devices()}
-
-    @app.delete("/api/remote/devices/{device_id}")
-    async def revoke(device_id: str, request: Request):
-        need(request, "gm")
-        need_main(request)
-        if not await asyncio.to_thread(auth.revoke, device_id):
-            raise HTTPException(404, "Устройство не найдено")
-        # Hub state belongs to the event loop (audit А-03); under the command lock no command of
-        # this device can be in flight while its connections are cut.
-        async with lock:
-            hub.revoke_device(device_id)
-        return {"revoked": device_id}
-
-    @app.post("/api/remote/pair")
-    def pair(body: PairIn):
-        res = auth.pair(body.code, body.name)
-        if res is None:
-            return JSONResponse(status_code=403, content={"error": {
-                "code": "bad_code", "message": "Код недействителен или устарел — попросите новый QR"}})
-        return {"device_id": res[0], "token": res[1]}
-
-    @app.get("/api/remote/me")
-    def remote_me(request: Request):
-        p = need(request, "remote", "gm")
-        return {"device_id": p.device_id, "role": p.role, "session_id": table_session()}
-
     # --- WebSocket of the table session -------------------------------------------------
     @app.websocket("/ws/sessions/{sid}")
     async def ws(websocket: WebSocket, sid: str, role: str = "display"):
         lan_conn = is_lan(websocket.scope)
         host = websocket.client.host if websocket.client else None
-        if role not in ("gm", "display", "remote") or (lan_conn and role != "remote") \
-                or (role == "gm" and not _is_loopback(host)):
+        if role not in ("gm", "display") or lan_conn or (role == "gm" and not _is_loopback(host)):
             await websocket.close(code=4403)
             return
         try:
@@ -366,25 +309,8 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
             await websocket.close(code=4404)
             return
         await websocket.accept()
-        device_id = None
-        if role == "remote":  # token in the first message, never in the URL (URLs end up in logs)
-            try:
-                msg = await asyncio.wait_for(websocket.receive_json(), timeout=5)
-            except Exception:
-                await websocket.close(code=4401)
-                return
-            p = auth.resolve(msg.get("token")) if isinstance(msg, dict) and msg.get("type") == "auth" else None
-            if p is None or p.role != "remote":
-                await websocket.close(code=4401)
-                return
-            device_id = p.device_id
-        conn = Conn(ws=websocket, role=role, session_id=sid, device_id=device_id)
+        conn = Conn(ws=websocket, role=role, session_id=sid)
         async with lock:  # snapshot and attach atomically: no broadcast can be missed or reordered
-            # Revocation takes this lock too: a token checked before a revocation that won the
-            # race must not attach afterwards (audit А-03).
-            if not await asyncio.to_thread(auth.is_active, device_id):
-                await websocket.close(code=4401)
-                return
             await hub.attach(conn)
             hub.send(conn, {"type": "hello", "protocol": config.PROTOCOL_VERSION, "role": role})
             hub.send(conn, hub.state_message(role, service.load(sid)))

@@ -22,12 +22,11 @@ from typing import Any, Callable, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.domain.dice import Rng
 from app.domain.state import SessionState, snapshot_json
 from app.services.hardware import Hardware
 from app.storage.db import CommandRow, SessionRow, utcnow
 
-Role = Literal["gm", "remote", "display"]
+Role = Literal["gm", "display"]
 
 
 @dataclass(frozen=True)
@@ -75,23 +74,13 @@ class Rejected(Exception):
 
 
 @dataclass
-class Live:
-    """Ephemeral message sent once after commit (never part of snapshots or retries)."""
-
-    audience: frozenset[str]
-    msg: dict[str, Any]
-
-
-@dataclass
 class Ctx:
     db: Session
     session_id: str
     command_id: str
     principal: Principal
-    rng: Rng
     hw: Hardware = field(default_factory=Hardware)
     data: dict[str, Any] = field(default_factory=dict)
-    live: list[Live] = field(default_factory=list)
     # Run only after the transaction committed (in-memory server state, e.g. the active profile).
     on_commit: list[Callable[[], None]] = field(default_factory=list)
 
@@ -103,9 +92,6 @@ Handler = Callable[[Ctx, SessionState, Any], None]
 class Spec:
     payload: type[BaseModel]
     fn: Handler
-    roles: frozenset[str] = frozenset({"gm"})
-    # The command must carry expected_revision: the state the player acted on (audit G1-04).
-    observed: bool = False
 
 
 def payload_hash(cmd: CommandIn) -> str:
@@ -118,16 +104,16 @@ def new_id() -> str:
 
 
 class CommandService:
-    def __init__(self, sm: sessionmaker[Session], handlers: dict[str, Spec], rng: Rng,
-                 hw: Hardware | None = None):
+    def __init__(self, sm: sessionmaker[Session], handlers: dict[str, Spec], hw: Hardware | None = None):
         self._sm = sm
         self._handlers = handlers
-        self.rng = rng
         self.hw = hw or Hardware()
         self._lock = threading.Lock()
 
     def _read(self, db: Session, row: SessionRow) -> SessionState:
-        state = SessionState.model_validate_json(row.state_json)
+        raw = json.loads(row.state_json)
+        raw.pop("dice", None)  # snapshot format step: projector dice settings were removed on 2026-12-18
+        state = SessionState.model_validate(raw)
         state.projection = self.hw.active(db)  # calibration is the room's, not the campaign's (G0.3)
         return state
 
@@ -139,8 +125,8 @@ class CommandService:
             return self._read(db, row)
 
     def apply(self, session_id: str, cmd: CommandIn, principal: Principal
-              ) -> tuple[CommandResult, SessionState, bool, list[Live]]:
-        """Returns (result, current state, changed, live events). Raises RevisionConflict/SessionNotFound."""
+              ) -> tuple[CommandResult, SessionState, bool]:
+        """Returns (result, current state, changed). Raises RevisionConflict/SessionNotFound."""
         h = payload_hash(cmd)
         with self._lock, self._sm() as db:
             row = db.get(SessionRow, session_id)
@@ -154,22 +140,19 @@ class CommandService:
                 # (audit А-05). Legacy rows without hash/initiator cannot be verified: never replayed.
                 if prev.payload_hash != h or prev.initiator != principal.name:
                     return self._reject_unstored(cmd, state, "command_id_reused",
-                                                 "Этот command_id уже использован"), state, False, []
-                return CommandResult.model_validate_json(prev.result_json), state, False, []
+                                                 "Этот command_id уже использован"), state, False
+                return CommandResult.model_validate_json(prev.result_json), state, False
             if cmd.expected_revision is not None and cmd.expected_revision != state.revision:
                 raise RevisionConflict(state)
 
             new = state.model_copy(deep=True)
-            ctx = Ctx(db=db, session_id=session_id, command_id=cmd.command_id, principal=principal, rng=self.rng,
-                      hw=self.hw)
+            ctx = Ctx(db=db, session_id=session_id, command_id=cmd.command_id, principal=principal, hw=self.hw)
             try:
                 spec = self._handlers.get(cmd.type)
                 if spec is None:
                     raise Rejected("unknown_command", f"Неизвестная команда {cmd.type}")
-                if principal.role not in spec.roles:
+                if principal.role != "gm":
                     raise Rejected("forbidden", "Команда недоступна для этой роли")
-                if spec.observed and cmd.expected_revision is None:
-                    raise Rejected("revision_required", "Команда должна указывать версию состояния, которую видел игрок")
                 try:
                     payload = spec.payload.model_validate(cmd.payload)
                 except ValidationError as e:
@@ -184,14 +167,14 @@ class CommandService:
                                        error={"code": r.code, "message": r.message})
                 self._record(db, session_id, cmd, h, principal, state.revision, result)
                 db.commit()
-                return result, state, False, []
+                return result, state, False
             except ValidationError as e:  # handler produced an invalid state
                 db.rollback()
                 result = CommandResult(command_id=cmd.command_id, status="rejected", revision=state.revision,
                                        error={"code": "invalid_state", "message": str(e.errors()[0].get("msg"))})
                 self._record(db, session_id, cmd, h, principal, state.revision, result)
                 db.commit()
-                return result, state, False, []
+                return result, state, False
 
             new.revision = state.revision + 1
             row = db.get(SessionRow, session_id)
@@ -203,7 +186,7 @@ class CommandService:
             db.commit()
             for fn in ctx.on_commit:
                 fn()
-            return result, new, True, ctx.live
+            return result, new, True
 
     @staticmethod
     def _reject_unstored(cmd: CommandIn, state: SessionState, code: str, msg: str) -> CommandResult:

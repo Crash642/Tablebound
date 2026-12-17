@@ -5,11 +5,12 @@
  * for measuring the real projected image.
  */
 import { useEffect, useRef, useState } from 'react';
-import { validateQuad, type Vec2 } from '../calibration/geometry';
+import { validateQuad, type Vec2 } from './geometry';
 import { ProjectionCanvas, type ProjectionInfo } from '../renderer/ProjectionCanvas';
 import { CORNER_COLORS, CORNER_LABELS } from '../renderer/renderTable';
 import type { DisplayInfo, ProjectionProfile, PublicState } from '../shared/protocol';
-import { NumberInput, QUAD_ERRORS, TextInput, type GmCtx } from './ui';
+import { useT } from '../i18n';
+import { NumberInput, quadError, type CalibrationCtx } from './ui';
 
 export const OUTPUTS = [
   { w: 1920, h: 1080, label: '1920×1080 (16:9)' },
@@ -21,8 +22,9 @@ export const OUTPUTS = [
 
 interface SavedProfile { id: string; name: string; updated_at: string }
 
-export function CalibrationTab(props: { ctx: GmCtx; pub: PublicState | null; displays: DisplayInfo[] }) {
-  const { state, run, sessionId } = props.ctx;
+export function CalibrationTab(props: { ctx: CalibrationCtx; pub: PublicState | null; displays: DisplayInfo[] }) {
+  const t = useT();
+  const { state, run } = props.ctx;
   const [draft, setDraft] = useState<ProjectionProfile>(() => structuredClone(state.projection));
   const [shown, setShown] = useState(state.projection);
   const [virtual, setVirtual] = useState(0);
@@ -41,7 +43,7 @@ export function CalibrationTab(props: { ctx: GmCtx; pub: PublicState | null; dis
   const out = OUTPUTS[virtual];
   const check = validateQuad(draft.corners_px, { w: draft.output_w_px, h: draft.output_h_px });
   const apply = async (p: ProjectionProfile) => {
-    const r = await run('projection.set', p, 'Профиль применён — проверьте линейкой на столе');
+    const r = await run('projection.set', p, t('calib.applied'));
     if (r.status !== 'committed') setDraft(structuredClone(state.projection));
   };
   const resetCorners = () => {
@@ -54,18 +56,15 @@ export function CalibrationTab(props: { ctx: GmCtx; pub: PublicState | null; dis
     <div className="tab-split">
       <aside className="gm-panel">
         <section>
-          <h3>Шаг 1. Игровой экран</h3>
-          <p className="hint">
-            Откройте игровой экран, перетащите окно на проектор (или второй монитор) и дважды щёлкните по нему для
-            полноэкранного режима. Без проектора окно можно просто оставить рядом — всё работает и так.
-          </p>
-          {props.displays.length === 0 && <p className="hint">Нет подключённых игровых экранов.</p>}
+          <h3>{t('calib.step1')}</h3>
+          <p className="hint">{t('calib.step1_hint')}</p>
+          {props.displays.length === 0 && <p className="hint">{t('calib.no_displays')}</p>}
           {props.displays.map((d, i) => {
             const mismatch = d.width !== projection.output_w_px || d.height !== projection.output_h_px;
             return (
               <div key={i} className="row">
-                Экран {i + 1}: {d.width}×{d.height} (dpr {d.dpr})
-                {mismatch ? <span className="pill warn">не совпадает с профилем</span> : <span className="pill ok">совпадает</span>}
+                {t('calib.display_line', { n: i + 1, w: d.width, h: d.height, dpr: d.dpr })}
+                {mismatch ? <span className="pill warn">{t('calib.mismatch')}</span> : <span className="pill ok">{t('calib.match')}</span>}
               </div>
             );
           })}
@@ -77,37 +76,37 @@ export function CalibrationTab(props: { ctx: GmCtx; pub: PublicState | null; dis
                   corners_px: draft.corners_px.map((c) => ({ x: c.x * sx, y: c.y * sy })) });
               }}
             >
-              Взять разрешение экрана {display.width}×{display.height}
+              {t('calib.take_resolution', { w: display.width, h: display.height })}
             </button>
           )}
         </section>
 
         <section>
-          <h3>Шаг 2. Размер поля</h3>
-          <p className="hint">Измерьте рулеткой прямоугольник на столе, куда будет проецироваться карта.</p>
+          <h3>{t('calib.step2')}</h3>
+          <p className="hint">{t('calib.step2_hint')}</p>
           <div className="row">
-            Поле, мм:
+            {t('calib.field_mm')}
             <NumberInput value={draft.table_w_mm} min={51} max={5000} onCommit={(v) => apply({ ...draft, table_w_mm: v })} testId="table-w" />×
             <NumberInput value={draft.table_h_mm} min={51} max={5000} onCommit={(v) => apply({ ...draft, table_h_mm: v })} testId="table-h" />
           </div>
           <div className="row">
-            Выход проектора, px:
+            {t('calib.output_px')}
             <NumberInput value={draft.output_w_px} min={320} max={8192} onCommit={(v) => apply({ ...draft, output_w_px: Math.round(v) })} />×
             <NumberInput value={draft.output_h_px} min={240} max={8192} onCommit={(v) => apply({ ...draft, output_h_px: Math.round(v) })} />
           </div>
         </section>
 
         <section>
-          <h3>Шаг 3. Углы</h3>
+          <h3>{t('calib.step3')}</h3>
           <label className="row">
             <input type="checkbox" checked={state.test_pattern} onChange={(e) => run('test_pattern.set', { on: e.target.checked })} data-testid="test-pattern" />
-            Показать калибровочную решётку
+            {t('calib.test_pattern')}
           </label>
           <label className="row">
             <input type="checkbox" checked={!state.blackout} onChange={(e) => run('blackout.set', { on: !e.target.checked })} data-testid="table-lit" />
-            Включить проектор (снять затемнение стола)
+            {t('calib.lit')}
           </label>
-          <p className="hint">Перетаскивайте цветные углы в превью справа, совмещая их с углами измеренного прямоугольника на столе.</p>
+          <p className="hint">{t('calib.step3_hint')}</p>
           <table className="corners">
             <tbody>
               {draft.corners_px.map((c, i) => (
@@ -123,33 +122,30 @@ export function CalibrationTab(props: { ctx: GmCtx; pub: PublicState | null; dis
               ))}
             </tbody>
           </table>
-          <button onClick={resetCorners}>Сбросить углы</button>
-          {!check.ok && <p className="warn-text">Черновик некорректен: {QUAD_ERRORS[check.error!]}</p>}
+          <button onClick={resetCorners}>{t('calib.reset_corners')}</button>
+          {!check.ok && <p className="warn-text">{t('calib.draft_invalid', { reason: quadError(check.error!) })}</p>}
         </section>
 
         <section>
-          <h3>Шаг 4. Проверка линейкой</h3>
-          <p className="hint">
-            Положите линейку на стол: отрезок «100 мм» и пять клеток «127 мм» на решётке должны совпасть с реальными
-            размерами. Совпадение в превью — это только виртуальная проверка.
-          </p>
+          <h3>{t('calib.step4')}</h3>
+          <p className="hint">{t('calib.step4_hint')}</p>
           <label className="row">
             <input type="checkbox" checked={projection.physically_verified} data-testid="verified"
               onChange={(e) => run('projection.mark_verified', { verified: e.target.checked })} />
-            Проверено линейкой на реальном столе
+            {t('calib.verified')}
           </label>
-          {!projection.physically_verified && <p className="warn-text">Физический масштаб не подтверждён.</p>}
+          {!projection.physically_verified && <p className="warn-text">{t('calib.not_verified')}</p>}
         </section>
 
         <section>
-          <h3>Профили</h3>
+          <h3>{t('calib.profiles')}</h3>
           <div className="row">
-            <SaveProfile onSave={(name) => run('projection.save_profile', { name }, 'Профиль сохранён').then(loadProfiles)} />
+            <SaveProfile onSave={(name) => run('projection.save_profile', { name }, t('calib.profile_saved')).then(loadProfiles)} />
           </div>
           {profiles.map((p) => (
             <div key={p.id} className="row">
               <span className="grow">{p.name}</span>
-              <button onClick={() => run('projection.load_profile', { profile_id: p.id }, `Загружен профиль «${p.name}»`)}>Загрузить</button>
+              <button onClick={() => run('projection.load_profile', { profile_id: p.id }, t('calib.profile_loaded', { name: p.name }))}>{t('calib.load')}</button>
             </div>
           ))}
         </section>
@@ -157,34 +153,33 @@ export function CalibrationTab(props: { ctx: GmCtx; pub: PublicState | null; dis
 
       <main className="gm-preview">
         <div className="row">
-          Виртуальный выход:
+          {t('calib.virtual_output')}
           <select value={virtual} onChange={(e) => setVirtual(Number(e.target.value))}>
             {OUTPUTS.map((o, i) => <option key={i} value={i}>{o.label}</option>)}
           </select>
-          {info?.mismatch && <span className="pill warn">выход ≠ профиль: геометрия пересчитана с сохранением пропорций</span>}
-          {info?.mode === 'canvas2d' && <span className="pill warn">WebGL2 недоступен: перспектива не корректируется</span>}
+          {info?.mismatch && <span className="pill warn">{t('calib.output_mismatch')}</span>}
+          {info?.mode === 'canvas2d' && <span className="pill warn">{t('calib.no_webgl')}</span>}
         </div>
         <div className="preview-frame" style={{ aspectRatio: `${out.w} / ${out.h}` }} data-testid="preview-frame">
-          <ProjectionCanvas state={props.pub} sessionId={sessionId} outW={out.w} outH={out.h} onInfo={setInfo}
+          <ProjectionCanvas state={props.pub} outW={out.w} outH={out.h} onInfo={setInfo}
             style={{ width: '100%', height: '100%', display: 'block' }} />
           <CornerHandles corners={draft.corners_px} profile={draft} outW={out.w} outH={out.h}
             onDrag={(corners) => setDraft({ ...draft, corners_px: corners })}
             onCommit={(corners) => apply({ ...draft, corners_px: corners })} />
         </div>
-        <p className="hint">
-          Превью рендерится тем же кодом, что и игровой экран, в {out.w}×{out.h} px. Размер панели не влияет на масштаб.
-        </p>
+        <p className="hint">{t('calib.preview_hint', { w: out.w, h: out.h })}</p>
       </main>
     </div>
   );
 }
 
 function SaveProfile(props: { onSave: (name: string) => void }) {
+  const t = useT();
   const [name, setName] = useState('');
   return (
     <>
-      <input value={name} placeholder="Название профиля" maxLength={80} onChange={(e) => setName(e.target.value)} />
-      <button disabled={!name.trim()} onClick={() => { props.onSave(name.trim()); setName(''); }}>Сохранить</button>
+      <input value={name} placeholder={t('calib.profile_name')} maxLength={80} onChange={(e) => setName(e.target.value)} />
+      <button disabled={!name.trim()} onClick={() => { props.onSave(name.trim()); setName(''); }}>{t('calib.save')}</button>
     </>
   );
 }
@@ -236,4 +231,3 @@ function CornerHandles(props: {
   );
 }
 
-export { TextInput };

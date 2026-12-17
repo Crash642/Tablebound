@@ -241,7 +241,7 @@ def test_test_from_draft_refused(c, publish_module):
     def refuse(*a, **k):
         raise Refused()
 
-    publish_module.publish = refuse
+    publish_module.publish_campaign = refuse
     r = c.post("/api/v2/playthroughs/test-from-draft", json={"campaign_id": "camp.one"}, headers=RU)
     assert r.status_code == 422
     err = r.json()["error"]

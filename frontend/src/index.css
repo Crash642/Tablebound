@@ -40,9 +40,6 @@ input.num { width: 72px; }
 .hint { color: var(--muted); font-size: 12px; }
 .warn-text { color: var(--warn); font-size: 12px; }
 .corners td { padding: 2px 4px; }
-.toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: min(640px, 92vw); padding: 10px 14px; border-radius: 8px; cursor: pointer; z-index: 50; box-shadow: 0 6px 24px #0008; }
-.toast.ok { background: #173726; border: 1px solid var(--ok); }
-.toast.err { background: #3b1715; border: 1px solid var(--err); }
 
 .gm-preview { flex: 1; padding: 8px 16px; overflow: auto; }
 .preview-frame { position: relative; width: 100%; max-height: calc(100vh - 140px); background: #000; outline: 1px solid var(--line); }

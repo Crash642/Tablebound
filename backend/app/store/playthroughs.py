@@ -13,8 +13,8 @@ write keeps the old save. The live state is never the resumable snapshot: comman
 leave the save untouched. resume() restores the save into the same playthrough (same heroes, same pinned
 version) under a new revision. Test playthroughs are never saved and never listed.
 
-The reducer is app.game.engine.apply (CORE agent); EngineAdapter binds it (plus new_playthrough and the role
-views). A missing module answers 501. Tests inject a fake reducer / initializer / viewer.
+The reducer is app.game.engine.apply; EngineAdapter binds it (plus new_playthrough and the role views). Tests
+inject a fake reducer / initializer / viewer.
 """
 
 from __future__ import annotations
@@ -32,8 +32,13 @@ from sqlalchemy.orm import Session
 from app.store.db import (
     CampaignVersionRow, PlaythroughCommandRow, PlaythroughRow, PlaythroughSaveRow, Store, utcnow,
 )
+from app.game import engine as game_engine
+from app.game import views as game_views
+from app.game.dice import new_seed
+from app.game.state import Playthrough
+from app.game.world import CampaignVersion
+from app.game.world_systems import install_all
 from app.store.errors import Conflict, Invalid, NotFound, StoreError
-from app.store.gates import require
 
 MODES = ("gm", "no_gm", "solo")
 
@@ -157,40 +162,28 @@ def _dump(x: Any) -> Any:
     return x
 
 
-def default_installers() -> tuple:
-    try:
-        from app.game.world_systems import install_all
-    except ImportError:
-        return ()
-    return (install_all,)
-
-
 class EngineAdapter:
-    """Binds the store to the CORE agent's pure engine (app.game.engine / state / views).
+    """Binds the store to the pure engine (app.game.engine / state / views).
 
     reducer:     engine.apply(Playthrough, command dict, EngineContext) -> Outcome(state, logs, rejection)
     initializer: engine.new_playthrough(ctx, playthrough_id, mode, seed, test) -> lobby Playthrough
                  (heroes join with the engine's `start` command, not here); editor tests use engine mode "test"
     viewer:      views.gm_view / public_view / hero_view (the GM view never carries the RNG seed)
     The server principal becomes an engine Actor here (never from the payload).
-    Everything answers 501 (Gated) while a module is missing.
     """
 
     def __init__(self, installers: tuple | None = None) -> None:
-        # WORLD hook installers (events/quests/dialogue), passed to build_context; None = world_systems.install_all
-        # when that module exists (import guarded), so every route through the store uses the same world rules
-        self.installers = default_installers() if installers is None else installers
+        # WORLD hook installers (events/quests/dialogue), passed to build_context; every route through the store
+        # uses the same world rules
+        self.installers = (install_all,) if installers is None else installers
         self._ctx: dict[str, Any] = {}
 
-    def _context(self, version: dict, feature: str) -> Any:
-        engine = require("app.game.engine", "build_context", feature=feature)
-        from app.game.world import CampaignVersion
-
+    def _context(self, version: dict) -> Any:
         key = f"{version.get('campaign_id')}@{version.get('version')}:{version.get('content_hash')}"
         ctx = self._ctx.get(key)
         if ctx is None:
-            mod = __import__("app.game.engine", fromlist=["Actor"])
-            ctx = engine(CampaignVersion.model_validate(version), mod.Actor("system"), installers=self.installers)
+            ctx = game_engine.build_context(CampaignVersion.model_validate(version), game_engine.Actor("system"),
+                                            installers=self.installers)
             if len(self._ctx) > 32:
                 self._ctx.clear()
             self._ctx[key] = ctx
@@ -198,48 +191,39 @@ class EngineAdapter:
 
     @staticmethod
     def engine_actor(actor: Actor, mode: str, test: bool, state: dict) -> Any:
-        mod = require("app.game.engine", "Actor", feature="игровые команды")
+        engine_actor = game_engine.Actor
         if actor.role == "gm" and actor.device_id is None:
             if test or mode == "gm":
-                return mod("gm")
+                return engine_actor("gm")
             if mode == "solo":
-                return mod("player", frozenset(state.get("heroes") or ()))
-            return mod("host")
-        return mod("player", frozenset(controlled_heroes(state, actor.device_id)))
+                return engine_actor("player", frozenset(state.get("heroes") or ()))
+            return engine_actor("host")
+        return engine_actor("player", frozenset(controlled_heroes(state, actor.device_id)))
 
     def reduce(self, state: dict, cmd: "PlayCommand", actor: Actor, ctx: PlayCtx) -> Reduced:
-        apply = require("app.game.engine", "apply", feature="игровые команды")
-        model = require("app.game.state", "Playthrough", feature="игровые команды")
-        ectx = self._context(ctx.version, "игровые команды").as_actor(
-            self.engine_actor(actor, ctx.mode, ctx.test, state))
-        out = apply(model.model_validate(state), {"type": cmd.type, **cmd.payload}, ectx)
+        ectx = self._context(ctx.version).as_actor(self.engine_actor(actor, ctx.mode, ctx.test, state))
+        out = game_engine.apply(Playthrough.model_validate(state), {"type": cmd.type, **cmd.payload}, ectx)
         if out.rejection is not None:
             return Reduced(rejected=(out.rejection.code, out.rejection.message))
         return Reduced(state=_dump(out.state), log=[_dump(x) for x in out.logs])
 
     def init(self, version: dict, setup: dict, pid: str, mode: str, test: bool) -> dict:
-        new = require("app.game.engine", "new_playthrough", feature="создание прохождения")
-        seed = require("app.game.dice", "new_seed", feature="создание прохождения")
-        ectx = self._context(version, "создание прохождения")
-        return _dump(new(ectx, pid, "test" if test else mode, seed(), test))
+        return _dump(game_engine.new_playthrough(self._context(version), pid, "test" if test else mode, new_seed(), test))
 
     def view(self, state: dict, version: dict, audience: Audience) -> dict:
-        views = require("app.game.views", "gm_view", feature="ролевое представление состояния")
-        mod = __import__("app.game.views", fromlist=["public_view", "hero_view"])
-        model = require("app.game.state", "Playthrough", feature="ролевое представление состояния")
-        pt = model.model_validate(state)
-        ectx = self._context(version, "ролевое представление состояния")
+        pt = Playthrough.model_validate(state)
+        ectx = self._context(version)
         if audience.kind == "gm":
-            return views(pt, ectx)
+            return game_views.gm_view(pt, ectx)
         if audience.kind == "heroes" and len(audience.heroes) == 1:
-            return mod.hero_view(pt, ectx, audience.heroes[0])
+            return game_views.hero_view(pt, ectx, audience.heroes[0])
         if audience.kind == "heroes" and audience.heroes:
             # A device controlling several heroes (solo PC, shared phone): the hero view of the first one with
             # legal_moves_by_hero for all of them, plus every controlled hero's private card under "mine".
-            out = mod.hero_view(pt, ectx, audience.heroes[0], controlled=audience.heroes)
-            out["mine"] = {h: mod.hero_view(pt, ectx, h, controlled=[h])["me"] for h in audience.heroes}
+            out = game_views.hero_view(pt, ectx, audience.heroes[0], controlled=audience.heroes)
+            out["mine"] = {h: game_views.hero_view(pt, ectx, h, controlled=[h])["me"] for h in audience.heroes}
             return out
-        return mod.public_view(pt, ectx)
+        return game_views.public_view(pt, ectx)
 
 
 # ---------------------------------------------------------------- public summaries

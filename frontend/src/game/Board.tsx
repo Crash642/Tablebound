@@ -546,9 +546,3 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     </div>
   );
 }
-
-/** Pixel position of the centre of a cell inside the board element (used by e2e via data-* attrs too). */
-export function cellCenter(el: HTMLElement, x: number, y: number): { x: number; y: number } {
-  const z = Number(el.dataset.z), ox = Number(el.dataset.ox), oy = Number(el.dataset.oy);
-  return { x: ox + (x + 0.5) * 48 * z, y: oy + (y + 0.5) * 48 * z };
-}

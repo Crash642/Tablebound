@@ -9,7 +9,6 @@ maps agent's modules exist.
 from __future__ import annotations
 
 import hashlib
-import inspect
 import json
 import logging
 from typing import Any
@@ -26,7 +25,6 @@ from app.store.db import (
     CampaignRow, CampaignVersionRow, PlaythroughRow, PlaythroughSaveRow, Store, utcnow,
 )
 from app.store.errors import Conflict, Invalid, NotFound
-from app.store.gates import require
 from app.store.library import Library
 from app.store.maps import Maps
 from app.store.refs import def_refs, map_refs
@@ -185,37 +183,31 @@ class Campaigns:
         return campaign, maps, catalog, ruleset
 
     def validate(self, cid: str) -> dict:
-        fn = require("app.game.validate", "validate_campaign", "validate", feature="проверка кампании")
+        from app.game.validate import validate_campaign
         with self.store.sm() as db:
             data = json.loads(self._row(db, cid).data_json)
             campaign, maps, catalog, ruleset = self._inputs(db, data)
-        res = fn(campaign, maps, catalog, ruleset)
-        issues = getattr(res, "issues", res)
-        issues = [json.loads(i.model_dump_json()) if hasattr(i, "model_dump_json") else i for i in issues or []]
+        issues = [json.loads(i.model_dump_json()) for i in validate_campaign(campaign, maps, catalog, ruleset)]
         return {"ok": not any(i.get("level") == "error" for i in issues), "issues": issues}
 
     def publish(self, cid: str, *, only_if_changed: bool = False) -> dict:
         """only_if_changed (built-in content upgrade): when the resolved content equals the latest published
         version's (the version number is not hashed), nothing is stored and {"unchanged": True, ...} returns."""
-        fn = require("app.game.publish", "publish_campaign", "publish", feature="публикация кампании")
+        from app.game.publish import publish_campaign
         with self.store.sm() as db:
             r = self._row(db, cid)
             data, rev = json.loads(r.data_json), r.rev
             campaign, maps, catalog, ruleset = self._inputs(db, data)
             nxt = (db.scalar(select(func.max(CampaignVersionRow.version))
                              .where(CampaignVersionRow.campaign_id == cid)) or 0) + 1
-        params = inspect.signature(fn).parameters
-        kw = {k: v for k, v in {"ruleset": ruleset, "version": nxt}.items() if k in params}
         try:
-            cv = fn(campaign, maps, catalog, **kw)
+            cv = publish_campaign(campaign, maps, catalog, ruleset=ruleset, version=nxt)
         except Exception as e:  # publish refuses invalid content by raising; nothing is stored
             issues = getattr(e, "issues", None)
             issues = [json.loads(i.model_dump_json()) if hasattr(i, "model_dump_json") else i
                       for i in issues or []]
             log.info("publish refused for %s: %s", cid, type(e).__name__)
             raise Invalid("publish_refused", str(e)[:500] or "Публикация отклонена проверкой", issues=issues) from None
-        if not isinstance(cv, CampaignVersion):
-            cv = CampaignVersion.model_validate(cv)
         with self.store.lock, self.store.sm() as db:
             r = self._row(db, cid)
             if r.rev != rev:

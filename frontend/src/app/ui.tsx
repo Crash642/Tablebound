@@ -1,6 +1,6 @@
 /**
  * Shared building blocks of the new desktop shell: data loading with honest error states,
- * the "not available yet" notice for endpoints the backend does not have, toasts.
+ * the "not available yet" notice for endpoints the backend does not have.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ApiError } from '../api/http';
@@ -69,21 +69,6 @@ export function NotAvailable({ error, what }: { error?: unknown; what?: string }
       <span className="muted">{t('common.not_available_hint', { path })}</span>
     </div>
   );
-}
-
-export interface Toast { kind: 'ok' | 'err'; text: string }
-
-export function useToast(): [Toast | null, (kind: Toast['kind'], text: string) => void, ReactNode] {
-  const [toast, setToast] = useState<Toast | null>(null);
-  const timer = useRef<number | undefined>(undefined);
-  const show = useCallback((kind: Toast['kind'], text: string) => {
-    setToast({ kind, text });
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setToast(null), kind === 'err' ? 9000 : 3500);
-  }, []);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const node = toast ? <div className={`toast ${toast.kind}`} onClick={() => setToast(null)} role="status" data-testid="toast">{toast.text}</div> : null;
-  return [toast, show, node];
 }
 
 export function Labeled({ label, hint, children, error, htmlFor }: { label: string; hint?: string; children: ReactNode; error?: string | null; htmlFor?: string }) {

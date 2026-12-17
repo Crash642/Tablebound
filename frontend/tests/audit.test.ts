@@ -1,10 +1,8 @@
 /**
  * Regression tests for the frontend defects of the external M1 audit (2026-12-15).
- * А-01 command ids on plain-HTTP LAN pages, А-06 fail-closed fog, А-10 WebGL restore.
- * А-04 (campaign switch while offline) is covered end-to-end in e2e/tests/audit.spec.ts.
+ * А-01 command ids on plain-HTTP LAN pages, А-10 WebGL restore of the projector output.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { chooseFog, fogKey, fogRetryDelay, fogTag, frameKnown, type CachedFog } from '../src/renderer/fogChoice';
 import { Warp } from '../src/renderer/warp';
 import { newId } from '../src/state/session';
 
@@ -33,56 +31,6 @@ describe('А-01: command ids without a secure context', () => {
     newId();
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
-  });
-});
-
-describe('А-06: fog mask is fail-closed', () => {
-  const k = fogKey('camp-a', 'scene-1');
-  const cached = (key: string | null, rev: number): CachedFog<string> => ({ key: key!, rev, el: `mask@${rev}` });
-
-  it('shows the mask of exactly the current campaign, scene and rev', () => {
-    expect(chooseFog(cached(k, 5), k, 5, false)).toBe('mask@5');
-  });
-
-  it('keeps the previous mask only while the current one is loading, and only after reveals', () => {
-    expect(chooseFog(cached(k, 4), k, 5, true, 4)).toBe('mask@4'); // 5 only revealed: a more closed mask may stay
-    expect(chooseFog(cached(k, 4), k, 5, false, 4)).toBeNull(); // window over or load failed: black table
-    expect(chooseFog(cached(k, 4), k, 5, true, 5)).toBeNull(); // 5 hid something: never the more open mask
-    expect(chooseFog(cached(k, 3), k, 6, true, 4)).toBeNull(); // a hide happened between 3 and 6
-  });
-
-  it('never reuses a mask of another scene or another campaign with the same scene id', () => {
-    expect(chooseFog(cached(fogKey('camp-a', 'scene-2'), 5), k, 5, true)).toBeNull();
-    expect(chooseFog(cached(fogKey('camp-b', 'scene-1'), 5), k, 5, true)).toBeNull();
-  });
-
-  it('does not trust a mask newer than the view', () => {
-    expect(chooseFog(cached(k, 7), k, 5, true)).toBeNull();
-  });
-
-  it('has nothing to show without a scene', () => {
-    expect(chooseFog(cached(k, 1), null, 1, true)).toBeNull();
-    expect(fogKey(null, 's')).toBeNull();
-  });
-
-  it('tags distinguish campaign, scene and rev', () => {
-    expect(fogTag(k, 5)).not.toBe(fogTag(k, 6));
-    expect(fogTag(fogKey('a', 's'), 1)).not.toBe(fogTag(fogKey('b', 's'), 1));
-  });
-
-  it('retries with bounded exponential backoff', () => {
-    expect([0, 1, 2, 3, 4, 10].map(fogRetryDelay)).toEqual([500, 1000, 2000, 4000, 5000, 5000]);
-  });
-
-  it('an unknown frame is never shown: the output is cleared, the table canvas not sampled', () => {
-    const fogged = { blackout: false, scene: { fog: { enabled: true } } };
-    expect(frameKnown(fogged, true, false)).toBe(false); // fog failed / loading past the stale window
-    expect(frameKnown(fogged, false, true)).toBe(false); // map not loaded (audit M1-12)
-    expect(frameKnown(fogged, true, true)).toBe(true);
-    expect(frameKnown({ ...fogged, blackout: true }, true, true)).toBe(false);
-    expect(frameKnown({ blackout: false, scene: { fog: { enabled: false } } }, true, false)).toBe(true);
-    expect(frameKnown({ blackout: false, scene: null }, false, false)).toBe(true); // empty table is known
-    expect(frameKnown(null, true, true)).toBe(false);
   });
 });
 

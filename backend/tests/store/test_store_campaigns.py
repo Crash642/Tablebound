@@ -7,7 +7,7 @@ import pytest
 from .helpers import a_campaign, a_map, door
 
 from app.store.campaigns import Campaigns
-from app.store.errors import Conflict, Gated, Invalid
+from app.store.errors import Conflict, Invalid
 from app.store.library import Library
 from app.store.maps import Maps
 
@@ -44,24 +44,14 @@ def test_campaign_draft_crud_and_names(store):
     assert camps.list() == []
 
 
-def test_publish_gated_without_module(store, monkeypatch):
-    monkeypatch.setitem(sys.modules, "app.game.publish", None)   # import -> ImportError
-    monkeypatch.setitem(sys.modules, "app.game.validate", None)
-    Maps(store).create(a_map())
-    Campaigns(store).create(a_campaign())
-    with pytest.raises(Gated) as e:
-        Campaigns(store).publish("camp.one")
-    assert e.value.status == 501
-    with pytest.raises(Gated):
-        Campaigns(store).validate("camp.one")
 
 
 def test_publish_refused_keeps_nothing(store, publish_module):
-    def boom(*a):
+    def boom(*a, **k):
         err = ValueError("door without key")
         err.issues = [{"level": "error", "code": "unreachable", "message": "нет ключа"}]
         raise err
-    publish_module.publish = boom
+    publish_module.publish_campaign = boom
     Maps(store).create(a_map())
     Campaigns(store).create(a_campaign())
     with pytest.raises(Invalid) as e:

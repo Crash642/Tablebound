@@ -1,7 +1,7 @@
 /**
  * Prepared map editor (rules v2 MapDef): background image by asset id (upload/choose), optional
  * grid (cols/rows/cell px/origin), the static blocked mask, entry/exit/spawn points, regions
- * (placement / area) and base objects. No story here. View maths reuse gm/editorMath.
+ * (placement / area) and base objects. No story here. View maths: ./view.ts.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Cell, Grid, MapDef, MapPoint, Placement, PointKind, Rect, Region } from '../../api/types';
@@ -9,7 +9,7 @@ import { api } from '../../api/http';
 import { v2 } from '../../api/v2';
 import { navigate } from '../../app/router';
 import { describeError, isMissing, Labeled, NotAvailable } from '../../app/ui';
-import { fitView, screenToMap, zoomAt, type View } from '../../gm/editorMath';
+import { fitView, screenToMap, zoomAt, type View } from './view';
 import { useT } from '../../i18n';
 import { RefSelect } from '../forms/fields';
 import { localId, newId } from '../ids';

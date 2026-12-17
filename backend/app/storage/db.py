@@ -5,7 +5,6 @@ the prototype `tabletop.db` is never opened by the app any more (app.store.legac
   app_settings         global settings document (services.settings)
   assets               uploaded map images (files in <data>/assets, only metadata here; services.assets)
   projection_profiles  calibration profiles of the physical table (services.hardware)
-  devices, pairing_codes  LAN device pairing, token / code hashes only (services.auth, ADR-0005)
   table_sessions, table_commands  the projection/display table session (services.commands): calibration,
                        blackout and test pattern for /display and the Settings → Projector page, with the
                        same idempotency/revision discipline as before (ADR-0002). No world, story or saves.
@@ -73,27 +72,6 @@ class ProjectionProfileRow(Base):
     name: Mapped[str] = mapped_column(String(80), nullable=False)
     profile_json: Mapped[str] = mapped_column(Text, nullable=False)
     updated_at: Mapped[str] = mapped_column(String(32), nullable=False)
-
-
-class DeviceRow(Base):
-    """Paired LAN devices. Only a hash of the token is stored."""
-
-    __tablename__ = "devices"
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
-    name: Mapped[str] = mapped_column(String(60), nullable=False)
-    role: Mapped[str] = mapped_column(String(16), nullable=False)
-    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
-    created_at: Mapped[str] = mapped_column(String(32), nullable=False)
-    last_seen_at: Mapped[str | None] = mapped_column(String(32), nullable=True)
-    revoked: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-
-
-class PairingCodeRow(Base):
-    __tablename__ = "pairing_codes"
-    code_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
-    role: Mapped[str] = mapped_column(String(16), nullable=False)
-    expires_at: Mapped[str] = mapped_column(String(32), nullable=False)
-    used: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
 
 def utcnow() -> str:

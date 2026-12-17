@@ -10,7 +10,6 @@ Coordinate space is part of every field name: *_mm = table space, *_px in Projec
 Role views are the ONLY way state leaves the server for non-GM roles:
   gm      -> full state
   display -> public_view()
-  remote  -> remote_view()  (a paired LAN device, services.auth: blackout only, no calibration data)
 """
 
 from __future__ import annotations
@@ -47,11 +46,6 @@ class ProjectionProfile(Strict):
     physically_verified: bool = False
 
 
-class DiceSettings(Strict):
-    animate: bool = True
-    duration_s: float = Field(8, ge=2, le=60)
-
-
 class SessionState(Strict):
     name: str = Field("Стол", max_length=80)
     revision: int = 0
@@ -61,7 +55,6 @@ class SessionState(Strict):
     # The ACTIVE hardware profile, injected on every load (app.services.hardware); never stored in the
     # snapshot (snapshot_json).
     projection: ProjectionProfile = Field(default_factory=ProjectionProfile)
-    dice: DiceSettings = Field(default_factory=DiceSettings)
 
 
 def snapshot_json(s: SessionState) -> str:
@@ -70,30 +63,18 @@ def snapshot_json(s: SessionState) -> str:
 
 
 class PublicState(Strict):
-    """Everything the projector may know — and nothing else. `scene` is always null here: the game map
-    reaches the table through the rules-v2 table view (/api/v2/play), never through this session."""
+    """Everything the projector window may know — and nothing else. The game map reaches the table through the
+    rules-v2 table view (/api/v2/play), never through this session."""
 
     revision: int
     blackout: bool
     test_pattern: bool
     projection: ProjectionProfile
-    scene: None = None
-    dice: DiceSettings
 
 
 def public_view(s: SessionState) -> PublicState:
     return PublicState(revision=s.revision, blackout=s.blackout, test_pattern=s.test_pattern and not s.blackout,
-                       projection=s.projection, dice=s.dice)
-
-
-class RemoteState(Strict):
-    revision: int
-    campaign: str
-    blackout: bool
-
-
-def remote_view(s: SessionState) -> RemoteState:
-    return RemoteState(revision=s.revision, campaign=s.name, blackout=s.blackout)
+                       projection=s.projection)
 
 
 def gm_view(s: SessionState) -> dict:

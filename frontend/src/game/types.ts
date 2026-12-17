@@ -5,7 +5,6 @@
  */
 
 export type Side = 'hero' | 'enemy' | 'npc';
-export type StatKey = string;
 
 export interface Status {
   canonical: string;

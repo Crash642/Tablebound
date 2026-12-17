@@ -256,22 +256,19 @@ export const v2 = {
     exportUrl: (id: string) => `${V2}/campaigns/${enc(id)}/export`,
   },
 
-  // --- playthroughs (editor test = a playthrough with test=true of a published version) ------
+  // --- playthroughs ----------------------------------------------------------------------
   playthroughs: {
-    create: (body: { campaign_id: string; version: number; mode: string; test?: boolean; setup?: Record<string, unknown> }) =>
-      api.post<{ id: string; campaign_id: string; campaign_version: number; test?: boolean }>(`${V2}/playthroughs`, body),
     /** Editor test of the CURRENT DRAFT: a hidden test version (never in the catalog), then a test playthrough. */
     testFromDraft: (body: { campaign_id: string; scene?: string; heroes?: Record<string, unknown>[]; dice_mode?: 'digital' | 'physical' }) =>
       api.post<TestFromDraftResult>(`${V2}/playthroughs/test-from-draft`, body),
   },
 
-  // --- launch / saves / legacy ------------------------------------------------------------
+  // --- launch / saves -------------------------------------------------------------------
   async launchCatalog(signal?: AbortSignal): Promise<LaunchItem[]> {
     return unwrap<LaunchItem>(await api.get(`${V2}/catalog`, signal), 'campaigns');
   },
   async saves(signal?: AbortSignal): Promise<SaveSummary[]> {
     return unwrap<SaveSummary>(await api.get(`${V2}/saves`, signal), 'saves');
   },
-  legacyStatus: () => api.get<Record<string, unknown>>(`${V2}/legacy`),
   mapExportUrl: (id: string) => `${V2}/maps/${encodeURIComponent(id)}/export`,
 };

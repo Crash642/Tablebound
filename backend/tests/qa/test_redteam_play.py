@@ -1,8 +1,5 @@
 """QA red team: roles, pairing, privacy over REST / WS of the play layer (/api/v2/play, /ws/v2/playthroughs).
-
-Plain tests = checks that passed (regression guards). ``xfail(strict=True)`` = confirmed defects (QA-NNN, see
-.night-development/2026-12-17/qa/QA_REPORT.md); they turn into failures once the defect is fixed, so the marker
-must then be removed."""
+Each test is a regression guard for an attack that once worked or was probed (QA-NNN numbers of the red-team pass)."""
 
 from __future__ import annotations
 
@@ -235,12 +232,3 @@ def test_media_credits_need_a_device_token_on_lan(env):
     assert env.pc.get("/api/v2/media/credits").status_code == 200
     env.pc.delete(f"{P}/{pid}/devices/{devs[0][1]}")                     # revoked token: refused again
     assert env.lan.get("/api/v2/media/icon.qa.none", headers=devs[0][0]).status_code == 401
-
-
-def test_qa007_legacy_remote_token_not_accepted_on_v2_playthroughs(env):
-    pid, devs = env.group("gm", heroes=1)
-    env.start(pid)
-    code, _ = env.app.state.auth.create_pairing("remote")
-    tok = env.lan.post("/api/remote/pair", json={"code": code, "name": "R"}).json()["token"]
-    r = env.lan.get(f"/api/v2/playthroughs/{pid}/state", headers={"Authorization": f"Bearer {tok}"})
-    assert r.status_code in (401, 403), r.status_code

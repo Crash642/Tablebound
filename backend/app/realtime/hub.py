@@ -3,7 +3,7 @@
 Ordering: broadcasts are enqueued while the command lock is held, and each connection
 has one FIFO queue drained by one sender task, so every client sees revisions in
 commit order. A client that cannot keep up (queue full) is disconnected; on reconnect
-it receives a full snapshot (no replay of ephemeral messages such as dice animations).
+it receives a full snapshot.
 """
 
 from __future__ import annotations
@@ -11,11 +11,11 @@ from __future__ import annotations
 import asyncio
 import contextlib
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any
 
 from fastapi import WebSocket
 
-from app.domain.state import SessionState, gm_view, public_view, remote_view
+from app.domain.state import SessionState, gm_view, public_view
 
 QUEUE_MAX = 200
 
@@ -23,9 +23,8 @@ QUEUE_MAX = 200
 @dataclass(eq=False)
 class Conn:
     ws: WebSocket
-    role: str  # gm | display | remote
+    role: str  # gm | display
     session_id: str
-    device_id: str | None = None
     display_info: dict[str, Any] | None = None
     queue: asyncio.Queue = field(default_factory=lambda: asyncio.Queue(QUEUE_MAX))
     sender: asyncio.Task | None = None
@@ -34,8 +33,6 @@ class Conn:
 def view_for(role: str, state: SessionState) -> dict[str, Any]:
     if role == "gm":
         return gm_view(state)
-    if role == "remote":
-        return remote_view(state).model_dump(mode="json")
     return public_view(state).model_dump(mode="json")
 
 
@@ -89,40 +86,9 @@ class Hub:
             if c.session_id == session_id:
                 self.send(c, self.state_message(c.role, state))
 
-    def broadcast_live(self, session_id: str, audience: frozenset[str], msg: dict[str, Any]) -> None:
-        for c in list(self.conns):
-            if c.session_id == session_id and c.role in audience:
-                self.send(c, msg)
-
-    def broadcast_all(self, msg: dict[str, Any], where: Callable[[Conn], bool] = lambda c: True) -> None:
-        for c in list(self.conns):
-            if where(c):
-                self.send(c, msg)
-
     def broadcast_displays(self, session_id: str) -> None:
         infos = [c.display_info for c in self.conns
                  if c.session_id == session_id and c.role == "display" and c.display_info]
         for c in list(self.conns):
             if c.session_id == session_id and c.role == "gm":
                 self.send(c, {"type": "displays", "displays": infos})
-
-    def revoke_device(self, device_id: str) -> None:
-        """Drops what is still queued for the device (it may be private) and closes the
-        socket; the connection gets no further broadcasts. Safe to call from any thread:
-        off the owning loop the work is handed over with call_soon_threadsafe (audit А-03)."""
-        try:
-            running = asyncio.get_running_loop()
-        except RuntimeError:
-            running = None
-        if self.loop is not None and running is not self.loop and not self.loop.is_closed():
-            self.loop.call_soon_threadsafe(self._revoke_now, device_id)
-            return
-        self._revoke_now(device_id)
-
-    def _revoke_now(self, device_id: str) -> None:
-        for c in list(self.conns):
-            if c.device_id == device_id:
-                self.conns.discard(c)
-                while not c.queue.empty():
-                    c.queue.get_nowait()
-                c.queue.put_nowait(None)  # sentinel: close with 4401

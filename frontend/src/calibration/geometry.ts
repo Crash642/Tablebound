@@ -1,9 +1,7 @@
 /**
- * Coordinate model (see docs/ARCHITECTURE.md §3):
- *   map space       — source image pixels (map px)
+ * Projector calibration maths:
  *   table space     — physical table plane in millimetres, origin = top-left of the measured rectangle
  *   projector space — physical output pixels (device px) of the display surface
- *   editor space    — GM viewport; never feeds into table/projector math
  *
  * Pure functions only: no DOM, no React. Mirrored in backend/app/domain/geometry.py;
  * both are checked against shared/fixtures/geometry_cases.json.
@@ -17,7 +15,6 @@ export interface Vec2 {
 /** Row-major 3×3 matrix [a,b,c, d,e,f, g,h,i]; maps (x,y,1) column vectors. */
 export type Mat3 = readonly [number, number, number, number, number, number, number, number, number];
 
-export const IDENTITY: Mat3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 
 export function mul(a: Mat3, b: Mat3): Mat3 {
   const r: number[] = new Array(9).fill(0);
@@ -51,12 +48,6 @@ export function apply(m: Mat3, p: Vec2): Vec2 {
 
 export const translate = (tx: number, ty: number): Mat3 => [1, 0, tx, 0, 1, ty, 0, 0, 1];
 export const scale = (sx: number, sy = sx): Mat3 => [sx, 0, 0, 0, sy, 0, 0, 0, 1];
-
-/** Rotation by a multiple of 90° (exact, no float drift). Positive = clockwise on screen (y down). */
-export function rotateQuarter(deg: 0 | 90 | 180 | 270): Mat3 {
-  const [c, s] = { 0: [1, 0], 90: [0, 1], 180: [-1, 0], 270: [0, -1] }[deg];
-  return [c, -s, 0, s, c, 0, 0, 0, 1];
-}
 
 /**
  * Homography mapping src[i] → dst[i] for four point pairs (DLT with h33 = 1,
@@ -191,43 +182,7 @@ export function rescaleForOutput(H: Mat3, profile: { output_w_px: number; output
   return mul(translate(ox, oy), mul(scale(s), H));
 }
 
-// ---------------------------------------------------------------------------
-// Map placement: map (px) → table (mm)
-// ---------------------------------------------------------------------------
-
-export type Rotation = 0 | 90 | 180 | 270;
-
-export interface MapPlacement {
-  /** Map pixel size of one grid cell (from map calibration). */
-  map_cell_px: number;
-  /** Physical size of one cell on the table (true scale), mm. */
-  cell_mm: number;
-  rotation: Rotation;
-  /** Table position (mm) of the map point `anchor_map_px`. Panning changes this. */
-  center_mm: Vec2;
-  /** Map point that sits at center_mm, usually the image centre. */
-  anchor_map_px: Vec2;
-}
-
-export function mmPerMapPx(p: Pick<MapPlacement, 'map_cell_px' | 'cell_mm'>): number {
-  return p.cell_mm / p.map_cell_px;
-}
-
-export function mapToTable(p: MapPlacement): Mat3 {
-  return mul(
-    translate(p.center_mm.x, p.center_mm.y),
-    mul(mul(rotateQuarter(p.rotation), scale(mmPerMapPx(p))), translate(-p.anchor_map_px.x, -p.anchor_map_px.y)),
-  );
-}
-
-/** Scale (mm per map px) that fits a rotated map entirely into the table — "fit to table" mode, NOT true scale. */
-export function fitScale(mapW: number, mapH: number, rotation: Rotation, tableW: number, tableH: number): number {
-  const [w, h] = rotation % 180 === 0 ? [mapW, mapH] : [mapH, mapW];
-  return Math.min(tableW / w, tableH / h);
-}
-
 export function distance(a: Vec2, b: Vec2): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-export const MM_PER_INCH = 25.4;

@@ -20,7 +20,6 @@ there is a single mechanism:
 from __future__ import annotations
 
 import copy
-import inspect
 import json
 import uuid
 
@@ -31,7 +30,6 @@ from app.play.lobby import allowed_classes, allowed_templates, auto_stats, party
 from app.store.campaigns import TEST_VERSION_PREFIX, Campaigns, content_hash, public_card
 from app.store.db import CampaignVersionRow, PlaythroughRow, utcnow
 from app.store.errors import Invalid
-from app.store.gates import require
 from app.store.playthroughs import Actor, PlayCommand, Playthroughs
 
 
@@ -63,15 +61,13 @@ class DebugIn(BaseModel):
 
 
 def _draft_version(store, cid: str) -> dict:
-    publish = require("app.game.publish", "publish_campaign", "publish", feature="тест черновика")
-    params = inspect.signature(publish).parameters
+    from app.game.publish import publish_campaign
     camps = Campaigns(store)
     with store.sm() as db:
         data = json.loads(camps._row(db, cid).data_json)
         campaign, maps, catalog, ruleset = camps._inputs(db, data)
     try:
-        kw = {k: v for k, v in {"ruleset": ruleset, "version": 1}.items() if k in params}
-        cv = publish(campaign, maps, catalog, **kw)
+        cv = publish_campaign(campaign, maps, catalog, ruleset=ruleset, version=1)
     except Exception as e:   # the draft does not resolve: refuse, nothing is stored
         issues = [json.loads(i.model_dump_json()) if hasattr(i, "model_dump_json") else dict(i)
                   for i in getattr(e, "issues", None) or []]

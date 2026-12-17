@@ -29,10 +29,5 @@ class Invalid(StoreError):
     status = 422
 
 
-class Gated(StoreError):
-    """A module owned by another agent (engine, publish, views, validate) is not present yet."""
-    status = 501
-
-
 class StoreFormatError(RuntimeError):
     """The file named tablebound2.db is not a format-2 store (or is newer than this program)."""

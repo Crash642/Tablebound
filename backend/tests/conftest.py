@@ -3,7 +3,6 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
-from app.domain.dice import seeded_rng
 from app.main import create_app
 from app.services.lan import mark_lan
 
@@ -57,7 +56,7 @@ def data_dir(tmp_path):
 
 @pytest.fixture
 def app(data_dir):
-    return create_app(data_dir, rng=seeded_rng(42))
+    return create_app(data_dir)
 
 
 @pytest.fixture
@@ -78,29 +77,3 @@ def lan_client(app, client):
         yield c
 
 
-@pytest.fixture
-def paired(api, lan_client):
-    """A paired remote device: (headers, device_id). Pairing codes are created without
-    starting a real LAN socket by calling the auth service directly."""
-    code, _ = api.c.app.state.auth.create_pairing("remote")
-    r = lan_client.post("/api/remote/pair", json={"code": code, "name": "Телефон теста"})
-    assert r.status_code == 200, r.text
-    body = r.json()
-    return {"Authorization": f"Bearer {body['token']}"}, body["device_id"], body["token"]
-
-
-@pytest.fixture
-def lan_client_for():
-    """(LAN-marked client, paired remote headers) for any app instance."""
-    opened = []
-
-    def make(app):
-        lan = TestClient(mark_lan(app))
-        lan.__enter__()
-        opened.append(lan)
-        code, _ = app.state.auth.create_pairing("remote")
-        tok = lan.post("/api/remote/pair", json={"code": code, "name": "Телефон"}).json()["token"]
-        return lan, {"Authorization": f"Bearer {tok}"}
-    yield make
-    for x in opened:
-        x.__exit__(None, None, None)

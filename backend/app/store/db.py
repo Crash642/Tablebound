@@ -16,8 +16,10 @@ Schema version 1. Tables:
   asset_meta           licence/attribution of local media (export packs only distributable licences).
   store_meta           format / schema / seeding facts.
 Kept infrastructure tables (their ORM models live in app.storage.db, the metadata is copied here), used by
-AuthService / settings / assets / projection profiles / the projection table session on this file:
-app_settings, assets, devices, pairing_codes, projection_profiles, table_sessions, table_commands.
+settings / assets / projection profiles / the projection table session on this file:
+app_settings, assets, projection_profiles, table_sessions, table_commands. (Files written before 2026-12-18
+may still hold the tables `devices` / `pairing_codes` of the removed projection-remote pairing; nothing
+reads them.)
 Other modules may add their own tables on this engine (app.play.db, app.store.media).
 """
 
@@ -44,8 +46,7 @@ from app.store.errors import StoreFormatError
 DB_NAME = "tablebound2.db"
 FORMAT = 2
 SCHEMA = 1
-INFRA_TABLES = ("app_settings", "assets", "devices", "pairing_codes", "projection_profiles",
-                "table_sessions", "table_commands")
+INFRA_TABLES = ("app_settings", "assets", "projection_profiles", "table_sessions", "table_commands")
 
 
 def utcnow() -> str:

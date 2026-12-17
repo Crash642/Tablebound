@@ -24,7 +24,7 @@ from app.store import db as store_db
 from app.store import legacy
 from app.store.campaigns import Campaigns
 from app.store.db import Store
-from app.store.errors import Gated, Invalid, StoreError
+from app.store.errors import Invalid, StoreError
 from app.store.library import Library
 from app.store.maps import Maps
 from app.store.playthroughs import Actor, PlayCommand, Playthroughs, StaleRevision, audience_for, visible_log
@@ -154,21 +154,14 @@ def build_router(store: Store, principal: Callable[[Request], Any], *,
 
     def actor_of(request: Request) -> tuple[Actor, bool]:
         p = who(request)
-        if p.role == "remote":
-            # the legacy projection remote (/api/remote/pair) is not bound to any rules-v2 playthrough
-            # (ADR-0013 §2): phones join a playthrough through /api/v2/play pairing instead
-            raise _Denied(403, "forbidden", "Пульт проектора не подключён к этой игре")
         return Actor(p.role, getattr(p, "device_id", None)), is_lan(request.scope)
 
     def view(info: dict, state: dict, actor: Actor, lan: bool) -> dict:
         return plays.view(info, state, actor, lan)
 
-    def view_or_none(info: dict, state: dict) -> dict:
-        """After create/resume (already committed): the state if this audience may see it, else None."""
-        try:
-            return {"state": view(info, state, Actor("gm"), False)}
-        except Gated:
-            return {"state": None, "state_unavailable": "views_not_implemented"}
+    def gm_state(info: dict, state: dict) -> dict:
+        """After create/resume (already committed): the GM view of the state."""
+        return {"state": view(info, state, Actor("gm"), False)}
 
     def denied(fn):
         @functools.wraps(fn)
@@ -408,7 +401,7 @@ def build_router(store: Store, principal: Callable[[Request], Any], *,
         author(request)
         res = plays.create(body.campaign_id, body.version, body.mode, test=body.test, setup=body.setup)
         info = {k: v for k, v in res.items() if k != "state"}
-        return info | view_or_none(info, res["state"])
+        return info | gm_state(info, res["state"])
 
     @ep("get", "/playthroughs")
     def play_list(request: Request, include_test: bool = False):
@@ -434,10 +427,7 @@ def build_router(store: Store, principal: Callable[[Request], Any], *,
         try:
             res = plays.apply(pid, cmd, actor)
         except StaleRevision as e:
-            try:
-                e.view = view(info, e.state, actor, lan)
-            except Gated:
-                e.view = None
+            e.view = view(info, e.state, actor, lan)
             raise
         if res.get("log"):
             _, state = plays.load(pid)
@@ -450,7 +440,7 @@ def build_router(store: Store, principal: Callable[[Request], Any], *,
         try:
             return plays.save_and_finish(pid, body.expected_revision)
         except StaleRevision as e:
-            e.view = view_or_none(plays.load(pid)[0], e.state)["state"]
+            e.view = gm_state(plays.load(pid)[0], e.state)["state"]
             raise
 
     @ep("post", "/playthroughs/{pid}/resume")
@@ -458,7 +448,7 @@ def build_router(store: Store, principal: Callable[[Request], Any], *,
         author(request)
         res = plays.resume(pid, discard_unsaved=body.discard_unsaved)
         info = {k: v for k, v in res.items() if k != "state"}
-        return info | view_or_none(info, res["state"])
+        return info | gm_state(info, res["state"])
 
     @ep("delete", "/playthroughs/{pid}")
     def play_discard_test(pid: str, request: Request):

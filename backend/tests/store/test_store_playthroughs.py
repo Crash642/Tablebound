@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import event
 
 from app.store.db import PlaythroughRow, PlaythroughSaveRow
-from app.store.errors import Conflict, Gated, NotFound
+from app.store.errors import Conflict, NotFound
 from app.store.playthroughs import Actor, PlayCommand, Playthroughs, StaleRevision
 
 from .helpers import fake_init, fake_reducer
@@ -90,17 +90,6 @@ def test_concurrent_same_command_applied_once(plays):
     assert sum(1 for r in out if not r.get("replayed")) == 1
 
 
-def test_engine_absent_answers_gated_and_stores_nothing(published, monkeypatch):
-    import sys
-
-    monkeypatch.setitem(sys.modules, "app.game.engine", None)
-    plays = Playthroughs(published, initializer=fake_init)   # default EngineReducer
-    p = plays.create("camp.one", 1, "gm")["id"]
-    with pytest.raises(Gated):
-        plays.apply(p, cmd("inc", 0), GM)
-    assert plays.load(p)[0]["revision"] == 0
-    with pytest.raises(Gated):
-        Playthroughs(published).create("camp.one", 1, "gm")   # default initializer gated too
 
 
 def test_save_only_via_save_and_finish_and_exit_without_save(plays, published):
