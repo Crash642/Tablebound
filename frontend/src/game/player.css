@@ -96,6 +96,8 @@
 .pp-state { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .pp-state strong { display: inline-flex; align-items: center; gap: 7px; font-size: 16px; }
 .pp-state-sub { font-size: 13px; color: var(--pp-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the narrow side column on the computer: the detail wraps instead of being cut (the phone keeps one line for the map) */
+.pp-side .pp-state-sub { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .pp-bar.tone-go { background: var(--pp-go-bg); border-top-color: #3f8a62; }
 .pp-bar.tone-go strong { color: var(--pp-go); }
 .pp-bar.tone-act { background: var(--pp-warn-bg); border-top-color: #a8843f; }
@@ -170,7 +172,7 @@
 .roll-action { margin-left: auto; flex: none; }
 .roll-close { min-height: 36px; min-width: 36px; }
 .roll-title { font-size: 16px; }
-.roll-math { display: flex; align-items: center; gap: 8px; }
+.roll-math { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dice-row { display: inline-flex; gap: 6px; }
 .roll-sum { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; font-size: 18px; flex: none; }
 .roll-score { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
@@ -178,7 +180,8 @@
 .roll-eq { color: var(--pp-muted, #b2c2bb); }
 .roll-total { font-size: 28px; line-height: 1; }
 .roll-need { font-size: 12px; white-space: nowrap; color: var(--pp-muted, #b2c2bb); }
-.roll-verdict { margin-left: auto; min-width: 0; text-align: right; font-size: 18px; line-height: 1.15; font-weight: 800; letter-spacing: .02em; animation: roll-pop .25s ease-out; }
+/* the verdict takes the rest of the line, wrapping by words; only when not even its longest word fits does it go below */
+.roll-verdict { flex: 1 1 0; margin-left: auto; min-width: min-content; text-align: right; font-size: 18px; line-height: 1.15; font-weight: 800; letter-spacing: .02em; animation: roll-pop .25s ease-out; }
 .roll-verdict.ok { color: var(--pp-go, #6fd69a); }
 .roll-verdict.err { color: var(--pp-err, #ff9b8a); }
 .roll-result.compact .roll-verdict { font-size: 17px; }

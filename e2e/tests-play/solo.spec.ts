@@ -120,7 +120,8 @@ test('solo PC: lobby, move, open, take, use (turn continues), check ends turn, s
 
 test('solo PC: physical dice — invalid face refused in the UI, valid faces resolve the pending check once; save refused while pending', async ({ page, request }) => {
   const camp = await publishCampaign(request, 'phys');
-  await page.goto(`/game?campaign=${encodeURIComponent(camp.id)}&version=1&mode=solo`);
+  await page.goto(`/game?campaign=${encodeURIComponent(camp.id)}&version=1&mode=no_gm`);
+  await page.getByTestId('devices-pc').check();                 // «on this computer»: the solo game
   await page.getByTestId('lobby-dice-physical').check();
   await page.getByTestId('lobby-next').click();
   await page.getByTestId('solo-h1-name').fill('Борн');

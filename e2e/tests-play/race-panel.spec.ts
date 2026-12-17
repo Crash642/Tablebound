@@ -10,7 +10,8 @@ import { clickCell, publishCampaign, viewOf } from './helpers';
  */
 test('a late answer to a move never closes the panel of a cell picked after it', async ({ page, request }) => {
   const camp = await publishCampaign(request, 'race');
-  await page.goto(`/game?campaign=${encodeURIComponent(camp.id)}&version=1&mode=solo`);
+  await page.goto(`/game?campaign=${encodeURIComponent(camp.id)}&version=1&mode=no_gm`);
+  await page.getByTestId('devices-pc').check();                 // «on this computer»: the solo game
   await page.getByTestId('lobby-dice-physical').check();
   await page.getByTestId('lobby-next').click();
   await page.getByTestId('solo-h1-name').fill('Гонка');

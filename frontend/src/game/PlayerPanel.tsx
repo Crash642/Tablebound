@@ -246,7 +246,7 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
             <section className="pp-dock" data-testid="pp-dock" aria-label={t('hud.dock')}>
               {extra}
               {hero && hero.statuses.length > 0 && <div className="pp-states"><Statuses list={hero.statuses} nameOf={nameOf} /></div>}
-              {hero && !hero.alive && <div className="notice err" data-testid="phone-dead">{view.death_mode === 'lenient' && (hero.revive_left ?? 0) > 0 ? t('phone.dead_revivable', { n: hero.revive_left ?? 0 }) : t('phone.dead')}</div>}
+              {hero && !hero.alive && !view.outcome && <div className="notice err" data-testid="phone-dead">{view.death_mode === 'lenient' && (hero.revive_left ?? 0) > 0 ? t('phone.dead_revivable', { n: hero.revive_left ?? 0 }) : t('phone.dead')}</div>}
               {interactions}
               {!blockedOthers && (
                 <>
