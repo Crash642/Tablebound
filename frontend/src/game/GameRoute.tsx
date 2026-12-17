@@ -39,6 +39,8 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
   // D1-06: a saved solo / no-GM game first asks who controls the heroes (when the campaign allows both)
   const [phase, setPhase] = useState<'loading' | 'choose' | 'handover' | 'ready'>('loading');
   const [current, setCurrent] = useState<'solo' | 'no_gm'>('solo');
+  // back from the hand-over to the choice: «phones» returns to the waiting hand-over, «this computer» takes the heroes back
+  const [handing, setHanding] = useState(false);
   const [handLb, setHandLb] = useState<Lobby | null>(null);
   const [fail, setFail] = useState<ApiError | null>(null);
   const [resuming, setResuming] = useState(false);
@@ -64,6 +66,7 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
           const lb = await lobbyApi.get(pid).catch(() => null);
           if (!live) return;
           if (lb?.status === 'handover') {
+            setHanding(true);
             setHandLb(lb);
             setPhase('handover');
             return;
@@ -100,6 +103,11 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
   const choose = async (control: 'pc' | 'phones') => {
     setBusy(true);
     try {
+      if (control === 'phones' && handing) {
+        setHandLb(await lobbyApi.get(pid));
+        setPhase('handover');
+        return;
+      }
       const same = (control === 'pc') === (current === 'solo');
       if (same) {
         await resume();
@@ -107,8 +115,10 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
       }
       await play.control(pid, control);
       if (control === 'pc') {
+        setHanding(false);
         await resume();
       } else {
+        setHanding(true);
         setHandLb(await lobbyApi.get(pid));
         setPhase('handover');
       }
@@ -142,7 +152,8 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
     );
   }
   if (phase === 'handover' && handLb) {
-    return <HandoverLobby pid={pid} lb={handLb} refresh={() => void lobbyApi.get(pid).then(setHandLb, () => undefined)} onContinue={resume} />;
+    return <HandoverLobby pid={pid} lb={handLb} refresh={() => void lobbyApi.get(pid).then(setHandLb, () => undefined)} onContinue={resume}
+      onBack={() => { setCurrent('no_gm'); setPhase('choose'); }} />;
   }
   if (phase !== 'ready') return <div className="g-loading" aria-busy="true">{resuming ? t('game.resuming') : t('common.loading')}</div>;
   return <LivePlaythrough pid={pid} step={step} err={err} />;

@@ -817,6 +817,7 @@
   "game.control.current": "now",
   "game.control.keeps": "Heroes, positions, inventory, quests, turn order and the party rules are kept — only the control changes.",
   "lobby.handover.title": "Hand the heroes to phones",
+  "lobby.handover.back": "Back to the choice of control",
   "lobby.handover.crumb": "Phones",
   "lobby.handover.hint": "Each phone picks an existing hero and marks Ready. No new characters are created.",
   "lobby.handover.continue": "Continue the game",

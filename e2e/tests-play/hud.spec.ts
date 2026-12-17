@@ -176,3 +176,34 @@ test('roll card: own attack first, then the enemy attack from the same answer; e
   await expect(p.getByTestId('log')).toContainText(/атак|attack/i);
   await ctx.close();
 });
+
+test('PC solo: map + the same personal panel at the side fit 1280×720, 1440×900 and 1920×1080 without page scroll', async ({ page, request }) => {
+  const camp = await publishCampaign(request, 'hudpc', { enemy: true });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(`/game?campaign=${encodeURIComponent(camp.id)}&version=1&mode=no_gm`);
+  await page.getByTestId('devices-pc').check();
+  await page.getByTestId('lobby-count').fill('1');
+  await page.getByTestId('lobby-next').click();
+  await page.getByTestId('solo-h1-name').fill('Ирма');
+  await page.getByTestId('solo-h1-template').selectOption({ index: 1 });
+  await page.getByTestId('solo-h1-ready').click();
+  await page.getByTestId('lobby-start').click();
+  await expect(page.getByTestId('solo-screen')).toBeVisible();
+  const ack = page.getByTestId('pause-ack');
+  if (await ack.isVisible().catch(() => false)) await ack.click();
+  for (const [w, h] of [[1280, 720], [1440, 900], [1920, 1080]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await expect.poll(async () => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
+    const g = await page.evaluate(() => {
+      const b = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      return { vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth, panel: b('[data-testid="player-panel"]').toJSON(), end: b('[data-testid="end-turn"]').toJSON(),
+        board: b('[data-testid="solo-screen"] canvas').toJSON() };
+    });
+    expect(g.sw, `${w}×${h} no horizontal scroll`).toBeLessThanOrEqual(g.vw + 1);
+    expect(g.end.bottom, `${w}×${h} end turn visible`).toBeLessThanOrEqual(g.vh + 1);
+    expect(g.panel.bottom).toBeLessThanOrEqual(g.vh + 1);
+    expect(g.panel.width, `${w}×${h} side panel is a column, not the screen`).toBeLessThan(g.vw * 0.4);
+    expect(g.board.width, `${w}×${h} the map takes most of the width`).toBeGreaterThan(g.vw * 0.5);
+    await shot(page, `hud-pc-${w}x${h}`);
+  }
+});

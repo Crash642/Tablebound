@@ -78,3 +78,41 @@ test('D1-06: continue a saved solo game with a phone, then back on this computer
   expect((await viewOf(request, pid)).view.heroes.find((h) => h.id === 'h1')!.pos).toEqual(before);
   await ctx.close();
 });
+
+test('D1-06: changed mind after «continue with phones» — the window closed, re-entry offers the way back to this computer', async ({ page, request }) => {
+  const camp = await publishCampaign(request, 'dback');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(`/game?campaign=${encodeURIComponent(camp.id)}&version=1&mode=no_gm`);
+  await page.getByTestId('devices-pc').check();
+  await page.getByTestId('lobby-count').fill('1');
+  await page.getByTestId('lobby-next').click();
+  await page.getByTestId('solo-h1-name').fill('Ирма');
+  await page.getByTestId('solo-h1-template').selectOption({ index: 1 });
+  await page.getByTestId('solo-h1-ready').click();
+  await page.getByTestId('lobby-start').click();
+  await expect(page.getByTestId('solo-screen')).toBeVisible();
+  const pid = new URL(page.url()).searchParams.get('playthrough')!;
+  const before = (await viewOf(request, pid)).view.heroes.find((h) => h.id === 'h1')!.pos;
+  await saveAndFinish(request, pid);
+  const savesBefore = (await (await request.get('/api/v2/play/saves')).json() as unknown[]).length;
+
+  await page.goto(`/game?playthrough=${encodeURIComponent(pid)}`);
+  await page.getByTestId('continue-phones').click();
+  await expect(page.getByTestId('lobby-handover')).toBeVisible();
+  await page.goto('/');                                                     // the window is closed / the menu opened
+  await page.goto(`/game?playthrough=${encodeURIComponent(pid)}`);           // re-entry: still waiting for phones…
+  await expect(page.getByTestId('lobby-handover')).toBeVisible();
+  await expect(page.getByTestId('handover-back')).toBeVisible();            // …with a visible way back
+  await page.getByTestId('handover-back').click();
+  await expect(page.getByTestId('continue-control')).toBeVisible();
+  await page.getByTestId('continue-phones').click();                         // «phones» again: back to the same waiting
+  await expect(page.getByTestId('lobby-handover')).toBeVisible();
+  await page.getByTestId('handover-back').click();
+  await snap(page, 'd1-06-back-to-choice');
+  await page.getByTestId('continue-pc').click();                             // this computer takes the heroes back
+  await expect(page.getByTestId('solo-screen')).toBeVisible();
+  await expect(page.getByTestId('end-turn')).toBeVisible();
+  const after = await viewOf(request, pid);
+  expect(after.view.heroes.find((h) => h.id === 'h1')!.pos).toEqual(before);   // the same hero where it stood
+  expect((await (await request.get('/api/v2/play/saves')).json() as unknown[]).length).toBe(savesBefore);
+});

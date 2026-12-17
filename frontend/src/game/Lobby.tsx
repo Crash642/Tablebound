@@ -239,11 +239,13 @@ export function LobbyPage({ pid, lb, step, initialErr, refresh }: { pid: string;
 }
 
 /** D1-06: a saved game continued with phones — each phone takes the seat of an EXISTING hero (no new hero). */
-export function HandoverLobby({ pid, lb, refresh, onContinue }: { pid: string; lb: Lobby; refresh: () => void; onContinue: () => Promise<void> }) {
-  return <MainMenu modal={<LobbyStep2 pid={pid} lb={lb} refresh={refresh} onContinue={onContinue} />} />;
+/** D1-06 hand-over: phones take the saved heroes. `onBack` returns to the choice of control (this computer stays a
+ * safe way to continue: nothing is recreated, the phones that joined meanwhile are revoked by the server). */
+export function HandoverLobby({ pid, lb, refresh, onContinue, onBack }: { pid: string; lb: Lobby; refresh: () => void; onContinue: () => Promise<void>; onBack: () => void }) {
+  return <MainMenu modal={<LobbyStep2 pid={pid} lb={lb} refresh={refresh} onContinue={onContinue} onBack={onBack} />} />;
 }
 
-function LobbyStep2({ pid, lb, refresh, onContinue }: { pid: string; lb: Lobby; refresh: () => void; onContinue?: () => Promise<void> }) {
+function LobbyStep2({ pid, lb, refresh, onContinue, onBack }: { pid: string; lb: Lobby; refresh: () => void; onContinue?: () => Promise<void>; onBack?: () => void }) {
   const t = useT();
   const [invite, setInvite] = useState<Invite | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -272,7 +274,7 @@ function LobbyStep2({ pid, lb, refresh, onContinue }: { pid: string; lb: Lobby; 
   });
   return (
     <Modal title={t(handover ? 'lobby.handover.title' : 'lobby.step2.title')} onClose={() => navigate('/')} testId={handover ? 'lobby-handover' : 'lobby-step2'}
-      back={handover ? undefined : { label: t('lobby.step2.back'), onClick: () => navigate(`/game?playthrough=${encodeURIComponent(pid)}&step=1`), testId: 'lobby-back-settings' }}
+      back={handover ? (onBack ? { label: t('lobby.handover.back'), onClick: onBack, testId: 'handover-back' } : undefined) : { label: t('lobby.step2.back'), onClick: () => navigate(`/game?playthrough=${encodeURIComponent(pid)}&step=1`), testId: 'lobby-back-settings' }}
       crumbs={<>{lb.campaign.name ?? lb.campaign.id} / <b>{t(handover ? 'lobby.handover.crumb' : 'lobby.step2.crumb')}</b></>}
       footer={(
         <>
