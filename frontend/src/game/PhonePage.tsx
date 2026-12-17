@@ -11,16 +11,12 @@ import type { ApiError } from '../api/http';
 import { describeError } from '../app/ui';
 import { useT } from '../i18n';
 import { deviceCred, enableDeviceAuth, lobby as lobbyApi, setDeviceCred, type Lobby } from './api';
-import { Board } from './Board';
 import { HeroForm } from './HeroForm';
 import { SeatRow } from './Lobby';
-import { disableLibraryNames, useDefs } from './names';
-import {
-  Abilities, CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, Inventory, LogList, PausePanel, PendingCheck, QuestList, TeamList, TurnBar, LastCheck, turnState, TurnBanner,
-  CLOSES_PANEL,
-  ackBinding,
-} from './panels';
-import { defIds } from './SoloScreen';
+import { disableLibraryNames } from './names';
+import { ackBinding, charName, ErrorLine, TurnBanner, TurnBar } from './panels';
+import { PlayerPanel } from './PlayerPanel';
+import { useCampaignName } from './SoloScreen';
 import type { GameHandle } from './useGame';
 import { useGame } from './useGame';
 import './game.css';
@@ -132,7 +128,7 @@ function PhoneSession({ me, onUnpaired }: { me: Me; onUnpaired: () => void }) {
   }
   if (me.role === 'gm_remote') return <GmRemote g={g} />;
   if (!view.started) return g.lobby ? <PhoneLobby pid={pid} lb={g.lobby} refresh={() => void g.refreshLobby()} live={g.live} /> : <div className="phone-screen">{t('common.loading')}</div>;
-  return <PhoneHero g={g} />;
+  return <PhoneHero g={g} pid={pid} />;
 }
 
 function LiveBadge({ live }: { live: GameHandle['live'] }) {
@@ -203,91 +199,11 @@ function PhoneLobby({ pid, lb, refresh, live }: { pid: string; lb: Lobby; refres
 
 // ------------------------------------------------------------------ hero phone
 
-type PTab = 'map' | 'hero' | 'items' | 'journal' | 'team';
-
-function PhoneHero({ g }: { g: GameHandle }) {
-  const t = useT();
-  const view = g.data!.state!;
-  const me = view.me ?? null;
-  const [tab, setTab] = useState<PTab>('map');
+/** D2: the phone is the personal player interface full screen — the same `PlayerPanel` as the solo PC. */
+function PhoneHero({ g, pid }: { g: GameHandle; pid: string }) {
   const [sel, setSel] = useState<{ x: number; y: number } | null>(null);
-  const nameOf = useDefs(me ? defIds(view, [me]) : [], view.names);
-  const ts = turnState(view, me?.alive ? me.id : null, g.busy);
-  const myTurn = ts.myTurn;
-  const canAct = ts.canAct;
-  // D19: the shared setting hides only the highlight; a tap on a reachable cell still offers "move"
-  const reachable = useMemo(() => (myTurn ? view.legal_moves ?? [] : []), [myTurn, view.legal_moves]);
-  const legal = view.display?.show_moves === false ? [] : reachable;
-  const isLegal = !!sel && reachable.some(([x, y]) => x === sel.x && y === sel.y);
-  const target = sel ? view.enemies.find((e) => e.pos.x === sel.x && e.pos.y === sel.y && e.alive)?.id ?? null : null;
-  const cmd = async (type: string, payload?: Record<string, unknown>) => {   // P6: see CLOSES_PANEL
-    const from = sel;   // the panel this command came from
-    const r = await g.command(type, payload);
-    // close only THAT panel: when the answer is late the player may already have picked another cell (the
-    // intermittent e2e failure: a late move answer wiped the next cell's panel)
-    if (r?.status === 'committed' && CLOSES_PANEL.has(type)) setSel((cur) => (cur === from ? null : cur));
-    return r;
-  };
-  useEffect(() => {
-    if (myTurn && 'vibrate' in navigator) navigator.vibrate?.(80);
-  }, [myTurn]);
-  if (!me) return <div className="phone-screen">{t('phone.no_hero')}</div>;
-  const tabs: { key: PTab; label: string }[] = [
-    { key: 'map', label: t('phone.tab.map') }, { key: 'hero', label: t('play.tab.hero') }, { key: 'items', label: t('play.tab.inventory') },
-    { key: 'journal', label: t('phone.tab.journal') }, { key: 'team', label: t('play.team') },
-  ];
-  return (
-    <div className="phone-screen phone-hero" data-testid="phone-hero" data-hero={me.id}>
-      <header className="phone-top">
-        <div className="row">
-          <strong className="grow" data-testid="phone-hero-name">{me.name}</strong>
-          <span data-testid="hero-hp">{t('play.hp_value', { hp: me.hp, max: me.max_hp })}</span>
-          <LiveBadge live={g.live} />
-        </div>
-        <div className={`phone-turn ${myTurn ? 'mine' : ''}`} data-testid="phone-turn" role="status" aria-live="polite">
-          {view.outcome ? t(`play.outcome.${view.outcome}`) : myTurn ? t('play.your_turn') : view.turn.active ? t('play.turn.of', { name: view.turn.active === 'hidden' ? t('play.turn.hidden') : charName(view, view.turn.active) }) : t('play.turn.none')}
-          {myTurn && view.turn.movement_left != null && <span className="muted"> · {t('play.movement_left', { n: view.turn.movement_left })}</span>}
-        </div>
-        {g.live === 'offline' && <div className="notice err small" data-testid="phone-offline">{t('phone.offline')}</div>}
-        {!me.alive && <div className="notice err" data-testid="phone-dead">{view.death_mode === 'lenient' && (me.revive_left ?? 0) > 0 ? t('phone.dead_revivable', { n: me.revive_left ?? 0 }) : t('phone.dead')}</div>}
-      </header>
-      <ErrorLine err={g.lastError} onClose={g.clearError} />
-      <PendingCheck view={view} heroIds={[me.id]} cmd={cmd} nameOf={nameOf} />
-      <LastCheck view={view} logs={g.logs} />
-      {view.pause && <PausePanel view={view} heroIds={[me.id]} cmd={cmd} logs={g.logs} />}
-      <DialoguePanel view={view} cmd={cmd} />
-      <ChallengesPanel view={view} heroIds={[me.id]} cmd={cmd} />
-      <main className="phone-body-main">
-        {tab === 'map' && (
-          <>
-            <Board view={view} legal={legal} selected={sel} activeId={view.turn.active} meId={me.id} onCell={(x, y) => setSel({ x, y })} className="phone-board" />
-            <CellActions view={view} hero={me} cell={sel} legal={isLegal} cmd={cmd} canAct={canAct} nameOf={nameOf} />
-            <Abilities me={me} nameOf={nameOf} cmd={cmd} canAct={canAct} target={target} />
-          </>
-        )}
-        {tab === 'hero' && <HeroSheet me={me} nameOf={nameOf} />}
-        {tab === 'items' && <Inventory me={me} nameOf={nameOf} cmd={cmd} canAct={canAct} big target={target} />}
-        {tab === 'journal' && (
-          <>
-            <h3>{t('play.tab.quests')}</h3>
-            <QuestList view={view} me={me.id} />
-            <h3>{t('play.tab.log')}</h3>
-            <LogList view={view} logs={g.logs} nameOf={nameOf} />
-          </>
-        )}
-        {tab === 'team' && <TeamList view={view} nameOf={nameOf} />}
-      </main>
-      <div className="phone-end">
-        {ts.reason && ts.reason !== 'over' && <div className="muted small" data-testid="end-blocked">{t(`play.end_blocked.${ts.reason}`)}</div>}
-        <button className="primary big" disabled={!ts.canEnd} onClick={() => void cmd('end_turn', { hero: me.id })} data-testid="end-turn">{t('play.end_turn')}</button>
-      </div>
-      <nav className="phone-nav" role="tablist" aria-label={t('phone.sections')}>
-        {tabs.map((tb) => (
-          <button key={tb.key} role="tab" aria-selected={tab === tb.key} className={tab === tb.key ? 'active' : ''} onClick={() => setTab(tb.key)} data-testid={`ptab-${tb.key}`}>{tb.label}</button>
-        ))}
-      </nav>
-    </div>
-  );
+  const title = useCampaignName(pid);
+  return <PlayerPanel g={g} layout="phone" sel={sel} setSel={setSel} title={title} />;
 }
 
 // ------------------------------------------------------------------ minimal GM remote

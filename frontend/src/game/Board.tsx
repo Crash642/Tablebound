@@ -12,7 +12,7 @@ import { useT } from '../i18n';
 import { mediaObjectUrl } from './api';
 import type { CharView, GameView, ObjView } from './types';
 
-export interface Highlight { x: number; y: number; until: number }
+export interface Highlight { x: number; y: number; until: number; kind?: 'to' | 'from' | 'place' }
 
 export interface BoardProps {
   view: GameView;
@@ -20,8 +20,15 @@ export interface BoardProps {
   legal?: [number, number][];
   selected?: { x: number; y: number } | null;
   highlight?: Highlight | null;
-  /** public = unexplored cells fully hidden (table/projector); otherwise dimmed */
+  /** D2: several temporary cell highlights (physical figures: start/destination, placement) */
+  highlights?: Highlight[];
+  /** public = the shared field (table/projector/solo PC left side): unexplored cells fully hidden, no zoom/pan,
+   * no active-turn mark, no selection; otherwise (personal map) unexplored cells are dimmed */
   publicMode?: boolean;
+  /** D2: physical figures stand on the table — the shared field does not draw the heroes again */
+  hideHeroes?: boolean;
+  /** D2: personal map — frame these cells (the hero and every legal destination) instead of the whole location */
+  focus?: [number, number][];
   activeId?: string | null;
   meId?: string | null;
   onCell?: (x: number, y: number) => void;
@@ -77,7 +84,16 @@ export function cellAt(view: GameView, x: number, y: number): { chars: CharView[
   };
 }
 
-export function Board({ view, legal, selected, highlight, publicMode, activeId, meId, onCell, testId = 'board', className, onDrawn }: BoardProps) {
+/** Grid strength 10–100 % (Settings → Game): two contours (dark below, light above) so it reads on light and dark art. */
+export function gridStyle(contrast: number | undefined) {
+  const a = Math.max(10, Math.min(100, contrast ?? 75)) / 100;
+  return { dark: `rgba(8, 12, 14, ${(0.25 + 0.6 * a).toFixed(3)})`, light: `rgba(240, 236, 220, ${(0.12 + 0.6 * a).toFixed(3)})` };
+}
+
+/** Width kept free on the right of a personal map for the zoom buttons (.board-zoom: 6 px + 34–44 px). */
+const ZOOM_GUTTER = 54;
+
+export function Board({ view, legal, selected, highlight, highlights, publicMode, hideHeroes, focus, activeId, meId, onCell, testId = 'board', className, onDrawn }: BoardProps) {
   const t = useT();
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -85,8 +101,9 @@ export function Board({ view, legal, selected, highlight, publicMode, activeId, 
   const [cam, setCam] = useState<{ z: number; x: number; y: number } | null>(null); // null = fit
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
-  const [now, setNow] = useState(() => Date.now());
   const grid = view.scene?.grid ?? null;
+  const contrast = Math.max(10, Math.min(100, view.display?.grid_contrast ?? 75));
+  const lit = useMemo(() => [...(highlights ?? []), ...(highlight ? [highlight] : [])], [highlights, highlight]);
   const cols = grid?.cols ?? 0, rows = grid?.rows ?? 0;
   const CELL = 48;
   const onDrawnRef = useRef(onDrawn);
@@ -94,13 +111,16 @@ export function Board({ view, legal, selected, highlight, publicMode, activeId, 
     onDrawnRef.current = onDrawn;
   });
 
+  // observe the canvas wrapper whenever it exists: a first view without a scene/grid renders no wrapper, and the
+  // map that appears later must still follow its container (it stayed 300×200 before)
+  const hasCanvas = !!(view.scene && grid);
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
     const ro = new ResizeObserver(() => setSize({ w: Math.max(50, el.clientWidth), h: Math.max(50, el.clientHeight) }));
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [hasCanvas]);
 
   useEffect(() => {
     let live = true;
@@ -111,26 +131,43 @@ export function Board({ view, legal, selected, highlight, publicMode, activeId, 
     };
   }, [view.scene?.image]);
 
+  // the personal map follows its hero: a new position / new legal area re-frames it (the player may still pan/zoom)
+  const focusKey = focus && focus.length ? focus.map(([x, y]) => `${x},${y}`).sort().join(';') : '';
   useEffect(() => {
     setCam(null);
-  }, [view.scene?.id]);
-
-  // highlight fade animation
-  useEffect(() => {
-    if (!highlight || highlight.until <= Date.now()) return;
-    const id = window.setInterval(() => {
-      setNow(Date.now());
-      if (Date.now() > highlight.until) window.clearInterval(id);
-    }, 100);
-    return () => window.clearInterval(id);
-  }, [highlight]);
+  }, [view.scene?.id, focusKey]);
 
   const fit = useMemo(() => {
     if (!cols || !rows) return { z: 1, x: 0, y: 0 };
+    if (focus && focus.length && !publicMode) {
+      // the local area: every legal target + the hero, one cell of margin, at least 7×5 cells, never past the map
+      let x0 = Math.min(...focus.map((c) => c[0])) - 1, x1 = Math.max(...focus.map((c) => c[0])) + 1;
+      let y0 = Math.min(...focus.map((c) => c[1])) - 1, y1 = Math.max(...focus.map((c) => c[1])) + 1;
+      const grow = (a: number, b: number, min: number, max: number): [number, number] => {
+        while (b - a + 1 < min && (a > 0 || b < max - 1)) {
+          if (a > 0) a--;
+          if (b - a + 1 < min && b < max - 1) b++;
+        }
+        return [Math.max(0, a), Math.min(max - 1, b)];
+      };
+      [x0, x1] = grow(x0, x1, Math.min(cols, 7), cols);
+      [y0, y1] = grow(y0, y1, Math.min(rows, 5), rows);
+      // the right gutter keeps the zoom buttons off the cells: a target is never hidden under a control
+      const W = Math.max(CELL, size.w - ZOOM_GUTTER);
+      const z = Math.min((W - 8) / ((x1 - x0 + 1) * CELL), (size.h - 8) / ((y1 - y0 + 1) * CELL));
+      // the spare side of the frame shows more of the real map instead of an empty band (still never past it)
+      [x0, x1] = grow(x0, x1, Math.floor((W - 8) / (CELL * z)), cols);
+      [y0, y1] = grow(y0, y1, Math.floor((size.h - 8) / (CELL * z)), rows);
+      const w = (x1 - x0 + 1) * CELL, h = (y1 - y0 + 1) * CELL;
+      return { z, x: (W - w * z) / 2 - x0 * CELL * z, y: (size.h - h * z) / 2 - y0 * CELL * z };
+    }
     const z = Math.min((size.w - 16) / (cols * CELL), (size.h - 16) / (rows * CELL));
     return { z, x: (size.w - cols * CELL * z) / 2, y: (size.h - rows * CELL * z) / 2 };
-  }, [cols, rows, size]);
-  const view2 = cam ?? fit;
+    // focusKey stands for `focus`
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cols, rows, size, focusKey, publicMode]);
+  // D2: the shared field is always the whole location, fitted with its proportions — no zoom/pan during play
+  const view2 = publicMode ? fit : cam ?? fit;
 
   const legalSet = useMemo(() => new Set((legal ?? []).map(([x, y]) => `${x},${y}`)), [legal]);
   const explored = useCallback((x: number, y: number) => {
@@ -149,7 +186,7 @@ export function Board({ view, legal, selected, highlight, publicMode, activeId, 
     const g = c.getContext('2d');
     if (!g) return;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.fillStyle = COLORS.bg;
+    g.fillStyle = publicMode ? '#0b0f12' : COLORS.bg;
     g.fillRect(0, 0, size.w, size.h);
     if (!grid) return;
     g.save();
@@ -163,20 +200,24 @@ export function Board({ view, legal, selected, highlight, publicMode, activeId, 
       g.fillStyle = COLORS.cell;
       g.fillRect(0, 0, cols * CELL, rows * CELL);
     }
-    g.strokeStyle = COLORS.cellLine;
-    g.lineWidth = 1 / view2.z;
-    for (let x = 0; x <= cols; x++) {
+    // D2 grid: always on, two contours at the chosen contrast; geometry (cells, origin, calibration) unchanged
+    const gs = gridStyle(contrast);
+    const line = (w: number, color: string) => {
+      g.strokeStyle = color;
+      g.lineWidth = w / view2.z;
       g.beginPath();
-      g.moveTo(x * CELL, 0);
-      g.lineTo(x * CELL, rows * CELL);
+      for (let x = 0; x <= cols; x++) {
+        g.moveTo(x * CELL, 0);
+        g.lineTo(x * CELL, rows * CELL);
+      }
+      for (let y = 0; y <= rows; y++) {
+        g.moveTo(0, y * CELL);
+        g.lineTo(cols * CELL, y * CELL);
+      }
       g.stroke();
-    }
-    for (let y = 0; y <= rows; y++) {
-      g.beginPath();
-      g.moveTo(0, y * CELL);
-      g.lineTo(cols * CELL, y * CELL);
-      g.stroke();
-    }
+    };
+    line(2.6, gs.dark);
+    line(1, gs.light);
     // legal moves
     for (const k of legalSet) {
       const [x, y] = k.split(',').map(Number);
@@ -229,13 +270,25 @@ export function Board({ view, legal, selected, highlight, publicMode, activeId, 
       }
       g.globalAlpha = 1;
     }
-    // characters
-    const chars = [...view.npcs, ...view.enemies, ...view.heroes].filter((ch) => ch.pos.scene === view.scene?.id);
+    // characters (D2: physical heroes are on the table, the shared field does not draw them again)
+    const chars = [...view.npcs, ...view.enemies, ...(hideHeroes ? [] : view.heroes)].filter((ch) => ch.pos.scene === view.scene?.id);
     for (const ch of chars) {
       if (ch.pos.x == null || ch.pos.y == null) continue;
       const cx = ch.pos.x * CELL + CELL / 2, cy = ch.pos.y * CELL + CELL / 2;
       const col = !ch.alive ? COLORS.dead : ch.id === meId ? COLORS.me : COLORS[ch.side];
       g.globalAlpha = ch.hidden ? 0.5 : 1;
+      // a constant dark outline so a token reads on any map art (not a turn marker)
+      g.fillStyle = 'rgba(6, 10, 14, .78)';
+      g.beginPath();
+      if (ch.side === 'enemy') {
+        g.moveTo(cx, cy - CELL * 0.44);
+        g.lineTo(cx + CELL * 0.42, cy + CELL * 0.35);
+        g.lineTo(cx - CELL * 0.42, cy + CELL * 0.35);
+        g.closePath();
+      } else {
+        g.arc(cx, cy, CELL * 0.41, 0, Math.PI * 2);
+      }
+      g.fill();
       g.fillStyle = col;
       g.beginPath();
       if (ch.side === 'enemy') {
@@ -255,7 +308,7 @@ export function Board({ view, legal, selected, highlight, publicMode, activeId, 
         g.arc(cx, cy, CELL * 0.43, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * Math.max(0, ch.hp)) / ch.max_hp);
         g.stroke();
       }
-      if (ch.id === activeId) {
+      if (ch.id === activeId && !publicMode) {
         g.strokeStyle = COLORS.sel;
         g.lineWidth = 3;
         g.strokeRect(ch.pos.x * CELL + 2, ch.pos.y * CELL + 2, CELL - 4, CELL - 4);
@@ -265,41 +318,54 @@ export function Board({ view, legal, selected, highlight, publicMode, activeId, 
       g.fillText(ch.alive ? initials(ch.name) : '✝', cx, cy + 2);
       g.globalAlpha = 1;
     }
-    // fog
+    // fog: one path filled once — no anti-aliasing seams that would leak the grid/art of hidden cells
+    g.beginPath();
+    let fogged = false;
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < cols; x++) {
         if (!explored(x, y)) {
-          g.fillStyle = publicMode ? COLORS.fog : COLORS.fogDim;
-          g.fillRect(x * CELL, y * CELL, CELL, CELL);
+          g.rect(x * CELL, y * CELL, CELL, CELL);
+          fogged = true;
         }
       }
     }
-    // highlight of the accepted destination (table display)
-    if (highlight && highlight.until > now) {
-      const a = Math.min(1, (highlight.until - now) / 800);
-      g.strokeStyle = COLORS.hl;
-      g.globalAlpha = 0.4 + 0.6 * a;
-      g.lineWidth = 6;
-      g.strokeRect(highlight.x * CELL + 3, highlight.y * CELL + 3, CELL - 6, CELL - 6);
-      g.fillStyle = 'rgba(127,211,255,0.25)';
-      g.fillRect(highlight.x * CELL, highlight.y * CELL, CELL, CELL);
-      g.globalAlpha = 1;
+    if (fogged) {
+      g.fillStyle = publicMode ? COLORS.fog : COLORS.fogDim;
+      g.fill();
     }
-    if (selected) {
+    // D2: temporary highlights of real cells (physical figure start/destination, placement); removed by their owner's timer
+    const now = Date.now();
+    for (const h of lit) {
+      if (h.until <= now) continue;
+      if (h.kind === 'from') {
+        g.strokeStyle = '#f0c27a';
+        g.lineWidth = 4;
+        g.setLineDash([8, 6]);
+        g.strokeRect(h.x * CELL + 4, h.y * CELL + 4, CELL - 8, CELL - 8);
+        g.setLineDash([]);
+        continue;
+      }
+      g.fillStyle = 'rgba(127,211,255,0.28)';
+      g.fillRect(h.x * CELL, h.y * CELL, CELL, CELL);
+      g.strokeStyle = COLORS.hl;
+      g.lineWidth = 6;
+      g.strokeRect(h.x * CELL + 3, h.y * CELL + 3, CELL - 6, CELL - 6);
+    }
+    if (selected && !publicMode) {
       g.strokeStyle = COLORS.sel;
       g.lineWidth = 3;
       g.setLineDash([6, 4]);
       g.strokeRect(selected.x * CELL + 1.5, selected.y * CELL + 1.5, CELL - 3, CELL - 3);
       g.setLineDash([]);
     }
-    if (cursor) {
+    if (cursor && !publicMode) {
       g.strokeStyle = '#fff';
       g.lineWidth = 2;
       g.strokeRect(cursor.x * CELL + 4, cursor.y * CELL + 4, CELL - 8, CELL - 8);
     }
     g.restore();
     onDrawnRef.current?.(c);
-  }, [size, view, view2, grid, cols, rows, img, legalSet, explored, publicMode, activeId, meId, highlight, now, selected, cursor]);
+  }, [size, view, view2, grid, cols, rows, img, legalSet, explored, publicMode, hideHeroes, activeId, meId, lit, contrast, selected, cursor]);
 
   // ---- input
   const toCell = (clientX: number, clientY: number) => {
@@ -331,6 +397,7 @@ export function Board({ view, legal, selected, highlight, publicMode, activeId, 
     drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, cx: view2.x, cy: view2.y, moved: false };
   };
   const onPointerMove = (e: React.PointerEvent) => {
+    if (publicMode) return;
     if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinch.current && pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()];
@@ -359,6 +426,7 @@ export function Board({ view, legal, selected, highlight, publicMode, activeId, 
     }
   };
   const onWheel = (e: React.WheelEvent) => {
+    if (publicMode) return;
     const r = canvas.current!.getBoundingClientRect();
     zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top);
   };
@@ -373,7 +441,8 @@ export function Board({ view, legal, selected, highlight, publicMode, activeId, 
     } else if ((e.key === 'Enter' || e.key === ' ') && cursor) {
       e.preventDefault();
       onCell?.(cursor.x, cursor.y);
-    } else if (e.key === '+' || e.key === '=') zoomAt(1.2, size.w / 2, size.h / 2);
+    } else if (publicMode) return;
+    else if (e.key === '+' || e.key === '=') zoomAt(1.2, size.w / 2, size.h / 2);
     else if (e.key === '-') zoomAt(1 / 1.2, size.w / 2, size.h / 2);
     else if (e.key === '0') setCam(null);
   };
@@ -389,7 +458,8 @@ export function Board({ view, legal, selected, highlight, publicMode, activeId, 
   }
   return (
     <div ref={wrap} className={`board ${className ?? ''}`} data-testid={testId} data-cols={cols} data-rows={rows}
-      data-z={view2.z} data-ox={view2.x} data-oy={view2.y}>
+      data-z={view2.z} data-ox={view2.x} data-oy={view2.y} data-grid-contrast={contrast} data-public={publicMode ? '1' : undefined}
+      data-heroes-drawn={hideHeroes ? '0' : '1'}>
       <canvas
         ref={canvas}
         style={{ width: size.w, height: size.h, touchAction: 'none', display: 'block' }}
