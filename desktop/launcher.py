@@ -85,8 +85,13 @@ class Backend:
         self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         self.sock.bind(("127.0.0.1", 0))
         self.port = self.sock.getsockname()[1]
+        # Windows: selector loop, not the proactor. On Python 3.14 an AcceptEx that fails because the
+        # client already reset (WinError 64) makes the proactor's accept loop CLOSE the listening socket,
+        # and the backend (and the LAN server running in the same loop) stops accepting while the process
+        # lives on (D-PKG-1, ~9/10 runs of a 40-client RST burst). The selector loop keeps listening.
+        loop = "asyncio:SelectorEventLoop" if sys.platform == "win32" else "auto"
         cfg = uvicorn.Config(create_app(), log_config=None, log_level="warning", ws="websockets",
-                             timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_S)
+                             timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_S, loop=loop)
         self.server = uvicorn.Server(cfg)
         self.thread = threading.Thread(target=self.server.run, kwargs={"sockets": [self.sock]},
                                        name="backend", daemon=True)
@@ -217,6 +222,9 @@ def main() -> int:
             report["projector_screen"] = ARGS.screen if ARGS.screen is not None else len(webview.screens) - 1
             with urllib.request.urlopen(f"{backend.url}/api/v2/store", timeout=5) as r:  # bundled core corpus
                 report["core_seed"] = (json.load(r).get("seed") or {})
+            with urllib.request.urlopen(f"{backend.url}/api/v2/catalog", timeout=5) as r:  # built-in campaigns
+                cat = json.load(r)
+                report["catalog_count"] = len(cat if isinstance(cat, list) else cat.get("items") or cat.get("campaigns") or [])
         except Exception as e:  # recorded, the checks below fail
             log.exception("selftest")
             report["error"] = repr(e)
@@ -241,8 +249,11 @@ def main() -> int:
         "projector_webgl2": bool(p.get("webgl2")),
         "projector_canvas": bool(p.get("canvas")),
         "projector_fullscreen": bool(p.get("inner")) and p["inner"] == p.get("screen"),
-        "content_bundled": bool(report.get("core_seed", {}).get("dir_present"))
-                           and report.get("core_seed", {}).get("imported", 0) > 0,
+        # a fresh folder imports the bundled corpus now; a folder used before has it already (the seed report
+        # is filled only on creation), so its built-in campaign catalog is the evidence instead
+        "content_bundled": (bool(report.get("core_seed", {}).get("dir_present"))
+                            and report.get("core_seed", {}).get("imported", 0) > 0)
+                           or (not report.get("core_seed") and report.get("catalog_count", 0) > 0),
         "backend_stopped": report["backend_stopped"],
         "port_released": report["port_released"],
     }

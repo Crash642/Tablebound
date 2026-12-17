@@ -56,6 +56,11 @@ CHILD = textwrap.dedent(r"""
         await _lan_stop()
 
     app.state.lan.stop = lan_stop_spy
+    out["loop"] = backend.server.config.loop
+    if scenario == "inject":
+        # the injected fault lives in the PROACTOR's _call_connection_lost; the launcher now runs the selector
+        # loop on Windows (D-PKG-1), so force the proactor here to keep proving the bounded-stop guard on it
+        backend.server.config.loop = "asyncio"
     backend.start()
     port = out["port"] = backend.port
 
@@ -91,6 +96,19 @@ CHILD = textwrap.dedent(r"""
             rst()
         for _ in range(10):
             rst(b"GET /api/health HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+    elif scenario == "storm":  # D-PKG-1: a burst of resets must not close the listening socket
+        for i in range(40):  # connect, (send a request,) reset at once without reading: the packaging repro
+            c = socket.create_connection(("127.0.0.1", port), timeout=2)
+            if i % 2:
+                c.sendall(b"GET /api/v2/catalog HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+            c.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("hh", 1, 0))
+            c.close()
+        time.sleep(0.3)
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=5) as r:
+                out["health_after_storm"] = r.status
+        except OSError as e:
+            out["health_after_storm"] = repr(e)
     elif scenario == "inject":  # the next server-side shutdown() fails like line 165 in the log
         orig = socket.socket.shutdown
         state = {"armed": True}
@@ -159,13 +177,15 @@ def _check_db(data: Path, res: dict) -> None:
         db.close()
 
 
-@pytest.mark.parametrize("scenario", ["clean", "rst", "inject"])
+@pytest.mark.parametrize("scenario", ["clean", "rst", "storm", "inject"])
 def test_backend_stops_bounded_with_open_clients(tmp_path, scenario):
     res, data = _run(tmp_path, scenario)
     print(json.dumps(res))
     assert res["command_status"] == "committed" and res["ws_hello"] == "hello"
     if scenario == "inject":
         assert res["injected"], "the fault was not injected"
+    if scenario == "storm":
+        assert res["health_after_storm"] == 200, f"backend stopped accepting after client resets: {res}"
     assert res["stopped"] and not res["thread_alive"], f"backend thread still running: {res}"
     assert res["t_shutdown_s"] < STOP_BOUND_S, res
     assert res["port_released"], res
