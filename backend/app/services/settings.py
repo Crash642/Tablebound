@@ -59,6 +59,9 @@ class Gameplay(_S):
     grid_contrast: int = Field(75, ge=10, le=100)
     # D1/D2: how long the table highlights the start/destination cell of a PHYSICAL figure (not a turn timer)
     figure_highlight_s: Literal[3, 5, 10, 15, 30] = 10
+    # D2-08: while a big event covers the table (narrative, transition, outcome) the grid may step aside; it comes
+    # back with the same contrast, layout and calibration. Off by default: the grid is never hidden without a reason
+    event_hide_grid: bool = False
 
 
 def display_block(db: Session) -> dict[str, Any]:

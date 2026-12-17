@@ -31,7 +31,7 @@ interface AppSettings {
   audio: { master: number; music: number; ambience: number; sfx: number; voice?: number; muted: boolean };
   motion?: { dice_animation: boolean; reduced_motion: 'system' | 'on' | 'off' };
   hardware: { default_profile_id: string; projector_display_hint: string | null; audio_output: 'game_window' | 'projector_window' };
-  gameplay?: { show_moves: boolean; projector_correction: boolean; grid_contrast?: number; figure_highlight_s?: number };
+  gameplay?: { show_moves: boolean; projector_correction: boolean; grid_contrast?: number; figure_highlight_s?: number; event_hide_grid?: boolean };
   [k: string]: unknown;
 }
 
@@ -116,7 +116,7 @@ function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' |
       setMsg({ kind: 'err', text: describeError(e) });
     }
   }, [s, t]);
-  const gp = { show_moves: true, projector_correction: false, grid_contrast: 75, figure_highlight_s: 10, ...(s.gameplay ?? {}) };
+  const gp = { show_moves: true, projector_correction: false, grid_contrast: 75, figure_highlight_s: 10, event_hide_grid: false, ...(s.gameplay ?? {}) };
   const setGp = (p: Partial<typeof gp>, save = true) => {
     const next = { ...s, gameplay: { ...gp, ...p } };
     if (save) void put(next);
@@ -170,6 +170,10 @@ function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' |
             <select id="set-hl" value={gp.figure_highlight_s} onChange={(e) => setGp({ figure_highlight_s: Number(e.target.value) })} data-testid="setting-highlight-time">
               {HIGHLIGHT_CHOICES.map((n) => <option key={n} value={n}>{t('settings.seconds', { count: n })}</option>)}
             </select>
+          </Row>
+          <Row label={t('settings.gameplay.event_hide_grid')} hint={t('settings.gameplay.event_hide_grid_hint')}>
+            <label className="toggle"><input type="checkbox" checked={gp.event_hide_grid} data-testid="setting-event-hide-grid"
+              onChange={(e) => setGp({ event_hide_grid: e.target.checked })} /> {t('settings.on')}</label>
           </Row>
           <Row label={t('settings.gameplay.show_moves')} hint={t('settings.gameplay.show_moves_hint')}>
             <label className="toggle"><input type="checkbox" checked={gp.show_moves} data-testid="setting-show-moves"

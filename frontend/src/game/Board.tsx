@@ -12,7 +12,8 @@ import { useT } from '../i18n';
 import { mediaObjectUrl } from './api';
 import type { CharView, GameView, ObjView } from './types';
 
-export interface Highlight { x: number; y: number; until: number; kind?: 'to' | 'from' | 'place' }
+/** to/from/place: physical figures (D2); damage/heal/magic: a confirmed event on that cell (D2-08) */
+export interface Highlight { x: number; y: number; until: number; kind?: 'to' | 'from' | 'place' | 'damage' | 'heal' | 'magic' }
 
 export interface BoardProps {
   view: GameView;
@@ -27,6 +28,8 @@ export interface BoardProps {
   publicMode?: boolean;
   /** D2: physical figures stand on the table — the shared field does not draw the heroes again */
   hideHeroes?: boolean;
+  /** D2-08: a big event covers the table and the owner chose to let the grid step aside meanwhile */
+  gridHidden?: boolean;
   /** D2: personal map — frame these cells (the hero and every legal destination) instead of the whole location */
   focus?: [number, number][];
   activeId?: string | null;
@@ -43,6 +46,12 @@ const COLORS = {
   legal: 'rgba(80, 200, 120, 0.33)', legalLine: 'rgba(80, 200, 120, 0.9)', sel: '#f5c542', hl: '#7fd3ff',
   hero: '#3f8cff', me: '#2fd18b', enemy: '#e0524b', npc: '#c9a84a', obj: '#a2a9b8', loose: '#d9b36c', dead: '#555',
 };
+
+const FX = {
+  damage: { fill: 'rgba(224,82,75,0.42)', line: '#ff6a5f' },
+  heal: { fill: 'rgba(80,200,120,0.38)', line: '#5ee08f' },
+  magic: { fill: 'rgba(160,110,255,0.36)', line: '#b68cff' },
+} as const;
 
 const SUBTYPE_GLYPH: Record<string, string> = {
   door: 'D', container: 'C', trap: 'T', mechanism: 'M', transition: '⇄', obstacle: '#', story_object: '!', environment: '~', key: 'K',
@@ -99,7 +108,7 @@ export function gridStyle(contrast: number | undefined) {
 /** Width kept free on the right of a personal map for the zoom buttons (.board-zoom: 6 px + 34–44 px). */
 const ZOOM_GUTTER = 54;
 
-export function Board({ view, legal, selected, highlight, highlights, publicMode, hideHeroes, focus, activeId, meId, onCell, testId = 'board', className, onDrawn }: BoardProps) {
+export function Board({ view, legal, selected, highlight, highlights, publicMode, hideHeroes, gridHidden, focus, activeId, meId, onCell, testId = 'board', className, onDrawn }: BoardProps) {
   const t = useT();
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -339,12 +348,26 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
       g.fillStyle = COLORS.fog;
       g.fill();
     }
-    line(gs.darkW, gs.dark);
-    line(gs.lightW, gs.light);
+    if (!gridHidden) {
+      line(gs.darkW, gs.dark);
+      line(gs.lightW, gs.light);
+    }
     // D2: temporary highlights of real cells (physical figure start/destination, placement); removed by their owner's timer
     const now = Date.now();
     for (const h of lit) {
       if (h.until <= now) continue;
+      if (h.kind === 'damage' || h.kind === 'heal' || h.kind === 'magic') {
+        // D2-08: what really happened on this cell (server-confirmed hit points / a new status)
+        const fx = FX[h.kind];
+        g.fillStyle = fx.fill;
+        g.fillRect(h.x * CELL, h.y * CELL, CELL, CELL);
+        g.strokeStyle = fx.line;
+        g.lineWidth = 5;
+        if (h.kind === 'magic') g.setLineDash([6, 5]);
+        g.strokeRect(h.x * CELL + 3, h.y * CELL + 3, CELL - 6, CELL - 6);
+        g.setLineDash([]);
+        continue;
+      }
       if (h.kind === 'from') {
         g.strokeStyle = '#f0c27a';
         g.lineWidth = 4;
@@ -373,7 +396,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     }
     g.restore();
     onDrawnRef.current?.(c);
-  }, [size, view, view2, grid, cols, rows, img, legalSet, explored, publicMode, hideHeroes, activeId, meId, lit, contrast, selected, cursor]);
+  }, [size, view, view2, grid, cols, rows, img, legalSet, explored, publicMode, hideHeroes, gridHidden, activeId, meId, lit, contrast, selected, cursor]);
 
   // ---- input
   const toCell = (clientX: number, clientY: number) => {
@@ -467,7 +490,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
   return (
     <div ref={wrap} className={`board ${className ?? ''}`} data-testid={testId} data-cols={cols} data-rows={rows}
       data-z={view2.z} data-ox={view2.x} data-oy={view2.y} data-grid-contrast={contrast} data-public={publicMode ? '1' : undefined}
-      data-heroes-drawn={hideHeroes ? '0' : '1'}>
+      data-heroes-drawn={hideHeroes ? '0' : '1'} data-grid-hidden={gridHidden ? '1' : '0'}>
       <canvas
         ref={canvas}
         style={{ width: size.w, height: size.h, touchAction: 'none', display: 'block' }}

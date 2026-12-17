@@ -104,6 +104,63 @@ export function useFigureHighlights(view: GameView | null, seconds: number): Hig
   return list;
 }
 
+/** D2-08: how long a confirmed event marks its cell (a display time, nothing waits for it). */
+export const EFFECT_MS = 2600;
+
+/**
+ * D2-08: cell effects of REAL, server-confirmed events, read from consecutive public views: a hero or a visible
+ * enemy lost hit points (damage), gained them (heal) or got a new status (magic). Never from a click or an
+ * intention, never on a new entry onto a map (a resume or a transition is not an event on a cell), and only what
+ * the public view itself carries — no private data.
+ */
+/** The cells where a confirmed event happened between two consecutive views of the same map entry (pure). */
+export function effectsBetween(p: GameView | null, view: GameView | null, until: number): Highlight[] {
+  if (!view?.scene || !p || p.scene?.id !== view.scene.id || p.table?.entry !== view.table?.entry) return [];
+  const before = new Map([...p.heroes, ...p.enemies].map((c) => [c.id, c]));
+  const out: Highlight[] = [];
+  for (const c of [...view.heroes, ...view.enemies]) {
+    const o = before.get(c.id);
+    if (!o || c.pos.scene !== view.scene.id || c.pos.x == null || c.pos.y == null) continue;
+    const at = { x: c.pos.x, y: c.pos.y, until };
+    if (typeof c.hp === 'number' && typeof o.hp === 'number' && c.hp < o.hp) out.push({ ...at, kind: 'damage' });
+    else if (typeof c.hp === 'number' && typeof o.hp === 'number' && c.hp > o.hp) out.push({ ...at, kind: 'heal' });
+    else if ((c.statuses ?? []).some((s) => !(o.statuses ?? []).some((q) => q.effect === s.effect && q.canonical === s.canonical))) out.push({ ...at, kind: 'magic' });
+  }
+  return out;
+}
+
+export function useEventEffects(view: GameView | null): Highlight[] {
+  const [list, setList] = useState<Highlight[]>([]);
+  const prev = useRef<GameView | null>(null);
+  useEffect(() => {
+    const p = prev.current;
+    prev.current = view;
+    if (!view?.scene || (p && (p.scene?.id !== view.scene.id || p.table?.entry !== view.table?.entry))) {
+      setList([]);          // another map or a new entry: nothing of the old one stays
+      return;
+    }
+    const fresh = effectsBetween(p, view, Date.now() + EFFECT_MS);
+    if (fresh.length) setList((cur) => [...cur.filter((h) => h.until > Date.now() && !fresh.some((f) => f.x === h.x && f.y === h.y)), ...fresh]);
+  }, [view]);
+  useEffect(() => {
+    if (!list.length) return;
+    const next = Math.min(...list.map((h) => h.until));
+    const id = window.setTimeout(() => setList((cur) => cur.filter((h) => h.until > Date.now())), Math.max(0, next - Date.now()) + 30);
+    return () => window.clearTimeout(id);
+  }, [list]);
+  return list;
+}
+
+/** D2-08: a big event covers the table — narrative, a transition, the end of the adventure (not a dialogue). */
+export function bigEvent(view: GameView | null | undefined): boolean {
+  return !!view && (view.pause?.kind === 'narrative' || view.pause?.kind === 'transition' || !!view.outcome);
+}
+
+/** The grid steps aside only during a big event and only when the owner chose so (Settings → Game). */
+export function gridHiddenFor(view: GameView | null | undefined): boolean {
+  return !!view?.display?.event_hide_grid && bigEvent(view);
+}
+
 /** The public event card over the centre of the field (narrative pause / transition / outcome) — text only, no controls. */
 export function FieldEvent({ view, testId }: { view: GameView; testId: string }) {
   const t = useT();
@@ -124,10 +181,12 @@ export function PublicField({ view, pid, testId = 'field', onCell, onDrawn, boar
   onCell?: (x: number, y: number) => void; onDrawn?: (c: HTMLCanvasElement) => void;
 }) {
   const physical = isPhysical(view);
-  const lit = useFigureHighlights(view, view.display?.figure_highlight_s ?? 10);
+  const figures = useFigureHighlights(view, view.display?.figure_highlight_s ?? 10);
+  const fx = useEventEffects(view);
+  const lit = [...figures, ...fx];
   return (
     <div className="pf" data-testid={testId} data-figures={physical ? 'physical' : 'virtual'} data-pid={pid}>
-      <Board view={view} publicMode hideHeroes={physical} highlights={lit} onCell={onCell} testId={boardTestId ?? `${testId}-board`} onDrawn={onDrawn} />
+      <Board view={view} publicMode hideHeroes={physical} highlights={lit} gridHidden={gridHiddenFor(view)} onCell={onCell} testId={boardTestId ?? `${testId}-board`} onDrawn={onDrawn} />
       <FieldEvent view={view} testId={testId} />
       <HighlightMarks lit={lit} testId={testId} />
     </div>
@@ -140,7 +199,8 @@ export function HighlightMarks({ lit, testId }: { lit: Highlight[]; testId: stri
     <>
       {lit.map((h) => (
         <div key={`${h.kind}-${h.x}-${h.y}`} className="g-sr" aria-hidden="true"
-          data-testid={h.kind === 'to' ? `${testId}-highlight` : h.kind === 'from' ? `${testId}-highlight-from` : `${testId}-place`} data-x={h.x} data-y={h.y} />
+          data-testid={h.kind === 'to' ? `${testId}-highlight` : h.kind === 'from' ? `${testId}-highlight-from` : h.kind === 'place' ? `${testId}-place` : `${testId}-fx`}
+          data-kind={h.kind} data-x={h.x} data-y={h.y} />
       ))}
     </>
   );

@@ -907,6 +907,8 @@
   "session.correction_on": "Table window correction is on (Settings → Game).",
   "session.correction_off": "Table window correction is off (Settings → Game).",
   "settings.gameplay": "Game",
+  "settings.gameplay.event_hide_grid": "Hide the grid during a big event",
+  "settings.gameplay.event_hide_grid_hint": "Narration, a transition and the finale show on the shared table without the grid; afterwards it returns with the same contrast and calibration. Ordinary turns never touch it.",
   "settings.gameplay.show_moves": "Highlight reachable cells",
   "settings.gameplay.show_moves_hint": "For every screen and phone of games on this computer. Fog, the selected cell and the route are shown regardless.",
   "settings.gameplay.projector_correction": "Correct the table window for the projector",

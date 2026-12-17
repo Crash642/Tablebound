@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { useT } from '../i18n';
 import { Board } from './Board';
 import { ProjectorTable } from './CalibratedTable';
-import { FieldEvent, HighlightMarks, isPhysical, useFigureHighlights, useTableSettings } from './PublicField';
+import { FieldEvent, gridHiddenFor, HighlightMarks, isPhysical, useEventEffects, useFigureHighlights, useTableSettings } from './PublicField';
 import { useGame } from './useGame';
 import './game.css';
 
@@ -20,7 +20,9 @@ export function TablePage({ pid }: { pid: string }) {
   const [cal, setCal] = useState<'calibrated' | 'no_profile' | null>(null);
   const view = g.data?.state ?? null;
   const physical = isPhysical(view);   // the lobby's choice from the public view, not this browser's storage
-  const lit = useFigureHighlights(view, view?.display?.figure_highlight_s ?? 10);
+  const figures = useFigureHighlights(view, view?.display?.figure_highlight_s ?? 10);
+  const fx = useEventEffects(view);
+  const lit = [...figures, ...fx];
 
   useEffect(() => {
     document.body.classList.add('display-body');
@@ -30,7 +32,7 @@ export function TablePage({ pid }: { pid: string }) {
   // D22: projector correction is the computer's saved setting (Settings → Game), the same for every table window
   const corrected = view?.display?.projector_correction ?? false;
   const board = (onDrawn?: (c: HTMLCanvasElement) => void) => view && (
-    <Board view={view} publicMode hideHeroes={physical} highlights={lit} testId="table-board" onDrawn={onDrawn} />
+    <Board view={view} publicMode hideHeroes={physical} highlights={lit} gridHidden={gridHiddenFor(view)} testId="table-board" onDrawn={onDrawn} />
   );
   return (
     <div className="g-table" data-testid="table-display"
