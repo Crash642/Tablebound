@@ -616,7 +616,7 @@ CHRONICLE_MAX = 400
 
 def _chronicle_worthy(e: LogEntry) -> bool:
     if e.kind == "interaction_result":
-        return bool(e.data.get("changed")) or bool(e.data.get("nothing_visible"))
+        return bool(e.data.get("changed")) or bool(e.data.get("nothing_visible")) or bool(e.data.get("hp_full"))
     return True
 
 
@@ -1521,10 +1521,13 @@ def _interaction_success(tx: Tx, ch: Character, obj: ObjectState, d: WorldObject
     # visible happened (no object ids of hidden things, no flag names)
     after = _visible_situation(tx, ch, obj.id)
     changed = sorted(o for o in after if o in situation and after[o] != situation[o])
-    effects = [e.kind for e in tx.logs[first_log:] if e.kind not in ("interacted", "item_used_up") and e.audience == "all"]
+    mine = [e for e in tx.logs[first_log:] if e.kind not in ("interacted", "item_used_up") and e.audience == "all"]
+    # a heal that restored nothing (health already full) is not an effect: the result names who was already full
+    hp_full = sorted({str(e.data.get("target")) for e in mine if e.kind == "heal" and not e.data.get("amount")})
+    effects = [e.kind for e in mine if not (e.kind == "heal" and not e.data.get("amount"))]
     tx.log("interaction_result", "all", hero=ch.id, object=obj.id, action=it.action, changed=changed,
-           effects=sorted(set(effects)), nothing_visible=not changed and not effects and obj.state == old
-           and not found and not took)
+           effects=sorted(set(effects)), **({"hp_full": hp_full} if hp_full else {}),
+           nothing_visible=not changed and not effects and obj.state == old and not found and not took and not hp_full)
 
 
 def _interact_cont(tx: Tx, pc: PendingCheck, success: bool, faces: list[int], total: int) -> None:

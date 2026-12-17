@@ -34,3 +34,17 @@ describe('ackBinding', () => {
     expect(ackBinding({ id: 'n.intro', kind: 'narrative' })).toEqual({ pause: 'n.intro' });
   });
 });
+
+// audit-2 follow-up: resting at full health has its own journal line; the dialogue line needs no grammatical case
+describe('journal wording', () => {
+  it('a heal that did nothing says health is already full', () => {
+    expect(line('interaction_result', { hero: 's1.h1', object: 'campfire', changed: [], effects: [], hp_full: ['s1.h1'] }))
+      .toBe('log.result_hp_full{"who":"Ари"}');
+  });
+  it('the Russian dialogue line does not inflect the NPC name', async () => {
+    const ru = (await import('../src/i18n/ru.json')).default as Record<string, string>;
+    expect(ru['log.dialogue_started']).not.toMatch(/ с \{npc\}/);
+    expect(ru['log.dialogue_started'].replace('{hero}', 'Ари').replace('{npc}', 'Механический ворон'))
+      .toBe('Разговор: Ари — Механический ворон');
+  });
+});

@@ -953,6 +953,8 @@
   "play.item_tool_hint": "Helps the matching checks by itself while carried",
   "play.item_plain_hint": "No action of its own; may matter for a quest or a lock",
   "log.result_changed": "Something changed nearby: {objs}",
+  "log.result_hp_full": "Health is already full — the healing did nothing ({who})",
+  "play.hint.hp_full": "health is already full",
   "log.result_nothing": "Nothing visible happened",
   "play.act.rest": "Rest here",
   "play.hint.heal_party": "heals the party by {n}",

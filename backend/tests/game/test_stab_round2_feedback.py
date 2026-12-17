@@ -83,6 +83,31 @@ def test_a_used_campfire_says_it_is_already_done(tower):
     assert use["available"] is False and use["reason"] == "already_done"
 
 
+def test_campfire_at_full_health_says_so(tower):
+    """Audit-2 follow-up: resting at full health used to leave no line in the journal at all."""
+    d = Driver(tower, [template_hero("a", HERO)])
+    fire = d.obj("campfire")
+    d.goto("a", (fire.x, fire.y), near=True)
+    d._ensure_turn("a")
+    me = d.pt.characters["a"]
+    assert me.hp == me.max_hp
+    d.act("a", {"type": "interact", "hero": "a", "object": "campfire", "action": "use"})
+    res = [c for c in d.pt.chronicle if c["kind"] == "interaction_result" and c["data"]["object"] == "campfire"]
+    assert res and res[-1]["data"]["hp_full"] == ["a"] and res[-1]["data"]["nothing_visible"] is False
+    assert "heal" not in res[-1]["data"]["effects"]
+
+
+def test_campfire_when_wounded_heals_without_the_full_note(tower):
+    d = Driver(tower, [template_hero("a", HERO)])
+    fire = d.obj("campfire")
+    d.goto("a", (fire.x, fire.y), near=True)
+    d._ensure_turn("a")
+    d.pt.characters["a"].hp -= 2
+    d.act("a", {"type": "interact", "hero": "a", "object": "campfire", "action": "use"})
+    assert not any(c["kind"] == "interaction_result" and c["data"].get("hp_full") for c in d.pt.chronicle)
+    assert d.pt.characters["a"].hp > d.pt.characters["a"].max_hp - 2
+
+
 # ---------------------------------------------------------------- P5 matrix on the hand-built world (object, combat)
 
 ROOM = [{"id": "door", "ref": "obj.door", "cell": {"x": 2, "y": 1}},

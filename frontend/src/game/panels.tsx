@@ -251,8 +251,14 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf }: {
     // D24: what the action really does, from the server's op hints (nothing invented, nothing hidden revealed)
     const fx = (a.effects ?? []).map((h) => h.kind === 'heal' ? t(h.target === 'party' ? 'play.hint.heal_party' : 'play.hint.heal', { n: h.amount ?? 0 })
       : h.kind === 'effect' ? nameOf(String(h.effect)).name : t('play.hint.mechanism'));
+    // the acting hero (or the whole party for a party heal) is already at full health: say so before it is spent
+    const healFx = (a.effects ?? []).filter((h) => h.kind === 'heal');
+    const party = view.heroes ?? [];
+    const fullNow = healFx.length > 0 && !a.spent && healFx.every((h) => (h.target === 'party' ? party : [hero])
+      .every((c) => c && c.hp >= c.max_hp));
     const hint = [a.kind === 'check' && a.stat ? `${t(`stat.${a.stat}`)}${a.difficulty != null ? ` ${a.difficulty}` : ''}` : '',
-      a.needs_key ? t('play.act_needs_key') : '', ...(a.spent ? [t('play.hint.spent')] : fx)].filter(Boolean).join(' · ');
+      a.needs_key ? t('play.act_needs_key') : '', ...(a.spent ? [t('play.hint.spent')] : fx),
+      fullNow ? t('play.hint.hp_full') : ''].filter(Boolean).join(' · ');
     const rest = a.action === 'use' && (a.effects ?? []).some((h) => h.kind === 'heal');
     return sbtn(`${a.action}-${o.id}`, <>{rest ? t('play.act.rest') : tOr(t, `play.act.${a.action}`, a.action)}{hint && <span className="muted small"> ({hint})</span>}</>, a,
       'interact', { hero: H, object: o.id, action: a.action });
@@ -611,6 +617,8 @@ export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: stri
       const changed = (d.changed as string[] | undefined) ?? [];
       const names = (d.changed_names as Record<string, string> | undefined) ?? {};
       if (changed.length) return t('log.result_changed', { objs: changed.map((c) => obj(c, names[c])).join(', ') });
+      const full = (d.hp_full as string[] | undefined) ?? [];
+      if (full.length) return t('log.result_hp_full', { who: full.map((h) => n(h)).join(', ') });
       return d.nothing_visible ? t('log.result_nothing') : '';
     }
     case 'interact_failed': return t('log.interact_failed', { hero: n(d.hero), obj: obj(d.object, d.object_name), action: t(`play.act.${d.action}`) });
