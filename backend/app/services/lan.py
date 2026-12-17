@@ -219,7 +219,7 @@ class LanServer:
                 self.last_error = str(e)
                 raise
             config = uvicorn.Config(mark_lan(self.app, self._seen), host=self.host, port=self.port, lifespan="off",
-                                    log_level="warning", ws="websockets")
+                                    log_level="warning", ws="websockets-sansio")
             config.load()
             server = uvicorn.Server(config)
             server.lifespan = config.lifespan_class(config)

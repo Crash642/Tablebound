@@ -1,4 +1,4 @@
-"""Tablebound desktop launcher — G0.P packaging spike (ADR-0010, docs/PACKAGING_SPIKE.md).
+"""Tablebound desktop launcher (ADR-0010; build: desktop/build.ps1, docs/DEVELOPMENT.ru.md).
 
 One process: the FastAPI backend on a free loopback port in a background thread, and the
 UI in system WebView2 windows (pywebview). Closing the main window closes the projector
@@ -90,7 +90,7 @@ class Backend:
         # and the backend (and the LAN server running in the same loop) stops accepting while the process
         # lives on (D-PKG-1, ~9/10 runs of a 40-client RST burst). The selector loop keeps listening.
         loop = "asyncio:SelectorEventLoop" if sys.platform == "win32" else "auto"
-        cfg = uvicorn.Config(create_app(), log_config=None, log_level="warning", ws="websockets",
+        cfg = uvicorn.Config(create_app(), log_config=None, log_level="warning", ws="websockets-sansio",
                              timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_S, loop=loop)
         self.server = uvicorn.Server(cfg)
         self.thread = threading.Thread(target=self.server.run, kwargs={"sockets": [self.sock]},

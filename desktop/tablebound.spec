@@ -1,4 +1,4 @@
-# PyInstaller spec — G0.P packaging spike (docs/PACKAGING_SPIKE.md). Build: desktop/build.ps1.
+# PyInstaller spec of the desktop build (ADR-0010). Build: desktop/build.ps1.
 # One folder (onedir): starts faster than onefile and is what the installer ships.
 import sys
 from pathlib import Path
@@ -28,7 +28,7 @@ a = Analysis(  # noqa: F821
     pathex=[str(ROOT / "backend")],
     datas=datas,
     # uvicorn and the app import parts of themselves by name at run time
-    hiddenimports=APP_MODULES + collect_submodules("uvicorn") + ["websockets.legacy.server"],
+    hiddenimports=APP_MODULES + collect_submodules("uvicorn") + collect_submodules("websockets"),
     excludes=["tkinter", "pytest", "IPython"],
     noarchive=False,
 )
