@@ -9,13 +9,14 @@ by the same formula. Run with the backend venv:
 from __future__ import annotations
 
 import math
+import os
 import sys
 import time
 import tracemalloc
 
 from common import REPO, manifest, md_table, write_csv, write_json, write_md
 
-sys.path.insert(0, str(REPO / "backend"))
+sys.path.insert(0, os.environ.get("TB_BACKEND") or str(REPO / "backend"))  # TB_BACKEND: exported snapshot
 from app.game import capacity as cap_mod  # noqa: E402
 from app.game import placement, rules, testmaps  # noqa: E402
 

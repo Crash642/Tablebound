@@ -19,7 +19,8 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-OUT_DIR = REPO / ".night-development" / "2026-12-17" / "research"
+# TB_BALANCE_OUT overrides the (git-ignored) output folder; default keeps the night-1 location.
+OUT_DIR = Path(os.environ.get("TB_BALANCE_OUT") or (REPO / ".night-development" / "2026-12-17" / "research"))
 
 
 def out_dir() -> Path:

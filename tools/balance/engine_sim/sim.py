@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import random
 import subprocess
 import sys
@@ -20,7 +21,9 @@ from pathlib import Path
 from typing import Any, Callable
 
 REPO = Path(__file__).resolve().parents[3]
-BACKEND = REPO / "backend"
+# TB_BACKEND: run against an exported backend snapshot (git archive <sha> backend/app backend/content)
+# instead of the live working tree, so a concurrent engine edit cannot change a running batch.
+BACKEND = Path(os.environ.get("TB_BACKEND") or (REPO / "backend"))
 if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
 BAL = REPO / "tools" / "balance"
@@ -37,7 +40,7 @@ from app.game.rules import Ruleset, load  # noqa: E402
 from app.game.state import Playthrough  # noqa: E402
 from app.game.world import CampaignVersion, MapDef  # noqa: E402
 
-OUT = REPO / ".night-development" / "2026-12-17" / "research" / "R2"
+OUT = Path(os.environ.get("TB_BALANCE_OUT") or (REPO / ".night-development" / "2026-12-17" / "research" / "R2"))
 CORE = BACKEND / "content" / "library" / "core"
 
 
@@ -172,6 +175,7 @@ class FightResult:
     checks: int = 0
     empty_turns: int = 0         # hero turns with no check/use/attack (only moves/end)
     max_empty_streak: int = 0
+    first_action_round: int = 0  # round of the first meaningful hero command (0 = never)
 
 
 Policy = Callable[[Playthrough, Any, str, random.Random], dict]
@@ -184,7 +188,8 @@ def all_enemies_dead(pt: Playthrough) -> bool:
 
 def run_fight(version: CampaignVersion, heroes: list[dict], policy: Policy, seed: int, *,
               ruleset: Ruleset | None = None, round_cap: int = 40, max_commands: int = 3000,
-              hooks_installers=(), mode: str = "solo", stop_when_clear: bool = True) -> tuple[FightResult, Playthrough]:
+              hooks_installers=(), mode: str = "solo", stop_when_clear: bool = True,
+              log_sink: Callable[[dict, list], None] | None = None) -> tuple[FightResult, Playthrough]:
     rs = ruleset or load("candidate-1")
     ctx = build_context(version, Actor("system"), rng=CounterRng(), ruleset=rs, installers=hooks_installers)
     pt = new_playthrough(ctx, "r2", mode, seed=seed)
@@ -238,6 +243,10 @@ def run_fight(version: CampaignVersion, heroes: list[dict], policy: Policy, seed
         res.hero_actions[cmd["type"]] += 1
         if cmd["type"] in ("attack", "use_item", "use_ability", "interact", "revive"):
             turn_meaningful = True
+            if not res.first_action_round:
+                res.first_action_round = cmd_round
+        if log_sink is not None:
+            log_sink(cmd, out.logs)
         if cmd["type"] == "use_item":
             res.consumables += 1
         npt = out.state

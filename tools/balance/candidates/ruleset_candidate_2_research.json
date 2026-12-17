@@ -1,0 +1,118 @@
+{
+  "id": "candidate-2-research",
+  "version": 1,
+  "status": "research_candidate",
+  "dice": {
+    "family": "2d6",
+    "count": 2,
+    "sides": 6
+  },
+  "difficulty": {
+    "trivial": 5,
+    "easy": 7,
+    "normal": 9,
+    "hard": 11,
+    "very_hard": 13,
+    "heroic": 15
+  },
+  "stats": {
+    "base_min": 0,
+    "base_max": 4,
+    "budget": 10,
+    "class_mod_min": -1,
+    "class_mod_max": 2,
+    "class_mod_sum": 1,
+    "effective_min": 0,
+    "effective_max": 8
+  },
+  "derived": {
+    "hp": {
+      "base": 10.0,
+      "per": {
+        "endurance": 2.0
+      },
+      "min": 4,
+      "max": 40
+    },
+    "defense": {
+      "base": 7.0,
+      "per": {
+        "dexterity": 0.25,
+        "endurance": 0.25
+      },
+      "min": 4,
+      "max": 16
+    },
+    "movement": {
+      "base": 5.0,
+      "per": {
+        "dexterity": 0.25
+      },
+      "min": 3,
+      "max": 7
+    },
+    "melee_damage_bonus": {
+      "base": 0.0,
+      "per": {
+        "strength": 0.5
+      },
+      "min": 0,
+      "max": 4
+    },
+    "spell_damage_bonus": {
+      "base": 0.0,
+      "per": {
+        "intellect": 0.5
+      },
+      "min": 0,
+      "max": 4
+    },
+    "initiative_note": "fixed hero order, no initiative roll"
+  },
+  "combat": {
+    "unarmed_damage": 1,
+    "min_damage_on_hit": 1,
+    "crit": "natural_max_plus2",
+    "fumble": "min_roll_fail",
+    "adjacent": "chebyshev"
+  },
+  "statuses": {
+    "temp_buff_slots": 1,
+    "debuff_replace": "total_harm",
+    "stun_exit_stat": "endurance",
+    "control_immunity_turns": 1,
+    "max_control_turns": 3,
+    "periodic_tick": "start_of_own_turn"
+  },
+  "events": {
+    "curve": "exp",
+    "reference_impact": 2.0,
+    "steepness": 0.7,
+    "p_max": 0.6,
+    "p_min": 0.01,
+    "stage2_difficulty": "normal",
+    "default_frequency": "round",
+    "exhausted_policy": "reshuffle_repeatable"
+  },
+  "capacity": {
+    "cells_per_container": 40.0,
+    "cells_per_enemy": 45.0,
+    "cells_per_event_trigger": 60.0,
+    "cells_per_reward": 50.0,
+    "entry_reserve_radius": 1,
+    "no_grid_manual_cap": 6,
+    "area_knee": 300,
+    "area_exponent": 0.75
+  },
+  "death": {
+    "default_mode": "permadeath",
+    "revive_attempts_lenient": 1,
+    "revive_difficulty": "hard",
+    "revive_hp": 4,
+    "revive_stat": "intellect"
+  },
+  "exploration": {
+    "sight_radius": 4
+  },
+  "notes": "RESEARCH candidate-2 (stabilization study 2026-12-17), generated from variant 'floor0+int+meleeprop+ctrlzero+tmplweap+cap1+move5+gearcap1' by tools/balance/engine_sim/make_candidate2.py. Ruleset-level changes vs candidate-1: stats.effective_min 0; derived.spell_damage_bonus floor(INT/2) 0..4; movement 5 + 0.25*DEX (3..7) if 'move5'. Engine/content parts (comp, tmplweap, meleeprop, ctrlzero, cap1, gearcap1) are NOT expressible here - see candidate_2_research.md. Not approved by the owner; not loaded by the app (lives outside backend/app/game/data)."
+}
