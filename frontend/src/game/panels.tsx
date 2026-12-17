@@ -591,13 +591,15 @@ function Chronicle({ view, nameOf }: { view: GameView; nameOf: NameOf }) {
   const sceneNames = new Map<string, string>();
   for (const e of entries) if (e.kind === 'scene_entered' && e.data.name) sceneNames.set(String(e.data.scene), String(e.data.name));
   if (view.scene) sceneNames.set(view.scene.id, view.scene.name);
-  const lines = entries.map((e) => ({ e, line: logLine(view, e, nameOf, t) })).filter((x) => x.line).reverse();
+  // a line logged before the first scene (the game start) belongs to that first scene's group
+  const firstScene = entries.find((e) => e.scene)?.scene ?? null;
+  const lines = entries.map((e) => ({ e, line: logLine(view, e, nameOf, t), scene: e.scene ?? firstScene })).filter((x) => x.line).reverse();
   const items: ReactNode[] = [];
   let lastKey = '';
-  for (const { e, line } of lines) {
-    const key = `${e.scene ?? ''}|${e.round}`;
+  for (const { e, line, scene: sid } of lines) {
+    const key = `${sid ?? ''}|${e.round}`;
     if (key !== lastKey) {
-      const scene = e.scene ? sceneNames.get(e.scene) ?? '' : '';
+      const scene = sid ? sceneNames.get(sid) ?? '' : '';
       const head = [scene, e.round > 0 ? t('log.round_header', { n: e.round }) : ''].filter(Boolean).join(' · ');
       if (head) items.push(<li key={`h-${e.seq}`} className="g-log-head" data-testid="chronicle-head">{head}</li>);
       lastKey = key;
