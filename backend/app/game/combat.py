@@ -57,6 +57,13 @@ def start_check(tx: "Tx", actor: Character, kind: str, stat: str, target: int, b
 
 
 def resolve_check(tx: "Tx", pc: PendingCheck, faces: list[int], source: str) -> bool:
+    # P1: a check made inside a private conversation stays private however it is resolved (digital at once or
+    # physical faces entered later, outside the conversation command)
+    with tx.private(pc.context.get("private")):
+        return _resolve_check(tx, pc, faces, source)
+
+
+def _resolve_check(tx: "Tx", pc: PendingCheck, faces: list[int], source: str) -> bool:
     total = sum(faces) + pc.modifier
     success = total >= pc.target
     fumble = crit = False

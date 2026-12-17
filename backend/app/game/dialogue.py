@@ -224,7 +224,10 @@ def _h_choose(tx: "Tx", cmd: DialogueChooseCmd) -> None:
         # learns that it goes on in private (never the answer, the next node, a check or a reward)
         session["private"] = True
         session["privatized"] = True
-    with tx.private(hero.id if secret else None):
+    # P1: privacy belongs to the SESSION, not to the answer: once private (a personal conversation or after a
+    # secret answer), every later node, ordinary answer, check, effect and reward stays the owner's own; the table
+    # only sees neutral world consequences (no cause/source/option/check numbers)
+    with tx.private(hero.id if session["private"] else None):
         _choose_inner(tx, session, d, node, opt, hero)
 
 
@@ -245,7 +248,7 @@ def _choose_inner(tx: "Tx", session: dict[str, Any], d: DialogueDef, node: Any, 
             td = tx.ctx.catalog.defs.get(tool or "")
             bonus = td.bonus if isinstance(td, ToolDef) else 0
         session["awaiting_check"] = True
-        secret_owner = hero.id if _secret_owner(tx, opt) is not None else None
+        secret_owner = hero.id if session["private"] else None
         combat_mod.start_check(tx, hero, "dialogue", opt.check.stat, tx.ctx.ruleset.target(opt.check.difficulty),
                                bonus, {"session": session["id"], "node": node.id, "option": opt.id,
                                        **({"private": secret_owner} if secret_owner else {})})
