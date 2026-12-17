@@ -436,12 +436,60 @@ class Playthroughs:
             r = self._row(db, pid)
             if r.status != "active":
                 return
-            s = db.get(PlaythroughSaveRow, pid)
-            if s is not None:
-                r.state_json = s.state_json
-                r.revision += 1          # clients holding the abandoned revisions are refused
-            r.status, r.updated_at = "exited", utcnow()
+            self._drop_unsaved(db, r, utcnow())
             db.commit()
+
+    @staticmethod
+    def _drop_unsaved(db: Session, r: PlaythroughRow, now: str) -> None:
+        s = db.get(PlaythroughSaveRow, r.id)
+        if s is not None:
+            r.state_json = s.state_json
+            r.revision += 1          # clients holding the abandoned revisions are refused
+        r.status, r.updated_at = "exited", now
+
+    def close_unsaved_on_startup(self) -> list[str]:
+        """Once when the app opens: there is no autosave, so progress not saved with «Сохранить и завершить»
+        does not survive an exit or a crash. Every active, started, non-test playthrough is treated like
+        «Выйти без сохранения» (exit_unsaved): back to its last manual save (if any) and status ``exited``.
+        Not started playthroughs (open lobbies) are kept. Returns the ids that were closed."""
+        closed: list[str] = []
+        with self.store.lock, self.store.sm() as db:
+            rows = db.scalars(select(PlaythroughRow).where(PlaythroughRow.status == "active",
+                                                           PlaythroughRow.test == 0)).all()
+            now = utcnow()
+            for r in rows:
+                try:
+                    started = json.loads(r.state_json).get("started") is not False
+                except (ValueError, AttributeError):
+                    started = True
+                if not started:
+                    continue
+                self._drop_unsaved(db, r, now)
+                closed.append(r.id)
+            db.commit()
+        return closed
+
+    def purge_tests_on_startup(self) -> int:
+        """Once when the app opens: editor-test playthroughs never survive a restart (their in-memory ``~test~``
+        version is gone; master task §5.4). Deletes every test row with its commands, then the hidden
+        ``__test__.`` campaign versions no playthrough references any more. Returns the number of test rows."""
+        with self.store.lock, self.store.sm() as db:
+            rows = db.scalars(select(PlaythroughRow).where(PlaythroughRow.test != 0)).all()
+            for r in rows:
+                for c in db.scalars(select(PlaythroughCommandRow)
+                                    .where(PlaythroughCommandRow.playthrough_id == r.id)).all():
+                    db.delete(c)
+                db.delete(r)
+            db.flush()
+            in_use = {(c, v) for c, v in db.execute(select(PlaythroughRow.campaign_id,
+                                                           PlaythroughRow.campaign_version))}
+            hidden = db.scalars(select(CampaignVersionRow).where(
+                CampaignVersionRow.campaign_id.startswith(EDITOR_TEST_PREFIXES[0], autoescape=True))).all()
+            for v in hidden:
+                if (v.campaign_id, v.version) not in in_use:
+                    db.delete(v)
+            db.commit()
+            return len(rows)
 
     def get_save(self, pid: str) -> dict | None:
         with self.store.sm() as db:

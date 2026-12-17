@@ -104,8 +104,6 @@ def test_qa002a_exit_without_save_stops_the_live_game(env):
     assert r.status_code != 200 or r.json()["status"] == "rejected", r.text
 
 
-@pytest.mark.xfail(strict=True, reason="QA-002: after a crash/restart the unsaved live state of a never-saved "
-                                       "playthrough is still playable (implicit resumable progress, §6.4)")
 def test_qa002_first_unsaved_game_has_no_resumable_progress_after_restart(tmp_path):
     from .conftest import publish
     data = tmp_path / "data"
@@ -161,9 +159,6 @@ def test_editor_test_prefixes_cover_both_test_mechanisms():
     assert set(EDITOR_TEST_PREFIXES) == {TEST_VERSION_PREFIX, TEST_PREFIX}
 
 
-@pytest.mark.xfail(strict=True, reason="QA-008: editor-test playthrough rows survive a restart (their ~test~ "
-                                       "version lived only in memory): listed with include_test, view answers "
-                                       "version_not_found; nothing cleans them up")
 def test_qa008_editor_test_rows_do_not_survive_restart(tmp_path):
     from .conftest import publish
     data = tmp_path / "data"
@@ -175,3 +170,42 @@ def test_qa008_editor_test_rows_do_not_survive_restart(tmp_path):
     with LoopbackClient(app2) as pc:
         ids = [p["id"] for p in pc.get("/api/v2/playthroughs?include_test=true").json()]
         assert tid not in ids
+
+
+def test_restart_keeps_open_lobbies_and_saved_games_resume_from_their_save(tmp_path):
+    """QA-002b fix guard: the startup clean-up closes only started, unsaved progress; an open lobby stays open,
+    a saved-and-resumed game goes back to its save (resumable again), hidden test-from-draft versions go away."""
+    from app.store.campaigns import TEST_VERSION_PREFIX
+    from app.store.db import CampaignVersionRow
+    from sqlalchemy import select
+
+    from .conftest import Env, publish
+    data = tmp_path / "data"
+    app1 = create_app(data)
+    with LoopbackClient(app1) as pc, TestClient(mark_lan(app1)) as lan:
+        env = Env(app1, pc, lan)
+        env.svc = service_for(data)
+        publish(env.svc)
+        lobby = env.lobby("no_gm", hero_count=1)
+        pid, devs = env.group("no_gm", heroes=1)
+        env.start(pid)
+        h1 = devs[0][0]
+        assert env.cmd(lan, pid, "end_turn", headers=h1, hero="h1").json()["status"] == "committed"
+        assert pc.post(f"{P}/{pid}/save-and-finish", json={}).status_code == 200
+        saved = env.svc.plays.get_save(pid)["state"]
+        assert pc.post(f"{P}/{pid}/resume", json={}).status_code == 200
+        assert env.cmd(lan, pid, "end_turn", headers=h1, hero="h1").json()["status"] == "committed"
+        assert pc.post("/api/v2/playthroughs/test-from-draft", json={"campaign_id": "key_and_door"}).status_code == 201
+    app2 = create_app(data)
+    with LoopbackClient(app2) as pc:
+        svc = service_for(data)
+        info, st = svc.plays.load(lobby)
+        assert info["status"] == "active" and st.get("started") is False      # the open lobby is untouched
+        assert pc.get(f"{P}/{lobby}/lobby").status_code == 200
+        info, st = svc.plays.load(pid)
+        assert info["status"] == "exited" and st == saved                     # unsaved progress dropped
+        assert [s["playthrough_id"] for s in pc.get("/api/v2/saves").json()] == [pid]
+        assert pc.post(f"{P}/{pid}/resume", json={}).status_code == 200      # continue from the save
+        with svc.store.sm() as db:
+            assert db.scalars(select(CampaignVersionRow).where(
+                CampaignVersionRow.campaign_id.startswith(TEST_VERSION_PREFIX))).all() == []

@@ -105,6 +105,9 @@ class PlayService:
         self.store = store
         self.lan = lan
         self.plays = PlayStore(store, engine=PlayEngine())
+        # app start (once per create_app): no autosave, so unsaved progress and editor tests do not survive
+        self.plays.purge_tests_on_startup()
+        self.plays.close_unsaved_on_startup()
         self.pairing = Pairing(store)
         self.lobby = Lobby(store, self.plays)
         self.hub = PlayHub(self.plays, self._lobby_view_or_none)
