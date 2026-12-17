@@ -4,6 +4,7 @@
   "family": "container",
   "fill_count": 2,
   "fill_group": "group.fill.alchemist",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.alchemist_shelf",
   "initial_state": "closed",
   "interactions": [
@@ -29,13 +30,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Заперт (часовни): ключ, вскрыть (обычная), взломать (обычная). Содержимое (1) задаётся при подготовке из группы «Наполнение: шкатулка с украшениями»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 1,
   "fill_group": "group.fill.jewelry",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.alms_box",
   "initial_state": "locked",
   "interactions": [
@@ -94,13 +96,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Открыть без проверки. Содержимое (1) задаётся при подготовке из группы «Наполнение: доспешная стойка»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 1,
   "fill_group": "group.fill.armor",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.armor_stand",
   "initial_state": "closed",
   "interactions": [
@@ -126,13 +129,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Обыскать (восприятие, обычная). Содержимое (2) задаётся при подготовке из группы «Наполнение: разбойничий тайник»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 2,
   "fill_group": "group.fill.bandit",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.bandit_stash",
   "initial_state": "hidden",
   "interactions": [
@@ -163,13 +167,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Открыть без проверки. Содержимое (1) задаётся при подготовке из группы «Наполнение: кухня и кладовая»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 1,
   "fill_group": "group.fill.kitchen",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.barrel",
   "initial_state": "closed",
   "interactions": [
@@ -201,13 +206,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Обыскать (сила, лёгкая). Содержимое (1) задаётся при подготовке из группы «Наполнение: кости и трофеи»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 1,
   "fill_group": "group.fill.trophies",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.bone_pile",
   "initial_state": "hidden",
   "interactions": [
@@ -238,13 +244,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Обыскать (интеллект, лёгкая). Содержимое (2) задаётся при подготовке из группы «Наполнение: книжные полки»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 2,
   "fill_group": "group.fill.library",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.bookshelf",
   "initial_state": "hidden",
   "interactions": [
@@ -275,13 +282,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Открыть без проверки. Содержимое (2) задаётся при подготовке из группы «Наполнение: припасы»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 2,
   "fill_group": "group.fill.supplies",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.chest",
   "initial_state": "closed",
   "interactions": [
@@ -313,13 +321,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Заперт (железные): ключ, вскрыть (обычная), взломать (сложная). Содержимое (2) задаётся при подготовке из группы «Наполнение: сокровища»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 2,
   "fill_group": "group.fill.treasure",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.chest_locked",
   "initial_state": "locked",
   "interactions": [
@@ -384,13 +393,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Заперт (старые ржавые): ключ, вскрыть (лёгкая), взломать (лёгкая). Содержимое (2) задаётся при подготовке из группы «Наполнение: припасы»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 2,
   "fill_group": "group.fill.supplies",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.chest_old",
   "initial_state": "locked",
   "interactions": [
@@ -455,13 +465,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Заперт (рунные): ключ, руны (обычная). Содержимое (3) задаётся при подготовке из группы «Наполнение: сокровища»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 3,
   "fill_group": "group.fill.treasure",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.chest_rune",
   "initial_state": "locked",
   "interactions": [
@@ -514,13 +525,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Заперт (бронзовые): ключ, вскрыть (сложная). Содержимое (1) задаётся при подготовке из группы «Наполнение: шкатулка с украшениями»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 1,
   "fill_group": "group.fill.jewelry",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.coffer",
   "initial_state": "locked",
   "interactions": [
@@ -567,13 +579,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Открыть без проверки. Содержимое (1) задаётся при подготовке из группы «Наполнение: подношения склепа»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 1,
   "fill_group": "group.fill.crypt",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.coffin",
   "initial_state": "closed",
   "interactions": [
@@ -605,13 +618,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Открыть без проверки. Содержимое (1) задаётся при подготовке из группы «Наполнение: припасы»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 1,
   "fill_group": "group.fill.supplies",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.crate",
   "initial_state": "closed",
   "interactions": [
@@ -643,13 +657,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Вскрыть силой (сила, лёгкая). Содержимое (2) задаётся при подготовке из группы «Наполнение: инструменты»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 2,
   "fill_group": "group.fill.tools",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.crate_nailed",
   "initial_state": "closed",
   "interactions": [
@@ -686,13 +701,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Открыть без проверки. Содержимое (2) задаётся при подготовке из группы «Наполнение: кухня и кладовая»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 2,
   "fill_group": "group.fill.kitchen",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.cupboard",
   "initial_state": "closed",
   "interactions": [
@@ -718,13 +734,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Открыть без проверки. Содержимое (2) задаётся при подготовке из группы «Наполнение: домашний скарб»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 2,
   "fill_group": "group.fill.household",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.dresser",
   "initial_state": "closed",
   "interactions": [
@@ -750,13 +767,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Обыскать (сила, обычная). Содержимое (1) задаётся при подготовке из группы «Наполнение: подношения склепа»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 1,
   "fill_group": "group.fill.crypt",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.grave",
   "initial_state": "hidden",
   "interactions": [
@@ -787,13 +805,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Открыть без проверки. Содержимое (2) задаётся при подготовке из группы «Наполнение: травы»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 2,
   "fill_group": "group.fill.herbs",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.herb_basket",
   "initial_state": "closed",
   "interactions": [
@@ -819,13 +838,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Заперт (темницы): ключ, вскрыть (обычная). Содержимое (2) задаётся при подготовке из группы «Наполнение: припасы»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 2,
   "fill_group": "group.fill.supplies",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.jailer_chest",
   "initial_state": "locked",
   "interactions": [
@@ -878,13 +898,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Открыть без проверки. Содержимое (1) задаётся при подготовке из группы «Наполнение: домашний скарб»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 1,
   "fill_group": "group.fill.household",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.sack",
   "initial_state": "closed",
   "interactions": [
@@ -910,13 +931,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Вскрыть силой (сила, обычная). Содержимое (2) задаётся при подготовке из группы «Наполнение: подношения склепа»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 2,
   "fill_group": "group.fill.crypt",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.sarcophagus",
   "initial_state": "closed",
   "interactions": [
@@ -953,13 +975,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Заперт (сокровищницы): ключ, вскрыть (очень сложная), взломать (очень сложная). Содержимое (1) задаётся при подготовке из группы «Наполнение: сокровища»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 1,
   "fill_group": "group.fill.treasure",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.strongbox",
   "initial_state": "locked",
   "interactions": [
@@ -1024,13 +1047,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Открыть без проверки. Содержимое (2) задаётся при подготовке из группы «Наполнение: инструменты»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 2,
   "fill_group": "group.fill.tools",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.tool_chest",
   "initial_state": "closed",
   "interactions": [
@@ -1062,13 +1086,14 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Контейнер. Открыть без проверки. Содержимое (1) задаётся при подготовке из группы «Наполнение: оружейная стойка»; забрать его можно только после того, как контейнер открыт или найден.",
   "family": "container",
   "fill_count": 1,
   "fill_group": "group.fill.weapons",
+  "flavor": "Здесь могут хранить что-то ценное.",
   "id": "world_object.container.weapon_rack",
   "initial_state": "closed",
   "interactions": [
@@ -1094,7 +1119,7 @@
   "status": "supported",
   "subtype": "container",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -1103,6 +1128,7 @@
   },
   "description": "Доски крест-накрест. Выломать (сила, обычная, лом даёт бонус).",
   "family": "door",
+  "flavor": "Проход, который не всегда рад гостям.",
   "id": "world_object.door.barricade",
   "initial_state": "barred",
   "interactions": [
@@ -1135,7 +1161,7 @@
   "status": "supported",
   "subtype": "door",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -1147,6 +1173,7 @@
   "campaign_bound": true,
   "description": "Дверь. Заперта (Замок Чёрной башни (сюжет)): отпереть ключом группы; выломать (сила, героическая, лом даёт бонус). Закрытая и запертая преграждает путь. Сюжетные врата конкретной кампании.",
   "family": "door",
+  "flavor": "Проход, который не всегда рад гостям.",
   "id": "world_object.door.black_tower",
   "initial_state": "locked",
   "interactions": [
@@ -1212,7 +1239,7 @@
   "status": "supported",
   "subtype": "door",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -1224,6 +1251,7 @@
   "campaign_bound": false,
   "description": "Дверь. Заперта (бронзовые): отпереть ключом группы; вскрыть (ловкость, сложная, отмычки дают бонус); выломать (сила, очень сложная, лом даёт бонус). Закрытая и запертая преграждает путь.",
   "family": "door",
+  "flavor": "Проход, который не всегда рад гостям.",
   "id": "world_object.door.bronze",
   "initial_state": "locked",
   "interactions": [
@@ -1299,7 +1327,7 @@
   "status": "supported",
   "subtype": "door",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -1311,6 +1339,7 @@
   "campaign_bound": false,
   "description": "Дверь. Заперта (темницы): отпереть ключом группы; вскрыть (ловкость, обычная, отмычки дают бонус); выломать (сила, сложная, лом даёт бонус). Закрытая и запертая преграждает путь.",
   "family": "door",
+  "flavor": "Проход, который не всегда рад гостям.",
   "id": "world_object.door.cell",
   "initial_state": "locked",
   "interactions": [
@@ -1386,7 +1415,7 @@
   "status": "supported",
   "subtype": "door",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -1398,6 +1427,7 @@
   "campaign_bound": false,
   "description": "Дверь. Заперта (погреба): отпереть ключом группы; вскрыть (ловкость, лёгкая, отмычки дают бонус); выломать (сила, обычная, лом даёт бонус). Закрытая и запертая преграждает путь.",
   "family": "door",
+  "flavor": "Проход, который не всегда рад гостям.",
   "id": "world_object.door.cellar",
   "initial_state": "locked",
   "interactions": [
@@ -1473,7 +1503,7 @@
   "status": "supported",
   "subtype": "door",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -1485,6 +1515,7 @@
   "campaign_bound": false,
   "description": "Дверь. Заперта (часовни): отпереть ключом группы; вскрыть (ловкость, обычная, отмычки дают бонус); выломать (сила, обычная, лом даёт бонус). Закрытая и запертая преграждает путь.",
   "family": "door",
+  "flavor": "Проход, который не всегда рад гостям.",
   "id": "world_object.door.chapel",
   "initial_state": "locked",
   "interactions": [
@@ -1560,7 +1591,7 @@
   "status": "supported",
   "subtype": "door",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -1572,6 +1603,7 @@
   "campaign_bound": false,
   "description": "Дверь. Заперта (медные): отпереть ключом группы; вскрыть (ловкость, обычная, отмычки дают бонус); выломать (сила, обычная, лом даёт бонус). Закрытая и запертая преграждает путь.",
   "family": "door",
+  "flavor": "Проход, который не всегда рад гостям.",
   "id": "world_object.door.copper",
   "initial_state": "locked",
   "interactions": [
@@ -1647,7 +1679,7 @@
   "status": "supported",
   "subtype": "door",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -1659,6 +1691,7 @@
   "campaign_bound": false,
   "description": "Дверь. Заперта (склепы): отпереть ключом группы; вскрыть (ловкость, сложная, отмычки дают бонус); выломать (сила, сложная, лом даёт бонус). Закрытая и запертая преграждает путь.",
   "family": "door",
+  "flavor": "Проход, который не всегда рад гостям.",
   "id": "world_object.door.crypt",
   "initial_state": "locked",
   "interactions": [
@@ -1734,7 +1767,7 @@
   "status": "supported",
   "subtype": "door",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -1746,6 +1779,7 @@
   "campaign_bound": false,
   "description": "Дверь. Заперта (железные): отпереть ключом группы; вскрыть (ловкость, обычная, отмычки дают бонус); выломать (сила, сложная, лом даёт бонус). Закрытая и запертая преграждает путь.",
   "family": "door",
+  "flavor": "Проход, который не всегда рад гостям.",
   "id": "world_object.door.ironbound",
   "initial_state": "locked",
   "interactions": [
@@ -1821,7 +1855,7 @@
   "status": "supported",
   "subtype": "door",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -1833,6 +1867,7 @@
   "campaign_bound": false,
   "description": "Дверь. Заперта (железные): отпереть ключом группы; вскрыть (ловкость, сложная, отмычки дают бонус); выломать (сила, очень сложная, лом даёт бонус). Закрытая и запертая преграждает путь.",
   "family": "door",
+  "flavor": "Проход, который не всегда рад гостям. Тяжелее обычного: каждый удар идёт с размаху.",
   "id": "world_object.door.ironbound_heavy",
   "initial_state": "locked",
   "interactions": [
@@ -1908,7 +1943,7 @@
   "status": "supported",
   "subtype": "door",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -1920,6 +1955,7 @@
   "campaign_bound": false,
   "description": "Дверь. Заперта (старые ржавые): отпереть ключом группы; вскрыть (ловкость, лёгкая, отмычки дают бонус); выломать (сила, лёгкая, лом даёт бонус). Закрытая и запертая преграждает путь.",
   "family": "door",
+  "flavor": "Проход, который не всегда рад гостям.",
   "id": "world_object.door.old",
   "initial_state": "locked",
   "interactions": [
@@ -1995,7 +2031,7 @@
   "status": "supported",
   "subtype": "door",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -2004,6 +2040,7 @@
   },
   "description": "Поднимается, когда рычаг с синей меткой опущен (флаг mech.blue); иначе только поднять силой (очень сложная).",
   "family": "door",
+  "flavor": "Проход, который не всегда рад гостям.",
   "id": "world_object.door.portcullis_blue",
   "initial_state": "closed",
   "interactions": [
@@ -2048,7 +2085,7 @@
   "status": "supported",
   "subtype": "door",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -2057,6 +2094,7 @@
   },
   "description": "Поднимается, когда рычаг с золотой меткой опущен (флаг mech.gold); иначе только поднять силой (очень сложная).",
   "family": "door",
+  "flavor": "Проход, который не всегда рад гостям.",
   "id": "world_object.door.portcullis_gold",
   "initial_state": "closed",
   "interactions": [
@@ -2101,7 +2139,7 @@
   "status": "supported",
   "subtype": "door",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -2110,6 +2148,7 @@
   },
   "description": "Поднимается, когда рычаг с зелёной меткой опущен (флаг mech.green); иначе только поднять силой (очень сложная).",
   "family": "door",
+  "flavor": "Проход, который не всегда рад гостям.",
   "id": "world_object.door.portcullis_green",
   "initial_state": "closed",
   "interactions": [
@@ -2154,7 +2193,7 @@
   "status": "supported",
   "subtype": "door",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -2163,6 +2202,7 @@
   },
   "description": "Поднимается, когда рычаг с красной меткой опущен (флаг mech.red); иначе только поднять силой (очень сложная).",
   "family": "door",
+  "flavor": "Проход, который не всегда рад гостям.",
   "id": "world_object.door.portcullis_red",
   "initial_state": "closed",
   "interactions": [
@@ -2207,7 +2247,7 @@
   "status": "supported",
   "subtype": "door",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -2219,6 +2259,7 @@
   "campaign_bound": false,
   "description": "Дверь. Заперта (рунные): отпереть ключом группы; разгадать руны (интеллект, сложная). Закрытая и запертая преграждает путь.",
   "family": "door",
+  "flavor": "Проход, который не всегда рад гостям.",
   "id": "world_object.door.rune",
   "initial_state": "locked",
   "interactions": [
@@ -2281,7 +2322,7 @@
   "status": "supported",
   "subtype": "door",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -2291,6 +2332,7 @@
   },
   "description": "Выглядит как стена. Обыскать (восприятие, обычная, свет даёт бонус) — дверь обнаружена; затем открыть.",
   "family": "door",
+  "flavor": "Проход, который не всегда рад гостям.",
   "id": "world_object.door.secret",
   "initial_state": "hidden",
   "interactions": [
@@ -2338,7 +2380,7 @@
   "status": "supported",
   "subtype": "door",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -2350,6 +2392,7 @@
   "campaign_bound": false,
   "description": "Дверь. Заперта (сокровищницы): отпереть ключом группы; вскрыть (ловкость, очень сложная, отмычки дают бонус); выломать (сила, героическая, лом даёт бонус). Закрытая и запертая преграждает путь.",
   "family": "door",
+  "flavor": "Проход, который не всегда рад гостям.",
   "id": "world_object.door.treasury",
   "initial_state": "locked",
   "interactions": [
@@ -2425,7 +2468,7 @@
   "status": "supported",
   "subtype": "door",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -2436,6 +2479,7 @@
   "campaign_bound": false,
   "description": "Дверь. выломать (сила, лёгкая, лом даёт бонус). Закрытая и запертая преграждает путь.",
   "family": "door",
+  "flavor": "Проход, который не всегда рад гостям.",
   "id": "world_object.door.wooden",
   "initial_state": "closed",
   "interactions": [
@@ -2489,11 +2533,12 @@
   "status": "supported",
   "subtype": "door",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Забрать воск: Брусок пчелиного воска, но пчёлы жалят (1 урона).",
   "family": "env",
+  "flavor": "Часть здешней местности.",
   "id": "world_object.env.beehive",
   "initial_state": "ready",
   "interactions": [
@@ -2530,11 +2575,12 @@
   "status": "supported",
   "subtype": "environment",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Погреться: вся партия восстанавливает 2 ОЗ. Один раз, потом угли.",
   "family": "env",
+  "flavor": "Часть здешней местности.",
   "id": "world_object.env.campfire",
   "initial_state": "ready",
   "interactions": [
@@ -2569,11 +2615,12 @@
   "status": "supported",
   "subtype": "environment",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Выбить (сила, обычная, кирка даёт бонус): Друза горного хрусталя.",
   "family": "env",
+  "flavor": "Часть здешней местности.",
   "id": "world_object.env.crystal_vein",
   "initial_state": "ready",
   "interactions": [
@@ -2610,11 +2657,12 @@
   "status": "supported",
   "subtype": "environment",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Умыться: снимает ослепление и помутнение. Один раз.",
   "family": "env",
+  "flavor": "Часть здешней местности.",
   "id": "world_object.env.fountain",
   "initial_state": "ready",
   "interactions": [
@@ -2647,11 +2695,12 @@
   "status": "supported",
   "subtype": "environment",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Пошарить в сене (удача, лёгкая): что-то из домашнего скарба.",
   "family": "env",
+  "flavor": "Часть здешней местности.",
   "id": "world_object.env.haystack",
   "initial_state": "ready",
   "interactions": [
@@ -2687,11 +2736,12 @@
   "status": "supported",
   "subtype": "environment",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Сорвать: Целебная трава в инвентарь. Один раз.",
   "family": "env",
+  "flavor": "Часть здешней местности.",
   "id": "world_object.env.herb_bush",
   "initial_state": "ready",
   "interactions": [
@@ -2725,11 +2775,12 @@
   "status": "supported",
   "subtype": "environment",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Под камнем может быть тайник (удача, сложная): что-то из сокровищ.",
   "family": "env",
+  "flavor": "Часть здешней местности.",
   "id": "world_object.env.mossy_stone",
   "initial_state": "ready",
   "interactions": [
@@ -2766,11 +2817,12 @@
   "status": "supported",
   "subtype": "environment",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Собрать: 2 Сомнительных гриба (рискованная еда). Один раз.",
   "family": "env",
+  "flavor": "Часть здешней местности.",
   "id": "world_object.env.mushrooms",
   "initial_state": "ready",
   "interactions": [
@@ -2803,11 +2855,12 @@
   "status": "supported",
   "subtype": "environment",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Порыться в золе (удача, лёгкая): что-то из припасов.",
   "family": "env",
+  "flavor": "Часть здешней местности.",
   "id": "world_object.env.old_hearth",
   "initial_state": "ready",
   "interactions": [
@@ -2844,11 +2897,12 @@
   "status": "supported",
   "subtype": "environment",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Снять со стены: Факел в инвентарь.",
   "family": "env",
+  "flavor": "Часть здешней местности.",
   "id": "world_object.env.sconce",
   "initial_state": "ready",
   "interactions": [
@@ -2882,11 +2936,12 @@
   "status": "supported",
   "subtype": "environment",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Испить: восстановить 4 ОЗ. Один раз.",
   "family": "env",
+  "flavor": "Часть здешней местности.",
   "id": "world_object.env.spring",
   "initial_state": "ready",
   "interactions": [
@@ -2919,11 +2974,12 @@
   "status": "supported",
   "subtype": "environment",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Окружение: не преграждает путь, укрытие только визуальное (без механики).",
   "family": "env",
+  "flavor": "Часть здешней местности.",
   "id": "world_object.env.thick_brush",
   "initial_state": "default",
   "interactions": [],
@@ -2940,11 +2996,12 @@
   "status": "research_candidate",
   "subtype": "environment",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Напиться чистой воды: снимает яд, кровотечение, горение и недуг. Один раз.",
   "family": "env",
+  "flavor": "Часть здешней местности.",
   "id": "world_object.env.well",
   "initial_state": "ready",
   "interactions": [
@@ -2977,12 +3034,13 @@
   "status": "supported",
   "subtype": "environment",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": true,
   "description": "Ключ. Открывает замки группы: Замок Чёрной башни (сюжет). Не расходуется.",
   "family": "key",
+  "flavor": "Ключ — где-то есть замок, который он открывает.",
   "id": "world_object.key.black_tower",
   "interactions": [
    {
@@ -3004,12 +3062,13 @@
   "status": "supported",
   "subtype": "key",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Ключ. Открывает замки группы: склепы. Не расходуется.",
   "family": "key",
+  "flavor": "Ключ — где-то есть замок, который он открывает.",
   "id": "world_object.key.bone",
   "interactions": [
    {
@@ -3029,12 +3088,13 @@
   "status": "supported",
   "subtype": "key",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Ключ. Открывает замки группы: бронзовые. Не расходуется.",
   "family": "key",
+  "flavor": "Ключ — где-то есть замок, который он открывает.",
   "id": "world_object.key.bronze",
   "interactions": [
    {
@@ -3054,12 +3114,13 @@
   "status": "supported",
   "subtype": "key",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Ключ. Открывает замки группы: темницы. Не расходуется.",
   "family": "key",
+  "flavor": "Ключ — где-то есть замок, который он открывает.",
   "id": "world_object.key.cell",
   "interactions": [
    {
@@ -3079,12 +3140,13 @@
   "status": "supported",
   "subtype": "key",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Ключ. Открывает замки группы: погреба. Не расходуется.",
   "family": "key",
+  "flavor": "Ключ — где-то есть замок, который он открывает.",
   "id": "world_object.key.cellar",
   "interactions": [
    {
@@ -3104,12 +3166,13 @@
   "status": "supported",
   "subtype": "key",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Ключ. Открывает замки группы: часовни. Не расходуется.",
   "family": "key",
+  "flavor": "Ключ — где-то есть замок, который он открывает.",
   "id": "world_object.key.chapel",
   "interactions": [
    {
@@ -3129,12 +3192,13 @@
   "status": "supported",
   "subtype": "key",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Ключ. Открывает замки группы: медные. Не расходуется.",
   "family": "key",
+  "flavor": "Ключ — где-то есть замок, который он открывает.",
   "id": "world_object.key.copper",
   "interactions": [
    {
@@ -3154,12 +3218,13 @@
   "status": "supported",
   "subtype": "key",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Ключ. Открывает замки группы: железные. Не расходуется.",
   "family": "key",
+  "flavor": "Ключ — где-то есть замок, который он открывает.",
   "id": "world_object.key.iron",
   "interactions": [
    {
@@ -3179,12 +3244,13 @@
   "status": "supported",
   "subtype": "key",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Ключ. Открывает замки группы: темницы, железные, погреба. Не расходуется.",
   "family": "key",
+  "flavor": "Ключ — где-то есть замок, который он открывает.",
   "id": "world_object.key.jailer",
   "interactions": [
    {
@@ -3204,12 +3270,13 @@
   "status": "supported",
   "subtype": "key",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Ключ. Открывает замки группы: рунные. Не расходуется.",
   "family": "key",
+  "flavor": "Ключ — где-то есть замок, который он открывает.",
   "id": "world_object.key.rune",
   "interactions": [
    {
@@ -3229,12 +3296,13 @@
   "status": "supported",
   "subtype": "key",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Ключ. Открывает замки группы: старые ржавые. Не расходуется.",
   "family": "key",
+  "flavor": "Ключ — где-то есть замок, который он открывает.",
   "id": "world_object.key.rusty",
   "interactions": [
    {
@@ -3254,12 +3322,13 @@
   "status": "supported",
   "subtype": "key",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Ключ. Открывает замки группы: сокровищницы. Не расходуется.",
   "family": "key",
+  "flavor": "Ключ — где-то есть замок, который он открывает.",
   "id": "world_object.key.treasury",
   "interactions": [
    {
@@ -3279,12 +3348,13 @@
   "status": "supported",
   "subtype": "key",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Ключ. Открывает замки группы: склепы, часовни. Не расходуется.",
   "family": "key",
+  "flavor": "Ключ — где-то есть замок, который он открывает.",
   "id": "world_object.key.warden_seal",
   "interactions": [
    {
@@ -3304,11 +3374,12 @@
   "status": "supported",
   "subtype": "key",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ударить в колокол: флаг alarm.raised и появляется разбойничий дозор. Опасно.",
   "family": "mechanism",
+  "flavor": "Механизм; неясно, что он приводит в движение.",
   "id": "world_object.mechanism.alarm_bell",
   "initial_state": "ready",
   "interactions": [
@@ -3343,11 +3414,12 @@
   "status": "supported",
   "subtype": "mechanism",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Разобраться и повернуть (интеллект, обычная): флаг mech.rotate.",
   "family": "mechanism",
+  "flavor": "Механизм; неясно, что он приводит в движение.",
   "id": "world_object.mechanism.crank",
   "initial_state": "ready",
   "interactions": [
@@ -3382,11 +3454,12 @@
   "status": "supported",
   "subtype": "mechanism",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Опустить (простое действие, один раз): флаг mech.blue поднимает решётку с синей меткой.",
   "family": "mechanism",
+  "flavor": "Механизм; неясно, что он приводит в движение.",
   "id": "world_object.mechanism.lever_blue",
   "initial_state": "up",
   "interactions": [
@@ -3418,11 +3491,12 @@
   "status": "supported",
   "subtype": "mechanism",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Опустить (простое действие, один раз): флаг mech.gold поднимает решётку с золотой меткой.",
   "family": "mechanism",
+  "flavor": "Механизм; неясно, что он приводит в движение.",
   "id": "world_object.mechanism.lever_gold",
   "initial_state": "up",
   "interactions": [
@@ -3454,11 +3528,12 @@
   "status": "supported",
   "subtype": "mechanism",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Опустить (простое действие, один раз): флаг mech.green поднимает решётку с зелёной меткой.",
   "family": "mechanism",
+  "flavor": "Механизм; неясно, что он приводит в движение.",
   "id": "world_object.mechanism.lever_green",
   "initial_state": "up",
   "interactions": [
@@ -3490,11 +3565,12 @@
   "status": "supported",
   "subtype": "mechanism",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Опустить (простое действие, один раз): флаг mech.red поднимает решётку с красной меткой.",
   "family": "mechanism",
+  "flavor": "Механизм; неясно, что он приводит в движение.",
   "id": "world_object.mechanism.lever_red",
   "initial_state": "up",
   "interactions": [
@@ -3526,11 +3602,12 @@
   "status": "supported",
   "subtype": "mechanism",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Встать и нажать: флаг mech.plate. Простое действие.",
   "family": "mechanism",
+  "flavor": "Механизм; неясно, что он приводит в движение.",
   "id": "world_object.mechanism.plate",
   "initial_state": "ready",
   "interactions": [
@@ -3561,11 +3638,12 @@
   "status": "supported",
   "subtype": "mechanism",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Повернуть (сила, лёгкая): флаг mech.drain спускает воду.",
   "family": "mechanism",
+  "flavor": "Механизм; неясно, что он приводит в движение.",
   "id": "world_object.mechanism.valve",
   "initial_state": "ready",
   "interactions": [
@@ -3600,11 +3678,12 @@
   "status": "supported",
   "subtype": "mechanism",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Повернуть (сила, обычная): флаг mech.bridge опускает мост.",
   "family": "mechanism",
+  "flavor": "Механизм; неясно, что он приводит в движение.",
   "id": "world_object.mechanism.winch",
   "initial_state": "ready",
   "interactions": [
@@ -3639,7 +3718,7 @@
   "status": "supported",
   "subtype": "mechanism",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -3648,6 +3727,7 @@
   },
   "description": "Преграда. Откатить (сила, сложная).",
   "family": "obstacle",
+  "flavor": "Препятствие на пути.",
   "id": "world_object.obstacle.boulder",
   "initial_state": "blocked",
   "interactions": [
@@ -3676,7 +3756,7 @@
   "status": "supported",
   "subtype": "obstacle",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -3685,6 +3765,7 @@
   },
   "description": "Преграда. Разобрать (сила, сложная, лом даёт бонус).",
   "family": "obstacle",
+  "flavor": "Препятствие на пути.",
   "id": "world_object.obstacle.cave_in",
   "initial_state": "blocked",
   "interactions": [
@@ -3714,7 +3795,7 @@
   "status": "supported",
   "subtype": "obstacle",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -3723,6 +3804,7 @@
   },
   "description": "Преграда. Закрепить верёвку и перебраться (ловкость, обычная; без инструмента лазания нельзя).",
   "family": "obstacle",
+  "flavor": "Препятствие на пути.",
   "id": "world_object.obstacle.chasm",
   "initial_state": "blocked",
   "interactions": [
@@ -3753,7 +3835,7 @@
   "status": "supported",
   "subtype": "obstacle",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -3762,6 +3844,7 @@
   },
   "description": "Преграда. Спуститься по верёвке (ловкость, сложная; нужен инструмент лазания).",
   "family": "obstacle",
+  "flavor": "Препятствие на пути.",
   "id": "world_object.obstacle.cliff",
   "initial_state": "blocked",
   "interactions": [
@@ -3792,7 +3875,7 @@
   "status": "supported",
   "subtype": "obstacle",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -3801,6 +3884,7 @@
   },
   "description": "Мост опускается, когда ворот подъёмного моста повёрнут (флаг mech.bridge).",
   "family": "obstacle",
+  "flavor": "Препятствие на пути.",
   "id": "world_object.obstacle.drawbridge",
   "initial_state": "raised",
   "interactions": [
@@ -3828,7 +3912,7 @@
   "status": "supported",
   "subtype": "obstacle",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -3837,6 +3921,7 @@
   },
   "description": "Преграда. Распилить (сила, обычная, пила даёт бонус).",
   "family": "obstacle",
+  "flavor": "Препятствие на пути.",
   "id": "world_object.obstacle.fallen_tree",
   "initial_state": "blocked",
   "interactions": [
@@ -3866,7 +3951,7 @@
   "status": "supported",
   "subtype": "obstacle",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -3875,6 +3960,7 @@
   },
   "description": "Проход свободен, когда вода спущена вентилем (флаг mech.drain).",
   "family": "obstacle",
+  "flavor": "Препятствие на пути.",
   "id": "world_object.obstacle.flooded",
   "initial_state": "flooded",
   "interactions": [
@@ -3902,7 +3988,7 @@
   "status": "supported",
   "subtype": "obstacle",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -3911,6 +3997,7 @@
   },
   "description": "Преграда. Проломить гнилые колья (сила, лёгкая, лом даёт бонус).",
   "family": "obstacle",
+  "flavor": "Препятствие на пути.",
   "id": "world_object.obstacle.palisade",
   "initial_state": "blocked",
   "interactions": [
@@ -3940,7 +4027,7 @@
   "status": "supported",
   "subtype": "obstacle",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -3949,6 +4036,7 @@
   },
   "description": "Преграда. Разобрать (сила, обычная, лом даёт бонус).",
   "family": "obstacle",
+  "flavor": "Препятствие на пути.",
   "id": "world_object.obstacle.rubble",
   "initial_state": "blocked",
   "interactions": [
@@ -3978,7 +4066,7 @@
   "status": "supported",
   "subtype": "obstacle",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -3987,6 +4075,7 @@
   },
   "description": "Преграда. Прорубиться (сила, лёгкая, тесак даёт бонус).",
   "family": "obstacle",
+  "flavor": "Препятствие на пути.",
   "id": "world_object.obstacle.thorns",
   "initial_state": "blocked",
   "interactions": [
@@ -4016,7 +4105,7 @@
   "status": "supported",
   "subtype": "obstacle",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -4025,6 +4114,7 @@
   },
   "description": "Преграда. Развеять (интеллект, обычная, священный символ даёт бонус).",
   "family": "obstacle",
+  "flavor": "Препятствие на пути.",
   "id": "world_object.obstacle.unholy_barrier",
   "initial_state": "blocked",
   "interactions": [
@@ -4054,7 +4144,7 @@
   "status": "supported",
   "subtype": "obstacle",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "blocks_movement": {
@@ -4063,6 +4153,7 @@
   },
   "description": "Преграда. Разорвать или выжечь (сила, лёгкая, факел/фонарь дают бонус).",
   "family": "obstacle",
+  "flavor": "Препятствие на пути.",
   "id": "world_object.obstacle.web",
   "initial_state": "blocked",
   "interactions": [
@@ -4092,12 +4183,13 @@
   "status": "supported",
   "subtype": "obstacle",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Помолиться: вся партия получает «Осторожность» (защита +1, 3 х), флаг story.altar_light. Один раз.",
   "family": "story",
+  "flavor": "Что-то в этом месте притягивает взгляд.",
   "id": "world_object.story.altar_light",
   "initial_state": "ready",
   "interactions": [
@@ -4135,12 +4227,13 @@
   "status": "supported",
   "subtype": "story_object",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Заговорить: кристалл просыпается (флаг story.crystal_woke) и просит зажечь алтарь света — начинается задание.",
   "family": "story",
+  "flavor": "Что-то в этом месте притягивает взгляд.",
   "id": "world_object.story.crystal",
   "initial_state": "ready",
   "interactions": [
@@ -4177,12 +4270,13 @@
   "status": "supported",
   "subtype": "story_object",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Раскопать (восприятие, обычная): украшение из группы, но потревоживший получает «Дурной знак». Выбор за героем.",
   "family": "story",
+  "flavor": "Что-то в этом месте притягивает взгляд.",
   "id": "world_object.story.hero_grave",
   "initial_state": "ready",
   "interactions": [
@@ -4225,12 +4319,13 @@
   "status": "supported",
   "subtype": "story_object",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Сюжетная вещь, переносится в инвентаре. Взять: флаг story.medallion_found.",
   "family": "story",
+  "flavor": "Что-то в этом месте притягивает взгляд.",
   "id": "world_object.story.medallion",
   "initial_state": "ready",
   "interactions": [
@@ -4265,12 +4360,13 @@
   "status": "supported",
   "subtype": "story_object",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Прочесть имена павших: флаг lore.memorial. Простое действие.",
   "family": "story",
+  "flavor": "Что-то в этом месте притягивает взгляд.",
   "id": "world_object.story.memorial",
   "initial_state": "ready",
   "interactions": [
@@ -4303,12 +4399,13 @@
   "status": "supported",
   "subtype": "story_object",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Прочесть объявление: начинается задание на гоблинов (повторное чтение задание не дублирует).",
   "family": "story",
+  "flavor": "Что-то в этом месте притягивает взгляд.",
   "id": "world_object.story.notice_board",
   "initial_state": "default",
   "interactions": [
@@ -4336,12 +4433,13 @@
   "status": "supported",
   "subtype": "story_object",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Прочесть (интеллект, сложная): партия получает «Зоркость» (восприятие +2, 3 х), флаг lore.obelisk.",
   "family": "story",
+  "flavor": "Что-то в этом месте притягивает взгляд.",
   "id": "world_object.story.obelisk",
   "initial_state": "ready",
   "interactions": [
@@ -4384,12 +4482,13 @@
   "status": "supported",
   "subtype": "story_object",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Оставить подношение: «Благословение удачи» (удача +2, 3 х) тому, кто молился. Один раз.",
   "family": "story",
+  "flavor": "Что-то в этом месте притягивает взгляд.",
   "id": "world_object.story.shrine_luck",
   "initial_state": "ready",
   "interactions": [
@@ -4423,12 +4522,13 @@
   "status": "supported",
   "subtype": "story_object",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Прочесть надпись (интеллект, лёгкая): флаг lore.statue (ключ к заданиям и диалогам).",
   "family": "story",
+  "flavor": "Что-то в этом месте притягивает взгляд.",
   "id": "world_object.story.statue",
   "initial_state": "ready",
   "interactions": [
@@ -4466,12 +4566,13 @@
   "status": "supported",
   "subtype": "story_object",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": false,
   "description": "Прочесть (интеллект, обычная): флаг lore.tome и Свиток защиты из закладки.",
   "family": "story",
+  "flavor": "Что-то в этом месте притягивает взгляд.",
   "id": "world_object.story.tome",
   "initial_state": "ready",
   "interactions": [
@@ -4515,12 +4616,13 @@
   "status": "supported",
   "subtype": "story_object",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": true,
   "description": "Сюжетный объект кампании: разрушить (интеллект, очень сложная, святыни дают бонус).",
   "family": "story",
+  "flavor": "Что-то в этом месте притягивает взгляд.",
   "id": "world_object.story.tower_heart",
   "initial_state": "ready",
   "interactions": [
@@ -4560,12 +4662,13 @@
   "status": "supported",
   "subtype": "story_object",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": true,
   "description": "Сюжетная переносимая печать кампании. Взять: флаг story.seal_taken.",
   "family": "story",
+  "flavor": "Что-то в этом месте притягивает взгляд.",
   "id": "world_object.story.tower_seal",
   "initial_state": "ready",
   "interactions": [
@@ -4600,12 +4703,13 @@
   "status": "supported",
   "subtype": "story_object",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "campaign_bound": true,
   "description": "Сюжетный объект кампании: занять трон — флаг story.throne_claimed.",
   "family": "story",
+  "flavor": "Что-то в этом месте притягивает взгляд.",
   "id": "world_object.story.tower_throne",
   "initial_state": "ready",
   "interactions": [
@@ -4640,11 +4744,12 @@
   "status": "supported",
   "subtype": "story_object",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Переход между сценами (точки связывает кампания). Простое действие.",
   "family": "transition",
+  "flavor": "Отсюда можно уйти в другое место.",
   "id": "world_object.transition.cave_mouth",
   "interactions": [
    {
@@ -4661,11 +4766,12 @@
   "status": "supported",
   "subtype": "transition",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Переход между сценами (точки связывает кампания). Протиснуться (ловкость, лёгкая).",
   "family": "transition",
+  "flavor": "Отсюда можно уйти в другое место.",
   "id": "world_object.transition.crawlway",
   "interactions": [
    {
@@ -4686,11 +4792,12 @@
   "status": "supported",
   "subtype": "transition",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Переход между сценами (точки связывает кампания). Простое действие.",
   "family": "transition",
+  "flavor": "Отсюда можно уйти в другое место.",
   "id": "world_object.transition.crypt_exit",
   "interactions": [
    {
@@ -4707,11 +4814,12 @@
   "status": "supported",
   "subtype": "transition",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Переход между сценами (точки связывает кампания). Простое действие.",
   "family": "transition",
+  "flavor": "Отсюда можно уйти в другое место.",
   "id": "world_object.transition.forest_path",
   "interactions": [
    {
@@ -4728,11 +4836,12 @@
   "status": "supported",
   "subtype": "transition",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Переход между сценами (точки связывает кампания). Нужен инструмент лазания в инвентаре.",
   "family": "transition",
+  "flavor": "Отсюда можно уйти в другое место.",
   "id": "world_object.transition.rope_descent",
   "interactions": [
    {
@@ -4752,11 +4861,12 @@
   "status": "supported",
   "subtype": "transition",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Переход между сценами (точки связывает кампания). Активируется рунным ключом в инвентаре.",
   "family": "transition",
+  "flavor": "Отсюда можно уйти в другое место.",
   "id": "world_object.transition.rune_portal",
   "interactions": [
    {
@@ -4776,11 +4886,12 @@
   "status": "supported",
   "subtype": "transition",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Переход между сценами (точки связывает кампания). Простое действие.",
   "family": "transition",
+  "flavor": "Отсюда можно уйти в другое место.",
   "id": "world_object.transition.stairs_down",
   "interactions": [
    {
@@ -4799,11 +4910,12 @@
   "status": "supported",
   "subtype": "transition",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Переход между сценами (точки связывает кампания). Простое действие.",
   "family": "transition",
+  "flavor": "Отсюда можно уйти в другое место.",
   "id": "world_object.transition.stairs_up",
   "interactions": [
    {
@@ -4820,11 +4932,12 @@
   "status": "supported",
   "subtype": "transition",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Люк. Заперт (погреба): ключ или вскрыть (лёгкая); открыть и спуститься.",
   "family": "transition",
+  "flavor": "Отсюда можно уйти в другое место.",
   "id": "world_object.transition.trapdoor",
   "initial_state": "locked",
   "interactions": [
@@ -4879,11 +4992,12 @@
   "status": "supported",
   "subtype": "transition",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Переход между сценами (точки связывает кампания). Простое действие.",
   "family": "transition",
+  "flavor": "Отсюда можно уйти в другое место.",
   "id": "world_object.transition.village_gate",
   "interactions": [
    {
@@ -4900,11 +5014,12 @@
   "status": "supported",
   "subtype": "transition",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (лёгкая). Спасбросок того, кто попал: восприятие (обычная) — успех избавляет от вреда. Обезвредить: ловкость (лёгкая), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.alarm_crude",
   "initial_state": "armed",
   "interactions": [
@@ -4955,11 +5070,12 @@
    "difficulty": "normal",
    "stat": "perception"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (обычная). Спасбросок того, кто попал: восприятие (сложная) — успех избавляет от вреда. Обезвредить: ловкость (лёгкая), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.alarm_fine",
   "initial_state": "armed",
   "interactions": [
@@ -5010,11 +5126,12 @@
    "difficulty": "hard",
    "stat": "perception"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (обычная). Спасбросок того, кто попал: ловкость (обычная) — успех избавляет от вреда. Обезвредить: ловкость (обычная), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.blade_crude",
   "initial_state": "armed",
   "interactions": [
@@ -5067,11 +5184,12 @@
    "difficulty": "normal",
    "stat": "dexterity"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (сложная). Спасбросок того, кто попал: ловкость (сложная) — успех избавляет от вреда. Обезвредить: ловкость (сложная), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.blade_fine",
   "initial_state": "armed",
   "interactions": [
@@ -5124,11 +5242,12 @@
    "difficulty": "hard",
    "stat": "dexterity"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (обычная). Спасбросок того, кто попал: удача (обычная) — успех избавляет от вреда. Обезвредить: ловкость (лёгкая), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.darts_crude",
   "initial_state": "armed",
   "interactions": [
@@ -5183,11 +5302,12 @@
    "difficulty": "normal",
    "stat": "luck"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (сложная). Спасбросок того, кто попал: удача (сложная) — успех избавляет от вреда. Обезвредить: ловкость (обычная), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.darts_fine",
   "initial_state": "armed",
   "interactions": [
@@ -5242,11 +5362,12 @@
    "difficulty": "hard",
    "stat": "luck"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (обычная). Спасбросок того, кто попал: ловкость (обычная) — успех избавляет от вреда. Обезвредить: ловкость (обычная), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.fire_plate_crude",
   "initial_state": "armed",
   "interactions": [
@@ -5299,11 +5420,12 @@
    "difficulty": "normal",
    "stat": "dexterity"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (сложная). Спасбросок того, кто попал: ловкость (сложная) — успех избавляет от вреда. Обезвредить: ловкость (сложная), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.fire_plate_fine",
   "initial_state": "armed",
   "interactions": [
@@ -5356,11 +5478,12 @@
    "difficulty": "hard",
    "stat": "dexterity"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (обычная). Спасбросок того, кто попал: удача (обычная) — успех избавляет от вреда. Обезвредить: интеллект (обычная), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.frost_rune_crude",
   "initial_state": "armed",
   "interactions": [
@@ -5408,11 +5531,12 @@
    "difficulty": "normal",
    "stat": "luck"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (сложная). Спасбросок того, кто попал: удача (сложная) — успех избавляет от вреда. Обезвредить: интеллект (сложная), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.frost_rune_fine",
   "initial_state": "armed",
   "interactions": [
@@ -5465,11 +5589,12 @@
    "difficulty": "hard",
    "stat": "luck"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (обычная). Спасбросок того, кто попал: выносливость (обычная) — успех избавляет от вреда. Обезвредить: ловкость (лёгкая), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.gas_crude",
   "initial_state": "armed",
   "interactions": [
@@ -5517,11 +5642,12 @@
    "difficulty": "normal",
    "stat": "endurance"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (сложная). Спасбросок того, кто попал: выносливость (сложная) — успех избавляет от вреда. Обезвредить: ловкость (обычная), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.gas_fine",
   "initial_state": "armed",
   "interactions": [
@@ -5574,11 +5700,12 @@
    "difficulty": "hard",
    "stat": "endurance"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (обычная). Спасбросок того, кто попал: удача (обычная) — успех избавляет от вреда. Обезвредить: интеллект (обычная), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.hex_glyph_crude",
   "initial_state": "armed",
   "interactions": [
@@ -5626,11 +5753,12 @@
    "difficulty": "normal",
    "stat": "luck"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (сложная). Спасбросок того, кто попал: удача (сложная) — успех избавляет от вреда. Обезвредить: интеллект (сложная), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.hex_glyph_fine",
   "initial_state": "armed",
   "interactions": [
@@ -5678,11 +5806,12 @@
    "difficulty": "hard",
    "stat": "luck"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (лёгкая). Спасбросок того, кто попал: удача (обычная) — успех избавляет от вреда. Обезвредить: ловкость (лёгкая), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.needles_crude",
   "initial_state": "armed",
   "interactions": [
@@ -5730,11 +5859,12 @@
    "difficulty": "normal",
    "stat": "luck"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (сложная). Спасбросок того, кто попал: удача (сложная) — успех избавляет от вреда. Обезвредить: ловкость (сложная), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.needles_fine",
   "initial_state": "armed",
   "interactions": [
@@ -5782,11 +5912,12 @@
    "difficulty": "hard",
    "stat": "luck"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (лёгкая). Спасбросок того, кто попал: ловкость (обычная) — успех избавляет от вреда. Обезвредить: ловкость (лёгкая), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.net_crude",
   "initial_state": "armed",
   "interactions": [
@@ -5834,11 +5965,12 @@
    "difficulty": "normal",
    "stat": "dexterity"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (обычная). Спасбросок того, кто попал: ловкость (сложная) — успех избавляет от вреда. Обезвредить: ловкость (обычная), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.net_fine",
   "initial_state": "armed",
   "interactions": [
@@ -5886,11 +6018,12 @@
    "difficulty": "hard",
    "stat": "dexterity"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (лёгкая). Спасбросок того, кто попал: восприятие (обычная) — успех избавляет от вреда. Обезвредить: ловкость (обычная), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.rocks_crude",
   "initial_state": "armed",
   "interactions": [
@@ -5938,11 +6071,12 @@
    "difficulty": "normal",
    "stat": "perception"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (сложная). Спасбросок того, кто попал: восприятие (сложная) — успех избавляет от вреда. Обезвредить: ловкость (сложная), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.rocks_fine",
   "initial_state": "armed",
   "interactions": [
@@ -5993,11 +6127,12 @@
    "difficulty": "hard",
    "stat": "perception"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (лёгкая). Спасбросок того, кто попал: ловкость (обычная) — успех избавляет от вреда. Обезвредить: ловкость (лёгкая), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.spikes_crude",
   "initial_state": "armed",
   "interactions": [
@@ -6050,11 +6185,12 @@
    "difficulty": "normal",
    "stat": "dexterity"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (сложная). Спасбросок того, кто попал: ловкость (сложная) — успех избавляет от вреда. Обезвредить: ловкость (обычная), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.spikes_hidden",
   "initial_state": "armed",
   "interactions": [
@@ -6107,11 +6243,12 @@
    "difficulty": "hard",
    "stat": "dexterity"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (обычная). Спасбросок того, кто попал: выносливость (обычная) — успех избавляет от вреда. Обезвредить: интеллект (обычная), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.thunder_rune_crude",
   "initial_state": "armed",
   "interactions": [
@@ -6159,11 +6296,12 @@
    "difficulty": "normal",
    "stat": "endurance"
   },
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ловушка: срабатывает при входе в клетку. Обнаружение: восприятие (сложная). Спасбросок того, кто попал: выносливость (сложная) — успех избавляет от вреда. Обезвредить: интеллект (сложная), инструменты дают бонус.",
   "family": "trap",
+  "flavor": "Опасная ловушка — теперь, когда её заметили, её легче обойти.",
   "id": "world_object.trap.thunder_rune_fine",
   "initial_state": "armed",
   "interactions": [
@@ -6216,6 +6354,6 @@
    "difficulty": "hard",
    "stat": "endurance"
   },
-  "version": 1
+  "version": 2
  }
 ]

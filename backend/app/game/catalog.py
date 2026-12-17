@@ -184,7 +184,8 @@ class DefBase(Strict):
     id: Ref
     version: int = Field(default=1, ge=1)
     name: str = Field(min_length=1, max_length=80)
-    description: str = Field(default="", max_length=2000)
+    description: str = Field(default="", max_length=2000)      # Workshop reference: mechanics, groups (never in play)
+    flavor: str = Field(default="", max_length=400)            # D28: what a player reads — atmosphere, no numbers/secrets
     setting: str = Field(default="fantasy", pattern=r"^[a-z0-9_\-]{1,32}$")
     tags: list[str] = Field(default_factory=list, max_length=16)        # organisation only, never mechanics
     sets: list[str] = Field(default_factory=list, max_length=16)        # thematic collections

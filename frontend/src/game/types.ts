@@ -128,7 +128,7 @@ export interface ExitView {
   party_far?: string[];
 }
 
-export interface NameEntry { name: string; icon?: string | null }
+export interface NameEntry { name: string; icon?: string | null; flavor?: string }
 
 export interface QuestView {
   id: string;

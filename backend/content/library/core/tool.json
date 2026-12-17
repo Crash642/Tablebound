@@ -4,6 +4,7 @@
   "consumed_on_use": true,
   "description": "Инструмент (+3): обязательны для переправы через расщелины и спуска по обрыву. Расходуется при использовании.",
   "family": "climb",
+  "flavor": "Снаряжение для тех, кому приходится карабкаться и спускаться.",
   "id": "tool.climb.hook",
   "kind": "tool",
   "media": {
@@ -18,13 +19,14 @@
   "tags": [
    "climb"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Инструмент (+1): обязательны для переправы через расщелины и спуска по обрыву.",
   "family": "climb",
+  "flavor": "Снаряжение для тех, кому приходится карабкаться и спускаться.",
   "id": "tool.climb.ladder",
   "kind": "tool",
   "media": {},
@@ -37,13 +39,14 @@
   "tags": [
    "climb"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 2,
   "consumed_on_use": true,
   "description": "Инструмент (+2): обязательны для переправы через расщелины и спуска по обрыву. Расходуется при использовании.",
   "family": "climb",
+  "flavor": "Снаряжение для тех, кому приходится карабкаться и спускаться.",
   "id": "tool.climb.pitons",
   "kind": "tool",
   "media": {},
@@ -56,13 +59,14 @@
   "tags": [
    "climb"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Инструмент (+1): обязательны для переправы через расщелины и спуска по обрыву.",
   "family": "climb",
+  "flavor": "Снаряжение для тех, кому приходится карабкаться и спускаться.",
   "id": "tool.climb.rope",
   "kind": "tool",
   "media": {
@@ -77,13 +81,14 @@
   "tags": [
    "climb"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 2,
   "consumed_on_use": false,
   "description": "Инструмент (+2): обязательны для переправы через расщелины и спуска по обрыву.",
   "family": "climb",
+  "flavor": "Снаряжение для тех, кому приходится карабкаться и спускаться.",
   "id": "tool.climb.silk_rope",
   "kind": "tool",
   "media": {
@@ -98,13 +103,14 @@
   "tags": [
    "climb"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Нет поддерживаемого взаимодействия: нужен обработчик алхимического крафта.",
   "family": "craft",
+  "flavor": "Ремесленный инструмент, бережно завёрнутый в тряпицу.",
   "id": "tool.craft.alchemy_kit",
   "kind": "tool",
   "name": "Набор алхимика",
@@ -116,13 +122,14 @@
   "tags": [
    "craft"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Нет поддерживаемого взаимодействия: нужен обработчик ремонта снаряжения.",
   "family": "craft",
+  "flavor": "Ремесленный инструмент, бережно завёрнутый в тряпицу.",
   "id": "tool.craft.sewing_kit",
   "kind": "tool",
   "name": "Швейный набор",
@@ -134,13 +141,14 @@
   "tags": [
    "craft"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Нет поддерживаемого взаимодействия: нужен обработчик ремонта/крафта.",
   "family": "craft",
+  "flavor": "Ремесленный инструмент, бережно завёрнутый в тряпицу.",
   "id": "tool.craft.smith_hammer",
   "kind": "tool",
   "name": "Кузнечный молот",
@@ -152,13 +160,14 @@
   "tags": [
    "craft"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Нет поддерживаемого взаимодействия: нужен обработчик временной заточки оружия.",
   "family": "craft",
+  "flavor": "Ремесленный инструмент, бережно завёрнутый в тряпицу.",
   "id": "tool.craft.whetstone",
   "kind": "tool",
   "name": "Точильный камень",
@@ -170,13 +179,14 @@
   "tags": [
    "craft"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Инструмент (+1): бонус к проверке «расчистить» (сила) у зарослей и паутины.",
   "family": "cut",
+  "flavor": "То, чем прорубают дорогу сквозь заросли и путы.",
   "id": "tool.cut.machete",
   "kind": "tool",
   "media": {},
@@ -189,13 +199,14 @@
   "tags": [
    "cut"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 3,
   "consumed_on_use": true,
   "description": "Инструмент (+3): бонус к проверке «расчистить» (сила) у зарослей и паутины. Расходуется при использовании.",
   "family": "cut",
+  "flavor": "То, чем прорубают дорогу сквозь заросли и путы.",
   "id": "tool.cut.oil",
   "kind": "tool",
   "media": {},
@@ -208,13 +219,14 @@
   "tags": [
    "cut"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 2,
   "consumed_on_use": false,
   "description": "Инструмент (+2): бонус к проверке «расчистить» (сила) у зарослей и паутины.",
   "family": "cut",
+  "flavor": "То, чем прорубают дорогу сквозь заросли и путы.",
   "id": "tool.cut.saw",
   "kind": "tool",
   "media": {},
@@ -227,13 +239,14 @@
   "tags": [
    "cut"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Инструмент (+1): бонус к проверке «расчистить» (сила) у зарослей и паутины.",
   "family": "cut",
+  "flavor": "То, чем прорубают дорогу сквозь заросли и путы.",
   "id": "tool.cut.sickle",
   "kind": "tool",
   "media": {},
@@ -246,13 +259,14 @@
   "tags": [
    "cut"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 2,
   "consumed_on_use": false,
   "description": "Инструмент (+2): бонус к проверке «обыскать» (сила) у могил, куч и мягкой земли.",
   "family": "dig",
+  "flavor": "Землекопный инструмент с отполированной ладонями рукоятью.",
   "id": "tool.dig.pickaxe",
   "kind": "tool",
   "media": {},
@@ -265,13 +279,14 @@
   "tags": [
    "dig"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Инструмент (+1): бонус к проверке «обыскать» (сила) у могил, куч и мягкой земли.",
   "family": "dig",
+  "flavor": "Землекопный инструмент с отполированной ладонями рукоятью.",
   "id": "tool.dig.shovel",
   "kind": "tool",
   "media": {},
@@ -284,13 +299,14 @@
   "tags": [
    "dig"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Инструмент (+1): бонус к проверке «обыскать» (сила) у могил, куч и мягкой земли.",
   "family": "dig",
+  "flavor": "Землекопный инструмент с отполированной ладонями рукоятью.",
   "id": "tool.dig.trowel",
   "kind": "tool",
   "media": {},
@@ -303,13 +319,14 @@
   "tags": [
    "dig"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 3,
   "consumed_on_use": true,
   "description": "Инструмент (+3): бонус к проверкам у проклятых печатей, алтарей и нечистых ловушек. Расходуется при использовании.",
   "family": "holy",
+  "flavor": "Освящённая вещь; рядом с ней спокойнее в тёмных местах.",
   "id": "tool.holy.chalk",
   "kind": "tool",
   "media": {},
@@ -322,13 +339,14 @@
   "tags": [
    "holy"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 2,
   "consumed_on_use": true,
   "description": "Инструмент (+2): бонус к проверкам у проклятых печатей, алтарей и нечистых ловушек. Расходуется при использовании.",
   "family": "holy",
+  "flavor": "Освящённая вещь; рядом с ней спокойнее в тёмных местах.",
   "id": "tool.holy.incense",
   "kind": "tool",
   "media": {},
@@ -341,13 +359,14 @@
   "tags": [
    "holy"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Инструмент (+1): бонус к проверкам у проклятых печатей, алтарей и нечистых ловушек.",
   "family": "holy",
+  "flavor": "Освящённая вещь; рядом с ней спокойнее в тёмных местах.",
   "id": "tool.holy.prayer_beads",
   "kind": "tool",
   "media": {},
@@ -360,13 +379,14 @@
   "tags": [
    "holy"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 2,
   "consumed_on_use": false,
   "description": "Инструмент (+2): бонус к проверкам у проклятых печатей, алтарей и нечистых ловушек.",
   "family": "holy",
+  "flavor": "Освящённая вещь; рядом с ней спокойнее в тёмных местах.",
   "id": "tool.holy.relic",
   "kind": "tool",
   "media": {},
@@ -379,13 +399,14 @@
   "tags": [
    "holy"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Инструмент (+1): бонус к проверкам у проклятых печатей, алтарей и нечистых ловушек.",
   "family": "holy",
+  "flavor": "Освящённая вещь; рядом с ней спокойнее в тёмных местах.",
   "id": "tool.holy.symbol",
   "kind": "tool",
   "media": {},
@@ -398,13 +419,14 @@
   "tags": [
    "holy"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": true,
   "description": "Инструмент (+1): бонус к проверке «обыскать» (восприятие) тайников и тёмных ниш. Расходуется при использовании.",
   "family": "light",
+  "flavor": "Источник света — лучший друг в подземельях.",
   "id": "tool.light.candle",
   "kind": "tool",
   "media": {},
@@ -417,13 +439,14 @@
   "tags": [
    "light"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 2,
   "consumed_on_use": true,
   "description": "Инструмент (+2): бонус к проверке «обыскать» (восприятие) тайников и тёмных ниш. Расходуется при использовании.",
   "family": "light",
+  "flavor": "Источник света — лучший друг в подземельях.",
   "id": "tool.light.glowstone",
   "kind": "tool",
   "media": {},
@@ -436,13 +459,14 @@
   "tags": [
    "light"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 2,
   "consumed_on_use": false,
   "description": "Инструмент (+2): бонус к проверке «обыскать» (восприятие) тайников и тёмных ниш.",
   "family": "light",
+  "flavor": "Источник света — лучший друг в подземельях.",
   "id": "tool.light.hooded_lantern",
   "kind": "tool",
   "media": {
@@ -457,13 +481,14 @@
   "tags": [
    "light"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Инструмент (+1): бонус к проверке «обыскать» (восприятие) тайников и тёмных ниш.",
   "family": "light",
+  "flavor": "Источник света — лучший друг в подземельях.",
   "id": "tool.light.lantern",
   "kind": "tool",
   "media": {
@@ -478,13 +503,14 @@
   "tags": [
    "light"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": true,
   "description": "Инструмент (+1): бонус к проверке «обыскать» (восприятие) тайников и тёмных ниш. Расходуется при использовании.",
   "family": "light",
+  "flavor": "Источник света — лучший друг в подземельях.",
   "id": "tool.light.torch",
   "kind": "tool",
   "media": {
@@ -499,13 +525,14 @@
   "tags": [
    "light"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 2,
   "consumed_on_use": true,
   "description": "Инструмент (+2): бонус к проверке «вскрыть замок» (ловкость) у дверей, сундуков и люков. Расходуется при использовании.",
   "family": "lockpick",
+  "flavor": "Тонкий инструмент для замков, которые хозяева не спешат открыть.",
   "id": "tool.lockpick.fine",
   "kind": "tool",
   "media": {
@@ -520,13 +547,14 @@
   "tags": [
    "lockpick"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": true,
   "description": "Инструмент (+1): бонус к проверке «вскрыть замок» (ловкость) у дверей, сундуков и люков. Расходуется при использовании.",
   "family": "lockpick",
+  "flavor": "Тонкий инструмент для замков, которые хозяева не спешат открыть.",
   "id": "tool.lockpick.hairpin",
   "kind": "tool",
   "media": {},
@@ -539,13 +567,14 @@
   "tags": [
    "lockpick"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 3,
   "consumed_on_use": true,
   "description": "Инструмент (+3): бонус к проверке «вскрыть замок» (ловкость) у дверей, сундуков и люков. Расходуется при использовании.",
   "family": "lockpick",
+  "flavor": "Тонкий инструмент для замков, которые хозяева не спешат открыть.",
   "id": "tool.lockpick.master",
   "kind": "tool",
   "media": {
@@ -560,13 +589,14 @@
   "tags": [
    "lockpick"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Инструмент (+1): бонус к проверке «вскрыть замок» (ловкость) у дверей, сундуков и люков.",
   "family": "lockpick",
+  "flavor": "Тонкий инструмент для замков, которые хозяева не спешат открыть.",
   "id": "tool.lockpick.simple",
   "kind": "tool",
   "media": {
@@ -581,13 +611,14 @@
   "tags": [
    "lockpick"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 2,
   "consumed_on_use": false,
   "description": "Инструмент (+2): бонус к проверке «вскрыть замок» (ловкость) у дверей, сундуков и люков.",
   "family": "lockpick",
+  "flavor": "Тонкий инструмент для замков, которые хозяева не спешат открыть.",
   "id": "tool.lockpick.skeleton",
   "kind": "tool",
   "media": {
@@ -602,13 +633,14 @@
   "tags": [
    "lockpick"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": true,
   "description": "Инструмент (+1): бонус к проверке «вскрыть замок» (ловкость) у дверей, сундуков и люков. Расходуется при использовании.",
   "family": "lockpick",
+  "flavor": "Тонкий инструмент для замков, которые хозяева не спешат открыть.",
   "id": "tool.lockpick.wire",
   "kind": "tool",
   "media": {},
@@ -621,13 +653,14 @@
   "tags": [
    "lockpick"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Инструмент (+1): бонус к проверке «прочесть» (интеллект) у надписей, книг и карт.",
   "family": "lore",
+  "flavor": "Подспорье для того, кто разбирается в старых знаках и записях.",
   "id": "tool.lore.chart",
   "kind": "tool",
   "media": {
@@ -642,13 +675,14 @@
   "tags": [
    "lore"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 3,
   "consumed_on_use": true,
   "description": "Инструмент (+3): бонус к проверке «прочесть» (интеллект) у надписей, книг и карт. Расходуется при использовании.",
   "family": "lore",
+  "flavor": "Подспорье для того, кто разбирается в старых знаках и записях.",
   "id": "tool.lore.decoder",
   "kind": "tool",
   "media": {
@@ -663,13 +697,14 @@
   "tags": [
    "lore"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 2,
   "consumed_on_use": false,
   "description": "Инструмент (+2): бонус к проверке «прочесть» (интеллект) у надписей, книг и карт.",
   "family": "lore",
+  "flavor": "Подспорье для того, кто разбирается в старых знаках и записях.",
   "id": "tool.lore.lexicon",
   "kind": "tool",
   "media": {
@@ -684,13 +719,14 @@
   "tags": [
    "lore"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Инструмент (+1): бонус к проверке «прочесть» (интеллект) у надписей, книг и карт.",
   "family": "lore",
+  "flavor": "Подспорье для того, кто разбирается в старых знаках и записях.",
   "id": "tool.lore.magnifier",
   "kind": "tool",
   "media": {},
@@ -703,13 +739,14 @@
   "tags": [
    "lore"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": true,
   "description": "Инструмент (+1): бонус к проверке «выломать» (сила) у дверей, ящиков, саркофагов и завалов. Расходуется при использовании.",
   "family": "pry",
+  "flavor": "Тяжёлый инструмент для упрямых дверей и крышек.",
   "id": "tool.pry.chisel",
   "kind": "tool",
   "media": {},
@@ -722,13 +759,14 @@
   "tags": [
    "pry"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Инструмент (+1): бонус к проверке «выломать» (сила) у дверей, ящиков, саркофагов и завалов.",
   "family": "pry",
+  "flavor": "Тяжёлый инструмент для упрямых дверей и крышек.",
   "id": "tool.pry.crowbar",
   "kind": "tool",
   "media": {},
@@ -741,13 +779,14 @@
   "tags": [
    "pry"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 2,
   "consumed_on_use": false,
   "description": "Инструмент (+2): бонус к проверке «выломать» (сила) у дверей, ящиков, саркофагов и завалов.",
   "family": "pry",
+  "flavor": "Тяжёлый инструмент для упрямых дверей и крышек. Тяжелее обычного: каждый удар идёт с размаху.",
   "id": "tool.pry.heavy_crowbar",
   "kind": "tool",
   "media": {},
@@ -760,13 +799,14 @@
   "tags": [
    "pry"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 3,
   "consumed_on_use": true,
   "description": "Инструмент (+3): бонус к проверке «выломать» (сила) у дверей, ящиков, саркофагов и завалов. Расходуется при использовании.",
   "family": "pry",
+  "flavor": "Тяжёлый инструмент для упрямых дверей и крышек.",
   "id": "tool.pry.ram",
   "kind": "tool",
   "media": {},
@@ -779,13 +819,14 @@
   "tags": [
    "pry"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 2,
   "consumed_on_use": true,
   "description": "Инструмент (+2): бонус к проверке «выломать» (сила) у дверей, ящиков, саркофагов и завалов. Расходуется при использовании.",
   "family": "pry",
+  "flavor": "Тяжёлый инструмент для упрямых дверей и крышек.",
   "id": "tool.pry.wedge",
   "kind": "tool",
   "media": {},
@@ -798,13 +839,14 @@
   "tags": [
    "pry"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Нет поддерживаемого взаимодействия: нужен обработчик азартной игры.",
   "family": "social",
+  "flavor": "Вещица, с которой легко завязать разговор у костра.",
   "id": "tool.social.dice_set",
   "kind": "tool",
   "name": "Набор игральных костей",
@@ -816,13 +858,14 @@
   "tags": [
    "social"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Нет поддерживаемого взаимодействия: нужен обработчик выступления/социальных бонусов.",
   "family": "social",
+  "flavor": "Вещица, с которой легко завязать разговор у костра.",
   "id": "tool.social.lute",
   "kind": "tool",
   "name": "Лютня",
@@ -834,13 +877,14 @@
   "tags": [
    "social"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Нет поддерживаемого взаимодействия: нужен обработчик привала/отдыха.",
   "family": "survival",
+  "flavor": "Походная вещь, без которой в дороге тоскливо.",
   "id": "tool.survival.bedroll",
   "kind": "tool",
   "name": "Спальный мешок",
@@ -852,13 +896,14 @@
   "tags": [
    "survival"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Нет поддерживаемого взаимодействия: нужен обработчик приготовления пищи.",
   "family": "survival",
+  "flavor": "Походная вещь, без которой в дороге тоскливо.",
   "id": "tool.survival.cooking_pot",
   "kind": "tool",
   "name": "Котелок",
@@ -870,13 +915,14 @@
   "tags": [
    "survival"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Нет поддерживаемого взаимодействия: нужен обработчик рыбалки/добычи пищи.",
   "family": "survival",
+  "flavor": "Походная вещь, без которой в дороге тоскливо.",
   "id": "tool.survival.fishing_rod",
   "kind": "tool",
   "name": "Удочка",
@@ -888,13 +934,14 @@
   "tags": [
    "survival"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Нет поддерживаемого взаимодействия: нужен обработчик дальности обзора/тумана.",
   "family": "survival",
+  "flavor": "Походная вещь, без которой в дороге тоскливо.",
   "id": "tool.survival.spyglass",
   "kind": "tool",
   "name": "Подзорная труба",
@@ -906,13 +953,14 @@
   "tags": [
    "survival"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 2,
   "consumed_on_use": false,
   "description": "Инструмент (+2): бонус к проверке «обезвредить» (ловкость) у ловушек.",
   "family": "trap",
+  "flavor": "Инструмент сапёра: осторожность в нём важнее силы.",
   "id": "tool.trap.kit",
   "kind": "tool",
   "media": {},
@@ -925,13 +973,14 @@
   "tags": [
    "trap"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Инструмент (+1): бонус к проверке «обезвредить» (ловкость) у ловушек.",
   "family": "trap",
+  "flavor": "Инструмент сапёра: осторожность в нём важнее силы.",
   "id": "tool.trap.pliers",
   "kind": "tool",
   "media": {},
@@ -944,13 +993,14 @@
   "tags": [
    "trap"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 1,
   "consumed_on_use": false,
   "description": "Инструмент (+1): бонус к проверке «обезвредить» (ловкость) у ловушек.",
   "family": "trap",
+  "flavor": "Инструмент сапёра: осторожность в нём важнее силы.",
   "id": "tool.trap.probe",
   "kind": "tool",
   "media": {},
@@ -963,13 +1013,14 @@
   "tags": [
    "trap"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "bonus": 2,
   "consumed_on_use": true,
   "description": "Инструмент (+2): бонус к проверке «обезвредить» (ловкость) у ловушек. Расходуется при использовании.",
   "family": "trap",
+  "flavor": "Инструмент сапёра: осторожность в нём важнее силы.",
   "id": "tool.trap.wax",
   "kind": "tool",
   "media": {},
@@ -982,6 +1033,6 @@
   "tags": [
    "trap"
   ],
-  "version": 1
+  "version": 2
  }
 ]

@@ -1,6 +1,6 @@
 {
  "catalog_contract": "rules-v2/catalog@a73542a",
- "corpus_sha256": "890c236fb175321ff544c74d6f306efcae9020f8f5635f5a982befb7d9047aff",
+ "corpus_sha256": "f0946375cca0315353d48d1f7168b71a5246c94b8c1f45c693ceed3249a7e7f6",
  "counts": {
   "ability": {
    "supported": 49,
@@ -705,21 +705,21 @@
  "files": {
   "ability.json": "c955e8f609c8fcf5d29ca971df82160396225c25f1f1a7305aeb1857ffe80704",
   "class.json": "c95d7b73bd006f27ae2aa31a1eec1533cdb0160ba3f2ef53d4b425506633ef3c",
-  "consumable.json": "9c6853c99cc6e3bf92a7404e705bcfcbb2e3bb8294b968a21de84a6b0ffd0eeb",
+  "consumable.json": "b6d065996d4c1ef0c5b5cf2bbed5995d308c33c5783b8bb5bcc4e57262c29616",
   "dialogue.json": "91d1c0807350933e775a6a5d9fc4d5c557f17e386ee3247b3c8bda4791b30d79",
   "effect.json": "0c6610288625857a2e774cf91d47720a8832bcce9aad01fd97a6452960223bc0",
   "encounter.json": "a03310c89d9a39d47bcaf389704f8cfd8e65560581bfc5ddf13d0f30a4cc3712",
   "enemy.json": "20e542ee8058644a0dff7363787f5d85ea4c8b8efa4b17a6b3fb40e44f424bfa",
   "event.json": "f4052a7bd4380c1b7dc5bff3c04807c99340406a60f2df8c406c1b371efd1d34",
-  "gear.json": "175d706bef35b3f1e89fc27cad7706577f46502d9111b44a550af8ea04715894",
+  "gear.json": "ecb68e3eb40107cd8e19c1da55ef1c438e5d820eff7df6fbf4f7f3694d5c7442",
   "group.json": "9e81e095edd47c3ec89182f60dd67e9adc40e248ea7269db26ff1a67bc3f3f95",
   "hero_template.json": "4a7f0ff1b2049e8060945f9e81b78812ec3cbf0323f969c597135ad44c34f4f8",
-  "item.json": "b4774dbfbb46e0cb327e219a88d0e941b330ef190bf1001cb08f99c83bab5a21",
+  "item.json": "37112cb8937559780287a6b9a08d64275f8c3cc37ca5e149bd95d991350bd8f6",
   "npc.json": "c3b63bce93e8d8eefa42f31e1e4cf0a323a3a0d107f0c26f1899c2b04a7d77eb",
   "quest.json": "e73440816040c0eae4cbede455e772c618543816966a83bcda0ad426f5b4820f",
-  "tool.json": "9e3985413674f9044667af3d8212a77ae9a3685c23a4de84415bb8ee6fa79959",
-  "weapon.json": "d005e154d8fbd2f473e2ee5eaabbf07a6d68e0d7538587eb13b4212f23d8e85d",
-  "world_object.json": "32b0a297090f832b31b2d884b330c672bd9ff968059959aec285b166450f4dee"
+  "tool.json": "864061d1f1be8853e60913545481ef6928edaf07d299fd7b96c90c46f92e54c6",
+  "weapon.json": "f55d6305eeb8f0a997ae391398b0a539db187facc16c71ba29c1c665ad84a5fe",
+  "world_object.json": "73a367916471859dbc90bc9e6e85f32be705f8ec027b92b109904fe132c1a36c"
  },
  "generator": "corpus-1.0.0",
  "not_supported": {

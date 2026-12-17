@@ -153,7 +153,7 @@ export function Inventory({ me, nameOf, cmd, canAct, big, target }: { me: MeView
               <DefIcon name={d.name} icon={d.icon} />
               <div className="grow">
                 <strong>{d.name}</strong>{n > 1 && <span className="muted"> ×{n}</span>}
-                {d.description && <div className="muted small clamp">{d.description}</div>}
+                {d.flavor && <div className="muted small clamp g-flavor" data-testid="item-flavor">{d.flavor}</div>}
                 {acts.filter((a) => a.type === 'equip').map((a) => (
                   <div key="eq" className="muted small" data-testid="item-equip-info">
                     {t(`play.slot.${a.slot}`)}{a.replaces ? ` · ${t('play.replaces', { item: nameOf(a.replaces).name })}` : ''} · {changesText(t, a.changes)}
@@ -282,6 +282,7 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf }: {
     items.push(
       <div key={o.id} className="act-group" data-testid={`obj-${o.id}`}>
         <div><strong>{o.name}</strong> <span className="muted">{o.subtype ? t(`play.subtype.${o.subtype}`) : t('play.loose_item')}{o.state !== 'default' ? ` · ${t(`play.state.${o.state}`)}` : ''}</span></div>
+        {nameOf(o.ref).flavor && <div className="muted small g-flavor" data-testid={`obj-flavor-${o.id}`}>{nameOf(o.ref).flavor}</div>}
         {o.contents && o.contents.length > 0 && <div className="muted small">{t('play.contents', { items: o.contents.map((c) => nameOf(c).name).join(', ') })}</div>}
         {buttons.length > 0 && <div className="act-buttons">{buttons}</div>}
       </div>,

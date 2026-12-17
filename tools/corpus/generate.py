@@ -13,14 +13,14 @@ import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from . import characters, dialogues, effects, encounters, events, items, npcs, quests, testset, worldobjects
+from . import characters, dialogues, effects, encounters, events, flavor, items, npcs, quests, testset, worldobjects
 from .core import DEFAULT_SEED, CorpusError, Registry, propagate_status, refs_of, write_library
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE_OUT = ROOT / "backend" / "content" / "library" / "core"
 TESTSET_OUT = ROOT / "backend" / "content" / "library" / "testsets" / "scifi"
 
-NON_MECHANICAL = {"id", "name", "description", "tags", "sets", "media", "seed", "family", "origin", "version", "status", "material"}
+NON_MECHANICAL = {"id", "name", "description", "flavor", "tags", "sets", "media", "seed", "family", "origin", "version", "status", "material"}
 NESTED_TEXT = {"name", "text", "speaker"}
 STRICT_KINDS = {"weapon", "gear", "consumable", "enemy", "effect", "class", "ability", "encounter", "quest", "event",
                 "hero_template", "npc"}
@@ -52,6 +52,7 @@ def build_core(seed: int) -> Registry:
     D = dialogues.build(reg, E, grp["reward"], grp["fill"], grp["tool"], grp["open"], I, C)
     quests.build(reg, E, EN, I, C, WO, D, EV, grp["reward"], grp["fill"])
     npcs.build(reg, D)
+    flavor.apply(reg.records)     # D28: player-facing text, separate from the technical description
     finalize(reg)
     return reg
 

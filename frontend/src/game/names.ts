@@ -8,7 +8,8 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { call, V2 } from './api';
 import type { NameEntry } from './types';
 
-export interface DefInfo { id: string; name: string; kind?: string; subtype?: string | null; description?: string; slot?: string | null; icon?: string | null }
+/** `flavor`: the player-facing line (D28). `description` is the Workshop's technical reference: never shown in play. */
+export interface DefInfo { id: string; name: string; kind?: string; subtype?: string | null; description?: string; flavor?: string; slot?: string | null; icon?: string | null }
 
 const cache = new Map<string, DefInfo | null>();
 const pending = new Set<string>();
@@ -37,7 +38,7 @@ async function fetchDef(id: string): Promise<void> {
     const d = (r.definition ?? {}) as Record<string, unknown>;
     cache.set(id, {
       id, name: String(r.name ?? d.name ?? readable(id)), kind: String(r.kind ?? d.kind ?? ''), subtype: (d.subtype as string) ?? null,
-      description: (d.description as string) ?? undefined, slot: (d.slot as string) ?? null, icon: (d.icon as string) ?? null,
+      description: (d.description as string) ?? undefined, flavor: (d.flavor as string) || undefined, slot: (d.slot as string) ?? null, icon: (d.icon as string) ?? null,
     });
   } catch {
     cache.set(id, null);
@@ -52,7 +53,7 @@ function viewName(viewNames: Record<string, NameEntry | string> | undefined, id:
   const v = viewNames?.[id];
   if (!v) return null;
   if (typeof v === 'string') return { name: v };
-  if (typeof v === 'object' && typeof v.name === 'string') return { name: v.name, icon: typeof v.icon === 'string' ? v.icon : null };
+  if (typeof v === 'object' && typeof v.name === 'string') return { name: v.name, icon: typeof v.icon === 'string' ? v.icon : null, flavor: typeof v.flavor === 'string' ? v.flavor : undefined };
   return null;
 }
 
@@ -69,7 +70,7 @@ export function useDefs(ids: string[], viewNames?: Record<string, NameEntry | st
   return (id: string) => {
     const c = cache.get(id);
     const v = viewName(viewNames, id);
-    if (v) return { ...(c ?? { id }), id, name: v.name, icon: v.icon ?? c?.icon ?? null };
+    if (v) return { ...(c ?? { id }), id, name: v.name, icon: v.icon ?? c?.icon ?? null, flavor: v.flavor ?? c?.flavor };
     return c ?? { id, name: readable(id) };
   };
 }

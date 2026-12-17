@@ -2,6 +2,7 @@
  {
   "description": "Снимает отравление.",
   "family": "cleanser",
+  "flavor": "Средство из походной аптечки: горчит, щиплет, но помогает.",
   "id": "consumable.cleanser.antidote",
   "kind": "consumable",
   "media": {
@@ -25,11 +26,12 @@
    "cleanse"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Снимает отравление, кровотечение, горение, слабость и проклятие. Риск: проверка выносливости (обычная), при провале — тошнота. Редкость: только в сокровищах.",
   "family": "cleanser",
+  "flavor": "Средство из походной аптечки: горчит, щиплет, но помогает.",
   "id": "consumable.cleanser.balm",
   "kind": "consumable",
   "media": {
@@ -65,11 +67,12 @@
    "risk"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Перевязать себя или союзника рядом: снимает кровотечение.",
   "family": "cleanser",
+  "flavor": "Средство из походной аптечки: горчит, щиплет, но помогает.",
   "id": "consumable.cleanser.bandage",
   "kind": "consumable",
   "media": {
@@ -93,11 +96,12 @@
    "cleanse"
   ],
   "target": "ally",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Снимает проклятие и слабость.",
   "family": "cleanser",
+  "flavor": "Средство из походной аптечки: горчит, щиплет, но помогает.",
   "id": "consumable.cleanser.holy_oil",
   "kind": "consumable",
   "media": {
@@ -121,11 +125,12 @@
    "cleanse"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Снимает яд, кровотечение, горение и недуг.",
   "family": "cleanser",
+  "flavor": "Средство из походной аптечки: горчит, щиплет, но помогает.",
   "id": "consumable.cleanser.purgative",
   "kind": "consumable",
   "media": {
@@ -149,11 +154,12 @@
    "cleanse"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Снимает ослепление и помутнение.",
   "family": "cleanser",
+  "flavor": "Средство из походной аптечки: горчит, щиплет, но помогает.",
   "id": "consumable.cleanser.salts",
   "kind": "consumable",
   "media": {
@@ -177,11 +183,12 @@
    "cleanse"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Снимает горение.",
   "family": "cleanser",
+  "flavor": "Средство из походной аптечки: горчит, щиплет, но помогает.",
   "id": "consumable.cleanser.salve",
   "kind": "consumable",
   "media": {
@@ -205,11 +212,12 @@
    "cleanse"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Снимает замедление.",
   "family": "cleanser",
+  "flavor": "Средство из походной аптечки: горчит, щиплет, но помогает.",
   "id": "consumable.cleanser.tea",
   "kind": "consumable",
   "media": {
@@ -233,11 +241,12 @@
    "cleanse"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Ярость берсерка (урон +3, 1 х). Риск: проверка выносливости (обычная), при провале — 1 урон себе.",
   "family": "elixir",
+  "flavor": "Густой эликсир в пузатом флаконе; пробка залита воском.",
   "id": "consumable.elixir.berserk",
   "kind": "consumable",
   "media": {
@@ -273,11 +282,12 @@
    "risk"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Усиление «Сосредоточение». Риск: проверка (интеллект, лёгкая), при провале — слабое отрицательное состояние.",
   "family": "elixir",
+  "flavor": "Густой эликсир в пузатом флаконе; пробка залита воском.",
   "id": "consumable.elixir.focus_std",
   "kind": "consumable",
   "media": {
@@ -313,11 +323,12 @@
    "risk"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Усиление «Ясность мысли». Занимает слот усиления.",
   "family": "elixir",
+  "flavor": "Густой эликсир в пузатом флаконе; пробка залита воском.",
   "id": "consumable.elixir.focus_weak",
   "kind": "consumable",
   "media": {
@@ -341,11 +352,12 @@
    "buff"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Усиление «Благословение удачи». Риск: проверка (удача, лёгкая), при провале — слабое отрицательное состояние.",
   "family": "elixir",
+  "flavor": "Густой эликсир в пузатом флаконе; пробка залита воском.",
   "id": "consumable.elixir.fortune_std",
   "kind": "consumable",
   "media": {
@@ -381,11 +393,12 @@
    "risk"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Усиление «Попутный ветер». Занимает слот усиления.",
   "family": "elixir",
+  "flavor": "Густой эликсир в пузатом флаконе; пробка залита воском.",
   "id": "consumable.elixir.fortune_weak",
   "kind": "consumable",
   "media": {
@@ -409,11 +422,12 @@
    "buff"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Усиление «Стойкость». Риск: проверка (выносливость, лёгкая), при провале — слабое отрицательное состояние.",
   "family": "elixir",
+  "flavor": "Густой эликсир в пузатом флаконе; пробка залита воском.",
   "id": "consumable.elixir.guarded_std",
   "kind": "consumable",
   "media": {
@@ -449,11 +463,12 @@
    "risk"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Усиление «Осторожность». Занимает слот усиления.",
   "family": "elixir",
+  "flavor": "Густой эликсир в пузатом флаконе; пробка залита воском.",
   "id": "consumable.elixir.guarded_weak",
   "kind": "consumable",
   "media": {
@@ -477,11 +492,12 @@
    "buff"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Усиление «Ускорение». Риск: проверка (выносливость, лёгкая), при провале — слабое отрицательное состояние.",
   "family": "elixir",
+  "flavor": "Густой эликсир в пузатом флаконе; пробка залита воском.",
   "id": "consumable.elixir.haste_std",
   "kind": "consumable",
   "media": {
@@ -517,11 +533,12 @@
    "risk"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Усиление «Лёгкий шаг». Занимает слот усиления.",
   "family": "elixir",
+  "flavor": "Густой эликсир в пузатом флаконе; пробка залита воском.",
   "id": "consumable.elixir.haste_weak",
   "kind": "consumable",
   "media": {
@@ -545,11 +562,12 @@
    "buff"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Усиление «Зоркость». Риск: проверка (восприятие, лёгкая), при провале — слабое отрицательное состояние.",
   "family": "elixir",
+  "flavor": "Густой эликсир в пузатом флаконе; пробка залита воском.",
   "id": "consumable.elixir.keen_std",
   "kind": "consumable",
   "media": {
@@ -585,11 +603,12 @@
    "risk"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Усиление «Острый глаз». Занимает слот усиления.",
   "family": "elixir",
+  "flavor": "Густой эликсир в пузатом флаконе; пробка залита воском.",
   "id": "consumable.elixir.keen_weak",
   "kind": "consumable",
   "media": {
@@ -613,11 +632,12 @@
    "buff"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Усиление «Мощь». Риск: проверка (выносливость, лёгкая), при провале — слабое отрицательное состояние.",
   "family": "elixir",
+  "flavor": "Густой эликсир в пузатом флаконе; пробка залита воском.",
   "id": "consumable.elixir.might_std",
   "kind": "consumable",
   "media": {
@@ -653,11 +673,12 @@
    "risk"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Усиление «Прилив сил». Занимает слот усиления.",
   "family": "elixir",
+  "flavor": "Густой эликсир в пузатом флаконе; пробка залита воском.",
   "id": "consumable.elixir.might_weak",
   "kind": "consumable",
   "media": {
@@ -681,11 +702,12 @@
    "buff"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Усиление «Проворство». Риск: проверка (ловкость, лёгкая), при провале — слабое отрицательное состояние.",
   "family": "elixir",
+  "flavor": "Густой эликсир в пузатом флаконе; пробка залита воском.",
   "id": "consumable.elixir.nimble_std",
   "kind": "consumable",
   "media": {
@@ -721,11 +743,12 @@
    "risk"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Усиление «Гибкость». Занимает слот усиления.",
   "family": "elixir",
+  "flavor": "Густой эликсир в пузатом флаконе; пробка залита воском.",
   "id": "consumable.elixir.nimble_weak",
   "kind": "consumable",
   "media": {
@@ -749,11 +772,12 @@
    "buff"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Каменная кожа (защита +3, движение −1, 2 х). Риск: проверка выносливости (обычная), при провале — скованность.",
   "family": "elixir",
+  "flavor": "Густой эликсир в пузатом флаконе; пробка залита воском.",
   "id": "consumable.elixir.stoneskin",
   "kind": "consumable",
   "media": {
@@ -789,11 +813,12 @@
    "risk"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Усиление «Бодрость». Риск: проверка (выносливость, лёгкая), при провале — слабое отрицательное состояние.",
   "family": "elixir",
+  "flavor": "Густой эликсир в пузатом флаконе; пробка залита воском.",
   "id": "consumable.elixir.vigor_std",
   "kind": "consumable",
   "media": {
@@ -829,11 +854,12 @@
    "risk"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Усиление «Свежие силы». Занимает слот усиления.",
   "family": "elixir",
+  "flavor": "Густой эликсир в пузатом флаконе; пробка залита воском.",
   "id": "consumable.elixir.vigor_weak",
   "kind": "consumable",
   "media": {
@@ -857,11 +883,12 @@
    "buff"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Съесть: восстановить 1 ОЗ и снять усталость (слабость).",
   "family": "food",
+  "flavor": "Простая дорожная еда — сытная и не портится в пути.",
   "id": "consumable.food.bread",
   "kind": "consumable",
   "media": {
@@ -891,11 +918,12 @@
    "heal"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Съесть: восстановить 2 ОЗ союзнику рядом (можно передать).",
   "family": "food",
+  "flavor": "Простая дорожная еда — сытная и не портится в пути.",
   "id": "consumable.food.cheese",
   "kind": "consumable",
   "media": {
@@ -920,11 +948,12 @@
    "heal"
   ],
   "target": "ally",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Съесть: восстановить 2 ОЗ.",
   "family": "food",
+  "flavor": "Простая дорожная еда — сытная и не портится в пути.",
   "id": "consumable.food.jerky",
   "kind": "consumable",
   "media": {
@@ -949,11 +978,12 @@
    "heal"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Выпить: восстановить 10 ОЗ. Риск: проверка удачи (сложная), при провале — оглушение на ход.",
   "family": "healing_potion",
+  "flavor": "Красноватое зелье в склянке; от одного запаха становится теплее.",
   "id": "consumable.healing_potion.fizzing",
   "kind": "consumable",
   "media": {
@@ -989,11 +1019,12 @@
    "risk"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Выпить: восстановить 7 ОЗ.",
   "family": "healing_potion",
+  "flavor": "Красноватое зелье в склянке; от одного запаха становится теплее.",
   "id": "consumable.healing_potion.major",
   "kind": "consumable",
   "media": {
@@ -1017,11 +1048,12 @@
    "heal"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Выпить: восстановить 3 ОЗ.",
   "family": "healing_potion",
+  "flavor": "Красноватое зелье в склянке; от одного запаха становится теплее.",
   "id": "consumable.healing_potion.minor",
   "kind": "consumable",
   "media": {
@@ -1045,11 +1077,12 @@
    "heal"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Выпить: восстановить 8 ОЗ. Риск: проверка выносливости (обычная), при провале — недуг.",
   "family": "healing_potion",
+  "flavor": "Красноватое зелье в склянке; от одного запаха становится теплее.",
   "id": "consumable.healing_potion.murky",
   "kind": "consumable",
   "media": {
@@ -1085,11 +1118,12 @@
    "risk"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Выпить: восстановить 5 ОЗ.",
   "family": "healing_potion",
+  "flavor": "Красноватое зелье в склянке; от одного запаха становится теплее.",
   "id": "consumable.healing_potion.std",
   "kind": "consumable",
   "media": {
@@ -1113,11 +1147,12 @@
    "heal"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Приложить к ране союзника рядом: восстановить 3 ОЗ.",
   "family": "herb",
+  "flavor": "Пучок трав, собранный на лесной опушке.",
   "id": "consumable.herb.healing",
   "kind": "consumable",
   "media": {},
@@ -1140,11 +1175,12 @@
    "herb"
   ],
   "target": "ally",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Съесть: восстановить 4 ОЗ. Риск: проверка удачи (обычная), при провале — отравление.",
   "family": "herb",
+  "flavor": "Пучок трав, собранный на лесной опушке.",
   "id": "consumable.herb.mushroom",
   "kind": "consumable",
   "media": {},
@@ -1179,7 +1215,7 @@
    "risk"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -1198,6 +1234,7 @@
   },
   "description": "Прочесть: атака интеллектом по области, дальность 5, урон 3. Риск: проверка интеллекта (обычная), при провале — ожог себе.",
   "family": "scroll",
+  "flavor": "Свёрнутый свиток; знаки на нём будто подрагивают, если смотреть искоса.",
   "id": "consumable.scroll.blast",
   "kind": "consumable",
   "media": {
@@ -1228,11 +1265,12 @@
    "scroll"
   ],
   "target": "area",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Прочесть: союзник в 4 клетках восстанавливает 5 ОЗ.",
   "family": "scroll",
+  "flavor": "Свёрнутый свиток; знаки на нём будто подрагивают, если смотреть искоса.",
   "id": "consumable.scroll.healing",
   "kind": "consumable",
   "media": {
@@ -1257,7 +1295,7 @@
    "scroll"
   ],
   "target": "ally",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -1270,6 +1308,7 @@
   },
   "description": "Прочесть: атака интеллектом, дальность 6, урон 4.",
   "family": "scroll",
+  "flavor": "Свёрнутый свиток; знаки на нём будто подрагивают, если смотреть искоса.",
   "id": "consumable.scroll.lightning",
   "kind": "consumable",
   "media": {
@@ -1288,11 +1327,12 @@
    "scroll"
   ],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Прочесть: снимает обездвиживание, немоту и замедление с союзника в 3 клетках.",
   "family": "scroll",
+  "flavor": "Свёрнутый свиток; знаки на нём будто подрагивают, если смотреть искоса.",
   "id": "consumable.scroll.release",
   "kind": "consumable",
   "media": {
@@ -1317,11 +1357,12 @@
    "scroll"
   ],
   "target": "ally",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Прочесть: союзник в 3 клетках получает «Стойкость» (защита +2, 2 х). Риск: проверка интеллекта (лёгкая), при провале — рассеянность у читающего.",
   "family": "scroll",
+  "flavor": "Свёрнутый свиток; знаки на нём будто подрагивают, если смотреть искоса.",
   "id": "consumable.scroll.warding",
   "kind": "consumable",
   "media": {
@@ -1358,7 +1399,7 @@
    "scroll"
   ],
   "target": "ally",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -1377,6 +1418,7 @@
   },
   "description": "Бросок: проверка (ловкость+0) против защиты цели, дальность 4, урон 2; разъедает защиту.",
   "family": "throwable",
+  "flavor": "Хрупкий сосуд, который лучше не ронять себе под ноги.",
   "id": "consumable.throwable.acid_flask",
   "kind": "consumable",
   "media": {
@@ -1394,7 +1436,7 @@
    "offensive"
   ],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -1407,6 +1449,7 @@
   },
   "description": "Бросок: проверка (сила-1) против защиты цели, дальность 3, урон 5; мощный взрыв. Риск: проверка ловкости (обычная), при провале — 2 урона себе.",
   "family": "throwable",
+  "flavor": "Хрупкий сосуд, который лучше не ронять себе под ноги.",
   "id": "consumable.throwable.blasting_pot",
   "kind": "consumable",
   "media": {},
@@ -1433,7 +1476,7 @@
    "offensive"
   ],
   "target": "area",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -1452,6 +1495,7 @@
   },
   "description": "Бросок: проверка (ловкость+0) против защиты цели, дальность 4, урон 2; поджигает.",
   "family": "throwable",
+  "flavor": "Хрупкий сосуд, который лучше не ронять себе под ноги.",
   "id": "consumable.throwable.fire_flask",
   "kind": "consumable",
   "media": {
@@ -1469,7 +1513,7 @@
    "offensive"
   ],
   "target": "area",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -1488,6 +1532,7 @@
   },
   "description": "Бросок: проверка (ловкость+0) против защиты цели, дальность 4, урон 2; замедляет.",
   "family": "throwable",
+  "flavor": "Хрупкий сосуд, который лучше не ронять себе под ноги.",
   "id": "consumable.throwable.frost_flask",
   "kind": "consumable",
   "media": {
@@ -1505,7 +1550,7 @@
    "offensive"
   ],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -1518,6 +1563,7 @@
   },
   "description": "Бросок: проверка (интеллект+1) против защиты цели, дальность 4, урон 3; бросок на интеллекте, без доп. эффекта.",
   "family": "throwable",
+  "flavor": "Хрупкий сосуд, который лучше не ронять себе под ноги.",
   "id": "consumable.throwable.holy_water",
   "kind": "consumable",
   "media": {},
@@ -1533,7 +1579,7 @@
    "offensive"
   ],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -1552,6 +1598,7 @@
   },
   "description": "Бросок: проверка (ловкость+0) против защиты цели, дальность 3, урон 0; опутывает.",
   "family": "throwable",
+  "flavor": "Хрупкий сосуд, который лучше не ронять себе под ноги.",
   "id": "consumable.throwable.net",
   "kind": "consumable",
   "media": {},
@@ -1567,7 +1614,7 @@
    "offensive"
   ],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -1586,6 +1633,7 @@
   },
   "description": "Бросок: проверка (ловкость+2) против защиты цели, дальность 2, урон 0; сбивает с толку.",
   "family": "throwable",
+  "flavor": "Хрупкий сосуд, который лучше не ронять себе под ноги.",
   "id": "consumable.throwable.pepper",
   "kind": "consumable",
   "media": {},
@@ -1601,7 +1649,7 @@
    "offensive"
   ],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -1620,6 +1668,7 @@
   },
   "description": "Бросок: проверка (ловкость+1) против защиты цели, дальность 5, урон 1; отравляет.",
   "family": "throwable",
+  "flavor": "Хрупкий сосуд, который лучше не ронять себе под ноги.",
   "id": "consumable.throwable.poison_dart",
   "kind": "consumable",
   "media": {
@@ -1637,7 +1686,7 @@
    "offensive"
   ],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -1656,6 +1705,7 @@
   },
   "description": "Бросок: проверка (ловкость+1) против защиты цели, дальность 4, урон 0; ослепляет.",
   "family": "throwable",
+  "flavor": "Хрупкий сосуд, который лучше не ронять себе под ноги.",
   "id": "consumable.throwable.smoke_bomb",
   "kind": "consumable",
   "media": {},
@@ -1671,7 +1721,7 @@
    "offensive"
   ],
   "target": "area",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -1690,6 +1740,7 @@
   },
   "description": "Бросок: проверка (сила-1) против защиты цели, дальность 3, урон 1; может оглушить.",
   "family": "throwable",
+  "flavor": "Хрупкий сосуд, который лучше не ронять себе под ноги.",
   "id": "consumable.throwable.thunderstone",
   "kind": "consumable",
   "media": {},
@@ -1705,11 +1756,12 @@
    "offensive"
   ],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Регенерация: 2 ОЗ в начале хода, 3 х. Риск: проверка выносливости (обычная), при провале — тошнота.",
   "family": "tonic",
+  "flavor": "Мутная настойка с резким травяным духом.",
   "id": "consumable.tonic.regen",
   "kind": "consumable",
   "media": {
@@ -1745,11 +1797,12 @@
    "risk"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "description": "Регенерация: 1 ОЗ в начале хода, 3 х. Занимает слот усиления.",
   "family": "tonic",
+  "flavor": "Мутная настойка с резким травяным духом.",
   "id": "consumable.tonic.regen_weak",
   "kind": "consumable",
   "media": {
@@ -1773,6 +1826,6 @@
    "buff"
   ],
   "target": "self",
-  "version": 1
+  "version": 2
  }
 ]

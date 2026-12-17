@@ -213,6 +213,8 @@ def _names(ctx: "EngineContext", view: dict[str, Any]) -> dict[str, dict[str, An
         d = ctx.catalog.defs.get(r)
         if d is not None:
             out[r] = {"name": d.name, "icon": d.media.icon}
+            if d.flavor:        # D28: the player-facing line; the technical description never leaves the Workshop
+                out[r]["flavor"] = d.flavor
     return out
 
 

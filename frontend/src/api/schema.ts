@@ -72,6 +72,7 @@ const ITEM_KINDS: Kind[] = ['weapon', 'gear', 'consumable', 'tool', 'item', 'wor
 
 const COMMON_DESCRIBE: FieldSpec[] = [
   { name: 'name', step: 'describe', k: 'text', max: 80 },
+  { name: 'flavor', step: 'describe', k: 'text', max: 400, multiline: true },
   { name: 'description', step: 'describe', k: 'text', max: 2000, multiline: true },
   { name: 'media', step: 'describe', k: 'media' },
 ];
