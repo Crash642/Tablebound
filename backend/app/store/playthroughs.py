@@ -247,10 +247,14 @@ class EngineAdapter:
 def save_summary(state: dict, version: dict | None) -> dict:
     """Public card of a save: campaign name, hero names/classes, public progress. No secrets."""
     chars = state.get("characters") or {}
+    defs = (version or {}).get("defs") or {}
     heroes = []
     for hid in state.get("heroes") or []:
         ch = chars.get(hid) or {}
-        heroes.append({"name": ch.get("name"), "class_id": ch.get("class_id"), "alive": ch.get("alive", True)})
+        cdef = defs.get(ch.get("class_id")) or {}
+        heroes.append({"name": ch.get("name"), "class_id": ch.get("class_id"), "alive": ch.get("alive", True),
+                       # UX: the menu card shows the class by its pinned name, never a raw id
+                       "class_name": cdef.get("name") if cdef.get("kind") == "class" else None})
     camp = (version or {}).get("campaign") or {}
     scenes = {s.get("id"): s.get("name") for s in camp.get("scenes", [])}
     visited = [sid for sid, s in (state.get("scenes") or {}).items() if isinstance(s, dict) and s.get("entered")]

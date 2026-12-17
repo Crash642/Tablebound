@@ -87,7 +87,7 @@ export interface SaveSummary {
   mode?: string;
   status?: string;
   unsaved_progress?: boolean;
-  heroes?: { name: string | null; class_id?: string | null; alive?: boolean }[];
+  heroes?: { name: string | null; class_id?: string | null; class_name?: string | null; alive?: boolean }[];
   progress?: { scene?: string | null; scenes_visited?: number; round?: number | null; combat?: boolean; outcome?: string | null };
   saved_at?: string;
 }

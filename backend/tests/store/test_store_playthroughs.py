@@ -108,7 +108,7 @@ def test_save_only_via_save_and_finish_and_exit_without_save(plays, published):
     plays.apply(p, cmd("inc", 0, by=3), GM)
     assert plays.get_save(p) is None and plays.list_saves() == []    # no implicit / auto save
     s = plays.save_and_finish(p)
-    assert s["summary"]["heroes"] == [{"name": "Аня", "class_id": "class.ranger", "alive": True}]
+    assert s["summary"]["heroes"] == [{"name": "Аня", "class_id": "class.ranger", "alive": True, "class_name": None}]
     assert s["summary"]["campaign_name"] == "Башня" and "secret" not in json.dumps(s["summary"])
     assert plays.load(p)[0]["status"] == "finished"
     r = plays.apply(p, cmd("inc", 1), GM)

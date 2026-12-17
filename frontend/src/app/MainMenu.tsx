@@ -102,7 +102,8 @@ export function MainMenu({ modal }: { modal?: ReactNode }) {
 }
 
 function heroLine(h: NonNullable<SaveSummary['heroes']>[number], className: (id: string) => string | undefined) {
-  return { name: h.name ?? '?', cls: h.class_id ? className(h.class_id) ?? h.class_id : null };
+  // the pinned class name from the save; older saves: the library name; never a raw id
+  return { name: h.name ?? '?', cls: h.class_name ?? (h.class_id ? className(h.class_id) ?? null : null) };
 }
 
 function LastSave({ s, item, more }: { s: SaveSummary; item?: LaunchItem; more: boolean }) {
