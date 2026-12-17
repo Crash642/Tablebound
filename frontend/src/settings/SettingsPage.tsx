@@ -5,12 +5,12 @@
  * effects, voice; output window; the honest menu-track slot), Проектор (the existing calibration flow, reused as
  * is), Модули (local LLM/TTS shown honestly). Technical settings never change game outcomes.
  */
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from '../api/http';
 import { v2, type ModuleInfo } from '../api/v2';
 import { MainMenu } from '../app/MainMenu';
 import { Modal } from '../app/menu/Modal';
-import { MENU_AUDIO_SLOT, menuAudioPresent } from '../app/menu/useMenuAudio';
+import { MENU_AUDIO_SLOT, menuAudioPresent, publishAudio } from '../app/menu/useMenuAudio';
 import { navigate, setQuery, useRoute } from '../app/router';
 import { describeError, isMissing, LoadState, NotAvailable, useLoad } from '../app/ui';
 import { CalibrationTab } from '../gm/CalibrationTab';
@@ -100,6 +100,8 @@ function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' |
   const [s, setS] = useState(initial);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const menuAudio = useLoad((sig) => menuAudioPresent(sig), 'menu-audio');
+  // D0-10: the menu under this modal hears every volume / mute change at once, also while a slider moves
+  useEffect(() => publishAudio(s.audio), [s.audio]);
   const put = useCallback(async (next: AppSettings) => {
     const prev = s;
     setS(next);

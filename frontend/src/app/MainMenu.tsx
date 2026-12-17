@@ -37,7 +37,7 @@ export function continueSave(s: SaveSummary) {
 export function MainMenu({ modal }: { modal?: ReactNode }) {
   const t = useT();
   const route = useRoute();
-  useMenuAudio();
+  const audio = useMenuAudio();
   const saves = useLoad((s) => v2.saves(s), 'saves');
   const catalog = useLoad((s) => v2.launchCatalog(s), 'catalog');
   const list = useMemo(() => sortSaves(saves.data ?? []), [saves.data]);
@@ -58,7 +58,7 @@ export function MainMenu({ modal }: { modal?: ReactNode }) {
   const overlay = modal ?? (showSaves ? <SavesModal list={list} catalog={catalog.data} /> : null);
 
   return (
-    <div className="tb-menu" data-testid="main-menu">
+    <div className="tb-menu" data-testid="main-menu" data-menu-audio={audio}>
       <AuroraSky />
       <div className="tb-menu-frame" inert={overlay ? true : undefined}>
         <header className="tb-logo">

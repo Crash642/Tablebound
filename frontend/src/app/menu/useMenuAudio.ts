@@ -3,6 +3,11 @@
  * ships with the app: this is an honest slot — when the owner puts a file at `/audio/menu-ambient.ogg`
  * (frontend/public/audio, outside Git) it loops at master × music; otherwise nothing plays and nothing is
  * faked. The audio stops when the menu unmounts (no leak into the game screens).
+ *
+ * D0-10: mute / master / music act live — Settings (a modal over the mounted menu) publishes every change, also
+ * while a slider is dragged; raising the volume from 0 starts the track, 0 or mute pauses it. The only request
+ * besides the settings is the local presence probe of the slot (same origin, never external content); with no
+ * file nothing else is requested and the state is `absent`, never `playing`.
  */
 import { useEffect, useState } from 'react';
 
@@ -10,7 +15,18 @@ export const MENU_AUDIO_SLOT = '/audio/menu-ambient.ogg';
 
 export type MenuAudioState = 'checking' | 'absent' | 'playing' | 'blocked' | 'silent';
 
-interface AudioSettings { master?: number; music?: number; muted?: boolean }
+export interface AudioSettings { master?: number; music?: number; muted?: boolean }
+
+const EVENT = 'tb-audio-settings';
+
+/** Settings → the mounted menu: the current (possibly unsaved, while dragging) audio settings. */
+export function publishAudio(a: AudioSettings): void {
+  window.dispatchEvent(new CustomEvent<AudioSettings>(EVENT, { detail: a }));
+}
+
+export function menuVolume(a: AudioSettings): number {
+  return a.muted ? 0 : Math.max(0, Math.min(1, (a.master ?? 0.8) * (a.music ?? 0.6)));
+}
 
 export async function menuAudioPresent(signal?: AbortSignal): Promise<boolean> {
   try {
@@ -30,47 +46,76 @@ export function useMenuAudio(): MenuAudioState {
   useEffect(() => {
     const ctl = new AbortController();
     let audio: HTMLAudioElement | null = null;
-    let resume: (() => void) | null = null;
+    let present = false;
+    let current: AudioSettings = {};
+    let waiting = false;
+
+    const unlock = () => {
+      waiting = false;
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+      apply();
+    };
+    // a browser may refuse autoplay until the first click/key: retry then, once
+    const waitForGesture = () => {
+      if (waiting) return;
+      waiting = true;
+      window.addEventListener('pointerdown', unlock, { once: true });
+      window.addEventListener('keydown', unlock, { once: true });
+    };
+    function apply() {
+      if (ctl.signal.aborted || !present) return;
+      const volume = menuVolume(current);
+      if (volume === 0) {
+        audio?.pause();
+        setState('silent');
+        return;
+      }
+      if (!audio) {
+        audio = new Audio(MENU_AUDIO_SLOT);
+        audio.loop = true;
+      }
+      audio.volume = volume;
+      if (!audio.paused) {
+        setState('playing');
+        return;
+      }
+      const a = audio;
+      a.play().then(() => {
+        if (!ctl.signal.aborted && audio === a && !a.paused) setState('playing');
+      }, () => {
+        if (ctl.signal.aborted) return;
+        setState('blocked');
+        waitForGesture();
+      });
+    }
+    const onChange = (e: Event) => {
+      current = { ...current, ...(e as CustomEvent<AudioSettings>).detail };
+      apply();
+    };
+    window.addEventListener(EVENT, onChange);
+
     void (async () => {
       if (!(await menuAudioPresent(ctl.signal))) {
         if (!ctl.signal.aborted) setState('absent');
         return;
       }
-      let a: AudioSettings = {};
       try {
         const r = await fetch('/api/settings', { signal: ctl.signal });
-        if (r.ok) a = ((await r.json()) as { audio?: AudioSettings }).audio ?? {};
+        if (r.ok) current = { ...((await r.json()) as { audio?: AudioSettings }).audio ?? {}, ...current };
       } catch {
         /* defaults */
       }
       if (ctl.signal.aborted) return;
-      const volume = a.muted ? 0 : Math.max(0, Math.min(1, (a.master ?? 0.8) * (a.music ?? 0.6)));
-      if (volume === 0) {
-        setState('silent');
-        return;
-      }
-      audio = new Audio(MENU_AUDIO_SLOT);
-      audio.loop = true;
-      audio.volume = volume;
-      const play = () => audio?.play().then(() => setState('playing'), () => setState('blocked'));
-      await play();
-      // a browser may refuse autoplay until the first click/key: start then, once
-      resume = () => {
-        void play();
-        if (resume) {
-          window.removeEventListener('pointerdown', resume);
-          window.removeEventListener('keydown', resume);
-        }
-      };
-      window.addEventListener('pointerdown', resume, { once: true });
-      window.addEventListener('keydown', resume, { once: true });
+      present = true;
+      apply();
     })();
+
     return () => {
       ctl.abort();
-      if (resume) {
-        window.removeEventListener('pointerdown', resume);
-        window.removeEventListener('keydown', resume);
-      }
+      window.removeEventListener(EVENT, onChange);
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
       if (audio) {
         audio.pause();
         audio.src = '';
