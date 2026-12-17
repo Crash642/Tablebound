@@ -237,9 +237,6 @@ def test_media_credits_need_a_device_token_on_lan(env):
     assert env.lan.get("/api/v2/media/icon.qa.none", headers=devs[0][0]).status_code == 401
 
 
-@pytest.mark.xfail(strict=True, reason="QA-007: a legacy projection-remote token (/api/remote/pair, role 'remote') "
-                                       "reads the public view of ANY rules-v2 playthrough over the LAN through "
-                                       "/api/v2/playthroughs/{pid}/state (not bound to one playthrough, ADR-0013 §2)")
 def test_qa007_legacy_remote_token_not_accepted_on_v2_playthroughs(env):
     pid, devs = env.group("gm", heroes=1)
     env.start(pid)

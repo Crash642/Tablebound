@@ -154,6 +154,10 @@ def build_router(store: Store, principal: Callable[[Request], Any], *,
 
     def actor_of(request: Request) -> tuple[Actor, bool]:
         p = who(request)
+        if p.role == "remote":
+            # the legacy projection remote (/api/remote/pair) is not bound to any rules-v2 playthrough
+            # (ADR-0013 §2): phones join a playthrough through /api/v2/play pairing instead
+            raise _Denied(403, "forbidden", "Пульт проектора не подключён к этой игре")
         return Actor(p.role, getattr(p, "device_id", None)), is_lan(request.scope)
 
     def view(info: dict, state: dict, actor: Actor, lan: bool) -> dict:

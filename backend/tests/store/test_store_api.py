@@ -135,7 +135,7 @@ def test_player_roles_never_get_gm_view(c):
     r = c.get(f"/api/v2/playthroughs/{pid}/state", headers=pl)
     assert r.status_code == 200 and r.json()["state"]["audience"] == "public" and "gm-only" not in r.text
     rem = c.get(f"/api/v2/playthroughs/{pid}/state", headers={"x-role": "remote", "x-device": "d2"})
-    assert "gm-only" not in rem.text                                         # today's remote pairing = player
+    assert rem.status_code == 403 and "gm-only" not in rem.text              # legacy projector remote: not bound (QA-007)
     nogm = c.post("/api/v2/playthroughs", json={"campaign_id": "camp.one", "version": 1, "mode": "no_gm"}).json()
     assert "gm-only" not in json.dumps(nogm)                                 # the host of a no-GM game is not a GM
     assert c.get(f"/api/v2/playthroughs/{nogm['id']}/state").json()["state"]["audience"] == "public"
