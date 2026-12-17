@@ -146,9 +146,6 @@ def test_qa003_unstarted_lobby_cannot_be_saved(env):
     assert env.pc.get("/api/v2/saves").json() == []
 
 
-@pytest.mark.xfail(strict=True, reason="QA-004: a hidden editor-test version (__test__.<cid>, built from an "
-                                       "UNPUBLISHED draft by /api/v2/playthroughs/test-from-draft) can be used to "
-                                       "create a normal, saveable playthrough / lobby")
 def test_qa004_hidden_test_version_is_not_playable_as_real_game(env):
     r = env.pc.post("/api/v2/playthroughs/test-from-draft", json={"campaign_id": "key_and_door"})
     assert r.status_code == 201, r.text
@@ -157,6 +154,13 @@ def test_qa004_hidden_test_version_is_not_playable_as_real_game(env):
     r1 = env.pc.post(f"{P}/lobbies", json={"campaign_id": hidden, "version": v, "mode": "solo"})
     r2 = env.pc.post("/api/v2/playthroughs", json={"campaign_id": hidden, "version": v, "mode": "solo"})
     assert r1.status_code >= 400 and r2.status_code >= 400, (r1.status_code, r2.status_code)
+
+
+def test_editor_test_prefixes_cover_both_test_mechanisms():
+    from app.play.testplay import TEST_PREFIX
+    from app.store.campaigns import TEST_VERSION_PREFIX
+    from app.store.playthroughs import EDITOR_TEST_PREFIXES
+    assert set(EDITOR_TEST_PREFIXES) == {TEST_VERSION_PREFIX, TEST_PREFIX}
 
 
 @pytest.mark.xfail(strict=True, reason="QA-008: editor-test playthrough rows survive a restart (their ~test~ "

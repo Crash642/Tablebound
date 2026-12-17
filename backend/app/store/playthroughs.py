@@ -48,6 +48,11 @@ class Actor:
         return self.role if self.device_id is None else f"{self.role}:{self.device_id}"
 
 
+# campaign ids of editor-test versions: app.store.campaigns.TEST_VERSION_PREFIX (stored, test-from-draft) and
+# app.play.testplay.TEST_PREFIX (in memory, Workshop debug). Only test playthroughs may use them.
+EDITOR_TEST_PREFIXES = ("__test__.", "~test~")
+
+
 class PlayCommand(BaseModel):
     model_config = ConfigDict(extra="forbid")
     command_id: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_\-]+$")
@@ -295,6 +300,10 @@ class Playthroughs:
                setup: dict | None = None) -> dict:
         if mode not in MODES:
             raise Invalid("bad_mode", "Неизвестный режим", mode=mode)
+        if not test and campaign_id.startswith(EDITOR_TEST_PREFIXES):
+            # hidden editor-test versions (test-from-draft / Workshop debug) never back a real, saveable game
+            raise Invalid("test_version_not_playable", "Тестовая версия черновика доступна только для теста в "
+                          "Мастерской", campaign_id=campaign_id)
         with self.store.sm() as db:
             cv = self._version(db, campaign_id, version)
         allowed = ((cv.get("campaign") or {}).get("party") or {}).get("modes") or list(MODES)
