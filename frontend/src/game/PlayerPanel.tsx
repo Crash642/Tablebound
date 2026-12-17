@@ -1,28 +1,32 @@
 /**
- * D2: ONE personal player interface for the phone (full screen) and the solo PC (the right ~25 %): the same
- * components, the same state (`GameHandle` — one view, one command contract), no iframe, no second game.
- * Layout follows the approved mobile reference (V5): campaign + turn status on top, the hero card with HP and the
- * backpack beside it, states, the scene with the PERSONAL map (legal destinations are shown only here, framed
- * around the hero so every legal target stays reachable; pan/zoom allowed), contextual actions, «Завершить ход»,
- * and the secondary sections (hero sheet, items, quests, journal, team) as their own screens with a way back.
+ * ONE personal player interface for the phone (full screen) and the solo PC (the right ~25 % column): the same
+ * components, the same state (`GameHandle`), one command contract.
+ *
+ * Night task §1.2 — a game HUD, not a long web page. The panel is one box of the available height (the visible
+ * viewport on a phone) split into fixed rows: a compact hero line, the personal map, the action dock under it, the
+ * turn bar (what is happening now + «end turn») and an even tab bar. The page itself never scrolls; only the dock
+ * and the section sheets scroll inside. The map and the dock keep fixed shares of the height (a bigger dock while a
+ * roll, a pause or a conversation needs reading), so choosing a cell never moves the map under the finger.
  * Private data comes only from this client's own view; nothing here reaches the shared field.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { HeroBadge } from '../app/menu/art';
 import { useT } from '../i18n';
 import { Board } from './Board';
 import { useDefs } from './names';
 import {
-  Abilities, CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, Inventory, LastCheck, LogList, PausePanel, PendingCheck,
-  QuestList, Statuses, TeamList, TurnBanner, TurnBar, turnState, CLOSES_PANEL,
+  Abilities, CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, Inventory, LogList, PausePanel,
+  QuestList, Statuses, TeamList, TurnBanner, turnState, CLOSES_PANEL,
 } from './panels';
+import { ActionFeedback, PhysicalRoll, ROLLING_COMMANDS, RollQueue } from './rolls';
 import { defIds, myHeroes } from './heroes';
-import type { MeView } from './types';
+import type { GameView, LogEntry, MeView } from './types';
 import type { GameHandle } from './useGame';
 import './player.css';
 
 export type PanelTab = 'map' | 'hero' | 'items' | 'quests' | 'journal' | 'team';
 type Cell = { x: number; y: number } | null;
+type T = ReturnType<typeof useT>;
 
 function NavIcon({ k }: { k: PanelTab }) {
   const p = { stroke: 'currentColor', strokeWidth: 1.8, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -38,6 +42,69 @@ function NavIcon({ k }: { k: PanelTab }) {
   );
 }
 
+/** The visible viewport (Safari's collapsing toolbar, the on-screen keyboard, orientation) as CSS variables for the
+ * phone layout. Only while the page is not pinch-zoomed (then the layout keeps its size). */
+function useVisualViewport(active: boolean) {
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!active || !vv) return;
+    const root = document.documentElement;
+    // applied in the event itself (resize events already come at most once a frame): the HUD never lags a frame behind
+    const apply = () => {
+      if (vv.scale > 1.01) return;
+      root.style.setProperty('--app-h', `${Math.round(vv.height)}px`);
+      root.style.setProperty('--app-top', `${Math.round(vv.offsetTop)}px`);
+    };
+    apply();
+    vv.addEventListener('resize', apply);
+    vv.addEventListener('scroll', apply);
+    // some engines resize the layout viewport (toolbar, rotation) without a visualViewport event
+    window.addEventListener('resize', apply);
+    window.addEventListener('orientationchange', apply);
+    return () => {
+      vv.removeEventListener('resize', apply);
+      vv.removeEventListener('scroll', apply);
+      window.removeEventListener('resize', apply);
+      window.removeEventListener('orientationchange', apply);
+      root.style.removeProperty('--app-h');
+      root.style.removeProperty('--app-top');
+    };
+  }, [active]);
+}
+
+export interface HudState { key: string; tone: 'go' | 'wait' | 'act' | 'warn' | 'err' | 'done'; title: string; sub?: string }
+
+/** What is happening right now, for THIS player, from the server's state (never a guess): one line + a detail. */
+export function hudState(view: GameView, heroIds: string[], heroId: string | null, live: GameHandle['live'], t: T): HudState {
+  if (live === 'offline') return { key: 'offline', tone: 'err', title: t('hud.offline'), sub: t('hud.offline_sub') };
+  if (view.outcome) return { key: 'outcome', tone: view.outcome === 'defeat' ? 'err' : 'done', title: t(`play.outcome.${view.outcome}`) };
+  const names = (ids: string[]) => ids.map((a) => (a === 'gm' ? t('play.gm') : charName(view, a))).join(', ');
+  if (view.pending) {
+    return heroIds.includes(view.pending.hero) ? { key: 'roll', tone: 'act', title: t('hud.roll_mine'), sub: t('hud.roll_mine_sub') }
+      : { key: 'roll_wait', tone: 'wait', title: t('hud.roll_wait', { name: charName(view, view.pending.hero) }) };
+  }
+  if (view.pause) {
+    const mine = heroIds.some((h) => view.pause!.awaiting.includes(h));
+    return mine ? { key: 'confirm', tone: 'act', title: t('hud.confirm_mine'), sub: t(`hud.confirm_sub.${view.pause.kind === 'transition' ? 'transition' : 'narrative'}`) }
+      : { key: 'confirm_wait', tone: 'wait', title: t('hud.confirm_wait'), sub: names(view.pause.awaiting) || undefined };
+  }
+  const dlg = view.world?.dialogue;
+  if (dlg) {
+    return heroIds.includes(dlg.hero) ? { key: 'dialogue', tone: 'act', title: t('hud.dialogue_mine'), sub: charName(view, dlg.npc) }
+      : { key: 'dialogue_wait', tone: 'wait', title: t('hud.dialogue_wait', { name: charName(view, dlg.hero) }) };
+  }
+  const active = view.turn.active;
+  if (heroId && active === heroId && view.turn.side === 'heroes') {
+    if (view.turn.acted) return { key: 'ending', tone: 'wait', title: t('hud.turn_ending') };
+    const n = view.turn.movement_left ?? 0;
+    return { key: 'mine', tone: 'go', title: t('play.your_turn'), sub: t(n > 0 ? 'hud.mine_sub' : 'hud.mine_sub_nomove', { n }) };
+  }
+  if (view.turn.side === 'enemies') return { key: 'enemies', tone: 'warn', title: t('hud.enemies'), sub: active && active !== 'hidden' ? charName(view, active) : undefined };
+  if (active && active !== 'hidden') return { key: 'other', tone: 'wait', title: t('hud.turn_of', { name: charName(view, active) }), sub: heroIds.includes(active) ? undefined : t('hud.other_sub') };
+  if (active === 'hidden') return { key: 'hidden', tone: 'wait', title: t('hud.turn_hidden') };
+  return { key: 'idle', tone: 'wait', title: t('hud.idle') };
+}
+
 export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
   g: GameHandle;
   layout: 'phone' | 'side';
@@ -46,7 +113,7 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
   setSel: (c: Cell | ((cur: Cell) => Cell)) => void;
   /** session menu / extra controls of the host device (solo PC) — never on the shared field */
   menu?: ReactNode;
-  /** host-device cards above the hero (solo PC: placing physical figures) */
+  /** host-device cards above the dock (solo PC: placing physical figures) */
   extra?: ReactNode;
   title?: string;
 }) {
@@ -55,37 +122,19 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
   const mine = useMemo(() => myHeroes(view), [view]);
   const [tab, setTab] = useState<PanelTab>('map');
   const [focusId, setFocusId] = useState<string | null>(null);
-  // UX audit: on a phone the actions of a tapped cell sit below the map — bring them into sight (the map stays)
-  const actionsRef = useRef<HTMLDivElement | null>(null);
-  const selKey = sel ? `${sel.x},${sel.y}` : '';
-  useEffect(() => {
-    if (layout !== 'phone' || !selKey || !actionsRef.current) return;
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    actionsRef.current.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
-  }, [selKey, layout]);
-  // UX-02: a check / pause / dialogue that appears under the map is brought into sight without moving the map
-  const interactRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const el = interactRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    let h = el.offsetHeight;
-    const ro = new ResizeObserver(() => {
-      const nh = el.offsetHeight;
-      if (nh > h + 4) {
-        const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        el.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
-      }
-      h = nh;
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [tab]);
+  const [rolling, setRolling] = useState(false);
+  const [feedback, setFeedback] = useState<LogEntry[]>([]);
+  const clearFeedback = useCallback(() => setFeedback([]), []);
+  useVisualViewport(layout === 'phone');
+
   const activeMine = mine.find((m) => m.id === view.turn.active && m.alive) ?? null;
   const hero: MeView | null = activeMine ?? mine.find((m) => m.id === focusId) ?? mine[0] ?? null;
   const nameOf = useDefs(defIds(view, mine), view.names);
   const ts = turnState(view, activeMine?.id ?? (layout === 'phone' && hero?.alive ? hero.id : null), g.busy);
   const myTurn = !!ts.myTurn;
   const canAct = !!ts.canAct;
+  const heroIds = useMemo(() => mine.map((m) => m.id), [mine]);
+  const hud = hudState(view, heroIds, activeMine?.id ?? hero?.id ?? null, g.live, t);
   // per controlled hero when the view carries it (legal_moves_by_hero), else the single viewer's list
   const reachable = useMemo<[number, number][]>(() => {
     if (!myTurn || !hero) return [];
@@ -99,10 +148,8 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
   const focus = useMemo<[number, number][]>(() => {
     const cells: [number, number][] = [...reachable];
     if (hero && hero.pos.x != null && hero.pos.y != null && hero.pos.scene === view.scene?.id) cells.push([hero.pos.x, hero.pos.y]);
-    if (sel) cells.push([sel.x, sel.y]);
     return cells;
-    // sel is not part of the frame key on purpose when it is inside it already
-  }, [reachable, hero, view.scene?.id, sel]);
+  }, [reachable, hero, view.scene?.id]);
 
   useEffect(() => {
     if (activeMine) setFocusId(activeMine.id);
@@ -113,122 +160,134 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
 
   // P6: a committed map action closes the cell panel it came from — only THAT panel (a late answer must not wipe
   // the next cell the player picked meanwhile)
-  const cmd = async (type: string, payload?: Record<string, unknown>) => {
+  const cmd = async (type: string, payload?: Record<string, unknown>, opts?: { keepPanel?: boolean }) => {
     const from = sel;
-    const r = await g.command(type, payload);
-    if (r?.status === 'committed' && CLOSES_PANEL.has(type)) setSel((cur) => (cur === from ? null : cur));
-    return r;
+    const rolls = ROLLING_COMMANDS.has(type);
+    if (rolls) setRolling(true);
+    setFeedback([]);
+    try {
+      const r = await g.command(type, payload);
+      // no roll in this answer: show what the action did (a roll has its own card)
+      if (r?.status === 'committed' && type !== 'end_turn' && !(r.log ?? []).some((e) => e.kind === 'check' || e.kind === 'check_pending')) setFeedback(r.log ?? []);
+      if (r?.status === 'committed' && CLOSES_PANEL.has(type) && !opts?.keepPanel) setSel((cur) => (cur === from ? null : cur));
+      if (r?.status === 'committed' && type !== 'move' && tab !== 'map' && rolls) setTab('map');   // the result is on the map screen
+      return r;
+    } finally {
+      if (rolls) setRolling(false);
+    }
   };
-  const heroIds = mine.map((m) => m.id);
   const cls = hero?.class_id ? nameOf(hero.class_id).name : null;
   const pct = hero && hero.max_hp > 0 ? Math.max(0, Math.min(100, (100 * hero.hp) / hero.max_hp)) : 0;
-  const status = view.outcome ? t(`play.outcome.${view.outcome}`) : myTurn ? t('play.your_turn')
-    : view.turn.active ? t('play.turn.of', { name: view.turn.active === 'hidden' ? t('play.turn.hidden') : charName(view, view.turn.active) }) : t('play.turn.none');
-  const sceneText = view.world?.narrative?.text ?? null;
-  // UX-01: the hero card opens the hero sheet and the bag next to it the inventory (V5) — the bottom bar no longer
-  // repeats them; it holds only the sections without another entry
-  const tabs: PanelTab[] = ['map', 'quests', 'journal', 'team'];
-  // UX-02: checks, pauses, dialogues and challenges live UNDER the personal map (never pushing it down)
+  const tabs: PanelTab[] = ['map', 'items', 'quests', 'journal', 'team'];
+
+  // the dock: what needs the player now comes first; the map stays above it
+  const myPending = !!view.pending && heroIds.includes(view.pending.hero);
+  const myPause = !!view.pause && heroIds.some((h) => view.pause!.awaiting.includes(h));
+  const myDialogue = !!view.world?.dialogue && heroIds.includes(view.world.dialogue.hero);
+  const rollQueue = <RollQueue view={view} logs={g.logs} heroIds={heroIds} nameOf={nameOf} waiting={rolling && !view.pending} />;
   const interactions = (
-    <div className="pp-interact" data-testid="pp-interact" ref={interactRef}>
+    <>
       <ErrorLine err={g.lastError} onClose={g.clearError} />
-      <PendingCheck view={view} heroIds={heroIds} cmd={cmd} nameOf={nameOf} />
-      <LastCheck view={view} logs={g.logs} />
+      {rollQueue}
+      {feedback.length > 0 && <ActionFeedback view={view} entries={feedback} nameOf={nameOf} onDone={clearFeedback} />}
+      <PhysicalRoll view={view} heroIds={heroIds} cmd={cmd} />
       {view.pause && <PausePanel view={view} heroIds={heroIds} cmd={cmd} logs={g.logs} host={layout === 'side'} />}
       <DialoguePanel view={view} cmd={cmd} />
       <ChallengesPanel view={view} heroIds={heroIds} cmd={cmd} />
-    </div>
+    </>
   );
+  const busyDock = myPending || myPause || myDialogue || !!view.pause || !!view.world?.dialogue;
+  // a roll card fits the normal dock: the map keeps its size when a result appears (it never jumps under a finger)
+  const dockMode = busyDock ? 'focus' : 'play';
+  const blockedOthers = !!view.pause || !!view.pending || !!view.world?.dialogue;
 
   return (
-    <div className={`pp pp-${layout}`} data-testid={layout === 'phone' ? 'phone-hero' : 'player-panel'} data-hero={hero?.id}>
+    <div className={`pp pp-${layout}`} data-testid={layout === 'phone' ? 'phone-hero' : 'player-panel'} data-hero={hero?.id} data-dock={dockMode}>
       <header className="pp-top">
-        <div className="pp-top-text">
-          <h1 className="pp-campaign">{title ?? view.scene?.name ?? ''}</h1>
-          <span className={`pp-turn${myTurn ? ' mine' : ''}`} data-testid="phone-turn" role="status" aria-live="polite">
-            {myTurn && <span className="pp-dot" aria-hidden="true" />}{status}
-            {myTurn && view.turn.movement_left != null && <span className="pp-sub"> · {t('play.movement_left', { n: view.turn.movement_left })}</span>}
-          </span>
-        </div>
-        <span className={`live live-${g.live}`} title={t(`play.live.${g.live}`)} data-testid="live-status">{t(`play.live.${g.live}`)}</span>
+        {hero ? (
+          <button className="pp-me" onClick={() => setTab(tab === 'hero' ? 'map' : 'hero')} aria-pressed={tab === 'hero'} data-testid="pp-hero-card"
+            aria-label={`${hero.name}: ${t('play.tab.hero')}`}>
+            <HeroBadge seed={`${hero.name}${hero.class_id ?? ''}`} />
+            <span className="pp-me-text">
+              <span className="pp-me-line"><strong data-testid="phone-hero-name">{hero.name}</strong>{cls && <span className="pp-me-class">{cls}</span>}</span>
+              <span className={`pp-hp ${pct <= 30 ? 'low' : ''}`}>
+                <span className="pp-hp-bar" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>
+                <span data-testid="hero-hp">{t('play.hp_value', { hp: hero.hp, max: hero.max_hp })}</span>
+              </span>
+            </span>
+          </button>
+        ) : <span className="pp-me-none">{t('phone.no_hero')}</span>}
+        <span className={`pp-live live-${g.live}`} title={t(`play.live.${g.live}`)} data-testid="live-status" role="img" aria-label={t(`play.live.${g.live}`)}>
+          <span className="pp-live-dot" aria-hidden="true" />{g.live !== 'live' && <span className="pp-live-text">{t(`play.live.${g.live}`)}</span>}
+        </span>
         {menu}
       </header>
-      <TurnBanner view={view} />
-      {g.live === 'offline' && <div className="notice err small" data-testid="phone-offline">{t('phone.offline')}</div>}
-
-      <div className="pp-scroll">
-        {extra}
-        {mine.length > 1 && (
-          <div className="pp-switch hero-switch" role="group" aria-label={t('play.my_heroes')}>
-            <span className="pp-switch-label muted small">{t('play.my_heroes')}:</span>
-            {mine.map((m) => (
-              <button key={m.id} className={m.id === hero?.id ? 'active' : ''} aria-pressed={m.id === hero?.id} onClick={() => setFocusId(m.id)}>
-                {m.name}{m.id === view.turn.active ? ' ●' : ''}
-              </button>
-            ))}
-          </div>
-        )}
-        {hero && (
-          <div className="pp-herorow">
-            <button className="pp-hero" onClick={() => setTab('hero')} data-testid="pp-hero-card" aria-label={t('play.tab.hero')}>
-              <HeroBadge seed={`${hero.name}${hero.class_id ?? ''}`} />
-              <span className="pp-hero-text">
-                <strong data-testid="phone-hero-name">{hero.name}</strong>
-                {cls && <span className="pp-hero-class">{cls}</span>}
-                <span className="pp-hp"><span className="pp-hp-bar"><span style={{ width: `${pct}%` }} /></span><span data-testid="hero-hp">{t('play.hp_value', { hp: hero.hp, max: hero.max_hp })}</span></span>
-              </span>
+      {(title || view.scene) && <div className="pp-where" data-testid="pp-where"><h1 className="pp-where-scene">{view.scene?.name ?? ''}</h1>{title && <span className="pp-where-camp">{title}</span>}</div>}
+      {mine.length > 1 && (
+        <div className="pp-switch hero-switch" role="group" aria-label={t('play.my_heroes')}>
+          {mine.map((m) => (
+            <button key={m.id} className={m.id === hero?.id ? 'active' : ''} aria-pressed={m.id === hero?.id} onClick={() => setFocusId(m.id)}>
+              {m.name}{m.id === view.turn.active ? ' ●' : ''}
             </button>
-            <button className="pp-bag" onClick={() => setTab('items')} data-testid="pp-bag" aria-label={t('play.tab.inventory')}>
-              <NavIcon k="items" /><span>{t('play.tab.inventory')}</span>
-            </button>
-          </div>
-        )}
-        {hero && hero.statuses.length > 0 && <div className="pp-states"><Statuses list={hero.statuses} nameOf={nameOf} /></div>}
-        {hero && !hero.alive && <div className="notice err" data-testid="phone-dead">{view.death_mode === 'lenient' && (hero.revive_left ?? 0) > 0 ? t('phone.dead_revivable', { n: hero.revive_left ?? 0 }) : t('phone.dead')}</div>}
-        {!hero && <div className="notice">{t('phone.no_hero')}</div>}
+          ))}
+        </div>
+      )}
 
-        <TurnBar view={view} />
-
-        {tab === 'map' && (
-          <section className="pp-scene" aria-label={t('phone.tab.map')}>
-            <h2 className="pp-scene-title">{view.scene?.name}</h2>
-            <Board view={view} legal={legal} selected={sel} activeId={view.turn.active} meId={hero?.id} focus={focus}
-              onCell={(x, y) => setSel({ x, y })} className="pp-map" />
-            <div className="pp-map-note muted">{t('play.personal_map')}</div>
-            {interactions}
-            {sceneText && <p className="pp-narr">{sceneText}</p>}
-            <div ref={actionsRef} className="pp-cell-actions">
-              <CellActions view={view} hero={activeMine} cell={sel} legal={isLegal} cmd={cmd} canAct={canAct} nameOf={nameOf} />
+      <div className="pp-main" data-tab={tab}>
+        {tab === 'map' ? (
+          <>
+            <div className="pp-mapbox">
+              <Board view={view} legal={legal} selected={sel} activeId={view.turn.active} meId={hero?.id} focus={focus}
+                onCell={(x, y) => setSel((cur) => (cur && cur.x === x && cur.y === y ? null : { x, y }))} className="pp-map" />
+              <TurnBanner view={view} />
             </div>
-            {hero && <Abilities me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} target={target} />}
-          </section>
-        )}
-        {tab !== 'map' && (
-          <section className="pp-sub-screen" data-testid={`pp-screen-${tab}`}>
+            <section className="pp-dock" data-testid="pp-dock" aria-label={t('hud.dock')}>
+              {extra}
+              {hero && hero.statuses.length > 0 && <div className="pp-states"><Statuses list={hero.statuses} nameOf={nameOf} /></div>}
+              {hero && !hero.alive && <div className="notice err" data-testid="phone-dead">{view.death_mode === 'lenient' && (hero.revive_left ?? 0) > 0 ? t('phone.dead_revivable', { n: hero.revive_left ?? 0 }) : t('phone.dead')}</div>}
+              {interactions}
+              {!blockedOthers && (
+                <>
+                  {sel ? <CellActions view={view} hero={activeMine} cell={sel} legal={isLegal} cmd={cmd} canAct={canAct} nameOf={nameOf} onClose={() => setSel(null)} />
+                    : <p className="pp-hint" data-testid="cell-actions-empty">{t(myTurn ? (reachable.length ? 'hud.hint_pick' : 'hud.hint_pick_nomove') : 'hud.hint_wait')}</p>}
+                  {hero && <Abilities me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} target={target} compact
+                    enemiesInSight={view.enemies.some((e) => e.alive && e.pos.scene === view.scene?.id)} />}
+                </>
+              )}
+            </section>
+          </>
+        ) : (
+          <section className="pp-sheet" data-testid={`pp-screen-${tab}`}>
+            {(myPending || myPause || myDialogue) && (
+              <button className="pp-needs" onClick={() => setTab('map')} data-testid="pp-needs-you">{hud.title} — {t('hud.open')}</button>
+            )}
             <h2>{t(`pp.tab.${tab}`)}</h2>
-            {interactions}
-            {tab === 'hero' && hero && <HeroSheet me={hero} nameOf={nameOf} />}
+            {tab === 'hero' && hero && <><HeroSheet me={hero} nameOf={nameOf} /><Abilities me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} target={target} /></>}
             {tab === 'items' && hero && <Inventory me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} big={layout === 'phone'} target={target} />}
             {tab === 'quests' && <QuestList view={view} me={hero?.id} />}
             {tab === 'journal' && <LogList view={view} logs={g.logs} nameOf={nameOf} />}
             {tab === 'team' && <TeamList view={view} nameOf={nameOf} />}
-            <button className="pp-back" onClick={() => setTab('map')} data-testid="pp-back">{t('pp.back')}</button>
           </section>
         )}
       </div>
 
-      <div className="pp-end">
-        {ts.reason && ts.reason !== 'over' && <div className="muted small" data-testid="end-blocked">{t(`play.end_blocked.${ts.reason}`)}</div>}
-        {hero && (
-          <button className="pp-end-btn primary big" disabled={!ts.canEnd} onClick={() => void cmd('end_turn', { hero: (activeMine ?? hero).id })} data-testid="end-turn">
-            {t('play.end_turn')}
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" stroke="currentColor" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      <div className={`pp-bar tone-${hud.tone}`} data-state={hud.key}>
+        <div className="pp-state" data-testid="phone-turn" role="status" aria-live="polite">
+          <strong data-testid={hud.key === 'offline' ? 'phone-offline' : undefined}>{hud.tone === 'go' && <span className="pp-dot" aria-hidden="true" />}{hud.title}</strong>
+          {hud.sub && <span className="pp-state-sub" data-testid="phone-turn-sub">{hud.sub}</span>}
+          {ts.reason && ts.reason !== 'over' && ts.reason !== 'not_your_turn' && hud.key === 'mine' && <span className="pp-state-sub" data-testid="end-blocked">{t(`play.end_blocked.${ts.reason}`)}</span>}
+        </div>
+        {hero && (myTurn || hud.key === 'mine') && (
+          <button className="pp-end-btn" disabled={!ts.canEnd} onClick={() => void cmd('end_turn', { hero: (activeMine ?? hero).id })} data-testid="end-turn"
+            title={ts.reason ? t(`play.end_blocked.${ts.reason}`) : undefined}>
+            {t('hud.end_turn')}
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" stroke="currentColor" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
         )}
       </div>
-      <nav className="pp-nav" role="tablist" aria-label={t('phone.sections')}>
+      <nav className="pp-nav" role="tablist" aria-label={t('phone.sections')} style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
         {tabs.map((k) => (
-          <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)} data-testid={`ptab-${k}`}>
+          <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)} data-testid={`ptab-${k}`} aria-label={t(`pp.tab.${k}`)}>
             <NavIcon k={k} /><span>{t(`pp.tab.${k}`)}</span>
           </button>
         ))}

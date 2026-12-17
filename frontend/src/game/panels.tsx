@@ -11,7 +11,8 @@ import type { DefInfo } from './names';
 import type { CharView, ExitView, GameView, LogEntry, MeView, ObjView } from './types';
 import { STAT_KEYS } from './types';
 
-export type Cmd = (type: string, payload?: Record<string, unknown>) => Promise<unknown>;
+/** keepPanel: a step of a two-command action (go there, then do it) — the cell panel stays on the target */
+export type Cmd = (type: string, payload?: Record<string, unknown>, opts?: { keepPanel?: boolean }) => Promise<unknown>;
 export type NameOf = (id: string) => DefInfo;
 
 export function charName(view: GameView, id: string | null | undefined): string {
@@ -179,43 +180,51 @@ export function Inventory({ me, nameOf, cmd, canAct, big, target }: { me: MeView
 
 // ------------------------------------------------------------------ abilities
 
-export function Abilities({ me, nameOf, cmd, canAct, target }: { me: MeView; nameOf: NameOf; cmd: Cmd; canAct: boolean; target?: string | null }) {
+export function Abilities({ me, nameOf, cmd, canAct, target, compact, enemiesInSight = true }: { me: MeView; nameOf: NameOf; cmd: Cmd; canAct: boolean; target?: string | null; compact?: boolean; enemiesInSight?: boolean }) {
   const t = useT();
   if (!me.abilities.length) return null;
   // D15: the server says each ability's context and whether it can be used now; an ability of the other context
   // (combat buff while exploring, exploration skill in a fight) is not offered, passives have no use button
   const opts = me.ability_options ?? me.abilities.map((id) => ({ id, context: 'any' as const, target: 'self', range: 0,
-    cooldown: me.cooldowns[id] ?? 0, cooldown_turns: 0, usable: (me.cooldowns[id] ?? 0) === 0, reason: null }));
-  const active = opts.filter((o) => o.context !== 'passive' && o.reason !== 'wrong_context');
+    cooldown: me.cooldowns[id] ?? 0, cooldown_turns: 0, usable: (me.cooldowns[id] ?? 0) === 0, reason: null, ends_turn: false }));
+  // the dock does not offer an attack while no enemy is in sight (the hero sheet still lists it)
+  const active = opts.filter((o) => o.context !== 'passive' && o.reason !== 'wrong_context' && !(compact && o.target === 'enemy' && !enemiesInSight));
   const passive = opts.filter((o) => o.context === 'passive');
   const hidden = opts.length - active.length - passive.length;
+  // night task §1.2: the dock lists only what can be tried in this situation; the hero sheet keeps the full list
+  if (compact && !active.length) return null;
   return (
-    <section className="abilities" data-testid="abilities">
+    <section className={`abilities ${compact ? 'compact' : ''}`} data-testid="abilities">
       <h4>{t('play.abilities')}</h4>
       <ul>
         {active.map((o) => {
           const a = o.id;
           const needsTarget = o.target === 'enemy' || o.target === 'ally';
+          const noTarget = o.target === 'enemy' && !target;
+          const why = !o.usable && o.reason && o.reason !== 'cooldown' ? t(`play.ability_reason.${o.reason}`) : noTarget && o.usable ? t('play.ability_pick_target') : '';
           return (
-            <li key={a} className="row" data-context={o.context}>
-              <span className="grow">{nameOf(a).name}</span>
-              {o.cooldown > 0 && <span className="pill">{t('play.cooldown', { n: o.cooldown })}</span>}
-              {!o.usable && o.reason && o.reason !== 'cooldown' && <span className="muted small">{t(`play.ability_reason.${o.reason}`)}</span>}
-              {o.usable && o.target === 'enemy' && !target && <span className="muted small" data-testid={`ability-reason-${a}`}>{t('play.ability_pick_target')}</span>}
-              <button disabled={!canAct || !o.usable || (o.target === 'enemy' && !target)}
-                title={o.target === 'enemy' && !target ? t('play.ability_pick_target') : undefined}
+            <li key={a} className="ability-row" data-context={o.context}>
+              <span className="grow ability-text">
+                <span className="ability-name">{nameOf(a).name}</span>
+                <span className="ability-meta">
+                  {o.ends_turn && <span className="tag-ends" data-testid={`ability-ends-${a}`}>{t('play.hint.ends_turn')}</span>}
+                  {o.cooldown > 0 && <span className="pill">{t('play.cooldown', { n: o.cooldown })}</span>}
+                  {why && <span className="muted small" data-testid={`ability-reason-${a}`}>{why}</span>}
+                </span>
+              </span>
+              <button disabled={!canAct || !o.usable || noTarget}
                 onClick={() => void cmd('use_ability', { hero: me.id, ability: a, ...(needsTarget && target ? { target } : {}) })}
                 data-testid={`ability-${a}`}>{needsTarget && target ? t('play.use_on_target') : t('play.use')}</button>
             </li>
           );
         })}
       </ul>
-      {passive.length > 0 && (
+      {!compact && passive.length > 0 && (
         <ul className="passives" data-testid="abilities-passive">
           {passive.map((o) => <li key={o.id} className="row muted"><span className="grow">{nameOf(o.id).name}</span><span className="pill">{t('play.ability_passive')}</span></li>)}
         </ul>
       )}
-      {hidden > 0 && <div className="muted small" data-testid="abilities-other-context">{t(me.ability_options?.some((o) => o.context === 'exploration' && o.reason === 'wrong_context') ? 'play.ability_hidden_exploration' : 'play.ability_hidden_combat', { n: hidden })}</div>}
+      {!compact && hidden > 0 && <div className="muted small" data-testid="abilities-other-context">{t(me.ability_options?.some((o) => o.context === 'exploration' && o.reason === 'wrong_context') ? 'play.ability_hidden_exploration' : 'play.ability_hidden_combat', { n: hidden })}</div>}
     </section>
   );
 }
@@ -227,8 +236,8 @@ export function Abilities({ me, nameOf, cmd, canAct, target }: { me: MeView; nam
  * actions the server lists for that hero (D17: view.actions_by_hero — interactions, one take per concrete item,
  * attack/unarmed, talk, revive), each with the reason when it is closed. Nothing is guessed from an object's kind.
  */
-export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf }: {
-  view: GameView; hero: MeView | CharView | null; cell: { x: number; y: number } | null; legal: boolean; cmd: Cmd; canAct: boolean; nameOf: NameOf;
+export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onClose }: {
+  view: GameView; hero: MeView | CharView | null; cell: { x: number; y: number } | null; legal: boolean; cmd: Cmd; canAct: boolean; nameOf: NameOf; onClose?: () => void;
 }) {
   const t = useT();
   if (!cell || !hero) return <p className="muted" data-testid="cell-actions-empty">{t('play.select_cell')}</p>;
@@ -238,19 +247,32 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf }: {
     <button key={key} className={primary ? 'primary' : ''} disabled={!canAct} onClick={() => void cmd(type, payload)} data-testid={`act-${key}`}>{label}</button>
   );
   const items: ReactNode[] = [];
-  if (legal) items.push(btn('move', t('play.act.move'), 'move', { hero: H, x: cell.x, y: cell.y }, true));
+  // moving is the main action only on an empty cell; next to an object or a character their actions come first
+  if (legal) items.push(btn('move', t('play.act.move'), 'move', { hero: H, x: cell.x, y: cell.y }, chars.length === 0 && objs.length === 0));
   const acts = view.actions_by_hero?.[H];
   const why = (a: { available: boolean; reason: string | null }) => (a.available ? '' : errorText({ code: `play.${a.reason}`, message: a.reason ?? '' }));
   // P8: a disabled button says why, visibly (a tooltip never shows on a phone); turn-wide reasons are shown once
   const TURN_WIDE = new Set(['busy', 'not_your_turn', 'dialogue_active', 'turn_ending', 'dead']);
-  const sbtn = (key: string, label: ReactNode, a: { available: boolean; reason: string | null }, type: string, payload: Record<string, unknown>, primary = false) => (
+  // night task §1.2: a too-far action next to a reachable cell is offered as «go there and do it» (two ordinary
+  // commands, each judged by the server); the move only happens if the hero can still act after it
+  const approachThen = async (to: [number, number], type: string, payload: Record<string, unknown>) => {
+    const r = await cmd('move', { hero: H, x: to[0], y: to[1] }, { keepPanel: true }) as { status?: string } | null;
+    if (r?.status === 'committed') await cmd(type, payload);
+  };
+  const sbtn = (key: string, label: ReactNode, a: { available: boolean; reason: string | null }, type: string, payload: Record<string, unknown>, primary = false,
+    approach?: [number, number] | null) => approach && !a.available && (a.reason === 'too_far' || a.reason === 'out_of_range') ? (
+    <span key={key} className="act-with-reason">
+      <button className={primary ? 'primary' : ''} disabled={!canAct} onClick={() => void approachThen(approach, type, payload)}
+        data-testid={`act-${key}`} data-approach={approach.join(',')}>{t('play.act.approach')}{label}</button>
+    </span>
+  ) : (
     <span key={key} className="act-with-reason">
       <button className={primary ? 'primary' : ''} disabled={!canAct || !a.available} title={why(a) || undefined}
         onClick={() => void cmd(type, payload)} data-testid={`act-${key}`} data-reason={a.reason ?? ''}>{label}</button>
       {!a.available && a.reason && !TURN_WIDE.has(a.reason) && <span className="muted small act-reason" data-testid={`act-reason-${key}`}>{why(a)}</span>}
     </span>
   );
-  const actButtons = (o: ObjView) => (acts?.objects[o.id]?.interactions ?? []).filter((a) => a.reason !== 'not_available').map((a) => {
+  const actButtons = (o: ObjView) => (acts?.objects[o.id]?.interactions ?? []).filter((a) => a.reason !== 'not_available' && a.reason !== 'already_done').map((a) => {
     // the server's own list: actions that do not exist in this state are hidden, the rest show why they are closed
     // D24: what the action really does, from the server's op hints (nothing invented, nothing hidden revealed)
     const fx = (a.effects ?? []).map((h) => h.kind === 'heal' ? t(h.target === 'party' ? 'play.hint.heal_party' : 'play.hint.heal', { n: h.amount ?? 0 })
@@ -267,12 +289,12 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf }: {
       a.kind === 'check' ? t('play.hint.ends_turn') : ''].filter(Boolean).join(' · ');
     const rest = a.action === 'use' && (a.effects ?? []).some((h) => h.kind === 'heal');
     return sbtn(`${a.action}-${o.id}`, <>{rest ? t('play.act.rest') : tOr(t, `play.act.${a.action}`, a.action)}{hint && <span className="muted small"> ({hint})</span>}</>, a,
-      'interact', { hero: H, object: o.id, action: a.action });
+      'interact', { hero: H, object: o.id, action: a.action }, false, acts?.objects[o.id]?.approach);
   });
   // D16: one take per concrete item of this object, labelled with the item (and the object when several are here)
   const takeButtons = (o: ObjView) => (acts?.objects[o.id]?.take ?? []).map((x) =>
     sbtn(`take-${o.id}-${x.item}`, <>{t('play.act.take')} {nameOf(x.item).name}{x.count > 1 ? ` ×${x.count}` : ''}{objs.length > 1 ? <span className="muted small"> ({o.name})</span> : null}</>,
-      x, 'take_item', { hero: H, object: o.id, item: x.item }));
+      x, 'take_item', { hero: H, object: o.id, item: x.item }, false, acts?.objects[o.id]?.approach));
   const exits = (view.exits ?? []).filter((e) => e.x === cell.x && e.y === cell.y);
   const exitAvail = (e: ExitView) => {
     const reason = !e.condition_met ? 'condition_unmet'
@@ -314,7 +336,7 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf }: {
       const payload: Record<string, unknown> = a.type === 'talk' ? { hero: H, npc: c.id } : a.type === 'unarmed' ? { hero: H, target: c.id, unarmed: true } : { hero: H, target: c.id };
       const type = a.type === 'talk' ? 'dialogue_start' : a.type === 'revive' ? 'revive' : 'attack';
       const ends = a.type === 'attack' || a.type === 'unarmed';
-      return sbtn(`${a.type}-${c.id}`, <>{t(LABEL[a.type])}{ends && <span className="muted small"> ({t('play.hint.ends_turn')})</span>}</>, a, type, payload, a.type === 'attack' || a.type === 'talk');
+      return sbtn(`${a.type}-${c.id}`, <>{t(LABEL[a.type])}{ends && <span className="muted small"> ({t('play.hint.ends_turn')})</span>}</>, a, type, payload, a.type === 'attack' || a.type === 'talk', a.approach);
     });
     items.push(
       <div key={c.id} className="act-group" data-testid={`${c.side === 'enemy' ? 'enemy' : c.side === 'npc' ? 'npc' : 'char'}-${c.id}`}>
@@ -326,19 +348,15 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf }: {
   if (acts?.blocked && items.length) items.unshift(<div key="blocked" className="muted small" data-testid="cell-actions-blocked">{errorText({ code: `play.${acts.blocked}`, message: acts.blocked })}</div>);
   return (
     <section className="cell-actions" data-testid="cell-actions">
-      <h4>{t('play.cell', { x: cell.x + 1, y: cell.y + 1 })}</h4>
-      {items.length ? items : <p className="muted">{t('play.nothing_here')}</p>}
+      <h4 className="cell-head">{t('play.cell', { x: cell.x + 1, y: cell.y + 1 })}
+        {onClose && <button className="ghost cell-close" onClick={onClose} aria-label={t('play.dismiss')} data-testid="cell-close">×</button>}</h4>
+      {items.length ? items : <p className="muted" data-testid="cell-nothing">{t(view.scene?.explored?.length && view.scene.explored[cell.y]?.[cell.x] !== '1' ? 'play.cell_unexplored' : 'play.nothing_here')}</p>}
     </section>
   );
 }
 
-// ------------------------------------------------------------------ last check (D33)
+// ------------------------------------------------------------------ turn state
 
-/**
- * D33: the result of the latest resolved check stays readable after the turn moves on — who rolled, for what,
- * the real faces, modifier, total against the target and success/failure (the server's own numbers, no animation
- * standing in for them). Dismissing hides it on this screen only; the journal keeps the line.
- */
 /** P5/P6: one place deciding what the controls of `heroId` may do now, from the server's turn state. */
 // P6: actions that move the hero, start a fight/conversation or change scene close the cell panel; interact and
 // take keep it open: it re-renders from the new view (an opened chest shows its contents to take, a used object says
@@ -386,70 +404,6 @@ export function TurnBanner({ view }: { view: GameView }) {
     <div className="g-turn-banner" role="status" data-testid="turn-banner">
       {t('play.turn_banner', { n: view.round, who: charName(view, view.turn.active) })}
     </div>
-  );
-}
-
-export function LastCheck({ view, logs }: { view: GameView; logs: LogEntry[] }) {
-  const t = useT();
-  const [hidden, setHidden] = useState<number | null>(null);
-  const last = [...logs].reverse().find((e) => e.kind === 'check');
-  // P6: readable for a while, then out of the way (the journal keeps it)
-  useEffect(() => {
-    if (!last) return;
-    const seq = last.seq;
-    const id = window.setTimeout(() => setHidden(seq), 10000);
-    return () => window.clearTimeout(id);
-  }, [last?.seq]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!last || last.seq === hidden) return null;
-  const d = last.data;
-  const faces = (d.faces as number[] | undefined) ?? [];
-  const mod = Number(d.modifier ?? 0);
-  return (
-    <div className={`last-check ${d.success ? 'ok' : 'err'}`} role="status" data-testid="last-check" data-seq={last.seq}>
-      <strong>{charName(view, String(d.actor ?? ''))}</strong>{' '}
-      <span className="muted">{tOr(t, `play.check_kind.${String(d.kind)}`, String(d.kind))}{d.stat ? ` · ${t(`stat.${String(d.stat)}`)}` : ''}</span>
-      <div className="mono" data-testid="last-check-math">
-        {faces.length > 0 ? faces.join(' + ') : '—'}{mod ? ` ${mod > 0 ? '+' : '−'} ${Math.abs(mod)}` : ''} = {String(d.total ?? '?')} {t('play.check_vs')} {String(d.target ?? '?')}
-      </div>
-      <strong data-testid="last-check-result">{t(d.success ? 'log.success' : 'log.fail')}</strong>
-      <button className="ghost small" onClick={() => setHidden(last.seq)} aria-label={t('play.dismiss')} data-testid="last-check-close">×</button>
-    </div>
-  );
-}
-
-// ------------------------------------------------------------------ pending check (physical dice)
-
-export function PendingCheck({ view, heroIds, cmd }: { view: GameView; heroIds: string[]; cmd: Cmd; nameOf?: NameOf }) {
-  const t = useT();
-  const p = view.pending;
-  const mine = p && heroIds.includes(p.hero);
-  const [count, sides] = (p?.dice ?? '1d20').split('d').map(Number);
-  const mp = view.my_pending;
-  const n = mp?.dice_count ?? count ?? 1, s = mp?.dice_sides ?? sides ?? 20;
-  const [faces, setFaces] = useState<string[]>([]);
-  useEffect(() => setFaces(Array.from({ length: n }, () => '')), [p?.check, n]);
-  if (!p) return null;
-  const valid = faces.length === n && faces.every((f) => /^\d+$/.test(f) && Number(f) >= 1 && Number(f) <= s);
-  return (
-    <section className="pending-check" data-testid="pending-check" role="alert">
-      <strong>{t('play.check_pending', { name: charName(view, p.hero) })}</strong>
-      <div className="muted">{t(`play.check_kind.${p.kind}`)} · {t(`stat.${p.stat}`)} · {t('play.check_need', { target: p.target, mod: p.modifier, dice: p.dice })}</div>
-      {mine ? (
-        <form className="row" onSubmit={(e) => {
-          e.preventDefault();
-          if (valid) void cmd('roll', { hero: p.hero, check_id: p.check, faces: faces.map(Number) });
-        }}>
-          {faces.map((f, i) => (
-            <input key={i} className="num face" inputMode="numeric" type="number" min={1} max={s} value={f} aria-label={t('play.face_n', { n: i + 1, sides: s })}
-              onChange={(e) => setFaces((old) => old.map((x, j) => (j === i ? e.target.value : x)))} data-testid={`face-${i}`} autoFocus={i === 0} />
-          ))}
-          <button className="primary" type="submit" disabled={!valid} data-testid="roll-submit">{t('play.roll_submit')}</button>
-          {!valid && faces.some((f) => f !== '') && <span className="field-error">{t('play.face_range', { sides: s })}</span>}
-        </form>
-      ) : (
-        <p className="muted">{t('play.check_wait')}</p>
-      )}
-    </section>
   );
 }
 

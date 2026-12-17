@@ -100,7 +100,7 @@ export interface SceneView {
   atmosphere?: string | null;
 }
 
-export interface Pending { check: string; hero: string; kind: string; stat: string; target: number; modifier: number; dice: string }
+export interface Pending { check: string; hero: string; kind: string; stat: string; target: number; modifier: number; dice: string; subject_name?: string | null }
 export interface MyPending { check: string; kind: string; stat: string; target: number; modifier: number; dice_count: number; dice_sides: number }
 
 /** public/hero: {kind,id,awaiting,text?,text_id?,by?,to_scene_name?}; gm: the full pause incl. `data`. */
@@ -281,15 +281,18 @@ export interface AbilityOption {
   cooldown_turns: number;
   usable: boolean;
   reason: string | null;
+  /** an attack or a check: it ends the turn whatever the result */
+  ends_turn?: boolean;
 }
 
 export interface ActAvail { available: boolean; reason: string | null }
 export interface TakeOption extends ActAvail { item: string; count: number }
-export interface CharAction extends ActAvail { type: 'attack' | 'unarmed' | 'talk' | 'revive'; weapon?: string; range?: number }
+export interface CharAction extends ActAvail { type: 'attack' | 'unarmed' | 'talk' | 'revive'; weapon?: string; range?: number; approach?: [number, number] }
 export interface HeroActions {
   hero: string;
   blocked: string | null;
-  objects: Record<string, { interactions: ObjAction[]; take: TakeOption[] }>;
+  /** approach: a legal destination from which the too-far actions of this object become possible */
+  objects: Record<string, { interactions: ObjAction[]; take: TakeOption[]; approach?: [number, number] }>;
   characters: Record<string, CharAction[]>;
 }
 

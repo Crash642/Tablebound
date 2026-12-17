@@ -134,6 +134,18 @@ function PhoneSession({ me, onUnpaired }: { me: Me; onUnpaired: () => void }) {
   }
   if (me.role === 'gm_remote') return <GmRemote g={g} />;
   if (!view.started || g.lobby?.status === 'handover') return g.lobby ? <PhoneLobby pid={pid} lb={g.lobby} refresh={() => void g.refreshLobby()} live={g.live} /> : <div className="phone-screen">{t('common.loading')}</div>;
+  // the computer closed this game (exit, finish, or the app restarted without a save): say so plainly instead of a
+  // map whose every action is refused; a game continued from its save on the computer comes back here by itself
+  if (view.started && g.lobbyState !== 'unknown' && g.data?.status && g.data.status !== 'active') {
+    return (
+      <div className="phone-screen phone-closed" data-testid="phone-closed" role="status">
+        <h1>{t('phone.closed_title')}</h1>
+        <p>{t(g.data.status === 'finished' ? 'phone.closed_finished' : 'phone.closed_exited')}</p>
+        <p className="muted">{t('phone.closed_hint')}</p>
+        <LiveBadge live={g.live} />
+      </div>
+    );
+  }
   return <PhoneHero g={g} pid={pid} />;
 }
 

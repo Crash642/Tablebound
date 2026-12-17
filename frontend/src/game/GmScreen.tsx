@@ -9,8 +9,9 @@ import { useMemo, useState } from 'react';
 import { useT } from '../i18n';
 import { Board, cellAt } from './Board';
 import { useDefs } from './names';
+import { LastCheck, PhysicalRoll } from './rolls';
 import {
-  CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, LogList, PausePanel, PendingCheck, QuestList, Statuses, Tabs, TurnBar, LastCheck, turnState, TurnBanner,
+  CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, LogList, PausePanel, QuestList, Statuses, Tabs, TurnBar, turnState, TurnBanner,
 } from './panels';
 import { SessionMenu, useEscapeMenu } from './SessionMenu';
 import { loadTableSettings, patchTableSettings } from './settings';
@@ -109,8 +110,8 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
           <h4>{t('gm.queue')}</h4>
           {!view.pause && !view.pending && <p className="muted">{t('gm.queue_empty')}</p>}
           {view.pause && <PausePanel view={view} heroIds={[]} gm cmd={cmd} logs={g.logs} host />}
-          {view.pending && <PendingCheck view={view} heroIds={localHero ? [localHero.id] : []} cmd={cmd} nameOf={nameOf} />}
-          <LastCheck view={view} logs={g.logs} />
+          {view.pending && <PhysicalRoll view={view} heroIds={localHero ? [localHero.id] : []} cmd={cmd} />}
+          <LastCheck view={view} logs={g.logs} nameOf={nameOf} />
         </section>
         <DialoguePanel view={view} cmd={cmd} />
         <ChallengesPanel view={view} heroIds={[]} gm cmd={cmd} />

@@ -212,6 +212,27 @@ def _end_blocked(pt: Playthrough) -> str | None:
     return None
 
 
+def _check_subject_name(pt: Playthrough, ctx: "EngineContext", p: Any, gm: bool) -> str | None:
+    """Night task §2: what a pending (physical) check is about — the visible character/object, or the item/ability
+    used. Never names a hidden character or object."""
+    from app.game.combat import check_subject
+    s = check_subject(p)
+    if "against" in s:
+        c = pt.characters.get(s["against"])
+        return c.name if c is not None and (gm or _char_visible(pt, c)) else None
+    if "object" in s:
+        ss = pt.scenes.get(pt.scene or "")
+        o = ss.objects.get(s["object"]) if ss is not None else None
+        if o is None or (not gm and not _obj_visible(pt, o)):
+            return None
+        d = ctx.catalog.defs.get(o.ref)
+        return d.name if d is not None else None
+    for k in ("item", "ability"):
+        if k in s and (d := ctx.catalog.defs.get(s[k])) is not None:
+            return d.name
+    return None
+
+
 def _names(ctx: "EngineContext", view: dict[str, Any]) -> dict[str, dict[str, Any]]:
     refs: set[str] = set()
     people = list(view.get("heroes", [])) + list(view.get("enemies", [])) + list(view.get("npcs", []))
@@ -267,7 +288,8 @@ def public_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] 
             pending = {"check": p.id, "hero": p.hero, "private": True}      # D01: a secret answer's check
         else:
             pending = {"check": p.id, "hero": p.hero, "kind": p.kind, "stat": p.stat, "target": p.target,
-                       "modifier": p.modifier, "dice": f"{p.dice_count}d{p.dice_sides}"}
+                       "modifier": p.modifier, "dice": f"{p.dice_count}d{p.dice_sides}",
+                       "subject_name": _check_subject_name(pt, ctx, p, gm)}
     objects = []
     if pt.scene is not None:
         for o in pt.scenes[pt.scene].objects.values():

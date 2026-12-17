@@ -377,8 +377,12 @@ class Tx:
             if c is not None and c.name:
                 out["npc_name"] = c.name
         # the acting / affected characters (never a source/cause field: those are stripped from neutral copies)
+        if "origin" in data and "origin_name" not in data and (n := def_name(data["origin"])):
+            out["origin_name"] = n
+        if "ability" in data and "ability_name" not in data and (n := def_name(data["ability"])):
+            out["ability_name"] = n
         who = {}
-        for k in ("hero", "target", "attacker", "character", "actor"):
+        for k in ("hero", "target", "attacker", "character", "actor", "against"):
             c = self.pt.characters.get(data[k]) if isinstance(data.get(k), str) else None
             if c is not None and c.name:
                 who[c.id] = c.name
@@ -579,7 +583,7 @@ PRIVATE_ONLY_KINDS = frozenset({
     "quest_started", "quest_progress", "quest_done", "quest_rewarded", "quest_failed", "quest_abandoned",
     "item_gained", "item_used_up", "item_taken", "flag", "narrate_private", "turn_interrupted",
 })
-SOURCE_FIELDS = ("cause", "origin", "source", "quest", "option", "node", "dialogue", "by", "reason")
+SOURCE_FIELDS = ("cause", "origin", "origin_name", "ability_name", "source", "quest", "option", "node", "dialogue", "by", "reason")
 
 
 def _neutral_entry(kind: str, data: dict[str, Any]) -> dict[str, Any] | None:
@@ -1829,7 +1833,9 @@ def ability_options(pt: Playthrough, ctx: EngineContext, hero_id: str) -> list[d
         rng = d.attack.range if d.attack is not None else d.range
         out.append({"id": aid, "context": c, "target": "enemy" if d.attack is not None else d.target, "range": rng,
                     "cooldown": ch.cooldowns.get(aid, 0), "cooldown_turns": d.cooldown_turns,
-                    "usable": reason is None, "reason": reason})
+                    "usable": reason is None, "reason": reason,
+                    # night task §1.2: an attack or a check ends the turn whatever the result — said before the tap
+                    "ends_turn": d.attack is not None or d.check is not None})
     return out
 
 
@@ -2373,6 +2379,20 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
     def near(cell: tuple[int, int] | None, rng: int = 1) -> bool:
         return here is None or cell is None or tx.distance(here, cell) <= rng
 
+    moves: list[tuple[int, int]] | None = None
+
+    def approach(cell: tuple[int, int] | None, rng: int = 1) -> list[int] | None:
+        """Night task §1.2: a legal destination from which a too-far action becomes possible (the closest one),
+        so the UI can offer «go there and do it» as two ordinary commands — nothing is decided by the client."""
+        nonlocal moves
+        if cell is None or here is None:
+            return None
+        if moves is None:
+            moves = legal_moves(pt, ctx, hero_id)
+        best = sorted((m for m in moves if tx.distance(tuple(m), cell) <= rng),
+                      key=lambda m: (tx.distance(here, tuple(m)), m[1], m[0]))
+        return list(best[0]) if best else None
+
     for oid, obj in sc.objects.items():
         if obj.hidden or obj.removed:
             continue
@@ -2389,6 +2409,8 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
         reason = block or (None if near(cell) else "too_far")
         for it, n in Counter(items).items():
             entry["take"].append({"item": it, "count": n, "available": reason is None, "reason": reason})
+        if any(x.get("reason") == "too_far" for x in entry["interactions"] + entry["take"]) and (a := approach(cell)):
+            entry["approach"] = a
         if entry["interactions"] or entry["take"]:
             out["objects"][oid] = entry
 
@@ -2404,12 +2426,14 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
                     break           # no weapon: one unarmed entry only
                 r = block or (None if near(cell, atk.range) else "out_of_range")
                 acts.append({"type": "unarmed" if unarmed else "attack", "weapon": origin, "range": atk.range,
-                             "available": r is None, "reason": r})
+                             "available": r is None, "reason": r,
+                             **({"approach": a} if r == "out_of_range" and (a := approach(cell, atk.range)) else {})})
         elif c.side == "npc" and c.alive:
             nd = ctx.catalog.defs.get(c.ref)
             if isinstance(nd, NpcDef) and nd.dialogues:
                 r = block or (None if near(cell) else "too_far")
-                acts.append({"type": "talk", "available": r is None, "reason": r})
+                acts.append({"type": "talk", "available": r is None, "reason": r,
+                             **({"approach": a} if r == "too_far" and (a := approach(cell)) else {})})
         elif c.side == "hero" and not c.alive and pt.death_mode == "lenient":
             r = block
             if r is None and c.revive_left <= 0:

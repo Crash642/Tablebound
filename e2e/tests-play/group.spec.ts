@@ -123,7 +123,8 @@ test('group without GM: two emulated phones + table display, isolation, reconnec
   await expect(p2.page.getByTestId('phone-hero')).toHaveAttribute('data-hero', 'h2');
   await expect(p1.page.getByTestId('phone-turn')).toContainText(/Ваш ход|Your turn/);
   await expect(p2.page.getByTestId('phone-turn')).toContainText('Ария');
-  await expect(p2.page.getByTestId('end-turn')).toBeDisabled();
+  await expect(p2.page.getByTestId('end-turn')).toHaveCount(0);        // not offered on someone else's turn
+  await expect(p2.page.getByTestId('phone-turn-sub')).toBeVisible();      // …and the bar says what can be done meanwhile
   await shot(p1.page, 'group-03-phone1-turn');
   await shot(p2.page, 'group-04-phone2-waiting');
   // D2 phone widths: the personal interface fits without horizontal scrolling; end turn and the sections stay reachable
@@ -131,8 +132,9 @@ test('group without GM: two emulated phones + table display, isolation, reconnec
   for (const w of [320, 360, 390, 430]) {
     await p2.page.setViewportSize({ width: w, height: 760 });
     await expect(p2.page.getByTestId('ptab-map')).toBeInViewport();
-    await expect(p2.page.getByTestId('end-turn')).toBeInViewport();
+    await expect(p2.page.getByTestId('phone-turn')).toBeInViewport();
     expect(await p2.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    expect(await p2.page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1)).toBe(true);   // a HUD, not a page
     await shot(p2.page, `group-04-phone2-${w}`);
   }
   await p2.page.setViewportSize(vp);
@@ -155,7 +157,7 @@ test('group without GM: two emulated phones + table display, isolation, reconnec
   expect(forged.status()).toBe(403);
   const inv1 = ((await viewOf(request, pid, t1)).view.me as { inventory: string[] }).inventory;
   const inv2 = ((await viewOf(request, pid, t2)).view.me as { inventory: string[] }).inventory;
-  await p2.page.getByTestId('pp-bag').tap();
+  await p2.page.getByTestId('ptab-items').tap();
   await expect(p2.page.getByTestId('inventory')).toBeVisible();
   for (const it of inv1.filter((i) => !inv2.includes(i))) await expect(p2.page.getByTestId(`item-${it}`)).toHaveCount(0);
   await expect(p2.page.locator('[data-testid="hero-sheet-h1"]')).toHaveCount(0);

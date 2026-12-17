@@ -14,7 +14,8 @@ import { lobby as lobbyApi, type Invite } from './api';
 import { InviteCard } from './Lobby';
 import { PlacementCard, PublicField, useTableSettings } from './PublicField';
 import { useDefs } from './names';
-import { ErrorLine, LogList, PausePanel, PendingCheck, QuestList, TeamList, TurnBar, LastCheck } from './panels';
+import { ErrorLine, LogList, PausePanel, QuestList, TeamList, TurnBar } from './panels';
+import { LastCheck, PhysicalRoll } from './rolls';
 import { SessionMenu, useEscapeMenu } from './SessionMenu';
 import { useCampaignName } from './SoloScreen';
 import type { GameHandle } from './useGame';
@@ -55,8 +56,8 @@ export function HostScreen({ pid, g }: { pid: string; g: GameHandle }) {
         <PlacementCard view={view} pid={pid} />
         {view.pause && <PausePanel view={view} heroIds={[]} cmd={cmd} logs={g.logs} host />}
         <ErrorLine err={g.lastError} onClose={g.clearError} />
-        <PendingCheck view={view} heroIds={[]} cmd={cmd} nameOf={nameOf} />
-        <LastCheck view={view} logs={g.logs} />
+        <PhysicalRoll view={view} heroIds={[]} cmd={cmd} />
+        <LastCheck view={view} logs={g.logs} nameOf={nameOf} />
         <h4>{t('play.team')}</h4>
         <TeamList view={view} nameOf={nameOf} />
         <h4>{t('play.tab.quests')}</h4>

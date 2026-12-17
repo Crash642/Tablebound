@@ -114,6 +114,9 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 300, h: 200 });
   const [cam, setCam] = useState<{ z: number; x: number; y: number } | null>(null); // null = fit
+  // night task §1.2: the fit button switches the personal map between «around my hero» and «the whole location»
+  const [wholeIn, setWholeIn] = useState<string | null>(null);   // the scene it was switched on in (a new scene starts around the hero)
+  const whole = wholeIn !== null && wholeIn === (view.scene?.id ?? null);
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const grid = view.scene?.grid ?? null;
@@ -152,9 +155,10 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     setCam(null);
   }, [view.scene?.id, focusKey]);
 
+
   const fit = useMemo(() => {
     if (!cols || !rows) return { z: 1, x: 0, y: 0 };
-    if (focus && focus.length && !publicMode) {
+    if (focus && focus.length && !publicMode && !whole) {
       // the local area: every legal target + the hero, one cell of margin, at least 7×5 cells, never past the map
       let x0 = Math.min(...focus.map((c) => c[0])) - 1, x1 = Math.max(...focus.map((c) => c[0])) + 1;
       let y0 = Math.min(...focus.map((c) => c[1])) - 1, y1 = Math.max(...focus.map((c) => c[1])) + 1;
@@ -180,7 +184,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     return { z, x: (size.w - cols * CELL * z) / 2, y: (size.h - rows * CELL * z) / 2 };
     // focusKey stands for `focus`
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cols, rows, size, focusKey, publicMode]);
+  }, [cols, rows, size, focusKey, publicMode, whole]);
   // D2: the shared field is always the whole location, fitted with its proportions — no zoom/pan during play
   const view2 = publicMode ? fit : cam ?? fit;
 
@@ -405,7 +409,9 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     const y = Math.floor((clientY - r.top - view2.y) / (CELL * view2.z));
     return x >= 0 && y >= 0 && x < cols && y < rows ? { x, y } : null;
   };
-  const drag = useRef<{ id: number; sx: number; sy: number; cx: number; cy: number; moved: boolean } | null>(null);
+  // night task §1.3: the cell is taken where the finger came DOWN, with the geometry of that moment — a layout change
+  // (a panel opening, the browser toolbar folding) between touch and release can never pick the neighbouring cell
+  const drag = useRef<{ id: number; sx: number; sy: number; cx: number; cy: number; moved: boolean; cell: { x: number; y: number } | null } | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ d: number; z: number; cx: number; cy: number; vx: number; vy: number } | null>(null);
 
@@ -425,7 +431,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
       drag.current = null;
       return;
     }
-    drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, cx: view2.x, cy: view2.y, moved: false };
+    drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, cx: view2.x, cy: view2.y, moved: false, cell: toCell(e.clientX, e.clientY) };
   };
   const onPointerMove = (e: React.PointerEvent) => {
     if (publicMode) return;
@@ -449,8 +455,8 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     if (pointers.current.size < 2) pinch.current = null;
     const d = drag.current;
     drag.current = null;
-    if (!d || d.id !== e.pointerId || d.moved) return;
-    const cell = toCell(e.clientX, e.clientY);
+    if (!d || d.id !== e.pointerId || d.moved || e.type === 'pointercancel') return;
+    const cell = d.cell;
     if (cell) {
       setCursor(null);
       onCell?.(cell.x, cell.y);
@@ -490,7 +496,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
   return (
     <div ref={wrap} className={`board ${className ?? ''}`} data-testid={testId} data-cols={cols} data-rows={rows}
       data-z={view2.z} data-ox={view2.x} data-oy={view2.y} data-grid-contrast={contrast} data-public={publicMode ? '1' : undefined}
-      data-heroes-drawn={hideHeroes ? '0' : '1'} data-grid-hidden={gridHidden ? '1' : '0'}>
+      data-heroes-drawn={hideHeroes ? '0' : '1'} data-whole={whole ? '1' : '0'} data-grid-hidden={gridHidden ? '1' : '0'}>
       <canvas
         ref={canvas}
         style={{ width: size.w, height: size.h, touchAction: 'none', display: 'block' }}
@@ -509,7 +515,9 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
         <div className="board-zoom">
           <button type="button" onClick={() => zoomAt(1.25, size.w / 2, size.h / 2)} aria-label={t('play.zoom_in')}>+</button>
           <button type="button" onClick={() => zoomAt(0.8, size.w / 2, size.h / 2)} aria-label={t('play.zoom_out')}>−</button>
-          <button type="button" onClick={() => setCam(null)} aria-label={t('play.zoom_fit')}>⤢</button>
+          <button type="button" onClick={() => { if (cam) setCam(null); else setWholeIn(whole ? null : view.scene?.id ?? null); }} aria-pressed={whole && !cam}
+            aria-label={t(cam ? 'play.zoom_fit' : whole ? 'play.zoom_hero' : 'play.zoom_whole')} title={t(cam ? 'play.zoom_fit' : whole ? 'play.zoom_hero' : 'play.zoom_whole')}
+            data-testid="board-fit" data-whole={whole ? '1' : '0'}>{whole && !cam ? '◎' : '⤢'}</button>
         </div>
       )}
     </div>
