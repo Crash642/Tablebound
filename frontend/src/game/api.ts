@@ -213,7 +213,9 @@ export type LiveMessage =
  * route that would return more than the public view.
  */
 export function subscribe(pid: string, opts: {
-  as?: 'pc' | 'display'; onMessage: (m: LiveMessage) => void; onStatus: (s: LiveStatus) => void; poll?: () => void; pollMs?: number;
+  as?: 'pc' | 'display'; onMessage: (m: LiveMessage) => void; onStatus: (s: LiveStatus) => void;
+  /** the REST fallback; resolves false when the computer did not answer at all (status «offline», not «polling») */
+  poll?: () => Promise<boolean> | void; pollMs?: number;
 }): () => void {
   let closed = false;
   let ws: WebSocket | null = null;
@@ -229,7 +231,12 @@ export function subscribe(pid: string, opts: {
     }
     if (pollId !== undefined) return;
     opts.onStatus('polling');
-    pollId = window.setInterval(() => opts.poll?.(), opts.pollMs ?? 1500);
+    const tick = () => {
+      void Promise.resolve(opts.poll?.()).then((ok) => {
+        if (!closed && pollId !== undefined) opts.onStatus(ok === false ? 'offline' : 'polling');
+      });
+    };
+    pollId = window.setInterval(tick, opts.pollMs ?? 1500);
   };
   const stopPolling = () => {
     if (pollId !== undefined) window.clearInterval(pollId);

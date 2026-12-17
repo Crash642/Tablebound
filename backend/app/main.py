@@ -46,6 +46,7 @@ from app.services.commands import (
 )
 from app.services.guard import LOOPBACK_HOSTS, LocalGuard
 from app.services.handlers import HANDLERS
+from app.services.firewall import Firewall
 from app.services.lan import LanServer, is_lan, qr_svg
 from app.storage import instance_lock
 from app.storage.db import AssetRow, ProjectionProfileRow, SessionRow
@@ -79,7 +80,7 @@ class PairIn(BaseModel):
 
 def create_app(data_dir: Path | None = None, rng: Rng | None = None,
                lan_host: str | None = None, lan_port: int | None = None,
-               allowed_hosts: frozenset[str] = LOOPBACK_HOSTS) -> FastAPI:
+               allowed_hosts: frozenset[str] = LOOPBACK_HOSTS, firewall: Firewall | None = None) -> FastAPI:
     if data_dir is None:  # the real data folder (desktop app, dev server): one TABLEBOUND per folder,
         instance_lock.acquire(config.DATA_DIR)  # taken before the store is opened or created
     data_dir = Path(data_dir or config.DATA_DIR)
@@ -112,7 +113,8 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
     app = FastAPI(title="Tablebound", version="0.2.0", lifespan=lifespan)
     app.add_middleware(LocalGuard, allowed_hosts=allowed_hosts)  # DNS rebinding + cross-site requests
     lan = LanServer(app, host=lan_host or os.environ.get("TABLETOP_LAN_HOST", "0.0.0.0"),
-                    port=lan_port or int(os.environ.get("TABLETOP_LAN_PORT", "8001")))
+                    port=lan_port or int(os.environ.get("TABLETOP_LAN_PORT", "8001")),
+                    firewall=firewall if firewall is not None else Firewall())
     app.state.service, app.state.hub, app.state.auth, app.state.lan = service, hub, auth, lan
     app.state.store = store2
 
@@ -297,6 +299,16 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
         except OSError as e:
             return JSONResponse(status_code=409, content={"error": {"code": "lan_failed", "message": str(e)}})
         return await asyncio.to_thread(lan_status)   # the self-check connects: keep the loop free
+
+    @app.post("/api/lan/firewall")
+    async def lan_firewall(request: Request):
+        """P0-LAN: on the GM's explicit click, ask Windows (UAC) for ONE inbound rule for this program, TCP, local
+        subnet only. Loopback GM only; never from a phone; the firewall itself stays on."""
+        need(request, "gm")
+        need_main(request)
+        result = await asyncio.to_thread(lan.firewall.allow)
+        status = await asyncio.to_thread(lan_status)
+        return {"result": result, "lan": status}
 
     @app.post("/api/remote/invitations")
     def invite(request: Request):

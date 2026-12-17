@@ -1,4 +1,4 @@
-; Inno Setup script — G0.P packaging spike (docs/PACKAGING_SPIKE.md). Built by desktop/build.ps1.
+﻿; Inno Setup script — G0.P packaging spike (docs/PACKAGING_SPIKE.md). Built by desktop/build.ps1.
 ; Per-user install without admin rights (no UAC prompt). The program goes to
 ; %LOCALAPPDATA%\Programs\Tablebound; campaigns and saves live separately in
 ; %LOCALAPPDATA%\Tablebound and are NOT removed on uninstall.
@@ -33,8 +33,17 @@ CloseApplications=yes
 Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
+[CustomMessages]
+ru.LanGroup=Телефоны в локальной сети:
+ru.LanFirewall=Разрешить телефонам подключаться к Tablebound по локальной сети (одно правило брандмауэра Windows только для этой программы и только из локальной сети; Windows спросит права администратора)
+en.LanGroup=Phones on the local network:
+en.LanFirewall=Let phones connect to Tablebound over the local network (one Windows Firewall rule for this app only, local network only; Windows asks for administrator rights)
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+; P0-LAN: a per-user install cannot add a firewall rule by itself, and without one a phone times out on a
+; "Public" Wi-Fi. The same narrow rule the app offers in its LAN panel: inbound TCP, this exe, local subnet.
+Name: "lanfirewall"; Description: "{cm:LanFirewall}"; GroupDescription: "{cm:LanGroup}"
 
 [Files]
 Source: "dist\Tablebound\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -45,4 +54,8 @@ Name: "{group}\{cm:UninstallProgram,Tablebound}"; Filename: "{uninstallexe}"
 Name: "{userdesktop}\Tablebound"; Filename: "{app}\Tablebound.exe"; Tasks: desktopicon
 
 [Run]
+Filename: "{cmd}"; Parameters: "/c netsh advfirewall firewall delete rule name=all dir=in program=""{app}\Tablebound.exe"" & netsh advfirewall firewall add rule name=""Tablebound LAN (phones, local subnet)"" dir=in action=allow program=""{app}\Tablebound.exe"" protocol=TCP remoteip=localsubnet profile=any enable=yes"; Verb: runas; Flags: shellexec runhidden waituntilterminated; Tasks: lanfirewall
 Filename: "{app}\Tablebound.exe"; Description: "{cm:LaunchProgram,Tablebound}"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Tablebound LAN (phones, local subnet)"""; Verb: runas; Flags: shellexec runhidden waituntilterminated; Tasks: lanfirewall; RunOnceId: "TbLanFirewall"

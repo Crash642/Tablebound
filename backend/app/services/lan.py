@@ -181,8 +181,9 @@ def qr_svg(url: str) -> str:
 
 
 class LanServer:
-    def __init__(self, app: Any, host: str, port: int):
+    def __init__(self, app: Any, host: str, port: int, firewall: Any = None):
         self.app, self.host, self.port = app, host, port
+        self.firewall = firewall              # P0-LAN: services.firewall.Firewall (None: not checked)
         self._server: uvicorn.Server | None = None
         self._task: asyncio.Task | None = None
         self._switch = asyncio.Lock()  # enable/disable never interleave
@@ -266,7 +267,12 @@ class LanServer:
           loopback_only  the listener is bound to 127.x (TABLETOP_LAN_HOST): other devices cannot reach it
           self_check     the listener does not answer on an address of this computer
           last_error     the last enable attempt failed (busy port...): see `error`
-        A firewall cannot be checked from inside: the hint is always given while LAN is on."""
+          firewall_blocked  P0-LAN: Windows Firewall has no rule letting other devices reach this program on
+                         the active network (or a Block rule for it) — phones time out although the
+                         self-check (from this computer, never filtered) answers
+          network_public the active network is marked "Public" in Windows (informational)
+        `checks` are made FROM this computer: they prove the listener runs, not that a phone can reach it;
+        `last_contact` is the real proof."""
         all_ifaces = self.host in ("0.0.0.0", "")
         addrs = local_ipv4() if all_ifaces else [self.host]
         diag: list[str] = []
@@ -283,6 +289,12 @@ class LanServer:
                     diag.append("self_check")
         if self.last_error and not self.running:
             diag.append("last_error")
+        # a loopback-only bind is already diagnosed above; the firewall matters only for a reachable bind
+        fw = self.firewall.status() if (self.firewall is not None and self.running and not self.host.startswith("127.")) else None
+        if fw and fw["state"] in ("blocked", "no_rule"):
+            diag.append("firewall_blocked")
+        if fw and fw.get("network") == "public":
+            diag.append("network_public")
         import time
         contact = None
         if self.running and self.last_contact:
@@ -295,7 +307,7 @@ class LanServer:
                                 "recommended": i == 0} for i, a in enumerate(addrs)],
                 "last_contact": contact,
                 "urls": [f"http://{a}:{self.port}" for a in addrs] if self.running else [],
-                "join_path": "/play/join", "diagnostics": diag, "checks": checks,
+                "join_path": "/play/join", "diagnostics": diag, "checks": checks, "firewall": fw,
                 "error": self.last_error if not self.running else None}
 
 

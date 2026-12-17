@@ -22,7 +22,7 @@ export interface GameHandle {
   logs: LogEntry[];
   busy: boolean;
   lastError: { code: string; message: string } | null;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<boolean>;
   refreshLobby: () => Promise<void>;
   command: (type: string, payload?: Record<string, unknown>) => Promise<CommandResult | null>;
   clearError: () => void;
@@ -70,13 +70,16 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
     });
   }, []);
 
-  const refresh = useCallback(async () => {
+  /** false when the computer could not be reached at all (no HTTP answer): the live status says «offline» */
+  const refresh = useCallback(async (): Promise<boolean> => {
     const id = pidRef.current;
-    if (!id || opts.noPoll) return;
+    if (!id || opts.noPoll) return true;
     try {
       accept(await play.state(id));
+      return true;
     } catch (e) {
       setError(e as ApiError);
+      return Boolean((e as ApiError).status);
     }
   }, [accept, opts.noPoll]);
 
@@ -113,8 +116,8 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
       as: opts.as,
       onStatus: setLive,
       poll: opts.noPoll ? undefined : () => {
-        void refresh();
         void refreshLobby();
+        return refresh();
       },
       onMessage: (m) => {
         if (m.type === 'hello') setHello({ role: m.role, device_id: m.device_id, seat_id: m.seat_id });

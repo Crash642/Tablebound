@@ -1,8 +1,8 @@
 /**
  * D20: local-network access for phones, switched from the app (settings and the lobby) — no config files.
  * Shows the real state, the address and port a phone opens, and a short diagnosis from the server
- * (no private address, loopback-only bind, listener not answering, last failure) plus the firewall hint
- * that cannot be checked from inside. LAN is off after every restart; turning it off disconnects phones.
+ * (no private address, loopback-only bind, listener not answering, last failure) and — P0-LAN — whether Windows
+ * Firewall lets other devices reach this program, with an explicit, narrow «allow» (UAC) when it does not. LAN is off after every restart; turning it off disconnects phones.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/http';
@@ -21,6 +21,8 @@ export interface LanStatus {
   /** P7: adapter kind of every address (first = recommended) and the last request another device made */
   interfaces?: { address: string; name: string; kind: string; recommended: boolean }[];
   last_contact?: { from: string; via: string; seconds_ago: number } | null;
+  /** P0-LAN: Windows Firewall for this program on the active network (null: not checked, e.g. LAN off) */
+  firewall?: { state: 'allowed' | 'blocked' | 'no_rule' | 'off' | 'unknown'; network: string | null } | null;
 }
 
 export function LanPanel({ onChange, testPrefix = 'lan' }: { onChange?: (enabled: boolean) => void; testPrefix?: string }) {
@@ -28,6 +30,7 @@ export function LanPanel({ onChange, testPrefix = 'lan' }: { onChange?: (enabled
   const [st, setSt] = useState<LanStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [fwMsg, setFwMsg] = useState<{ result: string } | null>(null);
   const load = useCallback(async () => {
     try { setSt(await api.get<LanStatus>('/api/lan')); } catch (e) { setErr(describeError(e)); }
   }, []);
@@ -50,6 +53,17 @@ export function LanPanel({ onChange, testPrefix = 'lan' }: { onChange?: (enabled
       void load();
     } finally { setBusy(false); }
   };
+  const allowFirewall = async () => {
+    setBusy(true); setErr(null); setFwMsg(null);
+    try {
+      const r = await api.post<{ result: string; lan: LanStatus }>('/api/lan/firewall', {});
+      setSt(r.lan);
+      setFwMsg({ result: r.result });
+    } catch (e) {
+      setErr(describeError(e));
+    } finally { setBusy(false); }
+  };
+  const blocked = st?.diagnostics.includes('firewall_blocked') ?? false;
   if (!st) return err ? <div className="notice err" role="alert">{err}</div> : null;
   return (
     <div className="card-section lan-panel" data-testid={`${testPrefix}-panel`} data-enabled={st.enabled}>
@@ -69,17 +83,31 @@ export function LanPanel({ onChange, testPrefix = 'lan' }: { onChange?: (enabled
               const iface = st.interfaces?.find((i) => u.includes(`//${i.address}:`));
               return <li key={u}><code>{u}{st.join_path}</code>{iface && <span className="muted small"> {iface.name ? `${iface.name} · ` : ''}{t(`lobby.address_kind.${iface.kind}`)}</span>}
                 {iface?.recommended && <span className="pill ok">{t('lobby.address_recommended')}</span>}
-                {ok === false && <span className="pill err">{t('lan.not_answering')}</span>}</li>;
+                {ok === false && <span className="pill err">{t('lan.not_answering')}</span>}
+                {ok === true && <span className="muted small" data-testid={`${testPrefix}-check-local`}> · {t('lan.check_local')}</span>}</li>;
             })}
           </ul>
           <div className={`small ${st.last_contact ? 'ok-text' : 'muted'}`} data-testid={`${testPrefix}-contact`}>
             {st.last_contact ? t('lan.contact_seen', { from: st.last_contact.from, via: st.last_contact.via, s: st.last_contact.seconds_ago }) : t('lan.contact_none')}
           </div>
+          {blocked && (
+            <div className="notice err lan-fw" role="alert" data-testid={`${testPrefix}-firewall`} data-state={st.firewall?.state}>
+              <p>{t('lan.diag.firewall_blocked')}</p>
+              <button className="primary" disabled={busy} onClick={() => void allowFirewall()} data-testid={`${testPrefix}-firewall-allow`}>{t('lan.fw.allow')}</button>
+              <p className="small">{t('lan.fw.allow_hint')}</p>
+            </div>
+          )}
+          {!blocked && (st.firewall?.state === 'allowed' || st.firewall?.state === 'off') && (
+            <div className="small ok-text" data-testid={`${testPrefix}-firewall-ok`}>{t(`lan.fw.state.${st.firewall.state}`)}</div>
+          )}
+          {fwMsg && <div className={`notice small ${fwMsg.result === 'done' ? '' : 'err'}`} role="status" data-testid={`${testPrefix}-firewall-result`} data-result={fwMsg.result}>{t(`lan.fw.result.${fwMsg.result}`)}</div>}
           <div className="muted small">{t('lan.hint_same_network')}</div>
-          <div className="muted small">{t('lan.hint_firewall', { port: st.port })}</div>
+          {!st.firewall || st.firewall.state === 'unknown' ? <div className="muted small">{t('lan.hint_firewall', { port: st.port })}</div> : null}
+          <div className="muted small">{t('lan.hint_check_local')}</div>
+          <div className="muted small">{t('lan.hint_more')}</div>
         </>
       ) : <div className="muted small">{t('lan.off_hint')}</div>}
-      {st.diagnostics.filter((d) => d !== 'last_error' || !st.enabled).map((d) => (
+      {st.diagnostics.filter((d) => (d !== 'last_error' || !st.enabled) && d !== 'firewall_blocked').map((d) => (
         <div key={d} className="notice small" data-testid={`${testPrefix}-diag-${d}`}>{d === 'last_error' && st.error ? st.error : t(`lan.diag.${d}`)}</div>
       ))}
       {err && <div className="notice err small" role="alert" data-testid={`${testPrefix}-error`}>{err}</div>}
