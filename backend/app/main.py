@@ -136,7 +136,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
     play_svc = play_router.play_service  # one playthrough store + command policy for /api/v2 and /api/v2/play
     app.include_router(api_v2.build_router(store2, principal_http, playthroughs=play_svc.plays,
                                            lobby_exists=play_svc.lobby.exists))
-    app.include_router(api_media.build_router(store2, principal_http))  # optional local media pack
+    app.include_router(api_media.build_router(store2, principal_http, play_principal=play_svc.principal))  # optional local media pack
     app.include_router(__import__("app.api.v2_extra", fromlist=["build_router"]).build_router(store2, principal_http, hardware=hw))
     app.include_router(play_router)
 

@@ -218,9 +218,6 @@ def test_qa001_unhashable_hero_over_ws_answers_error(env):
             pass
 
 
-@pytest.mark.xfail(strict=True, reason="QA-005: /api/v2/media/{id} on the LAN listener only accepts the OLD "
-                                       "remote-pairing tokens; a v2-play phone token gets 401, so phones never "
-                                       "load map images / icons (frontend api.ts mediaObjectUrl sends it)")
 def test_qa005_phone_play_token_may_fetch_media(env):
     pid, devs = env.group("no_gm", heroes=1)
     env.start(pid)
@@ -228,6 +225,16 @@ def test_qa005_phone_play_token_may_fetch_media(env):
     assert env.lan.get("/api/v2/media/icon.qa.none").status_code == 401           # anonymous LAN: refused
     r = env.lan.get("/api/v2/media/icon.qa.none", headers=h1)
     assert r.status_code == 404, r.status_code      # authorised -> the id simply does not exist
+
+
+def test_media_credits_need_a_device_token_on_lan(env):
+    pid, devs = env.group("no_gm", heroes=1)
+    assert env.lan.get("/api/v2/media/credits").status_code == 401
+    assert env.lan.get("/api/v2/media/credits", headers={"Authorization": "Bearer junk"}).status_code == 401
+    assert env.lan.get("/api/v2/media/credits", headers=devs[0][0]).status_code == 200
+    assert env.pc.get("/api/v2/media/credits").status_code == 200
+    env.pc.delete(f"{P}/{pid}/devices/{devs[0][1]}")                     # revoked token: refused again
+    assert env.lan.get("/api/v2/media/icon.qa.none", headers=devs[0][0]).status_code == 401
 
 
 @pytest.mark.xfail(strict=True, reason="QA-007: a legacy projection-remote token (/api/remote/pair, role 'remote') "
