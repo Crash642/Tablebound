@@ -21,6 +21,11 @@ DEFS = [TALK, npc("npc.elder", ["dlg.elder"], campaign_bound=True),
         quest("q.greed", "flag", flag="never", secret=True, activation="initial")]
 
 
+
+def prop(pt) -> dict:
+    """Audit-2 P2: a transition answer names the proposal it answers."""
+    return {"proposal": pt.pause.data["proposal"]} if pt.pause is not None and pt.pause.kind == "transition" else {}
+
 def test_v3_prepared_story_two_scenes():
     s1 = scene("s1", placements=[{"id": "elder", "ref": "npc.elder", "cell": {"x": 2, "y": 1}}],
                narrative=[{"id": "gate", "area": [{"x": 3, "y": 2, "w": 1, "h": 1}], "text_id": "t.gate"}])
@@ -39,10 +44,10 @@ def test_v3_prepared_story_two_scenes():
     pt, _ = must(pt, ctx, {"type": "move", "hero": "ann", "x": 3, "y": 2}, P("ann"))
     assert pt.pause.kind == "narrative" and not pt.flags                 # narration only, no game effect
     for h in ("ann", "bob"):
-        pt, _ = must(pt, ctx, {"type": "ack", "hero": h}, P(h))
+        pt, _ = must(pt, ctx, {**prop(pt), "type": "ack", "hero": h}, P(h))
     pt = gather(pt, ctx, "t1")                     # §1.2: the whole group at the exit, everyone agrees
     pt, _ = must(pt, ctx, {"type": "travel", "hero": "ann", "transition": "t1"}, P("ann"))
-    pt, _ = must(pt, ctx, {"type": "ack", "hero": "bob"}, P("bob"))
+    pt, _ = must(pt, ctx, {**prop(pt), "type": "ack", "hero": "bob"}, P("bob"))
     assert pt.scene == "s2" and pt.characters["ann"].inventory.count("pot.heal") == 1      # trigger drop
     pt, _ = must(pt, ctx, {"type": "end_turn", "hero": "ann"}, P("ann"))
     pt, _ = must(pt, ctx, {"type": "take_item", "hero": "bob", "object": "relic"}, P("bob"))
@@ -50,7 +55,7 @@ def test_v3_prepared_story_two_scenes():
     # back to s1 and into s2 again: nothing is granted twice
     pt = gather(pt, ctx, "t1")
     pt, _ = must(pt, ctx, {"type": "travel", "hero": "bob", "transition": "t1"}, P("bob"))
-    pt, _ = must(pt, ctx, {"type": "ack", "hero": "ann"}, P("ann"))
+    pt, _ = must(pt, ctx, {**prop(pt), "type": "ack", "hero": "ann"}, P("ann"))
     assert pt.scene == "s1"
     while pt.turn.active != "ann":
         pt, _ = must(pt, ctx, {"type": "end_turn", "hero": pt.turn.active}, P(pt.turn.active))
@@ -60,7 +65,7 @@ def test_v3_prepared_story_two_scenes():
     assert pt.pause is None                                              # the narrative point was one-shot
     pt = gather(pt, ctx, "t1")
     pt, _ = must(pt, ctx, {"type": "travel", "hero": "ann", "transition": "t1"}, P("ann"))
-    pt, _ = must(pt, ctx, {"type": "ack", "hero": "bob"}, P("bob"))
+    pt, _ = must(pt, ctx, {**prop(pt), "type": "ack", "hero": "bob"}, P("bob"))
     everyone = [c for h in ("ann", "bob") for c in pt.characters[h].inventory]
     assert everyone.count("pot.heal") == 1 and everyone.count("gear.amulet") + sum(
         1 for h in ("ann", "bob") if pt.characters[h].equipped.get("accessory") == "gear.amulet") == 1

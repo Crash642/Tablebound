@@ -1386,6 +1386,8 @@
   "errors.play.wrong_context": "Сейчас эту способность применить нельзя",
   "errors.play.silenced": "Под безмолвием способности недоступны",
   "errors.play.party_not_gathered": "Не все герои у выхода",
+  "errors.play.proposal_required": "Ответ должен относиться к конкретному предложению перехода — обновите экран",
+  "errors.play.stale_pause": "Эта пауза уже закончилась",
   "errors.play.stale_proposal": "Это предложение уже неактуально",
   "errors.play.no_dialogue": "Этому персонажу нечего сказать",
   "errors.play.no_such_item": "Такого предмета здесь нет",

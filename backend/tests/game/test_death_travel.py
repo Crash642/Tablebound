@@ -8,6 +8,11 @@ from .factory import hero, kinds, make_version, ok, rejected, start_game, tx_of
 BRUTE = [{"id": "b", "ref": "en.brute", "cell": {"x": 2, "y": 3}}]   # adjacent to ann (1,2), not to bob (1,1)
 
 
+
+def prop(pt) -> dict:
+    """Audit-2 P2: a transition answer names the proposal it answers."""
+    return {"proposal": pt.pause.data["proposal"]} if pt.pause is not None and pt.pause.kind == "transition" else {}
+
 def kill(pt, ctx, cid):
     tx = tx_of(pt, ctx)
     fx.kill(tx, tx.pt.characters[cid], None)
@@ -154,10 +159,10 @@ def test_travel_no_gm_needs_everyones_ack_and_pause_blocks_play():
     assert pt.pause.data["consented"] == ["ann"]
     rejected(pt, ctx, {"type": "move", "hero": "ann", "x": 7, "y": 2}, "paused")
     rejected(pt, ctx, {"type": "end_turn", "hero": "ann"}, "paused")
-    rejected(pt, ctx.as_actor(Actor.player("ann")), {"type": "ack", "hero": "bob"}, "forbidden")
-    rejected(pt, ctx.as_actor(Actor.player("ann")), {"type": "ack", "hero": "ann"}, "not_awaited")  # no double vote
+    rejected(pt, ctx.as_actor(Actor.player("ann")), {**prop(pt), "type": "ack", "hero": "bob"}, "forbidden")
+    rejected(pt, ctx.as_actor(Actor.player("ann")), {**prop(pt), "type": "ack", "hero": "ann"}, "not_awaited")  # no double vote
     assert pt.scene == "s1"
-    pt, _ = ok(pt, ctx.as_actor(Actor.player("bob")), {"type": "ack", "hero": "bob"})
+    pt, _ = ok(pt, ctx.as_actor(Actor.player("bob")), {**prop(pt), "type": "ack", "hero": "bob"})
     assert pt.scene == "s2" and pt.pause is None
     assert {pt.characters[h].pos.scene for h in ("ann", "bob")} == {"s2"}
 
@@ -167,14 +172,14 @@ def test_travel_declined_and_gm_does_not_vote_for_players():
     pt = gather(walk_to_exit(pt, ctx, ["ann", "bob"]), ctx, "t1")
     pt, _ = ok(pt, ctx, {"type": "travel", "hero": "ann", "transition": "t1"})
     assert pt.pause.awaiting == ["bob"]
-    rejected(pt, ctx.as_actor(Actor("gm")), {"type": "ack"}, "forbidden")            # GM never agrees for bob
-    pt, _ = ok(pt, ctx.as_actor(Actor("gm")), {"type": "ack", "accept": False})      # but may withdraw it
+    rejected(pt, ctx.as_actor(Actor("gm")), {**prop(pt), "type": "ack"}, "forbidden")            # GM never agrees for bob
+    pt, _ = ok(pt, ctx.as_actor(Actor("gm")), {**prop(pt), "type": "ack", "accept": False})      # but may withdraw it
     assert pt.pause is None and pt.scene == "s1"
     pt, _ = ok(pt, ctx, {"type": "travel", "hero": "ann", "transition": "t1"})
-    pt, _ = ok(pt, ctx.as_actor(Actor.player("bob")), {"type": "ack", "hero": "bob", "accept": False})
+    pt, _ = ok(pt, ctx.as_actor(Actor.player("bob")), {**prop(pt), "type": "ack", "hero": "bob", "accept": False})
     assert pt.pause is None and pt.scene == "s1"                                     # refusal: nothing moved
     pt, _ = ok(pt, ctx, {"type": "travel", "hero": "ann", "transition": "t1"})
-    pt, _ = ok(pt, ctx.as_actor(Actor.player("bob")), {"type": "ack", "hero": "bob"})
+    pt, _ = ok(pt, ctx.as_actor(Actor.player("bob")), {**prop(pt), "type": "ack", "hero": "bob"})
     assert pt.scene == "s2"
 
 

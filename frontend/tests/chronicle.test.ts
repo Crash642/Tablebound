@@ -24,3 +24,13 @@ describe('chronicle lines', () => {
     expect(line('dialogue_started', { hero: 's1.h1', npc: 's1.npc' })).toContain('"npc":"Страж"');
   });
 });
+
+// audit-2 P2: every answer to a pause names that pause; a transition answer names its exact proposal
+describe('ackBinding', () => {
+  it('binds a transition answer to the proposal shown (hero view or GM data)', async () => {
+    const { ackBinding } = await import('../src/game/panels');
+    expect(ackBinding({ id: 't1', kind: 'transition', proposal: 'tr-2' })).toEqual({ pause: 't1', proposal: 'tr-2' });
+    expect(ackBinding({ id: 't1', kind: 'transition', data: { proposal: 'tr-3' } })).toEqual({ pause: 't1', proposal: 'tr-3' });
+    expect(ackBinding({ id: 'n.intro', kind: 'narrative' })).toEqual({ pause: 'n.intro' });
+  });
+});

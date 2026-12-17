@@ -442,6 +442,13 @@ export function PendingCheck({ view, heroIds, cmd }: { view: GameView; heroIds: 
 
 // ------------------------------------------------------------------ pause (narrative / transition)
 
+/** Audit-2 P2: an answer names the pause it was given to and, for a transition, the exact proposal (tr-N), so a
+ * late or retried answer can never be applied to a newer proposal (the server refuses it). */
+export function ackBinding(p: { id: string; kind: string; proposal?: string | null; data?: Record<string, unknown> }): Record<string, unknown> {
+  const proposal = p.proposal ?? (p.data?.proposal as string | undefined) ?? null;
+  return { pause: p.id, ...(p.kind === 'transition' && proposal ? { proposal } : {}) };
+}
+
 export function PausePanel({ view, heroIds, gm, cmd, logs, host }: { view: GameView; heroIds: string[]; gm?: boolean; cmd: Cmd; logs: LogEntry[]; host?: boolean }) {
   const t = useT();
   const p = view.pause;
@@ -450,8 +457,9 @@ export function PausePanel({ view, heroIds, gm, cmd, logs, host }: { view: GameV
   const mine = gm ? p.awaiting.includes('gm') : heroIds.filter((h) => p.awaiting.includes(h));
   const canAck = gm ? p.awaiting.includes('gm') : (mine as string[]).length > 0;
   const ack = (accept: boolean) => {
-    if (gm) void cmd('ack', { accept });
-    else for (const h of mine as string[]) void cmd('ack', { hero: h, accept });
+    const bind = ackBinding(p);
+    if (gm) void cmd('ack', { accept, ...bind });
+    else for (const h of mine as string[]) void cmd('ack', { hero: h, accept, ...bind });
   };
   return (
     <section className={`pause-panel pause-${p.kind}`} data-testid="pause-panel" role="dialog" aria-label={t(`play.pause.${p.kind}`)}>

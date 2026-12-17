@@ -108,6 +108,8 @@ export interface PauseView {
   kind: string;
   id: string;
   awaiting: string[];
+  /** transition: the proposal (tr-N) an answer must name (audit-2 P2) */
+  proposal?: string | null;
   text?: string;
   text_id?: string | null;
   by?: string | null;
@@ -235,7 +237,7 @@ export interface GameView {
   remote?: {
     events: { id: string; name: string; category?: string }[];
     triggers: { id: string; source?: string }[];
-    pause: { kind: string; id: string; awaiting: string[] } | null;
+    pause: { kind: string; id: string; awaiting: string[]; proposal?: string | null; data?: Record<string, unknown> } | null;
     enemy_control: 'auto' | 'manual' | null;
     enemy_control_requested: 'auto' | 'manual' | null;
   };

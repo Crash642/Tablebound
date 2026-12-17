@@ -12,6 +12,10 @@ P = Actor.player
 TRANS = [{"id": "t1", "from_scene": "s1", "from_point": "out", "to_scene": "s2", "to_point": "in"}]
 
 
+def prop(pt) -> dict:
+    """Audit-2 P2: a transition answer names the proposal it answers."""
+    return {"proposal": pt.pause.data["proposal"]} if pt.pause is not None and pt.pause.kind == "transition" else {}
+
 def world(n_heroes=2, mode="no_gm"):
     v = make_world([scene("s1"), scene("s2")], transitions=TRANS)
     pt, ctx, _ = start(v, [hero(h) for h in ("ann", "bob", "cid", "dan")[:n_heroes]], mode=mode)
@@ -39,15 +43,22 @@ def test_a4_one_agrees_nothing_moves_refusal_cancels_new_proposal_moves_once():
     pt, _ = travel(pt, ctx)
     assert pt.scene == "s1" and pt.pause.awaiting == ["bob"]
     proposal = pt.pause.data["proposal"]
-    pt, _ = must(pt, ctx, {"type": "ack", "hero": "bob", "accept": False}, P("bob"))
+    pt, _ = must(pt, ctx, {**prop(pt), "type": "ack", "hero": "bob", "accept": False}, P("bob"))
     assert pt.scene == "s1" and pt.pause is None and {h.pos.scene for h in pt.hero_chars()} == {"s1"}
     pt, _ = travel(pt, ctx)
+    assert pt.pause.data["proposal"] != proposal
+    # audit-2 P2: an answer without a proposal id or for the declined proposal never applies to the new one
+    refuse(pt, ctx, {"type": "ack", "hero": "bob"}, "proposal_required", P("bob"))
+    refuse(pt, ctx, {"type": "ack", "hero": "bob", "accept": False}, "proposal_required", P("bob"))
     refuse(pt, ctx, {"type": "ack", "hero": "bob", "proposal": proposal}, "stale_proposal", P("bob"))
+    refuse(pt, ctx, {"type": "ack", "hero": "bob", "accept": False, "proposal": proposal}, "stale_proposal", P("bob"))
+    refuse(pt, ctx, {**prop(pt), "type": "ack", "hero": "bob", "pause": "t-other"}, "stale_pause", P("bob"))
+    assert pt.scene == "s1" and pt.pause.awaiting == ["bob"]
     ok_state, out = must(pt, ctx, {"type": "ack", "hero": "bob", "proposal": pt.pause.data["proposal"]}, P("bob"))
     assert ok_state.scene == "s2" and [e.kind for e in out.logs].count("transition") == 1
     assert [e.kind for e in out.logs].count("scene_entered") == 1
     # duplicate / concurrent second vote on the old state cannot move the group again
-    refuse(ok_state, ctx, {"type": "ack", "hero": "bob"}, "not_paused", P("bob"))
+    refuse(ok_state, ctx, {**prop(ok_state), "type": "ack", "hero": "bob"}, "not_paused", P("bob"))
     cells = [h.pos.cell() for h in ok_state.hero_chars()]
     assert len(set(cells)) == 2 and all(c is not None for c in cells)
 
@@ -61,10 +72,10 @@ def test_a4_single_hero_needs_only_own_explicit_action_and_four_heroes_all_agree
     pt = gather(pt, ctx, "t1")
     pt, _ = travel(pt, ctx)
     for h in ("bob", "cid"):
-        pt, _ = must(pt, ctx, {"type": "ack", "hero": h}, P(h))
+        pt, _ = must(pt, ctx, {**prop(pt), "type": "ack", "hero": h}, P(h))
         assert pt.scene == "s1"
-    refuse(pt, ctx, {"type": "ack", "hero": "dan"}, "forbidden", P("cid"))    # nobody votes for another hero
-    pt, _ = must(pt, ctx, {"type": "ack", "hero": "dan"}, P("dan"))
+    refuse(pt, ctx, {**prop(pt), "type": "ack", "hero": "dan"}, "forbidden", P("cid"))    # nobody votes for another hero
+    pt, _ = must(pt, ctx, {**prop(pt), "type": "ack", "hero": "dan"}, P("dan"))
     assert pt.scene == "s2" and {h.pos.scene for h in pt.hero_chars()} == {"s2"}
 
 
@@ -76,8 +87,8 @@ def test_a4_dead_hero_is_not_a_voter_and_gm_cannot_vote():
     pt = gather(pt, ctx, "t1")
     pt, _ = travel(pt, ctx)
     assert pt.pause.awaiting == ["bob"]
-    refuse(pt, ctx, {"type": "ack"}, "forbidden", Actor("gm"))
-    pt, _ = must(pt, ctx, {"type": "ack", "hero": "bob"}, P("bob"))
+    refuse(pt, ctx, {**prop(pt), "type": "ack"}, "forbidden", Actor("gm"))
+    pt, _ = must(pt, ctx, {**prop(pt), "type": "ack", "hero": "bob"}, P("bob"))
     assert pt.scene == "s2"
 
 

@@ -18,6 +18,7 @@ import { disableLibraryNames, useDefs } from './names';
 import {
   Abilities, CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, Inventory, LogList, PausePanel, PendingCheck, QuestList, TeamList, TurnBar, LastCheck, turnState, TurnBanner,
   CLOSES_PANEL,
+  ackBinding,
 } from './panels';
 import { defIds } from './SoloScreen';
 import type { GameHandle } from './useGame';
@@ -309,8 +310,8 @@ function GmRemote({ g }: { g: GameHandle }) {
               <div>
                 <div>{t(`play.pause.${r.pause.kind}`)} · {t('play.pause.awaiting', { who: r.pause.awaiting.map((a) => (a === 'gm' ? t('play.gm') : charName(view, a))).join(', ') })}</div>
                 <div className="act-buttons">
-                  {r.pause.awaiting.includes('gm') && <button className="primary big" disabled={g.busy} onClick={() => void cmd('ack', { accept: true })} data-testid="remote-ack">{t('play.pause.continue')}</button>}
-                  {r.pause.awaiting.includes('gm') && r.pause.kind === 'transition' && <button disabled={g.busy} onClick={() => void cmd('ack', { accept: false })}>{t('play.pause.decline')}</button>}
+                  {r.pause.awaiting.includes('gm') && <button className="primary big" disabled={g.busy} onClick={() => r.pause && void cmd('ack', { accept: true, ...ackBinding(r.pause) })} data-testid="remote-ack">{t('play.pause.continue')}</button>}
+                  {r.pause.awaiting.includes('gm') && r.pause.kind === 'transition' && <button disabled={g.busy} onClick={() => r.pause && void cmd('ack', { accept: false, ...ackBinding(r.pause) })}>{t('play.pause.decline')}</button>}
                   {r.pause.kind === 'narrative' && <button disabled={g.busy} onClick={() => void cmd('narrative_skip_wait', {})} data-testid="remote-skip">{t('play.pause.skip_wait')}</button>}
                 </div>
               </div>

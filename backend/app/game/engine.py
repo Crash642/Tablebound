@@ -285,7 +285,11 @@ class AckCmd(Cmd):
     type: Literal["ack"] = "ack"
     hero: str | None = None         # None = acknowledged as GM
     accept: bool = True
-    proposal: str | None = Field(default=None, max_length=32)   # a transition proposal id: a stale answer is refused
+    # audit-2 P2: an answer is bound to what the player saw. A transition answer MUST name its proposal (tr-N):
+    # without it, or for an older proposal, it is refused, so a retried/late consent can never apply to a newer
+    # proposal. `pause` (optional for narration) names the pause id the answer was given to.
+    proposal: str | None = Field(default=None, max_length=32)
+    pause: str | None = Field(default=None, max_length=64)
 
 
 class DebugSetHpCmd(Cmd):
@@ -2138,8 +2142,12 @@ def _h_ack(tx: Tx, cmd: AckCmd) -> None:
     if pt.pause is None:
         raise EngineReject("not_paused", "nothing to acknowledge")
     pause = pt.pause
+    if cmd.pause is not None and cmd.pause != pause.id:
+        raise EngineReject("stale_pause", "that pause is no longer open")
     if pause.kind == "transition":
-        if cmd.proposal is not None and cmd.proposal != pause.data.get("proposal"):
+        if cmd.proposal is None:
+            raise EngineReject("proposal_required", "name the transition proposal you answer")
+        if cmd.proposal != pause.data.get("proposal"):
             raise EngineReject("stale_proposal", "that transition proposal is no longer open")
         _ack_transition(tx, cmd, pause)
         return

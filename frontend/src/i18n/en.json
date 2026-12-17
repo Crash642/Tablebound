@@ -1372,6 +1372,8 @@
   "errors.play.wrong_context": "This ability cannot be used now",
   "errors.play.silenced": "Silenced: abilities are unavailable",
   "errors.play.party_not_gathered": "Not every hero is at the exit",
+  "errors.play.proposal_required": "An answer must name the transition proposal — refresh the screen",
+  "errors.play.stale_pause": "That pause is already over",
   "errors.play.stale_proposal": "That proposal is no longer current",
   "errors.play.no_dialogue": "This character has nothing to say",
   "errors.play.no_such_item": "That item is not here",

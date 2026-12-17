@@ -93,7 +93,8 @@ class Driver:
             guard += 1
             assert guard < 50, f"pause does not close: {self.pt.pause}"
             who = self.pt.pause.awaiting[0]
-            self.do({"type": "ack", "hero": None if who == "gm" else who, "accept": True})
+            prop = {"proposal": self.pt.pause.data["proposal"]} if self.pt.pause.kind == "transition" else {}
+            self.do({"type": "ack", "hero": None if who == "gm" else who, "accept": True, **prop})
 
     def _ensure_turn(self, hid: str, budget: int = 40) -> None:
         for _ in range(budget):
