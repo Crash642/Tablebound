@@ -69,16 +69,32 @@ def _bfs(space: Space, start: Cell, max_steps: int, avoid: set[Cell]) -> dict[Ce
         for n in neighbours(cur, space.adjacency):
             if n in prev or not space.passable(n):
                 continue
-            if space.adjacency == "chebyshev" and n[0] != cur[0] and n[1] != cur[1]:
-                # no diagonal corner cutting through two blocked orthogonal cells
-                if not space.static_free((n[0], cur[1])) and not space.static_free((cur[0], n[1])):
-                    continue
+            if not corner_ok(space, cur, n):
+                continue          # no diagonal corner cutting through two blocked orthogonal cells
             prev[n] = cur
             depth[n] = depth[cur] + 1
             if n in avoid:
                 continue          # may end on a known trap, never route through it
             q.append(n)
     return prev
+
+
+def corner_ok(space: Space, a: Cell, b: Cell) -> bool:
+    """A diagonal step a->b may not cut a corner between two blocked orthogonal cells (same rule as movement)."""
+    if space.adjacency != "chebyshev" or a[0] == b[0] or a[1] == b[1]:
+        return True
+    return space.static_free((b[0], a[1])) or space.static_free((a[0], b[1]))
+
+
+def at_point(space: Space, hero: Cell, point: Cell) -> bool:
+    """Audit-2 P3: a hero stands in the reachable area of a map point (an exit): on the point, or one legal step
+    from it — adjacent by the ruleset's adjacency and, diagonally, not across a wall corner (the movement rule).
+    Other characters never block a gathering; a point drawn on a wall or a door is reached the same way."""
+    if hero == point:
+        return True
+    if distance(hero, point, space.adjacency) > 1:
+        return False
+    return corner_ok(space, hero, point)
 
 
 def reachable(space: Space, start: Cell, max_steps: int) -> list[Cell]:

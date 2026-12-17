@@ -2042,9 +2042,21 @@ def _travel_from_object(tx: Tx, ch: Character, obj: ObjectState) -> None:
     raise EngineReject("unknown_transition", "this does not lead anywhere")
 
 
+def hero_at_point(tx: Tx, h: Character, c: tuple[int, int]) -> bool:
+    """Audit-2 P3: on the point or one legal step from it on the current map (grid.at_point) — the one rule the
+    view (party_near/party_far), the proposal and the final commit all use."""
+    hc = h.pos.cell()
+    if hc is None:
+        return False
+    sp = tx.space(h.id)
+    if sp is None:
+        return tx.distance(hc, c) <= 1
+    return grid.at_point(sp, hc, c)
+
+
 def party_at_exit(tx: Tx, t: Transition, reverse: bool) -> tuple[list[str], list[str]]:
     """(near, far) living heroes of the current scene relative to the exit point (same rule the view shows).
-    Near = within the engine's interaction radius (adjacent cell, Chebyshev/ruleset adjacency) of the exit point."""
+    Near = standing in the reachable exit area (hero_at_point): distance alone is not enough."""
     m = tx.map()
     c = _point_cell(m, t.to_point if reverse else t.from_point)
     near, far = [], []
@@ -2054,7 +2066,7 @@ def party_at_exit(tx: Tx, t: Transition, reverse: bool) -> tuple[list[str], list
         if not tx.in_scene(h):
             far.append(h.id)
             continue
-        if c is None or (h.pos.cell() is not None and tx.distance(h.pos.cell(), c) <= 1):
+        if c is None or hero_at_point(tx, h, c):
             near.append(h.id)
         else:
             far.append(h.id)
@@ -2071,7 +2083,7 @@ def _start_travel(tx: Tx, ch: Character, t: Transition, reverse: bool) -> None:
     m = tx.map()
     src_point = t.to_point if reverse else t.from_point
     c = _point_cell(m, src_point)
-    if c is not None and tx.distance(ch.pos.cell(), c) > 1:
+    if c is not None and not hero_at_point(tx, ch, c):
         raise EngineReject("too_far", "go to the exit first")
     if not _condition_ok(tx, t.condition, ch):
         raise EngineReject("condition_unmet", "the way is closed")
