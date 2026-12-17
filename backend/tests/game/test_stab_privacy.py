@@ -98,6 +98,6 @@ def test_secret_risky_answer_check_is_private_in_physical_mode():
 def test_public_answers_stay_public():
     pt, ctx = game(rng=ScriptedRng())
     pt, out = must(pt, ctx, {"type": "dialogue_start", "hero": "ann", "npc": "s1.g"}, ANN)
-    pt, out = must(pt, ctx, {"type": "dialogue_choose", "session": "dlg-1", "step": 0, "option": "bye"}, BOB)
+    pt, out = must(pt, ctx, {"type": "dialogue_choose", "session": "dlg-1", "step": 0, "option": "bye"}, ANN)
     raw = [e.model_dump(mode="json") for e in out.logs]
     assert any(e["kind"] == "dialogue_choice" for e in visible_log(raw, Audience("heroes", ("bob",))))

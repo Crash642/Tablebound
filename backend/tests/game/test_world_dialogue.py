@@ -87,12 +87,18 @@ def test_risky_option_is_a_meaningful_check_that_ends_the_turn():
             assert ann.hp == ann.max_hp - 1 and pt.world["dialogue"]["active"] is None
 
 
-def test_risky_option_needs_the_heros_turn():
+def test_open_dialogue_blocks_end_turn_and_cannot_be_taken_over():
+    # Stabilization D08/D32 (owner's playtest): ending the turn with an open conversation and answering it from
+    # another phone used to be allowed; the conversation is now finished/left by its own hero first.
     pt, ctx = game(mode="no_gm", heroes=("ann", "bob"))
-    pt, _ = must(pt, ctx, {"type": "dialogue_start", "hero": "ann", "npc": "s1.vil"})
-    pt, _ = must(pt, ctx, {"type": "end_turn", "hero": "ann"})
-    refuse(pt, ctx, choose(0, "bluff"), "not_your_turn")
-    pt, _ = must(pt, ctx, choose(0, "gossip"), BOB)            # public talk: another party player may answer
+    pt, _ = must(pt, ctx, {"type": "dialogue_start", "hero": "ann", "npc": "s1.vil"}, ANN)
+    refuse(pt, ctx, {"type": "end_turn", "hero": "ann"}, "dialogue_active", ANN)
+    refuse(pt, ctx, {"type": "move", "hero": "ann", "x": 1, "y": 3}, "dialogue_active", ANN)
+    refuse(pt, ctx, choose(0, "gossip"), "forbidden", BOB)
+    pt, _ = must(pt, ctx, choose(0, "gossip"), ANN)
+    pt, _ = must(pt, ctx, {"type": "dialogue_leave", "session": "dlg-1"}, ANN)
+    pt, _ = must(pt, ctx, {"type": "end_turn", "hero": "ann"}, ANN)
+    assert pt.turn.active == "bob"
 
 
 def test_first_valid_choice_wins_between_gm_and_player():

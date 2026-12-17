@@ -120,3 +120,25 @@ def wilson(hits: int, n: int, z: float = 3.29) -> tuple[float, float]:
     centre = (p + z * z / (2 * n)) / den
     half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / den
     return centre - half, centre + half
+
+
+def gather(pt: Playthrough, ctx: EngineContext, transition: str, heroes: list[str] | None = None) -> Playthrough:
+    """Test setup: put the living heroes on free cells next to the exit point of ``transition`` (§1.2 needs the
+    whole group there). Mutates a copy of the state only (fixture), never through a game command."""
+    from app.game import grid
+    from app.game.engine import Tx, _point_cell
+    from app.game.state import Pos
+    pt = pt.model_copy(deep=True)
+    t = next(x for x in ctx.version.campaign.transitions if x.id == transition)
+    point = t.from_point if t.from_scene == pt.scene else t.to_point
+    tx = Tx(pt, ctx)
+    c = _point_cell(tx.map(), point)
+    ids = [h for h in (heroes or pt.heroes) if pt.characters[h].alive]
+    for h in ids:
+        ch = pt.characters[h]
+        if ch.pos.cell() is not None and tx.distance(ch.pos.cell(), c) <= 1:
+            continue
+        sp = tx.space(h)
+        spot = next(s for s in grid.free_cells_near(sp, c, 9) if tx.distance(s, c) <= 1)
+        ch.pos = Pos(scene=pt.scene, x=spot[0], y=spot[1])
+    return pt

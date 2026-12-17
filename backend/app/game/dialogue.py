@@ -15,8 +15,11 @@
 * First valid choice wins: a choice carries ``session`` + ``step``; the step advances with every accepted
   choice, so an older/second choice (another phone, the GM, a retry) is refused as ``stale_choice``
   and only one result is ever applied.
-* Who may choose: a public session — any player controlling a living party hero, or the GM on behalf
-  of the party; a private session or a secret option — only the session hero's controller.
+* Who may choose (D08): the session hero's own controller; in GM mode the GM may answer a public session on
+  behalf of the party. Another phone never continues or takes over a conversation. While a session is open
+  the engine refuses movement, end of turn and every other action (``dialogue_active``); a risky answer's
+  turn end is applied once, when the conversation closes (D32). A secret answer makes the rest of the
+  conversation private to its owner (D01).
 * ``universal_dialogues(catalog)`` — the reusable pool: universal, supported dialogues that no
   campaign-bound (story) NPC uses. Story dialogues never leak into it.
 * Emits ``dialogue_choice(dialogue, option, hero, node, success)`` (quests, triggers listen).
@@ -104,6 +107,9 @@ def _end(tx: "Tx", session: dict[str, Any], reason: str) -> None:
     st["active"] = None
     st["history"].append({"id": session["id"], "dialogue": session["dialogue"], "end": reason})
     tx.log("dialogue_ended", _aud(session), session=session["id"], reason=reason)
+    t = tx.pt.turn
+    if t.acted and t.active == session["hero"]:
+        tx.end_turn_requested = True      # the risky answer's turn end, deferred until the conversation closed
 
 
 def _advance(tx: "Tx", session: dict[str, Any], nxt: str | None) -> None:
@@ -163,10 +169,7 @@ def _may_choose(tx: "Tx", session: dict[str, Any], secret: bool) -> None:
     if a.role == "system":
         return
     if a.role == "player":
-        if session["hero"] in a.heroes:
-            return
-        if not session["private"] and not secret and any(
-                h in a.heroes and tx.pt.characters[h].alive for h in tx.pt.heroes):
+        if session["hero"] in a.heroes:     # D08: answered by the speaking hero's own device, never taken over
             return
     elif a.role == "gm" and is_gm(tx) and not session["private"] and not secret:
         return

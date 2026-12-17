@@ -284,6 +284,7 @@ class AckCmd(Cmd):
     type: Literal["ack"] = "ack"
     hero: str | None = None         # None = acknowledged as GM
     accept: bool = True
+    proposal: str | None = Field(default=None, max_length=32)   # a transition proposal id: a stale answer is refused
 
 
 class DebugSetHpCmd(Cmd):
@@ -598,6 +599,12 @@ def apply(pt: Playthrough, cmd: Cmd | dict[str, Any], ctx: EngineContext) -> Out
 # ====================================================================== gate & dispatch
 
 GM_COMMANDS = ("gm_set_enemy_control", "enemy_act")
+DIALOGUE_ALLOWED = ("dialogue_choose", "dialogue_leave", "roll", "ack", "narrative_skip_wait", "challenge_vote",
+                    "challenge_refuse", "challenge_close")
+
+
+def dialogue_open(pt: Playthrough) -> dict[str, Any] | None:
+    return (pt.world.get("dialogue") or {}).get("active")
 
 
 def _gate(tx: Tx, cmd: Cmd) -> None:
@@ -626,6 +633,9 @@ def _gate(tx: Tx, cmd: Cmd) -> None:
         raise EngineReject("paused", "the game is paused until the current narration/confirmation is acknowledged")
     if pt.pending is not None and cmd.type not in ("roll", "gm_set_enemy_control") and not cmd.type.startswith("debug_"):
         raise EngineReject("check_pending", "a check is waiting for its dice")
+    if dialogue_open(pt) and cmd.type not in DIALOGUE_ALLOWED and not cmd.type.startswith(("debug_", "gm_")):
+        # D08/D32: an open conversation is finished or left first (no walking away, no end of turn, no other action)
+        raise EngineReject("dialogue_active", "finish or leave the conversation first")
 
 
 def _dispatch(tx: Tx, cmd: Cmd) -> None:
@@ -643,8 +653,8 @@ def _finish(tx: Tx) -> None:
     act = tx.pt.characters.get(pt.turn.active or "")
     if act is not None and not act.alive and pt.pending is None:
         tx.end_turn_requested = True
-    if tx.end_turn_requested and pt.turn.active is not None and pt.pending is None:
-        _close_turn(tx)
+    if tx.end_turn_requested and pt.turn.active is not None and pt.pending is None and not dialogue_open(pt):
+        _close_turn(tx)     # a turn ended by a risky answer closes when the conversation is over (D32)
     if _check_outcome(tx):
         return
     if pt.turn.active is None and pt.pause is None and pt.pending is None:
@@ -1791,7 +1801,29 @@ def _travel_from_object(tx: Tx, ch: Character, obj: ObjectState) -> None:
     raise EngineReject("unknown_transition", "this does not lead anywhere")
 
 
+def party_at_exit(tx: Tx, t: Transition, reverse: bool) -> tuple[list[str], list[str]]:
+    """(near, far) living heroes of the current scene relative to the exit point (same rule the view shows).
+    Near = within the engine's interaction radius (adjacent cell, Chebyshev/ruleset adjacency) of the exit point."""
+    m = tx.map()
+    c = _point_cell(m, t.to_point if reverse else t.from_point)
+    near, far = [], []
+    for h in tx.pt.hero_chars():
+        if not h.alive:
+            continue                        # a permanently dead hero is not a voter
+        if not tx.in_scene(h):
+            far.append(h.id)
+            continue
+        if c is None or (h.pos.cell() is not None and tx.distance(h.pos.cell(), c) <= 1):
+            near.append(h.id)
+        else:
+            far.append(h.id)
+    return near, far
+
+
 def _start_travel(tx: Tx, ch: Character, t: Transition, reverse: bool) -> None:
+    """§1.2 / D09 / D37: a normal transition happens only when EVERY living hero stands at the exit and EVERY one
+    explicitly agreed. Pressing the exit is the initiator's own consent; silence, a timeout, a disconnect or the
+    end of a turn never count. The GM does not vote for the players."""
     pt = tx.pt
     if pt.combat:
         raise EngineReject("combat_in_progress", "you cannot leave during a fight")
@@ -1802,12 +1834,52 @@ def _start_travel(tx: Tx, ch: Character, t: Transition, reverse: bool) -> None:
         raise EngineReject("too_far", "go to the exit first")
     if not _condition_ok(tx, t.condition, ch):
         raise EngineReject("condition_unmet", "the way is closed")
+    near, far = party_at_exit(tx, t, reverse)
+    if far:
+        names = ", ".join(pt.characters[h].name for h in far)
+        raise EngineReject("party_not_gathered", f"everyone must gather at the exit first (still away: {names})")
+    consented = [ch.id]
     if pt.mode in ("solo", "test"):
-        _do_travel(tx, t, reverse)
+        # solo: one player controls every hero on one PC, the press is that player's explicit decision for all
+        # of them; test: the editor's debug play. Never in a multi-device party (no_gm / gm).
+        consented = list(near)
+    awaiting = [h for h in near if h not in consented]
+    pt.world.setdefault("travel", {"seq": 0})
+    pt.world["travel"]["seq"] = int(pt.world["travel"].get("seq", 0)) + 1
+    proposal = f"tr-{pt.world['travel']['seq']}"
+    data = {"reverse": reverse, "by": ch.id, "proposal": proposal, "scene": pt.scene, "consented": consented,
+            "required": list(near)}
+    tx.log("transition_proposed", "all", transition=t.id, by=ch.id, proposal=proposal, awaiting=awaiting,
+           consented=consented)
+    if not awaiting:
+        _commit_travel(tx, t.id, data)
         return
-    awaiting = ["gm"] if pt.mode == "gm" else [h.id for h in pt.hero_chars() if h.alive]
-    pt.pause = Pause(kind="transition", id=t.id, awaiting=awaiting, data={"reverse": reverse, "by": ch.id})
-    tx.log("transition_proposed", "all", transition=t.id, by=ch.id, awaiting=awaiting)
+    pt.pause = Pause(kind="transition", id=t.id, awaiting=awaiting, data=data)
+
+
+def _commit_travel(tx: Tx, tid: str, data: dict[str, Any]) -> None:
+    """Re-check the whole group, the exit and the consents in one step, then move everyone exactly once."""
+    pt = tx.pt
+    t = next((x for x in tx.ctx.version.campaign.transitions if x.id == tid), None)
+    reverse = bool(data.get("reverse"))
+    reason = None
+    if t is None or pt.scene != data.get("scene"):
+        reason = "scene_changed"
+    elif pt.combat:
+        reason = "combat_in_progress"
+    else:
+        near, far = party_at_exit(tx, t, reverse)
+        initiator = pt.characters.get(data.get("by", ""))
+        if far or set(near) != set(data.get("required", [])):
+            reason = "party_changed"
+        elif not set(near) <= set(data.get("consented", [])):
+            reason = "consent_missing"
+        elif initiator is None or not _condition_ok(tx, t.condition, initiator if initiator.alive else None):
+            reason = "condition_unmet"
+    if reason is not None:
+        tx.log("transition_cancelled", "all", transition=tid, proposal=data.get("proposal"), reason=reason)
+        return
+    _do_travel(tx, t, reverse)  # type: ignore[arg-type]
 
 
 def _do_travel(tx: Tx, t: Transition, reverse: bool) -> None:
@@ -1819,16 +1891,21 @@ def _do_travel(tx: Tx, t: Transition, reverse: bool) -> None:
 
 def _resolve_transition(tx: Tx, pause: Pause, accepted: bool) -> None:
     if not accepted:
-        tx.log("transition_declined", "all", transition=pause.id)
+        tx.log("transition_declined", "all", transition=pause.id, proposal=pause.data.get("proposal"))
         return
-    t = next(t for t in tx.ctx.version.campaign.transitions if t.id == pause.id)
-    _do_travel(tx, t, bool(pause.data.get("reverse")))
+    _commit_travel(tx, pause.id, pause.data)
 
 
 def _h_ack(tx: Tx, cmd: AckCmd) -> None:
     pt = tx.pt
     if pt.pause is None:
         raise EngineReject("not_paused", "nothing to acknowledge")
+    pause = pt.pause
+    if pause.kind == "transition":
+        if cmd.proposal is not None and cmd.proposal != pause.data.get("proposal"):
+            raise EngineReject("stale_proposal", "that transition proposal is no longer open")
+        _ack_transition(tx, cmd, pause)
+        return
     if cmd.hero is None:
         _require_gm(tx)
         who = "gm"
@@ -1837,7 +1914,6 @@ def _h_ack(tx: Tx, cmd: AckCmd) -> None:
         who = cmd.hero
     if who not in pt.pause.awaiting:
         raise EngineReject("not_awaited", "no acknowledgement is expected from you")
-    pause = pt.pause
     if not cmd.accept:
         pt.pause = None
         tx.log("pause_ended", "all", kind=pause.kind, id=pause.id, accepted=False, by=who)
@@ -1849,6 +1925,36 @@ def _h_ack(tx: Tx, cmd: AckCmd) -> None:
         pt.pause = None
         tx.log("pause_ended", "all", kind=pause.kind, id=pause.id, accepted=True)
         _resolve_pause(tx, pause, True)
+
+
+def _ack_transition(tx: Tx, cmd: AckCmd, pause: Pause) -> None:
+    """Each awaited hero answers for itself (its own device). A refusal cancels the proposal; the initiator, the
+    host or the GM may withdraw it (never accept it for somebody else)."""
+    pt = tx.pt
+    if cmd.hero is None:
+        a = tx.ctx.actor
+        if cmd.accept or not (a.role in ("system", "host") or (a.role == "gm" and pt.mode in ("gm", "test"))):
+            raise EngineReject("forbidden", "only the heroes' own players answer a transition")
+        who = "gm"
+    else:
+        _authorize_hero(tx, cmd.hero)
+        who = cmd.hero
+        if cmd.accept and who not in pause.awaiting:
+            raise EngineReject("not_awaited", "no answer is expected from this hero")
+        if not cmd.accept and who not in pause.awaiting and who != pause.data.get("by"):
+            raise EngineReject("not_awaited", "no answer is expected from this hero")
+    if not cmd.accept:
+        pt.pause = None
+        tx.log("pause_ended", "all", kind=pause.kind, id=pause.id, accepted=False, by=who)
+        _resolve_transition(tx, pause, False)
+        return
+    pause.awaiting.remove(who)
+    pause.data["consented"] = list(pause.data.get("consented", [])) + [who]
+    tx.log("ack", "all", kind=pause.kind, id=pause.id, by=who, awaiting=list(pause.awaiting))
+    if not pause.awaiting:
+        pt.pause = None
+        tx.log("pause_ended", "all", kind=pause.kind, id=pause.id, accepted=True)
+        _resolve_transition(tx, pause, True)
 
 
 def _resolve_pause(tx: Tx, pause: Pause, accepted: bool) -> None:

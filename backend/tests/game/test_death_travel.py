@@ -101,6 +101,8 @@ def test_g11_physical_revive_is_one_pending_check():
 
 # ---------------------------------------------------------------- travel / pause / victory
 
+from .world_factory import gather  # noqa: E402
+
 VAULT = {"id": "map.vault", "name": "Vault", "grid": {"cols": 4, "rows": 4, "cell_px": 64},
          "blocked": ["....", "....", "....", "...."],
          "points": [{"id": "in", "kind": "entry", "cell": {"x": 0, "y": 0}}]}
@@ -143,31 +145,36 @@ def test_travel_solo_and_return_keeps_scene_instance_state():
 
 
 def test_travel_no_gm_needs_everyones_ack_and_pause_blocks_play():
+    # §1.2 (owner, stabilization): pressing the exit is the initiator's own consent; every other living hero at
+    # the exit answers for itself, then the whole group moves once.
     pt, ctx = start_game(two_scenes(), [hero("ann"), hero("bob")], mode="no_gm")
-    pt = walk_to_exit(pt, ctx, ["ann", "bob"])
+    pt = gather(walk_to_exit(pt, ctx, ["ann", "bob"]), ctx, "t1")
     pt, out = ok(pt, ctx, {"type": "travel", "hero": "ann", "transition": "t1"})
-    assert pt.pause.kind == "transition" and pt.pause.awaiting == ["ann", "bob"] and pt.scene == "s1"
+    assert pt.pause.kind == "transition" and pt.pause.awaiting == ["bob"] and pt.scene == "s1"
+    assert pt.pause.data["consented"] == ["ann"]
     rejected(pt, ctx, {"type": "move", "hero": "ann", "x": 7, "y": 2}, "paused")
     rejected(pt, ctx, {"type": "end_turn", "hero": "ann"}, "paused")
-    rejected(pt, ctx.as_actor(Actor.player("bob")), {"type": "ack", "hero": "ann"}, "forbidden")
-    pt, _ = ok(pt, ctx.as_actor(Actor.player("ann")), {"type": "ack", "hero": "ann"})
-    rejected(pt, ctx, {"type": "ack", "hero": "ann"}, "not_awaited")          # duplicate ack
+    rejected(pt, ctx.as_actor(Actor.player("ann")), {"type": "ack", "hero": "bob"}, "forbidden")
+    rejected(pt, ctx.as_actor(Actor.player("ann")), {"type": "ack", "hero": "ann"}, "not_awaited")  # no double vote
     assert pt.scene == "s1"
     pt, _ = ok(pt, ctx.as_actor(Actor.player("bob")), {"type": "ack", "hero": "bob"})
     assert pt.scene == "s2" and pt.pause is None
     assert {pt.characters[h].pos.scene for h in ("ann", "bob")} == {"s2"}
 
 
-def test_travel_declined_and_gm_confirmation():
-    pt, ctx = start_game(two_scenes(), [hero("ann")], mode="gm")
-    pt = walk_to_exit(pt, ctx, ["ann"])
+def test_travel_declined_and_gm_does_not_vote_for_players():
+    pt, ctx = start_game(two_scenes(), [hero("ann"), hero("bob")], mode="gm")
+    pt = gather(walk_to_exit(pt, ctx, ["ann", "bob"]), ctx, "t1")
     pt, _ = ok(pt, ctx, {"type": "travel", "hero": "ann", "transition": "t1"})
-    assert pt.pause.awaiting == ["gm"]
-    rejected(pt, ctx.as_actor(Actor.player("ann")), {"type": "ack"}, "forbidden")
-    pt, _ = ok(pt, ctx.as_actor(Actor("gm")), {"type": "ack", "accept": False})
+    assert pt.pause.awaiting == ["bob"]
+    rejected(pt, ctx.as_actor(Actor("gm")), {"type": "ack"}, "forbidden")            # GM never agrees for bob
+    pt, _ = ok(pt, ctx.as_actor(Actor("gm")), {"type": "ack", "accept": False})      # but may withdraw it
     assert pt.pause is None and pt.scene == "s1"
     pt, _ = ok(pt, ctx, {"type": "travel", "hero": "ann", "transition": "t1"})
-    pt, _ = ok(pt, ctx.as_actor(Actor("gm")), {"type": "ack"})
+    pt, _ = ok(pt, ctx.as_actor(Actor.player("bob")), {"type": "ack", "hero": "bob", "accept": False})
+    assert pt.pause is None and pt.scene == "s1"                                     # refusal: nothing moved
+    pt, _ = ok(pt, ctx, {"type": "travel", "hero": "ann", "transition": "t1"})
+    pt, _ = ok(pt, ctx.as_actor(Actor.player("bob")), {"type": "ack", "hero": "bob"})
     assert pt.scene == "s2"
 
 

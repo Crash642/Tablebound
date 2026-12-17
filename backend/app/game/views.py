@@ -123,6 +123,9 @@ def _pause_public(pt: Playthrough, ctx: "EngineContext") -> dict[str, Any] | Non
         t = next((t for t in ctx.version.campaign.transitions if t.id == p.id), None)
         dest = None if t is None else (t.from_scene if p.data.get("reverse") else t.to_scene)
         out["by"] = p.data.get("by")
+        out["proposal"] = p.data.get("proposal")
+        out["consented"] = list(p.data.get("consented", []))
+        out["required"] = list(p.data.get("required", []))
         out["to_scene_name"] = _scene_name(ctx, dest) if dest and _entered(pt, dest) else None
     return out
 
@@ -138,6 +141,7 @@ def _exits(pt: Playthrough, ctx: "EngineContext", viewer: str) -> list[dict[str,
         judges = [pt.characters[viewer[5:]]]
     else:
         judges = [h for h in pt.hero_chars() if h.alive]
+    from app.game.engine import party_at_exit
     tx = Tx(pt, ctx)   # read-only use
     out = []
     for t in ctx.version.campaign.transitions:
@@ -151,7 +155,9 @@ def _exits(pt: Playthrough, ctx: "EngineContext", viewer: str) -> list[dict[str,
         cell = (p.cell.x, p.cell.y) if p is not None and p.cell is not None else None
         if not gm and cell is not None and not _explored(pt, pt.scene, *cell):
             continue
+        near, far = party_at_exit(tx, t, t.from_scene != pt.scene)
         out.append({"transition": t.id, "point": pid, "x": cell[0] if cell else None, "y": cell[1] if cell else None,
+                    "party_near": near, "party_far": far,
                     "to_scene_name": _scene_name(ctx, dest) if gm or _entered(pt, dest) else None,
                     "condition_met": any(condition_ok(tx, t.condition, h) for h in judges) if judges
                     else condition_ok(tx, t.condition, None),

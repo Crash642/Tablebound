@@ -318,6 +318,11 @@ def _structure(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules
                 sink.add("error", "start_point_missing", f"start point '{c.start_point}' is not a point of map {m.id}",
                          c.start_scene, c.start_point)
     # transitions
+    for t in c.transitions:
+        if t.activation == "auto":   # §1.2/D09: no silent teleport; the exit is played like every normal transition
+            sink.add("warning", "transition_auto_as_consent",
+                     f"transition '{t.id}': automatic activation is not supported — the party travels when every "
+                     "living hero is at the exit and agrees", t.from_scene, t.id)
     tids = [t.id for t in c.transitions]
     if len(tids) != len(set(tids)):
         sink.add("error", "duplicate_transition", "two transitions share one id")

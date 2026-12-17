@@ -7,7 +7,7 @@ import json
 from app.game.engine import Actor
 from app.game.views import hero_view, public_view
 
-from .world_factory import hero, make_world, map_def, must, npc, quest, scene, start
+from .world_factory import gather, hero, make_world, map_def, must, npc, quest, scene, start
 
 P = Actor.player
 PTS = [{"id": "in", "kind": "entry", "cell": {"x": 1, "y": 2}}, {"id": "out", "kind": "exit", "cell": {"x": 4, "y": 2}}]
@@ -40,17 +40,17 @@ def test_v3_prepared_story_two_scenes():
     assert pt.pause.kind == "narrative" and not pt.flags                 # narration only, no game effect
     for h in ("ann", "bob"):
         pt, _ = must(pt, ctx, {"type": "ack", "hero": h}, P(h))
+    pt = gather(pt, ctx, "t1")                     # §1.2: the whole group at the exit, everyone agrees
     pt, _ = must(pt, ctx, {"type": "travel", "hero": "ann", "transition": "t1"}, P("ann"))
-    for h in ("ann", "bob"):
-        pt, _ = must(pt, ctx, {"type": "ack", "hero": h}, P(h))
+    pt, _ = must(pt, ctx, {"type": "ack", "hero": "bob"}, P("bob"))
     assert pt.scene == "s2" and pt.characters["ann"].inventory.count("pot.heal") == 1      # trigger drop
     pt, _ = must(pt, ctx, {"type": "end_turn", "hero": "ann"}, P("ann"))
     pt, _ = must(pt, ctx, {"type": "take_item", "hero": "bob", "object": "relic"}, P("bob"))
     assert pt.quests["q.relic"]["status"] == "done" and "gear.amulet" in pt.characters["bob"].inventory
     # back to s1 and into s2 again: nothing is granted twice
+    pt = gather(pt, ctx, "t1")
     pt, _ = must(pt, ctx, {"type": "travel", "hero": "bob", "transition": "t1"}, P("bob"))
-    for h in ("ann", "bob"):
-        pt, _ = must(pt, ctx, {"type": "ack", "hero": h}, P(h))
+    pt, _ = must(pt, ctx, {"type": "ack", "hero": "ann"}, P("ann"))
     assert pt.scene == "s1"
     while pt.turn.active != "ann":
         pt, _ = must(pt, ctx, {"type": "end_turn", "hero": pt.turn.active}, P(pt.turn.active))
@@ -58,9 +58,9 @@ def test_v3_prepared_story_two_scenes():
     if ann.pos.cell() != (3, 2) and max(abs(ann.pos.x - 4), abs(ann.pos.y - 2)) > 1:
         pt, _ = must(pt, ctx, {"type": "move", "hero": "ann", "x": 3, "y": 2}, P("ann"))
     assert pt.pause is None                                              # the narrative point was one-shot
+    pt = gather(pt, ctx, "t1")
     pt, _ = must(pt, ctx, {"type": "travel", "hero": "ann", "transition": "t1"}, P("ann"))
-    for h in ("ann", "bob"):
-        pt, _ = must(pt, ctx, {"type": "ack", "hero": h}, P(h))
+    pt, _ = must(pt, ctx, {"type": "ack", "hero": "bob"}, P("bob"))
     everyone = [c for h in ("ann", "bob") for c in pt.characters[h].inventory]
     assert everyone.count("pot.heal") == 1 and everyone.count("gear.amulet") + sum(
         1 for h in ("ann", "bob") if pt.characters[h].equipped.get("accessory") == "gear.amulet") == 1
