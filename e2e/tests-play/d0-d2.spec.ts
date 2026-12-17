@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { clickCell, publishCampaign, SHOTS, viewOf } from './helpers';
@@ -11,6 +11,31 @@ import { clickCell, publishCampaign, SHOTS, viewOf } from './helpers';
 const DIR = resolve(SHOTS, '..', 'd0d2');
 mkdirSync(DIR, { recursive: true });
 const snap = (page: Page, name: string) => page.screenshot({ path: `${DIR}/${name}.png` });
+
+/** An unexplored cell of the current scene (from the computer's own view: explored mask). */
+async function fogCell(request: APIRequestContext, pid: string): Promise<{ x: number; y: number }> {
+  const v = (await viewOf(request, pid)).view as unknown as { scene: { explored?: string[] } };
+  const ex = v.scene.explored ?? [];
+  for (let y = ex.length - 1; y >= 0; y--) for (let x = ex[y].length - 1; x >= 1; x--) if (ex[y][x] !== '1' && ex[y][x - 1] !== '1') return { x, y };
+  throw new Error('no fogged cell');
+}
+
+/** Board cell (fractional) -> canvas pixel through the board's own transform (data-z/ox/oy, CSS px). */
+async function cellOnCanvas(board: Locator, cx: number, cy: number): Promise<boolean> {
+  const [z, ox, oy] = await Promise.all(['data-z', 'data-ox', 'data-oy'].map(async (a) => Number(await board.getAttribute(a))));
+  const box = (await board.locator('canvas').boundingBox())!;
+  const px = ox + cx * 48 * z, py = oy + cy * 48 * z;
+  return px >= 2 && py >= 2 && px < box.width - 60 && py < box.height - 2;
+}
+
+async function pixel(board: Locator, cx: number, cy: number): Promise<number[]> {
+  const [z, ox, oy] = await Promise.all(['data-z', 'data-ox', 'data-oy'].map(async (a) => Number(await board.getAttribute(a))));
+  return board.locator('canvas').evaluate((c: HTMLCanvasElement, p) => {
+    const k = c.width / c.clientWidth;
+    const d = c.getContext('2d')!.getImageData(Math.round(p.x * k), Math.round(p.y * k), 1, 1).data;
+    return [d[0], d[1], d[2]];
+  }, { x: ox + cx * 48 * z, y: oy + cy * 48 * z });
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function settings(request: APIRequestContext, patch: (s: Record<string, any>) => void) {
@@ -174,13 +199,42 @@ test('D2 solo: 75/25, clean public field, physical-figure highlights expire with
   expect((after.view.turn as { active: string }).active).toBe((before.view.turn as { active: string }).active);
   await expect(page.getByTestId('end-turn')).toBeEnabled();
 
-  // three contrast levels reach the field through the shared settings
+  // three contrast levels reach the field; real canvas pixels: the closed fog is opaque on BOTH maps (no art shows
+  // through) and the grid is drawn over the fog, stronger with the contrast (audit D2-01/02)
+  const FOG = [7, 8, 10];
+  const fogLine: Record<number, number> = {};
   for (const c of [10, 75, 100]) {
     await settings(request, (s) => { s.gameplay.grid_contrast = c; });
     await page.reload();
     await expect(page.getByTestId('field-board')).toHaveAttribute('data-grid-contrast', String(c));
+    const fc = await fogCell(request, pid);
+    for (const id of ['field-board', 'board']) {
+      const b = page.getByTestId(id);
+      if (!(await cellOnCanvas(b, fc.x, fc.y))) continue;
+      expect(await pixel(b, fc.x + 0.5, fc.y + 0.5), `${id}: hidden cell interior is the closed fog`).toEqual(FOG);
+    }
+    const line = await pixel(page.getByTestId('field-board'), fc.x, fc.y + 0.5);
+    expect(line, 'the grid is visible over the fog').not.toEqual(FOG);
+    fogLine[c] = line[0] + line[1] + line[2];
     await snap(page, `d2-solo-contrast-${c}`);
   }
+  expect(fogLine[100]).toBeGreaterThan(fogLine[10]);
+
+  // the table window in a NEW browser context (no shared storage) knows the figures are physical — from the server
+  const tctx = await page.context().browser()!.newContext({ viewport: { width: 1280, height: 720 } });
+  const table = await tctx.newPage();
+  await table.goto(`/table/${pid}`);
+  await expect(table.getByTestId('table-board')).toHaveAttribute('data-heroes-drawn', '0');
+  await expect(table.getByTestId('table-place')).toHaveCount(1);          // placement cells on opening the map
+
+  // save, leave, continue the SAME map: a new entry — place the figures again (audit D1/D2-04)
+  const rev = (await viewOf(request, pid)).revision;
+  expect((await request.post(`/api/v2/play/${pid}/save-and-finish`, { data: { expected_revision: rev } })).status()).toBe(200);
+  await page.goto(`/game?playthrough=${pid}`);
+  await expect(page.getByTestId('solo-screen')).toBeVisible();
+  await expect(page.getByTestId('placement')).toBeVisible();
+  await expect(table.getByTestId('table-place')).toHaveCount(1);          // the table window follows by itself
+  await tctx.close();
   for (const [w, h] of [[1280, 720], [1920, 1080]] as const) {
     await page.setViewportSize({ width: w, height: h });
     await expect(page.getByTestId('player-panel')).toBeVisible();

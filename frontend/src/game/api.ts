@@ -139,6 +139,8 @@ export const play = {
   saveAndFinish: (pid: string, expected_revision?: number) =>
     call<{ playthrough_id: string; revision: number; saved_at: string }>('POST', `${PLAY}/${enc(pid)}/save-and-finish`,
       expected_revision === undefined ? {} : { expected_revision }),
+  /** D2: «repeat placement» / «table ready» (the computer only; presentation, no game revision) */
+  table: async (pid: string, action: 'place_again' | 'place_ready') => toState(await call<ViewBody>('POST', `${PLAY}/${enc(pid)}/table`, { action })),
   resume: async (pid: string, discard_unsaved = false) => toState(await call<ViewBody>('POST', `${PLAY}/${enc(pid)}/resume`, { discard_unsaved })),
   exit: (pid: string) => call<{ exited: string; saved: boolean }>('POST', `${PLAY}/${enc(pid)}/exit`, {}),
 };

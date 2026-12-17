@@ -31,6 +31,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from app.play.principal import PlayPrincipal
+from app.play.table import board_for, table_block
 from app.store.playthroughs import Audience, Playthroughs, audience_for, visible_log
 
 PROTOCOL = "play-1"
@@ -73,6 +74,7 @@ def render(plays: Playthroughs, who: PlayPrincipal, info: dict, state: dict, ver
     if who.kind == "gm_remote" and info["mode"] == "gm" and not info["test"]:
         view = dict(view, remote=remote_block(version, state))
     view = dict(view, display=_display(plays))     # D19/D22: the computer's shared display settings
+    view = dict(view, table=table_block(plays, info["id"], state))   # D2: figures + placement (public, no secrets)
     return {"type": "view", "revision": info["revision"], "status": info["status"], "view": view,
             "log": visible_log(log or [], aud)}
 

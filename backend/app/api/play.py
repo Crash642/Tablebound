@@ -10,6 +10,7 @@ REST under /api/v2/play (errors: {"error": {"code", "message", "params"}}):
     POST   /{pid}/start                   -> lobby (engine start issued once)
     POST   /{pid}/save-and-finish         {expected_revision?}   (409 pending_check / transition_in_progress)
     POST   /{pid}/resume                  {discard_unsaved}      POST /{pid}/exit (no save; the save is untouched)
+    POST   /{pid}/table                   {action: place_again | place_ready}   (D2 physical table, computer only)
     POST   /test                          {campaign_id, version?, scene_id?, point_id?, heroes[]} -> 201
     DELETE /test/{pid}
   any principal of this playthrough (computer, its paired devices)
@@ -31,7 +32,7 @@ import functools
 import ipaddress
 import weakref
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Literal
 
 from fastapi import APIRouter, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
@@ -41,6 +42,7 @@ from app.play import db as play_db
 from app.play.hub import PROTOCOL, PConn, PlayHub, render
 from app.play.lobby import Forbidden, Lobby
 from app.play.principal import Pairing, PlayEngine, PlayPrincipal, command_policy, resolver
+from app.play.table import board_for
 from app.play.testplay import DebugIn, PlayStore, create_test
 from app.services.lan import is_lan, local_interfaces, qr_svg
 from app.store.db import Store
@@ -82,6 +84,10 @@ class SaveIn(BaseModel):
 
 class ResumeIn(BaseModel):
     discard_unsaved: bool = False
+
+
+class TableIn(BaseModel):
+    action: Literal["place_again", "place_ready"]
 
 
 class _Denied(Exception):
@@ -375,7 +381,20 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
     def resume(pid: str, body: ResumeIn, request: Request):
         p = pc(request)
         svc.plays.resume(pid, discard_unsaved=body.discard_unsaved)
+        board_for(svc.plays).new_entry(pid)     # D2: physical figures are placed again after a resume
         svc.hub.publish(pid)
+        return svc.view(pid, p)
+
+    @ep("post", "/{pid}/table")
+    def table(pid: str, body: TableIn, request: Request):
+        """D2: «repeat placement» / «table ready» from the computer only; presentation, not game state."""
+        p = pc(request)
+        info, state = svc.plays.load(pid)
+        if info["test"]:
+            raise _Denied(403, "forbidden", "Тестовое прохождение не управляет столом")
+        b = board_for(svc.plays)
+        (b.place_again if body.action == "place_again" else b.ready)(pid, state.get("scene"))
+        svc.hub.publish(pid, force=True)
         return svc.view(pid, p)
 
     @ep("post", "/{pid}/exit")

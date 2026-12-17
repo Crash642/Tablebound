@@ -14,6 +14,7 @@ import { MENU_AUDIO_SLOT, menuAudioPresent } from '../app/menu/useMenuAudio';
 import { navigate, setQuery, useRoute } from '../app/router';
 import { describeError, isMissing, LoadState, NotAvailable, useLoad } from '../app/ui';
 import { CalibrationTab } from '../gm/CalibrationTab';
+import { gridStyle } from '../game/Board';
 import { LanPanel } from '../game/LanPanel';
 import { errorText as gmErrorText, type GmCtx } from '../gm/ui';
 import { applyMotion, setLanguage, useT } from '../i18n';
@@ -72,19 +73,24 @@ function Row({ label, hint, children, htmlFor }: { label: string; hint?: string;
 }
 
 /** A two-contour grid sample at the chosen contrast (the same drawing as the play field). */
+/** The same two contours as the play field (gridStyle), over light art, dark art and the closed fog (right column). */
 function GridPreview({ contrast }: { contrast: number }) {
-  const a = contrast / 100;
-  const lines = [];
-  for (let i = 0; i <= 6; i++) lines.push(i * 40);
+  const gs = gridStyle(contrast);
+  const lines = [0, 40, 80, 120, 160, 200, 240];
+  const grid = (color: string, w: number, k: string) => (
+    <g key={k} stroke={color} strokeWidth={w}>
+      {lines.map((x) => <line key={`v${x}`} x1={x} y1="0" x2={x} y2="160" />)}
+      {lines.slice(0, 5).map((y) => <line key={`h${y}`} x1="0" y1={y} x2="240" y2={y} />)}
+    </g>
+  );
   return (
     <svg className="tb-grid-preview" viewBox="0 0 240 160" aria-hidden="true" data-testid="grid-preview" data-contrast={contrast}>
       <rect width="240" height="160" fill="#4f6b45" />
-      <rect x="80" y="40" width="80" height="80" fill="#8a7a5a" />
+      <rect x="80" y="40" width="80" height="80" fill="#c9b88f" />
       <rect x="0" y="120" width="120" height="40" fill="#3d5b6b" />
-      {lines.map((x) => <line key={`v${x}`} x1={x} y1="0" x2={x} y2="160" stroke={`rgba(8,12,14,${(0.25 + 0.6 * a).toFixed(2)})`} strokeWidth="3" />)}
-      {lines.slice(0, 5).map((y) => <line key={`h${y}`} x1="0" y1={y} x2="240" y2={y} stroke={`rgba(8,12,14,${(0.25 + 0.6 * a).toFixed(2)})`} strokeWidth="3" />)}
-      {lines.map((x) => <line key={`vl${x}`} x1={x} y1="0" x2={x} y2="160" stroke={`rgba(240,236,220,${(0.12 + 0.6 * a).toFixed(2)})`} strokeWidth="1" />)}
-      {lines.slice(0, 5).map((y) => <line key={`hl${y}`} x1="0" y1={y} x2="240" y2={y} stroke={`rgba(240,236,220,${(0.12 + 0.6 * a).toFixed(2)})`} strokeWidth="1" />)}
+      <rect x="160" y="0" width="80" height="160" fill="#07080a" />
+      {grid(gs.dark, gs.darkW, 'd')}
+      {grid(gs.light, gs.lightW, 'l')}
     </svg>
   );
 }

@@ -3,14 +3,16 @@
  * public view: the whole location top-down with its proportions, the grid always on, fog fully hidden, no HUD
  * (no location name, turn queue, active-hero mark, camera controls, action list, minimap), no reachable cells.
  *
- * Physical figures (lobby setting): the field does not draw the heroes again; after an ACCEPTED move it highlights
+ * Physical figures (lobby setting, carried by every view as `view.table`): the field does not draw the heroes again; after an ACCEPTED move it highlights
  * only the real start and destination cells for the configured time (Settings → Game; a display time, never a
  * turn timer); when a map opens (start, continue, transition) it highlights where every hero stands so the figures
- * can be placed — repeatable from the controlling screen (`place_nonce`). A big event (narrative pause, outcome)
+ * can be placed — repeatable from the computer (`view.table.place_seq`). A big event (narrative pause, outcome)
  * covers the centre for its duration; the grid underneath is untouched and comes back as it was.
  */
 import { useEffect, useRef, useState } from 'react';
+import { describeError } from '../app/ui';
 import { useT } from '../i18n';
+import { play } from './api';
 import { Board, type Highlight } from './Board';
 import { loadTableSettings, patchTableSettings, type TableSettings } from './settings';
 import type { GameView } from './types';
@@ -44,51 +46,53 @@ function heroCells(view: GameView): Highlight[] {
     .map((h) => ({ x: h.pos.x as number, y: h.pos.y as number, until: 0, kind: 'place' as const }));
 }
 
+/** D2: physical or drawn figures — the lobby's choice, carried by every view (same on every screen and browser). */
+export function isPhysical(view: GameView | null | undefined): boolean {
+  return view?.table?.figures === 'physical';
+}
+
 /**
  * Highlights driven by real, server-confirmed view changes only (never by a click or an intention). Returns the
  * active list; each entry disappears after `seconds` by itself — nothing in the game waits for it. Drawn (virtual)
- * figures get only the destination of an accepted move (as before D2); physical ones also the start and placement.
+ * figures get only the destination of an accepted move; physical ones also the start and the placement cells.
+ * A new entry onto a map (another scene, A→B→A, a resume, an app restart: `view.table.entry`) drops EVERY old
+ * mark at once, so a figure is never placed on a cell of the previous map; «repeat placement» (`place_seq`) works
+ * before and after the timer and changes nothing in the game.
  */
-export function useFigureHighlights(view: GameView | null, physical: boolean, seconds: number, placeNonce: number | undefined): Highlight[] {
+export function useFigureHighlights(view: GameView | null, seconds: number): Highlight[] {
   const [list, setList] = useState<Highlight[]>([]);
   const prev = useRef<GameView | null>(null);
-  const nonce = useRef(placeNonce);
-  const add = (items: Highlight[]) => {
-    if (!items.length) return;
-    const until = Date.now() + seconds * 1000;
-    setList((cur) => [...cur.filter((h) => h.until > Date.now() && !items.some((i) => i.x === h.x && i.y === h.y)), ...items.map((i) => ({ ...i, until }))]);
-  };
+  const physical = isPhysical(view);
+  const stamp = (items: Highlight[]) => items.map((i) => ({ ...i, until: Date.now() + seconds * 1000 }));
 
   useEffect(() => {
     const p = prev.current;
     prev.current = view;
-    if (!view?.scene) return;
-    if (!p || p.scene?.id !== view.scene.id) {
-      // a map has opened (start / continue / transition): show where every physical figure must stand now
-      if (physical) add(heroCells(view));
+    if (!view?.scene) {
+      setList([]);
       return;
     }
-    const moved: Highlight[] = [];
+    if (!p || p.scene?.id !== view.scene.id || p.table?.entry !== view.table?.entry) {
+      // a new entry onto a map: nothing of the previous one stays; physical figures are placed again
+      setList(physical ? stamp(heroCells(view)) : []);
+      return;
+    }
+    const fresh: Highlight[] = [];
+    if (physical && (p.table?.place_seq ?? 0) !== (view.table?.place_seq ?? 0)) fresh.push(...heroCells(view));
     for (const h of view.heroes) {
       const o = p.heroes.find((x) => x.id === h.id);
       if (o && h.pos.x != null && h.pos.y != null && h.pos.scene === view.scene.id && (o.pos.x !== h.pos.x || o.pos.y !== h.pos.y)) {
         // the start cell matters only for a figure a person has to lift; a drawn token shows it moving itself
-        if (physical && o.pos.x != null && o.pos.y != null && o.pos.scene === view.scene.id) moved.push({ x: o.pos.x, y: o.pos.y, until: 0, kind: 'from' });
-        moved.push({ x: h.pos.x, y: h.pos.y, until: 0, kind: 'to' });
+        if (physical && o.pos.x != null && o.pos.y != null && o.pos.scene === view.scene.id) fresh.push({ x: o.pos.x, y: o.pos.y, until: 0, kind: 'from' });
+        fresh.push({ x: h.pos.x, y: h.pos.y, until: 0, kind: 'to' });
       }
     }
-    add(moved);
-    // only real view changes drive this; `add` is stable in effect
+    if (!fresh.length) return;
+    const add = stamp(fresh);
+    setList((cur) => [...cur.filter((h) => h.until > Date.now() && !add.some((i) => i.x === h.x && i.y === h.y)), ...add]);
+    // only real view changes drive this
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, physical]);
-
-  useEffect(() => {
-    if (nonce.current === placeNonce) return;
-    nonce.current = placeNonce;
-    if (physical && view) add(heroCells(view));
-    // a new placement request from the controlling screen
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [placeNonce]);
+  }, [view]);
 
   useEffect(() => {
     if (!list.length) return;
@@ -119,12 +123,10 @@ export function PublicField({ view, pid, testId = 'field', onCell, onDrawn, boar
   view: GameView; pid: string; testId?: string; boardTestId?: string;
   onCell?: (x: number, y: number) => void; onDrawn?: (c: HTMLCanvasElement) => void;
 }) {
-  const [settings] = useTableSettings(pid);
-  const physical = settings.figures === 'physical';
-  const seconds = view.display?.figure_highlight_s ?? 10;
-  const lit = useFigureHighlights(view, physical, seconds, settings.place_nonce);
+  const physical = isPhysical(view);
+  const lit = useFigureHighlights(view, view.display?.figure_highlight_s ?? 10);
   return (
-    <div className="pf" data-testid={testId} data-figures={settings.figures}>
+    <div className="pf" data-testid={testId} data-figures={physical ? 'physical' : 'virtual'} data-pid={pid}>
       <Board view={view} publicMode hideHeroes={physical} highlights={lit} onCell={onCell} testId={boardTestId ?? `${testId}-board`} onDrawn={onDrawn} />
       <FieldEvent view={view} testId={testId} />
       <HighlightMarks lit={lit} testId={testId} />
@@ -150,26 +152,31 @@ export function cellName(x: number, y: number): string {
 }
 
 /**
- * Physical figures (D1): placed only after the real map has opened — the field highlights every hero's cell for the
- * configured time, the controlling screen can repeat it and confirm the table is ready. Per opened scene; it
- * changes no game state and blocks nothing.
+ * Physical figures (D1): placed only after the real map has opened — every screen highlights the heroes' cells
+ * for the configured time; the computer can repeat it and confirm «table ready» for THIS entry (server state,
+ * so the table window and the host see the same). It changes no game state and blocks nothing.
  */
 export function PlacementCard({ view, pid }: { view: GameView; pid: string }) {
   const t = useT();
-  const [s, patch] = useTableSettings(pid);
-  if (s.figures !== 'physical' || !view.scene || s.placed_scene === view.scene.id) return null;
+  const [err, setErr] = useState<string | null>(null);
+  if (!isPhysical(view) || !view.scene || view.table?.ready) return null;
   const heroes = view.heroes.filter((h) => h.alive !== false && h.pos.scene === view.scene?.id && h.pos.x != null && h.pos.y != null);
+  const act = (action: 'place_again' | 'place_ready') => {
+    setErr(null);
+    play.table(pid, action).catch((e) => setErr(describeError(e)));
+  };
   return (
-    <section className="placement" data-testid="placement" aria-label={t('place.title')}>
+    <section className="placement" data-testid="placement" data-entry={view.table?.entry} aria-label={t('place.title')}>
       <h3>{t('place.title')}</h3>
       <p>{t('place.text', { s: view.display?.figure_highlight_s ?? 10 })}</p>
       <ul>
         {heroes.map((h) => <li key={h.id}><strong>{h.name}</strong> — {t('place.cell', { cell: cellName(h.pos.x as number, h.pos.y as number) })}</li>)}
       </ul>
       <div className="row">
-        <button onClick={() => patch({ place_nonce: (s.place_nonce ?? 0) + 1 })} data-testid="place-again">{t('place.again')}</button>
-        <button className="primary" onClick={() => patch({ placed_scene: view.scene!.id })} data-testid="place-ready">{t('place.ready')}</button>
+        <button onClick={() => act('place_again')} data-testid="place-again">{t('place.again')}</button>
+        <button className="primary" onClick={() => act('place_ready')} data-testid="place-ready">{t('place.ready')}</button>
       </div>
+      {err && <div className="notice err small" role="alert">{err}</div>}
     </section>
   );
 }

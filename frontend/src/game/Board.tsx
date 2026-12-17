@@ -23,7 +23,7 @@ export interface BoardProps {
   /** D2: several temporary cell highlights (physical figures: start/destination, placement) */
   highlights?: Highlight[];
   /** public = the shared field (table/projector/solo PC left side): unexplored cells fully hidden, no zoom/pan,
-   * no active-turn mark, no selection; otherwise (personal map) unexplored cells are dimmed */
+   * no active-turn mark, no selection; otherwise the personal map (zoom, legal cells); unexplored cells are closed on both */
   publicMode?: boolean;
   /** D2: physical figures stand on the table — the shared field does not draw the heroes again */
   hideHeroes?: boolean;
@@ -39,7 +39,7 @@ export interface BoardProps {
 }
 
 const COLORS = {
-  bg: '#14161b', cell: '#2a2f3a', cellLine: '#3b4150', fog: '#07080a', fogDim: 'rgba(7,8,10,0.78)',
+  bg: '#14161b', cell: '#2a2f3a', cellLine: '#3b4150', fog: '#07080a',
   legal: 'rgba(80, 200, 120, 0.33)', legalLine: 'rgba(80, 200, 120, 0.9)', sel: '#f5c542', hl: '#7fd3ff',
   hero: '#3f8cff', me: '#2fd18b', enemy: '#e0524b', npc: '#c9a84a', obj: '#a2a9b8', loose: '#d9b36c', dead: '#555',
 };
@@ -84,10 +84,16 @@ export function cellAt(view: GameView, x: number, y: number): { chars: CharView[
   };
 }
 
-/** Grid strength 10–100 % (Settings → Game): two contours (dark below, light above) so it reads on light and dark art. */
+/**
+ * Grid strength 10–100 % (Settings → Game): two contours (dark below, light above) so it reads on light art, dark art
+ * and the closed fog alike; the strength sets both the opacity and the width (screen pixels). Geometry is unchanged.
+ */
 export function gridStyle(contrast: number | undefined) {
   const a = Math.max(10, Math.min(100, contrast ?? 75)) / 100;
-  return { dark: `rgba(8, 12, 14, ${(0.25 + 0.6 * a).toFixed(3)})`, light: `rgba(240, 236, 220, ${(0.12 + 0.6 * a).toFixed(3)})` };
+  return {
+    dark: `rgba(8, 12, 14, ${(0.25 + 0.6 * a).toFixed(3)})`, light: `rgba(240, 236, 220, ${(0.12 + 0.6 * a).toFixed(3)})`,
+    darkW: 1.6 + 1.6 * a, lightW: 0.6 + 0.8 * a,
+  };
 }
 
 /** Width kept free on the right of a personal map for the zoom buttons (.board-zoom: 6 px + 34–44 px). */
@@ -200,7 +206,8 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
       g.fillStyle = COLORS.cell;
       g.fillRect(0, 0, cols * CELL, rows * CELL);
     }
-    // D2 grid: always on, two contours at the chosen contrast; geometry (cells, origin, calibration) unchanged
+    // D2 grid: always on, two contours at the chosen contrast; geometry (cells, origin, calibration) unchanged.
+    // Drawn AFTER the fog (below): the closed fog hides the map and everything on it, the grid stays readable on top.
     const gs = gridStyle(contrast);
     const line = (w: number, color: string) => {
       g.strokeStyle = color;
@@ -216,8 +223,6 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
       }
       g.stroke();
     };
-    line(2.6, gs.dark);
-    line(1, gs.light);
     // legal moves
     for (const k of legalSet) {
       const [x, y] = k.split(',').map(Number);
@@ -330,9 +335,12 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
       }
     }
     if (fogged) {
-      g.fillStyle = publicMode ? COLORS.fog : COLORS.fogDim;
+      // D2: unexplored cells are fully closed on EVERY map (public field and personal map): no art shows through
+      g.fillStyle = COLORS.fog;
       g.fill();
     }
+    line(gs.darkW, gs.dark);
+    line(gs.lightW, gs.light);
     // D2: temporary highlights of real cells (physical figure start/destination, placement); removed by their owner's timer
     const now = Date.now();
     for (const h of lit) {

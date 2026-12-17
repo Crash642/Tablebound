@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { useT } from '../i18n';
 import { Board } from './Board';
 import { ProjectorTable } from './CalibratedTable';
-import { FieldEvent, HighlightMarks, useFigureHighlights, useTableSettings } from './PublicField';
+import { FieldEvent, HighlightMarks, isPhysical, useFigureHighlights, useTableSettings } from './PublicField';
 import { useGame } from './useGame';
 import './game.css';
 
@@ -19,8 +19,8 @@ export function TablePage({ pid }: { pid: string }) {
   const [settings] = useTableSettings(pid);
   const [cal, setCal] = useState<'calibrated' | 'no_profile' | null>(null);
   const view = g.data?.state ?? null;
-  const physical = settings.figures === 'physical';
-  const lit = useFigureHighlights(view, physical, view?.display?.figure_highlight_s ?? 10, settings.place_nonce);
+  const physical = isPhysical(view);   // the lobby's choice from the public view, not this browser's storage
+  const lit = useFigureHighlights(view, view?.display?.figure_highlight_s ?? 10);
 
   useEffect(() => {
     document.body.classList.add('display-body');
