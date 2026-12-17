@@ -10,7 +10,6 @@
  * Private data comes only from this client's own view; nothing here reaches the shared field.
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { HeroBadge } from '../app/menu/art';
 import { useT } from '../i18n';
 import { Board } from './Board';
 import { useDefs } from './names';
@@ -18,6 +17,7 @@ import {
   Abilities, CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, Inventory, LogList, PausePanel,
   QuestList, Statuses, TeamList, TurnBanner, turnState, CLOSES_PANEL,
 } from './panels';
+import { HeroToken } from './Icon';
 import { ActionFeedback, PhysicalRoll, ROLLING_COMMANDS, RollQueue } from './rolls';
 import { defIds, myHeroes } from './heroes';
 import type { GameView, LogEntry, MeView } from './types';
@@ -207,7 +207,7 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
         {hero ? (
           <button className="pp-me" onClick={() => setTab(tab === 'hero' ? 'map' : 'hero')} aria-pressed={tab === 'hero'} data-testid="pp-hero-card"
             aria-label={`${hero.name}: ${t('play.tab.hero')}`}>
-            <HeroBadge seed={`${hero.name}${hero.class_id ?? ''}`} />
+            <HeroToken index={view.heroes.findIndex((h) => h.id === hero.id)} classId={hero.class_id} />
             <span className="pp-me-text">
               <span className="pp-me-line"><strong data-testid="phone-hero-name">{hero.name}</strong>{cls && <span className="pp-me-class">{cls}</span>}</span>
               <span className={`pp-hp ${pct <= 30 ? 'low' : ''}`}>
@@ -227,6 +227,7 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
         <div className="pp-switch hero-switch" role="group" aria-label={t('play.my_heroes')}>
           {mine.map((m) => (
             <button key={m.id} className={m.id === hero?.id ? 'active' : ''} aria-pressed={m.id === hero?.id} onClick={() => setFocusId(m.id)}>
+              <HeroToken index={view.heroes.findIndex((h) => h.id === m.id)} classId={m.class_id} size={22} />
               {m.name}{m.id === view.turn.active ? ' ●' : ''}
             </button>
           ))}

@@ -98,6 +98,8 @@ export interface SceneView {
   grid: GridView | null;
   explored: string[];
   atmosphere?: string | null;
+  /** night task §3: the map's look from its geometry — theme from the tags, walls only where explored */
+  terrain?: { theme: string; walls: string[] } | null;
 }
 
 export interface Pending { check: string; hero: string; kind: string; stat: string; target: number; modifier: number; dice: string; subject_name?: string | null }

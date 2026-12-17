@@ -234,3 +234,21 @@ def test_cli_import(store, tmp_path, capsys):
     capsys.readouterr()
     assert media.main(["list", "--data", str(store.data_dir)]) == 0
     assert {x["id"] for x in json.loads(capsys.readouterr().out)} == {"icon.item.a", "sfx.door.open"}
+
+
+def test_a_view_names_only_icons_the_pack_really_has(store, tmp_path):
+    """Night task §3: no pack -> no icon ids in the view (the client draws its built-in icons and never requests a
+    missing file); after an import the imported ids appear, the others stay unnamed."""
+    from app.store.playthroughs import Audience, Playthroughs
+
+    def fake_viewer(state, version, aud):
+        return {"names": {"a": {"name": "A", "icon": "icon.item.a"}, "m": {"name": "M", "icon": "icon.item.missing"},
+                          "n": {"name": "N", "icon": None}}}
+
+    plays = Playthroughs(store, viewer=fake_viewer)
+    aud = Audience("public")
+    before = plays.role_view({}, {}, aud)["names"]
+    assert before["a"]["icon"] is None and before["m"]["icon"] is None and before["n"]["icon"] is None
+    media.import_pack(store, good_pack(tmp_path))
+    after = plays.role_view({}, {}, aud)["names"]
+    assert after["a"]["icon"] == "icon.item.a" and after["m"]["icon"] is None

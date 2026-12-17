@@ -70,7 +70,7 @@ def _display(plays: Playthroughs) -> dict:
 def render(plays: Playthroughs, who: PlayPrincipal, info: dict, state: dict, version: dict,
            log: list[dict] | None = None) -> dict:
     aud = audience_of(who, info, state)
-    view = plays.viewer(state, version, aud)
+    view = plays.role_view(state, version, aud)
     if who.kind == "gm_remote" and info["mode"] == "gm" and not info["test"]:
         view = dict(view, remote=remote_block(version, state))
     view = dict(view, display=_display(plays))     # D19/D22: the computer's shared display settings

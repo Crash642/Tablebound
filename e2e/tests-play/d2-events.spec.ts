@@ -77,7 +77,9 @@ test('D2-08: a confirmed hit marks the cell; a narration hides the grid only whe
 
   // narration with the setting OFF (default): the event card shows, the grid stays
   // a grid line between two explored, empty cells (2,2)|(3,2), away from the hero and its move highlight
-  const L = [3, 2.5] as const, F = [3.5, 2.5] as const;
+  // (the ground is drawn art since night task §3: «no line» = the line pixel looks like the ground right next to it)
+  const L = [3, 2.5] as const, F = [3.5, 2.5] as const, NEAR = [3.12, 2.5] as const;
+  const diff = (a: number[], b: number[]) => Math.max(...a.slice(0, 3).map((v, i) => Math.abs(v - b[i])));
   await cmd(request, pid, 'move', { hero: 'h1', x: 2, y: 3 });
   await expect(page.getByTestId('table-event')).toContainText('Из темноты тянет холодом');
   await expect(board).toHaveAttribute('data-grid-hidden', '0');
@@ -90,10 +92,12 @@ test('D2-08: a confirmed hit marks the cell; a narration hides the grid only whe
   await gameplay(request, { event_hide_grid: true });
   const gridBefore = await pixel(board, ...L), cellBefore = await pixel(board, ...F);
   expect(gridBefore).not.toEqual(cellBefore);
+  expect(diff(gridBefore, await pixel(board, ...NEAR))).toBeGreaterThan(40);       // the line stands out of the ground
   await cmd(request, pid, 'move', { hero: 'h1', x: 0, y: 2 });
   await expect(page.getByTestId('table-event')).toContainText('Под ногами скрипят');
   await expect(board).toHaveAttribute('data-grid-hidden', '1');
-  expect(await pixel(board, ...L)).toEqual(await pixel(board, ...F));   // no line between the cells now
+  expect(diff(await pixel(board, ...L), await pixel(board, ...NEAR))).toBeLessThan(24);   // no line between the cells now
+  expect(await pixel(board, ...L)).not.toEqual(gridBefore);
   await page.screenshot({ path: `${DIR}/d2-08-event-no-grid.png` });
   pause = (await viewOf(request, pid)).view.pause as { id: string };
   await cmd(request, pid, 'ack', { hero: 'h1', accept: true, pause: pause.id });

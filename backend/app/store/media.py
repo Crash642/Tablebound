@@ -361,6 +361,7 @@ def import_pack(store: Store, manifest_path: Path | str, *, dry_run: bool = Fals
     for _, prev in written:
         if prev is not None:
             prev.unlink(missing_ok=True)
+    store.__dict__.pop("_media_ids", None)
     return rep.dump()
 
 
@@ -378,6 +379,18 @@ def list_media(store: Store, kind: str | None = None) -> list[dict[str, Any]]:
         if kind:
             q = q.where(MediaAssetRow.kind == kind)
         return [_public(r) for r in db.scalars(q)]
+
+
+def available_ids(store: Store) -> frozenset[str]:
+    """Ids of the imported assets (cached on the store until the next import). A view names only these, so a
+    client never asks for a file that is not there (no pack = no media requests, the built-in icons are drawn)."""
+    ids = getattr(store, "_media_ids", None)
+    if ids is None:
+        ensure_tables(store)
+        with store.sm() as db:
+            ids = frozenset(db.scalars(select(MediaAssetRow.id)))
+        store._media_ids = ids          # type: ignore[attr-defined]
+    return ids
 
 
 def get_file(store: Store, asset_id: str) -> tuple[Path, str]:

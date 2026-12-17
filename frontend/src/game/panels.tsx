@@ -153,7 +153,7 @@ export function Inventory({ me, nameOf, cmd, canAct, big, target }: { me: MeView
           const sameWorn = (opts?.carried.find((c) => c.item === id)?.actions ?? []).some((a) => a.type === 'equip' && a.replaces === id);
           return (
             <li key={id} className="g-item" data-testid={`item-${id}`}>
-              <DefIcon name={d.name} icon={d.icon} />
+              <DefIcon name={d.name} icon={d.icon} refId={id} />
               <div className="grow">
                 <strong>{d.name}</strong>{n > 1 && <span className="muted"> ×{n}</span>}
                 {d.flavor && <div className="muted small clamp g-flavor" data-testid="item-flavor">{d.flavor}</div>}

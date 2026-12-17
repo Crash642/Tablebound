@@ -10,6 +10,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '../i18n';
 import { mediaObjectUrl } from './api';
+import { charGlyph, drawIcon, heroColor, objectIcon } from './icons';
+import { terrainImage } from './mapArt';
 import type { CharView, GameView, ObjView } from './types';
 
 /** to/from/place: physical figures (D2); damage/heal/magic: a confirmed event on that cell (D2-08) */
@@ -43,8 +45,8 @@ export interface BoardProps {
 
 const COLORS = {
   bg: '#14161b', cell: '#2a2f3a', cellLine: '#3b4150', fog: '#07080a',
-  legal: 'rgba(80, 200, 120, 0.33)', legalLine: 'rgba(80, 200, 120, 0.9)', sel: '#f5c542', hl: '#7fd3ff',
-  hero: '#3f8cff', me: '#2fd18b', enemy: '#e0524b', npc: '#c9a84a', obj: '#a2a9b8', loose: '#d9b36c', dead: '#555',
+  legal: 'rgba(120, 205, 255, 0.24)', legalLine: 'rgba(170, 228, 255, 0.8)', sel: '#f5c542', hl: '#7fd3ff',
+  enemy: '#d8443c', npc: '#c9a84a', dead: '#555',
 };
 
 const FX = {
@@ -52,15 +54,6 @@ const FX = {
   heal: { fill: 'rgba(80,200,120,0.38)', line: '#5ee08f' },
   magic: { fill: 'rgba(160,110,255,0.36)', line: '#b68cff' },
 } as const;
-
-const SUBTYPE_GLYPH: Record<string, string> = {
-  door: 'D', container: 'C', trap: 'T', mechanism: 'M', transition: '⇄', obstacle: '#', story_object: '!', environment: '~', key: 'K',
-};
-
-function objGlyph(o: ObjView): string {
-  if (o.kind === 'loose') return '•';
-  return SUBTYPE_GLYPH[o.subtype ?? ''] ?? '?';
-}
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/);
@@ -215,6 +208,11 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     if (img && grid.cell_px > 0) {
       const s = CELL / grid.cell_px;
       g.drawImage(img, -(grid.origin_x_px ?? 0) * s, -(grid.origin_y_px ?? 0) * s, img.width * s, img.height * s);
+    } else if (view.scene?.terrain) {
+      // night task §3: no author art -> the map painted from its own geometry (cached; ~96 px per cell, capped)
+      const px = Math.max(32, Math.min(96, Math.floor(Math.sqrt(6e6 / (cols * rows)))));
+      g.imageSmoothingEnabled = true;
+      g.drawImage(terrainImage(view.scene.map, view.scene.terrain, cols, rows, px), 0, 0, cols * CELL, rows * CELL);
     } else {
       g.fillStyle = COLORS.cell;
       g.fillRect(0, 0, cols * CELL, rows * CELL);
@@ -241,6 +239,9 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
       const [x, y] = k.split(',').map(Number);
       g.fillStyle = COLORS.legal;
       g.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2);
+      g.strokeStyle = COLORS.legalLine;
+      g.lineWidth = 1.5;
+      g.strokeRect(x * CELL + 3, y * CELL + 3, CELL - 6, CELL - 6);
     }
     // scene exits (view.exits: explored exit cells only; green = the way is open for someone, amber = closed)
     for (const e of view.exits ?? []) {
@@ -257,67 +258,62 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
       g.lineTo(ax - 9, ay + 8);
       g.stroke();
     }
-    // objects
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
+    // objects: the game's own pictograms by kind and state (chest ≠ crate, an open door looks open)
     for (const o of view.objects) {
       if (o.x == null || o.y == null) continue;
       const cx = o.x * CELL + CELL / 2, cy = o.y * CELL + CELL / 2;
-      g.fillStyle = o.kind === 'loose' ? COLORS.loose : COLORS.obj;
-      g.globalAlpha = o.hidden ? 0.45 : 1;
-      if (o.kind === 'loose') {
+      const { icon, tint } = objectIcon(o);
+      g.globalAlpha = o.hidden ? 0.45 : o.looted ? 0.7 : 1;
+      // D26: an object that blocks its cell fills it; one you can stand on (a lever, a dead campfire) is drawn smaller
+      const size = o.kind === 'loose' ? CELL * 0.5 : o.blocks === false ? CELL * 0.66 : CELL * 0.9;
+      if (o.kind !== 'loose') {
+        g.fillStyle = 'rgba(0,0,0,.28)';             // a contact shadow so the object sits on any ground
         g.beginPath();
-        g.arc(cx, cy, CELL * 0.16, 0, Math.PI * 2);
+        g.ellipse(cx + CELL * 0.04, cy + CELL * 0.08, size * 0.42, size * 0.3, 0, 0, Math.PI * 2);
         g.fill();
-      } else {
-        // D26: an object that blocks its cell fills it; one you can stand on (a lever, a dead campfire) is drawn smaller
-        const pad = o.blocks === false ? CELL * 0.22 : 6;
-        g.fillRect(o.x * CELL + pad, o.y * CELL + pad, CELL - 2 * pad, CELL - 2 * pad);
-        if (o.blocks) {
-          g.strokeStyle = '#111';
-          g.lineWidth = 2;
-          g.strokeRect(o.x * CELL + pad, o.y * CELL + pad, CELL - 2 * pad, CELL - 2 * pad);
-        }
-        g.fillStyle = '#111';
-        g.font = `bold ${CELL * 0.42}px sans-serif`;
-        g.fillText(objGlyph(o), cx, cy + 1);
-        if (o.state && o.state !== 'default') {
-          g.fillStyle = o.state === 'open' ? '#5fd38d' : '#f0a04b';
-          g.fillRect(o.x * CELL + CELL - 12, o.y * CELL + 4, 8, 8);
-        }
       }
+      drawIcon(g, icon, cx, cy, size, { tint });
+      if (o.state === 'locked') drawIcon(g, 'padlock', o.x * CELL + CELL * 0.8, o.y * CELL + CELL * 0.2, CELL * 0.36);
       g.globalAlpha = 1;
     }
-    // characters (D2: physical heroes are on the table, the shared field does not draw them again)
+    // characters (D2: physical heroes are on the table, the shared field does not draw them again).
+    // Shape by side (hero circle, enemy shield, NPC rounded square), a colour per hero, a class / family glyph inside.
     const chars = [...view.npcs, ...view.enemies, ...(hideHeroes ? [] : view.heroes)].filter((ch) => ch.pos.scene === view.scene?.id);
+    const tokenPath = (side: string, cx: number, cy: number, r: number) => {
+      g.beginPath();
+      if (side === 'enemy') {
+        g.moveTo(cx, cy - r);
+        g.lineTo(cx + r * 0.92, cy - r * 0.55);
+        g.lineTo(cx + r * 0.8, cy + r * 0.35);
+        g.lineTo(cx, cy + r);
+        g.lineTo(cx - r * 0.8, cy + r * 0.35);
+        g.lineTo(cx - r * 0.92, cy - r * 0.55);
+        g.closePath();
+      } else if (side === 'npc') {
+        g.roundRect(cx - r * 0.86, cy - r * 0.86, r * 1.72, r * 1.72, r * 0.35);
+      } else {
+        g.arc(cx, cy, r, 0, Math.PI * 2);
+      }
+    };
     for (const ch of chars) {
       if (ch.pos.x == null || ch.pos.y == null) continue;
       const cx = ch.pos.x * CELL + CELL / 2, cy = ch.pos.y * CELL + CELL / 2;
-      const col = !ch.alive ? COLORS.dead : ch.id === meId ? COLORS.me : COLORS[ch.side];
+      const col = !ch.alive ? COLORS.dead : ch.side === 'hero' ? heroColor(view.heroes.findIndex((h) => h.id === ch.id)) : COLORS[ch.side];
       g.globalAlpha = ch.hidden ? 0.5 : 1;
       // a constant dark outline so a token reads on any map art (not a turn marker)
-      g.fillStyle = 'rgba(6, 10, 14, .78)';
-      g.beginPath();
-      if (ch.side === 'enemy') {
-        g.moveTo(cx, cy - CELL * 0.44);
-        g.lineTo(cx + CELL * 0.42, cy + CELL * 0.35);
-        g.lineTo(cx - CELL * 0.42, cy + CELL * 0.35);
-        g.closePath();
-      } else {
-        g.arc(cx, cy, CELL * 0.41, 0, Math.PI * 2);
-      }
+      g.fillStyle = 'rgba(6, 10, 14, .8)';
+      tokenPath(ch.side, cx, cy, CELL * 0.43);
       g.fill();
       g.fillStyle = col;
-      g.beginPath();
-      if (ch.side === 'enemy') {
-        g.moveTo(cx, cy - CELL * 0.38);
-        g.lineTo(cx + CELL * 0.36, cy + CELL * 0.3);
-        g.lineTo(cx - CELL * 0.36, cy + CELL * 0.3);
-        g.closePath();
-      } else {
-        g.arc(cx, cy, CELL * 0.36, 0, Math.PI * 2);
-      }
+      tokenPath(ch.side, cx, cy, CELL * 0.37);
       g.fill();
+      // the own hero on a personal map: a gold ring (the shared field never marks anyone)
+      if (ch.id === meId && !publicMode) {
+        g.strokeStyle = COLORS.sel;
+        g.lineWidth = 2.5;
+        tokenPath(ch.side, cx, cy, CELL * 0.47);
+        g.stroke();
+      }
       // hp arc
       if (ch.max_hp > 0 && ch.alive) {
         g.strokeStyle = '#fff';
@@ -331,9 +327,16 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
         g.lineWidth = 3;
         g.strokeRect(ch.pos.x * CELL + 2, ch.pos.y * CELL + 2, CELL - 4, CELL - 4);
       }
-      g.fillStyle = '#fff';
-      g.font = `bold ${CELL * 0.3}px sans-serif`;
-      g.fillText(ch.alive ? initials(ch.name) : '✝', cx, cy + 2);
+      const glyph = ch.alive ? charGlyph(ch) : null;
+      if (glyph) {
+        drawIcon(g, glyph, cx, cy + (ch.side === 'enemy' ? -CELL * 0.02 : 0), CELL * 0.42, { cc: '#fff', bg: col });
+      } else {
+        g.fillStyle = '#fff';
+        g.font = `bold ${CELL * 0.3}px sans-serif`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(ch.alive ? initials(ch.name) : '✝', cx, cy + 2);
+      }
       g.globalAlpha = 1;
     }
     // fog: one path filled once — no anti-aliasing seams that would leak the grid/art of hidden cells
@@ -348,9 +351,27 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
       }
     }
     if (fogged) {
-      // D2: unexplored cells are fully closed on EVERY map (public field and personal map): no art shows through
+      // D2: unexplored cells are fully closed on EVERY map (public field and personal map): no art shows through.
+      // Night task §3: the edge falls as a soft shade onto the explored side (nothing of the hidden side is drawn).
       g.fillStyle = COLORS.fog;
       g.fill();
+      const edge = CELL * 0.22;
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          if (!explored(x, y)) continue;
+          for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]] as const) {
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || explored(nx, ny)) continue;
+            const x0 = dx === 1 ? (x + 1) * CELL : x * CELL, y0 = dy === 1 ? (y + 1) * CELL : y * CELL;
+            const gr = dx ? g.createLinearGradient(x0, 0, x0 - dx * edge, 0) : g.createLinearGradient(0, y0, 0, y0 - dy * edge);
+            gr.addColorStop(0, 'rgba(7, 8, 10, .55)');
+            gr.addColorStop(1, 'rgba(7, 8, 10, 0)');
+            g.fillStyle = gr;
+            if (dx) g.fillRect(dx === 1 ? x0 - edge : x0, y * CELL, edge, CELL);
+            else g.fillRect(x * CELL, dy === 1 ? y0 - edge : y0, CELL, edge);
+          }
+        }
+      }
     }
     if (!gridHidden) {
       line(gs.darkW, gs.dark);

@@ -266,6 +266,30 @@ def _world(pt: Playthrough, role: str, hero_id: str | None = None) -> dict[str, 
     return world_view_fragments(pt, role, hero_id)  # type: ignore[arg-type]
 
 
+# Night task §3: the map's look is drawn by the client from the engine's own geometry (no art invented beyond it).
+# The theme is a closed list derived from the map's tags, first match wins (indoor before outdoor).
+_THEMES = (("stone", {"dungeon", "tower", "library", "crypt", "cave"}), ("wood", {"indoor", "mill", "inn", "house"}),
+           ("ruins", {"ruins"}), ("village", {"village"}), ("forest", {"forest", "bog", "swamp"}), ("arena", {"arena"}))
+
+
+def map_theme(tags: Iterable[str]) -> str:
+    t = set(tags)
+    for theme, keys in _THEMES:
+        if t & keys:
+            return theme
+    return "field"
+
+
+def _terrain(m: Any, explored: list[str], gm: bool) -> dict[str, Any] | None:
+    """{theme, walls}: walls are the static mask's blocked cells, only where explored (the GM sees all) — the shape
+    of an unexplored area never leaves the server."""
+    if m.grid is None:
+        return None
+    seen = (lambda x, y: True) if gm or not explored else (lambda x, y: explored[y][x] == "1")
+    walls = ["".join("#" if ch == "#" and seen(x, y) else "." for x, ch in enumerate(row)) for y, row in enumerate(m.blocked)]
+    return {"theme": map_theme(m.tags), "walls": walls}
+
+
 def public_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] = (), _viewer: str = "public") -> dict[str, Any]:
     gm = _viewer == "gm"
     scene = None
@@ -275,7 +299,7 @@ def public_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] 
         ss = pt.scenes[pt.scene]
         scene = {"id": sd.id, "name": sd.name, "map": m.id, "image": m.image,
                  "grid": m.grid.model_dump(mode="json") if m.grid else None,
-                 "explored": list(ss.explored), "atmosphere": ss.atmosphere}
+                 "explored": list(ss.explored), "atmosphere": ss.atmosphere, "terrain": _terrain(m, ss.explored, gm)}
     chars = [c for c in pt.characters.values() if c.pos.scene == pt.scene and (gm or _char_visible(pt, c))]
     active = pt.turn.active
     if active and not gm and active in pt.characters and not _char_visible(pt, pt.characters[active]):

@@ -289,7 +289,19 @@ class Playthroughs:
         aud = audience_for(actor, lan, info["mode"], info["test"], state)
         with self.store.sm() as db:
             version = self._version(db, info["campaign_id"], info["campaign_version"])
-        return self.viewer(state, version, aud)
+        return self.role_view(state, version, aud)
+
+    def role_view(self, state: dict, version: dict, aud: Audience) -> dict:
+        """The engine's role view; an icon is named only when the local media pack really has it."""
+        from app.store import media
+        view = self.viewer(state, version, aud)
+        names = view.get("names")
+        if isinstance(names, dict):
+            have = media.available_ids(self.store)
+            for entry in names.values():
+                if isinstance(entry, dict) and entry.get("icon") and entry["icon"] not in have:
+                    entry["icon"] = None
+        return view
 
     # ------------------------------------------------------------------ helpers
     def _row(self, db: Session, pid: str) -> PlaythroughRow:

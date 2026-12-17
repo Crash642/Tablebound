@@ -1587,7 +1587,7 @@
   "hud.end_turn": "End turn",
   "hud.dock": "Actions",
   "hud.open": "open",
-  "hud.hint_pick": "Tap a cell on the map: green ones are where you can go; a hero, object or enemy shows what you can do.",
+  "hud.hint_pick": "Tap a cell on the map: blue ones are where you can go; a hero, object or enemy shows what you can do.",
   "hud.hint_pick_nomove": "No steps left. Tap a nearby object or enemy — or end the turn.",
   "hud.hint_wait": "It is not your turn. You can look at the map and check your items.",
   "roll.kind.attack": "Attack",
