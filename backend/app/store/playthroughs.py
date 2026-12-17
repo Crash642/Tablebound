@@ -51,6 +51,12 @@ class Actor:
 # campaign ids of editor-test versions: app.store.campaigns.TEST_VERSION_PREFIX (stored, test-from-draft) and
 # app.play.testplay.TEST_PREFIX (in memory, Workshop debug). Only test playthroughs may use them.
 EDITOR_TEST_PREFIXES = ("__test__.", "~test~")
+# Q20: the idempotency registry keeps the tail of the last COMMAND_TAIL revisions. A late duplicate of an older
+# committed command can never apply twice: it carries its old expected_revision and is refused as stale. A rejected
+# command changed nothing, so its late duplicate is judged again on unchanged rules/state. Pruning runs at a
+# committed command every COMMAND_PRUNE_EVERY revisions (inside the same transaction) and at save.
+COMMAND_TAIL = 256
+COMMAND_PRUNE_EVERY = 64
 
 
 class PlayCommand(BaseModel):
@@ -392,8 +398,19 @@ class Playthroughs:
             result = {"command_id": cmd.command_id, "status": "committed", "revision": r.revision,
                       "data": out.data, "log": out.log}
             self._record(db, pid, cmd, h, actor, r.revision, result)
+            if r.revision % COMMAND_PRUNE_EVERY == 0:
+                self._prune_commands(db, pid, r.revision)
             db.commit()
             return result
+
+    @staticmethod
+    def _prune_commands(db: Session, pid: str, revision: int) -> int:
+        """Q20: drop registry rows older than the kept tail (see COMMAND_TAIL)."""
+        old = db.scalars(select(PlaythroughCommandRow).where(PlaythroughCommandRow.playthrough_id == pid,
+                                                             PlaythroughCommandRow.revision < revision - COMMAND_TAIL)).all()
+        for c in old:
+            db.delete(c)
+        return len(old)
 
     @staticmethod
     def _record(db: Session, pid: str, cmd: PlayCommand, h: str, actor: Actor, rev: int, result: dict) -> None:
@@ -429,6 +446,7 @@ class Playthroughs:
             save.revision, save.state_json = r.revision, r.state_json
             save.summary_json, save.saved_at = json.dumps(summary, ensure_ascii=False), now
             r.status, r.updated_at = "finished", now
+            self._prune_commands(db, pid, r.revision)       # Q20: the save is a consistent point to trim the tail
             db.commit()   # one transaction: a failure leaves the old save and the active playthrough
             return {"playthrough_id": pid, "revision": r.revision, "saved_at": now, "summary": summary}
 

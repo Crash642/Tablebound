@@ -215,3 +215,29 @@ def test_live_state_and_save_are_different_rows(plays, published):
     from app.store.campaigns import Campaigns
 
     assert Campaigns(published).launch_catalog()[0]["completion"] == "completed"
+
+
+def test_q20_registry_keeps_a_bounded_tail_and_a_late_duplicate_never_reapplies(plays, monkeypatch):
+    """Q20: the idempotency registry is trimmed to the last COMMAND_TAIL revisions; a duplicate of a trimmed committed
+    command is refused as stale (it cannot apply twice), a recent duplicate is still answered from the registry."""
+    import app.store.playthroughs as mod
+    from app.store.db import PlaythroughCommandRow
+    from sqlalchemy import func, select
+
+    monkeypatch.setattr(mod, "COMMAND_TAIL", 8)
+    monkeypatch.setattr(mod, "COMMAND_PRUNE_EVERY", 4)
+    p = new(plays)["id"]
+    first = cmd("inc", 0, cid="cmd-first-0001", by=1)
+    plays.apply(p, first, GM)
+    for rev in range(1, 40):
+        plays.apply(p, cmd("inc", rev, by=1), GM)
+    recent = cmd("nope", 40, cid="cmd-recent-001")
+    plays.apply(p, recent, GM)                                          # a rejection at the current revision
+    with plays.store.sm() as db:
+        rows = db.scalar(select(func.count()).select_from(PlaythroughCommandRow)
+                         .where(PlaythroughCommandRow.playthrough_id == p))
+    assert rows <= 8 + 4 + 1                                            # bounded, not 41
+    with pytest.raises(StaleRevision):
+        plays.apply(p, first, GM)                                       # trimmed + old revision: never applied twice
+    assert plays.load(p)[1]["counter"] == 40
+    assert plays.apply(p, recent, GM)["replayed"]                       # still in the tail
