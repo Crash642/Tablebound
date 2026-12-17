@@ -72,7 +72,10 @@ test('Table display with projector correction: warps with a profile or falls bac
   expect(st.status(), await st.text()).toBe(200);
   expect((await st.json()).status).toBe('committed');
   await page.goto('/');
-  await page.evaluate((p) => localStorage.setItem(`tb.v2.table.${p}`, JSON.stringify({ calibrated: true })), pid);
+  // D22: projector correction is the computer's shared saved setting, not a per-window checkbox
+  const cur = await (await request.get('/api/settings')).json();
+  const put = await request.put('/api/settings', { data: { ...cur, gameplay: { ...(cur.gameplay ?? {}), projector_correction: true } } });
+  expect(put.status(), await put.text()).toBe(200);
   await page.goto(`/table/${pid}`);
   const cal = page.getByTestId('table-calibration');
   await expect(cal).toHaveAttribute('data-state', /calibrated|no_profile/, { timeout: 15_000 });

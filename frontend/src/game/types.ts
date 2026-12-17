@@ -182,6 +182,8 @@ export interface WorldView {
 
 /** public_view (+ hero_view / gm_view extras). */
 export interface GameView {
+  /** D19/D22: this computer's shared display settings (Settings → Game), the same for every screen and phone. */
+  display?: { show_moves: boolean; projector_correction: boolean };
   format: number;
   id: string;
   mode: 'gm' | 'no_gm' | 'solo' | 'test';

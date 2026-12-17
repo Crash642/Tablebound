@@ -25,6 +25,7 @@ interface AppSettings {
   ui_scale: number;
   audio: { master: number; music: number; ambience: number; sfx: number; muted: boolean };
   hardware: { default_profile_id: string; projector_display_hint: string | null; audio_output: 'game_window' | 'projector_window' };
+  gameplay?: { show_moves: boolean; projector_correction: boolean };
   [k: string]: unknown;
 }
 
@@ -87,6 +88,15 @@ function GeneralForm({ initial }: { initial: AppSettings }) {
           <option value="ru">{t('settings.lang.ru')}</option>
           <option value="en">{t('settings.lang.en')}</option>
         </select>
+      </Labeled>
+      <h3>{t('settings.gameplay')}</h3>
+      <Labeled label={t('settings.gameplay.show_moves')} hint={t('settings.gameplay.show_moves_hint')}>
+        <label className="toggle"><input type="checkbox" checked={s.gameplay?.show_moves ?? true} data-testid="setting-show-moves"
+          onChange={(e) => void put({ ...s, gameplay: { show_moves: e.target.checked, projector_correction: s.gameplay?.projector_correction ?? false } })} /> {t('settings.on')}</label>
+      </Labeled>
+      <Labeled label={t('settings.gameplay.projector_correction')} hint={t('settings.gameplay.projector_correction_hint')}>
+        <label className="toggle"><input type="checkbox" checked={s.gameplay?.projector_correction ?? false} data-testid="setting-projector-correction"
+          onChange={(e) => void put({ ...s, gameplay: { show_moves: s.gameplay?.show_moves ?? true, projector_correction: e.target.checked } })} /> {t('settings.on')}</label>
       </Labeled>
       <h3>{t('settings.audio')}</h3>
       <p className="muted">{t('settings.audio_hint')}</p>

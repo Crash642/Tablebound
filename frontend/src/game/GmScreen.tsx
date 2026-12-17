@@ -152,7 +152,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
         )}
         {sel && !localHero && <SelectedInfo view={view} cell={sel} nameOf={nameOf} />}
       </aside>
-      {menu && <SessionMenu pid={pid} revision={g.data?.revision ?? 0} onClose={() => setMenu(false)} />}
+      {menu && <SessionMenu pid={pid} revision={g.data?.revision ?? 0} correction={g.data?.state?.display?.projector_correction ?? null} onClose={() => setMenu(false)} />}
     </div>
   );
 }

@@ -46,7 +46,7 @@ export function HostScreen({ pid, g }: { pid: string; g: GameHandle }) {
         <LogList view={view} logs={g.logs} nameOf={nameOf} />
       </aside>
       {menu && (
-        <SessionMenu pid={pid} revision={g.data?.revision ?? 0} onClose={() => setMenu(false)}>
+        <SessionMenu pid={pid} revision={g.data?.revision ?? 0} correction={g.data?.state?.display?.projector_correction ?? null} onClose={() => setMenu(false)}>
           <button onClick={() => lobbyApi.invite(pid, 'hero').then(setInvite, (e) => setErr(describeError(e)))} data-testid="host-invite">{t('lobby.invite_hero')}</button>
           {invite && <InviteCard invite={invite} />}
           {err && <div className="notice err">{err}</div>}

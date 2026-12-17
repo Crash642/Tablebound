@@ -45,3 +45,18 @@ def test_settings_schema_upgrade_runs_on_read(monkeypatch):
 
 def test_settings_over_lan_refused(lan_client):
     assert lan_client.get("/api/settings").status_code in (401, 403)
+
+
+def test_gameplay_display_settings_are_shared_and_reach_the_play_views(data_dir):
+    """D19/D22: the move highlight and projector correction are this computer's saved settings (not a hero's or a
+    session's); every play view carries them so phones follow the same rule."""
+    from app.api.play import service_for
+    from app.play.hub import _display
+
+    with LoopbackClient(create_app(data_dir)) as c:
+        s = c.get("/api/settings").json()
+        assert s["gameplay"] == {"show_moves": True, "projector_correction": False}
+        s["gameplay"] = {"show_moves": False, "projector_correction": True}
+        assert c.put("/api/settings", json=s).status_code == 200
+        assert _display(service_for(data_dir).plays) == {"show_moves": False, "projector_correction": True}
+        assert c.put("/api/settings", json=dict(s, gameplay={"show_moves": "maybe"})).status_code == 422

@@ -49,17 +49,19 @@ export function TablePage({ pid }: { pid: string }) {
   }, [hl]);
 
   const blackout = settings.blackout ?? false;
+  // D22: projector correction is the computer's saved setting (Settings → Game), the same for every table window
+  const corrected = view?.display?.projector_correction ?? false;
   const board = (onDrawn?: (c: HTMLCanvasElement) => void) => view && (
     <Board view={view} publicMode highlight={hl} activeId={view.turn.active} testId="table-board" onDrawn={onDrawn} />
   );
   return (
     <div className="g-table" data-testid="table-display"
       onDoubleClick={() => (document.fullscreenElement ? void document.exitFullscreen() : void document.documentElement.requestFullscreen().catch(() => null))}>
-      {!blackout && view && (settings.calibrated
+      {!blackout && view && (corrected
         ? <ProjectorTable onState={setCal} flat={board()} renderBoard={board} />
         : board())}
-      {!blackout && settings.calibrated && cal === 'no_profile' && <div className="g-table-calnote" data-testid="table-calibration" data-state={cal}>{t('table.no_profile')}</div>}
-      {settings.calibrated && cal === 'calibrated' && <div className="g-sr" data-testid="table-calibration" data-state={cal} />}
+      {!blackout && corrected && cal === 'no_profile' && <div className="g-table-calnote" data-testid="table-calibration" data-state={cal}>{t('table.no_profile')}</div>}
+      {corrected && cal === 'calibrated' && <div className="g-sr" data-testid="table-calibration" data-state={cal} />}
       {blackout && <div className="g-blackout" data-testid="table-blackout" />}
       {!blackout && hl && <div className="g-sr" data-testid="table-highlight" data-x={hl.x} data-y={hl.y} />}
       {!blackout && view?.pause && (

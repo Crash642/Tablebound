@@ -57,12 +57,22 @@ def remote_block(version: dict, state: dict) -> dict:
             "enemy_control_requested": (state.get("enemy_control") or {}).get("requested")}
 
 
+def _display(plays: Playthroughs) -> dict:
+    from app.services import settings as settings_svc
+    try:
+        with plays.store.sm() as db:
+            return settings_svc.display_block(db)
+    except Exception:          # settings never block a game view: the defaults apply
+        return settings_svc.Gameplay().model_dump(mode="json")
+
+
 def render(plays: Playthroughs, who: PlayPrincipal, info: dict, state: dict, version: dict,
            log: list[dict] | None = None) -> dict:
     aud = audience_of(who, info, state)
     view = plays.viewer(state, version, aud)
     if who.kind == "gm_remote" and info["mode"] == "gm" and not info["test"]:
         view = dict(view, remote=remote_block(version, state))
+    view = dict(view, display=_display(plays))     # D19/D22: the computer's shared display settings
     return {"type": "view", "revision": info["revision"], "status": info["status"], "view": view,
             "log": visible_log(log or [], aud)}
 

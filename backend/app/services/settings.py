@@ -50,6 +50,17 @@ class HardwareSettings(_S):
     audio_output: Literal["game_window", "projector_window"] = "game_window"
 
 
+class Gameplay(_S):
+    """Shared display rules of the table (D19/D22): every screen and phone of this computer's games follows them."""
+    show_moves: bool = True              # highlight the cells the active hero can reach (not fog, not the route)
+    projector_correction: bool = False   # warp the table window with the saved calibration profile
+
+
+def display_block(db: Session) -> dict[str, Any]:
+    """What the play views carry so phones (which cannot read /api/settings) follow the same shared settings."""
+    return load(db).gameplay.model_dump(mode="json")
+
+
 class Developer(_S):
     enabled: bool = False
     virtual_projector: bool = False
@@ -63,6 +74,7 @@ class AppSettings(_S):
     audio: Audio = Field(default_factory=Audio)
     motion: Motion = Field(default_factory=Motion)
     hardware: HardwareSettings = Field(default_factory=HardwareSettings)
+    gameplay: Gameplay = Field(default_factory=Gameplay)
     developer: Developer = Field(default_factory=Developer)
 
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False, populate_by_name=True)

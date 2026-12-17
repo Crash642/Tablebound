@@ -47,12 +47,14 @@ export function SoloScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const blocked = !!view?.pause || !!view?.pending || !!view?.outcome;
   const canAct = myTurn && !blocked && !g.busy;
   // per controlled hero when the view carries it (legal_moves_by_hero), else the single viewer's list
-  const legal = useMemo(() => {
+  const reachable = useMemo(() => {
     if (!myTurn || !hero || !view) return [];
     if (view.legal_moves_by_hero?.[hero.id]) return view.legal_moves_by_hero[hero.id];
     return view.legal_moves && view.viewer === hero.id ? view.legal_moves : [];
   }, [myTurn, hero, view]);
-  const isLegal = !!sel && legal.some(([x, y]) => x === sel.x && y === sel.y);
+  // D19: the shared setting hides only the highlight; a click on a reachable cell still offers "move"
+  const legal = view?.display?.show_moves === false ? [] : reachable;
+  const isLegal = !!sel && reachable.some(([x, y]) => x === sel.x && y === sel.y);
   const target = useMemo(() => {
     if (!sel || !view) return null;
     return view.enemies.find((e) => e.pos.x === sel.x && e.pos.y === sel.y && e.alive)?.id ?? null;
@@ -116,7 +118,7 @@ export function SoloScreen({ pid, g }: { pid: string; g: GameHandle }) {
           {tab === 'log' && <LogList view={view} logs={g.logs} nameOf={nameOf} />}
         </div>
       </aside>
-      {menu && <SessionMenu pid={pid} revision={g.data?.revision ?? 0} onClose={() => setMenu(false)} />}
+      {menu && <SessionMenu pid={pid} revision={g.data?.revision ?? 0} correction={g.data?.state?.display?.projector_correction ?? null} onClose={() => setMenu(false)} />}
     </div>
   );
 }

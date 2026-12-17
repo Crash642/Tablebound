@@ -213,8 +213,10 @@ function PhoneHero({ g }: { g: GameHandle }) {
   const nameOf = useDefs(me ? defIds(view, [me]) : [], view.names);
   const myTurn = !!me && view.turn.side === 'heroes' && view.turn.active === me.id;
   const canAct = myTurn && !view.pause && !view.pending && !view.outcome && !g.busy && !!me?.alive;
-  const legal = useMemo(() => (myTurn ? view.legal_moves ?? [] : []), [myTurn, view.legal_moves]);
-  const isLegal = !!sel && legal.some(([x, y]) => x === sel.x && y === sel.y);
+  // D19: the shared setting hides only the highlight; a tap on a reachable cell still offers "move"
+  const reachable = useMemo(() => (myTurn ? view.legal_moves ?? [] : []), [myTurn, view.legal_moves]);
+  const legal = view.display?.show_moves === false ? [] : reachable;
+  const isLegal = !!sel && reachable.some(([x, y]) => x === sel.x && y === sel.y);
   const target = sel ? view.enemies.find((e) => e.pos.x === sel.x && e.pos.y === sel.y && e.alive)?.id ?? null : null;
   const cmd = (type: string, payload?: Record<string, unknown>) => g.command(type, payload);
   useEffect(() => {
