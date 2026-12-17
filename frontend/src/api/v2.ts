@@ -180,8 +180,9 @@ export const v2 = {
       return { ...r.definition, version: r.version ?? r.definition.version };
     },
     create: (def: Definition) => api.post<StoredDefinition>(`${V2}/library/definitions`, { definition: def }),
-    update: (id: string, def: Definition, expectedVersion?: number) =>
-      api.put<StoredDefinition>(`${V2}/library/definitions/${enc(id)}`, { definition: def, expected_version: expectedVersion ?? null }),
+    /** `expectedVersion`: the version this edit is based on (required by the server; a stale one answers 409). */
+    update: (id: string, def: Definition, expectedVersion: number | undefined) =>
+      api.put<StoredDefinition>(`${V2}/library/definitions/${enc(id)}`, { definition: def, expected_version: expectedVersion }),
     remove: (id: string) => api.del<unknown>(`${V2}/library/definitions/${enc(id)}`),
     clone: (id: string, name?: string) => api.post<StoredDefinition>(`${V2}/library/definitions/${enc(id)}/clone`, name ? { name } : {}),
     async whereUsed(id: string): Promise<WhereUsed[]> {
@@ -213,7 +214,8 @@ export const v2 = {
       return { ...r.map, version: r.version ?? r.map.version };
     },
     create: (m: MapDef) => api.post<StoredMap>(`${V2}/maps`, { map: m }),
-    update: (id: string, m: MapDef, expectedVersion?: number) => api.put<StoredMap>(`${V2}/maps/${enc(id)}`, { map: m, expected_version: expectedVersion ?? null }),
+    /** `expectedVersion`: the version this edit is based on (required by the server; a stale one answers 409). */
+    update: (id: string, m: MapDef, expectedVersion: number | undefined) => api.put<StoredMap>(`${V2}/maps/${enc(id)}`, { map: m, expected_version: expectedVersion }),
     remove: (id: string) => api.del<unknown>(`${V2}/maps/${enc(id)}`),
   },
 
@@ -224,7 +226,8 @@ export const v2 = {
     },
     get: (id: string) => api.get<StoredCampaign>(`${V2}/campaigns/${enc(id)}`),
     create: (c: Campaign) => api.post<StoredCampaign>(`${V2}/campaigns`, { campaign: c }),
-    update: (id: string, c: Campaign, expectedRev?: number) => api.put<StoredCampaign>(`${V2}/campaigns/${enc(id)}`, { campaign: c, expected_rev: expectedRev ?? null }),
+    /** `expectedRev`: the draft revision this edit is based on (required by the server; a stale one answers 409). */
+    update: (id: string, c: Campaign, expectedRev: number | undefined) => api.put<StoredCampaign>(`${V2}/campaigns/${enc(id)}`, { campaign: c, expected_rev: expectedRev }),
     remove: (id: string) => api.del<unknown>(`${V2}/campaigns/${enc(id)}`),
     validate: (id: string) => api.post<ValidationReport>(`${V2}/campaigns/${enc(id)}/validate`),
     publish: (id: string) => api.post<{ campaign_id: string; version: number; content_hash?: string; issues?: Issue[] }>(`${V2}/campaigns/${enc(id)}/publish`),

@@ -203,9 +203,6 @@ def test_builtin_campaigns_installed_once_and_foreign_db_untouched(tmp_path):
     assert hashlib.sha256((other / "tablebound2.db").read_bytes()).hexdigest() == digest
 
 
-@pytest.mark.xfail(strict=True, reason="QA-006: revision checks are optional on library/map/campaign updates: a PUT "
-                                       "without expected_version/expected_rev silently overwrites a newer version "
-                                       "(lost update); the frontend sends null when it has no version")
 def test_qa006_update_without_expected_version_is_refused(env):
     c = env.pc
     cur = c.get("/api/v2/campaigns/key_and_door").json()

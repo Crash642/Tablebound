@@ -39,7 +39,7 @@ class DefIn(BaseModel):
 
 class DefUpdate(BaseModel):
     definition: dict
-    expected_version: int | None = Field(default=None, ge=1)
+    expected_version: int = Field(ge=1)   # required: an update without the known version is a lost update
 
 
 class RenameIn(BaseModel):
@@ -71,7 +71,7 @@ class MapIn(BaseModel):
 
 class MapUpdate(BaseModel):
     map: dict
-    expected_version: int | None = Field(default=None, ge=1)
+    expected_version: int = Field(ge=1)   # required: an update without the known version is a lost update
 
 
 class CampaignIn(BaseModel):
@@ -80,7 +80,7 @@ class CampaignIn(BaseModel):
 
 class CampaignUpdate(BaseModel):
     campaign: dict
-    expected_rev: int | None = Field(default=None, ge=1)
+    expected_rev: int = Field(ge=1)       # required: an update without the known revision is a lost update
 
 
 class PlaythroughIn(BaseModel):
