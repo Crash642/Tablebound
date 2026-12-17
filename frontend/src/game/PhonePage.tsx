@@ -117,9 +117,10 @@ function PhoneSession({ me, onUnpaired }: { me: Me; onUnpaired: () => void }) {
   const g = useGame(pid);
   const view = g.data?.state ?? null;
   useEffect(() => {
-    if (view && !view.started) void g.refreshLobby();
+    // before start, and once on a started game: a saved game handed over to phones (D1-06) has a lobby too
+    if (view) void g.refreshLobby();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view?.started]);
+  }, [view?.started, view == null]);
   useEffect(() => {
     if (g.error && (g.error.status === 401 || g.error.code === 'unauthorized')) onUnpaired();
   }, [g.error, onUnpaired]);
@@ -127,7 +128,7 @@ function PhoneSession({ me, onUnpaired }: { me: Me; onUnpaired: () => void }) {
     return <div className="phone-screen" aria-busy="true">{g.error ? describeError(g.error) : t('common.loading')}</div>;
   }
   if (me.role === 'gm_remote') return <GmRemote g={g} />;
-  if (!view.started) return g.lobby ? <PhoneLobby pid={pid} lb={g.lobby} refresh={() => void g.refreshLobby()} live={g.live} /> : <div className="phone-screen">{t('common.loading')}</div>;
+  if (!view.started || g.lobby?.status === 'handover') return g.lobby ? <PhoneLobby pid={pid} lb={g.lobby} refresh={() => void g.refreshLobby()} live={g.live} /> : <div className="phone-screen">{t('common.loading')}</div>;
   return <PhoneHero g={g} pid={pid} />;
 }
 
@@ -143,6 +144,7 @@ function PhoneLobby({ pid, lb, refresh, live }: { pid: string; lb: Lobby; refres
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const mySeat = lb.seats.find((s) => s.mine) ?? null;
+  const handover = lb.status === 'handover';
   const taken = useMemo(() => lb.seats.filter((s) => !s.mine && s.hero).map((s) => s.hero!.class_id), [lb.seats]);
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -162,7 +164,7 @@ function PhoneLobby({ pid, lb, refresh, live }: { pid: string; lb: Lobby; refres
       <p className="muted small">{t('lobby.fixed', { dice: t(`play.dice.${lb.settings.dice_mode}`), death: t(`lobby.death.${lb.settings.death_mode}`), n: lb.settings.hero_count })}</p>
       {!mySeat && (
         <>
-          <h3>{t('phone.choose_seat')}</h3>
+          <h3>{t(handover ? 'phone.choose_hero' : 'phone.choose_seat')}</h3>
           <ul className="seats">
             {lb.seats.map((s) => (
               <li key={s.seat} className="seat card-section">
@@ -173,7 +175,19 @@ function PhoneLobby({ pid, lb, refresh, live }: { pid: string; lb: Lobby; refres
           </ul>
         </>
       )}
-      {mySeat && !mySeat.ready && (
+      {mySeat && !mySeat.ready && handover && (
+        // D1-06: the hero already exists in the saved game — the phone takes it over, nothing is chosen again
+        <div className="card-section" data-testid="phone-handover-hero">
+          <h3>{t('phone.your_hero')}</h3>
+          <p><strong>{mySeat.hero?.name}</strong>{mySeat.hero?.description ? ` — ${mySeat.hero.description}` : ''}</p>
+          <p className="muted small">{t('phone.handover_hint')}</p>
+          <div className="act-buttons">
+            <button className="primary big" disabled={busy} onClick={() => void run(() => lobbyApi.ready(pid, mySeat.seat, true))} data-testid="phone-handover-ready">{t('lobby.confirm_ready')}</button>
+            <button disabled={busy} onClick={() => void run(() => lobbyApi.release(pid, mySeat.seat))}>{t('phone.leave_seat')}</button>
+          </div>
+        </div>
+      )}
+      {mySeat && !mySeat.ready && !handover && (
         <>
           <h3>{t('phone.your_hero')}</h3>
           <HeroForm lb={lb} seat={mySeat} takenClasses={taken} testPrefix="phone-hero" onSubmit={async (hero) => {

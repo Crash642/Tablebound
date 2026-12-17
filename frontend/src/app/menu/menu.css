@@ -272,3 +272,9 @@
   .tb-btn.big { min-height: 48px; }
   .tb-save-premise { -webkit-line-clamp: 2; }
 }
+
+/* D1-06: who controls the heroes of a saved game */
+.tb-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 12px 0; }
+.tb-choice { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; text-align: left; padding: 16px; min-height: 96px; border-radius: 12px; }
+.tb-choice.current { border-color: var(--accent); }
+.tb-choice:hover:not(:disabled), .tb-choice:focus-visible { border-color: var(--accent); }

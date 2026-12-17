@@ -85,6 +85,7 @@ test('solo PC: lobby, move, open, take, use (turn continues), check ends turn, s
 
   // continue: the same playthrough, same hero, same position and revision path
   await page.getByTestId('continue').click();
+  await page.getByTestId('continue-pc').click();                         // D1-06: keep this computer
   await expect(page.getByTestId('solo-screen')).toBeVisible();
   expect(new URL(page.url()).searchParams.get('playthrough')).toBe(pid);
   const resumed = await viewOf(request, pid);

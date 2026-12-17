@@ -234,7 +234,12 @@ export function LobbyPage({ pid, lb, step, initialErr, refresh }: { pid: string;
   return <MainMenu modal={<LobbyStep2 pid={pid} lb={lb} refresh={refresh} />} />;
 }
 
-function LobbyStep2({ pid, lb, refresh }: { pid: string; lb: Lobby; refresh: () => void }) {
+/** D1-06: a saved game continued with phones — each phone takes the seat of an EXISTING hero (no new hero). */
+export function HandoverLobby({ pid, lb, refresh, onContinue }: { pid: string; lb: Lobby; refresh: () => void; onContinue: () => Promise<void> }) {
+  return <MainMenu modal={<LobbyStep2 pid={pid} lb={lb} refresh={refresh} onContinue={onContinue} />} />;
+}
+
+function LobbyStep2({ pid, lb, refresh, onContinue }: { pid: string; lb: Lobby; refresh: () => void; onContinue?: () => Promise<void> }) {
   const t = useT();
   const [invite, setInvite] = useState<Invite | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -254,21 +259,23 @@ function LobbyStep2({ pid, lb, refresh }: { pid: string; lb: Lobby; refresh: () 
       setBusy(false);
     }
   };
+  const handover = !!onContinue;
   const start = () => run(async () => {
+    if (onContinue) return onContinue();
     await lobbyApi.start(pid);
     const st = loadTableSettings(pid);
     if (st.projector) window.open(`/table/${encodeURIComponent(pid)}`, 'tb-table');
   });
   return (
-    <Modal title={t('lobby.step2.title')} onClose={() => navigate('/')} testId="lobby-step2"
-      back={{ label: t('lobby.step2.back'), onClick: () => navigate(`/game?playthrough=${encodeURIComponent(pid)}&step=1`), testId: 'lobby-back-settings' }}
-      crumbs={<>{lb.campaign.name ?? lb.campaign.id} / <b>{t('lobby.step2.crumb')}</b></>}
+    <Modal title={t(handover ? 'lobby.handover.title' : 'lobby.step2.title')} onClose={() => navigate('/')} testId={handover ? 'lobby-handover' : 'lobby-step2'}
+      back={handover ? undefined : { label: t('lobby.step2.back'), onClick: () => navigate(`/game?playthrough=${encodeURIComponent(pid)}&step=1`), testId: 'lobby-back-settings' }}
+      crumbs={<>{lb.campaign.name ?? lb.campaign.id} / <b>{t(handover ? 'lobby.handover.crumb' : 'lobby.step2.crumb')}</b></>}
       footer={(
         <>
           <span className="tb-hint">{lb.problems.length ? t('lobby.start_when_ready') : t('lobby.all_ready')}</span>
           {err && <div className="notice err" role="alert" data-testid="lobby-error">{err}</div>}
           <button className="tb-btn primary big" style={{ width: 'auto' }} disabled={busy || lb.problems.length > 0} onClick={() => void start()} data-testid="lobby-start">
-            {t('lobby.start')}
+            {t(handover ? 'lobby.handover.continue' : 'lobby.start')}
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
         </>
@@ -277,7 +284,7 @@ function LobbyStep2({ pid, lb, refresh }: { pid: string; lb: Lobby; refresh: () 
         <span className="tb-status-dot" aria-hidden="true" />
         <div>
           <strong>{t(solo ? 'lobby.status.local' : lb.mode === 'gm' ? 'lobby.status.gm' : 'lobby.status.phones')}</strong>
-          <div className="tb-hint">{t(solo ? 'lobby.status.local_hint' : 'lobby.status.phones_hint')}</div>
+          <div className="tb-hint">{t(handover ? 'lobby.handover.hint' : solo ? 'lobby.status.local_hint' : 'lobby.status.phones_hint')}</div>
           <div className="tb-hint" data-testid="lobby-ready-count">{t('lobby.ready_count', { ready, count: lb.seats.length })}</div>
         </div>
       </div>

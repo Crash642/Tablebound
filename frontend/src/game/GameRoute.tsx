@@ -13,10 +13,10 @@ import { Modal } from '../app/menu/Modal';
 import { navigate, useRoute } from '../app/router';
 import { describeError } from '../app/ui';
 import { useT } from '../i18n';
-import { play } from './api';
+import { lobby as lobbyApi, play, type Lobby } from './api';
 import { GmScreen } from './GmScreen';
 import { HostScreen } from './HostScreen';
-import { LobbyPage, LobbyStep1, type LaunchMode } from './Lobby';
+import { HandoverLobby, LobbyPage, LobbyStep1, type LaunchMode } from './Lobby';
 import { SoloScreen } from './SoloScreen';
 import { useGame } from './useGame';
 import './game.css';
@@ -36,35 +36,115 @@ export function GameRoute() {
 
 function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: string | null }) {
   const t = useT();
-  const [ready, setReady] = useState(false);
+  // D1-06: a saved solo / no-GM game first asks who controls the heroes (when the campaign allows both)
+  const [phase, setPhase] = useState<'loading' | 'choose' | 'handover' | 'ready'>('loading');
+  const [current, setCurrent] = useState<'solo' | 'no_gm'>('solo');
+  const [handLb, setHandLb] = useState<Lobby | null>(null);
   const [fail, setFail] = useState<ApiError | null>(null);
   const [resuming, setResuming] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const resume = async () => {
+    setResuming(true);
+    try {
+      await play.resume(pid);
+      setPhase('ready');
+    } finally {
+      setResuming(false);
+    }
+  };
 
   useEffect(() => {
     let live = true;
-    setReady(false);
+    setPhase('loading');
     play.state(pid).then(async (s) => {
       if (!live) return;
       if (s.status === 'finished' && !s.test) {
-        setResuming(true);
+        if (s.mode === 'solo' || s.mode === 'no_gm') {
+          const lb = await lobbyApi.get(pid).catch(() => null);
+          if (!live) return;
+          if (lb?.status === 'handover') {
+            setHandLb(lb);
+            setPhase('handover');
+            return;
+          }
+          const modes = lb?.party.modes ?? [];
+          if (modes.includes('solo') && modes.includes('no_gm')) {
+            setCurrent(s.mode);
+            setPhase('choose');
+            return;
+          }
+        }
         try {
-          await play.resume(pid);
+          await resume();
         } catch (e) {
           if (live) setFail(e as ApiError);
-          return;
-        } finally {
-          if (live) setResuming(false);
         }
+        return;
       }
-      if (live) setReady(true);
+      if (live) setPhase('ready');
     }, (e) => live && setFail(e as ApiError));
     return () => {
       live = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pid]);
 
+  // the hand-over lobby follows the phones taking their heroes
+  useEffect(() => {
+    if (phase !== 'handover') return;
+    const id = window.setInterval(() => void lobbyApi.get(pid).then(setHandLb, () => undefined), 1500);
+    return () => window.clearInterval(id);
+  }, [phase, pid]);
+
+  const choose = async (control: 'pc' | 'phones') => {
+    setBusy(true);
+    try {
+      const same = (control === 'pc') === (current === 'solo');
+      if (same) {
+        await resume();
+        return;
+      }
+      await play.control(pid, control);
+      if (control === 'pc') {
+        await resume();
+      } else {
+        setHandLb(await lobbyApi.get(pid));
+        setPhase('handover');
+      }
+    } catch (e) {
+      setFail(e as ApiError);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (fail) return <MenuNotice text={describeError(fail)} error />;
-  if (!ready) return <div className="g-loading" aria-busy="true">{resuming ? t('game.resuming') : t('common.loading')}</div>;
+  if (phase === 'choose') {
+    const opt = (c: 'pc' | 'phones') => {
+      const now = (c === 'pc') === (current === 'solo');
+      return (
+        <button className={`tb-choice${now ? ' current' : ''}`} disabled={busy || resuming} onClick={() => void choose(c)} data-testid={`continue-${c}`} aria-describedby={`continue-${c}-hint`}>
+          <strong>{t(`game.control.${c}`)}{now && <span className="tb-hint"> · {t('game.control.current')}</span>}</strong>
+          <span className="tb-hint" id={`continue-${c}-hint`}>{t(`game.control.${c}_hint`)}</span>
+        </button>
+      );
+    };
+    return (
+      <MainMenu modal={
+        <Modal title={t('game.control.title')} onClose={() => navigate('/')} size="medium" testId="continue-control">
+          <p>{t('game.control.question')}</p>
+          <div className="tb-choices">{opt('pc')}{opt('phones')}</div>
+          <p className="tb-hint">{t('game.control.keeps')}</p>
+          {resuming && <p className="tb-hint" aria-busy="true">{t('game.resuming')}</p>}
+        </Modal>
+      } />
+    );
+  }
+  if (phase === 'handover' && handLb) {
+    return <HandoverLobby pid={pid} lb={handLb} refresh={() => void lobbyApi.get(pid).then(setHandLb, () => undefined)} onContinue={resume} />;
+  }
+  if (phase !== 'ready') return <div className="g-loading" aria-busy="true">{resuming ? t('game.resuming') : t('common.loading')}</div>;
   return <LivePlaythrough pid={pid} step={step} err={err} />;
 }
 

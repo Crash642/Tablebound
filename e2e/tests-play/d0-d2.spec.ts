@@ -247,6 +247,7 @@ test('D2 solo: 75/25, clean public field, physical-figure highlights expire with
   const rev = (await viewOf(request, pid)).revision;
   expect((await request.post(`/api/v2/play/${pid}/save-and-finish`, { data: { expected_revision: rev } })).status()).toBe(200);
   await page.goto(`/game?playthrough=${pid}`);
+  await page.getByTestId('continue-pc').click();                          // D1-06: keep this computer
   await expect(page.getByTestId('solo-screen')).toBeVisible();
   await expect(page.getByTestId('placement')).toBeVisible();
   await expect(table.getByTestId('table-place')).toHaveCount(1);          // the table window follows by itself

@@ -163,6 +163,12 @@ class Lobby:
         if r.status != "open":
             raise Conflict("lobby_started", "Игра уже началась: правила и состав больше не меняются")
 
+    @staticmethod
+    def _seating(r: LobbyRow) -> None:
+        """Seats may be taken/left/readied before start and during a D1-06 hand-over to phones."""
+        if r.status not in ("open", "handover"):
+            raise Conflict("lobby_started", "Игра уже началась: правила и состав больше не меняются")
+
     def _seat(self, db, pid: str, seat: str) -> SeatRow:
         s = db.get(SeatRow, (pid, seat))
         if s is None:
@@ -267,7 +273,7 @@ class Lobby:
         self._may_claim(who, info["mode"])
         with self.store.lock, self.store.sm() as db:
             r = self._lobby(db, pid)
-            self._open(r)
+            self._seating(r)
             seat = self._seat(db, pid, seat_id)
             if seat.owner == who.label:
                 return                                           # idempotent (reconnect / retry)
@@ -291,7 +297,7 @@ class Lobby:
         """The owner leaves the seat before start (or the computer frees it, e.g. for a lost phone)."""
         with self.store.lock, self.store.sm() as db:
             r = self._lobby(db, pid)
-            self._open(r)
+            self._seating(r)
             seat = self._seat(db, pid, seat_id)
             if seat.owner is None:
                 return
@@ -300,11 +306,17 @@ class Lobby:
             if seat.owner.startswith("device:"):
                 db.execute(update(DeviceRow).where(DeviceRow.id == seat.owner[7:], DeviceRow.playthrough_id == pid)
                            .values(seat_id=None))
-            seat.owner, seat.hero_json, seat.class_id, seat.ready = None, None, None, 0
+            if r.status == "handover":                 # the hero exists in the game: only the seat is freed
+                seat.owner, seat.ready = None, 0
+            else:
+                seat.owner, seat.hero_json, seat.class_id, seat.ready = None, None, None, 0
             self._bump(r)
             db.commit()
 
     def set_hero(self, pid: str, seat_id: str, who: PlayPrincipal, body: dict) -> None:
+        with self.store.sm() as db:
+            if self._lobby(db, pid).status == "handover":
+                raise Conflict("hero_exists", "Герой уже есть в игре — займите его место и продолжайте им")
         try:
             draft = HeroDraft.model_validate(body)
         except ValidationError as e:
@@ -352,7 +364,7 @@ class Lobby:
     def set_ready(self, pid: str, seat_id: str, who: PlayPrincipal, ready: bool) -> None:
         with self.store.lock, self.store.sm() as db:
             r = self._lobby(db, pid)
-            self._open(r)
+            self._seating(r)
             seat = self._seat(db, pid, seat_id)
             self._owner_check(who, seat)
             if ready and not seat.hero_json:
@@ -429,6 +441,98 @@ class Lobby:
                     db.commit()
             return res
 
+    # ------------------------------------------------------------------ D1-06: continue with another control
+    def switch_control(self, pid: str, who: PlayPrincipal, control: str) -> dict:
+        """Before continuing a SAVED solo / no-GM game, the computer chooses who controls the heroes.
+
+        pc     -> mode solo; every hero is controlled by this computer; every phone paired to this game is
+                  revoked (never two controllers of one hero); the lobby stays started.
+        phones -> mode no_gm; the heroes wait for phones (controller none) and the lobby enters `handover`:
+                  each phone takes the seat of an EXISTING hero (no class or stats are chosen again) and marks
+                  ready; `complete_handover` (on resume) writes the controllers. Heroes, positions, inventory,
+                  quests, the turn, the rules and the pinned campaign version are untouched — only who controls.
+        Refused while the game is running (resume first saves nothing), for an editor test, without a save, or
+        when the campaign does not allow the target mode. Returns {mode, status, revoked: [device ids]}."""
+        from app.store.db import PlaythroughRow, PlaythroughSaveRow
+        if who.kind != "pc":
+            raise Forbidden("forbidden", "Способ управления выбирает компьютер")
+        if control not in ("pc", "phones"):
+            raise Invalid("bad_control", "Управление: pc или phones")
+        target = "solo" if control == "pc" else "no_gm"
+        party = party_of(self.plays.version_of(pid))
+        if target not in party["modes"]:
+            raise Invalid("mode_not_allowed", "Кампания не допускает этот способ игры", allowed=party["modes"])
+        revoked: list[str] = []
+        with self.store.lock, self.store.sm() as db:
+            pr = db.get(PlaythroughRow, pid)
+            if pr is None:
+                raise NotFound("playthrough_not_found", "Прохождение не найдено", id=pid)
+            if pr.test:
+                raise Forbidden("forbidden", "Тестовое прохождение не переключается")
+            if pr.mode not in ("solo", "no_gm"):
+                raise Conflict("control_fixed", "В игре с ведущим управление не переключается")
+            if pr.status == "active":
+                raise Conflict("game_running", "Способ управления выбирается только при продолжении сохранения")
+            save = db.get(PlaythroughSaveRow, pid)
+            if save is None:
+                raise NotFound("no_save", "У этого прохождения нет сохранения", id=pid)
+            r = self._lobby(db, pid)
+            if pr.mode == target and r.status != "handover":
+                return {"mode": pr.mode, "status": r.status, "revoked": []}     # nothing to change (idempotent)
+            seats = list(db.scalars(select(SeatRow).where(SeatRow.playthrough_id == pid).order_by(SeatRow.position)))
+            for d in db.scalars(select(DeviceRow).where(DeviceRow.playthrough_id == pid, DeviceRow.revoked == 0,
+                                                         DeviceRow.role == "hero")):
+                d.revoked, d.seat_id = 1, None                              # the old phones lose this game
+                revoked.append(d.id)
+            ctrl = "pc" if control == "pc" else None
+            for row in (pr, save):
+                st = json.loads(row.state_json)
+                if "mode" in st:
+                    st["mode"] = target            # the engine's own copy (turn order, secret quests, views)
+                for h in st.get("heroes") or []:
+                    ch = (st.get("characters") or {}).get(h)
+                    if isinstance(ch, dict):
+                        ch["controller"] = ctrl
+                row.state_json = json.dumps(st, ensure_ascii=False)
+            for seat in seats:
+                seat.owner, seat.ready = ("pc", 1) if control == "pc" else (None, 0)
+            pr.mode = target
+            pr.revision += 1                       # clients holding the old control are refused
+            r.status = "started" if control == "pc" else "handover"
+            self._bump(r)
+            db.commit()
+            return {"mode": target, "status": r.status, "revoked": revoked}
+
+    def handover_problems(self, pid: str) -> list[dict]:
+        with self.store.sm() as db:
+            seats = list(db.scalars(select(SeatRow).where(SeatRow.playthrough_id == pid).order_by(SeatRow.position)))
+        return [{"code": "seat_free", "seat": s.seat_id} if s.owner is None else {"code": "not_ready", "seat": s.seat_id}
+                for s in seats if s.owner is None or not s.ready]
+
+    def complete_handover(self, pid: str) -> bool:
+        """On resume after `switch_control(phones)`: every hero must have its phone; the controllers are written into
+        the save the game continues from. A lobby that is not handing over is left alone."""
+        from app.store.db import PlaythroughSaveRow
+        with self.store.lock, self.store.sm() as db:
+            r = db.get(LobbyRow, pid)
+            if r is None or r.status != "handover":
+                return False
+            problems = self.handover_problems(pid)
+            if problems:
+                raise Conflict("lobby_not_ready", "Не все герои получили телефон", problems=problems)
+            seats = {s.seat_id: s.owner for s in db.scalars(select(SeatRow).where(SeatRow.playthrough_id == pid))}
+            save = db.get(PlaythroughSaveRow, pid)
+            st = json.loads(save.state_json)
+            for h in st.get("heroes") or []:
+                ch = (st.get("characters") or {}).get(h)
+                if isinstance(ch, dict) and h in seats:
+                    ch["controller"] = seats[h]
+            save.state_json = json.dumps(st, ensure_ascii=False)
+            r.status = "started"
+            self._bump(r)
+            db.commit()
+            return True
+
     # ------------------------------------------------------------------ views
     def view(self, pid: str, who: PlayPrincipal, connected: set[str] | frozenset[str] = frozenset()) -> dict:
         info, _ = self.plays.load(pid)
@@ -458,7 +562,9 @@ class Lobby:
                 "campaign": {"id": info["campaign_id"], "version": info["campaign_version"], "name": camp.get("name")},
                 "settings": settings,
                 "party": {"min_heroes": party["min_heroes"], "max_heroes": party["max_heroes"],
-                          "death_modes": party["death_modes"], "class_limits": party["class_limits"]},
+                          "death_modes": party["death_modes"], "class_limits": party["class_limits"],
+                          "modes": party["modes"]},
                 "classes": allowed_classes(cv), "templates": allowed_templates(cv), "rules": _ruleset_stats(cv),
-                "seats": out_seats, "problems": self.problems(pid) if status == "open" else [],
+                "seats": out_seats, "problems": (self.problems(pid) if status == "open" else
+                             self.handover_problems(pid) if status == "handover" else []),
                 "you": {"kind": who.kind, "seat": next((s["seat"] for s in out_seats if s["mine"]), None)}}

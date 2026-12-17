@@ -11,6 +11,7 @@ REST under /api/v2/play (errors: {"error": {"code", "message", "params"}}):
     POST   /{pid}/save-and-finish         {expected_revision?}   (409 pending_check / transition_in_progress)
     POST   /{pid}/resume                  {discard_unsaved}      POST /{pid}/exit (no save; the save is untouched)
     POST   /{pid}/table                   {action: place_again | place_ready}   (D2 physical table, computer only)
+    POST   /{pid}/control                 {control: pc | phones}  (D1-06 continue a saved solo/no-GM game)
     POST   /test                          {campaign_id, version?, scene_id?, point_id?, heroes[]} -> 201
     DELETE /test/{pid}
   any principal of this playthrough (computer, its paired devices)
@@ -89,6 +90,10 @@ class ResumeIn(BaseModel):
 
 class TableIn(BaseModel):
     action: Literal["place_again", "place_ready"]
+
+
+class ControlIn(BaseModel):
+    control: Literal["pc", "phones"]
 
 
 class _Denied(Exception):
@@ -381,10 +386,25 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
     @ep("post", "/{pid}/resume")
     def resume(pid: str, body: ResumeIn, request: Request):
         p = pc(request)
+        handed = svc.lobby.complete_handover(pid)   # D1-06: phones took the existing heroes -> controllers in the save
         svc.plays.resume(pid, discard_unsaved=body.discard_unsaved)
+        if handed:
+            svc.lobby_changed(pid)              # the phones leave their hand-over screen
         board_for(svc.plays).new_entry(pid)     # D2: physical figures are placed again after a resume
         svc.hub.publish(pid)
         return svc.view(pid, p)
+
+    @ep("post", "/{pid}/control")
+    def control(pid: str, body: ControlIn, request: Request):
+        """D1-06: before continuing a saved solo / no-GM game the computer chooses who controls the heroes
+        (this computer or phones). Only the computer; never during a running game; the game state is untouched
+        except the controllers (see Lobby.switch_control)."""
+        p = pc(request)
+        res = svc.lobby.switch_control(pid, p, body.control)
+        for device_id in res["revoked"]:
+            svc.hub.close_device(device_id)
+        svc.lobby_changed(pid)
+        return {"mode": res["mode"], "lobby_status": res["status"], "revoked": len(res["revoked"])}
 
     @ep("post", "/{pid}/table")
     def table(pid: str, body: TableIn, request: Request):

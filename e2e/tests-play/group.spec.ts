@@ -172,6 +172,8 @@ test('group without GM: two emulated phones + table display, isolation, reconnec
   await pc.getByTestId('session-save').click();
   await expect(pc).toHaveURL(/\/$/);
   await pc.getByTestId('continue').click();
+  await expect(pc.getByTestId('continue-phones')).toContainText(/сейчас|now/);   // D1-06: the phones keep their heroes
+  await pc.getByTestId('continue-phones').click();
   await expect(pc.getByTestId('host-screen')).toBeVisible();
   const resumed = await viewOf(request, pid);
   expect(resumed.view.heroes).toEqual(saved.view.heroes);
