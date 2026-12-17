@@ -78,7 +78,7 @@ def test_editor_test_playthrough_isolated(env):
     assert env.state(pid)["characters"]["t2"]["hp"] == 1
     # never listed / saved / in the catalog; never reachable from a device
     assert pid not in [p["id"] for p in env.pc.get("/api/v2/playthroughs").json()]
-    assert all(not c["campaign_id"].startswith("~") for c in env.pc.get("/api/v2/catalog").json())
+    assert all(not c["campaign_id"].startswith(("~", "__test__")) for c in env.pc.get("/api/v2/catalog").json())
     r = env.pc.post(f"{P}/{pid}/save-and-finish", json={})
     assert r.status_code == 409 and r.json()["error"]["code"] == "test_not_saved"
     assert env.pc.post(f"{P}/{pid}/invitations", json={"role": "hero"}).status_code == 403
@@ -91,7 +91,35 @@ def test_editor_test_playthrough_isolated(env):
     assert bad.status_code == 422
     assert env.pc.delete(f"{P}/test/{pid}").status_code == 200
     assert env.pc.get(f"{P}/{pid}/view").status_code == 404
-    assert env.svc.plays.test_versions == {}
+    # Q21: one editor-test path — the hidden stored version leaves with the test (no in-memory version any more)
+    assert _hidden_versions(env) == []
+
+
+def _hidden_versions(env):
+    from sqlalchemy import select
+
+    from app.store.db import CampaignVersionRow
+    with env.svc.store.sm() as db:
+        return [(r.campaign_id, r.version) for r in db.scalars(select(CampaignVersionRow).where(
+            CampaignVersionRow.campaign_id.startswith("__test__.")))]
+
+
+def test_both_test_routes_are_one_mechanism(env):
+    """Q21: the Workshop button (test-from-draft) and the debug launcher (/play/test) create the same kind of test:
+    a hidden stored version readable by every route, started by the same engine, gone on exit from either API."""
+    r = env.pc.post(f"{P}/test", json={"campaign_id": "camp.test", "version": 1, "scene_id": "s1",
+                                       "heroes": [{"class_id": "cls.fighter", "x": 4, "y": 4}]})
+    assert r.status_code == 201, r.text
+    pid = r.json()["id"]
+    info = env.pc.get(f"/api/v2/playthroughs/{pid}/state").json()         # the other API sees the same playthrough
+    assert info["campaign_id"] == "__test__.camp.test" and info["test"] is True
+    assert info["state"]["heroes"][0]["id"] == "t1"
+    assert _hidden_versions(env) == [("__test__.camp.test", info["campaign_version"])]
+    assert env.pc.delete(f"/api/v2/playthroughs/{pid}").status_code == 200    # leaving via the other API
+    assert _hidden_versions(env) == []
+    # a normal playthrough can never use a hidden version
+    r = env.pc.post(f"{P}/lobbies", json={"campaign_id": "__test__.camp.test", "version": 1, "mode": "no_gm"})
+    assert r.status_code in (404, 409, 422)
 
 
 def test_editor_test_from_draft(env):

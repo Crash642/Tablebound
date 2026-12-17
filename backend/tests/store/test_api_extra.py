@@ -200,19 +200,30 @@ def test_test_from_draft_hidden(c, published):
     r = c.post(f"/api/v2/playthroughs/{b['id']}/save-and-finish", json={})
     assert r.status_code == 409 and r.json()["error"]["code"] == "test_not_saved"
     assert c.get("/api/v2/saves").json() == []
-    # a second test prunes the first hidden version only after its playthrough is gone
+    # Q21 (one editor-test path): leaving the test removes its hidden version at once (it used to linger until the
+    # next test); a running test's version is never pruned by another test
+    def hidden():
+        with published.sm() as db:
+            return db.scalars(select(CampaignVersionRow.version)
+                              .where(CampaignVersionRow.campaign_id == TEST_VERSION_PREFIX + "camp.one")).all()
+    assert hidden() == [b["test_version"]]
     c.delete(f"/api/v2/playthroughs/{b['id']}")
+    assert hidden() == []
     b2 = c.post("/api/v2/playthroughs/test-from-draft", json={"campaign_id": "camp.one", "scene": "s1"}).json()
-    with published.sm() as db:
-        hidden = db.scalars(select(CampaignVersionRow.version)
-                            .where(CampaignVersionRow.campaign_id == TEST_VERSION_PREFIX + "camp.one")).all()
-    assert hidden == [b2["test_version"]] == [2]
+    b3 = c.post("/api/v2/playthroughs/test-from-draft", json={"campaign_id": "camp.one"}).json()
+    assert sorted(hidden()) == sorted([b2["test_version"], b3["test_version"]]) and b2["test_version"] != b3["test_version"]
 
 
 def test_test_from_draft_heroes_and_errors(c):
+    # Q21: a start the engine refuses no longer leaves a half-made test behind (it used to answer 201 with a
+    # rejected start): the refusal is returned and the test with its hidden version is discarded
     r = c.post("/api/v2/playthroughs/test-from-draft",
                json={"campaign_id": "camp.one", "heroes": [{"name": "Аня", "class_id": "class.ranger"}]})
-    assert r.status_code == 201 and r.json()["start"]["status"] in ("committed", "rejected")
+    assert r.status_code in (201, 422)
+    if r.status_code == 201:
+        assert r.json()["start"]["status"] == "committed"
+    else:
+        assert r.json()["error"]["code"] and c.get("/api/v2/playthroughs", params={"include_test": True}).json() == []
     r = c.post("/api/v2/playthroughs/test-from-draft", json={"campaign_id": "camp.one", "scene": "nope"})
     assert r.status_code == 422 and r.json()["error"]["code"] == "scene_not_found"
     assert c.post("/api/v2/playthroughs/test-from-draft", json={"campaign_id": "camp.none"}).status_code == 404

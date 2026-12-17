@@ -152,11 +152,14 @@ def test_qa004_hidden_test_version_is_not_playable_as_real_game(env):
     assert r1.status_code >= 400 and r2.status_code >= 400, (r1.status_code, r2.status_code)
 
 
-def test_editor_test_prefixes_cover_both_test_mechanisms():
-    from app.play.testplay import TEST_PREFIX
+def test_editor_test_prefixes_cover_the_test_path_and_the_retired_one():
+    """Q21: one editor-test path (hidden stored versions); the retired in-memory prefix stays refused for a normal
+    playthrough so an old id can never be played as a real game."""
     from app.store.campaigns import TEST_VERSION_PREFIX
     from app.store.playthroughs import EDITOR_TEST_PREFIXES
-    assert set(EDITOR_TEST_PREFIXES) == {TEST_VERSION_PREFIX, TEST_PREFIX}
+    assert set(EDITOR_TEST_PREFIXES) == {TEST_VERSION_PREFIX, "~test~"}
+    import app.play.testplay as tp
+    assert not hasattr(tp, "TEST_PREFIX") and not hasattr(tp.PlayStore, "test_versions")
 
 
 def test_qa008_editor_test_rows_do_not_survive_restart(tmp_path):

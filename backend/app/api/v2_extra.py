@@ -21,7 +21,6 @@ from __future__ import annotations
 import ctypes
 import functools
 import importlib.util
-import inspect
 import json
 import logging
 import os
@@ -30,7 +29,6 @@ import shutil
 import sys
 import urllib.error
 import urllib.request
-import uuid
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import urlparse
@@ -44,13 +42,10 @@ from app.game import autobalance, issue_texts
 from app.game import rules as rules_mod
 from app.game.catalog import Catalog
 from app.services.lan import is_lan
-from app.store.campaigns import TEST_VERSION_PREFIX, Campaigns, content_hash, public_card
-from app.store.db import CampaignVersionRow, DefinitionRow, PlaythroughRow, Store, utcnow
+from app.store.db import DefinitionRow, Store
 from app.store.errors import Invalid, StoreError
-from app.store.gates import require
 from app.store.library import Library, validate_definition
-from app.store.maps import Maps
-from app.store.playthroughs import Actor, PlayCommand, Playthroughs
+from app.store.playthroughs import Actor, Playthroughs
 from app.store.refs import TARGET_LITERALS, candidate_def_refs
 
 log = logging.getLogger("tablebound.api")
@@ -243,8 +238,6 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, playthrou
                  hardware: Any = None, env: dict[str, str] | None = None) -> APIRouter:
     router = APIRouter(prefix="/api/v2")
     lib = Library(store)
-    maps = Maps(store)
-    camps = Campaigns(store, lib, maps)
     plays = playthroughs or Playthroughs(store)
     cache: dict[str, Any] = {}
 
@@ -377,61 +370,26 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, playthrou
     # ------------------------------------------------------------ editor test from the current draft
     @ep("post", "/playthroughs/test-from-draft", status_code=201)
     def test_from_draft(body: TestFromDraftIn, request: Request):
+        """The Workshop «Тест» button: the one editor-test path (app.play.testplay.create_test, Q21)."""
+        from app.play.testplay import DebugIn, create_test
         author(request)
         lang = _lang(request)
         cid = body.campaign_id
-        with store.sm() as db:
-            data = json.loads(camps._row(db, cid).data_json)
-            campaign, map_defs, cat, ruleset = camps._inputs(db, data)
-        if body.scene:
-            scene = next((s for s in campaign.scenes if s.id == body.scene), None)
-            if scene is None:
-                raise Invalid("scene_not_found", "Сцена не найдена в черновике", scene=body.scene)
-            m = map_defs[f"{scene.map_id}@{scene.map_version}"]
-            pts = [p.id for p in m.points if p.kind in ("entry", "spawn")] or [p.id for p in m.points]
-            start_point = campaign.start_point if campaign.start_point in {p.id for p in m.points} else (pts[0] if pts else None)
-            campaign = campaign.model_copy(update={"start_scene": scene.id, "start_point": start_point})
-        fn = require("app.game.publish", "publish_campaign", "publish", feature="тест черновика")
-        params = inspect.signature(fn).parameters
-        kw = {k: v for k, v in {"ruleset": ruleset, "version": 1}.items() if k in params}
         try:
-            cv = fn(campaign, map_defs, cat, **kw)
-        except Exception as e:  # validation refused: nothing stored
-            raw = getattr(e, "issues", None) or []
-            issues = [json.loads(i.model_dump_json()) if hasattr(i, "model_dump_json") else dict(i) for i in raw]
-            log.info("test-from-draft refused for %s: %s", cid, type(e).__name__)
+            info = create_test(store, plays, DebugIn(campaign_id=cid, scene_id=body.scene),
+                               specs=body.heroes, start=bool(body.heroes), dice_mode=body.dice_mode)
+        except Invalid as e:
+            if e.code != "test_refused":
+                raise
+            issues = e.params.get("issues") or []
+            log.info("test-from-draft refused for %s", cid)
             return JSONResponse(status_code=422, content={"error": {
                 "code": "test_refused", "message": "Черновик не прошёл проверку — тест не запущен",
                 "params": {"campaign_id": cid,
                            "issues": [_issue_out(i, lang) for i in issues if i.get("level") == "error"][:100]}}})
-        test_cid = f"{TEST_VERSION_PREFIX}{cid}"
-        body_json = json.loads(cv.model_dump_json())
-        with store.lock, store.sm() as db:
-            in_use = {v for (v,) in db.execute(select(PlaythroughRow.campaign_version)
-                                               .where(PlaythroughRow.campaign_id == test_cid))}
-            n = (db.scalar(select(func.max(CampaignVersionRow.version))
-                           .where(CampaignVersionRow.campaign_id == test_cid)) or 0) + 1   # monotonic, never reused
-            for old in db.scalars(select(CampaignVersionRow).where(CampaignVersionRow.campaign_id == test_cid)).all():
-                if old.version not in in_use:      # hidden versions nobody plays any more
-                    db.delete(old)
-            body_json.update(campaign_id=test_cid, version=n)
-            body_json["content_hash"] = body_json.get("content_hash") or content_hash(body_json)
-            now = utcnow()
-            db.add(CampaignVersionRow(campaign_id=test_cid, version=n, name=body_json["campaign"]["name"],
-                                      data_json=json.dumps(body_json, ensure_ascii=False),
-                                      card_json=json.dumps(public_card(body_json, now), ensure_ascii=False),
-                                      content_hash=body_json["content_hash"], created_at=now))
-            db.commit()
-        res = plays.create(test_cid, n, "gm", test=True, setup={"heroes": body.heroes} if body.heroes else {})
-        info = {k: v for k, v in res.items() if k != "state"}
-        out = info | {"draft_campaign_id": cid, "test_version": n, "hidden": True}
+        out = dict(info)
         if body.heroes:
-            cmd = PlayCommand(command_id=uuid.uuid4().hex, type="start", expected_revision=0,
-                              payload={"heroes": body.heroes, "dice_mode": body.dice_mode})
-            started = plays.apply(info["id"], cmd, Actor("gm"))
-            out["start"] = {k: started.get(k) for k in ("status", "revision", "error")}
-            info["revision"] = started.get("revision", info["revision"])
-            out["revision"] = info["revision"]
+            out["start"] = {"status": "committed", "revision": info["revision"], "error": None}
         info2, state = plays.load(info["id"])
         try:
             out["state"] = plays.view(info2, state, Actor("gm"), False)

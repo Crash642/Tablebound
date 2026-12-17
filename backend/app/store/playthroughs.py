@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.store.db import (
@@ -48,8 +48,9 @@ class Actor:
         return self.role if self.device_id is None else f"{self.role}:{self.device_id}"
 
 
-# campaign ids of editor-test versions: app.store.campaigns.TEST_VERSION_PREFIX (stored, test-from-draft) and
-# app.play.testplay.TEST_PREFIX (in memory, Workshop debug). Only test playthroughs may use them.
+# campaign ids of editor-test versions: app.store.campaigns.TEST_VERSION_PREFIX — the hidden stored versions of the
+# one editor-test path (app.play.testplay, Q21). "~test~" was the retired in-memory variant: still refused for a
+# normal playthrough. Only test playthroughs may use them.
 EDITOR_TEST_PREFIXES = ("__test__.", "~test~")
 # Q20: the idempotency registry keeps the tail of the last COMMAND_TAIL revisions. A late duplicate of an older
 # committed command can never apply twice: it carries its old expected_revision and is refused as stale. A rejected
@@ -351,14 +352,23 @@ class Playthroughs:
             return [self.info(r) for r in db.scalars(st)]
 
     def discard_test(self, pid: str) -> None:
-        """Leaving the editor test clears its state (master task §5.4). Only test playthroughs."""
+        """Leaving the editor test clears its state (master task §5.4): the playthrough, its commands and its hidden
+        ``__test__.`` version when no other test plays it (Q21). Only test playthroughs."""
         with self.store.lock, self.store.sm() as db:
             r = self._row(db, pid)
             if not r.test:
                 raise Conflict("not_a_test", "Удалять можно только тестовое прохождение", id=pid)
+            cid, ver = r.campaign_id, r.campaign_version
             for c in db.scalars(select(PlaythroughCommandRow).where(PlaythroughCommandRow.playthrough_id == pid)):
                 db.delete(c)
             db.delete(r)
+            db.flush()
+            if cid.startswith(EDITOR_TEST_PREFIXES[0]):
+                used = db.scalar(select(func.count()).select_from(PlaythroughRow).where(
+                    PlaythroughRow.campaign_id == cid, PlaythroughRow.campaign_version == ver))
+                hv = db.get(CampaignVersionRow, (cid, ver))
+                if hv is not None and not used:
+                    db.delete(hv)
             db.commit()
 
     # ------------------------------------------------------------------ commands
@@ -492,8 +502,7 @@ class Playthroughs:
         return closed
 
     def purge_tests_on_startup(self) -> int:
-        """Once when the app opens: editor-test playthroughs never survive a restart (their in-memory ``~test~``
-        version is gone; master task §5.4). Deletes every test row with its commands, then the hidden
+        """Once when the app opens: editor-test playthroughs never survive a restart (master task §5.4). Deletes every test row with its commands, then the hidden
         ``__test__.`` campaign versions no playthrough references any more. Returns the number of test rows."""
         with self.store.lock, self.store.sm() as db:
             rows = db.scalars(select(PlaythroughRow).where(PlaythroughRow.test != 0)).all()
