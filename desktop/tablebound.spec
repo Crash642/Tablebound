@@ -16,6 +16,9 @@ if "app.api.v2_extra" not in APP_MODULES:  # fail the build, not the exe at firs
 datas = [
     (str(ROOT / "frontend" / "dist"), "frontend/dist"),
     (str(ROOT / "backend" / "content"), "content"),  # core corpus + built-in campaigns seeded into tablebound2.db
+    # D39: the shipped rulesets (rules.load reads app/game/data/ruleset_*.json beside rules.py; without them the
+    # built-in campaigns cannot be published and no ruleset may silently replace them)
+    (str(ROOT / "backend" / "app" / "game" / "data"), "app/game/data"),
     (str(ROOT / "LICENSE"), "."),
     (str(ROOT / "THIRD_PARTY_NOTICES.md"), "."),
 ]

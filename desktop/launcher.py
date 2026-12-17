@@ -254,6 +254,9 @@ def main() -> int:
         "content_bundled": (bool(report.get("core_seed", {}).get("dir_present"))
                             and report.get("core_seed", {}).get("imported", 0) > 0)
                            or (not report.get("core_seed") and report.get("catalog_count", 0) > 0),
+        # D39: the built-in campaigns publish only with the shipped ruleset files: an empty catalog means the
+        # rules (or the campaigns) are missing from the build
+        "builtin_campaigns": report.get("catalog_count", 0) > 0,
         "backend_stopped": report["backend_stopped"],
         "port_released": report["port_released"],
     }
