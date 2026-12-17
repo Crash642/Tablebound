@@ -7,7 +7,7 @@
  * and the secondary sections (hero sheet, items, quests, journal, team) as their own screens with a way back.
  * Private data comes only from this client's own view; nothing here reaches the shared field.
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { HeroBadge } from '../app/menu/art';
 import { useT } from '../i18n';
 import { Board } from './Board';
@@ -55,6 +55,23 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
   const mine = useMemo(() => myHeroes(view), [view]);
   const [tab, setTab] = useState<PanelTab>('map');
   const [focusId, setFocusId] = useState<string | null>(null);
+  // UX-02: a check / pause / dialogue that appears under the map is brought into sight without moving the map
+  const interactRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = interactRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let h = el.offsetHeight;
+    const ro = new ResizeObserver(() => {
+      const nh = el.offsetHeight;
+      if (nh > h + 4) {
+        const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        el.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+      }
+      h = nh;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [tab]);
   const activeMine = mine.find((m) => m.id === view.turn.active && m.alive) ?? null;
   const hero: MeView | null = activeMine ?? mine.find((m) => m.id === focusId) ?? mine[0] ?? null;
   const nameOf = useDefs(defIds(view, mine), view.names);
@@ -100,7 +117,20 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
   const status = view.outcome ? t(`play.outcome.${view.outcome}`) : myTurn ? t('play.your_turn')
     : view.turn.active ? t('play.turn.of', { name: view.turn.active === 'hidden' ? t('play.turn.hidden') : charName(view, view.turn.active) }) : t('play.turn.none');
   const sceneText = view.world?.narrative?.text ?? null;
-  const tabs: PanelTab[] = ['map', 'hero', 'items', 'quests', 'journal', 'team'];
+  // UX-01: the hero card opens the hero sheet and the bag next to it the inventory (V5) — the bottom bar no longer
+  // repeats them; it holds only the sections without another entry
+  const tabs: PanelTab[] = ['map', 'quests', 'journal', 'team'];
+  // UX-02: checks, pauses, dialogues and challenges live UNDER the personal map (never pushing it down)
+  const interactions = (
+    <div className="pp-interact" data-testid="pp-interact" ref={interactRef}>
+      <ErrorLine err={g.lastError} onClose={g.clearError} />
+      <PendingCheck view={view} heroIds={heroIds} cmd={cmd} nameOf={nameOf} />
+      <LastCheck view={view} logs={g.logs} />
+      {view.pause && <PausePanel view={view} heroIds={heroIds} cmd={cmd} logs={g.logs} host={layout === 'side'} />}
+      <DialoguePanel view={view} cmd={cmd} />
+      <ChallengesPanel view={view} heroIds={heroIds} cmd={cmd} />
+    </div>
+  );
 
   return (
     <div className={`pp pp-${layout}`} data-testid={layout === 'phone' ? 'phone-hero' : 'player-panel'} data-hero={hero?.id}>
@@ -149,12 +179,6 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
         {!hero && <div className="notice">{t('phone.no_hero')}</div>}
 
         <TurnBar view={view} />
-        <ErrorLine err={g.lastError} onClose={g.clearError} />
-        <PendingCheck view={view} heroIds={heroIds} cmd={cmd} nameOf={nameOf} />
-        <LastCheck view={view} logs={g.logs} />
-        {view.pause && <PausePanel view={view} heroIds={heroIds} cmd={cmd} logs={g.logs} host={layout === 'side'} />}
-        <DialoguePanel view={view} cmd={cmd} />
-        <ChallengesPanel view={view} heroIds={heroIds} cmd={cmd} />
 
         {tab === 'map' && (
           <section className="pp-scene" aria-label={t('phone.tab.map')}>
@@ -162,6 +186,7 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
             <Board view={view} legal={legal} selected={sel} activeId={view.turn.active} meId={hero?.id} focus={focus}
               onCell={(x, y) => setSel({ x, y })} className="pp-map" />
             <div className="pp-map-note muted">{t('play.personal_map')}</div>
+            {interactions}
             {sceneText && <p className="pp-narr">{sceneText}</p>}
             <CellActions view={view} hero={activeMine} cell={sel} legal={isLegal} cmd={cmd} canAct={canAct} nameOf={nameOf} />
             {hero && <Abilities me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} target={target} />}
@@ -170,6 +195,7 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
         {tab !== 'map' && (
           <section className="pp-sub-screen" data-testid={`pp-screen-${tab}`}>
             <h2>{t(`pp.tab.${tab}`)}</h2>
+            {interactions}
             {tab === 'hero' && hero && <HeroSheet me={hero} nameOf={nameOf} />}
             {tab === 'items' && hero && <Inventory me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} big={layout === 'phone'} target={target} />}
             {tab === 'quests' && <QuestList view={view} me={hero?.id} />}

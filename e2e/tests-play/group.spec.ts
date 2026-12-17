@@ -135,7 +135,7 @@ test('group without GM: two emulated phones + table display, isolation, reconnec
   expect(forged.status()).toBe(403);
   const inv1 = ((await viewOf(request, pid, t1)).view.me as { inventory: string[] }).inventory;
   const inv2 = ((await viewOf(request, pid, t2)).view.me as { inventory: string[] }).inventory;
-  await p2.page.getByTestId('ptab-items').tap();
+  await p2.page.getByTestId('pp-bag').tap();
   await expect(p2.page.getByTestId('inventory')).toBeVisible();
   for (const it of inv1.filter((i) => !inv2.includes(i))) await expect(p2.page.getByTestId(`item-${it}`)).toHaveCount(0);
   await expect(p2.page.locator('[data-testid="hero-sheet-h1"]')).toHaveCount(0);

@@ -107,3 +107,7 @@
   .pp-phone .board.pp-map { height: 62dvh; }
   .pp-phone .pp-end { position: static; }
 }
+
+/* UX-02: the context area under the personal map */
+.pp-interact { display: flex; flex-direction: column; gap: 10px; scroll-margin-bottom: 12px; }
+.pp-interact:empty { display: none; }

@@ -51,7 +51,7 @@ test('solo PC: lobby, move, open, take, use (turn continues), check ends turn, s
   await page.getByTestId('act-open-chest1').click();
   await expect(page.getByTestId('obj-chest1')).toContainText(/открыто|open/);
   await page.getByTestId(`act-take-chest1-${POTION}`).click();   // D16: one take per concrete item
-  await page.getByTestId('ptab-items').click();   // D2: the same sections as on the phone
+  await page.getByTestId('pp-bag').click();   // D2: the same sections as on the phone (UX-01: one entry, by the hero card)
   await expect(page.getByTestId(`item-${POTION}`)).toBeVisible();
   const round1 = await page.getByTestId('turn-bar').textContent();
   await shot(page, 'solo-04-inventory');
@@ -67,8 +67,20 @@ test('solo PC: lobby, move, open, take, use (turn continues), check ends turn, s
   // force the nailed crate: a meaningful check — the turn ends exactly once whatever the result
   const before = await viewOf(request, pid);
   await clickCell(board, 1, 1);
+  await page.getByTestId('act-force-crate1').scrollIntoViewIfNeeded();   // the click itself scrolls first
+  const mapBefore = (await board.boundingBox())!;
+  const layoutBefore = await board.evaluate((b) => b.offsetTop);
   await page.getByTestId('act-force-crate1').click();
   await expect.poll(async () => (await viewOf(request, pid)).view.round as number).toBe((before.view.round as number) + 1);
+  // UX-02: the check result appears UNDER the personal map; the map itself does not move
+  await expect(page.getByTestId('last-check')).toBeVisible();
+  const mapAfter = (await board.boundingBox())!;
+  expect(await board.evaluate((b) => b.offsetTop)).toBe(layoutBefore);      // nothing was inserted above the map
+  // the panel may scroll a few pixels to show the result (or the end of the turn shortens the actions below),
+  // but the map stays in sight — on b6ba843 the panel was inserted above and pushed the map down by its height
+  expect(Math.abs(mapAfter.y - mapBefore.y)).toBeLessThan(mapBefore.height / 4);
+  expect(Math.abs(mapAfter.height - mapBefore.height)).toBeLessThan(1);
+  expect((await page.getByTestId('last-check').boundingBox())!.y).toBeGreaterThanOrEqual(mapAfter.y + mapAfter.height);
   await page.getByTestId('ptab-journal').click();
   await expect(page.getByTestId('log')).toContainText(/проверка|check/);
   await page.getByTestId('pp-back').click();
