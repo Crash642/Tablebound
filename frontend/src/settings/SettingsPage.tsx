@@ -100,8 +100,14 @@ function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' |
   const [s, setS] = useState(initial);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const menuAudio = useLoad((sig) => menuAudioPresent(sig), 'menu-audio');
-  // D0-10: the menu under this modal hears every volume / mute change at once, also while a slider moves
+  // D0-10: the menu under this modal hears every volume / mute change at once, also while a slider moves.
+  // The user's own changes are published inside their input handler: Safari starts audio only from within
+  // the gesture, an effect after the render is too late. The effect carries values the server returns.
   useEffect(() => publishAudio(s.audio), [s.audio]);
+  const audioInput = (audio: AppSettings['audio']): AppSettings => {
+    publishAudio(audio);
+    return { ...s, audio };
+  };
   const put = useCallback(async (next: AppSettings) => {
     const prev = s;
     setS(next);
@@ -128,7 +134,7 @@ function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' |
       <Row key={k} label={t(`settings.audio.${k}`)} hint={k === 'music' ? t('settings.audio.music_hint') : k === 'voice' ? t('settings.audio.voice_hint') : undefined} htmlFor={`vol-${k}`}>
         <div className="tb-range">
           <input id={`vol-${k}`} type="range" min={0} max={100} value={value} data-testid={`vol-${k}`}
-            onChange={(e) => setS({ ...s, audio: { ...s.audio, [k]: Number(e.target.value) / 100 } })}
+            onChange={(e) => setS(audioInput({ ...s.audio, [k]: Number(e.target.value) / 100 }))}
             onPointerUp={() => void put(s)} onKeyUp={() => void put(s)} />
           <output>{value}%</output>
         </div>
@@ -190,7 +196,7 @@ function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' |
           <p className="tb-hint">{t('settings.audio_hint')}</p>
           {(['master', 'music', 'sfx', 'voice'] as const).map(vol)}
           <Row label={t('settings.audio.muted')}>
-            <label className="toggle"><input type="checkbox" checked={s.audio.muted} onChange={(e) => void put({ ...s, audio: { ...s.audio, muted: e.target.checked } })} data-testid="audio-muted" /> {t('settings.audio.muted_on')}</label>
+            <label className="toggle"><input type="checkbox" checked={s.audio.muted} onChange={(e) => void put(audioInput({ ...s.audio, muted: e.target.checked }))} data-testid="audio-muted" /> {t('settings.audio.muted_on')}</label>
           </Row>
           <Row label={t('settings.audio.output')} hint={t('settings.audio.output_hint')} htmlFor="set-out">
             <select id="set-out" value={s.hardware.audio_output} onChange={(e) => void put({ ...s, hardware: { ...s.hardware, audio_output: e.target.value as AppSettings['hardware']['audio_output'] } })} data-testid="audio-output">

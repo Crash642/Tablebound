@@ -43,7 +43,10 @@ async function slide(page: Page, id: string, value: number) {
   }, value);
 }
 
-test('D0-10: menu track — live volume, 0 then up starts, mute pauses', async ({ page }) => {
+test('D0-10: menu track — live volume, 0 then up starts, mute pauses', async ({ page, browserName }) => {
+  // Playwright's WebKit for Windows has no media backend: every play() rejects with NotSupportedError, so it
+  // cannot say anything about Safari's autoplay rule. That part is on the manual iPhone checklist.
+  test.skip(browserName === 'webkit' && process.platform === 'win32', 'WebKit on Windows cannot play audio');
   await setAudio(page, { master: 0.8, music: 0, muted: false });
   await page.route('**/audio/menu-ambient.ogg', (r) => r.fulfill({ status: 200, contentType: 'audio/wav', body: tone() }));
   await spyAudio(page);

@@ -50,18 +50,19 @@ export function useMenuAudio(): MenuAudioState {
     let current: AudioSettings = {};
     let waiting = false;
 
+    // A browser may refuse playback until a user gesture. Which events count differs: a mouse press does,
+    // a finger touching an iPhone screen does not (its touchend / click do). Every listed event retries
+    // once; a refused retry re-arms the listeners, so the next event of the same tap can still start it.
+    const GESTURES = ['pointerdown', 'touchend', 'click', 'keydown'] as const;
     const unlock = () => {
       waiting = false;
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
+      for (const g of GESTURES) window.removeEventListener(g, unlock);
       apply();
     };
-    // a browser may refuse autoplay until the first click/key: retry then, once
     const waitForGesture = () => {
       if (waiting) return;
       waiting = true;
-      window.addEventListener('pointerdown', unlock, { once: true });
-      window.addEventListener('keydown', unlock, { once: true });
+      for (const g of GESTURES) window.addEventListener(g, unlock);
     };
     function apply() {
       if (ctl.signal.aborted || !present) return;
@@ -114,8 +115,7 @@ export function useMenuAudio(): MenuAudioState {
     return () => {
       ctl.abort();
       window.removeEventListener(EVENT, onChange);
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
+      for (const g of GESTURES) window.removeEventListener(g, unlock);
       if (audio) {
         audio.pause();
         audio.src = '';
