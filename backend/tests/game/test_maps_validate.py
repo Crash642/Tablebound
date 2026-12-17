@@ -258,7 +258,9 @@ def test_analysis_limit_is_a_warning_never_a_false_ok():
     assert "dependency_search" not in codes(iss, "ok")
 
 
-def test_undecided_stat_requirement_is_a_warning():
+def test_stat_requirement_on_the_only_route_is_refused():
+    """Audit-2 P4 supersedes the old 'undecided -> warning': strength 3 behind the only door to the ending is above
+    what an allowed hero may start with (custom heroes from 0), so a legal party may never finish: error."""
     catalog = cat()
     defs = dict(catalog.defs)
     defs["door.heavy"] = WorldObjectDef(id="door.heavy", name="Heavy door", kind="world_object", subtype="door",
@@ -267,8 +269,7 @@ def test_undecided_stat_requirement_is_a_warning():
                                                                   condition=Condition(stat_at_least={"strength": 3}))])
     c, maps = _hall_vault(lambda k: [pl("door1", "door.heavy", k["d"])])
     iss = validate_campaign(c, maps, Catalog(defs=defs))
-    assert not has_errors(iss)
-    assert "analysis_limit" in codes(iss, "warning")
+    assert "ending_needs_party_stats" in codes(iss, "error")
     assert "terminal_reachable" not in codes(iss, "ok")
 
 

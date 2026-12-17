@@ -91,6 +91,12 @@ BLIND_TEXT = {
     "quest_unreachable": "A required task cannot be completed.",
     "quest_never_activated": "A required task is never given.",
     "analysis_limit": "Part of the campaign could not be fully checked automatically.",
+    "ending_needs_party_stats": "Every ending needs a hero with a higher characteristic than an allowed party may "
+                                "have: restrict the party or add another way.",
+    "ending_needs_check": "Every way to an ending passes a risky check that a party can fail for good.",
+    "quest_needs_check": "A required task can be completed only after a risky check that a party can fail for good.",
+    "quest_needs_party_stats": "A required task needs a hero with a higher characteristic than an allowed party may "
+                               "have: restrict the party or add another way.",
     "point_in_wall": "A required point is placed inside a wall.",
     "empty_pool": "A random pool has no usable content.",
     "unsupported_definition": "The campaign uses content whose mechanics are not supported.",
@@ -566,10 +572,32 @@ class _W:
                    frozenset(self.flags), frozenset(self.qa), frozenset(self.qd))
 
 
+def _stat_floor(c: Campaign, catalog: Catalog, rs: rules_mod.Ruleset) -> dict[str, int]:
+    """The lowest starting value of each characteristic among the heroes the lobby accepts for this campaign
+    (every allowed class with the lowest legal base; a class penalty is paid from the base, D13)."""
+    classes, _ = party_defs(c, catalog)
+    base_min = rs.stats.base_min
+    floor: dict[str, int] = {}
+    mods = [dict(getattr(catalog.defs.get(cl), "stat_mods", {}) or {}) for cl in classes] or [{}]
+    for st in ("strength", "dexterity", "endurance", "intellect", "perception", "luck"):
+        floor[st] = min(max(base_min + int(m.get(st, 0)), 0) for m in mods)
+    return floor
+
+
 class _Model:
     def __init__(self, c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules_mod.Ruleset, opt: bool,
-                 *, prefer_keys: bool = False, checks_allowed_on: Iterable[tuple[str, str]] = ()):
+                 *, prefer_keys: bool = False, checks_allowed_on: Iterable[tuple[str, str]] = (),
+                 stats_pessimistic: bool = False, checks_fail: bool = False):
         self.c, self.cat, self.rs, self.opt = c, catalog, rs, opt
+        # audit-2 P4: checks_fail — every risky check fails (a party may fail each one-try check for good)
+        self.checks_fail = checks_fail
+        # audit-2 P4: a stat requirement is decided against the party the campaign allows. Every allowed hero has
+        # at least stat_floor[s] at the start (custom heroes are always allowed: base_min, the class modifier,
+        # never below 0); a requirement at or below it is always met. stats_pessimistic: any higher requirement
+        # is NOT met (a legal party may lack such a hero) — the other undecided facts keep self.opt.
+        self.stats_pessimistic = stats_pessimistic
+        self.stat_floor = _stat_floor(c, catalog, rs)
+        self.stat_needs: set[str] = set()
         # prefer_keys (reservation): a check interaction (force, pick lock) does not count on an object that has a
         # keyed route, so the key is reserved; ``checks_allowed_on`` lists objects whose key cannot be placed.
         self.prefer_keys = prefer_keys
@@ -663,8 +691,11 @@ class _Model:
             hi = self.rs.stats.effective_max
             if any(v > hi for v in c.stat_at_least.values()):
                 return False
-            if any(v > 0 for v in c.stat_at_least.values()) and not self.unk("stat requirement"):
-                return False
+            above = {k: v for k, v in c.stat_at_least.items() if v > self.stat_floor.get(k, 0)}
+            if above:
+                self.stat_needs.update(f"{k} >= {v}" for k, v in sorted(above.items()))
+                if self.stats_pessimistic or not self.unk("stat requirement"):
+                    return False
         return True
 
     def state(self, o: _Obj, w: _W) -> str:
@@ -698,7 +729,8 @@ class _Model:
             return []
         if it.to_state is not None and it.to_state == cur:
             return []
-        if it.check is not None and self.prefer_keys and o.keyed and (o.sid, o.pid) not in self.checks_allowed_on:
+        if it.check is not None and (self.checks_fail or (self.prefer_keys and o.keyed
+                                                          and (o.sid, o.pid) not in self.checks_allowed_on)):
             return []
         if not self.cond(it.condition, w):
             return []
@@ -888,6 +920,8 @@ class _Model:
                                 for op in n.options:
                                     key = ("d", sid, o.pid, dl, n.id, op.id)
                                     if key in w.taken or not op.ops or not self.cond(op.condition, w):
+                                        continue
+                                    if op.check is not None and self.checks_fail:
                                         continue
                                     if self.nonmono(op.ops):
                                         branches.append(("ops", key, tuple(op.ops)))
@@ -1159,6 +1193,26 @@ def _search(model: _Model, start: tuple, max_states: int, story: bool) -> _Resul
     return res
 
 
+def _needs_party_stats(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules_mod.Ruleset, start: tuple,
+                       max_states: int, story: bool, goal) -> bool:
+    """Audit-2 P4: True when the goal is reached optimistically but NOT once stat requirements above the allowed
+    party's floor count as unmet (every other undecided fact still optimistic): a legal party cannot finish."""
+    m = _Model(c, maps, catalog, rs, opt=True, stats_pessimistic=True)
+    if not any(cond.stat_at_least for cond in m._all_conditions()):
+        return False
+    r = _search(m, start, max_states, story)
+    return r.complete and not goal(r) and bool(m.stat_needs)
+
+
+def _needs_check_success(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules_mod.Ruleset,
+                         start: tuple, max_states: int, story: bool, goal) -> bool:
+    """Audit-2 P4: True when the goal (proven reachable) is lost once every risky check fails. A check is one try
+    per hero under unchanged conditions (§3.1/D34), so a whole party can fail it for good: a soft lock."""
+    m = _Model(c, maps, catalog, rs, opt=False, checks_fail=True)
+    r = _search(m, start, max_states, story)
+    return r.complete and not goal(r)
+
+
 def _reachability(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules_mod.Ruleset, sink: _Sink,
                   max_states: int) -> None:
     story = c.kind == "story"
@@ -1196,9 +1250,21 @@ def _reachability(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: ru
             proven_dead = True
             sink.add("error", "no_terminal_reachable", "no terminal scene can be reached from the start" + unknown_note,
                      c.start_scene)
+        elif _needs_party_stats(c, maps, catalog, rs, start, max_states, story, lambda r: r.terminal):
+            proven_dead = True
+            sink.add("error", "ending_needs_party_stats",
+                     "every ending needs a hero with " + ", ".join(sorted(pess.stat_needs))
+                     + " — an allowed party may have no such hero (custom heroes start at "
+                     + ", ".join(f"{k} {pess.stat_floor[k]}" for k in sorted({n.split(" ")[0] for n in pess.stat_needs}))
+                     + "); add another way or restrict the party", c.start_scene)
         elif not limit:
             sink.add("warning", "analysis_limit", "an ending is reachable only under undecided conditions" + unknown_note,
                      c.start_scene)
+        if rp.terminal and rp.complete and _needs_check_success(c, maps, catalog, rs, start, max_states, story,
+                                                                lambda r: r.terminal):
+            sink.add("error", "ending_needs_check",
+                     "every way to an ending passes a risky check; each hero has one try, so a party that fails it "
+                     "is stuck for good — add a key, a condition or another way", c.start_scene)
         if rp.softlock is not None and rp.terminal:
             how = " -> ".join(rp.softlock) or "the start"
             level = "error" if exact and rp.complete else "warning"
@@ -1239,7 +1305,19 @@ def _reachability(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: ru
     for qid, (b, q) in pess.quests.items():
         mandatory = not q.optional
         if qid in rp.done:
+            if mandatory and rp.complete and _needs_check_success(c, maps, catalog, rs, start, max_states, story,
+                                                                  lambda r, q=qid: q in r.done):
+                sink.add("error", "quest_needs_check",
+                         f"quest '{q.name}' can be completed only after a risky check succeeds; a party that fails "
+                         "it is stuck for good — add another way", b.scene, qid)
+                continue
             sink.add("ok", "quest_reachable", f"quest '{q.name}' can be completed after it is given", b.scene, qid)
+            continue
+        if qid in ro.done and mandatory and _needs_party_stats(c, maps, catalog, rs, start, max_states, story,
+                                                               lambda r, q=qid: q in r.done):
+            sink.add("error", "quest_needs_party_stats",
+                     f"quest '{q.name}' needs a hero with " + ", ".join(sorted(pess.stat_needs))
+                     + " — an allowed party may have no such hero; add another way or restrict the party", b.scene, qid)
             continue
         if qid in ro.done and not limit:
             sink.add("warning", "analysis_limit", f"quest '{q.name}' is completable only under undecided conditions"

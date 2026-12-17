@@ -69,9 +69,10 @@ def test_force_is_a_valid_alternative_and_the_route_is_reported():
     catalog = _catalog(_chain_door("door.chainf", force=True))
     c, maps, _ = _hall("door.chainf")                     # no key at all
     iss = validate_campaign(c, maps, catalog)
-    assert not has_errors(iss)
     route = next(i for i in iss if i.code == "door_route")
     assert "a check only" in route.message                 # proved by force; the key route was not
+    # audit-2 P4: the only way to the ending is a one-try risky check -> a failed party is stuck: refused
+    assert "ending_needs_check" in codes(iss, "error")
     c, maps, _ = _hall("door.chainf", "k")
     route = next(i for i in validate_campaign(c, maps, catalog) if i.code == "door_route")
     assert route.message.endswith("via a key")              # key routes are tried before checks
@@ -87,14 +88,15 @@ def test_reservation_places_the_key_even_when_force_could_open_the_door():
     assert "a key" in route.message
 
 
-def test_unplaceable_key_with_a_force_route_is_a_warning_not_an_error():
+def test_unplaceable_key_with_a_force_route_is_a_fill_warning_and_a_publication_error():
     lever_group = GroupDef(id="open.lever", name="Lever opens", kind="group", purpose="open", members=["lever.gate"])
     catalog = _catalog(lever_group, _chain_door("door.odd", force=True, group="open.lever"))
     c, maps, _ = _hall("door.odd")
     res = fill_campaign(c, maps, catalog, seed=0)
     assert not has_errors(res.issues), res.issues
     assert "key_not_reserved" in codes(res.issues, "warning")
-    assert not has_errors(validate_campaign(res.campaign, maps, catalog))
+    # the filled draft is not blocked by the fill step; publication refuses it (audit-2 P4): force is the only way
+    assert codes(validate_campaign(res.campaign, maps, catalog), "error") == {"ending_needs_check"}
     # without the force route the same door is a real error
     catalog2 = _catalog(lever_group, _chain_door("door.odd", force=False, group="open.lever"))
     res2 = fill_campaign(c, maps, catalog2, seed=0)
