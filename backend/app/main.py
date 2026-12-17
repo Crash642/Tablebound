@@ -280,7 +280,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
 
     # --- LAN & paired devices -------------------------------------------------------------
     def lan_status() -> dict:
-        return {"enabled": lan.running, "port": lan.port, "urls": lan.urls() if lan.running else []}
+        return lan.status()   # D20: state + addresses + diagnosis
 
     @app.get("/api/lan")
     def lan_get(request: Request):
@@ -296,7 +296,7 @@ def create_app(data_dir: Path | None = None, rng: Rng | None = None,
             await (lan.start() if body.enabled else lan.stop())
         except OSError as e:
             return JSONResponse(status_code=409, content={"error": {"code": "lan_failed", "message": str(e)}})
-        return lan_status()
+        return await asyncio.to_thread(lan_status)   # the self-check connects: keep the loop free
 
     @app.post("/api/remote/invitations")
     def invite(request: Request):

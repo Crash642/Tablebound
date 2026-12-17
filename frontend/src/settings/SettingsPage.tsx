@@ -11,6 +11,7 @@ import { setQuery, useRoute } from '../app/router';
 import { Shell } from '../app/Shell';
 import { describeError, isMissing, Labeled, LoadState, NotAvailable, useLoad } from '../app/ui';
 import { CalibrationTab } from '../gm/CalibrationTab';
+import { LanPanel } from '../game/LanPanel';
 import { errorText as gmErrorText, type GmCtx } from '../gm/ui';
 import { setLanguage, useT } from '../i18n';
 import { publicFromSession } from '../shared/protocol';
@@ -98,6 +99,8 @@ function GeneralForm({ initial }: { initial: AppSettings }) {
         <label className="toggle"><input type="checkbox" checked={s.gameplay?.projector_correction ?? false} data-testid="setting-projector-correction"
           onChange={(e) => void put({ ...s, gameplay: { show_moves: s.gameplay?.show_moves ?? true, projector_correction: e.target.checked } })} /> {t('settings.on')}</label>
       </Labeled>
+      <h3>{t('lan.title')}</h3>
+      <LanPanel testPrefix="settings-lan" />
       <h3>{t('settings.audio')}</h3>
       <p className="muted">{t('settings.audio_hint')}</p>
       {(['master', 'music', 'ambience', 'sfx'] as const).map(vol)}

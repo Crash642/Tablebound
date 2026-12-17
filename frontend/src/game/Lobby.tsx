@@ -14,6 +14,7 @@ import { describeError } from '../app/ui';
 import { useT } from '../i18n';
 import { lobby as lobbyApi, type Invite, type Lobby, type LobbySeat, type LobbySettings } from './api';
 import { HeroForm } from './HeroForm';
+import { LanPanel } from './LanPanel';
 import { loadTableSettings, patchTableSettings } from './settings';
 
 export type LaunchMode = 'gm' | 'no_gm' | 'solo' | 'free_table';
@@ -201,6 +202,11 @@ function LobbyStep2({ pid, lb, refresh }: { pid: string; lb: Lobby; refresh: () 
         <button onClick={() => navigate(`/game?playthrough=${encodeURIComponent(pid)}&step=1`)} data-testid="lobby-back-settings">{t('lobby.back_settings')}</button>
       </div>
       <p className="muted" data-testid="lobby-fixed">{t('lobby.fixed', { dice: t(`play.dice.${s.dice_mode}`), death: t(`lobby.death.${s.death_mode}`), n: s.hero_count })}</p>
+      {!solo && (
+        // D20: phones need the local network — offered right here, and a shown invitation is re-issued with the
+        // real address/QR as soon as it is switched on
+        <LanPanel testPrefix="lobby-lan" onChange={(on) => { if (invite) void run(async () => setInvite(on ? await lobbyApi.invite(pid, invite.role as 'hero' | 'gm_remote') : { ...invite, urls: [], qr_svg: null, lan_enabled: false })); }} />
+      )}
       {!solo && (
         <div className="row">
           <button onClick={() => void run(async () => setInvite(await lobbyApi.invite(pid, 'hero')))} data-testid="lobby-invite">{t('lobby.invite_hero')}</button>

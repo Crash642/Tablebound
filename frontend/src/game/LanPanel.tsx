@@ -1,0 +1,72 @@
+/**
+ * D20: local-network access for phones, switched from the app (settings and the lobby) — no config files.
+ * Shows the real state, the address and port a phone opens, and a short diagnosis from the server
+ * (no private address, loopback-only bind, listener not answering, last failure) plus the firewall hint
+ * that cannot be checked from inside. LAN is off after every restart; turning it off disconnects phones.
+ */
+import { useCallback, useEffect, useState } from 'react';
+import { api } from '../api/http';
+import { describeError } from '../app/ui';
+import { useT } from '../i18n';
+
+export interface LanStatus {
+  enabled: boolean;
+  port: number;
+  addresses: string[];
+  urls: string[];
+  join_path: string;
+  diagnostics: string[];
+  checks: { address: string; ok: boolean }[];
+  error: string | null;
+}
+
+export function LanPanel({ onChange, testPrefix = 'lan' }: { onChange?: (enabled: boolean) => void; testPrefix?: string }) {
+  const t = useT();
+  const [st, setSt] = useState<LanStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    try { setSt(await api.get<LanStatus>('/api/lan')); } catch (e) { setErr(describeError(e)); }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  const toggle = async (on: boolean) => {
+    setBusy(true); setErr(null);
+    try {
+      const next = await api.post<LanStatus>('/api/lan', { enabled: on });
+      setSt(next);
+      onChange?.(next.enabled);
+    } catch (e) {
+      setErr(describeError(e));
+      void load();
+    } finally { setBusy(false); }
+  };
+  if (!st) return err ? <div className="notice err" role="alert">{err}</div> : null;
+  return (
+    <div className="card-section lan-panel" data-testid={`${testPrefix}-panel`} data-enabled={st.enabled}>
+      <div className="row">
+        <span className="grow"><strong>{t('lan.title')}</strong>{' '}
+          <span className={`pill ${st.enabled ? 'ok' : ''}`} data-testid={`${testPrefix}-state`}>{st.enabled ? t('lan.on') : t('lan.off')}</span></span>
+        <button className={st.enabled ? '' : 'primary'} disabled={busy} onClick={() => void toggle(!st.enabled)} data-testid={`${testPrefix}-toggle`}>
+          {st.enabled ? t('lan.turn_off') : t('lan.turn_on')}
+        </button>
+      </div>
+      {st.enabled ? (
+        <>
+          <div className="muted small">{t('lan.open_on_phone')}</div>
+          <ul className="lan-urls" data-testid={`${testPrefix}-urls`}>
+            {st.urls.map((u) => {
+              const ok = st.checks.find((c) => u.includes(`//${c.address}:`))?.ok;
+              return <li key={u}><code>{u}{st.join_path}</code>{ok === false && <span className="pill err">{t('lan.not_answering')}</span>}</li>;
+            })}
+          </ul>
+          <div className="muted small">{t('lan.hint_same_network')}</div>
+          <div className="muted small">{t('lan.hint_firewall', { port: st.port })}</div>
+        </>
+      ) : <div className="muted small">{t('lan.off_hint')}</div>}
+      {st.diagnostics.filter((d) => d !== 'last_error' || !st.enabled).map((d) => (
+        <div key={d} className="notice small" data-testid={`${testPrefix}-diag-${d}`}>{d === 'last_error' && st.error ? st.error : t(`lan.diag.${d}`)}</div>
+      ))}
+      {err && <div className="notice err small" role="alert" data-testid={`${testPrefix}-error`}>{err}</div>}
+    </div>
+  );
+}

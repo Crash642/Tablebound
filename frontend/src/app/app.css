@@ -160,3 +160,7 @@ button.chip-x:hover { color: var(--err); }
 .catalog-tree .tree-node.sub { font-size: 13px; }
 .pager { gap: 6px; margin: 6px 0; }
 @media (max-width: 760px) { .content-browser { grid-template-columns: 1fr; } .catalog-tree { position: static; max-height: 220px; } }
+/* D20: LAN panel */
+.lan-panel .lan-urls { list-style: none; padding: 0; margin: 4px 0; display: flex; flex-direction: column; gap: 2px; }
+.lan-panel .lan-urls code { user-select: all; word-break: break-all; }
+.lan-panel .notice { margin-top: 4px; }

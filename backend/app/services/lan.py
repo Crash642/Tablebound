@@ -59,6 +59,7 @@ class LanServer:
         self._server: uvicorn.Server | None = None
         self._task: asyncio.Task | None = None
         self._switch = asyncio.Lock()  # enable/disable never interleave
+        self.last_error: str | None = None
 
     @property
     def running(self) -> bool:
@@ -83,7 +84,11 @@ class LanServer:
         async with self._switch:
             if self.running:
                 return
-            sock = self._bind()
+            try:
+                sock = self._bind()
+            except OSError as e:
+                self.last_error = str(e)
+                raise
             config = uvicorn.Config(mark_lan(self.app), host=self.host, port=self.port, lifespan="off",
                                     log_level="warning", ws="websockets")
             config.load()
@@ -95,8 +100,9 @@ class LanServer:
                 server.should_exit = True
             if server.should_exit:
                 sock.close()
-                raise OSError(f"Не удалось открыть порт {self.port} для локальной сети")
-            self._server = server
+                self.last_error = f"Не удалось открыть порт {self.port} для локальной сети"
+                raise OSError(self.last_error)
+            self._server, self.last_error = server, None
             self._task = asyncio.create_task(server.main_loop())
 
     async def stop(self) -> None:
@@ -113,3 +119,41 @@ class LanServer:
     def urls(self) -> list[str]:
         hosts = local_ipv4() if self.host in ("0.0.0.0", "") else [self.host]
         return [f"http://{h}:{self.port}" for h in hosts]
+
+    def status(self) -> dict:
+        """D20: what the GM needs to connect a phone — state, addresses and a short diagnosis.
+
+        Diagnostic codes (never secrets, never the pairing code):
+          no_interface   no private IPv4 address: the computer is not on a local network (Wi-Fi/cable)
+          loopback_only  the listener is bound to 127.x (TABLETOP_LAN_HOST): other devices cannot reach it
+          self_check     the listener does not answer on an address of this computer
+          last_error     the last enable attempt failed (busy port...): see `error`
+        A firewall cannot be checked from inside: the hint is always given while LAN is on."""
+        all_ifaces = self.host in ("0.0.0.0", "")
+        addrs = local_ipv4() if all_ifaces else [self.host]
+        diag: list[str] = []
+        if all_ifaces and not addrs:
+            diag.append("no_interface")
+        if self.host.startswith("127."):
+            diag.append("loopback_only")
+        checks = []
+        if self.running:
+            for a in addrs:
+                ok = _answers(a, self.port)
+                checks.append({"address": a, "ok": ok})
+                if not ok and "self_check" not in diag:
+                    diag.append("self_check")
+        if self.last_error and not self.running:
+            diag.append("last_error")
+        return {"enabled": self.running, "port": self.port, "addresses": addrs,
+                "urls": [f"http://{a}:{self.port}" for a in addrs] if self.running else [],
+                "join_path": "/play/join", "diagnostics": diag, "checks": checks,
+                "error": self.last_error if not self.running else None}
+
+
+def _answers(host: str, port: int) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=0.5):
+            return True
+    except OSError:
+        return False
