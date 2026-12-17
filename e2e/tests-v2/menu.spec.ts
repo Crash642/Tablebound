@@ -23,6 +23,11 @@ async function publishedCampaign(request: APIRequestContext, stamp: number, n: n
 
 async function savedPlaythrough(request: APIRequestContext, cid: string): Promise<string> {
   const p = await (await request.post('/api/v2/playthroughs', { data: { campaign_id: cid, version: 1, mode: 'solo', setup: {} } })).json();
+  // a never-started playthrough has nothing to save (409 not_started, QA-003): start it with one hero first
+  const st = await request.post(`/api/v2/playthroughs/${p.id}/commands`, { data: {
+    command_id: `menustart${Date.now()}${cid.length}`.replace(/[^A-Za-z0-9_-]/g, ''), type: 'start', expected_revision: 0,
+    payload: { heroes: [{ id: 'h1', name: 'Тестер', template_id: 'hero_template.guardian.bulwark' }] } } });
+  expect((await st.json()).status, await st.text()).toBe('committed');
   expect((await request.post(`/api/v2/playthroughs/${p.id}/save-and-finish`, { data: {} })).status()).toBe(200);
   return p.id;
 }
