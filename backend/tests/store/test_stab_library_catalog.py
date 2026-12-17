@@ -59,3 +59,38 @@ def test_search_and_filters_cover_the_whole_catalogue(lib):
     kind, sub = next((i["kind"], i["subtype"]) for i in reversed(full) if i["subtype"])
     n = sum(1 for i in full if i["kind"] == kind and i["subtype"] == sub)
     assert lib.search(kind=kind, subtype=sub, limit=0)["total"] == n
+
+
+def _canon(d: dict) -> str:
+    import json
+    return json.dumps(d, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+
+
+def test_core_in_the_store_is_exactly_the_shipped_manifest(lib):
+    """Q23: not 'at least N entries' — the seeded core is exactly the shipped corpus: the same ids, the same
+    versions and the same content (canonical JSON) as content/library/core, whose files match manifest.json;
+    user content is allowed beside it and is told apart."""
+    import hashlib
+    import json
+
+    from app.store.library import validate_definition
+    man = json.loads((library.CORE_DIR / "manifest.json").read_text(encoding="utf-8"))
+    shipped = {}
+    for fname, sha in man["files"].items():
+        raw = (library.CORE_DIR / fname).read_bytes().replace(b"\r\n", b"\n")
+        assert hashlib.sha256(raw).hexdigest() == sha, fname        # the files are the manifest's files
+        data = json.loads(raw)
+        for e in data["definitions"] if isinstance(data, dict) else data:
+            shipped[e["id"]] = validate_definition(e, where=fname)
+    assert len(shipped) == sum(c["total"] for c in man["counts"].values()) == 1264
+    current = lib.all_current()
+    core_now = {i: d for i, d in current.items() if i in shipped}
+    assert set(core_now) == set(shipped)
+    assert {i: d.get("version", 1) for i, d in core_now.items()} == {i: d.get("version", 1) for i, d in shipped.items()}
+    assert [i for i in shipped if _canon(core_now[i]) != _canon(shipped[i])] == []
+    assert set(current) - set(shipped) == set()                    # a bare store holds nothing else
+    # an owner's own entry is allowed beside the core and does not blur it
+    lib.create({"id": "item.owner.lucky_coin", "kind": "item", "name": "Счастливая монетка владельца"})
+    after = lib.all_current()
+    assert set(after) - set(shipped) == {"item.owner.lucky_coin"}
+    assert [i for i in shipped if _canon(after[i]) != _canon(shipped[i])] == []
