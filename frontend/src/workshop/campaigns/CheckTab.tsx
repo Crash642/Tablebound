@@ -162,7 +162,11 @@ function TestHeroes({ onLaunch }: { onLaunch: (heroes: Record<string, unknown>[]
   if (!options.length) return <div className="notice warn" data-testid="test-needs-party">{t('campaign.test_needs_party')}</div>;
   const launch = () => onLaunch(list.map((h, i) => {
     const [k, id] = [h.pick.slice(0, 3), h.pick.slice(4)];
-    return k === 'tpl' ? { id: `t${i + 1}`, name: h.name, template_id: id } : { id: `t${i + 1}`, name: h.name, class_id: id, base_stats: Object.fromEntries(STATS.map((s) => [s, h.stats[s] ?? 0])) };
+    if (k === 'tpl') return { id: `t${i + 1}`, name: h.name, template_id: id };
+    // stats left untouched: the server picks legal ones (class minimums included); typed stats are validated as given
+    return Object.keys(h.stats).length
+      ? { id: `t${i + 1}`, name: h.name, class_id: id, base_stats: Object.fromEntries(STATS.map((s) => [s, h.stats[s] ?? 0])) }
+      : { id: `t${i + 1}`, name: h.name, class_id: id };
   }));
   return (
     <div className="col" data-testid="test-heroes">

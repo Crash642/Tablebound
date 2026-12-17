@@ -135,3 +135,7 @@ def test_editor_test_from_draft(env):
     assert r.status_code == 201, r.text
     assert Campaigns(store).versions("camp.draft") == []                   # nothing was published
     assert r.json()["view"]["state"]["started"] is True
+    # the Workshop button with a class hero whose stats the author left untouched: legal stats are picked
+    r = env.pc.post("/api/v2/playthroughs/test-from-draft",
+                    json={"campaign_id": "camp.draft", "heroes": [{"id": "t1", "name": "Проба", "class_id": "cls.fighter"}]})
+    assert r.status_code == 201 and r.json()["start"]["status"] == "committed", r.text

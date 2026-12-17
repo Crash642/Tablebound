@@ -147,6 +147,11 @@ def _start_test(plays: Playthroughs, pid: str, cv: dict, heroes: list[DebugHero]
 
     if specs is not None:      # the Workshop button's ready specs; placement keys are not part of «start»
         clean = [{k: v for k, v in sp.items() if k not in ("x", "y")} for sp in specs]
+        rules = _ruleset_stats(cv)
+        for sp in clean:       # a class hero without stats gets legal ones (class minimums included), like below
+            if sp.get("class_id") and not sp.get("template_id") and not sp.get("base_stats"):
+                mods = ((cv.get("defs") or {}).get(sp["class_id"]) or {}).get("stat_mods") or {}
+                sp["base_stats"] = dict(auto_stats(rules, mods))
         run("start", {"heroes": clean, "dice_mode": dice_mode})
         for sp in specs:
             if isinstance(sp.get("x"), int) and isinstance(sp.get("y"), int) and sp.get("id"):
