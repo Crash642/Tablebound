@@ -187,7 +187,7 @@ def test_light_cannot_be_lit_after_the_oil_is_cut(version):
     assert d.pt.flags.get("bt_oil_cut") and not d.pt.flags.get("bt_beacon_lit")
 
 
-@pytest.mark.parametrize("seed", [2, 3, 4])
+@pytest.mark.parametrize("seed", [3, 4, 6])
 def test_reckless_lone_hero_can_die(version, seed):
     d = R.reckless_route(version, seed=seed)
     assert d.pt.outcome == "defeat"
@@ -197,10 +197,36 @@ def test_reckless_lone_hero_can_die(version, seed):
 def test_victory_is_not_guaranteed(version):
     """The dice decide: the same sensible front-door plan wins on most seeds and loses on some; the weak lone
     hero who storms the hall loses."""
-    outcomes = {s: R.fight_route(version, seed=s).pt.outcome for s in range(1, 11)}
-    assert list(outcomes.values()).count("victory") >= 7, outcomes
+    outcomes = {s: R.fight_route(version, seed=s).pt.outcome for s in range(1, 21)}
+    assert list(outcomes.values()).count("victory") >= 15, outcomes
     assert "defeat" in outcomes.values(), outcomes
-    assert R.reckless_route(version, seed=1).pt.outcome == "defeat"
+    reckless = [R.reckless_route(version, seed=s).pt.outcome for s in range(1, 11)]
+    assert reckless.count("defeat") >= 5, reckless
+
+
+def test_a_fight_written_for_two_is_lighter_for_one_hero(version):
+    """Balance §4: the hall watch and the keeper's escort have a line that joins only a party of two (min_heroes);
+    a lone hero meets fewer enemies in the real hall, a pair the whole watch."""
+    d = Driver(version, [template_hero("a", R.STRONG)], seed=5)
+    d.travel("a", "well", R.YARD_WELL)
+    d.travel("a", "hatch", R.ARCHIVE_TRAPDOOR)
+    assert d.pt.scene == "hall"
+    assert sorted(c.ref for c in d.pt.characters.values() if c.id.startswith("hall.watch")) == \
+        ["bt.enemy.crossbow", "bt.enemy.sentry"]
+    assert sum(m.count for m in d.ctx.catalog.get("bt.enc.hall").members_for(2)) == 3
+    lens = d.ctx.catalog.get("bt.enc.lens")
+    assert [m.ref for m in lens.members_for(1)] == ["bt.boss.lens_keeper"] and len(lens.members_for(2)) == 2
+
+
+def test_an_encounter_always_has_someone_for_a_lone_hero():
+    from pydantic import ValidationError
+
+    from app.game.catalog import EncounterDef
+    base = {"id": "enc.x", "kind": "encounter", "name": "X", "origin": "builtin"}
+    ok = EncounterDef.model_validate({**base, "members": [{"ref": "en.a", "count": 1}, {"ref": "en.b", "count": 2, "min_heroes": 3}]})
+    assert [m.ref for m in ok.members_for(1)] == ["en.a"] and [m.ref for m in ok.members_for(3)] == ["en.a", "en.b"]
+    with pytest.raises(ValidationError):
+        EncounterDef.model_validate({**base, "members": [{"ref": "en.b", "count": 2, "min_heroes": 2}]})
 
 
 @pytest.mark.skipif(not WORLD, reason="dialogue needs the WORLD systems")

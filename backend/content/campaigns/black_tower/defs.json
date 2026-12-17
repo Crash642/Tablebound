@@ -668,11 +668,16 @@
    "members": [
     {
      "ref": "bt.enemy.sentry",
-     "count": 2
+     "count": 1
     },
     {
      "ref": "bt.enemy.crossbow",
      "count": 1
+    },
+    {
+     "ref": "bt.enemy.sentry",
+     "count": 1,
+     "min_heroes": 2
     }
    ],
    "difficulty": "hard",
@@ -704,7 +709,8 @@
     },
     {
      "ref": "bt.enemy.sentry",
-     "count": 1
+     "count": 1,
+     "min_heroes": 2
     }
    ],
    "difficulty": "very_hard",

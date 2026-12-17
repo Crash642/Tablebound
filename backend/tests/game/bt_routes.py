@@ -54,10 +54,11 @@ def _top(d: Driver, h: str) -> None:
     d.travel(h, "light", BEACON_ROOF)
 
 
-def fight_route(version: CampaignVersion, *, seed: int, heroes: list[dict] | None = None, mode: str = "solo") -> Driver:
+def fight_route(version: CampaignVersion, *, seed: int, heroes: list[dict] | None = None, mode: str = "solo",
+                abilities: bool = False) -> Driver:
     """Front door: rusty key -> shed -> code note -> gate -> fight the hall watch -> archive -> stairs -> keeper."""
     heroes = heroes or [template_hero("tarn", STRONG, "Тарн")]
-    d = Driver(version, heroes, mode=mode, seed=seed)
+    d = Driver(version, heroes, mode=mode, seed=seed, abilities=abilities)
     h = heroes[0]["id"]
     d.goto(h, (3, 8))                                   # the campfire area: the prepared drop trigger
     assert d.interact(h, "rusty_key", "take")
@@ -85,10 +86,11 @@ def fight_route(version: CampaignVersion, *, seed: int, heroes: list[dict] | Non
     return d
 
 
-def sneak_route(version: CampaignVersion, *, seed: int, heroes: list[dict] | None = None, mode: str = "solo") -> Driver:
+def sneak_route(version: CampaignVersion, *, seed: int, heroes: list[dict] | None = None, mode: str = "solo",
+                abilities: bool = False) -> Driver:
     """Down the dry well (one way), lever in the archive, side gallery past the watch, stairs, keeper."""
     heroes = heroes or [template_hero("mira", STRONG, "Мира")]
-    d = Driver(version, heroes, mode=mode, seed=seed)
+    d = Driver(version, heroes, mode=mode, seed=seed, abilities=abilities)
     h = heroes[0]["id"]
     d.travel(h, "well", YARD_WELL)
     assert d.pt.scene == "archive"

@@ -36,7 +36,11 @@ def template_hero(hid: str, template: str, name: str | None = None) -> dict:
 
 class Driver:
     def __init__(self, version: CampaignVersion, heroes: list[dict], *, mode: str = "solo", seed: int = 1,
-                 rng: RngSource | None = None, death_mode: str = "permadeath", world: bool = True):
+                 rng: RngSource | None = None, death_mode: str = "permadeath", world: bool = True,
+                 abilities: bool = False):
+        """``abilities``: the hero also uses its class abilities in combat (an enemy ability in reach before the
+        weapon, a healing one when low) — the balance matrix plays like that; the route tests keep weapons only."""
+        self.abilities = abilities
         self.ctx = build_context(version, SYSTEM, rng=rng or CounterRng(), installers=INSTALLERS if world else ())
         self.pt: Playthrough = new_playthrough(self.ctx, "pt-demo", mode, seed=seed)
         self.logs: list[Any] = []
@@ -246,6 +250,8 @@ class Driver:
         from app.game.engine import hero_attack
         atk, _ = hero_attack(tx, h)
         foes = sorted(self._enemies(), key=lambda e: (tx.distance(h.pos.cell(), e.pos.cell()), e.hp, e.id))
+        if self.abilities and self._ability_step(hid, foes):
+            return
         for e in foes:
             if tx.distance(h.pos.cell(), e.pos.cell()) <= atk.range:
                 self.do({"type": "attack", "hero": hid, "target": e.id})
@@ -275,6 +281,36 @@ class Driver:
         self.settle()
         if self.pt.combat and self.pt.turn.active == hid and not self.over:
             self.do({"type": "end_turn", "hero": hid})
+
+    def _ability_step(self, hid: str, foes: list[Character]) -> bool:
+        """A usable combat ability: heal/protect the hero when at half health or less, else the longest-reaching
+        enemy ability that reaches the nearest foe. True when an ability was used (the turn goes on as the engine
+        says)."""
+        from app.game.engine import ability_options
+        h = self.hero(hid)
+        tx = Tx(self.pt, self.ctx)
+        opts = [a for a in ability_options(self.pt, self.ctx, hid) if a["usable"]]
+        if h.hp * 2 <= h.max_hp:
+            for a in opts:
+                if a["target"] in ("self", "ally", "party") and self._heals(a["id"]):
+                    out = self.try_({"type": "use_ability", "hero": hid, "ability": a["id"],
+                                     **({"target": hid} if a["target"] == "ally" else {})})
+                    if out.ok:
+                        self.settle()
+                        return True
+        for a in sorted((a for a in opts if a["target"] == "enemy"), key=lambda a: -(a["range"] or 0)):
+            for e in foes:
+                if tx.distance(h.pos.cell(), e.pos.cell()) <= (a["range"] or 1):
+                    out = self.try_({"type": "use_ability", "hero": hid, "ability": a["id"], "target": e.id})
+                    if out.ok:
+                        self.settle()
+                        return True
+        return False
+
+    def _heals(self, ability: str) -> bool:
+        from app.game.catalog import AbilityDef, OpHeal
+        d = self.ctx.catalog.defs.get(ability)
+        return isinstance(d, AbilityDef) and any(isinstance(op, OpHeal) for op in d.ops)
 
     def fight(self, max_steps: int = 400) -> None:
         for _ in range(max_steps):

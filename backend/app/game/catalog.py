@@ -400,12 +400,25 @@ class EventDef(DefBase):
 class EncounterMember(Strict):
     ref: Ref
     count: int = Field(ge=1, le=8)
+    # balance §4: this line joins only a party of at least this many heroes (a fight written for two is not
+    # the same fight for one hero alone)
+    min_heroes: int = Field(default=1, ge=1, le=8)
 
 
 class EncounterDef(DefBase):
     kind: Literal["encounter"]
     members: list[EncounterMember] = Field(min_length=1)
     difficulty: Difficulty = "normal"
+
+    @model_validator(mode="after")
+    def _someone_for_one_hero(self) -> "EncounterDef":
+        if not any(m.min_heroes == 1 for m in self.members):
+            raise ValueError("an encounter needs at least one member line for a party of one (min_heroes 1)")
+        return self
+
+    def members_for(self, heroes: int) -> list[EncounterMember]:
+        """The member lines that join a party of ``heroes`` (never empty: see the validator)."""
+        return [m for m in self.members if heroes >= m.min_heroes]
     min_cells: int = Field(default=9, ge=1, le=400)
     reward_group: Ref | None = None
 

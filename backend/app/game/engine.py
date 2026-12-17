@@ -1054,7 +1054,8 @@ def _spawn_char(tx: Tx, scene_id: str, cid: str, d: EnemyDef | NpcDef, cell: tup
 
 def _spawn_encounter(tx: Tx, scene_id: str, enc: EncounterDef, near: tuple[int, int] | None, base_id: str,
                      hidden: bool) -> list[str]:
-    total = sum(m.count for m in enc.members)
+    members = enc.members_for(len(tx.pt.heroes))
+    total = sum(m.count for m in members)
     spots: list[tuple[int, int] | None]
     prev_scene = tx.pt.scene
     tx.pt.scene = scene_id
@@ -1071,7 +1072,7 @@ def _spawn_encounter(tx: Tx, scene_id: str, enc: EncounterDef, near: tuple[int, 
         spots = [None] * total
     out = []
     i = 0
-    for m in enc.members:
+    for m in members:
         d = tx.defn(m.ref)
         if not isinstance(d, (EnemyDef, NpcDef)):
             raise EngineReject("bad_reference", f"encounter member {m.ref} is not a character")

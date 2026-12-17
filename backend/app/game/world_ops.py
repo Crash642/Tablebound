@@ -145,7 +145,7 @@ def preflight(tx: "Tx", ops: list[Any], source: Character | None, primary: Chara
             for mem in enc.members:
                 if not isinstance(cat.get(mem.ref), (EnemyDef, NpcDef)):
                     return f"bad_member:{mem.ref}"
-            total = sum(mem.count for mem in enc.members)
+            total = sum(mem.count for mem in enc.members_for(len(tx.pt.heroes)))
             already = int(wstate(tx, "spawns").get(tx.pt.scene or "", 0))
             if already + spawned + total > spawn_cap(tx):
                 return "spawn_limit"
@@ -181,7 +181,7 @@ def safe_apply(tx: "Tx", ops: list[Any], source: Character | None, primary: Char
 
 def reserve_spawns(tx: "Tx", ops: list[Any]) -> None:
     """Count the characters a preflighted op list will spawn against the scene's world-spawn limit."""
-    spawned = sum(sum(m.count for m in tx.ctx.catalog.defs[op.encounter].members)  # type: ignore[union-attr]
+    spawned = sum(sum(m.count for m in tx.ctx.catalog.defs[op.encounter].members_for(len(tx.pt.heroes)))  # type: ignore[union-attr]
                   for op in ops if isinstance(op, OpSpawnEncounter))
     if spawned:
         sp = wstate(tx, "spawns")
