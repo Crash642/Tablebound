@@ -33,8 +33,9 @@ export function TurnBar({ view, children }: { view: GameView; children?: ReactNo
     <div className="turn-bar" data-testid="turn-bar" role="status" aria-live="polite">
       <span className="pill">{t('play.round', { n: view.round })}</span>
       {view.combat && <span className="pill err">{t('play.combat')}</span>}
-      <span data-testid="turn-active">{active ? t('play.turn.of', { name: who }) : t('play.turn.none')}</span>
-      {view.turn.movement_left != null && active && active !== 'hidden' && view.turn.side === 'heroes' && (
+      {/* a finished game has no turn: the outcome pill below says what happened */}
+      {!view.outcome && <span data-testid="turn-active">{active ? t('play.turn.of', { name: who }) : t('play.turn.none')}</span>}
+      {!view.outcome && view.turn.movement_left != null && active && active !== 'hidden' && view.turn.side === 'heroes' && (
         <span className="muted" data-testid="movement-left">{t('play.movement_left', { n: view.turn.movement_left })}</span>
       )}
       <span className="pill">{t(`play.dice.${view.dice_mode}`)}</span>
@@ -311,9 +312,11 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onCl
     sbtn(`take-${o.id}-${x.item}`, <>{t('play.act.take')} {nameOf(x.item).name}{x.count > 1 ? ` ×${x.count}` : ''}{objs.length > 1 ? <span className="muted small"> ({o.name})</span> : null}</>,
       x, 'take_item', { hero: H, object: o.id, item: x.item }, false, acts?.objects[o.id]));
   const exitAvail = (e: ExitView) => {
+    // another hero still away: walking up alone would not let the party leave — no «approach → go» that the
+    // server then refuses after the steps are spent
     const reason = !e.condition_met ? 'condition_unmet'
-      : e.party_near && !e.party_near.includes(H) ? 'too_far'
-        : (e.party_far ?? []).length > 0 ? 'party_not_gathered' : null;
+      : (e.party_far ?? []).some((h) => h !== H) ? 'party_not_gathered'
+        : e.party_near && !e.party_near.includes(H) ? 'too_far' : null;
     return { available: reason === null, reason };
   };
   for (const e of exits) {
@@ -323,8 +326,10 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onCl
         {(e.party_near ?? []).length + (e.party_far ?? []).length > 1 && (
           // D37: everyone must gather here and agree — show who is here and who is still away (a lone hero needs no roll call)
           <div className="muted small" data-testid={`exit-party-${e.transition}`}>
-            {t('play.exit_near', { who: (e.party_near ?? []).map((h) => charName(view, h)).join(', ') || '—' })}
-            {(e.party_far ?? []).length > 0 && <> · <span className="warn">{t('play.exit_far', { who: (e.party_far ?? []).map((h) => charName(view, h)).join(', ') })}</span></>}
+            {(e.party_near ?? []).length === 0
+              ? <span className="warn">{t('play.exit_gather', { who: (e.party_far ?? []).map((h) => charName(view, h)).join(', ') })}</span>
+              : <>{t('play.exit_near', { who: (e.party_near ?? []).map((h) => charName(view, h)).join(', ') })}
+                {(e.party_far ?? []).length > 0 && <> · <span className="warn">{t('play.exit_far', { who: (e.party_far ?? []).map((h) => charName(view, h)).join(', ') })}</span></>}</>}
           </div>
         )}
         <div className="act-buttons">{towardBtn(`exit-${e.transition}`, acts?.exits?.[e.transition])}
@@ -438,7 +443,12 @@ export function PausePanel({ view, heroIds, gm, cmd, logs, host }: { view: GameV
   return (
     <section className={`pause-panel pause-${p.kind}`} data-testid="pause-panel" role="dialog" aria-label={t(`play.pause.${p.kind}`)}>
       <h3>{t(`play.pause.${p.kind}`)}</h3>
-      {p.kind === 'transition' && p.to_scene_name && <p data-testid="pause-to-scene">{t('play.pause.to_scene', { name: p.to_scene_name })}</p>}
+      {p.kind === 'transition' && (
+        // who calls everyone on and where to (a scene not entered yet stays an unexplored place)
+        <p data-testid="pause-to-scene">{p.by
+          ? t('play.pause.proposed', { who: charName(view, p.by), name: p.to_scene_name ?? t('play.exit_unknown') })
+          : t('play.pause.to_scene', { name: p.to_scene_name ?? t('play.exit_unknown') })}</p>
+      )}
       {text ? <p className="narrative" data-testid="narrative-text">{text}</p> : p.kind !== 'transition' && <p className="muted">{t('play.pause.no_text')}</p>}
       {others.length > 0 && <div className="muted" data-testid="pause-awaiting">{t('play.pause.awaiting', { who: others.map((a) => (a === 'gm' ? t('play.gm') : charName(view, a))).join(', ') })}</div>}
       <div className="row">

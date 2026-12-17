@@ -100,6 +100,8 @@ export function gridStyle(contrast: number | undefined) {
 
 /** Width kept free on the right of a personal map for the zoom buttons (.board-zoom: 6 px + 34–44 px). */
 const ZOOM_GUTTER = 54;
+/** Height of the zoom buttons' column from the bottom edge (6 px + 3 × 44 px + gaps), plus a little air. */
+const ZOOM_STACK = 150;
 
 export function Board({ view, legal, selected, highlight, highlights, publicMode, hideHeroes, gridHidden, focus, activeId, meId, onCell, testId = 'board', className, onDrawn }: BoardProps) {
   const t = useT();
@@ -174,7 +176,14 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
       return { z, x: (W - w * z) / 2 - x0 * CELL * z, y: (size.h - h * z) / 2 - y0 * CELL * z };
     }
     const z = Math.min((size.w - 16) / (cols * CELL), (size.h - 16) / (rows * CELL));
-    return { z, x: (size.w - cols * CELL * z) / 2, y: (size.h - rows * CELL * z) / 2 };
+    const w = cols * CELL * z, h = rows * CELL * z;
+    if (publicMode) return { z, x: (size.w - w) / 2, y: (size.h - h) / 2 };
+    // the whole location on a personal map: the zoom buttons must not cover its cells (an exit sits in a corner).
+    // A wide map leaves room below it — lift the map above the buttons; otherwise keep the right gutter free.
+    if (size.h - h - 8 >= ZOOM_STACK) return { z, x: (size.w - w) / 2, y: Math.min((size.h - h) / 2, size.h - ZOOM_STACK - h) };
+    const W = Math.max(CELL, size.w - ZOOM_GUTTER);
+    const zg = Math.min((W - 16) / (cols * CELL), (size.h - 16) / (rows * CELL));
+    return { z: zg, x: (W - cols * CELL * zg) / 2, y: (size.h - rows * CELL * zg) / 2 };
     // focusKey stands for `focus`
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cols, rows, size, focusKey, publicMode, whole]);

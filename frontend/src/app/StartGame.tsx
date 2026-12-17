@@ -4,7 +4,6 @@
  *   → catalog of compatible published content (search, heroes, origin, playthrough state, sort — only fields the
  *     backend really has) → the content card (picture, description, facts) → «Подготовить игру» opens the party
  *     parameters (`/game?campaign=…`, Lobby step 1). Drafts never appear: only published versions.
- * `?mode=solo` (old links) is "without a GM" with the heroes on this computer.
  */
 import { useMemo, useState } from 'react';
 import { v2, type LaunchItem } from '../api/v2';
@@ -15,14 +14,13 @@ import { Modal } from './menu/Modal';
 import { navigate, useRoute } from './router';
 import { LoadState, useLoad } from './ui';
 
-const MODES = ['gm', 'no_gm', 'solo', 'free_table', 'ai_dynamic'] as const;
+const MODES = ['gm', 'no_gm', 'free_table', 'ai_dynamic'] as const;
 const MENU_MODES = ['no_gm', 'gm', 'free_table', 'ai_dynamic'] as const;
 export type StartMode = (typeof MODES)[number];
 
 export function fits(item: LaunchItem, mode: StartMode): boolean {
   if (mode === 'free_table') return item.kind === 'free_table';
   if (item.kind === 'free_table') return false;
-  if (mode === 'solo') return !item.modes || item.modes.includes('solo') || item.modes.includes('no_gm');
   if (mode === 'no_gm') return !item.modes || item.modes.includes('no_gm') || item.modes.includes('solo');
   return !item.modes || item.modes.includes(mode);
 }
@@ -86,7 +84,7 @@ type Sort = 'new' | 'name' | 'heroes';
 type Progress = 'all' | 'new' | 'in_progress' | 'done';
 
 function modeName(t: ReturnType<typeof useT>, mode: StartMode) {
-  return t(`start.mode.${mode === 'solo' ? 'no_gm' : mode}`);
+  return t(`start.mode.${mode}`);
 }
 
 function CatalogStep({ mode }: { mode: StartMode }) {

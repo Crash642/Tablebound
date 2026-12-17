@@ -132,7 +132,7 @@ function LastSave({ s, item, more }: { s: SaveSummary; item?: LaunchItem; more: 
       </div>
       <div className="tb-save-side">
         <CampaignArt id={s.campaign_id ?? s.campaign_name} name={s.campaign_name} className="tb-cover tb-save-art" />
-        <button className="tb-btn primary big" autoFocus onClick={() => continueSave(s)} data-testid="continue">{t('menu.continue')}</button>
+        <button className="tb-btn primary big" autoFocus onClick={() => continueSave(s)} data-testid="continue">{t(s.progress?.outcome ? 'menu.view_ending' : 'menu.continue')}</button>
         <button className="tb-btn big ghost" onClick={() => navigate('/?saves=all')} data-testid="other-saves" disabled={!more}
           title={more ? undefined : t('menu.no_other_saves')}>
           {t('menu.other_saves_btn')}
@@ -171,7 +171,7 @@ function SavesModal({ list, catalog }: { list: SaveSummary[]; catalog?: LaunchIt
                 {item?.premise && <div className="tb-hint clamp">{item.premise}</div>}
                 <SaveProgress s={s} />
               </div>
-              <button className="tb-btn primary" onClick={() => continueSave(s)} data-testid="save-continue">{t('menu.continue')}</button>
+              <button className="tb-btn primary" onClick={() => continueSave(s)} data-testid="save-continue">{t(s.progress?.outcome ? 'menu.view_ending' : 'menu.continue')}</button>
             </li>
           );
         })}

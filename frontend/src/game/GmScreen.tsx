@@ -11,7 +11,7 @@ import { Board, cellAt } from './Board';
 import { useDefs } from './names';
 import { LastCheck, PhysicalRoll } from './rolls';
 import {
-  CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, LogList, PausePanel, QuestList, Statuses, Tabs, TurnBar, turnState, TurnBanner,
+  CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, LogList, OutcomeCard, PausePanel, QuestList, Statuses, Tabs, TurnBar, turnState, TurnBanner,
 } from './panels';
 import { SessionMenu, useEscapeMenu } from './SessionMenu';
 import { loadTableSettings, patchTableSettings } from './settings';
@@ -110,6 +110,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
           <h4>{t('gm.queue')}</h4>
           {!view.pause && !view.pending && <p className="muted">{t('gm.queue_empty')}</p>}
           {view.pause && <PausePanel view={view} heroIds={[]} gm cmd={cmd} logs={g.logs} host />}
+          {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host />}
           {view.pending && <PhysicalRoll view={view} heroIds={localHero ? [localHero.id] : []} cmd={cmd} />}
           <LastCheck view={view} logs={g.logs} nameOf={nameOf} />
         </section>

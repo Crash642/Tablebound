@@ -24,8 +24,7 @@ Tablebound was born as a gift for cozy game nights for two or a small group. The
 
 | Mode | What it is |
 | --- | --- |
-| **Solo** | One player at the computer, no phone needed. |
-| **No Game Master** | A ready-made adventure alone or with friends: the computer is the shared screen, heroes are on phones. |
+| **No Game Master** | A ready-made adventure alone or with friends. Heroes are either on phones (the computer is the shared screen) or all at this computer, with no phone needed. |
 | **With a Game Master** | A live GM at the computer runs enemies and events; every player controls a hero from their own phone. |
 | **Free table** | Maps and surroundings for your own tabletop game: no story, the table decides. |
 | AI adventure | Not available yet: the menu entry is disabled. |

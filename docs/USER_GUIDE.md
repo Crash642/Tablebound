@@ -14,8 +14,7 @@ Starting the app a second time on the same data shows a message instead of runni
 ## Start a party
 
 1. **Start game** → choose a mode:
-   - **Solo**: one player at the computer.
-   - **No Game Master**: a ready-made adventure, with heroes on phones or all at this computer.
+   - **No Game Master**: a ready-made adventure, alone or together. In the party options choose phones (the computer is the shared screen) or this computer, which needs no phone.
    - **With a Game Master**: a GM at the computer runs enemies and events; players use their phones.
    - **Free table**: maps and surroundings for your own game, no story.
 2. Pick an adventure.
@@ -24,7 +23,7 @@ Starting the app a second time on the same data shows a message instead of runni
 
 ### Hero phones
 
-Turn on local network access in the party setup. On the phone, scan the QR code, or open the shown address and type the **6-digit PIN**. The phone takes a seat, picks a hero and presses «Ready». If it cannot connect, open **«Не подключается?»** («Cannot connect?») under the invitation:
+Turn on local network access in the party setup. On the phone, scan the QR code, or open the shown address and type the **6-digit PIN**. The PIN works for 5 minutes; if it has run out, press «QR для телефона героя» («QR for a hero phone») again. The phone takes a seat, picks a hero and presses «Ready». If it cannot connect, open **«Не подключается?»** («Cannot connect?») under the invitation:
 
 - the phone must be on the same Wi‑Fi, not a guest network or mobile data;
 - pick the recommended address, not a VPN or virtual adapter;

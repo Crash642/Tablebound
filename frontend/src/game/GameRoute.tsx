@@ -21,7 +21,7 @@ import { SoloScreen } from './SoloScreen';
 import { useGame } from './useGame';
 import './game.css';
 
-const LAUNCH: LaunchMode[] = ['gm', 'no_gm', 'solo', 'free_table'];
+const LAUNCH: LaunchMode[] = ['gm', 'no_gm', 'free_table'];   // «on this computer» is chosen in the party options
 
 export function GameRoute() {
   const t = useT();

@@ -104,6 +104,7 @@ export function HeroForm({ lb, seat, takenClasses, onSubmit, testPrefix }: {
       </label>
       {full && <div className="field-error">{t('lobby.class_full')}</div>}
       {err && <div className="notice err" role="alert" data-testid={`${testPrefix}-error`}>{err}</div>}
+      {!name.trim() && <div className="muted small" data-testid={`${testPrefix}-name-needed`}>{t('lobby.name_needed')}</div>}
       <button className="primary" type="submit" disabled={!ok || busy} data-testid={`${testPrefix}-ready`}>{t('lobby.confirm_ready')}</button>
     </form>
   );

@@ -14,7 +14,7 @@ import { lobby as lobbyApi, type Invite } from './api';
 import { InviteCard } from './Lobby';
 import { PlacementCard, PublicField, useTableSettings } from './PublicField';
 import { useDefs } from './names';
-import { ErrorLine, LogList, PausePanel, QuestList, TeamList, TurnBar } from './panels';
+import { ErrorLine, LogList, OutcomeCard, PausePanel, QuestList, TeamList, TurnBar } from './panels';
 import { LastCheck, PhysicalRoll } from './rolls';
 import { SessionMenu, useEscapeMenu } from './SessionMenu';
 import { useCampaignName } from './SoloScreen';
@@ -32,8 +32,8 @@ export function HostScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const clean = !!local.host_clean;
   if (!view) return <div className="g-loading" aria-busy="true">{t('common.loading')}</div>;
   const cmd = (type: string, payload?: Record<string, unknown>) => g.command(type, payload);
-  // something only the host column can answer: a pause, a pending check, figures still to be placed
-  const waiting = !!view.pause || !!view.pending || (view.table?.figures === 'physical' && !view.table?.ready);
+  // something only the host column can answer: a pause, a pending check, the finished game, figures still to be placed
+  const waiting = !!view.pause || !!view.pending || !!view.outcome || (view.table?.figures === 'physical' && !view.table?.ready);
   return (
     <div className={`g-host${clean ? ' clean' : ''}`} data-testid="host-screen" data-clean={clean ? '1' : '0'}>
       <main className="g-field" aria-label={t('play.field')}>
@@ -55,6 +55,7 @@ export function HostScreen({ pid, g }: { pid: string; g: GameHandle }) {
         </TurnBar>
         <PlacementCard view={view} pid={pid} />
         {view.pause && <PausePanel view={view} heroIds={[]} cmd={cmd} logs={g.logs} host />}
+        {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host />}
         <ErrorLine err={g.lastError} onClose={g.clearError} />
         <PhysicalRoll view={view} heroIds={[]} cmd={cmd} />
         <LastCheck view={view} logs={g.logs} nameOf={nameOf} />
