@@ -61,14 +61,23 @@ export function HeroSheet({ me, nameOf, compact }: { me: MeView | CharView; name
       {full && !compact && (
         <>
           <dl className="g-stats" data-testid="hero-stats">
-            {STAT_KEYS.map((k) => (
-              <div key={k} className="g-stat">
-                <dt>{t(`stat.${k}`)}</dt>
-                <dd>{full.effective_stats[k] ?? full.base_stats[k] ?? '—'}{full.base_stats[k] !== undefined && full.effective_stats[k] !== full.base_stats[k] && <small className="muted"> ({full.base_stats[k]})</small>}</dd>
-              </div>
-            ))}
+            {STAT_KEYS.map((k) => {
+              // D18: the current value first; the difference from the base as a signed modifier, explained on hover
+              const cur = full.effective_stats[k] ?? full.base_stats[k];
+              const base = full.base_stats[k];
+              const diff = cur != null && base != null ? cur - base : 0;
+              return (
+                <div key={k} className="g-stat" title={base != null ? t('play.stat_breakdown', { base, cur: cur ?? base }) : undefined} data-testid={`stat-${k}`}>
+                  <dt>{t(`stat.${k}`)}</dt>
+                  <dd><span className="stat-value">{cur ?? '—'}</span>{diff !== 0 && <span className={`stat-mod ${diff > 0 ? 'up' : 'down'}`}>{diff > 0 ? `+${diff}` : `−${-diff}`}</span>}</dd>
+                </div>
+              );
+            })}
           </dl>
-          <div className="muted">{t('play.defense', { n: full.defense })} · {t('play.movement', { n: full.movement })}</div>
+          <div className="muted g-derived">
+            <span>{t('play.defense', { n: full.defense })}</span>
+            <span>{t('play.movement_cells', { count: full.movement })}</span>
+          </div>
         </>
       )}
       <Statuses list={me.statuses} nameOf={nameOf} />

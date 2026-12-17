@@ -46,10 +46,15 @@
 .g-hp { display: flex; align-items: center; gap: 8px; }
 .hp-bar { flex: 1; height: 10px; background: #3a1d1d; border-radius: 5px; overflow: hidden; }
 .hp-bar > div { height: 100%; background: #d4483f; transition: width .3s; }
-.g-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 8px; margin: 2px 0; }
+.g-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 2px 10px; margin: 2px 0; }
 .g-stat { display: flex; justify-content: space-between; gap: 4px; }
 .g-stat dt { color: var(--muted, #999); font-size: 12px; }
-.g-stat dd { margin: 0; font-weight: 600; }
+.g-stat dd { margin: 0; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.g-stat dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stat-mod { margin-left: 4px; font-size: 11px; font-weight: 500; }
+.stat-mod.up { color: #5fd38d; }
+.stat-mod.down { color: #e06c6c; }
+.g-derived { display: flex; flex-wrap: wrap; gap: 2px 12px; }
 .statuses { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px; }
 .inventory h4, .abilities h4, .cell-actions h4 { margin: 6px 0 2px; }
 .equip-list, .g-items, .abilities ul, .team, .quests, .dialogue-options { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }

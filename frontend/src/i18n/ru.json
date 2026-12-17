@@ -964,6 +964,8 @@
   "play.dismiss": "Скрыть",
   "play.check_kind.trap": "ловушка",
   "play.check_kind.event": "событие",
+  "play.stat_breakdown": "База {base}; с классом, снаряжением и эффектами {cur}",
+  "play.movement_cells": {"one": "Перемещение {count} клетка", "few": "Перемещение {count} клетки", "many": "Перемещение {count} клеток", "other": "Перемещение {count} клетки"},
   "play.abilities": "Способности",
   "play.cooldown": "перезарядка {n}",
   "play.select_cell": "Выберите клетку на карте: доступные для хода подсвечены.",

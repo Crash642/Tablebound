@@ -950,6 +950,8 @@
   "play.dismiss": "Hide",
   "play.check_kind.trap": "trap",
   "play.check_kind.event": "event",
+  "play.stat_breakdown": "Base {base}; with class, equipment and effects {cur}",
+  "play.movement_cells": {"one": "Movement {count} cell", "other": "Movement {count} cells"},
   "play.abilities": "Abilities",
   "play.cooldown": "cooldown {n}",
   "play.select_cell": "Pick a cell on the map: reachable cells are highlighted.",
