@@ -171,6 +171,9 @@ class Playthrough(S):
     rng_cursor: int = 0
     log_seq: int = 0
     check_seq: int = 0
+    # D23: the adventure's chronicle — meaningful entries only, with round/scene, bounded (CHRONICLE_MAX in engine);
+    # each {seq, kind, audience, data, round, scene}; shown through the same audience rule as the log
+    chronicle: list[dict[str, Any]] = Field(default_factory=list)
 
     def hero_chars(self) -> list[Character]:
         return [self.characters[h] for h in self.heroes]

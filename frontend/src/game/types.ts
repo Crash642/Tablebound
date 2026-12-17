@@ -143,6 +143,8 @@ export interface QuestView {
 }
 
 export interface LogEntry { seq: number; kind: string; audience?: string; data: Record<string, unknown> }
+/** D23: a saved chronicle line — kept with the playthrough, filtered per viewer by the server. */
+export interface ChronicleEntry extends LogEntry { round: number; scene: string | null }
 
 export interface DialogueOptionView { id: string; text: string; available?: boolean; risky?: boolean; secret?: boolean; reason?: string | null }
 /** world.dialogue (app.game.world_systems.world_view_fragments). */
@@ -204,6 +206,8 @@ export interface GameView {
   objects: ObjView[];
   quests: QuestView[];
   logs: LogEntry[];
+  /** D23: the persistent game chronicle (reload-safe), already filtered for this viewer */
+  chronicle?: ChronicleEntry[];
   exits?: ExitView[];
   world?: WorldView | null;
   /** definition ref -> {name, icon media id} for every ref the view itself carries */

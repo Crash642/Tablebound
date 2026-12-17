@@ -359,7 +359,8 @@ def apply_ops(tx: "Tx", ops: list[Any], source: Character | None, primary: Chara
             tx.log("quest_started", "gm", quest=op.quest)
             tx.emit("quest_started", quest=op.quest)
         elif isinstance(op, OpNarrate):
-            tx.log("narrate", "all", text_id=op.text_id)
+            tx.log("narrate", "all", text_id=op.text_id,
+                   text=tx.ctx.version.campaign.texts.get(op.text_id, ""))    # D23: readable in the chronicle
             tx.emit("narrate", text_id=op.text_id)
         elif isinstance(op, OpRevealArea):
             tx.reveal_area(op.area)

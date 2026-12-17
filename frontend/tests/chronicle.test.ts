@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { logLine } from '../src/game/panels';
+import type { GameView, LogEntry } from '../src/game/types';
+
+// D23: journal lines are human text; internal kinds never surface as raw identifiers
+const view = {
+  heroes: [{ id: 's1.h1', name: 'Ари' }], enemies: [], npcs: [{ id: 's1.npc', name: 'Страж' }], objects: [],
+  quests: [{ id: 'q1', title: 'Найти ключ' }],
+} as unknown as GameView;
+const t = (k: string, p?: Record<string, string | number>) => `${k}${p ? JSON.stringify(p) : ''}`;
+const nameOf = (ref: string) => ({ name: ref }) as never;
+const line = (kind: string, data: Record<string, unknown>) => logLine(view, { seq: 1, kind, data } as LogEntry, nameOf, t);
+
+describe('chronicle lines', () => {
+  it('hides unknown kinds instead of printing them', () => {
+    expect(line('ability_cooldown_tick', {})).toBe('');
+  });
+  it('shows the narrated words, not their id', () => {
+    expect(line('narrative', { text_id: 'intro', text: 'Туман сгущается.' })).toBe('Туман сгущается.');
+    expect(line('narrate', { text_id: 'x' })).toBe('');
+  });
+  it('names quests and characters', () => {
+    expect(line('quest_progress', { quest: 'q1', progress: 1, count: 3 })).toBe('log.quest_progress{"name":"Найти ключ","n":1,"of":3}');
+    expect(line('dialogue_started', { hero: 's1.h1', npc: 's1.npc' })).toContain('"npc":"Страж"');
+  });
+});

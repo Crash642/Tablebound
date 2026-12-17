@@ -502,6 +502,7 @@ export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: stri
   const d = e.data;
   const n = (id: unknown) => charName(view, String(id ?? ''));
   const obj = (id: unknown) => view.objects.find((o) => o.id === id)?.name ?? String(id ?? '');
+  const quest = (id: unknown) => { const q = view.quests.find((x) => x.id === id); return String(q?.title ?? q?.name ?? id ?? ''); };
   switch (e.kind) {
     case 'moved': return t('log.moved', { hero: n(d.hero) });
     case 'check': return t('log.check', { actor: n(d.actor), kind: String(d.kind), total: Number(d.total), target: Number(d.target), faces: (d.faces as number[] ?? []).join('+'), result: t(d.success ? 'log.success' : 'log.fail') });
@@ -530,21 +531,68 @@ export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: stri
     case 'enemy_control': return t('log.enemy_control', { mode: t(`play.enemy.${d.mode}`) });
     case 'outcome': return t(`play.outcome.${d.outcome}`);
     case 'quest_started': return t('log.quest_started', { name: String(d.name ?? d.quest) });
-    case 'quest_done': return t('log.quest_done', { name: String(d.quest) });
+    case 'quest_done': return t('log.quest_done', { name: quest(d.quest) });
     case 'trap_triggered': return t('log.trap_triggered', { hero: n(d.hero) });
     case 'transition_proposed': return t('log.transition_proposed', { hero: n(d.by) });
     case 'started': return t('log.started');
-    default: return `${e.kind}`;
+    case 'combat_started': return t('log.combat_started');
+    case 'trap_found': return t('log.trap_found', { hero: n(d.hero) });
+    case 'revived': return t('log.revived', { who: n(d.target) });
+    case 'revive_failed': return t('log.revive_failed', { who: n(d.target) });
+    case 'item_delivered': return t('log.item_delivered', { hero: n(d.hero), item: nameOf(String(d.item)).name });
+    case 'quest_progress': return t('log.quest_progress', { name: quest(d.quest), n: Number(d.progress ?? 0), of: Number(d.count ?? 0) });
+    case 'quest_failed': return t('log.quest_failed', { name: quest(d.quest) });
+    case 'quest_rewarded': return t('log.quest_rewarded', { name: quest(d.quest) });
+    case 'dialogue_started': return t('log.dialogue_started', { hero: n(d.hero), npc: n(d.npc) });
+    case 'dialogue_choice': return d.text ? t('log.dialogue_said', { hero: n(d.hero), text: String(d.text) }) : t('log.dialogue_choice', { hero: n(d.hero) });
+    case 'dialogue_ended': return t('log.dialogue_ended');
+    case 'narrative': case 'narrate': return String(d.text ?? '');
+    case 'event': return d.name ? t('log.event', { name: String(d.name) }) : '';
+    case 'challenge_resolved': return t(`log.challenge_${d.outcome === 'success' ? 'success' : 'fail'}`);
+    case 'transition': return t('log.transition');
+    case 'transition_declined': return t('log.transition_declined');
+    case 'transition_cancelled': return t('log.transition_cancelled');
+    // D23: an unknown kind is an internal step, never shown to players as a raw identifier
+    default: return '';
   }
 }
 
+/** D23: the journal. Prefers the server's saved chronicle (survives reloads, other devices, crashes), grouped by
+ *  scene and round, newest first; falls back to this device's own live log when the server sends no chronicle. */
 export function LogList({ view, logs, nameOf }: { view: GameView; logs: LogEntry[]; nameOf: NameOf }) {
   const t = useT();
+  if (view.chronicle) return <Chronicle view={view} nameOf={nameOf} />;
   const shown = logs.slice(-60).reverse();
   return (
     <ol className="g-log" data-testid="log" aria-live="polite">
       {shown.length === 0 && <li className="muted">{t('play.log_empty')}</li>}
       {shown.map((e) => ({ e, line: logLine(view, e, nameOf, t) })).filter((x) => x.line).map(({ e, line }) => <li key={`${e.seq}-${e.kind}`} data-kind={e.kind}>{line}</li>)}
+    </ol>
+  );
+}
+
+function Chronicle({ view, nameOf }: { view: GameView; nameOf: NameOf }) {
+  const t = useT();
+  const entries = view.chronicle ?? [];
+  const sceneNames = new Map<string, string>();
+  for (const e of entries) if (e.kind === 'scene_entered' && e.data.name) sceneNames.set(String(e.data.scene), String(e.data.name));
+  if (view.scene) sceneNames.set(view.scene.id, view.scene.name);
+  const lines = entries.map((e) => ({ e, line: logLine(view, e, nameOf, t) })).filter((x) => x.line).reverse();
+  const items: ReactNode[] = [];
+  let lastKey = '';
+  for (const { e, line } of lines) {
+    const key = `${e.scene ?? ''}|${e.round}`;
+    if (key !== lastKey) {
+      const scene = e.scene ? sceneNames.get(e.scene) ?? '' : '';
+      const head = [scene, e.round > 0 ? t('log.round_header', { n: e.round }) : ''].filter(Boolean).join(' · ');
+      if (head) items.push(<li key={`h-${e.seq}`} className="g-log-head" data-testid="chronicle-head">{head}</li>);
+      lastKey = key;
+    }
+    items.push(<li key={`${e.seq}-${e.kind}`} data-kind={e.kind} className={e.kind === 'narrative' || e.kind === 'narrate' ? 'g-log-story' : undefined}>{line}</li>);
+  }
+  return (
+    <ol className="g-log" data-testid="log" data-source="chronicle" aria-live="polite">
+      {items.length === 0 ? <li className="muted">{t('play.log_empty')}</li> : items}
     </ol>
   );
 }

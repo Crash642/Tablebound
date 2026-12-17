@@ -37,6 +37,13 @@ if TYPE_CHECKING:
     from app.game.engine import EngineContext
 
 
+def chronicle_for(pt: Playthrough, viewers: list[str]) -> list[dict[str, Any]]:
+    """D23: the adventure's chronicle as this screen may read it (same audience rule as the log; a device with
+    several heroes sees each one's private lines once, without the neutral copy)."""
+    from app.game.engine import log_visible_any
+    return [dict(c) for c in pt.chronicle if log_visible_any(c["audience"], viewers)]
+
+
 def visible_logs(logs: Iterable[LogEntry], viewer: str) -> list[dict[str, Any]]:
     """viewer: 'public' | 'gm' | 'hero:<id>'."""
     from app.game.engine import log_visible
@@ -263,6 +270,7 @@ def public_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] 
         "objects": objects,
         "quests": [_quest_public(ctx, k, v, gm) for k, v in sorted(pt.quests.items()) if _quest_visible(v, _viewer)],
         "logs": visible_logs(logs, _viewer if _viewer != "public" else "public"),
+        "chronicle": chronicle_for(pt, [_viewer]),
         "exits": _exits(pt, ctx, _viewer),
     }
     if _viewer == "public":
@@ -300,6 +308,7 @@ def hero_view(pt: Playthrough, ctx: "EngineContext", hero_id: str, logs: Iterabl
         controlled = list(pt.heroes) if pt.mode == "solo" else [hero_id]
     mine = [h for h in dict.fromkeys([hero_id, *controlled]) if h in pt.heroes]
     view["legal_moves_by_hero"] = {h: [list(c) for c in legal_moves(pt, ctx, h)] for h in mine}
+    view["chronicle"] = chronicle_for(pt, [f"hero:{h}" for h in mine])
     # D17: the server's action set for every hero this device controls (the UI never guesses actions)
     view["actions_by_hero"] = {h: hero_actions(pt, ctx, h) for h in mine}
     view["abilities_by_hero"] = {h: ability_options(pt, ctx, h) for h in mine}

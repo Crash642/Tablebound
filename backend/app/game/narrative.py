@@ -94,7 +94,7 @@ def _open(tx: "Tx", key: str) -> None:
     tx.pt.pause = Pause(kind="narrative", id=p.id, awaiting=_awaiting(tx),
                         data={"key": key, "scene": scene, "text_id": p.text_id, "text": text, "audio": p.audio})
     tx.log("narrative", "all", point=p.id, scene=scene, text_id=p.text_id, audio=p.audio,
-           awaiting=list(tx.pt.pause.awaiting))
+           awaiting=list(tx.pt.pause.awaiting), text=text)       # D23: the chronicle shows the words, not an id
 
 
 def _activate(tx: "Tx", key: str) -> None:

@@ -133,3 +133,6 @@ button.big { min-height: 48px; font-size: 17px; width: 100%; }
 .last-check button { position: absolute; top: 4px; right: 6px; }
 /* D26: passives listed without a use button */
 .abilities .passives { margin-top: 4px; }
+/* D23: chronicle headers and story lines */
+.g-log .g-log-head { margin-top: 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; opacity: .7; border-bottom: 1px solid currentColor; border-bottom-color: color-mix(in srgb, currentColor 20%, transparent); }
+.g-log .g-log-story { font-style: italic; }

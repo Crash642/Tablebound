@@ -349,15 +349,23 @@ class Tx:
         if self._private and audience == "all":
             scope = self._private[-1]
             self.pt.log_seq += 1
-            self.logs.append(LogEntry(seq=self.pt.log_seq, kind=kind, audience=scope, data=data))
+            self._append(LogEntry(seq=self.pt.log_seq, kind=kind, audience=scope, data=data))
             neutral = _neutral_entry(kind, data)
             if neutral is not None:
                 self.pt.log_seq += 1
-                self.logs.append(LogEntry(seq=self.pt.log_seq, kind=kind, audience="others:" + scope[5:],
-                                          data=neutral))
+                self._append(LogEntry(seq=self.pt.log_seq, kind=kind, audience="others:" + scope[5:], data=neutral))
             return
         self.pt.log_seq += 1
-        self.logs.append(LogEntry(seq=self.pt.log_seq, kind=kind, audience=audience, data=data))
+        self._append(LogEntry(seq=self.pt.log_seq, kind=kind, audience=audience, data=data))
+
+    def _append(self, e: LogEntry) -> None:
+        self.logs.append(e)
+        if e.kind in CHRONICLE_KINDS and _chronicle_worthy(e):
+            ch = self.pt.chronicle
+            ch.append({"seq": e.seq, "kind": e.kind, "audience": e.audience, "data": dict(e.data),
+                       "round": self.pt.turn.round, "scene": self.pt.scene})
+            if len(ch) > CHRONICLE_MAX:
+                del ch[:len(ch) - CHRONICLE_MAX]
 
     def private(self, hero_id: str | None) -> "_PrivateScope":
         """Everything logged for 'all' inside the scope goes to that hero only; the other viewers get a neutral
@@ -551,6 +559,23 @@ class _PrivateScope:
     def __exit__(self, *exc: Any) -> None:
         if self.hero:
             self.tx._private.pop()
+
+
+# D23: what belongs to the adventure's story (not turn mechanics, enemy AI or technical bookkeeping)
+CHRONICLE_KINDS = frozenset({
+    "started", "scene_entered", "combat_started", "enemy_spotted", "check", "death", "revived", "revive_failed",
+    "item_taken", "item_delivered", "interacted", "interaction_result", "interact_failed", "trap_triggered",
+    "trap_found", "quest_started", "quest_progress", "quest_done", "quest_failed", "quest_rewarded",
+    "dialogue_started", "dialogue_choice", "dialogue_ended", "narrative", "narrate", "event", "challenge_resolved",
+    "transition", "transition_declined", "transition_cancelled", "outcome", "equipped", "unequipped", "item_used",
+})
+CHRONICLE_MAX = 400
+
+
+def _chronicle_worthy(e: LogEntry) -> bool:
+    if e.kind == "interaction_result":
+        return bool(e.data.get("changed")) or bool(e.data.get("nothing_visible"))
+    return True
 
 
 def log_visible(audience: str, viewer: str) -> bool:
