@@ -89,14 +89,20 @@ def publish_campaign(campaign: Campaign, maps: dict[str, MapDef], catalog: Catal
     map_snap = {k: maps[k].model_copy(deep=True) for k in used}
     found, _ = referenced_defs(c, maps, catalog)
     defs = {r: catalog.defs[r].model_dump(mode="json") for r in sorted(found)}
+    snap = rs.model_dump(mode="json")
+    rhash = rules_mod.ruleset_hash(rs)
     payload = {"campaign": c.model_dump(mode="json"), "maps": {k: m.model_dump(mode="json") for k, m in map_snap.items()},
-               "defs": defs, "ruleset": rs.id, "ruleset_version": rs.version, "seed": seed}
+               "defs": defs, "ruleset": rs.id, "ruleset_version": rs.version, "seed": seed,
+               "ruleset_snapshot": snap, "ruleset_hash": rhash}
     return CampaignVersion(campaign_id=c.id, version=version, campaign=c, maps=map_snap, defs=defs, ruleset=rs.id,
-                           ruleset_version=rs.version, seed=seed, content_hash=content_hash(payload), issues=issues)
+                           ruleset_version=rs.version, seed=seed, content_hash=content_hash(payload), issues=issues,
+                           ruleset_snapshot=snap, ruleset_hash=rhash)
 
 
 def version_hash(v: CampaignVersion) -> str:
     """Recompute the content hash of a stored version (integrity check after load/import)."""
     return content_hash({"campaign": v.campaign.model_dump(mode="json"),
                          "maps": {k: m.model_dump(mode="json") for k, m in v.maps.items()},
-                         "defs": v.defs, "ruleset": v.ruleset, "ruleset_version": v.ruleset_version, "seed": v.seed})
+                         "defs": v.defs, "ruleset": v.ruleset, "ruleset_version": v.ruleset_version, "seed": v.seed,
+                         **({"ruleset_snapshot": v.ruleset_snapshot, "ruleset_hash": v.ruleset_hash}
+                            if v.ruleset_snapshot is not None else {})})

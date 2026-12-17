@@ -177,7 +177,7 @@ export interface GameView {
   dice_mode: 'digital' | 'physical';
   death_mode: 'permadeath' | 'lenient';
   started: boolean;
-  outcome: 'victory' | 'defeat' | null;
+  outcome: 'victory' | 'defeat' | 'neutral' | null;
   combat: boolean;
   enemy_control: 'auto' | 'manual';
   round: number;

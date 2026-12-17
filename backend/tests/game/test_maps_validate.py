@@ -186,7 +186,7 @@ def test_consumable_key_spent_on_the_wrong_door_is_a_soft_lock():
 def test_mandatory_point_in_a_wall_is_error():
     m, _ = ascii_map("m.w", ["#####", "#...#", "#####"], extra_points={"entry": ("entry", (0, 1))})
     v = terminal_room()
-    c = campaign([scene("s", m), scene("vault", v, role="terminal")], [tr("t", "s", "entry", "vault", "entry")])
+    c = campaign([scene("s", m), scene("vault", v, role="terminal", outcome="victory")], [tr("t", "s", "entry", "vault", "entry")])
     iss = validate_campaign(c, maps_of(m, v), cat())
     walls = [i for i in iss if i.code == "point_in_wall"]
     assert walls and walls[0].level == "error" and walls[0].ref == "entry" and walls[0].scene == "s"
@@ -198,7 +198,7 @@ def test_empty_event_pool_is_error_and_incompatible_candidates_are_explained():
     m, _ = two_rooms()
     v = terminal_room()
     pool = EventPool(id="wild", groups=["events.scifi"], size=2)
-    c = campaign([scene("hall", m, event_pool=pool), scene("vault", v, role="terminal")],
+    c = campaign([scene("hall", m, event_pool=pool), scene("vault", v, role="terminal", outcome="victory")],
                  [tr("t", "hall", "exit", "vault", "entry")])
     iss = validate_campaign(c, maps_of(m, v), cat())
     assert "empty_pool" in codes(iss, "error")
@@ -275,7 +275,7 @@ def test_undecided_stat_requirement_is_a_warning():
 def test_no_grid_scenes_are_structural_only():
     a = MapDef(id="m.ng", name="Tavern", points=[Point(id="entry", kind="entry"), Point(id="exit", kind="exit")])
     b = MapDef(id="m.ng2", name="End", points=[Point(id="entry", kind="entry")])
-    c = campaign([scene("tavern", a, [pl("k", "key.red", None)]), scene("end", b, role="terminal")],
+    c = campaign([scene("tavern", a, [pl("k", "key.red", None)]), scene("end", b, role="terminal", outcome="victory")],
                  [tr("go", "tavern", "exit", "end", "entry", condition=Condition(has_item="key.red"))])
     iss = validate_campaign(c, maps_of(a, b), cat())
     assert not has_errors(iss), iss
@@ -295,7 +295,7 @@ def test_npc_in_wall_and_object_on_wall():
     m, k = two_rooms()
     v = terminal_room()
     c = campaign([scene("hall", m, [pl("gob", "goblin.scout", (0, 1)), pl("lever", "lever.gate", (4, 1))]),
-                  scene("vault", v, role="terminal")], [tr("t", "hall", "exit", "vault", "entry")])
+                  scene("vault", v, role="terminal", outcome="victory")], [tr("t", "hall", "exit", "vault", "entry")])
     iss = {i.ref: i for i in validate_campaign(c, maps_of(m, v), cat()) if i.code in ("placement_in_wall", "placement_on_wall")}
     assert iss["gob"].level == "error"
     assert iss["lever"].level == "warning"

@@ -77,7 +77,7 @@ def test_reservation_counts_consumed_keys():
     m, k = ascii_map("m.series", rows)
     v = terminal_room()
     c = campaign([scene("s", m, [pl("d1", "door.red.consume", k["d"]), pl("d2", "door.red.consume", k["e"])]),
-                  scene("vault", v, role="terminal")], [tr("win", "s", "exit", "vault", "entry", two_way=False)])
+                  scene("vault", v, role="terminal", outcome="victory")], [tr("win", "s", "exit", "vault", "entry", two_way=False)])
     res = fill_campaign(c, maps_of(m, v), cat(), seed=2)
     keys = [p for p in res.campaign.scenes[0].placements if p.ref == "key.red"]
     assert len(keys) == 2
@@ -90,7 +90,7 @@ def test_reservation_refuses_when_desired_region_lies_behind_the_door():
     m, k = ascii_map("m.rooms", ["#########", "#E.k#q..#", "#...d..X#", "#...#...#", "#########"],
                      regions=[region("keys_here", 5, 1, 3, 3, kinds=["key"])])
     v = terminal_room()
-    c = campaign([scene("hall", m, [pl("door1", "door.red", k["d"])]), scene("vault", v, role="terminal")],
+    c = campaign([scene("hall", m, [pl("door1", "door.red", k["d"])]), scene("vault", v, role="terminal", outcome="victory")],
                  [tr("t1", "hall", "exit", "vault", "entry", two_way=False)])
     res = fill_campaign(c, maps_of(m, v), cat(), seed=0)
     bad = [i for i in res.issues if i.code == "reserve_failed"]
@@ -179,7 +179,7 @@ def _two_scene_campaign():
     c = campaign([scene("a", a, [pl("chest_a", "chest.supplies", ka["k"]), pl("door_a", "door.red", ka["d"]),
                                  pl("keep", "chest.supplies", (2, 3), pinned=True, contents=["coin.pouch"])]),
                   scene("b", b, [pl("chest_b", "chest.supplies", kb["k"]), pl("door_b", "door.blue", kb["d"])]),
-                  scene("vault", v, role="terminal")],
+                  scene("vault", v, role="terminal", outcome="victory")],
                  [tr("ab", "a", "exit", "b", "entry", two_way=False), tr("win", "b", "exit", "vault", "entry", two_way=False)])
     return c, maps_of(a, b, v)
 
@@ -213,7 +213,7 @@ def test_regeneration_re_reserves_a_key_another_scene_depends_on():
     b, kb = ascii_map("m.b", ["#######", "#Ed..X#", "#######"])
     v = terminal_room()
     c = campaign([scene("a", a, [pl("chest_a", "chest.supplies", ka["k"])]),
-                  scene("b", b, [pl("door_b", "door.blue", kb["d"])]), scene("vault", v, role="terminal")],
+                  scene("b", b, [pl("door_b", "door.blue", kb["d"])]), scene("vault", v, role="terminal", outcome="victory")],
                  [tr("ab", "a", "exit", "b", "entry"), tr("win", "b", "exit", "vault", "entry", two_way=False)])
     maps = maps_of(a, b, v)
     base = fill_campaign(c, maps, cat(), seed=1)

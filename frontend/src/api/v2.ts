@@ -66,8 +66,8 @@ export interface LaunchItem {
   published_at?: string;
   completion?: 'completed' | 'in_progress' | 'not_started';
   /** Outcome of this campaign's non-test playthroughs: victory beats defeat beats never_finished. */
-  result?: 'victory' | 'defeat' | 'never_finished' | 'not_started';
-  results?: { victory: number; defeat: number; never_finished: number };
+  result?: 'victory' | 'neutral' | 'defeat' | 'never_finished' | 'not_started';
+  results?: { victory: number; defeat: number; neutral?: number; never_finished: number };
   versions?: number;
 }
 

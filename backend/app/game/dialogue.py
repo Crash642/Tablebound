@@ -192,6 +192,17 @@ def _h_choose(tx: "Tx", cmd: DialogueChooseCmd) -> None:
     if not _available(tx, opt, hero):
         raise EngineReject("option_unavailable", "that answer is not available")
     session["step"] += 1
+    if secret and not session["private"]:
+        # D01: from a secret answer on, the conversation is the motive owner's own: the rest of the table only
+        # learns that it goes on in private (never the answer, the next node, a check or a reward)
+        session["private"] = True
+        session["privatized"] = True
+    with tx.private(hero.id if secret else None):
+        _choose_inner(tx, session, d, node, opt, hero)
+
+
+def _choose_inner(tx: "Tx", session: dict[str, Any], d: DialogueDef, node: Any, opt: DialogueOption,
+                  hero: Character) -> None:
     tx.log("dialogue_choice", _aud(session), session=session["id"], node=node.id, option=opt.id, hero=hero.id,
            by=tx.ctx.actor.role)
     if opt.check is not None:
@@ -207,8 +218,10 @@ def _h_choose(tx: "Tx", cmd: DialogueChooseCmd) -> None:
             td = tx.ctx.catalog.defs.get(tool or "")
             bonus = td.bonus if isinstance(td, ToolDef) else 0
         session["awaiting_check"] = True
+        secret_owner = hero.id if _secret_owner(tx, opt) is not None else None
         combat_mod.start_check(tx, hero, "dialogue", opt.check.stat, tx.ctx.ruleset.target(opt.check.difficulty),
-                               bonus, {"session": session["id"], "node": node.id, "option": opt.id})
+                               bonus, {"session": session["id"], "node": node.id, "option": opt.id,
+                                       **({"private": secret_owner} if secret_owner else {})})
         return
     safe_apply(tx, list(opt.ops), hero, hero, f"dialogue:{d.id}:{opt.id}")
     tx.emit("dialogue_choice", dialogue=d.id, option=opt.id, hero=hero.id, node=node.id, success=True)
@@ -225,16 +238,17 @@ def _check_cont(tx: "Tx", pc: PendingCheck, success: bool, faces: list[int], tot
     node = next(n for n in d.nodes if n.id == pc.context["node"])
     opt = next(o for o in node.options if o.id == pc.context["option"])
     hero = tx.pt.characters[session["hero"]]
-    if success:
-        safe_apply(tx, list(opt.ops), hero, hero, f"dialogue:{d.id}:{opt.id}")
-    elif opt.fail_ops:
-        safe_apply(tx, list(opt.fail_ops), hero, hero, f"dialogue:{d.id}:{opt.id}:fail")
-    tx.emit("dialogue_choice", dialogue=d.id, option=opt.id, hero=hero.id, node=node.id, success=success)
-    if _st(tx)["active"] is session:
+    with tx.private(pc.context.get("private")):
         if success:
-            _advance(tx, session, opt.next)
-        else:
-            _end(tx, session, "check_failed")
+            safe_apply(tx, list(opt.ops), hero, hero, f"dialogue:{d.id}:{opt.id}")
+        elif opt.fail_ops:
+            safe_apply(tx, list(opt.fail_ops), hero, hero, f"dialogue:{d.id}:{opt.id}:fail")
+        tx.emit("dialogue_choice", dialogue=d.id, option=opt.id, hero=hero.id, node=node.id, success=success)
+        if _st(tx)["active"] is session:
+            if success:
+                _advance(tx, session, opt.next)
+            else:
+                _end(tx, session, "check_failed")
 
 
 combat_mod.register_check_kind("dialogue", _check_cont)

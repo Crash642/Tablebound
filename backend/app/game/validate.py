@@ -391,6 +391,10 @@ def _structure(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules
     # story ending
     if c.kind == "story" and not any(s.role == "terminal" or s.outcome is not None for s in c.scenes):
         sink.add("error", "no_terminal_scene", "a story campaign needs at least one terminal scene (outcome)")
+    for s in c.scenes:      # D05: an ending must say how it ends (victory / defeat / neutral), never None
+        if s.role == "terminal" and s.outcome is None:
+            sink.add("error", "terminal_without_outcome",
+                     f"terminal scene '{s.name}' has no outcome: choose victory, defeat or neutral", s.id, s.id)
     # references, statuses, names
     found, missing = referenced_defs(c, maps, catalog)
     for r in sorted(missing):
@@ -410,10 +414,17 @@ def _structure(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules
     return runnable
 
 
+PLACEABLE_KINDS = ("world_object", "item", "consumable", "weapon", "gear", "tool", "enemy", "npc", "encounter")
+
+
 def _placement_checks(p: Placement, m: MapDef | None, catalog: Catalog, sink: _Sink, s: Scene, setting: str) -> None:
     d = catalog.defs.get(p.ref)
     if d is None:
         return                      # ref_missing reported once by the reference pass
+    if d.kind not in PLACEABLE_KINDS:   # D03: the same rule as engine._instantiate
+        sink.add("error", "placement_kind",
+                 f"placement '{p.id}': a {d.kind} ('{d.name}') cannot be placed on a scene", s.id, p.id)
+        return
     if isinstance(d, WorldObjectDef):
         if p.state is not None and p.state not in d.states:
             sink.add("error", "state_unknown", f"placement '{p.id}': state '{p.state}' is not declared by {d.id}", s.id, p.id)
@@ -641,8 +652,14 @@ class _Model:
             return False
         if c.quest_done and c.quest_done not in w.qd:
             return False
-        if c.stat_at_least and not self.unk("stat requirement"):
-            return False
+        if c.stat_at_least:
+            # D04: the engine clamps every effective stat into [0, effective_max]: a requirement above the maximum
+            # can never be met (a proven fact, not an undecided one); one at the floor is always met
+            hi = self.rs.stats.effective_max
+            if any(v > hi for v in c.stat_at_least.values()):
+                return False
+            if any(v > 0 for v in c.stat_at_least.values()) and not self.unk("stat requirement"):
+                return False
         return True
 
     def state(self, o: _Obj, w: _W) -> str:

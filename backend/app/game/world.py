@@ -236,4 +236,7 @@ class CampaignVersion(Strict):
     ruleset_version: int
     seed: int
     content_hash: str
+    # D06: the exact numbers the version was published with (None only in versions published before the snapshot)
+    ruleset_snapshot: dict | None = None
+    ruleset_hash: str | None = None
     issues: list[Issue] = Field(default_factory=list)

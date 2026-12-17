@@ -56,7 +56,7 @@ def test_publication_refused_on_validation_error():
     m, k = two_rooms()
     v = terminal_room()
     c = campaign([scene("hall", m, [pl("door1", "door.red", k["d"]), pl("key1", "key.red", k["q"])]),
-                  scene("vault", v, role="terminal")], [tr("t1", "hall", "exit", "vault", "entry", two_way=False)])
+                  scene("vault", v, role="terminal", outcome="victory")], [tr("t1", "hall", "exit", "vault", "entry", two_way=False)])
     with pytest.raises(PublishRefused) as e:
         publish_campaign(c, maps_of(m, v), cat())
     assert {"no_terminal_reachable", "key_behind_own_door"} <= {i.code for i in e.value.issues}
@@ -83,7 +83,7 @@ def test_two_campaigns_on_one_map_do_not_mutate_the_map_or_each_other():
 
     def make(cid, seed, key_cell):
         c = campaign([scene("hall", m, [pl("door1", "door.red", k["d"]), pl("key1", "key.red", key_cell)]),
-                      scene("vault", v, role="terminal")], [tr("t1", "hall", "exit", "vault", "entry", two_way=False)], seed=seed)
+                      scene("vault", v, role="terminal", outcome="victory")], [tr("t1", "hall", "exit", "vault", "entry", two_way=False)], seed=seed)
         return c.model_copy(update={"id": cid})
 
     v1 = publish_campaign(make("c.one", 1, k["k"]), maps, cat())
@@ -117,7 +117,7 @@ def test_blind_refusal_is_anonymised():
     m, k = two_rooms()
     v = terminal_room()
     c = campaign([scene("hall", m, [pl("door1", "door.red", k["d"]), pl("key1", "key.red", k["q"])]),
-                  scene("vault", v, role="terminal")], [tr("t1", "hall", "exit", "vault", "entry", two_way=False)])
+                  scene("vault", v, role="terminal", outcome="victory")], [tr("t1", "hall", "exit", "vault", "entry", two_way=False)])
     with pytest.raises(PublishRefused) as e:
         publish_campaign(c, maps_of(m, v), cat(), blind=True)
     for i in e.value.issues:
@@ -130,7 +130,7 @@ def test_v1_preparation_flow_fill_then_publish():
     v = terminal_room()
     c = campaign([scene("hall", m, [pl("door1", "door.red", k["d"]), pl("chest", "chest.supplies", (2, 3), pinned=True,
                                                                          contents=["gem.ruby"])]),
-                  scene("vault", v, role="terminal")], [tr("t1", "hall", "exit", "vault", "entry", two_way=False)])
+                  scene("vault", v, role="terminal", outcome="victory")], [tr("t1", "hall", "exit", "vault", "entry", two_way=False)])
     with pytest.raises(PublishRefused):
         publish_campaign(c, maps_of(m, v), cat())
     filled = fill_campaign(c, maps_of(m, v), cat(), seed=11).campaign

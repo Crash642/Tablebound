@@ -243,14 +243,14 @@ def test_test_from_draft_refused(c, publish_module):
 
 def test_catalog_results(c, published, plays):
     card = c.get("/api/v2/catalog").json()[0]
-    assert card["result"] == "not_started" and card["results"] == {"victory": 0, "defeat": 0, "never_finished": 0}
+    assert card["result"] == "not_started" and card["results"] == {"victory": 0, "defeat": 0, "neutral": 0, "never_finished": 0}
     p1 = plays.create("camp.one", 1, "gm")["id"]
     assert c.get("/api/v2/catalog").json()[0]["result"] == "never_finished"
     from app.store.playthroughs import Actor, PlayCommand
     plays.apply(p1, PlayCommand(command_id=uuid.uuid4().hex, type="win", expected_revision=0), Actor("gm"))
     card = c.get("/api/v2/catalog").json()[0]
     assert card["result"] == "victory" and card["completion"] == "completed"
-    assert card["results"] == {"victory": 1, "defeat": 0, "never_finished": 0}
+    assert card["results"] == {"victory": 1, "defeat": 0, "neutral": 0, "never_finished": 0}
     plays.create("camp.one", 1, "gm", test=True)                         # tests never count
     assert c.get("/api/v2/catalog").json()[0]["results"]["never_finished"] == 0
     assert Campaigns(published).launch_catalog()[0]["result"] == "victory"

@@ -185,13 +185,31 @@ BUILTIN = Ruleset(
 
 @lru_cache(maxsize=16)
 def load(ruleset_id: str = "candidate-1") -> Ruleset:
-    """Load a shipped ruleset by id; fall back to BUILTIN when the candidate file is absent."""
+    """Load a shipped ruleset by id. A missing or damaged file is an explicit error (D39): it is never replaced by
+    another set of numbers. ``builtin-fallback`` is only used when it is named explicitly (tests, drafts)."""
     if ruleset_id == BUILTIN.id:
         return BUILTIN
     for path in sorted(DATA_DIR.glob("ruleset_*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
         if data.get("id") == ruleset_id:
             return Ruleset.model_validate(data)
-    if ruleset_id == "candidate-1":
-        return BUILTIN
-    raise KeyError(f"unknown ruleset {ruleset_id}")
+    raise KeyError(f"unknown ruleset {ruleset_id} (no data/ruleset_*.json declares it)")
+
+
+def ruleset_hash(rs: Ruleset) -> str:
+    """sha256 of the canonical JSON of every number of the ruleset (D06: the identity is the content)."""
+    import hashlib
+    body = json.dumps(rs.model_dump(mode="json"), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(body.encode("utf-8")).hexdigest()
+
+
+class RulesetIntegrityError(ValueError):
+    pass
+
+
+def from_snapshot(snapshot: dict, expected_hash: str | None) -> Ruleset:
+    """The ruleset frozen into a campaign version; refuses a snapshot whose content does not match its hash."""
+    rs = Ruleset.model_validate(snapshot)
+    if expected_hash is not None and ruleset_hash(rs) != expected_hash:
+        raise RulesetIntegrityError(f"ruleset snapshot {rs.id} v{rs.version} does not match its hash")
+    return rs

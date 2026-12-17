@@ -1242,5 +1242,7 @@
   "errors.play.locked": "Locked.",
   "errors.play.already_voted": "Your vote is already counted.",
   "errors.play.not_a_judge": "You do not judge this challenge.",
-  "errors.play.unknown_transition": "This does not lead anywhere."
+  "errors.play.unknown_transition": "This does not lead anywhere.",
+  "start.result.neutral": "ending reached",
+  "play.outcome.neutral": "The story has ended"
 }

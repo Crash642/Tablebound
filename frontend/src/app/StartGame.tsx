@@ -20,7 +20,7 @@ function fits(item: LaunchItem, mode: Mode): boolean {
 }
 
 
-const RESULT_TONE = { victory: 'ok', defeat: 'offline', never_finished: 'warn' } as const;
+const RESULT_TONE = { victory: 'ok', neutral: 'ok', defeat: 'offline', never_finished: 'warn' } as const;
 
 export function StartGame() {
   const t = useT();

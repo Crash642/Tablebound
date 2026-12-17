@@ -144,6 +144,7 @@ class Playthrough(S):
     campaign_version: int
     ruleset_id: str
     ruleset_version: int
+    ruleset_hash: str | None = None     # D06: content hash of the numbers the playthrough started with
     mode: Mode
     test: bool = False
     started: bool = False
@@ -163,7 +164,7 @@ class Playthrough(S):
     events: dict[str, Any] = Field(default_factory=dict)              # WORLD: events.py cursors/counters
     world: dict[str, Any] = Field(default_factory=dict)               # WORLD: dialogue/narrative/triggers state
     pause: Pause | None = None
-    outcome: Literal["victory", "defeat"] | None = None
+    outcome: Literal["victory", "defeat", "neutral"] | None = None
     rng_seed: int = 0
     rng_cursor: int = 0
     log_seq: int = 0

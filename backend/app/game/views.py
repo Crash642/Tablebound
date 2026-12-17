@@ -39,11 +39,8 @@ if TYPE_CHECKING:
 
 def visible_logs(logs: Iterable[LogEntry], viewer: str) -> list[dict[str, Any]]:
     """viewer: 'public' | 'gm' | 'hero:<id>'."""
-    out = []
-    for e in logs:
-        if e.audience == "all" or viewer == "gm" or e.audience == viewer:
-            out.append(e.model_dump(mode="json"))
-    return out
+    from app.game.engine import log_visible
+    return [e.model_dump(mode="json") for e in logs if log_visible(e.audience, viewer)]
 
 
 def _explored(pt: Playthrough, scene: str | None, x: int | None, y: int | None) -> bool:
@@ -210,8 +207,12 @@ def public_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] 
     pending = None
     if pt.pending is not None:
         p = pt.pending
-        pending = {"check": p.id, "hero": p.hero, "kind": p.kind, "stat": p.stat, "target": p.target,
-                   "modifier": p.modifier, "dice": f"{p.dice_count}d{p.dice_sides}"}
+        owner = p.context.get("private")
+        if owner and not gm and _viewer != f"hero:{owner}":
+            pending = {"check": p.id, "hero": p.hero, "private": True}      # D01: a secret answer's check
+        else:
+            pending = {"check": p.id, "hero": p.hero, "kind": p.kind, "stat": p.stat, "target": p.target,
+                       "modifier": p.modifier, "dice": f"{p.dice_count}d{p.dice_sides}"}
     objects = []
     if pt.scene is not None:
         for o in pt.scenes[pt.scene].objects.values():

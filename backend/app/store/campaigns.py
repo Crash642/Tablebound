@@ -281,9 +281,10 @@ class Campaigns:
                                   .where(PlaythroughSaveRow.campaign_id == cid)) or 0
                 card["completion"] = "completed" if done else ("in_progress" if saved else "not_started")
                 results = {"victory": outcomes.count("victory"), "defeat": outcomes.count("defeat"),
-                           "never_finished": sum(1 for o in outcomes if o not in ("victory", "defeat"))}
+                           "neutral": outcomes.count("neutral"),
+                           "never_finished": sum(1 for o in outcomes if o not in ("victory", "defeat", "neutral"))}
                 card["results"] = results
-                card["result"] = next((k for k in ("victory", "defeat", "never_finished") if results[k]), "not_started")
+                card["result"] = next((k for k in ("victory", "neutral", "defeat", "never_finished") if results[k]), "not_started")
                 card["versions"] = v
                 out.append(card)
             return out

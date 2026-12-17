@@ -177,12 +177,14 @@ def _complete(tx: "Tx", qid: str, hero: str | None) -> None:
     d = _def(tx, qid)
     q["status"] = "done"
     tx.log("quest_done", audience(q), quest=qid)
-    if d is not None and d.rewards and not q["rewarded"]:
-        rcv = _receiver(tx, q, hero)
-        if safe_apply(tx, list(d.rewards), rcv, rcv, f"quest:{qid}", None, allow_end_turn=False):
-            q["rewarded"] = True
-            tx.log("quest_rewarded", audience(q), quest=qid, hero=rcv.id if rcv else None)
-    tx.emit("quest_updated", quest=qid, status="done", hero=q.get("hero"))
+    # D02: the rewards/consequences of a secret motive are logged privately; the table only sees neutral effects
+    with tx.private(q.get("hero") if q.get("secret") else None):
+        if d is not None and d.rewards and not q["rewarded"]:
+            rcv = _receiver(tx, q, hero)
+            if safe_apply(tx, list(d.rewards), rcv, rcv, f"quest:{qid}", None, allow_end_turn=False):
+                q["rewarded"] = True
+                tx.log("quest_rewarded", audience(q), quest=qid, hero=rcv.id if rcv else None)
+        tx.emit("quest_updated", quest=qid, status="done", hero=q.get("hero"))
 
 
 def _active_of(tx: "Tx", otype: str) -> list[tuple[str, dict[str, Any], QuestDef]]:

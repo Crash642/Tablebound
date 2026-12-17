@@ -120,10 +120,14 @@ def audience_for(actor: Actor, lan: bool, mode: str, test: bool, state: dict) ->
 
 
 def visible_log(log: list[dict], audience: Audience) -> list[dict]:
+    from app.game.engine import log_visible_any
     if audience.kind == "gm":
-        return list(log)
-    allowed = {"all"} | {f"hero:{h}" for h in audience.heroes}
-    return [e for e in log if (e or {}).get("audience", "all") in allowed]
+        viewers = ["gm"]
+    elif audience.heroes:
+        viewers = [f"hero:{h}" for h in audience.heroes]
+    else:
+        viewers = ["public"]
+    return [e for e in log if log_visible_any((e or {}).get("audience", "all"), viewers)]
 
 
 class StaleRevision(StoreError):

@@ -43,7 +43,8 @@ from app.game.catalog import (
     HeroTemplateDef, Interaction, NpcDef, ToolDef, WeaponDef, WorldObjectDef,
 )
 from app.game.dice import DEFAULT_RNG, RngSource
-from app.game.rules import STATS, Ruleset, Stat
+from app.game.rules import STATS, Ruleset, RulesetIntegrityError, Stat, ruleset_hash
+from app.game.rules import from_snapshot as ruleset_from_snapshot
 from app.game.rules import load as load_ruleset
 from app.game.state import (
     Character, DeathMode, DiceMode, EngineReject, LogEntry, Mode, ObjectState, Pause, PendingCheck, Playthrough,
@@ -105,6 +106,7 @@ class EngineContext:
     actor: Actor
     rng: RngSource = DEFAULT_RNG
     hooks: Hooks = field(default_factory=Hooks)
+    ruleset_hash: str = ""
 
     def as_actor(self, actor: Actor) -> "EngineContext":
         return replace(self, actor=actor)
@@ -132,13 +134,29 @@ def build_catalog(version: CampaignVersion) -> Catalog:
 def build_context(version: CampaignVersion, actor: Actor, rng: RngSource | None = None,
                   ruleset: Ruleset | None = None, hooks: Hooks | None = None,
                   installers: Iterable[Callable[[Hooks], None]] = ()) -> EngineContext:
-    """Resolve the pinned catalog + ruleset of a campaign version. ``installers`` let WORLD modules add hooks."""
-    rs = ruleset or load_ruleset(version.ruleset)
+    """Resolve the pinned catalog + ruleset of a campaign version. ``installers`` let WORLD modules add hooks.
+
+    D06: a version carrying a ruleset snapshot always plays with exactly those numbers (hash verified); an older
+    version without one loads the shipped ruleset by id and must match its pinned version."""
+    rs = ruleset or pinned_ruleset(version)
     h = hooks or Hooks()
     for inst in installers:
         inst(h)
     return EngineContext(version=version, catalog=build_catalog(version), ruleset=rs, actor=actor,
-                         rng=rng or DEFAULT_RNG, hooks=h)
+                         rng=rng or DEFAULT_RNG, hooks=h, ruleset_hash=ruleset_hash(rs))
+
+
+def pinned_ruleset(version: CampaignVersion) -> Ruleset:
+    if version.ruleset_snapshot is not None:
+        rs = ruleset_from_snapshot(version.ruleset_snapshot, version.ruleset_hash)
+        if (rs.id, rs.version) != (version.ruleset, version.ruleset_version):
+            raise RulesetIntegrityError("the ruleset snapshot does not match the version's ruleset id/version")
+        return rs
+    rs = load_ruleset(version.ruleset)
+    if rs.version != version.ruleset_version:
+        raise RulesetIntegrityError(f"ruleset {version.ruleset} v{version.ruleset_version} is not available "
+                                    f"(this build ships v{rs.version})")
+    return rs
 
 
 # ====================================================================== commands
@@ -322,11 +340,27 @@ class Tx:
         self.logs: list[LogEntry] = []
         self.end_turn_requested = False
         self._in_auto = False
+        self._private: list[str] = []     # stack of "hero:<id>" scopes (secret dialogue option / secret quest)
 
     # -- logging / hooks ---------------------------------------------------------
     def log(self, kind: str, audience: str = "all", /, **data: Any) -> None:
+        if self._private and audience == "all":
+            scope = self._private[-1]
+            self.pt.log_seq += 1
+            self.logs.append(LogEntry(seq=self.pt.log_seq, kind=kind, audience=scope, data=data))
+            neutral = _neutral_entry(kind, data)
+            if neutral is not None:
+                self.pt.log_seq += 1
+                self.logs.append(LogEntry(seq=self.pt.log_seq, kind=kind, audience="others:" + scope[5:],
+                                          data=neutral))
+            return
         self.pt.log_seq += 1
         self.logs.append(LogEntry(seq=self.pt.log_seq, kind=kind, audience=audience, data=data))
+
+    def private(self, hero_id: str | None) -> "_PrivateScope":
+        """Everything logged for 'all' inside the scope goes to that hero only; the other viewers get a neutral
+        copy of world-visible consequences (no cause/source/quest/option), or nothing (D01/D02)."""
+        return _PrivateScope(self, hero_id)
 
     def emit(self, event: str, /, **data: Any) -> None:
         for fn in self.ctx.hooks.listeners.get(event, []):
@@ -488,6 +522,51 @@ class Tx:
         self.log("area_revealed", "all", area=area_id)
 
 
+PRIVATE_ONLY_KINDS = frozenset({
+    "check", "check_pending", "dialogue_choice", "dialogue_node", "dialogue_started", "dialogue_ended",
+    "quest_started", "quest_progress", "quest_done", "quest_rewarded", "quest_failed", "quest_abandoned",
+    "item_gained", "item_used_up", "item_taken", "flag", "narrate_private", "turn_interrupted",
+})
+SOURCE_FIELDS = ("cause", "origin", "source", "quest", "option", "node", "dialogue", "by", "reason")
+
+
+def _neutral_entry(kind: str, data: dict[str, Any]) -> dict[str, Any] | None:
+    """What the other viewers may learn of an entry made in a private scope: only the visible consequence."""
+    if kind in PRIVATE_ONLY_KINDS:
+        return None
+    return {k: v for k, v in data.items() if k not in SOURCE_FIELDS}
+
+
+class _PrivateScope:
+    def __init__(self, tx: Tx, hero_id: str | None):
+        self.tx, self.hero = tx, hero_id
+
+    def __enter__(self) -> Tx:
+        if self.hero:
+            self.tx._private.append(f"hero:{self.hero}")
+        return self.tx
+
+    def __exit__(self, *exc: Any) -> None:
+        if self.hero:
+            self.tx._private.pop()
+
+
+def log_visible(audience: str, viewer: str) -> bool:
+    """viewer: 'public' | 'gm' | 'hero:<id>'. ``others:<id>`` = the neutral copy of a private-scope entry: every
+    viewer except that hero and the GM (both already get the full entry)."""
+    if audience.startswith("others:"):
+        return viewer not in ("gm", "hero:" + audience[7:])
+    return audience == "all" or viewer == "gm" or audience == viewer
+
+
+def log_visible_any(audience: str, viewers: Iterable[str]) -> bool:
+    """For a device seeing several heroes: the neutral copy is hidden as soon as it sees the full entry."""
+    vs = list(viewers)
+    if audience.startswith("others:"):
+        return not any(v in ("gm", "hero:" + audience[7:]) for v in vs)
+    return any(log_visible(audience, v) for v in vs)
+
+
 # ====================================================================== public API
 
 def new_playthrough(ctx: EngineContext, playthrough_id: str, mode: Mode, seed: int, test: bool = False) -> Playthrough:
@@ -496,7 +575,8 @@ def new_playthrough(ctx: EngineContext, playthrough_id: str, mode: Mode, seed: i
         test = True
     return Playthrough(id=playthrough_id, campaign_id=ctx.version.campaign_id,
                        campaign_version=ctx.version.version, ruleset_id=ctx.ruleset.id,
-                       ruleset_version=ctx.ruleset.version, mode=mode, test=test, rng_seed=seed)
+                       ruleset_version=ctx.ruleset.version, ruleset_hash=ctx.ruleset_hash or ruleset_hash(ctx.ruleset),
+                       mode=mode, test=test, rng_seed=seed)
 
 
 def apply(pt: Playthrough, cmd: Cmd | dict[str, Any], ctx: EngineContext) -> Outcome:
@@ -526,6 +606,8 @@ def _gate(tx: Tx, cmd: Cmd) -> None:
         raise EngineReject("bad_format", "unsupported playthrough format")
     if (pt.ruleset_id, pt.ruleset_version) != (tx.ctx.ruleset.id, tx.ctx.ruleset.version):
         raise EngineReject("ruleset_mismatch", "the playthrough is pinned to another ruleset version")
+    if pt.ruleset_hash is not None and pt.ruleset_hash != (tx.ctx.ruleset_hash or ruleset_hash(tx.ctx.ruleset)):
+        raise EngineReject("ruleset_mismatch", "the playthrough's rules differ from these numbers (same id/version)")
     if (pt.campaign_id, pt.campaign_version) != (tx.ctx.version.campaign_id, tx.ctx.version.version):
         raise EngineReject("campaign_mismatch", "the playthrough is pinned to another campaign version")
     if cmd.type.startswith("debug_") and not pt.test:
@@ -834,7 +916,7 @@ def _enter_scene(tx: Tx, scene_id: str, point_id: str | None) -> None:
     tx.log("scene_entered", "all", scene=scene_id, name=scene.name, first=first)
     _refresh_combat(tx)
     tx.emit("scene_entered", scene=scene_id, first=first)
-    if scene.outcome in ("victory", "defeat") and pt.outcome is None:
+    if scene.outcome in ("victory", "defeat", "neutral") and pt.outcome is None:
         pt.outcome = scene.outcome
         tx.log("outcome", "all", outcome=scene.outcome, reason="terminal_scene", scene=scene_id)
 

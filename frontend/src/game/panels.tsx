@@ -35,7 +35,7 @@ export function TurnBar({ view, children }: { view: GameView; children?: ReactNo
         <span className="muted" data-testid="movement-left">{t('play.movement_left', { n: view.turn.movement_left })}</span>
       )}
       <span className="pill">{t(`play.dice.${view.dice_mode}`)}</span>
-      {view.outcome && <strong className={`pill ${view.outcome === 'victory' ? 'ok' : 'err'}`} data-testid="outcome">{t(`play.outcome.${view.outcome}`)}</strong>}
+      {view.outcome && <strong className={`pill ${view.outcome === 'defeat' ? 'err' : 'ok'}`} data-testid="outcome">{t(`play.outcome.${view.outcome}`)}</strong>}
       {children}
     </div>
   );

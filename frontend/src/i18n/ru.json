@@ -1256,5 +1256,7 @@
   "errors.play.locked": "Заперто.",
   "errors.play.already_voted": "Ваш голос уже учтён.",
   "errors.play.not_a_judge": "Вы не судите это испытание.",
-  "errors.play.unknown_transition": "Отсюда никуда не ведёт."
+  "errors.play.unknown_transition": "Отсюда никуда не ведёт.",
+  "start.result.neutral": "финал",
+  "play.outcome.neutral": "История завершена"
 }

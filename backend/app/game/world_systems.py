@@ -58,6 +58,8 @@ def world_view_fragments(state: Playthrough, role: Literal["public", "hero", "gm
                                "private": s["private"], "awaiting_check": s["awaiting_check"],
                                "speaker": r.get("speaker"), "text": r.get("text"),
                                "options": [dict(o) for o in opts]}
+        else:   # another hero's private conversation: only the fact that it is going on (blocks the table)
+            out["dialogue_busy"] = {"hero": s["hero"], "npc": s["npc"], "private": True}
 
     for c in (state.world.get("challenges") or {}).get("items", {}).values():
         if gm:
