@@ -182,8 +182,6 @@ def test_command_response_and_stale_revision_are_role_filtered(env):
 
 # ---------------------------------------------------------------------------------------------- defects
 
-@pytest.mark.xfail(strict=True, reason="QA-001: non-hashable 'hero' in a command payload crashes command_policy "
-                                       "(TypeError -> HTTP 500) instead of a 4xx/rejection")
 def test_qa001_unhashable_hero_payload_is_refused_not_500(env):
     pid, devs = env.group("gm", heroes=2)
     env.start(pid)
@@ -198,8 +196,6 @@ def test_qa001_unhashable_hero_payload_is_refused_not_500(env):
             assert r.status_code in (403, 422) or r.json()["status"] == "rejected"
 
 
-@pytest.mark.xfail(strict=True, reason="QA-001: the same payload over the WebSocket kills the socket instead of "
-                                       "answering an error message")
 def test_qa001_unhashable_hero_over_ws_answers_error(env):
     pid, devs = env.group("no_gm", heroes=1)
     env.start(pid)

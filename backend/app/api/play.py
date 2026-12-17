@@ -145,7 +145,7 @@ class PlayService:
         actor = who.store_actor()
         refused = command_policy(actor, cmd.type, cmd.payload, info["mode"], info["test"], state)
         if refused is not None:
-            raise _Denied(403, *refused)
+            raise _Denied(422 if refused[0] == "invalid_command" else 403, *refused)
         if cmd.type == "start" and not info["test"]:
             raise _Denied(409, "use_lobby_start", "Игра запускается из лобби (POST /api/v2/play/{pid}/start)")
         try:

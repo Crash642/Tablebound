@@ -159,11 +159,17 @@ def resolver(pairing: Pairing, base: Callable[[Request], Any]) -> Callable[[Requ
     return resolve
 
 
+HERO_ID_KEYS = ("hero",)
+
+
 def command_policy(actor: Actor, cmd_type: str, payload: dict, mode: str, test: bool,
                    state: dict | None = None) -> tuple[str, str] | None:
     """(code, message) when the principal may never send this command; None = let the engine decide."""
     if actor.role == "display":
         return "forbidden", "Экран не отправляет команды"
+    for key in HERO_ID_KEYS:          # ids are compared / looked up below: a list or object is malformed input
+        if key in payload and payload[key] is not None and not isinstance(payload[key], str):
+            return "invalid_command", f"Поле {key} должно быть строкой-идентификатором героя"
     if actor.role == "gm_remote":
         if mode != "gm" or test:
             return "forbidden", "Пульт ведущего работает только в игре с ведущим"
@@ -177,7 +183,7 @@ def command_policy(actor: Actor, cmd_type: str, payload: dict, mode: str, test: 
             return "forbidden", "Эта команда недоступна устройству героя"
         if state is not None:
             mine = set(controlled_heroes(state, actor.device_id))
-            for key in ("hero",):
+            for key in HERO_ID_KEYS:
                 if key in payload and payload[key] is not None and payload[key] not in mine:
                     return "forbidden", "Это устройство управляет только своим героем"
     if cmd_type == "roll" and state is not None:
