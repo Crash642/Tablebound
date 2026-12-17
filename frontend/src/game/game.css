@@ -164,3 +164,8 @@ button.big { min-height: 48px; font-size: 17px; width: 100%; }
 .fit-solo { background: #1f3a2a; color: #9be0b0; }
 .fit-party { background: #3a3220; color: #e8cf8f; }
 .stat-cell .stat-hint { display: block; font-weight: 400; line-height: 1.2; }
+.invite-pin { font-size: 15px; }
+.invite-pin .pin { font-size: 26px; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+.lan-help { margin-top: 8px; }
+.lan-help summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.lan-help[open] { display: flex; flex-direction: column; gap: 6px; }

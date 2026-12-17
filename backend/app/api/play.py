@@ -42,7 +42,7 @@ from pydantic import BaseModel, Field
 from app.play import db as play_db
 from app.play.hub import PROTOCOL, PConn, PlayHub, render
 from app.play.lobby import Forbidden, Lobby
-from app.play.principal import Pairing, PlayEngine, PlayPrincipal, command_policy, resolver
+from app.play.principal import PIN_TTL, Pairing, PlayEngine, PlayPrincipal, command_policy, resolver
 from app.play.table import board_for
 from app.play.testplay import DebugIn, PlayStore, create_test
 from app.services.lan import is_lan, local_interfaces, qr_svg
@@ -72,7 +72,7 @@ class InviteIn(BaseModel):
 
 
 class PairIn(BaseModel):
-    code: str = Field(min_length=8, max_length=100)
+    code: str = Field(min_length=6, max_length=100)     # the one-time code, or a six-digit PIN (hero invitations)
     name: str = Field("Телефон", max_length=60)
 
 
@@ -287,7 +287,9 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
             k = kinds.get(host, {})
             alts.append({"url": url, "address": host, "kind": k.get("kind", "other"), "name": k.get("name", ""),
                          "manual_url": f"{base}/phone", "qr_svg": qr_svg(url)})
-        return {"code": code, "role": body.role, "expires_at": expires, "urls": urls,
+        pin = svc.pairing.issue_pin(code) if body.role == "hero" else None    # never a remote GM by a PIN
+        return {"code": code, "pin": pin, "pin_minutes": PIN_TTL // 60 if pin else None,
+                "role": body.role, "expires_at": expires, "urls": urls,
                 "qr_svg": alts[0]["qr_svg"] if alts else None, "alternatives": alts,
                 "manual_url": alts[0]["manual_url"] if alts else None, "lan_enabled": running}
 
@@ -309,7 +311,13 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
     # ------------------------------------------------------------ pairing
     @ep("post", "/pair")
     def pair(body: PairIn):
-        res = svc.pairing.pair(body.code, body.name)
+        code = body.code.replace(" ", "").strip()
+        if code.isdigit() and len(code) == 6:
+            res = svc.pairing.pair_pin(code, body.name)
+            if res is None:
+                raise _Denied(403, "bad_pin", "PIN неверный или устарел — попросите на компьютере новое приглашение")
+            return res
+        res = svc.pairing.pair(code, body.name)
         if res is None:
             raise _Denied(403, "bad_code", "Код недействителен или устарел — попросите новый QR")
         return res

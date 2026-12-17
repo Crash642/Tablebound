@@ -152,7 +152,7 @@ function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' |
             </select>
           </Row>
           <h3>{t('lan.title')}</h3>
-          <LanPanel testPrefix="settings-lan" />
+          <LanPanel testPrefix="settings-lan" helpOpen />
         </>
       )}
       {tab === 'game' && (

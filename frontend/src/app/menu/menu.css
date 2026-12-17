@@ -282,3 +282,5 @@
 /* UX audit: one counter control — the −/+ buttons, without the native spinner arrows */
 .tb-count input[type=number] { appearance: textfield; -moz-appearance: textfield; }
 .tb-count input[type=number]::-webkit-outer-spin-button, .tb-count input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.tb-param .seg-label { margin: 14px 0 6px; font-weight: 700; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: #9fc2c2; }
+.tb-param legend + .seg-label { margin-top: 0; }

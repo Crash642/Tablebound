@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import hashlib
 import secrets
+import threading
+import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
@@ -35,6 +37,12 @@ from app.store.db import Store, utcnow
 from app.store.playthroughs import Actor, EngineAdapter, PlayCommand, PlayCtx, Reduced, controlled_heroes
 
 PAIR_TTL = 600
+# A short PIN typed by hand on a hero phone, next to the QR's one-time code (never instead of it): six digits, five
+# minutes, one use, hero invitations only (never a GM remote). Five wrong PINs within ten minutes void every PIN in
+# play — a guesser gets at most five tries per issued PIN (p <= 5e-6) — the QR and the long code keep working.
+PIN_TTL = 300
+PIN_FAILS = 5
+PIN_FAIL_WINDOW = 600
 PLAY_ROLES = ("hero", "gm_remote")
 GM_REMOTE_COMMANDS = frozenset({"gm_trigger_event", "gm_fire_trigger", "ack", "narrative_skip_wait",
                                 "gm_set_enemy_control"})
@@ -75,6 +83,36 @@ class Pairing:
 
     def __init__(self, store: Store) -> None:
         self.store = store
+        self._pins: dict[str, tuple[str, float]] = {}    # pin -> (one-time code, monotonic expiry); memory only
+        self._pin_fails: list[float] = []
+        self._pin_lock = threading.Lock()
+
+    def issue_pin(self, code: str) -> str:
+        """A six-digit PIN for an existing hero invitation code (unique among the PINs in play)."""
+        now = time.monotonic()
+        with self._pin_lock:
+            self._pins = {p: v for p, v in self._pins.items() if v[1] > now}
+            while True:
+                pin = f"{secrets.randbelow(10 ** 6):06d}"
+                if pin not in self._pins:
+                    break
+            self._pins[pin] = (code, now + PIN_TTL)
+        return pin
+
+    def pair_pin(self, pin: str, name: str) -> dict | None:
+        """One use: the PIN is taken out before its code is consumed (the code's own atomic UPDATE then decides).
+        A wrong PIN counts against every PIN in play; too many void them all."""
+        now = time.monotonic()
+        with self._pin_lock:
+            self._pin_fails = [f for f in self._pin_fails if now - f < PIN_FAIL_WINDOW]
+            hit = self._pins.pop(pin, None)
+            if hit is None or hit[1] <= now:
+                self._pin_fails.append(now)
+                if len(self._pin_fails) >= PIN_FAILS:
+                    self._pins.clear()
+                    self._pin_fails.clear()
+                return None
+        return self.pair(hit[0], name)
 
     def create_invite(self, pid: str, role: str) -> tuple[str, str]:
         if role not in PLAY_ROLES:

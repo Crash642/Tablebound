@@ -133,11 +133,13 @@ function ParamsModal({ name, launch, initial, min, max, deathModes, allowedModes
             </Param>
           )}
           <Param title={t('lobby.field')} testId="param-field" wide={!noGm}>
+            <div className="seg-label" data-testid="lobby-screen-label">{t('lobby.screen')}</div>
             <Seg name="screen" value={v.display ? 'projector' : 'monitor'} onChange={(s) => set({ display: s === 'projector' })} options={[
               { v: 'monitor', label: t('lobby.screen.monitor'), testId: 'lobby-screen-monitor' },
               { v: 'projector', label: t('lobby.screen.projector'), testId: 'lobby-projector' },
             ]} />
-            <div style={{ height: 10 }} />
+            <p>{t(v.display ? 'lobby.screen.projector_hint' : 'lobby.screen.monitor_hint')}</p>
+            <div className="seg-label" data-testid="lobby-figures-label">{t('lobby.figures')}</div>
             <Seg name="figures" value={v.figures} onChange={(f) => set({ figures: f })} options={(['virtual', 'physical'] as const).map((f) => ({ v: f, label: t(`lobby.figures.${f}`), testId: `lobby-figures-${f}` }))} />
             <p>{t(v.figures === 'physical' ? 'lobby.figures.physical_hint' : 'lobby.figures.virtual_hint')}</p>
           </Param>
@@ -298,14 +300,13 @@ function LobbyStep2({ pid, lb, refresh, onContinue, onBack }: { pid: string; lb:
       {!solo && (
         // D20: phones need the local network — offered right here, and a shown invitation is re-issued with the
         // real address/QR as soon as it is switched on
-        <div className="card-section">
-          <LanPanel testPrefix="lobby-lan" onChange={(on) => { if (invite) void run(async () => setInvite(on ? await lobbyApi.invite(pid, invite.role as 'hero' | 'gm_remote') : { ...invite, urls: [], qr_svg: null, lan_enabled: false })); }} />
+        <LanPanel testPrefix="lobby-lan" onChange={(on) => { if (invite) void run(async () => setInvite(on ? await lobbyApi.invite(pid, invite.role as 'hero' | 'gm_remote') : { ...invite, urls: [], qr_svg: null, lan_enabled: false })); }}>
           <div className="row">
-            <button onClick={() => void run(async () => setInvite(await lobbyApi.invite(pid, 'hero')))} data-testid="lobby-invite">{t('lobby.invite_hero')}</button>
+            <button className="primary" onClick={() => void run(async () => setInvite(await lobbyApi.invite(pid, 'hero')))} data-testid="lobby-invite">{t('lobby.invite_hero')}</button>
             {lb.mode === 'gm' && <button onClick={() => void run(async () => setInvite(await lobbyApi.invite(pid, 'gm_remote')))} data-testid="lobby-invite-gm">{t('lobby.invite_gm_remote')}</button>}
           </div>
           {invite && <InviteCard invite={invite} />}
-        </div>
+        </LanPanel>
       )}
       <ul className="tb-seats seats" data-testid="lobby-seats">
         {lb.seats.map((seat) => (
@@ -365,7 +366,9 @@ export function InviteCard({ invite }: { invite: Invite }) {
       )}
       <div>
         <div>{t(`lobby.invite_role.${invite.role}`)}</div>
-        <div>{t('lobby.code')} <strong className="code" data-testid="lobby-code">{invite.code}</strong></div>
+        {invite.pin && <div className="invite-pin">{t('lobby.pin')} <strong className="pin" data-testid="lobby-pin">{invite.pin.slice(0, 3)} {invite.pin.slice(3)}</strong>
+          <span className="muted small"> {t('lobby.pin_hint', { n: invite.pin_minutes ?? 5 })}</span></div>}
+        <div className="small">{t('lobby.code')} <strong className="code" data-testid="lobby-code">{invite.code}</strong></div>
         {url && (
           <div className="row small">
             <code className="grow" data-testid="lobby-url">{url}</code>
@@ -391,7 +394,7 @@ export function InviteCard({ invite }: { invite: Invite }) {
       {big && qr && (
         <div className="qr-overlay" role="dialog" aria-label={t('lobby.qr_enlarge')} onClick={() => setBig(false)} data-testid="lobby-qr-big">
           <span className="qr qr-big" aria-hidden="true" dangerouslySetInnerHTML={{ __html: qr }} />
-          <div className="qr-overlay-text">{t('lobby.code')} <strong>{invite.code}</strong> · {t('lobby.qr_close')}</div>
+          <div className="qr-overlay-text">{invite.pin ? <>{t('lobby.pin')} <strong>{invite.pin.slice(0, 3)} {invite.pin.slice(3)}</strong></> : <>{t('lobby.code')} <strong>{invite.code}</strong></>} · {t('lobby.qr_close')}</div>
         </div>
       )}
     </div>

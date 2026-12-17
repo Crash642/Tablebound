@@ -342,7 +342,9 @@ export interface Lobby {
 }
 
 export interface InviteAddress { url: string; address: string; kind: 'wifi' | 'ethernet' | 'other' | 'vpn' | 'virtual'; name: string; manual_url: string; qr_svg: string }
-export interface Invite { code: string; role: string; expires_at: string; urls: string[]; qr_svg: string | null; lan_enabled: boolean;
+export interface Invite { code: string;
+  /** a six-digit PIN to type on a hero phone (null for a GM remote), valid `pin_minutes` */
+  pin: string | null; pin_minutes: number | null; role: string; expires_at: string; urls: string[]; qr_svg: string | null; lan_enabled: boolean;
   /** P7: every address with its own QR (first = recommended Wi-Fi/Ethernet) and the page for typing the code */
   alternatives?: InviteAddress[]; manual_url?: string | null }
 

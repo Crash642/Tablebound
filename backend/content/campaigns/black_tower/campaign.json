@@ -8,7 +8,7 @@
  "kind": "story",
  "prep": "manual",
  "ruleset": "candidate-1",
- "duration": "short",
+ "duration": "medium",
  "party": {
   "min_heroes": 1,
   "max_heroes": 2,

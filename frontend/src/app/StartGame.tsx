@@ -193,7 +193,6 @@ function Tags({ i }: { i: LaunchItem }) {
   const t = useT();
   return (
     <>
-      {i.origin && <span className="tb-tag">{t(`origin.${i.origin}`)}</span>}
       {i.result && i.result !== 'not_started'
         ? <span className={`tb-tag ${RESULT_TONE[i.result]}`} data-testid="catalog-result" data-result={i.result}
             title={i.results ? t('start.results', { victory: i.results.victory, defeat: i.results.defeat, open: i.results.never_finished }) : undefined}>{t(`start.result.${i.result}`)}</span>

@@ -97,12 +97,12 @@ export function PhonePage() {
           void pair();
         }}>
           <label className="field-block">{t('phone.code')}
-            <input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" data-testid="phone-code" required minLength={8} />
+            <input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" data-testid="phone-code" required minLength={6} />
           </label>
           <label className="field-block">{t('phone.name')}
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder={t('phone.default_name')} data-testid="phone-name" />
           </label>
-          <button className="primary big" type="submit" disabled={busy || code.trim().length < 8} data-testid="phone-pair-submit">{t('phone.pair')}</button>
+          <button className="primary big" type="submit" disabled={busy || code.replace(/\s/g, '').length < 6} data-testid="phone-pair-submit">{t('phone.pair')}</button>
         </form>
         {err && <div className="notice err" role="alert" data-testid="phone-error">{err}</div>}
       </div>

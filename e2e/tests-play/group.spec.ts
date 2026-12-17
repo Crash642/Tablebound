@@ -55,6 +55,12 @@ async function invite(pc: Page): Promise<string> {
   return (await pc.getByTestId('lobby-code').textContent())!.trim();
 }
 
+/** The short PIN of the invitation just shown (typed by hand on the phone, as it is displayed: «123 456»). */
+async function invitePin(pc: Page): Promise<string> {
+  await invite(pc);
+  return (await pc.getByTestId('lobby-pin').textContent())!.trim();
+}
+
 async function joinAndReady(p: Page, code: string, seat: string, heroName: string, templateIndex: number) {
   await p.goto('/phone');
   await p.getByTestId('phone-code').fill(code);
@@ -83,7 +89,7 @@ test('group without GM: two emulated phones + table display, isolation, reconnec
   const p1 = await phone(browser, 'Pixel 5');
   const p2 = await phone(browser, 'iPhone 12');
   await joinAndReady(p1.page, await invite(pc), 'h1', 'Ария', 1);
-  await joinAndReady(p2.page, await invite(pc), 'h2', 'Брен', 2);
+  await joinAndReady(p2.page, await invitePin(pc), 'h2', 'Брен', 2);     // the second phone types the PIN
   await expect(pc.getByTestId('seat-ready-h1')).toHaveText(/готов|ready/);
   await expect(pc.getByTestId('seat-ready-h2')).toHaveText(/готов|ready/);
   await shot(pc, 'group-01-pc-lobby');
