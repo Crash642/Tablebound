@@ -92,7 +92,9 @@ def attack_check(tx: "Tx", attacker: Character, target: Character, attack: Attac
     src = tx.ctx.catalog.defs.get(origin)
     # magic: a magic-category weapon, or a non-weapon attack (ability / item) driven by intellect
     magic = src.category == "magic" if isinstance(src, WeaponDef) else attack.stat == "intellect"
-    ctx = {"target": target.id, "attack": attack.model_dump(mode="json"), "origin": origin, "magic": magic,
+    # melee: a melee-category weapon (a spear reaching 2 cells is still melee), otherwise an adjacent attack
+    melee = src.category == "melee" if isinstance(src, WeaponDef) else attack.range == 1
+    ctx = {"target": target.id, "attack": attack.model_dump(mode="json"), "origin": origin, "magic": magic, "melee": melee,
            "extra_ops": [o.model_dump(mode="json") for o in (extra_ops or [])]}
     return start_check(tx, attacker, "attack", attack.stat, defense(tx.ctx, target), attack.accuracy, ctx)
 
@@ -108,11 +110,15 @@ def _attack_cont(tx: "Tx", pc: PendingCheck, success: bool, faces: list[int], to
         return
     atk = Attack.model_validate(pc.context["attack"])
     rules = tx.ctx.ruleset.combat
-    dmg = atk.damage + damage_bonus(tx.ctx, attacker, melee=atk.range == 1, magic=bool(pc.context.get("magic")))
-    if pc.context.get("_crit"):
-        dmg = dmg * 2 if rules.crit == "max_roll_double" else dmg + 2
-    dmg = max(rules.min_damage_on_hit, dmg)
-    deal_damage(tx, target, dmg, attacker.id, pc.context.get("origin", atk.name))
+    if atk.damage > 0:
+        # a control attack (damage 0: sand in the eyes, a net, a howl) only applies its on-hit effects — no stat
+        # bonus, no critical and no minimum damage turn it into a wound
+        melee = bool(pc.context.get("melee", atk.range == 1))
+        dmg = atk.damage + damage_bonus(tx.ctx, attacker, melee=melee, magic=bool(pc.context.get("magic")))
+        if pc.context.get("_crit"):
+            dmg = dmg * 2 if rules.crit == "max_roll_double" else dmg + 2
+        dmg = max(rules.min_damage_on_hit, dmg)
+        deal_damage(tx, target, dmg, attacker.id, pc.context.get("origin", atk.name))
     ops = list(atk.on_hit) + [TypeAdapter(Op).validate_python(o) for o in pc.context.get("extra_ops", [])]
     if ops:
         apply_ops(tx, ops, attacker, target, pc.context.get("origin", atk.name))
