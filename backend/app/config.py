@@ -6,7 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-# Packaged desktop build (PyInstaller, docs/PACKAGING_SPIKE.md): bundled files live in the
+# Packaged desktop build (PyInstaller, desktop/tablebound.spec): bundled files live in the
 # unpacked bundle, user data in %LOCALAPPDATA%\Tablebound — never next to the program.
 FROZEN = bool(getattr(sys, "frozen", False))
 REPO_ROOT = Path(getattr(sys, "_MEIPASS", "")) if FROZEN else Path(__file__).resolve().parents[2]

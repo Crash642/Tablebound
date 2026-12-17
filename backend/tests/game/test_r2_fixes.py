@@ -1,4 +1,4 @@
-"""Engine defects found by the R2 real-engine series (tools/balance/engine_sim)."""
+"""Engine defects found by the R2 real-engine balance series (simulated play on the real engine)."""
 
 from app.game import effects as fx
 from app.game.engine import legal_moves

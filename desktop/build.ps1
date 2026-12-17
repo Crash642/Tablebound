@@ -1,4 +1,4 @@
-# G0.P packaging spike build (docs/PACKAGING_SPIKE.md):
+# Windows build (ADR-0010, docs/DEVELOPMENT.ru.md):
 #   frontend build -> PyInstaller onedir -> self-test of the packaged exe -> Inno Setup installer.
 # Run from anywhere:  powershell -ExecutionPolicy Bypass -File desktop\build.ps1 [-SkipInstaller]
 # Prerequisites: desktop\.venv with backend\requirements.lock + desktop\requirements.txt; Node; Inno Setup 7.

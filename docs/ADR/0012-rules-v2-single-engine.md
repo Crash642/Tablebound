@@ -55,7 +55,8 @@ backups (ADR-0004), projection calibration, packaging (ADR-0010).
 New SQLite file `tablebound2.db` in the data folder (format 2, schema version 1). Tables: definitions, maps, campaigns
 (drafts), campaign_versions, playthroughs (live state + revision), playthrough_commands (idempotency log),
 playthrough_saves (exactly one per playthrough, written only by "save and finish"), plus kept infrastructure tables
-(settings, assets, devices/pairing, projection profiles). The live state is transactional for reconnect; it is never the
+(settings, assets, projection profiles, the projection table session). Phone devices and invitations of the lobby live in
+`app.play.db` (ADR-0013); the prototype projection-remote pairing was removed on 2026-12-18. The live state is transactional for reconnect; it is never the
 resumable snapshot. An existing prototype `tablebound.db` is reported and never opened as format 2.
 
 ## 5. Module ownership (night 17.12)

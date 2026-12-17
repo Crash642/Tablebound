@@ -1,4 +1,4 @@
-"""Autobalance (ADR-0012 §5, master task §3.3 / §7.2, research S8): one pure function for every path.
+"""Autobalance (ADR-0012 §5, master task §3.3 / §7.2): one pure function for every path.
 
 Workshop forms, the corpus generator check, procedural / AI preparation and tests all call the same two
 functions:
@@ -16,8 +16,7 @@ a shield slot, a risk check that really fails); a drawback with no effect in pla
 is refused; impossible combinations are refused with an explanation. Everything is deterministic: no RNG,
 no clock; an optional request ``seed`` only picks a variant inside the allowed range via sha256.
 
-Value model (research candidate, MODEL-ONLY, see .night-development research S1-S5/S8; numbers are not final
-balance): the ruleset's dice give exact check probabilities; 1 value unit ~ 1 HP of expected effect.
+Value model (research candidate, model-only, docs/BALANCE.md; numbers are not final balance): the ruleset's dice give exact check probabilities; 1 value unit ~ 1 HP of expected effect.
 Every constant below is versioned with ``AUTOBALANCE_VERSION``; a published campaign pins the definitions it
 uses, so a new autobalance version never rebalances an active playthrough.
 """

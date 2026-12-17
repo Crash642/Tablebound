@@ -1,4 +1,4 @@
-"""Global application settings (G0.2, ADR-0010; storage level 1 in docs/G0_APP_SHELL.md §4).
+"""Global application settings (ADR-0010: storage level 1, settings of the computer).
 
 One typed document in `app_settings` under the key `settings`, with a schema version. Settings
 belong to the computer, not to a campaign or playthrough: playing, saving or deleting never touches

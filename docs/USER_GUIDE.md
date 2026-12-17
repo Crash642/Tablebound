@@ -2,66 +2,68 @@
 
 [Home](../README.md) · [Полное руководство на русском](USER_GUIDE.ru.md)
 
-Tablebound complements a physical tabletop session. A human GM manages the map and events while the group sees the published board. Use your own RPG rules and miniatures. A no-GM co-op adventure for two players is playable at **Play** on the start page (Russian text; not yet playtested by real players): pick turn-based or free mode, choose actions with buttons or keys 1–9, and optionally open the projector window, which receives only the map. Progress is saved after every action; three manual save slots are available. A new game, a restart or a loaded save never lifts a blackout that is on: tick the "show the table" box before starting, or press **Показать стол** (Show table) in the game.
-
-> **M1 development preview:** projector and phone features are implemented but physical hardware acceptance and stability work are pending. Verify the version before relying on it for a live session. The current UI labels are Russian; translations are provided below.
+Tablebound is a turn-based game for friends around one table. The computer shows the shared board on a monitor or through a projector. Heroes are played from phones or at the computer itself. Nothing needs the internet, an account or a cloud service.
 
 ## Install and start
 
-1. Download the repository through **Code → Download ZIP**, extract it, and install [Python](https://www.python.org/downloads/) 3.12+ (add to PATH) and [Node.js](https://nodejs.org/) LTS. The original tested development combination is Windows 11 / Python 3.14 / Node.js 25; check dependency compatibility with your version.
-2. Double-click `start.bat`. It downloads dependencies and builds the UI on the first run; internet is required for that step. There is no standalone installer yet.
-3. Open `http://127.0.0.1:8000/` if the start page does not open automatically. Click **Пульт ведущего** (GM console) and **Игровой экран** (table display).
-4. The bundled demo campaign, Crypt and Ruins (shown in the UI as «Демо: склеп и руины»), is created on first launch. Choose a scene in **Карта** (Map), click **Показать на столе** (Show on table), and explicitly lift blackout if you intend to reveal the board.
-5. Try revealing a fog region and rolling digital dice. Close the launcher console to stop the server.
+- **Installer:** run `Tablebound-Setup-0.2.0.exe`. It installs per user into `%LOCALAPPDATA%\Programs\Tablebound` without admin rights. The installer is unsigned, so Windows SmartScreen may warn: choose «More info» → «Run anyway».
+- **From source:** install Python 3.12+ (tick «Add python.exe to PATH») and Node.js LTS, then double-click `start.bat`. The first start needs the internet to fetch dependencies; after that the app opens at `http://127.0.0.1:8000/`.
 
-## Set up the board
+Starting the app a second time on the same data shows a message instead of running a second copy.
 
-A single monitor is enough — put the two browser windows side by side. For a real projector, connect it as an extended desktop (Windows Win+P → Extend), move the clean player display to the projector, and double-click for full screen. Follow the manufacturer's installation guidelines; keep the mount stable and ventilation unobstructed.
+## Start a party
 
-1. Mark a known rectangle on a flat table and measure width and height in millimetres.
-2. Open **Проектор** (Projector). Set table size and output resolution. Use the actual display resolution.
-3. Toggle **Показать калибровочную решётку** (Show calibration grid), then drag the four corners to match the physical marks — top-left, top-right, bottom-right, bottom-left.
-4. Measure the 100 mm test line and five 25.4 mm cells (127 mm). Acceptance target for the five cells is ±5 mm at the centre and edges.
-5. Mark **Проверено линейкой на реальном столе** (Verified with a ruler on a real table) only after physically measuring the result. Save the profile.
-6. Re-check whenever the projector position, focus/keystone settings, table surface or output resolution changes. Fit-to-table is convenient for overview maps but does not guarantee true scale.
+1. **Start game** → choose a mode:
+   - **Solo**: one player at the computer.
+   - **No Game Master**: a ready-made adventure, with heroes on phones or all at this computer.
+   - **With a Game Master**: a GM at the computer runs enemies and events; players use their phones.
+   - **Free table**: maps and surroundings for your own game, no story.
+2. Pick an adventure.
+3. **Step 1, party options:** number of heroes, dice (digital or physical, fixed for the whole party), death (permanent or with revival), figures (virtual or physical), and whether to open the shared table on a second screen.
+4. **Step 2, heroes and readiness:** take a seat and choose a ready-made hero (recommended ones are marked) or create your own. When every seat is ready, press **Start game**.
 
-See the [physical acceptance checklist](ACCEPTANCE.md). Virtual previews cannot prove physical accuracy.
+### Hero phones
 
-## Run a tabletop session
+Turn on local network access in the party setup. On the phone, scan the QR code, or open the shown address and type the **6-digit PIN**. The phone takes a seat, picks a hero and presses «Ready». If it cannot connect, open **«Не подключается?»** («Cannot connect?») under the invitation:
 
-- Create or select your campaign. Import PNG/JPEG/WebP maps (40 MB maximum; dimension restrictions also apply).
-- Set each scene's grid spacing, colour, opacity, origin, snapping and physical cell size. Editor zoom is separate from the table scale.
-- Publish a scene deliberately; selecting a working scene alone does not publish it.
-- Reveal/hide areas with the fog brush or rectangles, and manage digital tokens. Move physical miniatures manually — the app has no camera or miniature tracking.
-- Use **Сюжет** (Story) to prepare stages and events, such as opening a room or publishing a scene. The GM triggers actions from the console.
-- Use the explicit blackout button before transitions if necessary.
+- the phone must be on the same Wi‑Fi, not a guest network or mobile data;
+- pick the recommended address, not a VPN or virtual adapter;
+- **Allow in firewall** adds a private-network rule;
+- a Wi‑Fi marked «Public» in Windows can be switched to «Private».
 
-## Roll dice
+## Playing
 
-On **Кости** (Dice), select a die from d4 to d100, quantity (up to 20), modifier and optional label. A digital roll is calculated by the server, not the animation. Public rolls appear on the board when it is not blacked out; a secret roll is intended for the GM console and authorised GM remote. Avoid giving an untrusted player access to the privileged remote.
+- **Turns.** Heroes act in the order fixed in the lobby, then the active enemies.
+  - A hero moves and takes any number of simple actions: doors, items, talk.
+  - A **check** (an attack, picking a lock, a risky answer) ends the turn whatever the result.
+- **Dice.** With digital dice the computer rolls. With physical dice the player enters the faces they rolled. Enemies and events always roll digitally.
+- **Saving.** There is no autosave. Open the session menu (**Esc**) and choose **Save and finish**; continue later from the main menu, also with different phones. Progress after the last save is lost when you quit without saving.
 
-For physical dice, tick **Ввести с настоящих кубиков** (Enter from physical dice) and record actual face values. The result is not re-rolled. You can disable the dice animation or change its display duration.
+## Projector
 
-## Experimental phone remote
+Settings → Projector walks through four steps:
 
-The phone and PC must use the same trusted local Wi-Fi. In **Телефон** (Phone), explicitly enable LAN access, generate a QR code and open it on the phone. The pairing code is intended to be single-use and valid for 10 minutes. Allow firewall access only for a trusted private network. Do not forward the port from a router or use public Wi-Fi.
+1. Open the game screen on the projector and take its resolution.
+2. Measure the table rectangle in millimetres.
+3. Drag the four coloured corners onto the corners of the rectangle.
+4. Check it with a ruler: «100 mm» and five cells «127 mm» must match within ±5 mm at the centre and at every edge. Then tick «Checked with a ruler».
 
-Verify blackout, a story action and dice before using the remote at a table. If pairing succeeds but actions fail, or displays disagree, use the PC console instead. Real phone acceptance is pending. Revoke the device and disable LAN when finished. Do not give the GM remote to a player who should not see privileged state.
+Settings → Game → «Correct the table window for the projector» warps the shared table with this profile. The board is fitted into the calibrated rectangle. Cells match physical miniatures only when the table and the map have the same proportions.
 
-## Save, move and upgrade
+## Data
 
-The application automatically saves committed session state. Your `data/` directory holds the database, assets and migration backups. Stop the application entirely before copying the whole directory. Back it up separately before an upgrade, and keep it out of Git. Do not start an older app on a newer database unless using a compatible backup. If an upgrade fails, stop and preserve the original data folder.
-
-## Troubleshooting
-
-| Issue | What to check |
+| Started as | Data folder |
 | --- | --- |
-| Start page absent | Console output, dependency setup, 127.0.0.1:8000 |
-| Table is black | Explicit blackout, published scene, map and current fog-mask loading |
-| Scale is wrong | Extended desktop, true-scale mode, output size, corners, ruler |
-| Phone actions do not work | Same trusted Wi-Fi, valid pairing, LAN enabled, firewall; fall back to the GM console |
-| Map cannot be loaded | Size limit, dimensions, format and file integrity |
-| Installation fails offline | First installation needs dependencies downloaded |
-| Campaign missing after an update | Stop, preserve data, consult migration errors and backups |
+| Installed app | `%LOCALAPPDATA%\Tablebound` |
+| From source | `data\` in the project folder |
 
-The projection, digital dice and tabletop toolkit are the M1 goals. A finished small cooperative adventure, advanced tactical and atmospheric features, and a local AI GM are planned separately. See the [roadmap](IMPLEMENTATION_PLAN.md). 
+Campaigns, saves and settings are in `tablebound2.db`, with backups in `backups\`. Uninstalling keeps the data. To move to another PC, close the app and copy the whole data folder.
+
+## Check it on your hardware
+
+Automated tests cover the maths and the browser interface. They do not replace real devices. Before a serious game:
+
+- **Projector:** ±5 mm at the centre and edges.
+- **Each phone:** connects by QR and by PIN, plays a turn, and reconnects after Wi‑Fi is off for 10–20 s.
+- **iPhone Safari:** the same, plus rotation and returning from the background.
+- **Low-end PC:** the short «Ключ и дверь» adventure from start to end, then save and continue.

@@ -1,10 +1,10 @@
-﻿; Inno Setup script — G0.P packaging spike (docs/PACKAGING_SPIKE.md). Built by desktop/build.ps1.
+﻿; Inno Setup script of the Windows installer (ADR-0010, docs/DEVELOPMENT.ru.md). Built by desktop/build.ps1.
 ; Per-user install without admin rights (no UAC prompt). The program goes to
 ; %LOCALAPPDATA%\Programs\Tablebound; campaigns and saves live separately in
 ; %LOCALAPPDATA%\Tablebound and are NOT removed on uninstall.
 
 #ifndef AppVersion
-  #define AppVersion "0.1.0-spike"
+  #define AppVersion "0.2.0"
 #endif
 
 [Setup]

@@ -6,7 +6,7 @@
 >
 > **Происхождение изображений.** Материалы созданы при проработке концепции с ChatGPT: основная иллюстрация сгенерирована, часть иконок создана программно. Это демонстрационные материалы, а не финальные игровые ассеты; в игру они не переносятся.
 
-Начать с [MOBILE_STYLE_REFERENCE_V1.md](MOBILE_STYLE_REFERENCE_V1.md) и [CLAUDE_HANDOFF.md](CLAUDE_HANDOFF.md). Цвета и размеры продублированы в [mobile_tokens_reference.json](mobile_tokens_reference.json).
+Начать с [MOBILE_STYLE_REFERENCE_V1.md](MOBILE_STYLE_REFERENCE_V1.md). Цвета и размеры продублированы в [mobile_tokens_reference.json](mobile_tokens_reference.json).
 
 ## Референс HTML
 

@@ -1,109 +1,116 @@
 # Разработка Tablebound
 
-[Главная](../README.ru.md) · [Руководство пользователя](USER_GUIDE.ru.md) · [English README](../README.md)
+[Главная](../README.ru.md) · [Руководство пользователя](USER_GUIDE.ru.md) · [Архитектура](ARCHITECTURE.md) · [Тесты](TESTING.md)
 
-Это техническая инструкция для работы с исходным кодом, не инструкция установки для получателя подарка.
+Техническая инструкция для работы с исходным кодом.
 
-## Стек и устройство
+## Стек
 
 | Слой | Компоненты |
 | --- | --- |
-| Backend | Python, FastAPI, SQLAlchemy, Pydantic, SQLite, Pillow |
-| Frontend | React, TypeScript, Vite, Canvas 2D + WebGL2 |
-| Синхронизация | REST-команды, ревизии и WebSocket-снимки по ролям |
-| Проверки | pytest, Vitest, TypeScript, Playwright |
-
-Модель координат: пиксели карты → мм стола → пиксели проектора. Backend владеет состоянием, историей, кубиками и разрешёнными действиями; renderer выводит полученную сцену. Устройство калибровки и решений задокументировано в [ARCHITECTURE.md](ARCHITECTURE.md) и [ADR](ADR/).
+| Backend | Python 3.12+ (стенд — 3.14), FastAPI, SQLAlchemy, Pydantic, SQLite, Pillow, segno |
+| Frontend | React 19, TypeScript, Vite, Canvas 2D + WebGL2 |
+| Desktop | pywebview (системный WebView2), PyInstaller onedir, Inno Setup 7 |
+| Проверки | pytest, Vitest, TypeScript, oxlint, Playwright (Chromium и WebKit) |
 
 ## Подготовка и запуск (Windows, PowerShell)
-
-Проверьте установку `git`, Python 3.12+ и Node.js/npm по зафиксированным зависимостям. Исходный стенд разработки — Python 3.14 в Windows 11, Node.js 25. Для воспроизводимости используйте lockfiles проекта; не обновляйте их только ради обхода ошибок сборки.
 
 ```powershell
 git clone https://github.com/Crash642/Tablebound.git
 cd Tablebound
-powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1   # backend\.venv из backend\requirements.lock + сборка frontend
 powershell -ExecutionPolicy Bypass -File scripts\run.ps1 -Open
 ```
 
-Открывайте http://127.0.0.1:8000/. Скрипт setup создаёт виртуальное окружение и собирает интерфейс; повторный запуск использует готовые зависимости. `ExecutionPolicy Bypass` применяется к процессу, а не меняет политику всей системы.
+`setup.ps1` повторно ставит зависимости только при изменении `requirements.lock` и пересобирает интерфейс только при изменении исходников. `start.bat` делает то же для пользователя. Зависимости меняйте вместе с lock-файлами и [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 
-Для горячей перезагрузки оставьте backend запущенным и откройте второе окно терминала:
+Горячая перезагрузка: backend запущен через `run.ps1`, во втором терминале:
 
 ```powershell
 cd frontend
-npm run dev
+npm run dev    # http://127.0.0.1:5173/, /api и /ws проксируются на 127.0.0.1:8000
 ```
 
-Интерфейс разработки: http://127.0.0.1:5173/gm. Vite проксирует API/WS и демо-ресурсы к backend.
-
-## Изолированные данные
+## Переменные окружения
 
 | Переменная | Назначение |
 | --- | --- |
-| `TABLETOP_DATA_DIR` | Каталог данных; по умолчанию `data/` |
-| `TABLETOP_LAN_HOST` | Адрес LAN-слушателя, по умолчанию 0.0.0.0 |
-| `TABLETOP_LAN_PORT` | Порт LAN-пульта, по умолчанию 8001 |
+| `TABLETOP_DATA_DIR` | Папка данных. По умолчанию `data\` (из исходников) или `%LOCALAPPDATA%\Tablebound` (установленная программа) |
+| `TABLETOP_LAN_HOST` | Адрес LAN-слушателя, по умолчанию `0.0.0.0`. Слушатель запускается только по кнопке в интерфейсе |
+| `TABLETOP_LAN_PORT` | Порт LAN-слушателя, по умолчанию `8001` |
 
-Перед тестовым запуском используйте отдельную папку, например:
+Для экспериментов используйте отдельную папку данных, например `$env:TABLETOP_DATA_DIR = "$PWD\.tmp-dev-data"`. Не коммитьте данные, базы, `.env`, виртуальные окружения, модели, архивы и отчёты тестов.
 
-```powershell
-$env:TABLETOP_DATA_DIR = "$PWD\.tmp-dev-data"
-powershell -ExecutionPolicy Bypass -File scripts\run.ps1 -Open
-```
-
-Не используйте личную кампанию для destructive-тестов. LAN отключён по умолчанию, включается из UI; для обычного тестирования его не нужно открывать наружу. Не коммитьте data, токены, .env, виртуальные окружения, архивы, модели и пользовательские карты.
-
-## Тестирование
-
-Из корня репозитория:
+## Проверки
 
 ```powershell
-# Backend
-cd backend
-.venv\Scripts\python -m pytest -q
-cd ..
-
-# Frontend
-cd frontend
-npx tsc -b
-npx vitest run
-npx oxlint
-npm run build
-cd ..
-
-# E2E — требуется собранный frontend
-cd e2e
-npm ci
-npx playwright install chromium
-npx playwright test
-cd ..
+cd backend;  .venv\Scripts\python -m pytest -q;  cd ..
+cd frontend; npx tsc -b; npx vitest run; npx oxlint; npm run build;  cd ..
+cd e2e;      npm ci; npx playwright install chromium webkit
+npx playwright test -c playwright.config.ts        # проектор и калибровка
+npx playwright test -c playwright.v2.config.ts     # мастерская и правила v2
+npx playwright test -c playwright.play.config.ts   # прохождения через интерфейс, эмуляция телефонов
+npx playwright test -c playwright.lan.config.ts    # телефон по настоящему HTTP LAN-адресу этого компьютера
+npx playwright test -c playwright.play.config.ts --browser=webkit   # те же сценарии в движке Safari
 ```
 
-Тестовый Playwright-сервер использует отдельный порт и временную БД согласно `e2e/playwright.config.ts`. При изменении конфигурации не запускайте тесты на пользовательской базе. Скрипты запуска сейчас ориентированы на Windows; полноценный CI на других системах потребует совместимых путей и проверки.
+Каждая конфигурация e2e поднимает свой сервер на своём порту с временной папкой `e2e/.tmp-data/<вид>-<запуск>`. Папки прошлых запусков удаляются при следующем старте. Снимки экрана сценариев сохраняются в `test-results/evidence/` (папка не в git). Что покрывает каждый набор, описано в [TESTING.md](TESTING.md).
 
-Обновляйте [TESTING.md](TESTING.md) только фактическими результатами, а [ACCEPTANCE.md](ACCEPTANCE.md) — подтверждённым статусом критериев. Проверяйте права на уровне REST и WS, конкурентные команды, повторные запросы и смену кампании. Тест mobile viewport на localhost не заменяет настоящий HTTP LAN-адрес. Виртуальная калибровка не подтверждает масштаб на реальном столе. Не отмечайте аппаратные сценарии pass без физической проверки.
+## Инструменты
+
+| Команда (из корня) | Что делает |
+| --- | --- |
+| `backend\.venv\Scripts\python -m tools.corpus.generate [--check]` | Детерминированно генерирует корпус контента `backend/content/library/core` и тестовый набор `testsets/scifi`; `--check` сравнивает с файлами в git |
+| `backend\.venv\Scripts\python -X utf8 tools\balance\heroes.py [--all] [--seeds N] [--baseline]` | Числа готовых героев и seeded-прогоны «Чёрной башни» на настоящем движке; единственный источник таблиц [BALANCE.md](BALANCE.md) |
+| `backend\.venv\Scripts\python tools\perf\p01_writes.py --out <папка> [--commands N]` | Записи в БД на команду, задержки, рост БД/WAL |
+| `backend\.venv\Scripts\python tools\perf\p02_lifecycle.py --out <папка>` | Цикл «сохранить и завершить → перезапуск → продолжить», выход без сохранения, сбой записи, аварийное завершение |
+| `backend\.venv\Scripts\python tools\perf\p04_ws.py --out <папка>` | Трафик WebSocket по ролям, задержка, переподключение, проверка утечки секретов |
+
+Скрипты `tools/perf` работают только на временной папке данных.
+
+Встроенные кампании лежат в `backend/content/campaigns/<id>/` и при первом запуске ставятся в новое хранилище. Если новая сборка исправила встроенный контент, `app.store.content_upgrade` обновит его в существующем хранилище. Перед этим делается резервная копия; правки владельца и опубликованные версии сохраняются.
+
+## Сборка установщика Windows
+
+Нужны Node.js, Inno Setup 7 и отдельное окружение `desktop\.venv`:
+
+```powershell
+py -3.14 -m venv desktop\.venv
+desktop\.venv\Scripts\python -m pip install -r backend\requirements.lock -r desktop\requirements.txt
+powershell -ExecutionPolicy Bypass -File desktop\build.ps1            # или -SkipInstaller
+```
+
+`build.ps1` выполняет четыре шага:
+
+1. Собирает frontend.
+2. Собирает PyInstaller onedir в `desktop\dist\Tablebound\`.
+3. Запускает `Tablebound.exe --selftest` на одноразовой папке данных. Самотест открывает главное окно и окно проектора, проверяет WebGL2 и встроенный контент, корректно завершается и пишет `selftest.json`.
+4. Собирает установщик `desktop\dist\Tablebound-Setup-<версия>.exe`. Версия задаётся в `desktop\installer.iss`.
+
+Установка идёт для пользователя, без прав администратора, в `%LOCALAPPDATA%\Programs\Tablebound`. Данные хранятся в `%LOCALAPPDATA%\Tablebound` и при удалении программы остаются.
+
+Самотест можно запустить и вручную: `Tablebound.exe --selftest [--screen N] [--no-gpu]` (`--no-gpu` включает программный рендер WebView2). Установщик не подписан: SmartScreen предупредит при первом запуске.
 
 ## Структура
 
 ```text
-backend/   доменные модели, команды, хранилище, realtime, pytest
-frontend/  редактор GM, display, remote, renderer, calibration
-shared/    общие геометрические фикстуры
-e2e/       сценарии Playwright
-assets/    оригинальные демо-карты и оформление
-scripts/   запуск, сборка, генератор демо-карт
-docs/      архитектура, приёмка, план, ADR, руководства
+backend/app/game/     единственный движок правил: каталог, карты, кампании, партия, бой, события, проверка, публикация
+backend/app/store/    хранилище формата 2 (tablebound2.db): библиотека, карты, кампании, партии, сохранения, медиа
+backend/app/play/     лобби, места, сопряжение телефонов, WebSocket партии, тестовый запуск
+backend/app/api/      REST /api/v2/* (мастерская, партии, медиа)
+backend/app/services/ настройки, загрузка изображений, LAN-слушатель и брандмауэр, защита Host/Origin, сеанс проектора
+backend/content/      встроенные кампании и корпус контента
+frontend/src/         app (меню, старт), game (поле, лобби, телефон, ведущий), workshop, settings, calibration, renderer, display
+e2e/                  четыре набора Playwright
+desktop/              лаунчер, спецификация PyInstaller, установщик
+tools/                генератор корпуса, баланс героев, замеры производительности
+shared/fixtures/      общие эталоны геометрии для TypeScript и Python
+docs/                 руководства, архитектура, тесты, баланс, ADR
 ```
 
-Демо-карты можно пересоздать из корня: `backend\.venv\Scripts\python scripts\make_demo_map.py`. Перед изменением ресурсов проверьте права на их распространение, сохраняя атрибуцию и [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+## Правила изменений
 
-## Контроль версий и вклад
-
-- Работайте в тематических ветках и делайте небольшие PR с описанием цели и проверками.
-- Внесите необходимые изменения в документацию на русском и английском, если меняется пользовательский сценарий.
-- Не помечайте неготовые возможности как доступные или проверенные.
-- Не добавляйте AI, полноценный сетевой режим игроков или универсальный редактор сценариев до соответствующих этапов.
-- Оригинальный кооперативный режим для двоих (G1) — следующий приоритет после стабилизации M1.
-
-Полезные материалы: [архитектура](ARCHITECTURE.md), [ADR](ADR/), [план](IMPLEMENTATION_PLAN.md), [тестирование](TESTING.md), [приёмка](ACCEPTANCE.md), [обзор аналогов](REFERENCE_ANALYSIS.md).
+- Одна реализация на задачу: без параллельных версий, запасных путей и слоёв совместимости. Устаревший код переписывается или удаляется, тесты проверяют текущее согласованное поведение.
+- Пользовательский сценарий изменился — обновите руководство на русском и английском.
+- Тексты интерфейса — только через `frontend/src/i18n/{ru,en}.json`. Тест не пропускает кириллицу в `.tsx`.
+- Аппаратные проверки (проектор, телефон в Wi‑Fi, слабый ПК) не отмечаются пройденными без проверки на реальном оборудовании.

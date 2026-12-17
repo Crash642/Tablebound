@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-// Dev: Vite serves the UI on 127.0.0.1:5173 and proxies API/WS/demo assets to the
+// Dev: Vite serves the UI on 127.0.0.1:5173 and proxies API and WebSocket calls to the
 // local backend (127.0.0.1:8000). Production: the backend serves frontend/dist itself.
 const backend = 'http://127.0.0.1:8000';
 
@@ -13,7 +13,6 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': backend,
-      '/assets/demo': backend,
       '/ws': { target: backend, ws: true },
     },
   },
