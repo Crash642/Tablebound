@@ -1490,6 +1490,7 @@
   "lobby.control.phone": "From a phone",
   "lobby.control.phones": "From phones",
   "lobby.control.pc_hint": "All heroes are controlled here, no phone needed. The computer stays the game host.",
+  "lobby.control.pc_party": "On this computer you lead all {n} heroes yourself, in turn, switching the hero in the right panel. To play with others, choose «From phones».",
   "lobby.control.phone_hint": "A hero's name, class and description are chosen on the phone. The computer is the host and the shared screen.",
   "lobby.control.not_allowed": "The campaign does not support this",
   "lobby.control.fixed.pc": "On this computer (chosen when the party was created)",

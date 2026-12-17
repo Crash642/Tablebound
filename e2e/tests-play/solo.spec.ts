@@ -158,6 +158,7 @@ test('solo PC with two heroes: both hero cards, per-hero legal moves, the second
   await page.getByTestId('detail-prepare').click();
   await page.getByTestId('devices-pc').check();   // D1: the device choice is a party parameter
   await page.getByTestId('lobby-count').fill('2');
+  await expect(page.getByTestId('lobby-pc-party')).toContainText('2');   // audit: «you lead both heroes yourself»
   await page.getByTestId('lobby-next').click();
   await expect(page.getByTestId('lobby-step2')).toBeVisible();
   for (const [seat, name, idx] of [['h1', 'Ирма', 1], ['h2', 'Борн', 2]] as const) {
@@ -170,6 +171,7 @@ test('solo PC with two heroes: both hero cards, per-hero legal moves, the second
   await expect(page.getByTestId('solo-screen')).toBeVisible();
   const pid = new URL(page.url()).searchParams.get('playthrough')!;
   await expect(page.locator('.hero-switch button')).toHaveCount(2);
+  await expect(page.locator('.hero-switch')).toContainText(/Мои герои|My heroes/);
   await expect(page.getByTestId('end-turn')).toBeEnabled();
   const board = page.getByTestId('board');
 

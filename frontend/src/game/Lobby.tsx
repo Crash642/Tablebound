@@ -107,6 +107,10 @@ function ParamsModal({ name, launch, initial, min, max, deathModes, allowedModes
                   ]} />
                 )}
               <p>{t(v.control === 'phone' ? 'lobby.control.phone_hint' : 'lobby.control.pc_hint')}</p>
+              {v.control !== 'phone' && v.hero_count > 1 && (
+                // audit: the PC may lead several heroes (the engine supports it) — say so plainly, no new limit
+                <p className="tb-hint" data-testid="lobby-pc-party">{t('lobby.control.pc_party', { n: v.hero_count })}</p>
+              )}
             </Param>
           )}
           <Param title={t('lobby.dice')} testId="param-dice">

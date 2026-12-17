@@ -152,6 +152,7 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
         {extra}
         {mine.length > 1 && (
           <div className="pp-switch hero-switch" role="group" aria-label={t('play.my_heroes')}>
+            <span className="pp-switch-label muted small">{t('play.my_heroes')}:</span>
             {mine.map((m) => (
               <button key={m.id} className={m.id === hero?.id ? 'active' : ''} aria-pressed={m.id === hero?.id} onClick={() => setFocusId(m.id)}>
                 {m.name}{m.id === view.turn.active ? ' ●' : ''}
