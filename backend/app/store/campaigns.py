@@ -192,7 +192,9 @@ class Campaigns:
         issues = [json.loads(i.model_dump_json()) if hasattr(i, "model_dump_json") else i for i in issues or []]
         return {"ok": not any(i.get("level") == "error" for i in issues), "issues": issues}
 
-    def publish(self, cid: str) -> dict:
+    def publish(self, cid: str, *, only_if_changed: bool = False) -> dict:
+        """only_if_changed (built-in content upgrade): when the resolved content equals the latest published
+        version's (the version number is not hashed), nothing is stored and {"unchanged": True, ...} returns."""
         fn = require("app.game.publish", "publish_campaign", "publish", feature="публикация кампании")
         with self.store.sm() as db:
             r = self._row(db, cid)
@@ -221,6 +223,11 @@ class Campaigns:
             body = json.loads(cv.model_dump_json())
             body.update(campaign_id=cid, version=n)
             body["content_hash"] = body.get("content_hash") or content_hash(body)
+            if only_if_changed and n > 1:
+                latest = db.get(CampaignVersionRow, (cid, n - 1))
+                if latest is not None and latest.content_hash == body["content_hash"]:
+                    return {"campaign_id": cid, "version": n - 1, "content_hash": latest.content_hash,
+                            "unchanged": True}
             CampaignVersion.model_validate(body)
             now = utcnow()
             card = public_card(body, now)

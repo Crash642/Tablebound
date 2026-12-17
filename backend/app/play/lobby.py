@@ -115,15 +115,32 @@ def allowed_classes(version: dict) -> list[dict]:
     return out
 
 
+def template_problem(version: dict, tid: str, rules: dict | None = None) -> dict | None:
+    """Why a pinned ready-made hero cannot form a legal hero under this version's rules (None when it can).
+    The same check the seat runs on the choice (validate_stats with the class penalty, D13): a player who picks
+    a ready-made hero cannot fix its stats, so such a template is not offered at all instead of failing later."""
+    defs = version.get("defs") or {}
+    d = defs.get(tid) or {}
+    try:
+        validate_stats(rules or _ruleset_stats(version), dict(d.get("base_stats") or {}),
+                       ((defs.get(d.get("class_id") or "") or {}).get("stat_mods")))
+    except Invalid as e:
+        return {"code": e.code, **(e.params or {})}
+    return None
+
+
 def allowed_templates(version: dict) -> list[dict]:
     defs = version.get("defs") or {}
     party = party_of(version)
     classes = {c["id"] for c in allowed_classes(version)}
     ids = party["hero_templates"] or sorted(k for k, d in defs.items() if (d or {}).get("kind") == "hero_template")
+    rules = _ruleset_stats(version)
     out = []
     for tid in ids:
         d = defs.get(tid) or {}
         if d.get("kind") == "hero_template" and d.get("class_id") in classes:
+            if template_problem(version, tid, rules) is not None:
+                continue
             out.append({"id": tid, "name": d.get("name", tid), "class_id": d.get("class_id"),
                         "base_stats": dict(d.get("base_stats") or {}), "description": d.get("description", "")})
     return out

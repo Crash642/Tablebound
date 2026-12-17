@@ -372,11 +372,16 @@ class Library:
             return {"imported": len(rows), "ids": [r.id for r in rows]}
 
     # ------------------------------------------------------------------ core seed
-    def seed_core(self, core_dir: Path | None = None) -> dict:
+    def seed_core(self, core_dir: Path | None = None, *, import_ids: set[str] | None = None,
+                  managed: dict[str, int] | None = None) -> dict:
         """Import the original corpus (content/library/core/*.json) — entries missing from the store only.
 
         Works when the folder is absent or partial: unreadable files and invalid entries are reported and
         skipped; an entry whose name collides with a different existing entry is reported, never overwritten.
+
+        import_ids (content upgrade of an existing store): only these missing ids are imported — an entry the
+        owner deleted is not brought back. managed: the store version each built-in entry was last written at
+        (default 1, the seeded version); only an entry still at that version is upgraded, never an owner's edit.
         """
         core_dir = core_dir or CORE_DIR
         report: dict[str, Any] = {"dir_present": core_dir.is_dir(), "files": 0, "imported": 0,
@@ -407,6 +412,8 @@ class Library:
         by_id = {d["id"]: d for d in valid}
         with self.store.lock, self.store.sm() as db:
             accepted, conflicts, skipped = self.plan_batch(db, valid, skip_existing_ids=True)
+            if import_ids is not None:
+                accepted = [d for d in accepted if d["id"] in import_ids]
             rows = [_row(d, d.get("version", 1)) for d in accepted]
             db.add_all(rows)
             # a corrected built-in definition (higher corpus version, e.g. D13 stat fixes) becomes the new current
@@ -417,7 +424,8 @@ class Library:
                 d = by_id.get(sk["id"])
                 cur = self._current(db, sk["id"]) if d else None
                 if (d is not None and cur is not None and cur.origin in ("builtin", "procedural")
-                        and cur.version == 1 and int(d.get("version", 1)) > 1):
+                        and cur.version == (managed or {}).get(sk["id"], 1)
+                        and int(d.get("version", 1)) > cur.version):
                     cur.superseded = 1
                     db.flush()
                     row = _row(d, int(d["version"]))

@@ -238,7 +238,9 @@ def open_store(data_dir: Path | str, *, take_lock: bool = False, seed: bool = Tr
     """Open (or safely create) the format-2 store of a data folder.
 
     builtin=True (the application does this) also publishes the built-in campaigns into a newly created,
-    seeded store; library-level callers and tests get the bare core seed.
+    seeded store, and on an EXISTING store upgrades the built-in content a newer build corrected
+    (app.store.content_upgrade: backup first, owner edits and pinned versions kept); library-level callers
+    and tests get the bare core seed.
 
     take_lock=True takes the one-instance-per-folder lock (app.storage.instance_lock) before the file is
     touched. An existing tablebound2.db that is not format 2 or has a newer schema is refused and left as is.
@@ -285,6 +287,8 @@ def open_store(data_dir: Path | str, *, take_lock: bool = False, seed: bool = Tr
             store.seed_report = Library(store).seed_core()
             if builtin:
                 store.builtin_report = _install_builtin(store)
+    elif seed and builtin:
+        store.builtin_report = _upgrade_builtin(store)
     return store
 
 
@@ -294,10 +298,26 @@ def _install_builtin(store: Store) -> dict:
     reported; the store stays usable (the campaigns can be installed again later, the call is idempotent)."""
     try:
         from app.game.builtin_campaigns import install_builtin
+        from app.store.content_upgrade import record_fresh_install
 
-        return install_builtin(store)
+        report = install_builtin(store)
+        record_fresh_install(store)
+        return report
     except Exception as e:  # noqa: BLE001 - startup must survive a broken built-in folder
         logging.getLogger("tablebound.store").exception("built-in campaigns not installed")
+        return {"error": type(e).__name__}
+
+
+def _upgrade_builtin(store: Store) -> dict:
+    """An EXISTING store: bring corrected built-in content (library entries, built-in campaigns) up to this build
+    without touching the owner's edits or the versions their playthroughs pinned (app.store.content_upgrade).
+    Never blocks startup: a failure is logged and reported."""
+    try:
+        from app.store.content_upgrade import upgrade_builtin_content
+
+        return upgrade_builtin_content(store)
+    except Exception as e:  # noqa: BLE001 - startup must survive a broken built-in folder
+        logging.getLogger("tablebound.store").exception("built-in content not upgraded")
         return {"error": type(e).__name__}
 
 
