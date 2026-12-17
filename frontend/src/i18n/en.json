@@ -1614,7 +1614,7 @@
   "roll.kind.ability": "Ability",
   "roll.kind.stun_exit": "Shake off the stun",
   "roll.kind.revive": "Revival",
-  "roll.kind.dialogue": "Persuasion",
+  "roll.kind.dialogue": "Conversation",
   "roll.kind.other": "Check",
   "roll.need": "need {n}",
   "roll.success": "Success",

@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any, Callable
 
 from app.game.catalog import Attack
 from app.game.effects import apply_ops, damage_bonus, deal_damage, defense, effective_stats
-from app.game.state import Character, EngineReject, PendingCheck
+from app.game.state import Character, EngineReject, PendingCheck, Playthrough
 
 if TYPE_CHECKING:
     from app.game.engine import Tx
@@ -49,21 +49,24 @@ def start_check(tx: "Tx", actor: Character, kind: str, stat: str, target: int, b
     if actor.side == "hero" and tx.pt.dice_mode == "physical" and not system:
         tx.pt.pending = pc
         tx.log("check_pending", "all", check=pc.id, hero=actor.id, kind=kind, stat=stat, target=target,
-               modifier=modifier, dice=f"{dice.count}d{dice.sides}", **check_subject(pc))
+               modifier=modifier, dice=f"{dice.count}d{dice.sides}", **check_subject(pc, tx.pt))
         return pc
     faces = tx.roll(dice.count, dice.sides)
     resolve_check(tx, pc, faces, source="digital")
     return None
 
 
-def check_subject(pc: PendingCheck) -> dict[str, Any]:
-    """What a check is about, for the roll card (night task §2): the character it is made against, the object, item,
-    ability or dialogue answer. Ids only — the log resolves the player-facing names when it records the entry (hidden
-    objects stay unnamed); nothing the check's audience may not know is added."""
+def check_subject(pc: PendingCheck, pt: Playthrough) -> dict[str, Any]:
+    """What a check is about, for the roll card (night task §2): the character it is made against (``against``: the
+    other side — a phone shows it as a roll against its hero) or on (``on``: an ally, e.g. a revival), the object,
+    item, ability or the conversation partner (``npc``). Ids only — the log resolves the player-facing names when it
+    records the entry (hidden objects stay unnamed); nothing the check's audience may not know is added."""
     c = pc.context
     out: dict[str, Any] = {}
     if isinstance(c.get("target"), str) and c.get("target"):
-        out["against"] = c["target"]
+        actor, target = pt.characters.get(pc.hero), pt.characters.get(c["target"])
+        hostile = actor is not None and target is not None and actor.side != target.side
+        out["against" if hostile else "on"] = c["target"]
     if isinstance(c.get("object"), str):
         out["object"] = c["object"]
     if isinstance(c.get("item"), str):
@@ -72,6 +75,8 @@ def check_subject(pc: PendingCheck) -> dict[str, Any]:
         out["origin"] = c["origin"]
     if isinstance(c.get("ability"), str):
         out["ability"] = c["ability"]
+    if isinstance(c.get("npc"), str):
+        out["npc"] = c["npc"]
     return out
 
 
@@ -96,7 +101,7 @@ def _resolve_check(tx: "Tx", pc: PendingCheck, faces: list[int], source: str) ->
     aud = "gm" if actor is not None and tx.is_secret_char(actor) else "all"
     tx.log("check", aud, check=pc.id, actor=pc.hero, kind=pc.kind, stat=pc.stat, faces=faces,
            modifier=pc.modifier, total=total, target=pc.target, success=success, crit=crit, fumble=fumble,
-           source=source, sides=pc.dice_sides, **check_subject(pc))
+           source=source, sides=pc.dice_sides, **check_subject(pc, tx.pt))
     if tx.pt.pending is not None and tx.pt.pending.id == pc.id:
         tx.pt.pending = None
     pc.context["_crit"] = crit

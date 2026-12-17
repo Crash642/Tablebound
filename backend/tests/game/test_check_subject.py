@@ -38,3 +38,23 @@ def test_too_far_actions_name_a_legal_cell_to_approach():
     pt, _ = ok(pt, ctx, {"type": "move", "hero": "bob", "x": a[0], "y": a[1]})
     again = next(x for x in hero_actions(pt, ctx, "bob")["characters"]["s1.g"] if x["type"] == "attack")
     assert again["available"]
+
+
+def test_a_revival_check_is_on_an_ally_not_against_them():
+    """A roll on an ally (revival, a healing item or ability with a check) is never shown to that ally's player as a
+    roll against their hero: ``on``, not ``against``."""
+    from app.game import effects as fx
+
+    from .factory import tx_of
+    v = make_version([{"id": "altar", "ref": "obj.altar", "cell": {"x": 2, "y": 0}}])
+    pt, ctx = start_game(v, [hero("ann"), hero("bob")], death_mode="lenient")
+    pt, _ = ok(pt, ctx, {"type": "end_turn", "hero": "ann"})
+    tx = tx_of(pt, ctx)
+    fx.kill(tx, tx.pt.characters["ann"], None)
+    pt = tx.pt
+    pt, _ = ok(pt, ctx, {"type": "interact", "hero": "bob", "object": "altar", "action": "use"})
+    ctx.rng.push(6, 6)
+    pt, out = ok(pt, ctx, {"type": "revive", "hero": "bob", "target": "ann"})
+    check = next(e for e in out.logs if e.kind == "check")
+    assert check.data["kind"] == "revive" and check.data["on"] == "ann" and "against" not in check.data
+    assert check.data["who_names"]["ann"] == pt.characters["ann"].name

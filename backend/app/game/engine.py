@@ -382,7 +382,7 @@ class Tx:
         if "ability" in data and "ability_name" not in data and (n := def_name(data["ability"])):
             out["ability_name"] = n
         who = {}
-        for k in ("hero", "target", "attacker", "character", "actor", "against"):
+        for k in ("hero", "target", "attacker", "character", "actor", "against", "on"):
             c = self.pt.characters.get(data[k]) if isinstance(data.get(k), str) else None
             if c is not None and c.name:
                 who[c.id] = c.name

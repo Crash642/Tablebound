@@ -250,7 +250,7 @@ def _choose_inner(tx: "Tx", session: dict[str, Any], d: DialogueDef, node: Any, 
         session["awaiting_check"] = True
         secret_owner = hero.id if session["private"] else None
         combat_mod.start_check(tx, hero, "dialogue", opt.check.stat, tx.ctx.ruleset.target(opt.check.difficulty),
-                               bonus, {"session": session["id"], "node": node.id, "option": opt.id,
+                               bonus, {"session": session["id"], "node": node.id, "option": opt.id, "npc": session["npc"],
                                        **({"private": secret_owner} if secret_owner else {})})
         return
     _grant(tx, session, opt, hero, f"dialogue:{d.id}:{opt.id}")

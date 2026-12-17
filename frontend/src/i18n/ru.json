@@ -1636,7 +1636,7 @@
   "roll.kind.ability": "Способность",
   "roll.kind.stun_exit": "Прийти в себя",
   "roll.kind.revive": "Воскрешение",
-  "roll.kind.dialogue": "Убеждение",
+  "roll.kind.dialogue": "Разговор",
   "roll.kind.other": "Проверка",
   "roll.need": "нужно {n}",
   "roll.success": "Успех",

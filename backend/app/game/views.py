@@ -213,13 +213,14 @@ def _end_blocked(pt: Playthrough) -> str | None:
 
 
 def _check_subject_name(pt: Playthrough, ctx: "EngineContext", p: Any, gm: bool) -> str | None:
-    """Night task §2: what a pending (physical) check is about — the visible character/object, or the item/ability
-    used. Never names a hidden character or object."""
+    """Night task §2: what a pending (physical) check is about — the visible character (adversary, ally or the
+    conversation partner) or object, or the item/ability used. Never names a hidden character or object."""
     from app.game.combat import check_subject
-    s = check_subject(p)
-    if "against" in s:
-        c = pt.characters.get(s["against"])
-        return c.name if c is not None and (gm or _char_visible(pt, c)) else None
+    s = check_subject(p, pt)
+    for k in ("against", "on", "npc"):
+        if k in s:
+            c = pt.characters.get(s[k])
+            return c.name if c is not None and (gm or _char_visible(pt, c)) else None
     if "object" in s:
         ss = pt.scenes.get(pt.scene or "")
         o = ss.objects.get(s["object"]) if ss is not None else None

@@ -230,6 +230,20 @@ def test_an_encounter_always_has_someone_for_a_lone_hero():
 
 
 @pytest.mark.skipif(not WORLD, reason="dialogue needs the WORLD systems")
+def test_a_conversation_check_names_the_partner(version):
+    """Night task §2: the roll card of a check made in a conversation names who the hero talks to."""
+    d = Driver(version, [template_hero("mira", R.STRONG)], seed=7)
+    npc = next(c for c in d.pt.characters if c.endswith("raven"))
+    d.goto("mira", d.pt.characters[npc].pos.cell(), near=True)
+    d.act("mira", {"type": "dialogue_start", "hero": "mira", "npc": npc})
+    s = d.dialogue()
+    out = d.do({"type": "dialogue_choose", "session": s["id"], "step": s["step"], "option": "look"})
+    check = next(e for e in out.logs if e.kind == "check")
+    assert check.data["kind"] == "dialogue" and check.data["npc"] == npc
+    assert check.data["npc_name"] == d.pt.characters[npc].name
+
+
+@pytest.mark.skipif(not WORLD, reason="dialogue needs the WORLD systems")
 def test_keeper_dialogue_starts_quest_and_side_quest_is_skippable(version):
     d = Driver(version, [template_hero("mira", R.STRONG)], seed=7)
     d.travel("mira", "well", R.YARD_WELL)

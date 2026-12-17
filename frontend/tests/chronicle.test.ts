@@ -48,3 +48,14 @@ describe('journal wording', () => {
       .toBe('Разговор: Ари — Механический ворон');
   });
 });
+
+// night task §2: a roll card names what the check was about — an adversary, an ally it was made on, the partner
+describe('checkTitle', () => {
+  it('names the adversary, the ally and the conversation partner', async () => {
+    const { checkTitle } = await import('../src/game/rolls');
+    const tr = (k: string) => `«${k.split('.').pop()}»`;
+    expect(checkTitle(view, { kind: 'attack', against: 's1.npc' }, tr)).toBe('«attack»: Страж');
+    expect(checkTitle(view, { kind: 'revive', on: 's1.h1', who_names: { 's1.h1': 'Ари' } }, tr)).toBe('«revive»: Ари');
+    expect(checkTitle(view, { kind: 'dialogue', npc: 's1.npc', npc_name: 'Страж' }, tr)).toBe('«dialogue»: Страж');
+  });
+});

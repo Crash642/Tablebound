@@ -77,7 +77,9 @@ export function checkTitle(view: GameView, d: Record<string, unknown>, t: T, nam
   const key = `roll.kind.${kind}`;
   const k = t(key) === key ? t('roll.kind.other') : t(key);
   const who = (d.who_names as Record<string, string> | undefined) ?? {};
-  const subject = typeof d.against === 'string' ? (who[d.against] ?? charName(view, d.against))
+  const person = typeof d.against === 'string' ? d.against : typeof d.on === 'string' ? d.on : null;
+  const subject = person ? (who[person] ?? charName(view, person))
+    : typeof d.npc_name === 'string' ? d.npc_name
     : typeof d.object_name === 'string' ? d.object_name
       : typeof d.item_name === 'string' ? d.item_name
         : typeof d.ability_name === 'string' ? d.ability_name
@@ -166,17 +168,19 @@ export function RollQueue({ view, logs, heroIds, nameOf, waiting }: { view: Game
   const [done, setDone] = useState<Set<number>>(() => new Set());
   const [animated, setAnimated] = useState<Set<number>>(() => new Set());
   const queue = useMemo(() => {
-    const mine: LogEntry[] = [], against: LogEntry[] = [];
+    const mine: LogEntry[] = [], aboutMine: LogEntry[] = [];
     for (const e of logs) {
       if (e.kind !== 'check' || e.seq <= start.current || done.has(e.seq)) continue;
       const actor = String(e.data.actor ?? '');
       if (heroIds.includes(actor)) mine.push(e);
-      else if (typeof e.data.against === 'string' && heroIds.includes(e.data.against)) against.push(e);
+      else if (typeof e.data.against === 'string' && heroIds.includes(e.data.against)) aboutMine.push(e);
+      else if (typeof e.data.on === 'string' && heroIds.includes(e.data.on)) aboutMine.push(e);   // an ally's roll on my hero
     }
-    return [...mine, ...against];
+    return [...mine, ...aboutMine];
   }, [logs, heroIds, done]);
   const cur = queue[0] ?? null;
   const ownCur = !!cur && heroIds.includes(String(cur.data.actor ?? ''));
+  const hostile = !!cur && !ownCur && typeof cur.data.against === 'string';
   if (!cur) {
     return waiting ? (
       <section className="roll-card waiting" data-testid="roll-waiting" role="status" aria-live="polite">
@@ -190,7 +194,7 @@ export function RollQueue({ view, logs, heroIds, nameOf, waiting }: { view: Game
   return (
     <section className={`roll-card ${ownCur ? 'own' : 'other'}`} data-testid="roll-card" data-own={ownCur ? '1' : '0'} aria-live="polite"
       onClick={() => animate && setAnimated((s) => new Set(s).add(cur.seq))}>
-      <CheckResult key={cur.seq} view={view} entry={cur} logs={logs} nameOf={nameOf} compact={!ownCur} against={!ownCur} animate={animate}
+      <CheckResult key={cur.seq} view={view} entry={cur} logs={logs} nameOf={nameOf} compact={!ownCur} against={hostile} animate={animate}
         onSettled={() => setAnimated((s) => (s.has(cur.seq) ? s : new Set(s).add(cur.seq)))}
         action={<button className="roll-next primary" onClick={(e) => { e.stopPropagation(); next(); }} data-testid="roll-next">
           {queue.length > 1 ? t('roll.next', { n: queue.length - 1 }) : t('roll.ok')}
