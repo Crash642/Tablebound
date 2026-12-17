@@ -91,6 +91,26 @@ test('group without GM: two emulated phones + table display, isolation, reconnec
   await pc.getByTestId('lobby-start').click();
   await expect(pc.getByTestId('host-screen')).toBeVisible();
 
+  // D2-09: this PC as the only shared screen — the field takes the whole area, the host tools stay reachable
+  const vw = pc.viewportSize()!.width;
+  const narrow = (await pc.getByTestId('field-board').boundingBox())!.width;
+  await pc.getByTestId('host-clean').click();
+  await expect(pc.getByTestId('host-screen')).toHaveAttribute('data-clean', '1');
+  await expect(pc.locator('.host-side')).toHaveCount(0);
+  await expect.poll(async () => (await pc.getByTestId('field').boundingBox())!.width).toBeGreaterThan(vw - 2);
+  expect((await pc.getByTestId('field-board').boundingBox())!.width).toBeGreaterThan(narrow);
+  await expect(pc.getByTestId('host-tools')).toBeVisible();
+  await shot(pc, 'group-01b-pc-field-only');
+  await pc.keyboard.press('Escape');                                  // save / exit / reconnect stay one key away
+  await expect(pc.getByTestId('session-menu')).toBeVisible();
+  await expect(pc.getByTestId('host-invite')).toBeVisible();
+  await pc.getByTestId('session-resume').click();
+  await pc.reload();                                                  // remembered for this playthrough
+  await expect(pc.getByTestId('host-screen')).toHaveAttribute('data-clean', '1');
+  await pc.getByTestId('host-tools').click();
+  await expect(pc.getByTestId('host-screen')).toHaveAttribute('data-clean', '0');
+  await expect(pc.getByTestId('open-menu')).toBeVisible();
+
   // the table display: public view only
   const dctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const display = await dctx.newPage();

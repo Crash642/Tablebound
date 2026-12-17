@@ -161,3 +161,11 @@ button.big { min-height: 48px; font-size: 17px; width: 100%; }
 .block { display: block; }
 .act-with-reason { display: inline-flex; flex-direction: column; gap: 2px; }
 .act-reason { max-width: 220px; }
+
+/* D2-09: the host PC as the only shared screen — the public field on the whole area, host tools one click away */
+.g-host.clean { grid-template-columns: minmax(0, 1fr); }
+.host-tools { position: absolute; top: 10px; right: 10px; z-index: 5; width: 40px; height: 40px; padding: 0; display: grid; place-items: center;
+  border-radius: 10px; background: rgba(12, 15, 18, 0.55); color: #cfd6dc; border: 1px solid rgba(255, 255, 255, 0.14); opacity: 0.35; transition: opacity .2s; }
+.host-tools:hover, .host-tools:focus-visible { opacity: 1; }
+.host-tools.waiting { opacity: 1; border-color: #f5c542; box-shadow: 0 0 0 3px rgba(245, 197, 66, 0.25); }
+@media (prefers-reduced-motion: reduce) { .host-tools { transition: none; } }

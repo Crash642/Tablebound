@@ -16,6 +16,8 @@ export interface TableSettings {
   calibrated?: boolean;
   /** D1: per-campaign voiceover choice without a GM; text is always shown */
   voice?: 'voice' | 'text';
+  /** D2-09: the host PC is the only shared screen — the field takes the whole area, host tools behind one button */
+  host_clean?: boolean;
 }
 
 const key = (pid: string) => `tb.v2.table.${pid}`;
