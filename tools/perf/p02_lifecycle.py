@@ -170,19 +170,18 @@ def main() -> None:
             check("second_playthrough_saved", r.status_code == 200, r.text[:200])
             check("S1_untouched_by_second_playthrough", h(svc.plays.get_save(pid)["state"]) == S1_sha)
 
-        # ===================================================== restart 2: unsaved progress, discard, S2, write failure
+        # ===================================================== restart 2: progress dropped on open, S2, write failure
         app = create_app(data)
         with LoopbackClient(app, raise_server_exceptions=False) as pc:
             svc = service_for(data)
             saves = {s["playthrough_id"]: s for s in pc.get("/api/v2/saves").json()}
             check("restart2_two_saves_one_per_playthrough", set(saves) == {pid, pid2}, list(saves))
-            check("restart2_unsaved_progress_flag", saves[pid]["unsaved_progress"] is True, saves[pid]["unsaved_progress"])
+            # no autosave: progress not saved with «Сохранить и завершить» is dropped when the app opens
+            check("restart2_unsaved_progress_dropped", saves[pid]["unsaved_progress"] is False and
+                  saves[pid]["status"] == "exited", {k: saves[pid][k] for k in ("unsaved_progress", "status")})
             r = pc.post(f"{P}/{pid}/resume", json={})
-            check("resume_refused_with_unsaved_progress", r.status_code == 409 and
-                  r.json()["error"]["code"] == "unsaved_progress", r.text[:200])
-            r = pc.post(f"{P}/{pid}/resume", json={"discard_unsaved": True})
             info, st = svc.plays.load(pid)
-            check("resume_discard_restores_S1", r.status_code == 200 and h(st) == S1_sha)
+            check("resume_restores_S1", r.status_code == 200 and h(st) == S1_sha, r.text[:200])
             d = ApiDriver(pc, svc, pid)
             d.travel("h1", "hatch", bt_routes.ARCHIVE_TRAPDOOR)
             r = pc.post(f"{P}/{pid}/save-and-finish", json={})
@@ -240,11 +239,9 @@ def main() -> None:
             check("after_kill_last_manual_save_intact", h(save["state"]) == cres["save_sha"] and
                   save["revision"] == cres["save_revision"])
             info, st = svc.plays.load(pid)
-            check("after_kill_committed_live_commands_durable (as is)", info["revision"] == cres["live_revision"]
-                  and h(st) == cres["live_sha"], {"rev": info["revision"], "child": cres["live_revision"]})
+            check("after_kill_unsaved_commands_dropped_to_save", info["status"] == "exited"
+                  and h(st) == cres["save_sha"], {"status": info["status"], "rev": info["revision"]})
             r = pc.post(f"{P}/{pid}/resume", json={})
-            check("after_kill_resume_requires_discard", r.status_code == 409, r.status_code)
-            r = pc.post(f"{P}/{pid}/resume", json={"discard_unsaved": True})
             info, st = svc.plays.load(pid)
             check("after_kill_resume_restores_last_save", r.status_code == 200 and h(st) == cres["save_sha"])
             check("other_playthrough_save_untouched", svc.plays.get_save(pid2) is not None)

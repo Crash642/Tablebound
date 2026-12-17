@@ -1,11 +1,12 @@
 import { defineConfig } from '@playwright/test';
+import { runDir } from './run-dir';
 
 // Rules v2 desktop shell + Workshop (UI-1). Production build served by the backend (run `npm run build`
 // in frontend/ first). Own port and a fresh throw-away data dir: the real data folder is never touched.
 const PORT = Number(process.env.V2_PORT) || 8040; // override when another run holds the port
 const PYTHON = process.env.TABLETOP_PYTHON
   ?? (process.platform === 'win32' ? '..\\backend\\.venv\\Scripts\\python' : '../backend/.venv/bin/python');
-const RUN_DIR = `.tmp-data/v2-${process.env.E2E_RUN_ID ?? (process.env.E2E_RUN_ID = String(Date.now()))}`;
+const RUN_DIR = runDir('v2');
 
 export default defineConfig({
   testDir: './tests-v2',

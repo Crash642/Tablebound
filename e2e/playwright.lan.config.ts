@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { runDir } from './run-dir';
 
 // P0-LAN: the phone joins through a REAL private address of this computer (192.168.x / 10.x, never 127.0.0.1 or
 // localhost) — the LAN listener bound to 0.0.0.0 as in the installed app, the address and QR link the lobby
@@ -8,7 +9,7 @@ import { defineConfig } from '@playwright/test';
 const PORT = 8070;
 const PYTHON = process.env.TABLETOP_PYTHON
   ?? (process.platform === 'win32' ? '..\\backend\\.venv\\Scripts\\python' : '../backend/.venv/bin/python');
-const RUN_DIR = `.tmp-data/lan-${process.env.E2E_RUN_ID ?? (process.env.E2E_RUN_ID = String(Date.now()))}`;
+const RUN_DIR = runDir('lan');
 
 export default defineConfig({
   testDir: './tests-lan',

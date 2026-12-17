@@ -1,5 +1,5 @@
-import { rmSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
+import { runDir } from './run-dir';
 
 // Runs against the production build served by the backend (run `npm run build` in frontend/ first).
 // Each run gets a fresh throw-away data dir; the real campaign in /data is never touched.
@@ -7,14 +7,7 @@ const PORT = 8010;
 // The backend venv interpreter; TABLETOP_PYTHON overrides it (e.g. in CI).
 const PYTHON = process.env.TABLETOP_PYTHON
   ?? (process.platform === 'win32' ? '..\\backend\\.venv\\Scripts\\python' : '../backend/.venv/bin/python');
-const RUN_DIR = `.tmp-data/run-${process.env.E2E_RUN_ID ?? (process.env.E2E_RUN_ID = String(Date.now()))}`;
-if (!process.env.TEST_WORKER_INDEX) {
-  try {
-    rmSync('.tmp-data', { recursive: true, force: true });
-  } catch {
-    /* a previous server may still hold a file; a fresh RUN_DIR is used anyway */
-  }
-}
+const RUN_DIR = runDir('run');
 
 export default defineConfig({
   testDir: './tests',

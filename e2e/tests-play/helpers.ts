@@ -2,8 +2,8 @@ import { expect, type APIRequestContext, type Locator, type Page } from '@playwr
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-/** Evidence screenshots (private, ignored): .night-development/2026-12-17/evidence/play_ui/ */
-export const SHOTS = process.env.PLAY_EVIDENCE_DIR ?? resolve(process.cwd(), '..', '.night-development', '2026-12-17', 'evidence', 'play_ui');
+/** Evidence screenshots of the play suite (ignored): test-results/evidence/play_ui/ at the repo root. */
+export const SHOTS = process.env.PLAY_EVIDENCE_DIR ?? resolve(process.cwd(), '..', 'test-results', 'evidence', 'play_ui');
 mkdirSync(SHOTS, { recursive: true });
 
 export async function shot(page: Page, name: string) {

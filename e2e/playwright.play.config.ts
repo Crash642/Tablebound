@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { runDir } from './run-dir';
 
 // Rules v2 play screens (PLAY-UI): solo PC, GM desktop, no-GM group with two emulated phones and the table
 // display. Production build served by the backend (run `npm run build` in frontend/ first). Own port and a
@@ -7,7 +8,7 @@ import { defineConfig } from '@playwright/test';
 const PORT = 8050;
 const PYTHON = process.env.TABLETOP_PYTHON
   ?? (process.platform === 'win32' ? '..\\backend\\.venv\\Scripts\\python' : '../backend/.venv/bin/python');
-const RUN_DIR = `.tmp-data/play-${process.env.E2E_RUN_ID ?? (process.env.E2E_RUN_ID = String(Date.now()))}`;
+const RUN_DIR = runDir('play');
 
 export default defineConfig({
   testDir: './tests-play',
