@@ -8,6 +8,7 @@ import { Board } from './Board';
 import { useDefs } from './names';
 import {
   Abilities, CellActions, ChallengesPanel, DialoguePanel, ErrorLine, HeroSheet, Inventory, LogList, PausePanel, PendingCheck, QuestList, Tabs, TeamList, TurnBar, LastCheck, turnState, TurnHint, TurnBanner,
+  CLOSES_PANEL,
 } from './panels';
 import { SessionMenu, useEscapeMenu } from './SessionMenu';
 import type { GameView, MeView } from './types';
@@ -30,8 +31,6 @@ export function defIds(view: GameView, mine: MeView[]): string[] {
   for (const o of view.objects) ids.push(...(o.contents ?? []));
   return ids;
 }
-
-const CLOSES_PANEL = new Set(['move', 'interact', 'take_item', 'attack', 'dialogue_start', 'travel', 'revive']);
 
 export function SoloScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const t = useT();

@@ -242,16 +242,58 @@ function LobbyStep2({ pid, lb, refresh }: { pid: string; lb: Lobby; refresh: () 
 
 export function InviteCard({ invite }: { invite: Invite }) {
   const t = useT();
+  const alts = invite.alternatives ?? [];
+  const [pick, setPick] = useState(0);
+  const [big, setBig] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const cur = alts[Math.min(pick, Math.max(0, alts.length - 1))];
+  const qr = cur?.qr_svg ?? invite.qr_svg;
+  const url = cur?.url ?? invite.urls[0];
+  const copy = async () => {
+    if (!url) return;
+    try { await navigator.clipboard.writeText(url); setCopied(true); window.setTimeout(() => setCopied(false), 2500); } catch { setCopied(false); }
+  };
   return (
     <div className="invite card-section" data-testid="lobby-pairing">
-      {invite.qr_svg && <div className="qr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: invite.qr_svg }} />}
+      {qr && (
+        // P7: black on white, its own quiet zone, shown at its native whole-pixel size (never squeezed); a large view
+        // for a phone held further away
+        <button type="button" className="qr-button" onClick={() => setBig(true)} aria-label={t('lobby.qr_enlarge')} data-testid="lobby-qr">
+          <span className="qr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: qr }} />
+          <span className="muted small">{t('lobby.qr_enlarge')}</span>
+        </button>
+      )}
       <div>
         <div>{t(`lobby.invite_role.${invite.role}`)}</div>
         <div>{t('lobby.code')} <strong className="code" data-testid="lobby-code">{invite.code}</strong></div>
-        {invite.urls.map((u) => <div key={u} className="muted small">{u}</div>)}
+        {url && (
+          <div className="row small">
+            <code className="grow" data-testid="lobby-url">{url}</code>
+            <button type="button" className="small" onClick={() => void copy()} data-testid="lobby-copy">{copied ? t('lobby.copied') : t('lobby.copy_link')}</button>
+          </div>
+        )}
+        {alts.length > 1 && (
+          <fieldset className="small" data-testid="lobby-addresses">
+            <legend>{t('lobby.address_pick')}</legend>
+            {alts.map((a, i) => (
+              <label key={a.url} className="row">
+                <input type="radio" name="invite-address" checked={i === pick} onChange={() => setPick(i)} data-testid={`lobby-address-${i}`} />
+                <span className="grow"><code>{a.address}</code> <span className="muted">{a.name ? `${a.name} · ` : ''}{t(`lobby.address_kind.${a.kind}`)}</span></span>
+                {i === 0 && <span className="pill ok">{t('lobby.address_recommended')}</span>}
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {cur?.manual_url && <div className="muted small" data-testid="lobby-manual">{t('lobby.manual_entry', { url: cur.manual_url, code: invite.code })}</div>}
         {!invite.lan_enabled && <div className="notice small">{t('lobby.lan_off')}</div>}
         <div className="muted small">{t('lobby.phone_hint')}</div>
       </div>
+      {big && qr && (
+        <div className="qr-overlay" role="dialog" aria-label={t('lobby.qr_enlarge')} onClick={() => setBig(false)} data-testid="lobby-qr-big">
+          <span className="qr qr-big" aria-hidden="true" dangerouslySetInnerHTML={{ __html: qr }} />
+          <div className="qr-overlay-text">{t('lobby.code')} <strong>{invite.code}</strong> · {t('lobby.qr_close')}</div>
+        </div>
+      )}
     </div>
   );
 }

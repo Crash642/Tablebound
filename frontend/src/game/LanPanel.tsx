@@ -18,6 +18,9 @@ export interface LanStatus {
   diagnostics: string[];
   checks: { address: string; ok: boolean }[];
   error: string | null;
+  /** P7: adapter kind of every address (first = recommended) and the last request another device made */
+  interfaces?: { address: string; name: string; kind: string; recommended: boolean }[];
+  last_contact?: { from: string; via: string; seconds_ago: number } | null;
 }
 
 export function LanPanel({ onChange, testPrefix = 'lan' }: { onChange?: (enabled: boolean) => void; testPrefix?: string }) {
@@ -29,6 +32,13 @@ export function LanPanel({ onChange, testPrefix = 'lan' }: { onChange?: (enabled
     try { setSt(await api.get<LanStatus>('/api/lan')); } catch (e) { setErr(describeError(e)); }
   }, []);
   useEffect(() => { void load(); }, [load]);
+  // P7: while LAN is on, the panel shows whether a device has actually reached this computer (address check
+  // independent of the QR): refreshed every few seconds
+  useEffect(() => {
+    if (!st?.enabled) return;
+    const id = window.setInterval(() => { void load(); }, 4000);
+    return () => window.clearInterval(id);
+  }, [st?.enabled, load]);
   const toggle = async (on: boolean) => {
     setBusy(true); setErr(null);
     try {
@@ -56,9 +66,15 @@ export function LanPanel({ onChange, testPrefix = 'lan' }: { onChange?: (enabled
           <ul className="lan-urls" data-testid={`${testPrefix}-urls`}>
             {st.urls.map((u) => {
               const ok = st.checks.find((c) => u.includes(`//${c.address}:`))?.ok;
-              return <li key={u}><code>{u}{st.join_path}</code>{ok === false && <span className="pill err">{t('lan.not_answering')}</span>}</li>;
+              const iface = st.interfaces?.find((i) => u.includes(`//${i.address}:`));
+              return <li key={u}><code>{u}{st.join_path}</code>{iface && <span className="muted small"> {iface.name ? `${iface.name} · ` : ''}{t(`lobby.address_kind.${iface.kind}`)}</span>}
+                {iface?.recommended && <span className="pill ok">{t('lobby.address_recommended')}</span>}
+                {ok === false && <span className="pill err">{t('lan.not_answering')}</span>}</li>;
             })}
           </ul>
+          <div className={`small ${st.last_contact ? 'ok-text' : 'muted'}`} data-testid={`${testPrefix}-contact`}>
+            {st.last_contact ? t('lan.contact_seen', { from: st.last_contact.from, via: st.last_contact.via, s: st.last_contact.seconds_ago }) : t('lan.contact_none')}
+          </div>
           <div className="muted small">{t('lan.hint_same_network')}</div>
           <div className="muted small">{t('lan.hint_firewall', { port: st.port })}</div>
         </>

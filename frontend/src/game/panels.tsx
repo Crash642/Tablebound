@@ -327,6 +327,11 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf }: {
  * standing in for them). Dismissing hides it on this screen only; the journal keeps the line.
  */
 /** P5/P6: one place deciding what the controls of `heroId` may do now, from the server's turn state. */
+// P6: actions that move the hero, start a fight/conversation or change scene close the cell panel; interact and
+// take keep it open: it re-renders from the new view (an opened chest shows its contents to take, a used object says
+// 'already done', a taken item is gone, everything is disabled with the reason once the turn is spent)
+export const CLOSES_PANEL = new Set(['move', 'attack', 'dialogue_start', 'travel', 'revive']);
+
 export function turnState(view: GameView, heroId: string | null | undefined, busy = false) {
   const myTurn = !!heroId && view.turn.side === 'heroes' && view.turn.active === heroId;
   const dialogue = !!(view.world as { dialogue?: unknown } | null | undefined)?.dialogue;

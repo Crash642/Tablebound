@@ -17,6 +17,7 @@ import { SeatRow } from './Lobby';
 import { disableLibraryNames, useDefs } from './names';
 import {
   Abilities, CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, Inventory, LogList, PausePanel, PendingCheck, QuestList, TeamList, TurnBar, LastCheck, turnState, TurnBanner,
+  CLOSES_PANEL,
 } from './panels';
 import { defIds } from './SoloScreen';
 import type { GameHandle } from './useGame';
@@ -218,9 +219,9 @@ function PhoneHero({ g }: { g: GameHandle }) {
   const legal = view.display?.show_moves === false ? [] : reachable;
   const isLegal = !!sel && reachable.some(([x, y]) => x === sel.x && y === sel.y);
   const target = sel ? view.enemies.find((e) => e.pos.x === sel.x && e.pos.y === sel.y && e.alive)?.id ?? null : null;
-  const cmd = async (type: string, payload?: Record<string, unknown>) => {   // P6: a committed map action closes its panel
+  const cmd = async (type: string, payload?: Record<string, unknown>) => {   // P6: see CLOSES_PANEL
     const r = await g.command(type, payload);
-    if (r?.status === 'committed' && ['move', 'interact', 'take_item', 'attack', 'dialogue_start', 'travel', 'revive'].includes(type)) setSel(null);
+    if (r?.status === 'committed' && CLOSES_PANEL.has(type)) setSel(null);
     return r;
   };
   useEffect(() => {

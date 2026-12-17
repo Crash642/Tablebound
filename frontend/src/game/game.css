@@ -88,7 +88,13 @@ img.g-item-icon { object-fit: contain; padding: 2px; }
 .lobby fieldset { border: none; margin: 0; padding: 5px 0; }
 .seats { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
 .invite { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.qr svg { width: 180px; height: 180px; background: #fff; border-radius: 6px; }
+/* P7: the QR keeps its own whole-pixel size (scale 8, white quiet zone of 4 modules) — never squeezed or smoothed */
+.qr { display: inline-block; line-height: 0; background: #fff; padding: 0; }
+.qr svg { display: block; background: #fff; image-rendering: pixelated; }
+.qr-button { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; padding: 0; cursor: zoom-in; }
+.qr-overlay { position: fixed; inset: 0; z-index: 100; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; cursor: zoom-out; color: #000; }
+.qr-big svg { width: min(90vmin, 720px); height: auto; }
+.qr-overlay-text { font-size: 1.25rem; }
 .code { font-size: 20px; letter-spacing: .08em; user-select: all; }
 .hero-form { display: flex; flex-direction: column; gap: 6px; }
 .field-block { display: flex; flex-direction: column; gap: 2px; }

@@ -18,11 +18,13 @@ import segno
 import uvicorn
 
 
-def mark_lan(app: Any):
+def mark_lan(app: Any, on_request: Any = None):
     async def lan_app(scope, receive, send):
         if scope["type"] in ("http", "websocket"):
             scope = dict(scope)
             scope["tabletop_lan"] = True
+            if on_request is not None:
+                on_request(scope)
         await app(scope, receive, send)
 
     return lan_app
@@ -32,8 +34,127 @@ def is_lan(scope: dict) -> bool:
     return bool(scope.get("tabletop_lan"))
 
 
+# P7: which address goes into the QR. A computer often has VPN and virtual adapters (OpenVPN, VMware, Hyper-V,
+# WSL...) beside its Wi-Fi; a phone on the home network reaches only the real Wi-Fi/Ethernet address, so the
+# addresses are ranked by adapter kind (Windows: GetAdaptersAddresses — type, description, default gateway).
+_VIRTUAL = ("vmware", "virtualbox", "hyper-v", "vethernet", "wsl", "docker", "virtual", "loopback", "bluetooth",
+            "npcap", "kvm", "parallels")
+_VPN = ("vpn", "openvpn", "wireguard", "wintun", "tap-", "tap ", "tun", "tailscale", "zerotier", "hamachi",
+        "radmin", "fortinet", "anyconnect", "pangp", "nordlynx", "dco")
+_KIND_ORDER = {"wifi": 0, "ethernet": 1, "other": 2, "vpn": 3, "virtual": 4}
+
+
+def _private_rank(ip: str) -> int:
+    if ip.startswith("192.168."):
+        return 0
+    if ip.startswith("10."):
+        return 1
+    if ip.startswith("172."):
+        return 2
+    return 3
+
+
+def classify_adapter(name: str, description: str, if_type: int) -> str:
+    text = f"{name} {description}".lower()
+    if any(k in text for k in _VIRTUAL):
+        return "virtual"
+    if if_type in (23, 131) or any(k in text for k in _VPN):      # PPP, tunnel
+        return "vpn"
+    if if_type == 71:
+        return "wifi"
+    if if_type == 6:
+        return "ethernet"
+    return "other"
+
+
+def _windows_adapters() -> list[dict] | None:
+    """IPv4 addresses of the adapters that are up, with name/kind/gateway (None when unavailable)."""
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class SOCKADDR(ctypes.Structure):
+            _fields_ = [("sa_family", ctypes.c_ushort), ("sa_data", ctypes.c_ubyte * 14)]
+
+        class SOCKET_ADDRESS(ctypes.Structure):
+            _fields_ = [("lpSockaddr", ctypes.POINTER(SOCKADDR)), ("iSockaddrLength", ctypes.c_int)]
+
+        class UNICAST(ctypes.Structure):
+            pass
+        UNICAST._fields_ = [("Length", ctypes.c_ulong), ("Flags", ctypes.c_ulong),
+                            ("Next", ctypes.POINTER(UNICAST)), ("Address", SOCKET_ADDRESS)]
+
+        class ADAPTER(ctypes.Structure):
+            pass
+        ADAPTER._fields_ = [
+            ("Alignment", ctypes.c_ulonglong), ("Next", ctypes.POINTER(ADAPTER)), ("AdapterName", ctypes.c_char_p),
+            ("FirstUnicastAddress", ctypes.POINTER(UNICAST)), ("FirstAnycastAddress", ctypes.c_void_p),
+            ("FirstMulticastAddress", ctypes.c_void_p), ("FirstDnsServerAddress", ctypes.c_void_p),
+            ("DnsSuffix", ctypes.c_wchar_p), ("Description", ctypes.c_wchar_p), ("FriendlyName", ctypes.c_wchar_p),
+            ("PhysicalAddress", ctypes.c_ubyte * 8), ("PhysicalAddressLength", ctypes.c_ulong),
+            ("Flags", ctypes.c_ulong), ("Mtu", ctypes.c_ulong), ("IfType", ctypes.c_ulong),
+            ("OperStatus", ctypes.c_int), ("Ipv6IfIndex", ctypes.c_ulong), ("ZoneIndices", ctypes.c_ulong * 16),
+            ("FirstPrefix", ctypes.c_void_p), ("TransmitLinkSpeed", ctypes.c_ulonglong),
+            ("ReceiveLinkSpeed", ctypes.c_ulonglong), ("FirstWinsServerAddress", ctypes.c_void_p),
+            ("FirstGatewayAddress", ctypes.c_void_p)]
+
+        fn = ctypes.windll.iphlpapi.GetAdaptersAddresses
+        fn.argtypes = [wintypes.ULONG, wintypes.ULONG, ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(wintypes.ULONG)]
+        flags = 0x2 | 0x4 | 0x8 | 0x80          # skip anycast/multicast/dns, include gateways
+        size = wintypes.ULONG(16384)
+        for _ in range(4):
+            buf = ctypes.create_string_buffer(size.value)
+            rc = fn(2, flags, None, buf, ctypes.byref(size))
+            if rc == 0:
+                break
+            if rc != 111:            # ERROR_BUFFER_OVERFLOW: retry with the size asked for
+                return None
+        else:
+            return None
+        out: list[dict] = []
+        p = ctypes.cast(buf, ctypes.POINTER(ADAPTER))
+        while p:
+            a = p.contents
+            if a.OperStatus == 1 and a.IfType != 24:
+                kind = classify_adapter(a.FriendlyName or "", a.Description or "", a.IfType)
+                u = a.FirstUnicastAddress
+                while u:
+                    sa = u.contents.Address.lpSockaddr
+                    if sa and sa.contents.sa_family == 2:
+                        ip = ".".join(str(b) for b in bytes(sa.contents.sa_data)[2:6])
+                        out.append({"address": ip, "name": a.FriendlyName or "", "kind": kind,
+                                    "gateway": bool(a.FirstGatewayAddress)})
+                    u = u.contents.Next
+            p = a.Next
+        return out
+    except Exception:  # noqa: BLE001 - a diagnostic aid only: fall back to the portable guess
+        return None
+
+
+def local_interfaces() -> list[dict]:
+    """Private IPv4 addresses of this machine, best first: {address, name, kind, gateway}. No packets are sent."""
+    found = _windows_adapters()
+    if found is None:
+        found = [{"address": ip, "name": "", "kind": "other", "gateway": False} for ip in _socket_ipv4()]
+    seen: dict[str, dict] = {}
+    for f in found:
+        ip = f["address"]
+        if ip.startswith("127.") or ip.startswith("169.254.") or ip in seen:
+            continue
+        seen[ip] = f
+    return sorted(seen.values(), key=lambda f: (_KIND_ORDER.get(f["kind"], 2), not f["gateway"],
+                                                _private_rank(f["address"]), f["address"]))
+
+
 def local_ipv4() -> list[str]:
-    """Best-effort private addresses of this machine; no packets are sent."""
+    """Best-effort private addresses of this machine, the one a phone most likely reaches first."""
+    return [f["address"] for f in local_interfaces()]
+
+
+def _socket_ipv4() -> list[str]:
+    """Portable fallback (no adapter details); no packets are sent."""
     ips: set[str] = set()
     try:
         for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
@@ -50,7 +171,13 @@ def local_ipv4() -> list[str]:
 
 
 def qr_svg(url: str) -> str:
-    return segno.make(url, error="m").svg_inline(scale=6, dark="#000", light="#fff")
+    """P7: black on white with the standard 4-module quiet zone, whole-pixel modules, crisp edges (no
+    anti-aliased module borders when the browser scales it) — the client shows it at an integer scale."""
+    qr = segno.make(url, error="m")
+    side = qr.symbol_size(scale=1, border=4)[0]
+    svg = qr.svg_inline(scale=8, border=4, dark="#000", light="#fff")
+    # viewBox in pixel units of the scaled drawing so the large view can stretch it without cropping
+    return svg.replace("<svg ", f'<svg shape-rendering="crispEdges" viewBox="0 0 {side * 8} {side * 8}" ', 1)
 
 
 class LanServer:
@@ -60,6 +187,7 @@ class LanServer:
         self._task: asyncio.Task | None = None
         self._switch = asyncio.Lock()  # enable/disable never interleave
         self.last_error: str | None = None
+        self.last_contact: dict | None = None   # P7: proof that another device reached the listener
 
     @property
     def running(self) -> bool:
@@ -89,7 +217,7 @@ class LanServer:
             except OSError as e:
                 self.last_error = str(e)
                 raise
-            config = uvicorn.Config(mark_lan(self.app), host=self.host, port=self.port, lifespan="off",
+            config = uvicorn.Config(mark_lan(self.app, self._seen), host=self.host, port=self.port, lifespan="off",
                                     log_level="warning", ws="websockets")
             config.load()
             server = uvicorn.Server(config)
@@ -115,6 +243,16 @@ class LanServer:
             if task is not None:
                 await task
             await server.shutdown()
+
+    def _seen(self, scope: dict) -> None:
+        """Remember the last request that came over the LAN: from which device address and to which of our
+        addresses (Host header). Never the path or a token."""
+        import time
+        client = (scope.get("client") or ("", 0))[0]
+        host = next((v.decode("latin-1") for k, v in scope.get("headers", []) if k == b"host"), "")
+        own = set(local_ipv4()) | {"127.0.0.1"}
+        if client and client not in own:
+            self.last_contact = {"from": client, "via": host.split(":")[0], "at": time.time()}
 
     def urls(self) -> list[str]:
         hosts = local_ipv4() if self.host in ("0.0.0.0", "") else [self.host]
@@ -145,7 +283,17 @@ class LanServer:
                     diag.append("self_check")
         if self.last_error and not self.running:
             diag.append("last_error")
+        import time
+        contact = None
+        if self.running and self.last_contact:
+            contact = dict(self.last_contact, seconds_ago=int(time.time() - self.last_contact["at"]))
+            contact.pop("at", None)
+        ifaces = {f["address"]: f for f in (local_interfaces() if all_ifaces else [])}
         return {"enabled": self.running, "port": self.port, "addresses": addrs,
+                "interfaces": [{"address": a, "name": ifaces.get(a, {}).get("name", ""),
+                                "kind": ifaces.get(a, {}).get("kind", "other"),
+                                "recommended": i == 0} for i, a in enumerate(addrs)],
+                "last_contact": contact,
                 "urls": [f"http://{a}:{self.port}" for a in addrs] if self.running else [],
                 "join_path": "/play/join", "diagnostics": diag, "checks": checks,
                 "error": self.last_error if not self.running else None}

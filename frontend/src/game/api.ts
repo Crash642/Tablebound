@@ -319,7 +319,10 @@ export interface Lobby {
   you: { kind: string; seat: string | null };
 }
 
-export interface Invite { code: string; role: string; expires_at: string; urls: string[]; qr_svg: string | null; lan_enabled: boolean }
+export interface InviteAddress { url: string; address: string; kind: 'wifi' | 'ethernet' | 'other' | 'vpn' | 'virtual'; name: string; manual_url: string; qr_svg: string }
+export interface Invite { code: string; role: string; expires_at: string; urls: string[]; qr_svg: string | null; lan_enabled: boolean;
+  /** P7: every address with its own QR (first = recommended Wi-Fi/Ethernet) and the page for typing the code */
+  alternatives?: InviteAddress[]; manual_url?: string | null }
 
 export const lobby = {
   create: (campaign_id: string, version: number, mode: string) => call<Lobby>('POST', `${PLAY}/lobbies`, { campaign_id, version, mode }),

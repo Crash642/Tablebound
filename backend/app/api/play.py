@@ -42,7 +42,7 @@ from app.play.hub import PROTOCOL, PConn, PlayHub, render
 from app.play.lobby import Forbidden, Lobby
 from app.play.principal import Pairing, PlayEngine, PlayPrincipal, command_policy, resolver
 from app.play.testplay import DebugIn, PlayStore, create_test
-from app.services.lan import is_lan, qr_svg
+from app.services.lan import is_lan, local_interfaces, qr_svg
 from app.store.db import Store
 from app.store.errors import Conflict, Gated, NotFound, StoreError
 from app.store.playthroughs import PlayCommand, StaleRevision, audience_for, visible_log
@@ -264,9 +264,20 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
             raise Conflict("solo_no_phones", "В одиночной игре герои ведутся с компьютера")
         code, expires = svc.pairing.create_invite(pid, body.role)
         running = bool(svc.lan is not None and getattr(svc.lan, "running", False))
-        urls = [f"{u}/play/join#pair={code}" for u in svc.lan.urls()] if running else []
+        bases = svc.lan.urls() if running else []
+        urls = [f"{u}/play/join#pair={code}" for u in bases]
+        # P7: every address with its own QR and adapter kind (the first is the recommended Wi-Fi/Ethernet one), and
+        # the plain page for typing the code by hand
+        kinds = {i["address"]: i for i in (local_interfaces() if running else [])}
+        alts = []
+        for base, url in zip(bases, urls):
+            host = base.split("//", 1)[-1].rsplit(":", 1)[0]
+            k = kinds.get(host, {})
+            alts.append({"url": url, "address": host, "kind": k.get("kind", "other"), "name": k.get("name", ""),
+                         "manual_url": f"{base}/phone", "qr_svg": qr_svg(url)})
         return {"code": code, "role": body.role, "expires_at": expires, "urls": urls,
-                "qr_svg": qr_svg(urls[0]) if urls else None, "lan_enabled": running}
+                "qr_svg": alts[0]["qr_svg"] if alts else None, "alternatives": alts,
+                "manual_url": alts[0]["manual_url"] if alts else None, "lan_enabled": running}
 
     @ep("get", "/{pid}/devices")
     def devices(pid: str, request: Request):
