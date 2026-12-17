@@ -14,7 +14,7 @@ import { useT } from '../i18n';
 import { Board } from './Board';
 import { useDefs } from './names';
 import {
-  Abilities, CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, Inventory, LogList, PausePanel,
+  Abilities, CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, Inventory, LogList, OutcomeCard, PausePanel,
   QuestList, Statuses, TeamList, TurnBanner, turnState, CLOSES_PANEL,
 } from './panels';
 import { HeroToken } from './Icon';
@@ -192,6 +192,7 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
       {feedback.length > 0 && <ActionFeedback view={view} entries={feedback} nameOf={nameOf} onDone={clearFeedback} />}
       <PhysicalRoll view={view} heroIds={heroIds} cmd={cmd} />
       {view.pause && <PausePanel view={view} heroIds={heroIds} cmd={cmd} logs={g.logs} host={layout === 'side'} />}
+      {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host={layout === 'side'} />}
       <DialoguePanel view={view} cmd={cmd} />
       <ChallengesPanel view={view} heroIds={heroIds} cmd={cmd} />
     </>
@@ -199,7 +200,7 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
   const busyDock = myPending || myPause || myDialogue || !!view.pause || !!view.world?.dialogue;
   // a roll card fits the normal dock: the map keeps its size when a result appears (it never jumps under a finger)
   const dockMode = busyDock ? 'focus' : 'play';
-  const blockedOthers = !!view.pause || !!view.pending || !!view.world?.dialogue;
+  const blockedOthers = !!view.pause || !!view.pending || !!view.world?.dialogue || !!view.outcome;
 
   return (
     <div className={`pp pp-${layout}`} data-testid={layout === 'phone' ? 'phone-hero' : 'player-panel'} data-hero={hero?.id} data-dock={dockMode}>
@@ -278,7 +279,7 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
           {hud.sub && <span className="pp-state-sub" data-testid="phone-turn-sub">{hud.sub}</span>}
           {ts.reason && ts.reason !== 'over' && ts.reason !== 'not_your_turn' && hud.key === 'mine' && <span className="pp-state-sub" data-testid="end-blocked">{t(`play.end_blocked.${ts.reason}`)}</span>}
         </div>
-        {hero && (myTurn || hud.key === 'mine') && (
+        {hero && !view.outcome && (myTurn || hud.key === 'mine') && (
           <button className="pp-end-btn" disabled={!ts.canEnd} onClick={() => void cmd('end_turn', { hero: (activeMine ?? hero).id })} data-testid="end-turn"
             title={ts.reason ? t(`play.end_blocked.${ts.reason}`) : undefined}>
             {t('hud.end_turn')}

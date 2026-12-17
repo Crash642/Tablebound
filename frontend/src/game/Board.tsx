@@ -299,13 +299,15 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
       if (ch.pos.x == null || ch.pos.y == null) continue;
       const cx = ch.pos.x * CELL + CELL / 2, cy = ch.pos.y * CELL + CELL / 2;
       const col = !ch.alive ? COLORS.dead : ch.side === 'hero' ? heroColor(view.heroes.findIndex((h) => h.id === ch.id)) : COLORS[ch.side];
-      g.globalAlpha = ch.hidden ? 0.5 : 1;
+      // playtest: the fallen lie there small and faded with a skull — never mistaken for someone still standing
+      const k = ch.alive ? 1 : 0.68;
+      g.globalAlpha = ch.hidden ? 0.5 : ch.alive ? 1 : 0.6;
       // a constant dark outline so a token reads on any map art (not a turn marker)
       g.fillStyle = 'rgba(6, 10, 14, .8)';
-      tokenPath(ch.side, cx, cy, CELL * 0.43);
+      tokenPath(ch.side, cx, cy, CELL * 0.43 * k);
       g.fill();
       g.fillStyle = col;
-      tokenPath(ch.side, cx, cy, CELL * 0.37);
+      tokenPath(ch.side, cx, cy, CELL * 0.37 * k);
       g.fill();
       // the own hero on a personal map: a gold ring (the shared field never marks anyone)
       if (ch.id === meId && !publicMode) {
@@ -327,15 +329,15 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
         g.lineWidth = 3;
         g.strokeRect(ch.pos.x * CELL + 2, ch.pos.y * CELL + 2, CELL - 4, CELL - 4);
       }
-      const glyph = ch.alive ? charGlyph(ch) : null;
+      const glyph = ch.alive ? charGlyph(ch) : 'skull';
       if (glyph) {
-        drawIcon(g, glyph, cx, cy + (ch.side === 'enemy' ? -CELL * 0.02 : 0), CELL * 0.42, { cc: '#fff', bg: col });
+        drawIcon(g, glyph, cx, cy + (ch.side === 'enemy' ? -CELL * 0.02 : 0), CELL * 0.42 * k, { cc: '#fff', bg: col });
       } else {
         g.fillStyle = '#fff';
         g.font = `bold ${CELL * 0.3}px sans-serif`;
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.fillText(ch.alive ? initials(ch.name) : '✝', cx, cy + 2);
+        g.fillText(initials(ch.name), cx, cy + 2);
       }
       g.globalAlpha = 1;
     }
@@ -510,7 +512,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     return (
       <div className={`board board-nogrid ${className ?? ''}`} data-testid={testId}>
         <h3>{view.scene.name}</h3>
-        <p className="muted">{t('play.no_grid')}</p>
+        {!view.outcome && <p className="muted">{t('play.no_grid')}</p>}
       </div>
     );
   }

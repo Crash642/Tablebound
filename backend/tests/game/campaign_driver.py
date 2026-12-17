@@ -8,7 +8,6 @@ Every command goes through the reducer; nothing in the state is edited by hand.
 
 from __future__ import annotations
 
-from collections import deque
 from typing import Any, Callable, Iterable
 
 from app.game import grid
@@ -136,19 +135,7 @@ class Driver:
 
     def _dist_field(self, goals: Iterable[tuple[int, int]]) -> dict[tuple[int, int], int]:
         sp = self._space()
-        dist: dict[tuple[int, int], int] = {}
-        q: deque = deque()
-        for g in goals:
-            if sp.static_free(g) and g not in sp.blocked_objects:
-                dist[g] = 0
-                q.append(g)
-        while q:
-            c = q.popleft()
-            for n in grid.neighbours(c, sp.adjacency):
-                if n not in dist and sp.passable(n):
-                    dist[n] = dist[c] + 1
-                    q.append(n)
-        return dist
+        return grid.distances_to(sp, [g for g in goals if sp.static_free(g) and g not in sp.blocked_objects])
 
     def near_cells(self, cell: tuple[int, int]) -> set[tuple[int, int]]:
         sp = self._space()

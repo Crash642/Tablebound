@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { mediaObjectUrl } from './api';
 import { ICONS, charGlyph, heroColor, itemIcon, type IconDef, type IconName } from './icons';
+import type { DefInfo } from './names';
 
 /** The game's own pictogram as inline SVG (same path data as the board canvas). */
 export function IconSvg({ name, size = 24, cc = '#fff', bg = '#000', tint, className }: { name: IconName; size?: number; cc?: string; bg?: string; tint?: string; className?: string }) {
@@ -30,7 +31,8 @@ export function HeroToken({ index, classId, size = 40 }: { index: number; classI
   );
 }
 
-export function DefIcon({ name, icon, refId, className = 'g-item-icon' }: { name: string; icon?: string | null; refId?: string; className?: string }) {
+export function DefIcon({ def, className = 'g-item-icon' }: { def: DefInfo; className?: string }) {
+  const { name, icon } = def;
   const [src, setSrc] = useState<{ id: string; url: string | null } | null>(null);
   useEffect(() => {
     if (!icon) return;
@@ -42,7 +44,7 @@ export function DefIcon({ name, icon, refId, className = 'g-item-icon' }: { name
   }, [icon]);
   const url = icon && src?.id === icon ? src.url : null;
   if (url) return <img className={className} src={url} alt="" aria-hidden="true" data-testid="def-icon-img" />;
-  const own = refId ? itemIcon(refId) : null;
+  const own = itemIcon(def);
   if (own) return <span className={className} aria-hidden="true" data-testid="def-icon-own"><IconSvg name={own.icon} size={26} cc="#efe6cf" tint={own.tint} /></span>;
   return <span className={className} aria-hidden="true" data-testid="def-icon-ph">{(name[0] ?? '?').toUpperCase()}</span>;
 }

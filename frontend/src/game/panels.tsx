@@ -4,11 +4,13 @@
  * (accepted / refused with a reason) is shown as is. Nothing here computes game outcomes.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { navigate } from '../app/router';
 import { errorText, useT } from '../i18n';
+import { play } from './api';
 import { cellAt } from './Board';
 import { DefIcon } from './Icon';
 import type { DefInfo } from './names';
-import type { CharView, ExitView, GameView, LogEntry, MeView, ObjView } from './types';
+import type { CharView, ExitView, GameView, LogEntry, MeView, ObjView, Reach } from './types';
 import { STAT_KEYS } from './types';
 
 /** keepPanel: a step of a two-command action (go there, then do it) — the cell panel stays on the target */
@@ -153,7 +155,7 @@ export function Inventory({ me, nameOf, cmd, canAct, big, target }: { me: MeView
           const sameWorn = (opts?.carried.find((c) => c.item === id)?.actions ?? []).some((a) => a.type === 'equip' && a.replaces === id);
           return (
             <li key={id} className="g-item" data-testid={`item-${id}`}>
-              <DefIcon name={d.name} icon={d.icon} refId={id} />
+              <DefIcon def={d} />
               <div className="grow">
                 <strong>{d.name}</strong>{n > 1 && <span className="muted"> ×{n}</span>}
                 {d.flavor && <div className="muted small clamp g-flavor" data-testid="item-flavor">{d.flavor}</div>}
@@ -259,20 +261,33 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onCl
     const r = await cmd('move', { hero: H, x: to[0], y: to[1] }, { keepPanel: true }) as { status?: string } | null;
     if (r?.status === 'committed') await cmd(type, payload);
   };
+  const far = (a: { available: boolean; reason: string | null }) => !a.available && (a.reason === 'too_far' || a.reason === 'out_of_range');
   const sbtn = (key: string, label: ReactNode, a: { available: boolean; reason: string | null }, type: string, payload: Record<string, unknown>, primary = false,
-    approach?: [number, number] | null) => approach && !a.available && (a.reason === 'too_far' || a.reason === 'out_of_range') ? (
+    reach?: Reach | null) => reach?.approach && far(a) ? (
     <span key={key} className="act-with-reason">
-      <button className={primary ? 'primary' : ''} disabled={!canAct} onClick={() => void approachThen(approach, type, payload)}
-        data-testid={`act-${key}`} data-approach={approach.join(',')}>{t('play.act.approach')}{label}</button>
+      <button className={primary ? 'primary' : ''} disabled={!canAct} onClick={() => void approachThen(reach.approach!, type, payload)}
+        data-testid={`act-${key}`} data-approach={reach.approach.join(',')}>{t('play.act.approach')}{label}</button>
     </span>
   ) : (
     <span key={key} className="act-with-reason">
       <button className={primary ? 'primary' : ''} disabled={!canAct || !a.available} title={why(a) || undefined}
         onClick={() => void cmd(type, payload)} data-testid={`act-${key}`} data-reason={a.reason ?? ''}>{label}</button>
-      {!a.available && a.reason && !TURN_WIDE.has(a.reason) && <span className="muted small act-reason" data-testid={`act-reason-${key}`}>{why(a)}</span>}
+      {/* a far target with a step towards it says so once, on that step (below), not on every action */}
+      {!a.available && a.reason && !TURN_WIDE.has(a.reason) && !(reach?.toward && far(a)) && <span className="muted small act-reason" data-testid={`act-reason-${key}`}>{why(a)}</span>}
     </span>
   );
-  const actButtons = (o: ObjView) => (acts?.objects[o.id]?.interactions ?? []).filter((a) => a.reason !== 'not_available' && a.reason !== 'already_done').map((a) => {
+  // playtest: out of reach this turn — one ordinary move along the shortest walk (the next turns go on from there)
+  const towardBtn = (key: string, reach?: Reach | null) => reach?.toward ? (
+    <span key={`toward-${key}`} className="act-with-reason">
+      <button disabled={!canAct} onClick={() => void cmd('move', { hero: H, x: reach.toward![0], y: reach.toward![1] })}
+        data-testid={`act-toward-${key}`} data-toward={reach.toward.join(',')}>{t('play.act.toward')}</button>
+      <span className="muted small act-reason">{t('play.toward_hint')}</span>
+    </span>
+  ) : null;
+  const exits = (view.exits ?? []).filter((e) => e.x === cell.x && e.y === cell.y);
+  // a hatch or a gate standing on an exit: the exit's own «go» (with the party roll call) is the one way to leave
+  const actButtons = (o: ObjView) => (acts?.objects[o.id]?.interactions ?? []).filter((a) => a.reason !== 'not_available' && a.reason !== 'already_done'
+    && !(a.action === 'travel' && exits.length > 0)).map((a) => {
     // the server's own list: actions that do not exist in this state are hidden, the rest show why they are closed
     // D24: what the action really does, from the server's op hints (nothing invented, nothing hidden revealed)
     const fx = (a.effects ?? []).map((h) => h.kind === 'heal' ? t(h.target === 'party' ? 'play.hint.heal_party' : 'play.hint.heal', { n: h.amount ?? 0 })
@@ -283,19 +298,18 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onCl
     const fullNow = healFx.length > 0 && !a.spent && healFx.every((h) => (h.target === 'party' ? party : [hero])
       .every((c) => c && c.hp >= c.max_hp));
     const hint = [a.kind === 'check' && a.stat ? `${t(`stat.${a.stat}`)}${a.difficulty != null ? `, ${tOr(t, `enum.difficulty.${a.difficulty}`, String(a.difficulty))}` : ''}` : '',
-      a.needs_key ? t('play.act_needs_key') : '', ...(a.spent ? [t('play.hint.spent')] : fx),
+      a.key === 'missing' ? t('play.act_needs_key') : a.key === 'held' ? t('play.act_has_key') : '', ...(a.spent ? [t('play.hint.spent')] : fx),
       fullNow ? t('play.hint.hp_full') : '',
       // UX audit: a meaningful check ends the turn whatever the result — say so before the click
       a.kind === 'check' ? t('play.hint.ends_turn') : ''].filter(Boolean).join(' · ');
     const rest = a.action === 'use' && (a.effects ?? []).some((h) => h.kind === 'heal');
     return sbtn(`${a.action}-${o.id}`, <>{rest ? t('play.act.rest') : tOr(t, `play.act.${a.action}`, a.action)}{hint && <span className="muted small"> ({hint})</span>}</>, a,
-      'interact', { hero: H, object: o.id, action: a.action }, false, acts?.objects[o.id]?.approach);
+      'interact', { hero: H, object: o.id, action: a.action }, false, acts?.objects[o.id]);
   });
   // D16: one take per concrete item of this object, labelled with the item (and the object when several are here)
   const takeButtons = (o: ObjView) => (acts?.objects[o.id]?.take ?? []).map((x) =>
     sbtn(`take-${o.id}-${x.item}`, <>{t('play.act.take')} {nameOf(x.item).name}{x.count > 1 ? ` ×${x.count}` : ''}{objs.length > 1 ? <span className="muted small"> ({o.name})</span> : null}</>,
-      x, 'take_item', { hero: H, object: o.id, item: x.item }, false, acts?.objects[o.id]?.approach));
-  const exits = (view.exits ?? []).filter((e) => e.x === cell.x && e.y === cell.y);
+      x, 'take_item', { hero: H, object: o.id, item: x.item }, false, acts?.objects[o.id]));
   const exitAvail = (e: ExitView) => {
     const reason = !e.condition_met ? 'condition_unmet'
       : e.party_near && !e.party_near.includes(H) ? 'too_far'
@@ -306,19 +320,20 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onCl
     items.push(
       <div key={`exit-${e.transition}`} className="act-group" data-testid={`exit-${e.transition}`}>
         <div><strong>{t('play.exit')}</strong> <span className="muted">{e.to_scene_name ?? t('play.exit_unknown')}{e.condition_met ? '' : ` · ${t('play.exit_closed')}`}</span></div>
-        {(e.party_near || e.party_far) && (
-          // D37: everyone must gather here and agree — show who is here and who is still away
+        {(e.party_near ?? []).length + (e.party_far ?? []).length > 1 && (
+          // D37: everyone must gather here and agree — show who is here and who is still away (a lone hero needs no roll call)
           <div className="muted small" data-testid={`exit-party-${e.transition}`}>
             {t('play.exit_near', { who: (e.party_near ?? []).map((h) => charName(view, h)).join(', ') || '—' })}
             {(e.party_far ?? []).length > 0 && <> · <span className="warn">{t('play.exit_far', { who: (e.party_far ?? []).map((h) => charName(view, h)).join(', ') })}</span></>}
           </div>
         )}
-        <div className="act-buttons">{sbtn(`travel-${e.transition}`, t('play.act.travel'), exitAvail(e), 'travel', { hero: H, transition: e.transition }, true)}</div>
+        <div className="act-buttons">{towardBtn(`exit-${e.transition}`, acts?.exits?.[e.transition])}
+          {sbtn(`travel-${e.transition}`, t('play.act.travel'), exitAvail(e), 'travel', { hero: H, transition: e.transition }, true, acts?.exits?.[e.transition])}</div>
       </div>,
     );
   }
   for (const o of objs) {
-    const buttons = [...actButtons(o), ...takeButtons(o)];
+    const buttons = [towardBtn(o.id, acts?.objects[o.id]), ...actButtons(o), ...takeButtons(o)].filter(Boolean);
     items.push(
       <div key={o.id} className="act-group" data-testid={`obj-${o.id}`}>
         <div><strong>{o.name}</strong> <span className="muted">{o.subtype ? t(`play.subtype.${o.subtype}`) : t('play.loose_item')}{o.state !== 'default' ? ` · ${t(`play.state.${o.state}`)}` : ''}</span></div>
@@ -336,8 +351,10 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onCl
       const payload: Record<string, unknown> = a.type === 'talk' ? { hero: H, npc: c.id } : a.type === 'unarmed' ? { hero: H, target: c.id, unarmed: true } : { hero: H, target: c.id };
       const type = a.type === 'talk' ? 'dialogue_start' : a.type === 'revive' ? 'revive' : 'attack';
       const ends = a.type === 'attack' || a.type === 'unarmed';
-      return sbtn(`${a.type}-${c.id}`, <>{t(LABEL[a.type])}{ends && <span className="muted small"> ({t('play.hint.ends_turn')})</span>}</>, a, type, payload, a.type === 'attack' || a.type === 'talk', a.approach);
+      return sbtn(`${a.type}-${c.id}`, <>{t(LABEL[a.type])}{ends && <span className="muted small"> ({t('play.hint.ends_turn')})</span>}</>, a, type, payload, a.type === 'attack' || a.type === 'talk', a);
     });
+    const toward = towardBtn(c.id, list.find((a) => a.toward));
+    if (toward) buttons.unshift(toward);
     items.push(
       <div key={c.id} className="act-group" data-testid={`${c.side === 'enemy' ? 'enemy' : c.side === 'npc' ? 'npc' : 'char'}-${c.id}`}>
         <div><strong>{c.name}</strong>{c.side !== 'npc' && <span className="muted"> {t('play.hp_value', { hp: c.hp, max: c.max_hp })}</span>}</div>
@@ -423,6 +440,8 @@ export function PausePanel({ view, heroIds, gm, cmd, logs, host }: { view: GameV
   const text = p.text || view.world?.narrative?.text || (p.data?.text as string | undefined) || lastNarration(logs);
   const mine = gm ? p.awaiting.includes('gm') : heroIds.filter((h) => p.awaiting.includes(h));
   const canAck = gm ? p.awaiting.includes('gm') : (mine as string[]).length > 0;
+  // playtest: «waiting for…» and «don't wait» only concern other people — never the viewer's own heroes (solo)
+  const others = p.awaiting.filter((a) => (gm ? a !== 'gm' : !heroIds.includes(a)));
   const ack = (accept: boolean) => {
     const bind = ackBinding(p);
     if (gm) void cmd('ack', { accept, ...bind });
@@ -433,12 +452,45 @@ export function PausePanel({ view, heroIds, gm, cmd, logs, host }: { view: GameV
       <h3>{t(`play.pause.${p.kind}`)}</h3>
       {p.kind === 'transition' && p.to_scene_name && <p data-testid="pause-to-scene">{t('play.pause.to_scene', { name: p.to_scene_name })}</p>}
       {text ? <p className="narrative" data-testid="narrative-text">{text}</p> : p.kind !== 'transition' && <p className="muted">{t('play.pause.no_text')}</p>}
-      <div className="muted">{t('play.pause.awaiting', { who: p.awaiting.map((a) => (a === 'gm' ? t('play.gm') : charName(view, a))).join(', ') || '—' })}</div>
+      {others.length > 0 && <div className="muted" data-testid="pause-awaiting">{t('play.pause.awaiting', { who: others.map((a) => (a === 'gm' ? t('play.gm') : charName(view, a))).join(', ') })}</div>}
       <div className="row">
         {canAck && <button className="primary" onClick={() => ack(true)} data-testid="pause-ack" autoFocus>{p.kind === 'transition' ? t('play.pause.accept') : t('play.pause.continue')}</button>}
         {canAck && p.kind === 'transition' && <button onClick={() => ack(false)} data-testid="pause-decline">{t('play.pause.decline')}</button>}
-        {host && p.kind === 'narrative' && p.awaiting.length > 0 && <button onClick={() => void cmd('narrative_skip_wait', {})} data-testid="pause-skip">{t('play.pause.skip_wait')}</button>}
+        {host && p.kind === 'narrative' && others.length > 0 && <button onClick={() => void cmd('narrative_skip_wait', {})} data-testid="pause-skip">{t('play.pause.skip_wait')}</button>}
       </div>
+    </section>
+  );
+}
+
+/** Playtest: the end of the adventure is a card of its own — what happened, how long it took, what was achieved — and
+ * on the host device the one way on: save the finished game (the menu then shows it as won/lost) and return. */
+export function OutcomeCard({ view, logs, host }: { view: GameView; logs: LogEntry[]; host: boolean }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  if (!view.outcome) return null;
+  const text = view.world?.narrative?.text || lastNarration(logs);
+  const done = view.quests.filter((q) => q.status === 'done').map((q) => q.name ?? q.title).filter(Boolean);
+  const save = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await play.saveAndFinish(view.id);
+      navigate('/');
+    } catch (e) {
+      setErr(errorText(e as { code: string; message: string }));
+      setBusy(false);
+    }
+  };
+  return (
+    <section className={`outcome-card outcome-${view.outcome}`} data-testid="outcome-card" role="status">
+      <h3>{t(`play.outcome.${view.outcome}`)}</h3>
+      {text && <p className="narrative" data-testid="outcome-text">{text}</p>}
+      <p className="muted small">{t('play.end.rounds', { n: view.round })}</p>
+      {done.length > 0 && <p className="small" data-testid="outcome-quests">{t('play.end.quests_done', { list: done.join(', ') })}</p>}
+      {host ? <button className="primary" disabled={busy} onClick={() => void save()} data-testid="outcome-save">{t('play.end.save_exit')}</button>
+        : <p className="muted small">{t('play.end.host_saves')}</p>}
+      {err && <p className="err small" role="alert">{err}</p>}
     </section>
   );
 }
@@ -602,6 +654,8 @@ export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: stri
     case 'enemy_control': return t('log.enemy_control', { mode: t(`play.enemy.${d.mode}`) });
     case 'outcome': return t(`play.outcome.${d.outcome}`);
     case 'quest_started': return t('log.quest_started', { name: String(d.name ?? d.quest) });
+    // a take already names what was taken (`told`); a gain from a trigger, a dialogue or an opened find is told here
+    case 'item_gained': return d.told ? '' : t('log.item_gained', { hero: n(d.hero), item: nameOf(String(d.item)).name });
     case 'quest_done': return t('log.quest_done', { name: quest(d.quest) });
     case 'trap_triggered': return t('log.trap_triggered', { hero: n(d.hero) });
     case 'transition_proposed': return t('log.transition_proposed', { hero: n(d.by) });

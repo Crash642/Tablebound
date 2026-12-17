@@ -328,16 +328,29 @@ export function heroColor(index: number): string {
 }
 
 /** A built-in picture for an inventory entry when the local media pack has none (by the definition's kind). */
-export function itemIcon(ref: string): { icon: IconName; tint?: string; glyph?: boolean } | null {
-  const [kind, group = ''] = ref.split('.');
-  if (kind === 'weapon') return { icon: /bow|crossbow|sling/.test(ref) ? 'bow' : /dagger|knife/.test(ref) ? 'dagger' : /axe/.test(ref) ? 'axe' : 'sword', glyph: true };
-  if (kind === 'gear') return { icon: 'shield', glyph: true };
-  if (kind === 'consumable') return { icon: 'potion', tint: /heal/.test(group + ref) ? '#d8443c' : /mana|magic/.test(ref) ? '#4f93e8' : '#4fbf6a' };
-  if (kind === 'world_object' && group === 'key') return { icon: 'key', tint: tintOf(ref, BRASS) };
-  if (kind === 'tool') return { icon: 'wheel' };
-  if (kind === 'ability') return { icon: 'star', glyph: true };
-  if (kind === 'item') return { icon: 'item' };
-  return null;
+export function itemIcon(d: { id: string; kind?: string; subtype?: string | null; slot?: string | null; category?: string | null }): { icon: IconName; tint?: string; glyph?: boolean } | null {
+  const ref = d.id;
+  switch (d.kind) {
+    case 'weapon':
+      return { icon: d.category === 'ranged' ? (/dagger|knife|knives|javelin/.test(ref) ? 'dagger' : 'bow') : d.category === 'magic' ? 'star'
+        : /dagger|knife|knives|rapier/.test(ref) ? 'dagger' : /axe/.test(ref) ? 'axe' : 'sword', glyph: true };
+    case 'gear':
+      return d.slot === 'accessory' ? { icon: 'medallion' } : d.slot === 'armor' ? { icon: 'helmet', glyph: true } : { icon: 'shield', glyph: true };
+    case 'consumable':
+      return /scroll/.test(ref) ? { icon: 'scroll', glyph: true }
+        : { icon: 'potion', tint: /heal/.test(ref) ? '#d8443c' : /mana|magic/.test(ref) ? '#4f93e8' : '#4fbf6a' };
+    case 'tool':
+      return { icon: 'wheel' };
+    case 'ability':
+      return { icon: 'star', glyph: true };
+    case 'item':
+      return /document|note|letter|map|chart|journal|page/.test(ref) ? { icon: 'scroll', glyph: true }
+        : /valuable|gem|coin|jewel/.test(ref) ? { icon: 'gem', glyph: true } : /trophy/.test(ref) ? { icon: 'crown', glyph: true } : { icon: 'item' };
+    case 'world_object':     // portable world objects: keys (codes, seals too) and story things
+      return d.subtype === 'key' ? { icon: 'key', tint: tintOf(ref, BRASS) } : { icon: 'tome' };
+    default:
+      return null;
+  }
 }
 
 // ------------------------------------------------------------------ canvas

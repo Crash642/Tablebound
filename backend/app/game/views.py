@@ -252,7 +252,10 @@ def _names(ctx: "EngineContext", view: dict[str, Any]) -> dict[str, dict[str, An
     for r in sorted(refs):
         d = ctx.catalog.defs.get(r)
         if d is not None:
-            out[r] = {"name": d.name, "icon": d.media.icon}
+            out[r] = {"name": d.name, "icon": d.media.icon, "kind": d.kind}
+            for k in ("subtype", "slot", "category"):        # what kind of thing it is: the UI's own pictogram
+                if getattr(d, k, None):
+                    out[r][k] = getattr(d, k)
             if d.flavor:        # D28: the player-facing line; the technical description never leaves the Workshop
                 out[r]["flavor"] = d.flavor
     return out

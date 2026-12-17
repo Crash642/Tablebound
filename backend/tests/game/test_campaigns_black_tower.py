@@ -128,6 +128,11 @@ def test_victory_route_solo_front_door(version):
     assert d.logged("combat_started") and d.logged("death")
     if WORLD:
         assert d.pt.quests["bt.quest.signal"]["status"] == "done"
+    # playtest: the ending's narration is read and closed like any other — the game is over, the pause is not stuck
+    assert d.pt.pause is not None and d.pt.pause.kind == "narrative"
+    d.do({"type": "ack", "hero": d.pt.pause.awaiting[0], "accept": True})
+    assert d.pt.pause is None and d.pt.outcome == "victory"
+    assert d.try_({"type": "end_turn", "hero": "tarn"}).rejection.code == "game_over"
 
 
 def test_victory_is_reproducible_from_the_same_seed(version):

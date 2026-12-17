@@ -276,7 +276,7 @@ export function LastCheck({ view, logs, nameOf }: { view: GameView; logs: LogEnt
 
 // ------------------------------------------------------------------ what an action without a roll did
 
-const QUIET = new Set(['moved', 'turn_started', 'end_turn', 'round_started', 'started', 'check_pending', 'narrative', 'narrate',
+const QUIET = new Set(['moved', 'turn_started', 'end_turn', 'round_started', 'started', 'check_pending', 'narrative',
   'scene_entered', 'transition_proposed', 'dialogue_started', 'dialogue_choice', 'enemy_spotted', 'combat_started']);
 
 /** Night task §2: the visible result of the player's own action that needed no roll (an item taken, a door unlocked,

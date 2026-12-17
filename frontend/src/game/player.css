@@ -138,6 +138,13 @@
 .pp .tag-ends::before { content: '⏎ '; }
 .pp .pause-panel { background: var(--pp-card); border: 1px solid var(--pp-gold); box-shadow: none; border-radius: 14px; padding: 10px 12px; }
 .pp .pause-panel h3 { font-size: 15px; color: var(--pp-gold); text-transform: uppercase; letter-spacing: .05em; }
+.pp .outcome-card { background: var(--pp-card); border: 1px solid var(--pp-gold); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; text-align: center; }
+.pp .outcome-card h3 { margin: 0; font-size: 24px; letter-spacing: .04em; color: var(--pp-gold); }
+.pp .outcome-card.outcome-defeat { border-color: #d8443c; }
+.pp .outcome-card.outcome-defeat h3 { color: #ff8b80; }
+.pp .outcome-card .narrative { margin: 0; }
+.pp .outcome-card p { margin: 0; }
+.pp .outcome-card button { align-self: center; min-height: 44px; padding: 0 18px; }
 .pp .narrative { font-family: Georgia, 'Times New Roman', serif; font-size: 17px; line-height: 1.5; margin: 0; }
 .pp .dialogue { border: 1px solid var(--pp-gold); background: var(--pp-card); border-radius: 14px; padding: 10px 12px; }
 .pp .dialogue-options button { min-height: 44px; }

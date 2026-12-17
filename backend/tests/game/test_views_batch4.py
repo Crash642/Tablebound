@@ -48,7 +48,7 @@ def test_object_actions_come_from_engine_legality_and_leak_nothing():
     door = next(o for o in v["objects"] if o["id"] == "door")
     acts = {a["action"]: a for a in door["actions"]}
     assert acts["unlock"] == {"action": "unlock", "kind": "simple", "stat": None, "difficulty": None,
-                              "needs_key": True, "effects": [], "spent": False,
+                              "key": "missing", "effects": [], "spent": False,
                               "available": False, "reason": "needs_key"}
     assert acts["force"]["available"] and acts["force"]["kind"] == "check" and acts["force"]["stat"] == "strength"
     assert acts["open"]["reason"] == "not_available"                         # locked: open is not possible yet
@@ -72,7 +72,7 @@ def test_names_cover_only_what_the_view_references():
     pt = pt.model_copy(deep=True)
     pt.characters["ann"].inventory.append("bomb.fire")                       # private to ann
     ann = hero_view(pt, ctx, "ann")["names"]
-    assert ann["bomb.fire"] == {"name": "Fire flask", "icon": None} and ann["cls.fighter"]["name"] == "Fighter"
+    assert ann["bomb.fire"] == {"name": "Fire flask", "icon": None, "kind": "consumable"} and ann["cls.fighter"]["name"] == "Fighter"
     assert "wpn.sword" in ann                                                # equipped gear is public anyway
     assert "bomb.fire" not in hero_view(pt, ctx, "bob")["names"]
     assert "bomb.fire" not in public_view(pt, ctx)["names"]

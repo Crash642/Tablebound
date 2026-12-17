@@ -546,10 +546,11 @@ class Tx:
             self.log("turn_interrupted", "all", character=self.pt.turn.active, origin=origin)
 
     # -- world helpers used by effects ----------------------------------------------
-    def give_item(self, hero: Character, item: str, origin: str) -> None:
+    def give_item(self, hero: Character, item: str, origin: str, told: bool = False) -> None:
+        """``told``: the action's own line already names this item (a take) — the gain is not told twice."""
         self.defn(item)
         hero.inventory.append(item)
-        self.log("item_gained", f"hero:{hero.id}", hero=hero.id, item=item, origin=origin)
+        self.log("item_gained", f"hero:{hero.id}", hero=hero.id, item=item, origin=origin, **({"told": True} if told else {}))
         self.emit("item_gained", hero=hero.id, item=item, origin=origin)
 
     def spawn_encounter(self, enc: EncounterDef, near: tuple[int, int] | None, origin: str) -> list[str]:
@@ -698,7 +699,8 @@ def _gate(tx: Tx, cmd: Cmd) -> None:
         return
     if cmd.type == "start":
         raise EngineReject("already_started", "the playthrough has already started")
-    if pt.outcome is not None:
+    if pt.outcome is not None and not (cmd.type == "ack" and pt.pause is not None):
+        # the ending's own narration (shown on entering the final scene) is still read and closed
         raise EngineReject("game_over", "the playthrough has ended")
     allowed_pause = cmd.type in ("ack", "gm_set_enemy_control") or cmd.type.startswith("debug_") or (
         cmd.type in tx.ctx.hooks.commands and tx.ctx.hooks.commands[cmd.type][2])
@@ -1510,7 +1512,7 @@ def _interaction_success(tx: Tx, ch: Character, obj: ObjectState, d: WorldObject
         took = bool(d.portable or obj.contents)     # P8: taking something is a visible result in itself
         if d.portable:
             obj.removed = True
-            tx.give_item(ch, obj.ref, obj.id)
+            tx.give_item(ch, obj.ref, obj.id, told=True)
         elif obj.contents:                      # 'take' on a container takes everything inside
             taking = list(obj.contents)
             obj.contents.clear()
@@ -1596,7 +1598,7 @@ def _h_take_item(tx: Tx, cmd: TakeItemCmd) -> None:
             raise EngineReject("no_such_item", "that item is not here")
         obj.removed = True
         tx.log("item_taken", "all", hero=ch.id, object=obj.id, items=[obj.ref], item_names=_item_names(tx, [obj.ref]))
-        tx.give_item(ch, obj.ref, obj.id)
+        tx.give_item(ch, obj.ref, obj.id, told=True)
         return
     d = tx.ctx.catalog.get(obj.ref)
     assert isinstance(d, WorldObjectDef)
@@ -1614,7 +1616,7 @@ def _h_take_item(tx: Tx, cmd: TakeItemCmd) -> None:
     tx.log("item_taken", "all", hero=ch.id, object=obj.id, count=len(taking), items=taking,
            item_names=_item_names(tx, taking))
     for it in taking:
-        tx.give_item(ch, it, obj.id)
+        tx.give_item(ch, it, obj.id, told=True)
 
 
 def _consume(tx: Tx, ch: Character, item: str) -> None:
@@ -2285,7 +2287,8 @@ HANDLERS: dict[str, Callable[[Tx, Any], None]] = {
 def interaction_options(pt: Playthrough, ctx: EngineContext, hero_id: str, obj_id: str) -> list[dict[str, Any]]:
     """Actions of one scene object for one hero, judged by the same code as ``interact`` (read-only).
 
-    Each entry: {action, kind: simple|check, stat, difficulty, needs_key, available, reason}. ``reason`` is the
+    Each entry: {action, kind: simple|check, stat, difficulty, key, available, reason}. ``key``: the action takes a
+    key — "held" (this hero carries a matching one), "missing", or null when no key is involved. ``reason`` is the
     rejection code the engine would give now (not_your_turn, too_far, not_available, condition_unmet,
     needs_key, needs_tool, ...). Only states and requirements the hero could learn by trying are exposed:
     never which key, the condition's content or anything hidden."""
@@ -2319,7 +2322,8 @@ def interaction_options(pt: Playthrough, ctx: EngineContext, hero_id: str, obj_i
         idx = d.interactions.index(it_shown)
         out.append({"action": action, "kind": "check" if chk else "simple",
                     "stat": chk.stat if chk else None, "difficulty": chk.difficulty if chk else None,
-                    "needs_key": bool(_group_for(obj, d, it_shown)),
+                    "key": (None if not (grp := _group_for(obj, d, it_shown))
+                            else "held" if _held_from_group(tx, ch, grp) else "missing"),
                     "effects": _op_hints(it_shown.ops), "spent": bool(it_shown.ops) and idx in obj.used_ops,
                     "available": reason is None, "reason": reason})
     return out
@@ -2363,10 +2367,11 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
     as the commands (read-only). The UI shows exactly these and never guesses from an object's category.
 
     {hero, blocked, objects: {object_id: {interactions: [...interaction_options], take: [{item, count, available,
-    reason}]}}, characters: {char_id: [{type: attack|unarmed|talk|revive, available, reason, ...}]}}.
+    reason}], approach?|toward?}}, characters: {char_id: [{type: attack|unarmed|talk|revive, available, reason,
+    approach?|toward?, ...}]}, exits: {transition_id: {approach|toward}}} (see ``reach``).
     One ``take`` entry per distinct item of one object (D16: never a generic take next to a per-item one); a closed
     container offers none (D07). Only what the hero can see is listed."""
-    out: dict[str, Any] = {"hero": hero_id, "blocked": None, "objects": {}, "characters": {}}
+    out: dict[str, Any] = {"hero": hero_id, "blocked": None, "objects": {}, "characters": {}, "exits": {}}
     ch = pt.characters.get(hero_id)
     sc = pt.scenes.get(pt.scene or "")
     if ch is None or sc is None or hero_id not in pt.heroes:
@@ -2380,18 +2385,36 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
         return here is None or cell is None or tx.distance(here, cell) <= rng
 
     moves: list[tuple[int, int]] | None = None
+    sp = tx.space(hero_id, include_hidden=False)
 
-    def approach(cell: tuple[int, int] | None, rng: int = 1) -> list[int] | None:
-        """Night task §1.2: a legal destination from which a too-far action becomes possible (the closest one),
-        so the UI can offer «go there and do it» as two ordinary commands — nothing is decided by the client."""
+    def reach(fits: Callable[[tuple[int, int]], bool]) -> dict[str, list[int]]:
+        """Night task §1.2 / playtest: where to go for a too-far target, so the UI offers it as ordinary moves and
+        nothing is decided by the client. ``approach``: the closest legal destination this turn from which the
+        target is in reach («go there and do it»). ``toward``: when no such cell is reachable this turn, the legal
+        destination with the shortest remaining walk to one («walk towards it»; the next turns continue)."""
         nonlocal moves
-        if cell is None or here is None:
-            return None
+        if here is None:
+            return {}
         if moves is None:
             moves = legal_moves(pt, ctx, hero_id)
-        best = sorted((m for m in moves if tx.distance(tuple(m), cell) <= rng),
-                      key=lambda m: (tx.distance(here, tuple(m)), m[1], m[0]))
-        return list(best[0]) if best else None
+        if not moves:
+            return {}
+        ok = sorted((m for m in moves if fits(m)), key=lambda m: (tx.distance(here, m), m[1], m[0]))
+        if ok:
+            return {"approach": list(ok[0])}
+        if sp is None:
+            return {}
+        goals = [c for c in sp.cells_within(here, max(sp.cols, sp.rows)) if fits(c) and (c == here or sp.passable(c))]
+        field = grid.distances_to(sp, goals)
+        best = sorted((m for m in moves if m in field), key=lambda m: (m in sp.avoid, field[m], tx.distance(here, m), m[1], m[0]))
+        if best and field[best[0]] < field.get(here, field[best[0]] + 1):
+            return {"toward": list(best[0])}
+        return {}
+
+    def approach(cell: tuple[int, int] | None, rng: int = 1) -> dict[str, list[int]]:
+        if cell is None:
+            return {}
+        return reach(lambda m: tx.distance(m, cell) <= rng)
 
     for oid, obj in sc.objects.items():
         if obj.hidden or obj.removed:
@@ -2409,8 +2432,8 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
         reason = block or (None if near(cell) else "too_far")
         for it, n in Counter(items).items():
             entry["take"].append({"item": it, "count": n, "available": reason is None, "reason": reason})
-        if any(x.get("reason") == "too_far" for x in entry["interactions"] + entry["take"]) and (a := approach(cell)):
-            entry["approach"] = a
+        if any(x.get("reason") == "too_far" for x in entry["interactions"] + entry["take"]):
+            entry.update(approach(cell))
         if entry["interactions"] or entry["take"]:
             out["objects"][oid] = entry
 
@@ -2427,13 +2450,13 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
                 r = block or (None if near(cell, atk.range) else "out_of_range")
                 acts.append({"type": "unarmed" if unarmed else "attack", "weapon": origin, "range": atk.range,
                              "available": r is None, "reason": r,
-                             **({"approach": a} if r == "out_of_range" and (a := approach(cell, atk.range)) else {})})
+                             **(approach(cell, atk.range) if r == "out_of_range" else {})})
         elif c.side == "npc" and c.alive:
             nd = ctx.catalog.defs.get(c.ref)
             if isinstance(nd, NpcDef) and nd.dialogues:
                 r = block or (None if near(cell) else "too_far")
                 acts.append({"type": "talk", "available": r is None, "reason": r,
-                             **({"approach": a} if r == "too_far" and (a := approach(cell)) else {})})
+                             **(approach(cell) if r == "too_far" else {})})
         elif c.side == "hero" and not c.alive and pt.death_mode == "lenient":
             r = block
             if r is None and c.revive_left <= 0:
@@ -2445,6 +2468,24 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
             acts.append({"type": "revive", "available": r is None, "reason": r})
         if acts:
             out["characters"][cid] = acts
+
+    # exits: a hero travels from the exit area (hero_at_point); one the hero sees but stands away from gets the
+    # same «go there» destinations as a too-far object
+    if sp is not None and block is None:
+        from app.game.views import _explored
+        m = tx.map()
+        for t in ctx.version.campaign.transitions:
+            if t.from_scene == pt.scene:
+                pid = t.from_point
+            elif t.two_way and t.to_scene == pt.scene:
+                pid = t.to_point
+            else:
+                continue
+            c = _point_cell(m, pid)
+            if c is None or not _explored(pt, pt.scene, *c) or hero_at_point(tx, ch, c):
+                continue
+            if r := reach(lambda cell, c=c: grid.at_point(sp, cell, c)):
+                out["exits"][t.id] = r
     return out
 
 

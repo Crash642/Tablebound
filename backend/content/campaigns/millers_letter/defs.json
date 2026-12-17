@@ -160,7 +160,8 @@
    "optional": false,
    "objective": {
     "type": "flag",
-    "flag": "ml_letter_read"
+    "flag": "ml_letter_read",
+    "instruction": "Узнать на мельнице, куда пропал мельник Тихон"
    }
   },
   {

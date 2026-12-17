@@ -45,7 +45,8 @@ export interface ObjAction {
   kind: 'simple' | 'check';
   stat: string | null;
   difficulty: number | null;
-  needs_key: boolean;
+  /** the action takes a key: this hero carries a matching one, or not */
+  key: 'held' | 'missing' | null;
   available: boolean;
   reason: string | null;
   /** D24: what the action does (server op hints) and whether its one-time effect is already spent. */
@@ -132,7 +133,8 @@ export interface ExitView {
   party_far?: string[];
 }
 
-export interface NameEntry { name: string; icon?: string | null; flavor?: string }
+/** `view.names[ref]`: the name, the pack icon (if the pack has it) and what kind of thing it is (for own pictograms). */
+export interface NameEntry { name: string; icon?: string | null; flavor?: string; kind?: string; subtype?: string; slot?: string; category?: string }
 
 export interface QuestView {
   id: string;
@@ -289,13 +291,17 @@ export interface AbilityOption {
 
 export interface ActAvail { available: boolean; reason: string | null }
 export interface TakeOption extends ActAvail { item: string; count: number }
-export interface CharAction extends ActAvail { type: 'attack' | 'unarmed' | 'talk' | 'revive'; weapon?: string; range?: number; approach?: [number, number] }
+/** Where to go for a too-far target (server-chosen legal moves): `approach` — from there it is in reach this turn;
+ *  `toward` — out of reach this turn, the step with the shortest remaining walk to it. */
+export interface Reach { approach?: [number, number]; toward?: [number, number] }
+export interface CharAction extends ActAvail, Reach { type: 'attack' | 'unarmed' | 'talk' | 'revive'; weapon?: string; range?: number }
 export interface HeroActions {
   hero: string;
   blocked: string | null;
-  /** approach: a legal destination from which the too-far actions of this object become possible */
-  objects: Record<string, { interactions: ObjAction[]; take: TakeOption[]; approach?: [number, number] }>;
+  objects: Record<string, { interactions: ObjAction[]; take: TakeOption[] } & Reach>;
   characters: Record<string, CharAction[]>;
+  /** exits the hero sees but stands away from (travel happens from the exit area) */
+  exits: Record<string, Reach>;
 }
 
 export interface ItemAction extends ActAvail { type: 'equip' | 'use'; slot?: string; replaces?: string | null; changes?: Record<string, number>; target?: string; range?: number; heals?: boolean }

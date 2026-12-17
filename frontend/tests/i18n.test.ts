@@ -67,3 +67,34 @@ describe('localization (G0-15)', () => {
     expect(errorText({ code: 'something_new', message: 'Сообщение сервера' })).toBe('Сообщение сервера');
   });
 });
+
+/** Every state a built-in world object can be in (content of the repository) has a player-facing word. */
+function contentStates(): Set<string> {
+  const out = new Set<string>();
+  const walk = (x: unknown): void => {
+    if (Array.isArray(x)) { x.forEach(walk); return; }
+    if (!x || typeof x !== 'object') return;
+    const o = x as Record<string, unknown>;
+    if (o.kind === 'world_object') {
+      for (const s of (o.states as string[] | undefined) ?? []) out.add(s);
+      if (typeof o.initial_state === 'string') out.add(o.initial_state);
+    }
+    if (typeof o.to_state === 'string') out.add(o.to_state);
+    Object.values(o).forEach(walk);
+  };
+  const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith('.json') ? [join(dir, e.name)] : []);
+  for (const f of files(join(__dirname, '..', '..', 'backend', 'content'))) walk(JSON.parse(readFileSync(f, 'utf8')));
+  return out;
+}
+
+describe('object states (playtest: «play.state.read» on a read journal)', () => {
+  it('every built-in object state is named in every language', () => {
+    const states = [...contentStates()];
+    expect(states.length).toBeGreaterThan(20);
+    for (const [lang, cat] of Object.entries(CATALOGS)) {
+      const missing = states.filter((s) => !(`play.state.${s}` in (cat as Record<string, string>)));
+      expect(missing, lang).toEqual([]);
+    }
+  });
+});

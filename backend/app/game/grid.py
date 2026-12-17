@@ -105,6 +105,26 @@ def reachable(space: Space, start: Cell, max_steps: int) -> list[Cell]:
     return sorted(c for c in prev if c != start)
 
 
+def distances_to(space: Space, goals: Iterable[Cell]) -> dict[Cell, int]:
+    """Steps from every cell that can reach one of ``goals`` (no step limit): a breadth-first field grown from the
+    goals over passable cells with the movement rules. Steps are symmetric (adjacency and the corner rule are), so
+    ``field[c]`` is the length of the shortest walk from ``c`` to the nearest goal (the cells to end on)."""
+    field: dict[Cell, int] = {}
+    q: deque[Cell] = deque()
+    for g in goals:
+        if g not in field and space.inside(g):
+            field[g] = 0
+            q.append(g)
+    while q:
+        cur = q.popleft()
+        for n in neighbours(cur, space.adjacency):
+            if n in field or not space.passable(n) or not corner_ok(space, cur, n):
+                continue
+            field[n] = field[cur] + 1
+            q.append(n)
+    return field
+
+
 def find_path(space: Space, start: Cell, goal: Cell, max_steps: int) -> list[Cell] | None:
     """Shortest legal path (excluding start, including goal) within ``max_steps``; prefers avoiding known traps."""
     if goal == start or max_steps <= 0 or not space.passable(goal):

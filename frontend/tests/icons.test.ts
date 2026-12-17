@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HERO_COLORS, ICONS, charGlyph, heroColor, itemIcon, objectIcon } from './icons';
+import { HERO_COLORS, ICONS, charGlyph, heroColor, itemIcon, objectIcon } from '../src/game/icons';
 
 const obj = (ref: string, subtype: string, state = 'default') => objectIcon({ ref, kind: 'world_object', subtype, state });
 
@@ -47,9 +47,13 @@ describe('night task §3: the map pictograms', () => {
     expect(HERO_COLORS).not.toContain('#d8443c');
   });
   it('inventory entries without a media icon get a picture of their kind', () => {
-    expect(itemIcon('weapon.axe.hand')?.icon).toBe('axe');
-    expect(itemIcon('consumable.healing_potion.minor')?.icon).toBe('potion');
-    expect(itemIcon('world_object.key.rusty')?.icon).toBe('key');
-    expect(itemIcon('unknown.thing')).toBeNull();
+    expect(itemIcon({ id: 'weapon.axe.hand', kind: 'weapon', category: 'melee' })?.icon).toBe('axe');
+    expect(itemIcon({ id: 'weapon.longbow.yew', kind: 'weapon', category: 'ranged' })?.icon).toBe('bow');
+    expect(itemIcon({ id: 'consumable.healing_potion.minor', kind: 'consumable' })?.icon).toBe('potion');
+    // the kind decides, not the id's prefix: a campaign's own code note is a key, its chart a document
+    expect(itemIcon({ id: 'bt.key.ring_code', kind: 'world_object', subtype: 'key' })?.icon).toBe('key');
+    expect(itemIcon({ id: 'bt.item.star_chart', kind: 'item' })?.icon).toBe('scroll');
+    expect(itemIcon({ id: 'gear.ring.copper', kind: 'gear', slot: 'accessory' })?.icon).toBe('medallion');
+    expect(itemIcon({ id: 'unknown.thing' })).toBeNull();
   });
 });

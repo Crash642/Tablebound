@@ -720,7 +720,8 @@
    "optional": false,
    "objective": {
     "type": "flag",
-    "flag": "bt_beacon_lit"
+    "flag": "bt_beacon_lit",
+    "instruction": "Подняться на вершину башни и зажечь маяк"
    }
   },
   {
