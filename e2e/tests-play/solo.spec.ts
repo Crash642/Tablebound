@@ -12,8 +12,10 @@ test('solo PC: lobby, move, open, take, use (turn continues), check ends turn, s
   await page.goto('/');
   await page.getByTestId('menu-start').click();
   await page.getByTestId('mode-no_gm').click();   // D21: alone on this PC is a device choice of "without a GM"
-  await page.getByTestId('devices-pc').check();
   await page.getByTestId('catalog-list').locator('li', { hasText: camp.name }).getByTestId('catalog-choose').click();
+  await expect(page.getByTestId('campaign-detail')).toContainText(camp.name);   // D1: the content card
+  await page.getByTestId('detail-prepare').click();
+  await page.getByTestId('devices-pc').check();   // D1: the device choice is a party parameter
 
   // lobby step 1
   await expect(page.getByTestId('lobby-step1')).toBeVisible();
@@ -49,7 +51,7 @@ test('solo PC: lobby, move, open, take, use (turn continues), check ends turn, s
   await page.getByTestId('act-open-chest1').click();
   await expect(page.getByTestId('obj-chest1')).toContainText(/открыто|open/);
   await page.getByTestId(`act-take-chest1-${POTION}`).click();   // D16: one take per concrete item
-  await page.getByTestId('tab-inv').click();
+  await page.getByTestId('ptab-items').click();   // D2: the same sections as on the phone
   await expect(page.getByTestId(`item-${POTION}`)).toBeVisible();
   const round1 = await page.getByTestId('turn-bar').textContent();
   await shot(page, 'solo-04-inventory');
@@ -60,14 +62,16 @@ test('solo PC: lobby, move, open, take, use (turn continues), check ends turn, s
   await expect(page.getByTestId('command-error')).toHaveCount(0);
   await expect(page.getByTestId('end-turn')).toBeEnabled();
   expect(await page.getByTestId('turn-bar').textContent()).toBe(round1);
+  await page.getByTestId('pp-back').click();   // back to the adventure (the personal map)
 
   // force the nailed crate: a meaningful check — the turn ends exactly once whatever the result
   const before = await viewOf(request, pid);
   await clickCell(board, 1, 1);
   await page.getByTestId('act-force-crate1').click();
   await expect.poll(async () => (await viewOf(request, pid)).view.round as number).toBe((before.view.round as number) + 1);
-  await page.getByTestId('tab-log').click();
+  await page.getByTestId('ptab-journal').click();
   await expect(page.getByTestId('log')).toContainText(/проверка|check/);
+  await page.getByTestId('pp-back').click();
   await shot(page, 'solo-05-after-check');
 
   // Escape → session menu → save and finish
@@ -136,8 +140,10 @@ test('solo PC with two heroes: both hero cards, per-hero legal moves, the second
   await page.goto('/');
   await page.getByTestId('menu-start').click();
   await page.getByTestId('mode-no_gm').click();   // D21: alone on this PC is a device choice of "without a GM"
-  await page.getByTestId('devices-pc').check();
   await page.getByTestId('catalog-list').locator('li', { hasText: camp.name }).getByTestId('catalog-choose').click();
+  await expect(page.getByTestId('campaign-detail')).toContainText(camp.name);   // D1: the content card
+  await page.getByTestId('detail-prepare').click();
+  await page.getByTestId('devices-pc').check();   // D1: the device choice is a party parameter
   await page.getByTestId('lobby-count').fill('2');
   await page.getByTestId('lobby-next').click();
   await expect(page.getByTestId('lobby-step2')).toBeVisible();

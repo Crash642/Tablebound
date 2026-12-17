@@ -1,0 +1,190 @@
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { clickCell, publishCampaign, SHOTS, viewOf } from './helpers';
+
+/**
+ * D0 (main menu), D1 (preparation as modals over the menu, the shared settings) and D2 (the solo 75/25 screen with
+ * the clean public field and the physical-figure highlights) through the real UI, the real API and the real engine.
+ * The file name sorts first in tests-play, so the empty-saves state is checked on the run's fresh data folder.
+ */
+const DIR = resolve(SHOTS, '..', 'd0d2');
+mkdirSync(DIR, { recursive: true });
+const snap = (page: Page, name: string) => page.screenshot({ path: `${DIR}/${name}.png` });
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function settings(request: APIRequestContext, patch: (s: Record<string, any>) => void) {
+  const s = await (await request.get('/api/settings')).json();
+  patch(s);
+  const r = await request.put('/api/settings', { data: s });
+  expect(r.status(), await r.text()).toBe(200);
+}
+
+test('D0: empty menu is honest; three window sizes; RU/EN; reduced motion keeps it still', async ({ page, request }) => {
+  const saves = await request.get('/api/v2/saves');
+  test.skip(saves.ok() && ((await saves.json()).saves ?? []).length > 0, 'the run data folder already has saves');
+  for (const [w, h] of [[1280, 720], [1440, 900], [1920, 1080]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/');
+    await expect(page.getByTestId('main-menu')).toBeVisible();
+    await expect(page.getByTestId('saves-empty')).toBeVisible();
+    await expect(page.getByTestId('continue')).toHaveCount(0);
+    for (const id of ['menu-start', 'menu-workshop', 'menu-settings', 'menu-exit']) await expect(page.getByTestId(id)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await snap(page, `d0-empty-${w}x${h}-ru`);
+  }
+  await settings(request, (s) => { s.language = 'en'; });
+  try {
+    await page.goto('/');
+    await expect(page.getByTestId('menu-start')).not.toContainText(/[А-Яа-я]/);
+    await snap(page, 'd0-empty-1920x1080-en');
+  } finally {
+    await settings(request, (s) => { s.language = 'ru'; });
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const anim = await page.locator('.tb-aurora').first().evaluate((e) => getComputedStyle(e).animationName);
+  expect(anim).toBe('none');
+});
+
+test('D1: modes (AI locked), catalog filters, content card, params, back/close, Escape', async ({ page, request }) => {
+  const camp = await publishCampaign(request, 'dflow');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.getByTestId('menu-start').click();
+  await expect(page.getByTestId('main-menu')).toBeAttached();   // the modal opens OVER the menu
+  await expect(page.getByTestId('mode-ai_dynamic')).toBeDisabled();
+  await snap(page, 'd1-mode');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('mode-no_gm')).toHaveCount(0);
+  await page.goto('/');
+  await page.getByTestId('menu-start').click();
+  await page.getByTestId('mode-no_gm').click();
+
+  // real filters over the real catalog
+  await expect(page.getByTestId('catalog-list')).toContainText(camp.name);
+  await page.getByTestId('catalog-search').fill('zzz-nothing-like-this');
+  await expect(page.getByTestId('catalog-none')).toBeVisible();
+  await page.getByTestId('catalog-search').fill(camp.name);
+  await expect(page.getByTestId('catalog-list').locator('li')).toHaveCount(1);
+  await snap(page, 'd1-catalog-filtered');
+  await page.getByTestId('start-back').click();
+  await expect(page.getByTestId('mode-no_gm')).toBeVisible();
+  await page.getByTestId('mode-no_gm').click();
+  await page.getByTestId('catalog-list').locator('li', { hasText: camp.name }).getByTestId('catalog-choose').click();
+
+  // the content card: public text only, voiceover honestly absent
+  await expect(page.getByTestId('campaign-detail')).toContainText('Публичная завязка');
+  await expect(page.getByTestId('detail-voice')).toBeVisible();
+  await snap(page, 'd1-detail');
+  await page.getByTestId('detail-prepare').click();
+
+  // party parameters
+  await expect(page.getByTestId('lobby-step1')).toBeVisible();
+  await expect(page.getByTestId('devices-pc')).toBeChecked();   // solo works without a phone by default
+  await expect(page.getByTestId('lobby-voice-on')).toBeDisabled();
+  await page.getByTestId('lobby-count').fill('2');
+  await page.getByTestId('lobby-dice-digital').check();
+  await page.getByTestId('lobby-figures-physical').check();
+  await snap(page, 'd1-params');
+  await page.getByTestId('lobby-next').click();
+  await expect(page.getByTestId('lobby-step2')).toBeVisible();
+  await snap(page, 'd1-participants');
+  await page.getByTestId('lobby-back-settings').click();
+  await expect(page.getByTestId('lobby-step1')).toBeVisible();
+  await expect(page.getByTestId('lobby-figures-physical')).toBeChecked();
+});
+
+test('D1 settings: grid contrast and highlight time persist; the preview follows', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/settings');
+  await expect(page.getByTestId('settings-modal')).toBeVisible();
+  await page.getByTestId('settings-tab-game').click();
+  await expect(page.getByTestId('setting-grid-contrast')).toHaveValue('75');   // default
+  await expect(page.getByTestId('setting-highlight-time')).toHaveValue('10');
+  await page.getByTestId('setting-grid-contrast').fill('40');
+  await expect(page.getByTestId('setting-grid-contrast-value')).toContainText('40');
+  await page.getByTestId('setting-highlight-time').selectOption('5');
+  await snap(page, 'd1-settings-game');
+  await expect.poll(async () => (await (await page.request.get('/api/settings')).json()).gameplay)
+    .toMatchObject({ grid_contrast: 40, figure_highlight_s: 5 });
+  await page.reload();
+  await page.getByTestId('settings-tab-game').click();
+  await expect(page.getByTestId('setting-grid-contrast')).toHaveValue('40');
+  await expect(page.getByTestId('setting-highlight-time')).toHaveValue('5');
+  await page.getByTestId('settings-tab-sound').click();
+  for (const id of ['vol-master', 'vol-music', 'vol-sfx', 'vol-voice']) await expect(page.getByTestId(id)).toBeVisible();
+  const r = await page.request.get('/api/settings');
+  const s = await r.json();
+  s.gameplay.grid_contrast = 75; s.gameplay.figure_highlight_s = 10;
+  expect((await page.request.put('/api/settings', { data: s })).status()).toBe(200);
+});
+
+test('D2 solo: 75/25, clean public field, physical-figure highlights expire without ending the turn, contrast', async ({ page, request }) => {
+  await settings(request, (s) => { s.gameplay.figure_highlight_s = 3; });
+  const camp = await publishCampaign(request, 'dsolo');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/game?campaign=${encodeURIComponent(camp.id)}&version=1&mode=no_gm`);
+  await page.getByTestId('devices-pc').check();
+  await page.getByTestId('lobby-count').fill('1');
+  await page.getByTestId('lobby-figures-physical').check();
+  await page.getByTestId('lobby-next').click();
+  await page.getByTestId('solo-h1-name').fill('Ирма');
+  await page.getByTestId('solo-h1-template').selectOption({ index: 1 });
+  await page.getByTestId('solo-h1-ready').click();
+  await page.getByTestId('lobby-start').click();
+  await expect(page.getByTestId('solo-screen')).toBeVisible();
+  const pid = new URL(page.url()).searchParams.get('playthrough')!;
+
+  // the split: about three quarters field, one quarter the same player panel as the phone
+  const field = await page.getByTestId('field').boundingBox();
+  const panel = await page.getByTestId('player-panel').boundingBox();
+  expect(field && panel).toBeTruthy();
+  const share = field!.width / (field!.width + panel!.width);
+  expect(share).toBeGreaterThan(0.68);
+  expect(share).toBeLessThan(0.8);
+
+  // the public field: no HUD, no buttons, no personal marks, physical heroes not drawn again
+  const fb = page.getByTestId('field-board');
+  await expect(fb).toHaveAttribute('data-public', '1');
+  await expect(fb).toHaveAttribute('data-heroes-drawn', '0');
+  await expect(fb).toHaveAttribute('data-grid-contrast', '75');
+  await expect(page.getByTestId('field').locator('button')).toHaveCount(0);
+  await expect(page.getByTestId('field').getByTestId('turn-bar')).toHaveCount(0);
+
+  // placement after the real map opened: highlight, repeat, «table ready»
+  await expect(page.getByTestId('placement')).toBeVisible();
+  await snap(page, 'd2-solo-placement');
+  await expect(page.getByTestId('field-place')).toHaveCount(0, { timeout: 6000 });   // 3 s, by itself
+  await page.getByTestId('place-again').click();
+  await expect(page.getByTestId('field-place')).toHaveCount(1);
+  await page.getByTestId('place-ready').click();
+  await expect(page.getByTestId('placement')).toHaveCount(0);
+
+  // an accepted move highlights start and destination for 3 s; the turn is NOT ended by the timer
+  const before = await viewOf(request, pid);
+  await clickCell(page.getByTestId('board'), 1, 0);
+  await page.getByTestId('act-move').click();
+  await expect(page.getByTestId('field-highlight')).toHaveAttribute('data-x', '1');
+  await expect(page.getByTestId('field-highlight-from')).toHaveAttribute('data-x', '0');
+  await snap(page, 'd2-solo-highlight');
+  await expect(page.getByTestId('field-highlight')).toHaveCount(0, { timeout: 6000 });
+  const after = await viewOf(request, pid);
+  expect(after.view.round).toBe(before.view.round);
+  expect((after.view.turn as { active: string }).active).toBe((before.view.turn as { active: string }).active);
+  await expect(page.getByTestId('end-turn')).toBeEnabled();
+
+  // three contrast levels reach the field through the shared settings
+  for (const c of [10, 75, 100]) {
+    await settings(request, (s) => { s.gameplay.grid_contrast = c; });
+    await page.reload();
+    await expect(page.getByTestId('field-board')).toHaveAttribute('data-grid-contrast', String(c));
+    await snap(page, `d2-solo-contrast-${c}`);
+  }
+  for (const [w, h] of [[1280, 720], [1920, 1080]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await expect(page.getByTestId('player-panel')).toBeVisible();
+    await snap(page, `d2-solo-${w}x${h}`);
+  }
+  await settings(request, (s) => { s.gameplay.figure_highlight_s = 10; s.gameplay.grid_contrast = 75; });
+});

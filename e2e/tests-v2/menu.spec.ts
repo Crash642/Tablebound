@@ -42,10 +42,12 @@ test('U07: last save card with quick continue, other saves, mode → catalog', a
   await page.goto('/');
   await expect(page.getByTestId('last-save')).toContainText(`Поход ${stamp}-2`);
   await expect(page.getByTestId('other-saves')).toBeVisible();
+  await expect(page.getByTestId('last-save-when')).not.toBeEmpty();   // real date and time of the save
   await page.getByTestId('other-saves').click();
+  await expect(page.getByTestId('saves-modal')).toBeVisible();   // D1: other saves open as a modal over the menu
   await expect(page.locator('.save-list')).toContainText(`Поход ${stamp}-1`);
   await shot(page, 'u07-02-menu-with-saves');
-  await page.getByTestId('continue').click();
+  await page.getByTestId(`save-${lastId}`).getByTestId('save-continue').click();
   await expect(page).toHaveURL(new RegExp(`/game\\?playthrough=${lastId}`));
   // PLAY-UI's GameRoute resumes the saved playthrough (same heroes, pinned version) and shows its screen
   await expect(page.getByTestId('not-available')).toHaveCount(0);
@@ -61,5 +63,8 @@ test('U07: last save card with quick continue, other saves, mode → catalog', a
   await expect(page.getByTestId('catalog-list')).not.toContainText('Сцена'); // public card only
   await shot(page, 'u07-03-catalog');
   await page.getByTestId('catalog-list').locator('li', { hasText: `Поход ${stamp}-1` }).getByTestId('catalog-choose').click();
+  await expect(page.getByTestId('campaign-detail')).toContainText('Публичная завязка.');   // D1: the content card
+  await page.getByTestId('detail-prepare').click();
   await expect(page).toHaveURL(new RegExp(`/game\\?campaign=${a.replaceAll('.', '\\.')}&version=1&mode=no_gm`));
+  await expect(page.getByTestId('lobby-step1')).toBeVisible();
 });

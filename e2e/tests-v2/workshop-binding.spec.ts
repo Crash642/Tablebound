@@ -112,7 +112,7 @@ test('settings: language switch, honest modules, reused calibration', async ({ p
   await expect(page.getByTestId('screens-browser')).toBeVisible(); // no pywebview in the browser: says so
   await expect(page.locator('.calibration-host')).toBeVisible({ timeout: 15_000 });
   await shot(page, 'u12-01-projector');
-  await page.getByTestId('settings-tab-general').click();
+  await page.getByTestId('settings-tab-sound').click();   // D1: volumes live under «Звук»
   await page.getByTestId('vol-music').focus();
   await page.keyboard.press('ArrowLeft');
   await expect(page.getByTestId('settings-msg')).toBeVisible();

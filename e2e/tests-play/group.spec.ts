@@ -74,8 +74,8 @@ test('group without GM: two emulated phones + table display, isolation, reconnec
   const camp = await publishCampaign(request, 'grp');
   await pc.goto(`/game?campaign=${encodeURIComponent(camp.id)}&version=1&mode=no_gm`);
   await pc.getByTestId('lobby-count').fill('2');
-  await pc.getByTestId('lobby-figures-physical').check();
-  await pc.getByTestId('lobby-highlight').fill('6');
+  await pc.getByTestId('devices-phones').check();   // D1: phones are a party parameter (this computer is the default)
+  await pc.getByTestId('lobby-figures-physical').check();   // the highlight time is Settings → Game (default 10 s)
   await pc.getByTestId('lobby-next').click();
   await expect(pc.getByTestId('lobby-step2')).toBeVisible();
   const pid = new URL(pc.url()).searchParams.get('playthrough')!;
@@ -106,6 +106,16 @@ test('group without GM: two emulated phones + table display, isolation, reconnec
   await expect(p2.page.getByTestId('end-turn')).toBeDisabled();
   await shot(p1.page, 'group-03-phone1-turn');
   await shot(p2.page, 'group-04-phone2-waiting');
+  // D2 phone widths: the personal interface fits without horizontal scrolling; end turn and the sections stay reachable
+  const vp = p2.page.viewportSize()!;
+  for (const w of [320, 360, 390, 430]) {
+    await p2.page.setViewportSize({ width: w, height: 760 });
+    await expect(p2.page.getByTestId('ptab-map')).toBeInViewport();
+    await expect(p2.page.getByTestId('end-turn')).toBeInViewport();
+    expect(await p2.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    await shot(p2.page, `group-04-phone2-${w}`);
+  }
+  await p2.page.setViewportSize(vp);
 
   // phone 1 taps a legal destination; the display highlights the cell the hero actually ended on
   const t1 = await tokenOf(p1.page), t2 = await tokenOf(p2.page);
