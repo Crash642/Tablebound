@@ -34,6 +34,8 @@ export function PhonePage() {
   const [code, setCode] = useState('');
   const [name, setName] = useState(() => localStorage.getItem('tb.v2.device.name') ?? '');
   const [busy, setBusy] = useState(false);
+  // UX audit: a phone the computer disconnected (another control chosen, revoked) says why, not just «pair»
+  const [dropped, setDropped] = useState(false);
 
   useEffect(() => {
     document.body.classList.add('phone-body');
@@ -58,6 +60,7 @@ export function PhonePage() {
     } catch (e) {
       if ((e as ApiError).status === 401 || (e as ApiError).status === 403) {
         setDeviceCred(null);
+        setDropped(true);
         setState('pair');
       } else {
         setErr(describeError(e));
@@ -87,6 +90,7 @@ export function PhonePage() {
     return (
       <div className="phone-screen phone-pair" data-testid="phone-pair">
         <h1>{t('phone.title')}</h1>
+        {dropped && <div className="notice" role="status" data-testid="phone-dropped">{t('phone.dropped')}</div>}
         <p className="muted">{t('phone.pair_hint')}</p>
         <form onSubmit={(e) => {
           e.preventDefault();
@@ -106,6 +110,7 @@ export function PhonePage() {
   }
   return <PhoneSession me={me} onUnpaired={() => {
     setDeviceCred(null);
+    setDropped(true);
     setMe(null);
     setState('pair');
   }} />;

@@ -320,7 +320,7 @@ function LobbyStep2({ pid, lb, refresh, onContinue }: { pid: string; lb: Lobby; 
       </ul>
       {lb.problems.length > 0 && (
         <ul className="tb-problems" data-testid="lobby-problems">
-          {lb.problems.map((p, i) => <li key={i}>{t(`lobby.problem.${p.code}`, { seat: p.seat ?? '' })}</li>)}
+          {lb.problems.map((p, i) => <li key={i}>{t(`lobby.problem.${p.code}`, { seat: seatLabel(lb, p.seat, t) })}</li>)}
         </ul>
       )}
     </Modal>
@@ -377,7 +377,7 @@ export function InviteCard({ invite }: { invite: Invite }) {
               <label key={a.url} className="row">
                 <input type="radio" name="invite-address" checked={i === pick} onChange={() => setPick(i)} data-testid={`lobby-address-${i}`} />
                 <span className="grow"><code>{a.address}</code> <span className="muted">{a.name ? `${a.name} · ` : ''}{t(`lobby.address_kind.${a.kind}`)}</span></span>
-                {i === 0 && <span className="pill ok">{t('lobby.address_recommended')}</span>}
+                {i === 0 && <>{' '}<span className="pill ok">{t('lobby.address_recommended')}</span></>}
               </label>
             ))}
           </fieldset>
@@ -396,12 +396,19 @@ export function InviteCard({ invite }: { invite: Invite }) {
   );
 }
 
+/** UX audit: a problem names the hero or «Место N», never the internal seat id. */
+export function seatLabel(lb: Lobby, id: string | undefined, t: (k: string, p?: Record<string, string | number>) => string): string {
+  const s = lb.seats.find((x) => x.seat === id);
+  if (!s) return '';
+  return s.hero?.name ?? t('lobby.seat_n', { n: s.position + 1 });
+}
+
 export function SeatRow({ seat, lb }: { seat: LobbySeat; lb: Lobby }) {
   const t = useT();
   const cls = lb.classes.find((c) => c.id === seat.hero?.class_id)?.name ?? seat.hero?.class_id;
   return (
     <div className="row">
-      <span className="grow"><strong>{seat.hero?.name ?? t('lobby.seat_n', { n: seat.position + 1 })}</strong> {cls && <span className="muted">{cls}</span>}{seat.mine && <span className="pill">{t('lobby.mine')}</span>}</span>
+      <span className="grow"><strong>{seat.hero?.name ?? t('lobby.seat_n', { n: seat.position + 1 })}</strong> {cls && <span className="muted">{cls}</span>}{seat.mine && <>{' '}<span className="pill">{t('lobby.mine')}</span></>}</span>
       <span className="muted small">{!seat.claimed ? t('lobby.free') : seat.owner_kind === 'pc' ? t('lobby.owner_pc') : t('lobby.owner_phone')}</span>
       {seat.claimed && seat.owner_kind === 'device' && <span className={`pill ${seat.connected ? 'ok' : 'err'}`}>{seat.connected ? t('lobby.connected') : t('lobby.disconnected')}</span>}
       <span className={`pill ${seat.ready ? 'ok' : ''}`} data-testid={`seat-ready-${seat.seat}`}>{seat.ready ? t('lobby.ready') : t('lobby.not_ready')}</span>

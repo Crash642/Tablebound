@@ -293,7 +293,7 @@ export interface HeroActions {
   characters: Record<string, CharAction[]>;
 }
 
-export interface ItemAction extends ActAvail { type: 'equip' | 'use'; slot?: string; replaces?: string | null; changes?: Record<string, number>; target?: string; range?: number }
+export interface ItemAction extends ActAvail { type: 'equip' | 'use'; slot?: string; replaces?: string | null; changes?: Record<string, number>; target?: string; range?: number; heals?: boolean }
 export interface ItemOptions {
   carried: { item: string; count: number; kind: string | null; actions: ItemAction[] }[];
   equipped: ({ slot: string; item: string; changes: Record<string, number> } & ActAvail)[];

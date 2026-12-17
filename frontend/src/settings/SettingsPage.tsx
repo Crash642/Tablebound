@@ -173,15 +173,15 @@ function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' |
           </Row>
           <Row label={t('settings.gameplay.event_hide_grid')} hint={t('settings.gameplay.event_hide_grid_hint')}>
             <label className="toggle"><input type="checkbox" checked={gp.event_hide_grid} data-testid="setting-event-hide-grid"
-              onChange={(e) => setGp({ event_hide_grid: e.target.checked })} /> {t('settings.on')}</label>
+              onChange={(e) => setGp({ event_hide_grid: e.target.checked })} /> {t(gp.event_hide_grid ? 'settings.on' : 'settings.off')}</label>
           </Row>
           <Row label={t('settings.gameplay.show_moves')} hint={t('settings.gameplay.show_moves_hint')}>
             <label className="toggle"><input type="checkbox" checked={gp.show_moves} data-testid="setting-show-moves"
-              onChange={(e) => setGp({ show_moves: e.target.checked })} /> {t('settings.on')}</label>
+              onChange={(e) => setGp({ show_moves: e.target.checked })} /> {t(gp.show_moves ? 'settings.on' : 'settings.off')}</label>
           </Row>
           <Row label={t('settings.gameplay.projector_correction')} hint={t('settings.gameplay.projector_correction_hint')}>
             <label className="toggle"><input type="checkbox" checked={gp.projector_correction} data-testid="setting-projector-correction"
-              onChange={(e) => setGp({ projector_correction: e.target.checked })} /> {t('settings.on')}</label>
+              onChange={(e) => setGp({ projector_correction: e.target.checked })} /> {t(gp.projector_correction ? 'settings.on' : 'settings.off')}</label>
           </Row>
         </>
       )}

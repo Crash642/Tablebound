@@ -83,6 +83,9 @@ test('solo PC: lobby, move, open, take, use (turn continues), check ends turn, s
   expect((await page.getByTestId('last-check').boundingBox())!.y).toBeGreaterThanOrEqual(mapAfter.y + mapAfter.height);
   await page.getByTestId('ptab-journal').click();
   await expect(page.getByTestId('log')).toContainText(/проверка|check/);
+  // UX audit: the journal names what was taken (not just the chest) and the check adds up (dice + modifier)
+  await expect(page.getByTestId('log')).toContainText(/берёт: [^(]*зель|takes: [^(]*potion/i);
+  await expect(page.getByTestId('log')).toContainText(/\d+(\+\d+)* [+−] \d+ → \d+/);
   await page.getByTestId('pp-back').click();
   await shot(page, 'solo-05-after-check');
 

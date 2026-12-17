@@ -278,3 +278,7 @@
 .tb-choice { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; text-align: left; padding: 16px; min-height: 96px; border-radius: 12px; }
 .tb-choice.current { border-color: var(--accent); }
 .tb-choice:hover:not(:disabled), .tb-choice:focus-visible { border-color: var(--accent); }
+
+/* UX audit: one counter control — the −/+ buttons, without the native spinner arrows */
+.tb-count input[type=number] { appearance: textfield; -moz-appearance: textfield; }
+.tb-count input[type=number]::-webkit-outer-spin-button, .tb-count input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }

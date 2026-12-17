@@ -55,7 +55,7 @@
 .hero-sheet { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--line, #333); border-radius: 8px; padding: 6px 8px; background: #191b20; }
 .g-hp { display: flex; align-items: center; gap: 8px; }
 .hp-bar { flex: 1; height: 10px; background: #3a1d1d; border-radius: 5px; overflow: hidden; }
-.hp-bar > div { height: 100%; background: #d4483f; transition: width .3s; }
+.hp-bar > div { height: 100%; background: #4caf6e; transition: width .3s; }  /* UX audit: health is green, not alarm red */
 .g-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 2px 10px; margin: 2px 0; }
 .g-stat { display: flex; justify-content: space-between; gap: 4px; }
 .g-stat dt { color: var(--muted, #999); font-size: 12px; }

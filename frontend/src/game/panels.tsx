@@ -147,13 +147,17 @@ export function Inventory({ me, nameOf, cmd, canAct, big, target }: { me: MeView
       <ul className="g-items">
         {counts.map(([id, n]) => {
           const d = nameOf(id);
-          const acts = opts?.carried.find((c) => c.item === id)?.actions ?? [];
+          // UX audit: equipping a spare copy over the very same item changes nothing — say «the same is worn» instead
+          const acts = (opts?.carried.find((c) => c.item === id)?.actions ?? []).filter((a) => !(a.type === 'equip' && a.replaces === id));
+          const sameWorn = (opts?.carried.find((c) => c.item === id)?.actions ?? []).some((a) => a.type === 'equip' && a.replaces === id);
           return (
             <li key={id} className="g-item" data-testid={`item-${id}`}>
               <DefIcon name={d.name} icon={d.icon} />
               <div className="grow">
                 <strong>{d.name}</strong>{n > 1 && <span className="muted"> ×{n}</span>}
                 {d.flavor && <div className="muted small clamp g-flavor" data-testid="item-flavor">{d.flavor}</div>}
+                {sameWorn && <div className="muted small" data-testid="item-same-worn">{t('play.same_worn')}</div>}
+                {acts.some((a) => a.type === 'use' && a.heals) && me.hp >= me.max_hp && <div className="warn small" data-testid="item-hp-full">{t('play.hint.hp_full_use')}</div>}
                 {acts.filter((a) => a.type === 'equip').map((a) => (
                   <div key="eq" className="muted small" data-testid="item-equip-info">
                     {t(`play.slot.${a.slot}`)}{a.replaces ? ` · ${t('play.replaces', { item: nameOf(a.replaces).name })}` : ''} · {changesText(t, a.changes)}
@@ -256,9 +260,11 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf }: {
     const party = view.heroes ?? [];
     const fullNow = healFx.length > 0 && !a.spent && healFx.every((h) => (h.target === 'party' ? party : [hero])
       .every((c) => c && c.hp >= c.max_hp));
-    const hint = [a.kind === 'check' && a.stat ? `${t(`stat.${a.stat}`)}${a.difficulty != null ? ` ${a.difficulty}` : ''}` : '',
+    const hint = [a.kind === 'check' && a.stat ? `${t(`stat.${a.stat}`)}${a.difficulty != null ? `, ${tOr(t, `enum.difficulty.${a.difficulty}`, String(a.difficulty))}` : ''}` : '',
       a.needs_key ? t('play.act_needs_key') : '', ...(a.spent ? [t('play.hint.spent')] : fx),
-      fullNow ? t('play.hint.hp_full') : ''].filter(Boolean).join(' · ');
+      fullNow ? t('play.hint.hp_full') : '',
+      // UX audit: a meaningful check ends the turn whatever the result — say so before the click
+      a.kind === 'check' ? t('play.hint.ends_turn') : ''].filter(Boolean).join(' · ');
     const rest = a.action === 'use' && (a.effects ?? []).some((h) => h.kind === 'heal');
     return sbtn(`${a.action}-${o.id}`, <>{rest ? t('play.act.rest') : tOr(t, `play.act.${a.action}`, a.action)}{hint && <span className="muted small"> ({hint})</span>}</>, a,
       'interact', { hero: H, object: o.id, action: a.action });
@@ -307,7 +313,8 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf }: {
     const buttons = list.map((a) => {
       const payload: Record<string, unknown> = a.type === 'talk' ? { hero: H, npc: c.id } : a.type === 'unarmed' ? { hero: H, target: c.id, unarmed: true } : { hero: H, target: c.id };
       const type = a.type === 'talk' ? 'dialogue_start' : a.type === 'revive' ? 'revive' : 'attack';
-      return sbtn(`${a.type}-${c.id}`, t(LABEL[a.type]), a, type, payload, a.type === 'attack' || a.type === 'talk');
+      const ends = a.type === 'attack' || a.type === 'unarmed';
+      return sbtn(`${a.type}-${c.id}`, <>{t(LABEL[a.type])}{ends && <span className="muted small"> ({t('play.hint.ends_turn')})</span>}</>, a, type, payload, a.type === 'attack' || a.type === 'talk');
     });
     items.push(
       <div key={c.id} className="act-group" data-testid={`${c.side === 'enemy' ? 'enemy' : c.side === 'npc' ? 'npc' : 'char'}-${c.id}`}>
@@ -601,13 +608,24 @@ export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: stri
   const quest = (id: unknown) => { const q = view.quests.find((x) => x.id === id); return String(q?.title ?? q?.name ?? id ?? ''); };
   switch (e.kind) {
     case 'moved': return t('log.moved', { hero: n(d.hero) });
-    case 'check': return t('log.check', { actor: n(d.actor), kind: checkKind(d.kind), total: Number(d.total), target: Number(d.target), faces: (d.faces as number[] ?? []).join('+'), result: t(d.success ? 'log.success' : 'log.fail') });
+    case 'check': {
+      // UX audit: the same breakdown as the roll card — dice, then the hero's modifier — so the sum adds up
+      const mod = Number(d.modifier ?? 0);
+      const faces = (d.faces as number[] ?? []).join('+') + (mod > 0 ? ` + ${mod}` : mod < 0 ? ` − ${-mod}` : '');
+      return t('log.check', { actor: n(d.actor), kind: checkKind(d.kind), total: Number(d.total), target: Number(d.target), faces, result: t(d.success ? 'log.success' : 'log.fail') });
+    }
     case 'check_pending': return t('log.check_pending', { hero: n(d.hero), dice: String(d.dice) });
     case 'attack': return t('log.attack', { a: n(d.attacker), b: n(d.target) });
     case 'damage': return t('log.damage', { who: n(d.target ?? d.character), n: Number(d.amount ?? d.damage ?? 0) });
     case 'heal': return t('log.heal', { who: n(d.target ?? d.character), n: Number(d.amount ?? 0) });
     case 'death': return t('log.death', { who: n(d.character ?? d.target) });
-    case 'item_taken': return t('log.item_taken', { hero: n(d.hero), obj: obj(d.object, d.object_name) });
+    case 'item_taken': {
+      // UX audit: what was taken (older entries without the list still name the container)
+      const its = (d.items as string[] | undefined) ?? [];
+      const names = (d.item_names as Record<string, string> | undefined) ?? {};
+      if (its.length) return t('log.item_taken_items', { hero: n(d.hero), items: its.map((i) => item(i, names[i])).join(', '), obj: obj(d.object, d.object_name) });
+      return t('log.item_taken', { hero: n(d.hero), obj: obj(d.object, d.object_name) });
+    }
     case 'item_used': return t('log.item_used', { hero: n(d.hero), item: item(d.item, d.item_name) });
     case 'equipped': return t('log.equipped', { hero: n(d.hero), item: item(d.item, d.item_name) });
     case 'unequipped': return t('log.unequipped', { hero: n(d.hero), item: item(d.item, d.item_name) });

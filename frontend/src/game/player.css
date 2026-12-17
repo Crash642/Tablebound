@@ -112,3 +112,5 @@
 .pp-interact { display: flex; flex-direction: column; gap: 10px; scroll-margin-bottom: 12px; }
 .pp-interact:empty { display: none; }
 .pp-switch-label { align-self: center; }
+.pp-phone .pp-cell-actions { scroll-margin-bottom: 150px; }
+.pp .warn.small, .inventory .warn { color: #b26a00; font-weight: 600; }

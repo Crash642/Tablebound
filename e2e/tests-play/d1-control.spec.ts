@@ -74,6 +74,7 @@ test('D1-06: continue a saved solo game with a phone, then back on this computer
   await expect(page.getByTestId('solo-screen')).toBeVisible();
   await phone.reload();
   await expect(phone.getByTestId('phone-pair')).toBeVisible();
+  await expect(phone.getByTestId('phone-dropped')).toBeVisible();          // UX audit: it says why
   expect((await viewOf(request, pid)).view.heroes.find((h) => h.id === 'h1')!.pos).toEqual(before);
   await ctx.close();
 });

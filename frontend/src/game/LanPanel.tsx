@@ -82,7 +82,7 @@ export function LanPanel({ onChange, testPrefix = 'lan' }: { onChange?: (enabled
               const ok = st.checks.find((c) => u.includes(`//${c.address}:`))?.ok;
               const iface = st.interfaces?.find((i) => u.includes(`//${i.address}:`));
               return <li key={u}><code>{u}{st.join_path}</code>{iface && <span className="muted small"> {iface.name ? `${iface.name} · ` : ''}{t(`lobby.address_kind.${iface.kind}`)}</span>}
-                {iface?.recommended && <span className="pill ok">{t('lobby.address_recommended')}</span>}
+                {iface?.recommended && <>{' '}</>}{iface?.recommended && <span className="pill ok">{t('lobby.address_recommended')}</span>}
                 {ok === false && <span className="pill err">{t('lan.not_answering')}</span>}
                 {ok === true && <span className="muted small" data-testid={`${testPrefix}-check-local`}> · {t('lan.check_local')}</span>}</li>;
             })}

@@ -55,6 +55,14 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
   const mine = useMemo(() => myHeroes(view), [view]);
   const [tab, setTab] = useState<PanelTab>('map');
   const [focusId, setFocusId] = useState<string | null>(null);
+  // UX audit: on a phone the actions of a tapped cell sit below the map — bring them into sight (the map stays)
+  const actionsRef = useRef<HTMLDivElement | null>(null);
+  const selKey = sel ? `${sel.x},${sel.y}` : '';
+  useEffect(() => {
+    if (layout !== 'phone' || !selKey || !actionsRef.current) return;
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    actionsRef.current.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+  }, [selKey, layout]);
   // UX-02: a check / pause / dialogue that appears under the map is brought into sight without moving the map
   const interactRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -189,7 +197,9 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
             <div className="pp-map-note muted">{t('play.personal_map')}</div>
             {interactions}
             {sceneText && <p className="pp-narr">{sceneText}</p>}
-            <CellActions view={view} hero={activeMine} cell={sel} legal={isLegal} cmd={cmd} canAct={canAct} nameOf={nameOf} />
+            <div ref={actionsRef} className="pp-cell-actions">
+              <CellActions view={view} hero={activeMine} cell={sel} legal={isLegal} cmd={cmd} canAct={canAct} nameOf={nameOf} />
+            </div>
             {hero && <Abilities me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} target={target} />}
           </section>
         )}
