@@ -45,7 +45,8 @@ def _canon(d: Any) -> str:
 
 
 def content_stamp(core_dir: Path | None = None, campaigns_dir: Path | None = None) -> str:
-    """sha256 over every shipped content file (path + bytes): core corpus, built-in campaigns, rulesets."""
+    """sha256 over every shipped content file (path + bytes, line endings normalised): core corpus, built-in
+    campaigns, rulesets."""
     from app.game.builtin_campaigns import CAMPAIGNS_DIR
     from app.store.library import CORE_DIR
 
@@ -56,7 +57,7 @@ def content_stamp(core_dir: Path | None = None, campaigns_dir: Path | None = Non
         for p in sorted(root.rglob("*.json")):
             h.update(p.relative_to(root).as_posix().encode())
             h.update(b"\0")
-            h.update(p.read_bytes())
+            h.update(p.read_bytes().replace(b"\r\n", b"\n"))   # a CRLF checkout is the same content
     return h.hexdigest()
 
 

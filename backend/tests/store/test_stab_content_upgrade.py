@@ -127,3 +127,17 @@ def test_every_supported_ready_made_hero_starts_every_builtin_campaign(fresh, ci
     for tid in offered:
         d = _start(v, tid)
         assert d.pt.started and d.pt.characters["a"].template_id == tid
+
+
+def test_the_content_stamp_ignores_line_endings(tmp_path):
+    """The same shipped content checked out with CRLF (Windows, autocrlf) or LF is the same content: no upgrade
+    and no backup only because a different checkout built the app."""
+    from app.store.content_upgrade import content_stamp
+    lf, crlf = tmp_path / "lf", tmp_path / "crlf"
+    for d, eol in ((lf, b"\n"), (crlf, b"\r\n")):
+        (d / "sub").mkdir(parents=True)
+        (d / "sub" / "a.json").write_bytes(b'{' + eol + b'  "id": "x"' + eol + b'}' + eol)
+    empty = tmp_path / "none"
+    assert content_stamp(lf, empty) == content_stamp(crlf, empty)
+    (crlf / "sub" / "a.json").write_bytes(b'{\r\n  "id": "y"\r\n}\r\n')
+    assert content_stamp(lf, empty) != content_stamp(crlf, empty)
