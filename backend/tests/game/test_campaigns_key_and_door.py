@@ -122,3 +122,15 @@ def test_two_heroes_need_both_at_the_exit(version):
     assert d.pt.scene == "yard" and d.logged("transition_proposed")
     d.travel("ada", "wicket", YARD_WICKET)
     assert d.pt.outcome == "victory"
+
+
+def test_a_ready_made_hero_starts_with_its_template_kit_only(version):
+    """The template's items are the whole starting kit (the class kit is part of it): no spare copy of the worn
+    sword, armour or tool; the class consumables come twice, as the balance was measured."""
+    d = Driver(version, [template_hero("ada", "hero_template.warrior.veteran"), template_hero("bo", "hero_template.rogue.pickpocket")],
+               mode="no_gm", seed=1)
+    ada, bo = d.hero("ada"), d.hero("bo")
+    assert ada.equipped["weapon"] == "weapon.sword.base" and ada.equipped["armor"] == "gear.chain.base"
+    assert sorted(ada.inventory) == ["consumable.healing_potion.minor"] * 2
+    assert bo.equipped["weapon"] == "weapon.dagger.base"
+    assert sorted(bo.inventory) == ["tool.lockpick.simple"]

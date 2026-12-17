@@ -210,7 +210,7 @@ class HeroTemplateDef(DefBase):
     kind: Literal["hero_template"]
     class_id: Ref
     base_stats: dict[Stat, int]
-    items: list[Ref] = Field(default_factory=list)
+    items: list[Ref] = Field(default_factory=list)      # the hero's whole starting kit: it replaces the class kit
     equipped: list[Ref] = Field(default_factory=list)
 
 

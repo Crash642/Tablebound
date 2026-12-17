@@ -1,6 +1,6 @@
 {
  "catalog_contract": "rules-v2/catalog@a73542a",
- "corpus_sha256": "f06601d055d18ea6b2bac6776f95306e356ba68f6dc57f96a3fc97d1e4588aef",
+ "corpus_sha256": "0239f870f3f64d2d00e7321c6ba359bf89efef59834938106097e9c713d7b6e9",
  "counts": {
   "ability": {
    "supported": 49,
@@ -716,7 +716,7 @@
   "event.json": "f4052a7bd4380c1b7dc5bff3c04807c99340406a60f2df8c406c1b371efd1d34",
   "gear.json": "ecb68e3eb40107cd8e19c1da55ef1c438e5d820eff7df6fbf4f7f3694d5c7442",
   "group.json": "9e81e095edd47c3ec89182f60dd67e9adc40e248ea7269db26ff1a67bc3f3f95",
-  "hero_template.json": "b7797335f3321bfc341b5eae762cf26a0c0673ce06567dc49fd45701ec0d56b3",
+  "hero_template.json": "3fab5e04c63f23e069bced0f4a6b98c012145fb30c3c20e5bec0685c9338f62a",
   "item.json": "37112cb8937559780287a6b9a08d64275f8c3cc37ca5e149bd95d991350bd8f6",
   "npc.json": "c3b63bce93e8d8eefa42f31e1e4cf0a323a3a0d107f0c26f1899c2b04a7d77eb",
   "quest.json": "e73440816040c0eae4cbede455e772c618543816966a83bcda0ad426f5b4820f",

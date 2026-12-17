@@ -20,7 +20,8 @@
    "weapon.axe.base",
    "gear.padded.base",
    "consumable.food.jerky",
-   "tool.climb.rope"
+   "tool.climb.rope",
+   "consumable.food.jerky"
   ],
   "kind": "hero_template",
   "name": "Берсерк-горец",
@@ -30,7 +31,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 2
+  "version": 3
  },
  {
   "base_stats": {
@@ -54,7 +55,8 @@
    "weapon.axe.base",
    "gear.padded.base",
    "consumable.food.jerky",
-   "consumable.elixir.berserk"
+   "consumable.elixir.berserk",
+   "consumable.food.jerky"
   ],
   "kind": "hero_template",
   "name": "Берсерк-неистовый",
@@ -67,7 +69,7 @@
    "recommended",
    "solo"
   ],
-  "version": 3
+  "version": 4
  },
  {
   "base_stats": {
@@ -89,7 +91,8 @@
   "items": [
    "gear.padded.base",
    "consumable.food.jerky",
-   "weapon.greatsword.base"
+   "weapon.greatsword.base",
+   "consumable.food.jerky"
   ],
   "kind": "hero_template",
   "name": "Берсерк-разоритель",
@@ -99,7 +102,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 2
+  "version": 3
  },
  {
   "base_stats": {
@@ -122,7 +125,8 @@
    "weapon.axe.base",
    "gear.padded.base",
    "consumable.food.jerky",
-   "weapon.javelin.base"
+   "weapon.javelin.base",
+   "consumable.food.jerky"
   ],
   "kind": "hero_template",
   "name": "Берсерк-соплеменник",
@@ -132,7 +136,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 2
+  "version": 3
  },
  {
   "base_stats": {
@@ -288,7 +292,9 @@
    "weapon.sling.base",
    "consumable.throwable.fire_flask",
    "consumable.cleanser.antidote",
-   "consumable.throwable.blasting_pot"
+   "consumable.throwable.blasting_pot",
+   "consumable.throwable.fire_flask",
+   "consumable.cleanser.antidote"
   ],
   "kind": "hero_template",
   "name": "Игрок в кости",
@@ -298,7 +304,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 2
+  "version": 3
  },
  {
   "base_stats": {
@@ -320,7 +326,9 @@
    "weapon.sling.base",
    "consumable.throwable.fire_flask",
    "consumable.cleanser.antidote",
-   "tool.dig.shovel"
+   "tool.dig.shovel",
+   "consumable.throwable.fire_flask",
+   "consumable.cleanser.antidote"
   ],
   "kind": "hero_template",
   "name": "Кладоискатель",
@@ -330,7 +338,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "base_stats": {
@@ -352,7 +360,9 @@
    "weapon.sling.base",
    "consumable.throwable.fire_flask",
    "consumable.cleanser.antidote",
-   "consumable.throwable.smoke_bomb"
+   "consumable.throwable.smoke_bomb",
+   "consumable.throwable.fire_flask",
+   "consumable.cleanser.antidote"
   ],
   "kind": "hero_template",
   "name": "Ловкач",
@@ -362,7 +372,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 2
+  "version": 3
  },
  {
   "base_stats": {
@@ -384,7 +394,9 @@
    "weapon.sling.base",
    "consumable.throwable.fire_flask",
    "consumable.cleanser.antidote",
-   "consumable.herb.mushroom"
+   "consumable.herb.mushroom",
+   "consumable.throwable.fire_flask",
+   "consumable.cleanser.antidote"
   ],
   "kind": "hero_template",
   "name": "Бродячий счастливчик",
@@ -394,7 +406,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 2
+  "version": 3
  },
  {
   "base_stats": {
@@ -692,7 +704,8 @@
   "items": [
    "gear.robe.base",
    "consumable.scroll.warding",
-   "weapon.staff.frost"
+   "weapon.staff.frost",
+   "consumable.scroll.warding"
   ],
   "kind": "hero_template",
   "name": "Маг-криомант",
@@ -705,7 +718,7 @@
    "party",
    "recommended"
   ],
-  "version": 3
+  "version": 4
  },
  {
   "base_stats": {
@@ -727,7 +740,8 @@
   "items": [
    "gear.robe.base",
    "consumable.scroll.warding",
-   "weapon.wand.hexing"
+   "weapon.wand.hexing",
+   "consumable.scroll.warding"
   ],
   "kind": "hero_template",
   "name": "Маг-ведун",
@@ -737,7 +751,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 2
+  "version": 3
  },
  {
   "base_stats": {
@@ -759,7 +773,8 @@
   "items": [
    "gear.robe.base",
    "consumable.scroll.warding",
-   "weapon.staff.flaming"
+   "weapon.staff.flaming",
+   "consumable.scroll.warding"
   ],
   "kind": "hero_template",
   "name": "Маг-пиромант",
@@ -769,7 +784,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 2
+  "version": 3
  },
  {
   "base_stats": {
@@ -792,7 +807,8 @@
    "gear.robe.base",
    "consumable.scroll.warding",
    "tool.lore.lexicon",
-   "weapon.grimoire.base"
+   "weapon.grimoire.base",
+   "consumable.scroll.warding"
   ],
   "kind": "hero_template",
   "name": "Маг-книжник",
@@ -802,7 +818,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 2
+  "version": 3
  },
  {
   "base_stats": {
@@ -1223,7 +1239,8 @@
   "items": [
    "gear.boots.soft",
    "consumable.cleanser.bandage",
-   "weapon.knives.poisoned"
+   "weapon.knives.poisoned",
+   "consumable.cleanser.bandage"
   ],
   "kind": "hero_template",
   "name": "Разведчик-метатель ножей",
@@ -1233,7 +1250,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 2
+  "version": 3
  },
  {
   "base_stats": {
@@ -1256,6 +1273,7 @@
   "items": [
    "weapon.knives.base",
    "gear.boots.soft",
+   "consumable.cleanser.bandage",
    "consumable.cleanser.bandage"
   ],
   "kind": "hero_template",
@@ -1269,7 +1287,7 @@
    "party",
    "recommended"
   ],
-  "version": 3
+  "version": 4
  },
  {
   "base_stats": {
@@ -1291,7 +1309,8 @@
   "items": [
    "gear.boots.soft",
    "consumable.cleanser.bandage",
-   "weapon.sling.base"
+   "weapon.sling.base",
+   "consumable.cleanser.bandage"
   ],
   "kind": "hero_template",
   "name": "Разведчик-пращник",
@@ -1301,7 +1320,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 2
+  "version": 3
  },
  {
   "base_stats": {
@@ -1324,7 +1343,8 @@
    "weapon.knives.base",
    "gear.boots.soft",
    "consumable.cleanser.bandage",
-   "tool.light.hooded_lantern"
+   "tool.light.hooded_lantern",
+   "consumable.cleanser.bandage"
   ],
   "kind": "hero_template",
   "name": "Разведчик-лазутчик",
@@ -1334,7 +1354,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 2
+  "version": 3
  },
  {
   "base_stats": {
@@ -1359,7 +1379,8 @@
    "tool.climb.rope",
    "tool.lockpick.simple",
    "consumable.healing_potion.minor",
-   "item.document.letter"
+   "item.document.letter",
+   "consumable.healing_potion.minor"
   ],
   "kind": "hero_template",
   "name": "Странник-гонец",
@@ -1369,7 +1390,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "base_stats": {
@@ -1394,6 +1415,7 @@
    "gear.leather.base",
    "tool.climb.rope",
    "tool.lockpick.simple",
+   "consumable.healing_potion.minor",
    "consumable.healing_potion.minor"
   ],
   "kind": "hero_template",
@@ -1407,7 +1429,7 @@
    "recommended",
    "solo"
   ],
-  "version": 2
+  "version": 3
  },
  {
   "base_stats": {
@@ -1432,7 +1454,8 @@
    "tool.climb.rope",
    "tool.lockpick.simple",
    "consumable.healing_potion.minor",
-   "tool.light.lantern"
+   "tool.light.lantern",
+   "consumable.healing_potion.minor"
   ],
   "kind": "hero_template",
   "name": "Странник-исследователь",
@@ -1442,7 +1465,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "base_stats": {
@@ -1466,7 +1489,8 @@
    "tool.climb.rope",
    "tool.lockpick.simple",
    "consumable.healing_potion.minor",
-   "weapon.wand.base"
+   "weapon.wand.base",
+   "consumable.healing_potion.minor"
   ],
   "kind": "hero_template",
   "name": "Странник-самоучка",
@@ -1476,7 +1500,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "base_stats": {
@@ -1500,7 +1524,8 @@
    "tool.climb.rope",
    "tool.lockpick.simple",
    "consumable.healing_potion.minor",
-   "weapon.sword.base"
+   "weapon.sword.base",
+   "consumable.healing_potion.minor"
   ],
   "kind": "hero_template",
   "name": "Странник-вольный клинок",
@@ -1510,7 +1535,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "base_stats": {
@@ -1535,7 +1560,8 @@
    "tool.climb.rope",
    "tool.lockpick.simple",
    "consumable.healing_potion.minor",
-   "tool.lockpick.fine"
+   "tool.lockpick.fine",
+   "consumable.healing_potion.minor"
   ],
   "kind": "hero_template",
   "name": "Странник-контрабандист",
@@ -1545,7 +1571,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 1
+  "version": 2
  },
  {
   "base_stats": {
@@ -1567,7 +1593,8 @@
   "items": [
    "gear.chain.base",
    "consumable.healing_potion.minor",
-   "weapon.sword.precise"
+   "weapon.sword.precise",
+   "consumable.healing_potion.minor"
   ],
   "kind": "hero_template",
   "name": "Воин-дуэлянт",
@@ -1577,7 +1604,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 2
+  "version": 3
  },
  {
   "base_stats": {
@@ -1600,7 +1627,8 @@
    "weapon.sword.base",
    "gear.chain.base",
    "consumable.healing_potion.minor",
-   "weapon.crossbow.base"
+   "weapon.crossbow.base",
+   "consumable.healing_potion.minor"
   ],
   "kind": "hero_template",
   "name": "Воин-наёмник",
@@ -1610,7 +1638,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 2
+  "version": 3
  },
  {
   "base_stats": {
@@ -1633,7 +1661,8 @@
    "weapon.sword.base",
    "gear.chain.base",
    "consumable.healing_potion.minor",
-   "consumable.food.bread"
+   "consumable.food.bread",
+   "consumable.healing_potion.minor"
   ],
   "kind": "hero_template",
   "name": "Воин-новобранец",
@@ -1643,7 +1672,7 @@
   "setting": "fantasy",
   "status": "supported",
   "tags": [],
-  "version": 2
+  "version": 3
  },
  {
   "base_stats": {
@@ -1666,6 +1695,7 @@
   "items": [
    "weapon.sword.base",
    "gear.chain.base",
+   "consumable.healing_potion.minor",
    "consumable.healing_potion.minor"
   ],
   "kind": "hero_template",
@@ -1679,6 +1709,6 @@
    "recommended",
    "solo"
   ],
-  "version": 3
+  "version": 4
  }
 ]

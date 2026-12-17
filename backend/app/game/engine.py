@@ -921,7 +921,8 @@ def _make_hero(tx: Tx, spec: HeroSpec, scene: str) -> Character:
             stats[s_] = stats.get(s_, 0) + v
             if stats[s_] + cls.stat_mods.get(s_, 0) > ctx.ruleset.stats.effective_max:
                 raise EngineReject("invalid_hero", f"{s_} would exceed the effective maximum")
-    items = list(cls.starting_items) + items
+    if tmpl is None:
+        items = list(cls.starting_items)   # a ready-made hero's template lists its whole kit (the class kit included)
     max_hp = fx.max_hp_for(ctx, dict(stats), class_id)
     ch = Character(id=spec.id, side="hero", name=spec.name, ref=class_id, class_id=class_id,
                    template_id=tmpl.id if tmpl else None, base_stats=dict(stats), hp=max_hp, max_hp=max_hp,

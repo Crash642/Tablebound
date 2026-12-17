@@ -284,7 +284,8 @@ def build_classes_heroes(reg: Registry, A: dict, Wp: dict, Gr: dict, Cn: dict, T
             assert sum(stats0.values()) == 10 and set(stats0) == set(STATS), (cid, var)
             stats = cover_class_penalty(stats0, _mods)
             # corpus revisions: 2 = D13 stat fix; +1 = recommended (tags + flavour), so an existing store upgrades it
-            rev = (2 if stats != stats0 else 1) + ((cid, var) in RECOMMENDED)
+            # +1 = the class kit's consumables written out twice (see `items` below), so an existing store upgrades it
+            rev = (2 if stats != stats0 else 1) + ((cid, var) in RECOMMENDED) + any(s[0] == "c" for s in start)
             fixed = {"version": rev} if rev > 1 else {}
             rec = RECOMMENDED.get((cid, var))
             if rec:
@@ -307,7 +308,9 @@ def build_classes_heroes(reg: Registry, A: dict, Wp: dict, Gr: dict, Cn: dict, T
             equipped = [R(weapon)] + [R(g) for g in gear]
             if w_rec["two_handed"]:
                 equipped = [e for e in equipped if reg.records[e]["kind"] != "gear" or reg.records[e]["slot"] != "shield"]
-            items = list(dict.fromkeys(items))
+            # a template's items are the hero's whole starting kit (the engine does not add the class kit to it).
+            # The class consumables come twice: the balance of the built-in campaigns was measured with that kit.
+            items = list(dict.fromkeys(items)) + [R(s) for s in start if s[0] == "c"]
             top = sorted(stats.items(), key=lambda kv: (-kv[1], kv[0]))[:2]
             hero_name = f"{name}-{epithet}" if " " not in name else epithet[:1].upper() + epithet[1:]
             out[(cid, var)] = reg.add(
