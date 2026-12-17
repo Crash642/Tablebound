@@ -115,7 +115,11 @@ class Library:
 
     def search(self, *, kind: str | None = None, subtype: str | None = None, status: str | None = None,
                tags: Iterable[str] = (), sets: Iterable[str] = (), setting: str | None = None,
-               q: str | None = None, origin: str | None = None, limit: int = 200, offset: int = 0) -> dict:
+               q: str | None = None, origin: str | None = None, limit: int = 200, offset: int = 0,
+               sort: str = "name") -> dict:
+        """Filtered current definitions: {total, offset, limit, items}. D12: ``total`` counts the whole filtered
+        catalogue (pages via offset/limit); the order is stable — name (normalized, then id), kind (kind, subtype,
+        name, id) or recent (newest first, then id)."""
         st = select(DefinitionRow).where(DefinitionRow.superseded == 0)
         if kind:
             st = st.where(DefinitionRow.kind == kind)
@@ -131,7 +135,10 @@ class Library:
         needle = normalize_name(q) if q and q.strip() else None
         out = []
         with self.store.sm() as db:
-            for row in db.scalars(st.order_by(DefinitionRow.norm_name)):
+            order = {"kind": (DefinitionRow.kind, DefinitionRow.subtype, DefinitionRow.norm_name, DefinitionRow.id),
+                     "recent": (DefinitionRow.created_at.desc(), DefinitionRow.id)}.get(
+                sort, (DefinitionRow.norm_name, DefinitionRow.id))
+            for row in db.scalars(st.order_by(*order)):
                 if needle and needle not in row.norm_name:
                     continue
                 s = summary(row)
@@ -140,7 +147,28 @@ class Library:
                 if sets and not sets & set(s["sets"]):
                     continue
                 out.append(s)
-        return {"total": len(out), "items": out[offset:offset + max(0, min(limit, 1000))]}
+        lim = max(0, min(limit, 1000))
+        off = max(0, offset)
+        return {"total": len(out), "offset": off, "limit": lim, "items": out[off:off + lim]}
+
+    def tree(self) -> dict:
+        """D12: the catalogue as kind → subtype with counts over every current definition (not one page), and how
+        many are not usable in a working scenario yet (research_candidate / needs_mechanic / invalid)."""
+        kinds: dict[str, dict] = {}
+        total = 0
+        with self.store.sm() as db:
+            for kind, subtype, status in db.execute(select(DefinitionRow.kind, DefinitionRow.subtype, DefinitionRow.status)
+                                                    .where(DefinitionRow.superseded == 0)):
+                total += 1
+                k = kinds.setdefault(kind, {"kind": kind, "count": 0, "unsupported": 0, "subtypes": {}})
+                k["count"] += 1
+                if status != "supported":
+                    k["unsupported"] += 1
+                if subtype:
+                    k["subtypes"][subtype] = k["subtypes"].get(subtype, 0) + 1
+        return {"total": total, "kinds": [
+            {**k, "subtypes": [{"subtype": s, "count": n} for s, n in sorted(k["subtypes"].items())]}
+            for _, k in sorted(kinds.items())]}
 
     def all_current(self, db: Session | None = None) -> dict[str, dict]:
         def run(d: Session) -> dict[str, dict]:

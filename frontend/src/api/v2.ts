@@ -31,7 +31,12 @@ export interface LibraryFilter {
   q?: string;
   limit?: number;
   offset?: number;
+  /** D12: stable order — name (default), kind, recent */
+  sort?: 'name' | 'kind' | 'recent';
 }
+
+export interface LibraryPage { total: number; offset: number; limit: number; items: LibraryItem[] }
+export interface LibraryTree { total: number; kinds: { kind: Kind; count: number; unsupported: number; subtypes: { subtype: string; count: number }[] }[] }
 
 export interface WhereUsed { kind: 'definitions' | 'maps' | 'campaigns' | string; id: string; name?: string; version?: number; detail?: string }
 
@@ -174,6 +179,18 @@ export const v2 = {
     async list(f: LibraryFilter = {}, signal?: AbortSignal): Promise<LibraryItem[]> {
       return unwrap<LibraryItem>(await api.get<List<LibraryItem>>(`${V2}/library/definitions${qs({ ...f })}`, signal), 'definitions');
     },
+    /** D12: one page with the total of the whole filtered catalogue. */
+    page: (f: LibraryFilter, signal?: AbortSignal) => api.get<LibraryPage>(`${V2}/library/definitions${qs({ ...f })}`, signal),
+    /** D12: every definition of the filter, fetched page by page (the server caps a page at 1000). */
+    async all(f: LibraryFilter = {}, signal?: AbortSignal): Promise<LibraryItem[]> {
+      const out: LibraryItem[] = [];
+      for (let offset = 0; ; offset += 1000) {
+        const p = await v2.library.page({ ...f, limit: 1000, offset }, signal);
+        out.push(...p.items);
+        if (p.items.length === 0 || out.length >= p.total) return out;
+      }
+    },
+    tree: (signal?: AbortSignal) => api.get<LibraryTree>(`${V2}/library/tree`, signal),
     getStored: (id: string) => api.get<StoredDefinition>(`${V2}/library/definitions/${enc(id)}`),
     async get(id: string): Promise<Definition> {
       const r = await v2.library.getStored(id);

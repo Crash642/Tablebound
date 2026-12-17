@@ -20,7 +20,7 @@ async function load(): Promise<void> {
   if (state.loading) return;
   emit({ ...state, loading: true });
   try {
-    emit({ items: await v2.library.list({ limit: 5000 }), error: null, loading: false });
+    emit({ items: await v2.library.all(), error: null, loading: false });   // D12: every page, not the first 1000
   } catch (error) {
     emit({ items: state.items, error, loading: false });
   }

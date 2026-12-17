@@ -211,10 +211,17 @@ def build_router(store: Store, principal: Callable[[Request], Any], *,
     def defs_search(request: Request, kind: str | None = None, subtype: str | None = None, status: str | None = None,
                     tag: list[str] | None = Query(None), set_: list[str] | None = Query(None, alias="set"),
                     setting: str | None = None,
-                    q: str | None = None, origin: str | None = None, limit: int = 200, offset: int = 0):
+                    q: str | None = None, origin: str | None = None, limit: int = 200, offset: int = 0,
+                    sort: str = "name"):
         author(request)
         return lib.search(kind=kind, subtype=subtype, status=status, tags=tag or (), sets=set_ or (), setting=setting,
-                          q=q, origin=origin, limit=limit, offset=offset)
+                          q=q, origin=origin, limit=limit, offset=offset, sort=sort)
+
+    @ep("get", "/library/tree")
+    def defs_tree(request: Request):
+        """D12: kind → subtype counts of the whole catalogue for the Workshop tree."""
+        author(request)
+        return lib.tree()
 
     @ep("post", "/library/definitions", status_code=201)
     def defs_create(body: DefIn, request: Request):
