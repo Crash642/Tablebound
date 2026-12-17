@@ -1319,6 +1319,8 @@
   "game.no_lobby_not_started": "This playthrough has not started and has no lobby, so it cannot be set up here. For a Workshop test, pick the heroes in the test launch dialog.",
   "play.act_needs_key": "needs a key",
   "play.exit": "Exit",
+  "play.exit_near": "At the exit: {who}",
+  "play.exit_far": "still away: {who}",
   "play.exit_unknown": "unexplored place",
   "play.exit_closed": "the way is closed",
   "play.pause.to_scene": "Travel to: {name}",

@@ -8,7 +8,7 @@ import { errorText, useT } from '../i18n';
 import { cellAt } from './Board';
 import { DefIcon } from './Icon';
 import type { DefInfo } from './names';
-import type { CharView, GameView, LogEntry, MeView, ObjView } from './types';
+import type { CharView, ExitView, GameView, LogEntry, MeView, ObjView } from './types';
 import { STAT_KEYS } from './types';
 
 export type Cmd = (type: string, payload?: Record<string, unknown>) => Promise<unknown>;
@@ -256,11 +256,24 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf }: {
     sbtn(`take-${o.id}-${x.item}`, <>{t('play.act.take')} {nameOf(x.item).name}{x.count > 1 ? ` ×${x.count}` : ''}{objs.length > 1 ? <span className="muted small"> ({o.name})</span> : null}</>,
       x, 'take_item', { hero: H, object: o.id, item: x.item }));
   const exits = (view.exits ?? []).filter((e) => e.x === cell.x && e.y === cell.y);
+  const exitAvail = (e: ExitView) => {
+    const reason = !e.condition_met ? 'condition_unmet'
+      : e.party_near && !e.party_near.includes(H) ? 'too_far'
+        : (e.party_far ?? []).length > 0 ? 'party_not_gathered' : null;
+    return { available: reason === null, reason };
+  };
   for (const e of exits) {
     items.push(
       <div key={`exit-${e.transition}`} className="act-group" data-testid={`exit-${e.transition}`}>
         <div><strong>{t('play.exit')}</strong> <span className="muted">{e.to_scene_name ?? t('play.exit_unknown')}{e.condition_met ? '' : ` · ${t('play.exit_closed')}`}</span></div>
-        <div className="act-buttons">{btn(`travel-${e.transition}`, t('play.act.travel'), 'travel', { hero: H, transition: e.transition }, e.condition_met)}</div>
+        {(e.party_near || e.party_far) && (
+          // D37: everyone must gather here and agree — show who is here and who is still away
+          <div className="muted small" data-testid={`exit-party-${e.transition}`}>
+            {t('play.exit_near', { who: (e.party_near ?? []).map((h) => charName(view, h)).join(', ') || '—' })}
+            {(e.party_far ?? []).length > 0 && <> · <span className="warn">{t('play.exit_far', { who: (e.party_far ?? []).map((h) => charName(view, h)).join(', ') })}</span></>}
+          </div>
+        )}
+        <div className="act-buttons">{sbtn(`travel-${e.transition}`, t('play.act.travel'), exitAvail(e), 'travel', { hero: H, transition: e.transition }, true)}</div>
       </div>,
     );
   }

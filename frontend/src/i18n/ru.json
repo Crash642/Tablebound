@@ -1333,6 +1333,8 @@
   "game.no_lobby_not_started": "Это прохождение ещё не начато, и у него нет лобби — здесь его не настроить. Для теста из мастерской выберите героев в окне запуска теста.",
   "play.act_needs_key": "нужен ключ",
   "play.exit": "Выход",
+  "play.exit_near": "У выхода: {who}",
+  "play.exit_far": "ещё далеко: {who}",
   "play.exit_unknown": "неизведанное место",
   "play.exit_closed": "путь закрыт",
   "play.pause.to_scene": "Переход: {name}",

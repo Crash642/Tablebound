@@ -123,6 +123,9 @@ export interface ExitView {
   to_scene_name: string | null;
   condition_met: boolean;
   to_scene?: string;
+  /** D37: living heroes standing at / away from this exit (every one must be near and agree) */
+  party_near?: string[];
+  party_far?: string[];
 }
 
 export interface NameEntry { name: string; icon?: string | null }
