@@ -408,6 +408,8 @@ class Playthroughs:
             if expected_revision is not None and expected_revision != r.revision:
                 raise StaleRevision(r.revision, json.loads(r.state_json), r.mode, bool(r.test))
             state = json.loads(r.state_json)
+            if state.get("started") is False:     # a lobby / not yet started game: nothing to save
+                raise Conflict("not_started", "Игра ещё не начата — сохранять нечего", id=pid)
             reason = pending_reason(state)
             if reason:
                 msg = {"pending_check": "Сначала завершите незаконченную проверку",

@@ -137,8 +137,6 @@ def test_qa002_first_unsaved_game_has_no_resumable_progress_after_restart(tmp_pa
         assert r.status_code != 200 or r.json()["status"] == "rejected", (rev2, r.text)
 
 
-@pytest.mark.xfail(strict=True, reason="QA-003: save-and-finish accepts a playthrough that was never started "
-                                       "(lobby): an empty save appears in 'Continue' and the lobby is finished")
 def test_qa003_unstarted_lobby_cannot_be_saved(env):
     pid = env.lobby("no_gm", hero_count=2)
     r = env.pc.post(f"{P}/{pid}/save-and-finish", json={})
