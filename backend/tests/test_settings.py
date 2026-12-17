@@ -55,8 +55,37 @@ def test_gameplay_display_settings_are_shared_and_reach_the_play_views(data_dir)
 
     with LoopbackClient(create_app(data_dir)) as c:
         s = c.get("/api/settings").json()
-        assert s["gameplay"] == {"show_moves": True, "projector_correction": False}
-        s["gameplay"] = {"show_moves": False, "projector_correction": True}
+        assert s["gameplay"] == {"show_moves": True, "projector_correction": False, "grid_contrast": 75, "figure_highlight_s": 10}
+        s["gameplay"] = {"show_moves": False, "projector_correction": True, "grid_contrast": 40, "figure_highlight_s": 5}
         assert c.put("/api/settings", json=s).status_code == 200
-        assert _display(service_for(data_dir).plays) == {"show_moves": False, "projector_correction": True}
+        assert _display(service_for(data_dir).plays) == {
+            "show_moves": False, "projector_correction": True, "grid_contrast": 40, "figure_highlight_s": 5}
         assert c.put("/api/settings", json=dict(s, gameplay={"show_moves": "maybe"})).status_code == 422
+
+
+def test_d2_grid_contrast_and_highlight_time_bounds_defaults_and_old_documents(data_dir):
+    """D1/D2 settings: grid contrast 10–100 % (default 75, the grid can never be switched off), the physical-figure
+    highlight 3/5/10/15/30 s (default 10), a voice volume beside music/effects. A document stored by an older
+    build (without these fields) reads with the defaults and keeps every value it had: no migration step."""
+    from app.services import settings as st
+
+    old = '{"schema": 1, "language": "en", "audio": {"master": 0.5, "music": 0.3, "ambience": 0.6, "sfx": 0.8, "muted": false},' \
+          ' "gameplay": {"show_moves": false, "projector_correction": false}}'
+    s = st.parse(old)
+    assert (s.language, s.audio.music, s.gameplay.show_moves) == ("en", 0.3, False)
+    assert (s.gameplay.grid_contrast, s.gameplay.figure_highlight_s, s.audio.voice) == (75, 10, 0.8)
+    with LoopbackClient(create_app(data_dir)) as c:
+        base = c.get("/api/settings").json()
+        for bad in ({"grid_contrast": 0}, {"grid_contrast": 9}, {"grid_contrast": 101}, {"figure_highlight_s": 4},
+                    {"figure_highlight_s": 0}, {"figure_highlight_s": 60}):
+            r = c.put("/api/settings", json=dict(base, gameplay=dict(base["gameplay"], **bad)))
+            assert r.status_code == 422, bad
+        assert c.put("/api/settings", json=dict(base, audio=dict(base["audio"], voice=1.5))).status_code == 422
+        for ok in (10, 100):
+            assert c.put("/api/settings", json=dict(base, gameplay=dict(base["gameplay"], grid_contrast=ok))).status_code == 200
+        r = c.put("/api/settings", json=dict(base, gameplay=dict(base["gameplay"], grid_contrast=30, figure_highlight_s=15),
+                                             audio=dict(base["audio"], voice=0.4)))
+        assert r.status_code == 200, r.text
+    with LoopbackClient(create_app(data_dir)) as c:   # persists across a restart
+        s2 = c.get("/api/settings").json()
+        assert (s2["gameplay"]["grid_contrast"], s2["gameplay"]["figure_highlight_s"], s2["audio"]["voice"]) == (30, 15, 0.4)

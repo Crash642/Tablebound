@@ -36,6 +36,7 @@ class Audio(_S):
     music: float = Field(0.6, ge=0, le=1)
     ambience: float = Field(0.6, ge=0, le=1)
     sfx: float = Field(0.8, ge=0, le=1)
+    voice: float = Field(0.8, ge=0, le=1)   # D1: level of prepared voiceover; whether it plays is a per-campaign choice
     muted: bool = False
 
 
@@ -54,6 +55,10 @@ class Gameplay(_S):
     """Shared display rules of the table (D19/D22): every screen and phone of this computer's games follows them."""
     show_moves: bool = True              # highlight the cells the active hero can reach (not fog, not the route)
     projector_correction: bool = False   # warp the table window with the saved calibration profile
+    # D2: how strongly the play grid is drawn (two contours, never off); changes no coordinate, cell size or calibration
+    grid_contrast: int = Field(75, ge=10, le=100)
+    # D1/D2: how long the table highlights the start/destination cell of a PHYSICAL figure (not a turn timer)
+    figure_highlight_s: Literal[3, 5, 10, 15, 30] = 10
 
 
 def display_block(db: Session) -> dict[str, Any]:
