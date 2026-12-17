@@ -218,3 +218,28 @@ def test_seed_core_absent_partial_and_conflicts(store, tmp_path):
     assert r["imported"] == 1 and len(r["invalid"]) == 2 and r["conflicts"][0]["existing"]["id"] == "item.mine"
     r2 = lib.seed_core(core)                     # rerun: only missing entries, nothing duplicated
     assert r2["imported"] == 0 and r2["skipped"][0]["id"] == "item.c1"
+
+
+def test_seed_core_upgrades_untouched_builtin_but_never_an_owner_edit(store, tmp_path):
+    """Stabilization D13: a corrected corpus entry (version 2) replaces the seeded version 1 of an untouched built-in
+    definition (version 1 stays for pinned campaign versions); an entry the owner edited is never overwritten."""
+    import json
+
+    lib = Library(store)
+    core = tmp_path / "core"
+    core.mkdir()
+    a, b = item("item.u1", "Старая свеча"), item("item.u2", "Старый факел")
+    for d in (a, b):
+        d["origin"] = "builtin"
+    (core / "a.json").write_text(json.dumps([a, b]), encoding="utf-8")
+    assert lib.seed_core(core)["imported"] == 2
+    edited = lib.get("item.u2")["definition"]
+    lib.update("item.u2", dict(edited, description="правка владельца"), expected_version=1)
+    (core / "a.json").write_text(json.dumps([dict(a, version=2, description="исправлено"),
+                                             dict(b, version=2, description="исправлено")]), encoding="utf-8")
+    r = lib.seed_core(core)
+    assert r["upgraded"] == ["item.u1"] and r["imported"] == 0
+    assert lib.get("item.u1")["version"] == 2 and lib.get("item.u1")["definition"]["description"] == "исправлено"
+    assert lib.get("item.u1", 1)["superseded"] is True
+    assert lib.get("item.u2")["definition"]["description"] == "правка владельца"
+    assert lib.seed_core(core)["upgraded"] == []          # idempotent

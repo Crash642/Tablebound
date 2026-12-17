@@ -94,6 +94,8 @@ class ObjectState(S):
     removed: bool = False         # picked up / destroyed
     opened: bool = False          # a successful open/search made the contents reachable
     used_ops: list[int] = Field(default_factory=list)   # interaction indices whose ops were granted (once each)
+    # D34: failed risky attempts "<interaction index>:<tool or ->" -> hero ids; cleared when the object's state changes
+    attempts: dict[str, list[str]] = Field(default_factory=dict)
 
 
 class SceneState(S):

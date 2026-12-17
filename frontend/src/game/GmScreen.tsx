@@ -11,6 +11,7 @@ import { Board, cellAt } from './Board';
 import { useDefs } from './names';
 import {
   CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, LogList, PausePanel, PendingCheck, QuestList, Statuses, Tabs, TurnBar,
+  LastCheck,
 } from './panels';
 import { SessionMenu, useEscapeMenu } from './SessionMenu';
 import { loadTableSettings, patchTableSettings } from './settings';
@@ -109,6 +110,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
           {!view.pause && !view.pending && <p className="muted">{t('gm.queue_empty')}</p>}
           {view.pause && <PausePanel view={view} heroIds={[]} gm cmd={cmd} logs={g.logs} host />}
           {view.pending && <PendingCheck view={view} heroIds={localHero ? [localHero.id] : []} cmd={cmd} nameOf={nameOf} />}
+          <LastCheck view={view} logs={g.logs} />
         </section>
         <DialoguePanel view={view} cmd={cmd} />
         <ChallengesPanel view={view} heroIds={[]} gm cmd={cmd} />

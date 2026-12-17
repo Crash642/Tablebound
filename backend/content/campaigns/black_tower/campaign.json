@@ -380,7 +380,7 @@
     },
     {
      "id": "shelf_chart",
-     "ref": "world_object.container.bookshelf",
+     "ref": "bt.container.chart_shelf",
      "cell": {
       "x": 8,
       "y": 2

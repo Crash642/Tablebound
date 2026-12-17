@@ -350,6 +350,39 @@ class AbilityDef(DefBase):
     ops: list[Op] = Field(default_factory=list)
     cooldown_turns: int = Field(default=0, ge=0, le=10)
     passive: bool = False                  # permanent class/equipment property: never uses the buff slot
+    # D15: where the ability may be used. None = derived from its structure (ability_context), never from its name:
+    # passive -> "passive"; an attack or only combat modifiers (damage/defense) -> "combat"; otherwise "any".
+    context: Literal["combat", "exploration", "any", "passive"] | None = None
+
+    @model_validator(mode="after")
+    def _context_shape(self) -> "AbilityDef":
+        if (self.context == "passive") != self.passive and self.context is not None:
+            raise ValueError("context 'passive' and passive: true go together")
+        return self
+
+
+ABILITY_CONTEXTS = ("combat", "exploration", "any", "passive")
+
+
+def ability_context(d: "AbilityDef", catalog: "Catalog | None" = None) -> str:
+    """D15: the explicit context, or the structural default (no localized-name guessing)."""
+    if d.context is not None:
+        return d.context
+    if d.passive:
+        return "passive"
+    if d.attack is not None:
+        return "combat"
+    effects = []
+    for op in d.ops:
+        ref = getattr(op, "effect", None)
+        e = catalog.defs.get(ref) if catalog is not None and ref else None
+        if getattr(op, "op", None) != "apply_effect" or e is None or not isinstance(e, EffectDef):
+            return "any"
+        effects.append(e.effect)
+    if effects and all(x.mode == "modifier" and not x.stat_mods and not x.movement_mod
+                       and (x.damage_mod or x.defense_mod) for x in effects):
+        return "combat"
+    return "any"
 
 
 class EventDef(DefBase):

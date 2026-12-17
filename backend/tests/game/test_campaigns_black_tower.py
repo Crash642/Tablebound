@@ -117,7 +117,9 @@ def test_breaking_the_only_ending_is_refused(bt):
 # ------------------------------------------------------------------ routes on the real engine
 
 def test_victory_route_solo_front_door(version):
-    d = R.fight_route(version, seed=1)
+    # seed 2: the archive shelf no longer needs a roll once the journal is read (D34), which shifts the dice
+    # sequence; seed 1 now ends in a defeat at the keeper (see test_victory_is_not_guaranteed)
+    d = R.fight_route(version, seed=2)
     assert d.pt.outcome == "victory" and d.pt.scene == "end_light"
     assert d.logged("trigger_fired", trigger="campfire_cache") or not WORLD
     assert d.pt.flags.get("bt_beacon_lit")

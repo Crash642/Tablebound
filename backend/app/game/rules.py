@@ -59,6 +59,11 @@ class StatRules(Strict):
     effective_min: int = Field(ge=-5, le=10)
     effective_max: int = Field(ge=0, le=30)
 
+    @property
+    def floor(self) -> int:
+        """§1.4 / D13: an effective stat is never negative, whatever an older ruleset file says."""
+        return max(0, self.effective_min)
+
 
 class DerivedRules(Strict):
     hp: Linear

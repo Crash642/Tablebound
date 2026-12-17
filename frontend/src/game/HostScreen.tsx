@@ -10,7 +10,7 @@ import { lobby as lobbyApi, type Invite } from './api';
 import { Board } from './Board';
 import { InviteCard } from './Lobby';
 import { useDefs } from './names';
-import { ErrorLine, LogList, PausePanel, PendingCheck, QuestList, TeamList, TurnBar } from './panels';
+import { ErrorLine, LogList, PausePanel, PendingCheck, QuestList, TeamList, TurnBar, LastCheck } from './panels';
 import { SessionMenu, useEscapeMenu } from './SessionMenu';
 import type { GameHandle } from './useGame';
 
@@ -37,6 +37,7 @@ export function HostScreen({ pid, g }: { pid: string; g: GameHandle }) {
       <aside className="g-side">
         <ErrorLine err={g.lastError} onClose={g.clearError} />
         <PendingCheck view={view} heroIds={[]} cmd={cmd} nameOf={nameOf} />
+        <LastCheck view={view} logs={g.logs} />
         <h4>{t('play.team')}</h4>
         <TeamList view={view} nameOf={nameOf} />
         <h4>{t('play.tab.quests')}</h4>

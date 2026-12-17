@@ -48,7 +48,8 @@ def test_object_actions_come_from_engine_legality_and_leak_nothing():
     door = next(o for o in v["objects"] if o["id"] == "door")
     acts = {a["action"]: a for a in door["actions"]}
     assert acts["unlock"] == {"action": "unlock", "kind": "simple", "stat": None, "difficulty": None,
-                              "needs_key": True, "available": False, "reason": "needs_key"}
+                              "needs_key": True, "effects": [], "spent": False,
+                              "available": False, "reason": "needs_key"}
     assert acts["force"]["available"] and acts["force"]["kind"] == "check" and acts["force"]["stat"] == "strength"
     assert acts["open"]["reason"] == "not_available"                         # locked: open is not possible yet
     assert "grp.key" not in json.dumps(door) and "key.iron" not in json.dumps(v["objects"])

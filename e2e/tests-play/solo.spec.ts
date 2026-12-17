@@ -11,7 +11,8 @@ test('solo PC: lobby, move, open, take, use (turn continues), check ends turn, s
   const camp = await publishCampaign(request, 'solo');
   await page.goto('/');
   await page.getByTestId('menu-start').click();
-  await page.getByTestId('mode-solo').click();
+  await page.getByTestId('mode-no_gm').click();   // D21: alone on this PC is a device choice of "without a GM"
+  await page.getByTestId('devices-pc').check();
   await page.getByTestId('catalog-list').locator('li', { hasText: camp.name }).getByTestId('catalog-choose').click();
 
   // lobby step 1
@@ -47,7 +48,7 @@ test('solo PC: lobby, move, open, take, use (turn continues), check ends turn, s
   await clickCell(board, 2, 0);
   await page.getByTestId('act-open-chest1').click();
   await expect(page.getByTestId('obj-chest1')).toContainText(/открыто|open/);
-  await page.getByTestId('act-take-chest1').click();
+  await page.getByTestId(`act-take-chest1-${POTION}`).click();   // D16: one take per concrete item
   await page.getByTestId('tab-inv').click();
   await expect(page.getByTestId(`item-${POTION}`)).toBeVisible();
   const round1 = await page.getByTestId('turn-bar').textContent();
@@ -134,7 +135,8 @@ test('solo PC with two heroes: both hero cards, per-hero legal moves, the second
   const camp = await publishCampaign(request, 'solo2');
   await page.goto('/');
   await page.getByTestId('menu-start').click();
-  await page.getByTestId('mode-solo').click();
+  await page.getByTestId('mode-no_gm').click();   // D21: alone on this PC is a device choice of "without a GM"
+  await page.getByTestId('devices-pc').check();
   await page.getByTestId('catalog-list').locator('li', { hasText: camp.name }).getByTestId('catalog-choose').click();
   await page.getByTestId('lobby-count').fill('2');
   await page.getByTestId('lobby-next').click();

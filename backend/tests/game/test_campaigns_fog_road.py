@@ -70,15 +70,25 @@ def test_hermit_shows_the_ford_victory(version):
 
 
 def test_searching_the_stones_without_help(version):
-    """The hard check is retried on later turns; with this seed the hero finds the stones."""
-    d = Driver(version, [template_hero("a", VET)], seed=4)
-    _act(d, {"type": "travel", "hero": "a", "transition": "road"})
-    found = False
-    for _ in range(30):
+    """Stabilization D34: the hard search is ONE try per hero under unchanged conditions (no re-roll until success).
+    A failure is not a soft-lock: the hermit still shows the ford; a success opens the crossing directly."""
+    results = {}
+    for seed in range(1, 41):
+        d = Driver(version, [template_hero("a", VET)], seed=seed)
+        _act(d, {"type": "travel", "hero": "a", "transition": "road"})
         out = d.try_act("a", {"type": "interact", "hero": "a", "object": "stones", "action": "search"})
-        if any(e.kind == "interacted" for e in out.logs):
-            found = True
-            break
-    assert found and d.obj("stones").state == "found"
-    _act(d, {"type": "travel", "hero": "a", "transition": "cross"})
-    assert d.pt.outcome == "victory"
+        found = any(e.kind == "interacted" for e in out.logs)
+        if not found:
+            again = d.try_act("a", {"type": "interact", "hero": "a", "object": "stones", "action": "search"})
+            assert not again.ok and again.rejection.code == "already_tried"
+            assert d.obj("stones").state == "unknown"
+            _act(d, {"type": "dialogue_start", "hero": "a", "npc": "ford.hermit"})
+            s = d.dialogue()
+            d.do({"type": "dialogue_choose", "session": s["id"], "step": s["step"], "option": "show"})
+            d.settle()
+            if d.dialogue() is not None:
+                d.do({"type": "dialogue_leave", "session": d.dialogue()["id"]})
+        _act(d, {"type": "travel", "hero": "a", "transition": "cross"})
+        results[seed] = (found, d.pt.outcome)
+    assert all(o == "victory" for _, o in results.values()), results
+    assert {f for f, _ in results.values()} == {True, False}, results       # both branches really exercised

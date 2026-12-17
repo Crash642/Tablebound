@@ -137,8 +137,10 @@ def _start_test(plays: PlayStore, pid: str, cv: dict, heroes: list[DebugHero]) -
             if cid not in classes:
                 raise Invalid("class_not_allowed", "Этот класс недоступен", class_id=cid)
             spec["class_id"] = cid
-        stats = h.base_stats or (templates[h.template_id]["base_stats"] if h.template_id else auto_stats(rules))
-        validate_stats(rules, dict(stats))
+        mods = ((cv.get("defs") or {}).get(spec.get("class_id") or "") or {}).get("stat_mods") or {}
+        stats = h.base_stats or (templates[h.template_id]["base_stats"] if h.template_id else auto_stats(rules, mods))
+        cls_id = spec.get("class_id") or (templates[h.template_id]["class_id"] if h.template_id else None)
+        validate_stats(rules, dict(stats), ((cv.get("defs") or {}).get(cls_id or "") or {}).get("stat_mods"))
         spec["base_stats"] = dict(stats)
         specs.append(spec)
     gm = Actor("gm")

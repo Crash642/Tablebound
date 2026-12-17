@@ -1033,7 +1033,7 @@ def _propose_effect(req: dict, rs: Ruleset, catalog: Catalog | None) -> Proposal
 # ================================================================ enemies
 
 def _enemy_numbers(stats: dict[str, int], hp: int | None, attack: Any, rs: Ruleset) -> dict[str, float]:
-    eff = {s: max(rs.stats.effective_min, min(rs.stats.effective_max, int(stats.get(s, 0)))) for s in STATS}
+    eff = {s: max(rs.stats.floor, min(rs.stats.effective_max, int(stats.get(s, 0)))) for s in STATS}
     a = attack if isinstance(attack, dict) else attack.model_dump()
     atk_mod = eff[a["stat"]] + a.get("accuracy", 0)
     dfn = rs.eval(rs.derived.defense, eff)
@@ -1128,8 +1128,8 @@ def _propose_enemy(req: dict, rs: Ruleset, catalog: Catalog | None) -> Proposal:
         if k not in STATS:
             raise Refusal("bad_property", f"Неизвестная характеристика «{k}»", property=k)
         stats[k] = int(v)
-    if any(not rs.stats.effective_min <= v <= rs.stats.effective_max for v in stats.values()):
-        raise Refusal("out_of_engine_range", f"Характеристики врага в пределах {rs.stats.effective_min}…"
+    if any(not rs.stats.floor <= v <= rs.stats.effective_max for v in stats.values()):
+        raise Refusal("out_of_engine_range", f"Характеристики врага в пределах {rs.stats.floor}…"
                                              f"{rs.stats.effective_max}")
     hp = max(1, round(t["hp"] * mh))
     if req.get("seed") is not None:            # deterministic variant inside +-10 %

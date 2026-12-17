@@ -376,10 +376,26 @@ class Library:
                     valid.append(validate_definition(e, where=f"{path.name}[{i}]"))
                 except Invalid as err:
                     report["invalid"].append({"file": path.name, "index": i, "error": err.message})
+        by_id = {d["id"]: d for d in valid}
         with self.store.lock, self.store.sm() as db:
             accepted, conflicts, skipped = self.plan_batch(db, valid, skip_existing_ids=True)
             rows = [_row(d, d.get("version", 1)) for d in accepted]
             db.add_all(rows)
+            # a corrected built-in definition (higher corpus version, e.g. D13 stat fixes) becomes the new current
+            # version of an untouched built-in entry (still the seeded version 1: an owner's edit makes version 2+,
+            # which is never overwritten); older versions stay for the campaign versions pinning them
+            upgraded = []
+            for sk in skipped:
+                d = by_id.get(sk["id"])
+                cur = self._current(db, sk["id"]) if d else None
+                if (d is not None and cur is not None and cur.origin in ("builtin", "procedural")
+                        and cur.version == 1 and int(d.get("version", 1)) > 1):
+                    cur.superseded = 1
+                    db.flush()
+                    row = _row(d, int(d["version"]))
+                    db.add(row)
+                    rows.append(row)
+                    upgraded.append(sk["id"])
             self._commit(db, rows)
-        report.update(imported=len(rows), conflicts=conflicts, skipped=skipped)
+        report.update(imported=len(rows) - len(upgraded), upgraded=upgraded, conflicts=conflicts, skipped=skipped)
         return report

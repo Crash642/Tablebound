@@ -29,6 +29,7 @@ Extension points for WORLD (events.py, quests.py, dialogue.py, narrative.py, tri
 from __future__ import annotations
 
 import copy
+from collections import Counter
 from dataclasses import dataclass, field, replace
 from typing import Annotated, Any, Callable, Iterable, Literal, Union
 
@@ -40,7 +41,7 @@ from app.game import enemy_ai
 from app.game import grid
 from app.game.catalog import (
     AbilityDef, Catalog, ClassDef, Condition, ConsumableDef, Definition, EncounterDef, EnemyDef, GearDef,
-    HeroTemplateDef, Interaction, NpcDef, ToolDef, WeaponDef, WorldObjectDef,
+    HeroTemplateDef, Interaction, NpcDef, ToolDef, WeaponDef, WorldObjectDef, ability_context,
 )
 from app.game.dice import DEFAULT_RNG, RngSource
 from app.game.rules import STATS, Ruleset, RulesetIntegrityError, Stat, ruleset_hash
@@ -833,6 +834,12 @@ def _make_hero(tx: Tx, spec: HeroSpec, scene: str) -> Character:
         raise EngineReject("invalid_hero", "base stats are required")
     _validate_stats(ctx.ruleset, dict(stats))
     stats = dict(stats)
+    low = [s_ for s_, m in cls.stat_mods.items() if stats.get(s_, 0) + m < 0]
+    if low:
+        # §1.4 / D13: a class penalty is paid from the base budget (base >= -modifier), never turned negative and
+        # never silently clamped into a free point
+        raise EngineReject("invalid_hero", "a class penalty would make a stat negative: put at least "
+                           + ", ".join(f"{-cls.stat_mods[s_]} point(s) into {s_}" for s_ in low))
     if spec.bonus:
         if any(v < 0 for v in spec.bonus.values()) or sum(spec.bonus.values()) > cls.free_points:
             raise EngineReject("invalid_hero", f"this class gives {cls.free_points} free point(s)")
@@ -1181,6 +1188,13 @@ def _h_move(tx: Tx, cmd: MoveCmd) -> None:
     goal = (cmd.x, cmd.y)
     if tx.pt.turn.movement_left <= 0:
         raise EngineReject("no_movement", "no movement left this turn")
+    # D26: say exactly why a visible destination is refused (wall / object in its blocking state / someone there)
+    if not sp.static_free(goal):
+        raise EngineReject("wall", "that cell is not walkable")
+    if goal in sp.blocked_objects:
+        raise EngineReject("object_blocks", "an object blocks that cell in its current state")
+    if goal in sp.occupied:
+        raise EngineReject("occupied", "someone is standing there")
     path = grid.find_path(sp, start, goal, tx.pt.turn.movement_left)
     if path is None:
         raise EngineReject("unreachable", "that cell cannot be reached with the remaining movement")
@@ -1324,6 +1338,11 @@ def _select_interaction(tx: Tx, ch: Character, obj: ObjectState, d: WorldObjectD
         if it.check and it.check.tool_required and it.check.tool_group and not _held_from_group(tx, ch, it.check.tool_group):
             reason = reason or ("needs_tool", "you need a suitable tool")
             continue
+        if it.check is not None:
+            tool = _held_from_group(tx, ch, it.check.tool_group) if it.check.tool_group else None
+            if ch.id in obj.attempts.get(attempt_key(i, tool), []):
+                reason = reason or ("already_tried", "you already tried this here")
+                continue
         return i, it
     assert reason is not None
     raise EngineReject(*reason)
@@ -1348,6 +1367,9 @@ def _h_interact(tx: Tx, cmd: InteractCmd) -> None:
             if tool:
                 td = tx.ctx.catalog.get(tool)
                 bonus = td.bonus if isinstance(td, ToolDef) else 0
+        key = attempt_key(idx, tool)
+        if ch.id in obj.attempts.get(key, []):
+            raise EngineReject("already_tried", "you already tried this here; it needs another way, tool or hero")
         if tool:
             td = tx.ctx.catalog.get(tool)
             if isinstance(td, ToolDef) and td.consumed_on_use:
@@ -1355,7 +1377,7 @@ def _h_interact(tx: Tx, cmd: InteractCmd) -> None:
                 tx.log("item_used_up", f"hero:{ch.id}", hero=ch.id, item=tool)
         tx.log("interact_attempt", "all", hero=ch.id, object=obj.id, action=cmd.action)
         combat_mod.start_check(tx, ch, "interact", it.check.stat, tx.ctx.ruleset.target(it.check.difficulty), bonus,
-                               {"object": obj.id, "interaction": idx, "scene": tx.pt.scene})
+                               {"object": obj.id, "interaction": idx, "scene": tx.pt.scene, "attempt": key})
         return
     _interaction_success(tx, ch, obj, d, it)
 
@@ -1369,7 +1391,26 @@ def _group_for(obj: ObjectState, d: WorldObjectDef, it: Interaction) -> str | No
     return it.open_group
 
 
+def _visible_situation(tx: Tx, ch: Character, skip: str) -> dict[str, tuple[str, frozenset[str]]]:
+    """What a player can notice about the other objects of the scene: state and which actions are open to them now
+    (conditions met). Hidden/removed objects are ignored (no spoilers)."""
+    sc = tx.pt.scenes.get(tx.pt.scene or "")
+    out: dict[str, tuple[str, frozenset[str]]] = {}
+    for oid, o in (sc.objects.items() if sc else ()):
+        if oid == skip or o.hidden or o.removed or o.kind == "loose":
+            continue
+        od = tx.ctx.catalog.defs.get(o.ref)
+        if not isinstance(od, WorldObjectDef):
+            continue
+        acts = frozenset(i.action for i in od.interactions if (not i.from_states or o.state in i.from_states)
+                         and _condition_ok(tx, i.condition, ch))
+        out[oid] = (o.state, acts)
+    return out
+
+
 def _interaction_success(tx: Tx, ch: Character, obj: ObjectState, d: WorldObjectDef, it: Interaction) -> None:
+    situation = _visible_situation(tx, ch, obj.id)       # D30: to report what visibly changed
+    first_log = len(tx.logs)
     grp = _group_for(obj, d, it)
     if it.consumes_key and grp:
         key = _held_from_group(tx, ch, grp)
@@ -1379,9 +1420,15 @@ def _interaction_success(tx: Tx, ch: Character, obj: ObjectState, d: WorldObject
     old = obj.state
     if it.to_state:
         obj.state = it.to_state
+    if obj.state != old:
+        obj.attempts.clear()            # a meaningful change of the situation: earlier failed tries no longer count
     if it.action in ("open", "search"):
         obj.opened = True
-    tx.log("interacted", "all", hero=ch.id, object=obj.id, action=it.action, from_state=old, state=obj.state)
+    elif it.action == "close":
+        obj.opened = False
+    found = list(obj.contents) if it.action in ("open", "search") and _container_open(d, obj) else None
+    tx.log("interacted", "all", hero=ch.id, object=obj.id, action=it.action, from_state=old, state=obj.state,
+           **({"found": found} if found is not None else {}))
     if it.action == "take":
         if d.portable:
             obj.removed = True
@@ -1397,6 +1444,14 @@ def _interaction_success(tx: Tx, ch: Character, obj: ObjectState, d: WorldObject
         obj.used_ops.append(idx)
         fx.apply_ops(tx, list(it.ops), ch, ch, obj.id, (obj.x, obj.y) if obj.x is not None else None)  # type: ignore[arg-type]
     tx.emit("object_interacted", hero=ch.id, object=obj.id, action=it.action, state=obj.state)
+    # D24/D30: tell the table what actually happened — other objects that changed or opened up, or that nothing
+    # visible happened (no object ids of hidden things, no flag names)
+    after = _visible_situation(tx, ch, obj.id)
+    changed = sorted(o for o in after if o in situation and after[o] != situation[o])
+    effects = [e.kind for e in tx.logs[first_log:] if e.kind not in ("interacted", "item_used_up") and e.audience == "all"]
+    tx.log("interaction_result", "all", hero=ch.id, object=obj.id, action=it.action, changed=changed,
+           effects=sorted(set(effects)), nothing_visible=not changed and not effects and obj.state == old
+           and not found)
 
 
 def _interact_cont(tx: Tx, pc: PendingCheck, success: bool, faces: list[int], total: int) -> None:
@@ -1409,19 +1464,36 @@ def _interact_cont(tx: Tx, pc: PendingCheck, success: bool, faces: list[int], to
     if success:
         _interaction_success(tx, ch, obj, d, it)
     else:
+        key = pc.context.get("attempt") or attempt_key(pc.context["interaction"], None)
+        obj.attempts.setdefault(key, [])
+        if ch.id not in obj.attempts[key]:
+            obj.attempts[key].append(ch.id)
         tx.log("interact_failed", "all", hero=ch.id, object=obj.id, action=it.action)
+
+
+def attempt_key(idx: int, tool: str | None) -> str:
+    return f"{idx}:{tool or '-'}"
 
 
 combat_mod.register_check_kind("interact", _interact_cont)
 
 
 def _container_open(d: WorldObjectDef, obj: ObjectState) -> bool:
-    """Contents are reachable after a successful open/search, in a state an open/search leads to, or always when
-    the definition offers no open/search interaction at all."""
-    gates = [it for it in d.interactions if it.action in ("open", "search")]
-    if not gates:
-        return True
-    return obj.opened or any(it.to_state is not None and it.to_state == obj.state for it in gates)
+    """D07: physical access follows the CURRENT state. With an open interaction the contents are reachable only in a
+    state an 'open' leads to (closing takes them out of reach again); a search-only object (a bookshelf) is
+    reachable once searched; an object with neither is always reachable. Knowing the contents is not access."""
+    opens = [it for it in d.interactions if it.action == "open"]
+    if opens:
+        states = {it.to_state for it in opens if it.to_state}
+        return obj.state in states if states else obj.opened
+    searches = [it for it in d.interactions if it.action == "search"]
+    if searches:
+        states = {it.to_state for it in searches if it.to_state}
+        return obj.opened or (obj.state in states if states else False)
+    return True
+
+
+container_open = _container_open
 
 
 def _h_take_item(tx: Tx, cmd: TakeItemCmd) -> None:
@@ -1602,6 +1674,7 @@ def use_ability(tx: Tx, ch: Character, ability: str, target_id: str | None) -> N
         raise EngineReject("bad_reference", "not an ability")
     if d.passive:
         raise EngineReject("passive", "a passive property is always active")
+    _check_ability_context(tx.pt, tx.ctx, d)
     if ch.cooldowns.get(ability, 0) > 0:
         raise EngineReject("cooldown", "the ability is not ready")
     if fx.has_control(ch, "silence"):
@@ -1626,6 +1699,101 @@ def use_ability(tx: Tx, ch: Character, ability: str, target_id: str | None) -> N
                                {"ability": ability, "target": target.id if target else None})
         return
     fx.apply_ops(tx, list(d.ops), ch, target, ability)
+
+
+def _check_ability_context(pt: Playthrough, ctx: EngineContext, d: AbilityDef) -> None:
+    """D15: an exploration ability is not usable in combat; a combat ability outside combat only when it attacks an
+    enemy (that deliberately opens the encounter, like a plain attack), never as a free out-of-combat buff."""
+    c = ability_context(d, ctx.catalog)
+    if c == "exploration" and pt.combat:
+        raise EngineReject("wrong_context", "this ability is used outside combat")
+    if c == "combat" and not pt.combat and d.attack is None:
+        raise EngineReject("wrong_context", "this ability is used in combat")
+
+
+def ability_options(pt: Playthrough, ctx: EngineContext, hero_id: str) -> list[dict[str, Any]]:
+    """D15/D17: the server's own list of a hero's abilities — context, target kind, range, cooldown and whether it is
+    usable now with the reason code if not (the same checks use_ability makes; target choice is left to the UI)."""
+    ch = pt.characters.get(hero_id)
+    if ch is None:
+        return []
+    out = []
+    for aid in ch.abilities:
+        d = ctx.catalog.get(aid) if aid in ctx.catalog.defs else None
+        if not isinstance(d, AbilityDef):
+            continue
+        c = ability_context(d, ctx.catalog)
+        reason = None
+        if c == "passive":
+            reason = "passive"
+        else:
+            try:
+                _check_ability_context(pt, ctx, d)
+            except EngineReject as e:
+                reason = e.code
+            if reason is None and ch.cooldowns.get(aid, 0) > 0:
+                reason = "cooldown"
+            elif reason is None and fx.has_control(ch, "silence"):
+                reason = "silenced"
+            elif reason is None and not ch.alive:
+                reason = "dead"
+        rng = d.attack.range if d.attack is not None else d.range
+        out.append({"id": aid, "context": c, "target": "enemy" if d.attack is not None else d.target, "range": rng,
+                    "cooldown": ch.cooldowns.get(aid, 0), "cooldown_turns": d.cooldown_turns,
+                    "usable": reason is None, "reason": reason})
+    return out
+
+
+def _derived(tx: Tx, ch: Character) -> dict[str, int]:
+    ctx = tx.ctx
+    atk, _ = hero_attack(tx, ch)
+    return {**fx.effective_stats(ctx, ch), "defense": fx.defense(ctx, ch), "movement": fx.movement(ctx, ch),
+            "damage": atk.damage, "accuracy": atk.accuracy, "range": atk.range}
+
+
+def _delta(before: dict[str, int], after: dict[str, int]) -> dict[str, int]:
+    return {k: after[k] - before[k] for k in before if after.get(k) != before[k]}
+
+
+def item_options(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str, Any]:
+    """D27: what the hero can really do with each carried and equipped thing, from the server (no guessing by kind):
+    equip (slot, what it replaces, the concrete changes of stats/defense/movement, or the refusal), unequip (the
+    changes of taking it off), use for consumables (target kind, range). Tools and plain items have no button — a
+    tool helps checks by itself, a plain item matters for quests/keys."""
+    ch = pt.characters.get(hero_id)
+    out: dict[str, Any] = {"carried": [], "equipped": []}
+    if ch is None:
+        return out
+    tx = Tx(pt, ctx)   # read-only use: the simulations run on copies of the character
+    block = turn_block(pt, hero_id)
+    before = _derived(tx, ch)
+    for item, n in Counter(ch.inventory).items():
+        d = ctx.catalog.defs.get(item)
+        entry: dict[str, Any] = {"item": item, "count": n, "kind": d.kind if d else None, "actions": []}
+        if isinstance(d, (WeaponDef, GearDef)):
+            slot = "weapon" if isinstance(d, WeaponDef) else d.slot
+            sim = ch.model_copy(deep=True)
+            reason, changes = block, {}
+            try:
+                _equip(tx, sim, item, log=False)
+                changes = _delta(before, _derived(tx, sim))
+            except EngineReject as e:
+                reason = e.code
+            entry["actions"].append({"type": "equip", "slot": slot, "replaces": ch.equipped.get(slot),
+                                     "changes": changes, "available": reason is None, "reason": reason})
+        elif isinstance(d, ConsumableDef):
+            entry["actions"].append({"type": "use", "target": "enemy" if d.attack is not None else d.target,
+                                     "range": d.attack.range if d.attack is not None else d.range,
+                                     "available": block is None, "reason": block})
+        out["carried"].append(entry)
+    for slot, item in ch.equipped.items():
+        if not item:
+            continue
+        sim = ch.model_copy(deep=True)
+        sim.equipped[slot] = None   # type: ignore[index]
+        out["equipped"].append({"slot": slot, "item": item, "changes": _delta(before, _derived(tx, sim)),
+                                "available": block is None, "reason": block})
+    return out
 
 
 def _set_cooldown(ch: Character, d: AbilityDef) -> None:
@@ -2020,29 +2188,130 @@ def interaction_options(pt: Playthrough, ctx: EngineContext, hero_id: str, obj_i
         first = next(it for it in d.interactions if it.action == action)
         it_shown, reason = first, None
         try:
-            if pt.outcome or pt.pause or pt.pending:
-                raise EngineReject("busy", "the game is waiting")
-            if not ch.alive:
-                raise EngineReject("dead", "a dead hero cannot act")
-            t = pt.turn
-            if t.side != "heroes" or t.active != hero_id or t.acted:
-                raise EngineReject("not_your_turn", "it is not this hero's turn")
+            block = turn_block(pt, hero_id)
+            if block:
+                raise EngineReject(block)
             if obj.x is not None and ch.pos.cell() is not None and tx.distance(ch.pos.cell(), (obj.x, obj.y)) > 1:
                 raise EngineReject("too_far", "the object is not adjacent")
             _, it_shown = _select_interaction(tx, ch, obj, d, action)
         except EngineReject as e:
             reason = e.code
-            if reason in ("busy", "dead", "not_your_turn", "too_far"):
+            if reason in ("busy", "dialogue_active", "dead", "not_your_turn", "too_far"):
                 try:      # still tell whether the action exists in this state (what a look would show)
                     _, it_shown = _select_interaction(tx, ch, obj, d, action)
                 except EngineReject as e2:
                     if e2.code == "not_available":
                         reason = "not_available"
         chk = it_shown.check
+        idx = d.interactions.index(it_shown)
         out.append({"action": action, "kind": "check" if chk else "simple",
                     "stat": chk.stat if chk else None, "difficulty": chk.difficulty if chk else None,
                     "needs_key": bool(_group_for(obj, d, it_shown)),
+                    "effects": _op_hints(it_shown.ops), "spent": bool(it_shown.ops) and idx in obj.used_ops,
                     "available": reason is None, "reason": reason})
+    return out
+
+
+def _op_hints(ops: list[Any]) -> list[dict[str, Any]]:
+    """D24: a short, honest description of what an interaction does, from its ops — only what the table may know
+    before trying (healing, a named effect, 'something is set in motion'); never flags, encounters or quests."""
+    out: list[dict[str, Any]] = []
+    for op in ops:
+        kind = getattr(op, "op", None)
+        if kind == "heal":
+            out.append({"kind": "heal", "amount": op.amount, "target": op.target})
+        elif kind == "apply_effect":
+            out.append({"kind": "effect", "effect": op.effect, "target": op.target})
+        elif kind in ("set_flag", "reveal_area") and not any(h["kind"] == "mechanism" for h in out):
+            out.append({"kind": "mechanism"})
+    return out
+
+
+def turn_block(pt: Playthrough, hero_id: str) -> str | None:
+    """Why this hero can do nothing on the map right now (the same order the gate and _require_turn check), or None.
+    busy = the game waits for an acknowledgement/dice or is over; dialogue_active = a conversation holds the game."""
+    ch = pt.characters.get(hero_id)
+    if pt.outcome or pt.pause or pt.pending or not pt.started:
+        return "busy"
+    if dialogue_open(pt):
+        return "dialogue_active"
+    if ch is None or not ch.alive:
+        return "dead"
+    t = pt.turn
+    if t.side != "heroes" or t.active != hero_id or t.acted:
+        return "not_your_turn"
+    return None
+
+
+def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str, Any]:
+    """D16/D17/D24/D25/D27/D29/D30: the one server-authoritative action set of a hero, judged by the same checks
+    as the commands (read-only). The UI shows exactly these and never guesses from an object's category.
+
+    {hero, blocked, objects: {object_id: {interactions: [...interaction_options], take: [{item, count, available,
+    reason}]}}, characters: {char_id: [{type: attack|unarmed|talk|revive, available, reason, ...}]}}.
+    One ``take`` entry per distinct item of one object (D16: never a generic take next to a per-item one); a closed
+    container offers none (D07). Only what the hero can see is listed."""
+    out: dict[str, Any] = {"hero": hero_id, "blocked": None, "objects": {}, "characters": {}}
+    ch = pt.characters.get(hero_id)
+    sc = pt.scenes.get(pt.scene or "")
+    if ch is None or sc is None or hero_id not in pt.heroes:
+        return out
+    tx = Tx(pt, ctx)   # read-only use
+    block = turn_block(pt, hero_id)
+    out["blocked"] = block
+    here = ch.pos.cell()
+
+    def near(cell: tuple[int, int] | None, rng: int = 1) -> bool:
+        return here is None or cell is None or tx.distance(here, cell) <= rng
+
+    for oid, obj in sc.objects.items():
+        if obj.hidden or obj.removed:
+            continue
+        cell = (obj.x, obj.y) if obj.x is not None else None
+        entry: dict[str, Any] = {"interactions": [], "take": []}
+        d = ctx.catalog.defs.get(obj.ref)
+        if obj.kind != "loose" and isinstance(d, WorldObjectDef):
+            entry["interactions"] = interaction_options(pt, ctx, hero_id, oid)
+        items: list[str] = []
+        if obj.kind == "loose":
+            items = [obj.ref]
+        elif isinstance(d, WorldObjectDef) and _container_open(d, obj):
+            items = list(obj.contents)
+        reason = block or (None if near(cell) else "too_far")
+        for it, n in Counter(items).items():
+            entry["take"].append({"item": it, "count": n, "available": reason is None, "reason": reason})
+        if entry["interactions"] or entry["take"]:
+            out["objects"][oid] = entry
+
+    for cid, c in pt.characters.items():
+        if cid == hero_id or not tx.in_scene(c) or tx.is_secret_char(c):
+            continue
+        acts: list[dict[str, Any]] = []
+        cell = c.pos.cell()
+        if c.side == "enemy" and c.alive:
+            for unarmed in (False, True):
+                atk, origin = hero_attack(tx, ch, unarmed)
+                if unarmed and origin == "unarmed" and acts and acts[0]["weapon"] == "unarmed":
+                    break           # no weapon: one unarmed entry only
+                r = block or (None if near(cell, atk.range) else "out_of_range")
+                acts.append({"type": "unarmed" if unarmed else "attack", "weapon": origin, "range": atk.range,
+                             "available": r is None, "reason": r})
+        elif c.side == "npc" and c.alive:
+            nd = ctx.catalog.defs.get(c.ref)
+            if isinstance(nd, NpcDef) and nd.dialogues:
+                r = block or (None if near(cell) else "too_far")
+                acts.append({"type": "talk", "available": r is None, "reason": r})
+        elif c.side == "hero" and not c.alive and pt.death_mode == "lenient":
+            r = block
+            if r is None and c.revive_left <= 0:
+                r = "no_revives_left"
+            elif r is None and not near(cell):
+                r = "too_far"
+            elif r is None and not (pt.flags.get(f"revive_ready.{cid}") or pt.flags.get("revive_ready")):
+                r = "revive_unavailable"
+            acts.append({"type": "revive", "available": r is None, "reason": r})
+        if acts:
+            out["characters"][cid] = acts
     return out
 
 

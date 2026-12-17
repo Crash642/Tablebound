@@ -299,7 +299,7 @@ export interface LobbySeat {
   hero: LobbyHero | null;
   ready: boolean;
 }
-export interface LobbyClass { id: string; name: string; limit?: number | null }
+export interface LobbyClass { id: string; name: string; limit?: number | null; stat_mods?: Record<string, number> }
 export interface LobbyTemplate { id: string; name: string; class_id: string; base_stats: Record<string, number>; description?: string }
 export interface LobbySettings { hero_count: number; dice_mode: 'digital' | 'physical'; death_mode: 'permadeath' | 'lenient'; display: boolean; figures: 'virtual' | 'physical' }
 

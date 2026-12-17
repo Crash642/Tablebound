@@ -17,6 +17,7 @@ import { SeatRow } from './Lobby';
 import { disableLibraryNames, useDefs } from './names';
 import {
   Abilities, CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, Inventory, LogList, PausePanel, PendingCheck, QuestList, TeamList, TurnBar,
+  LastCheck,
 } from './panels';
 import { defIds } from './SoloScreen';
 import type { GameHandle } from './useGame';
@@ -241,6 +242,7 @@ function PhoneHero({ g }: { g: GameHandle }) {
       </header>
       <ErrorLine err={g.lastError} onClose={g.clearError} />
       <PendingCheck view={view} heroIds={[me.id]} cmd={cmd} nameOf={nameOf} />
+      <LastCheck view={view} logs={g.logs} />
       {view.pause && <PausePanel view={view} heroIds={[me.id]} cmd={cmd} logs={g.logs} />}
       <DialoguePanel view={view} cmd={cmd} />
       <ChallengesPanel view={view} heroIds={[me.id]} cmd={cmd} />

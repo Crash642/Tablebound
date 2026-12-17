@@ -100,27 +100,35 @@ function tOr(t: (k: string, p?: Record<string, string | number>) => string, key:
 }
 
 const SLOTS = ['weapon', 'armor', 'shield', 'accessory'] as const;
-const USABLE = new Set(['consumable']);
-const EQUIPPABLE = new Set(['weapon', 'gear']);
+
+/** "Защита +1 · Урон −2": the concrete changes the server computed for equipping/removing (D27). */
+function changesText(t: ReturnType<typeof useT>, ch: Record<string, number> | undefined): string {
+  const parts = Object.entries(ch ?? {}).map(([k, v]) => `${tOr(t, `stat.${k}`, tOr(t, `play.change.${k}`, k))} ${v > 0 ? '+' : '−'}${Math.abs(v)}`);
+  return parts.length ? parts.join(' · ') : t('play.change.none');
+}
 
 export function Inventory({ me, nameOf, cmd, canAct, big, target }: { me: MeView; nameOf: NameOf; cmd: Cmd; canAct: boolean; big?: boolean; target?: string | null }) {
   const t = useT();
+  const opts = me.item_options;
   const counts = useMemo(() => {
     const m = new Map<string, number>();
     me.inventory.forEach((i) => m.set(i, (m.get(i) ?? 0) + 1));
     return [...m.entries()];
   }, [me.inventory]);
+  const why = (a: { available: boolean; reason: string | null }) => (a.available ? undefined : errorText({ code: `play.${a.reason}`, message: a.reason ?? '' }));
   return (
     <section className={`inventory ${big ? 'big' : ''}`} data-testid="inventory" aria-label={t('play.inventory')}>
       <h4>{t('play.equipped')}</h4>
       <ul className="equip-list">
         {SLOTS.map((s) => {
           const it = me.equipped?.[s];
+          const eo = opts?.equipped.find((e) => e.slot === s);
           return (
             <li key={s} className="row">
               <span className="muted slot">{t(`play.slot.${s}`)}</span>
               <span className="grow">{it ? nameOf(it).name : '—'}</span>
-              {it && <button disabled={!canAct} onClick={() => void cmd('unequip', { hero: me.id, slot: s })} data-testid={`unequip-${s}`}>{t('play.unequip')}</button>}
+              {it && <button disabled={!canAct || (eo ? !eo.available : false)} title={eo ? (why(eo) ?? t('play.unequip_changes', { changes: changesText(t, eo.changes) })) : undefined}
+                onClick={() => void cmd('unequip', { hero: me.id, slot: s })} data-testid={`unequip-${s}`}>{t('play.unequip')}</button>}
             </li>
           );
         })}
@@ -130,18 +138,24 @@ export function Inventory({ me, nameOf, cmd, canAct, big, target }: { me: MeView
       <ul className="g-items">
         {counts.map(([id, n]) => {
           const d = nameOf(id);
-          const known = !!d.kind;
-          const usable = !known || USABLE.has(d.kind!);
-          const equippable = !known || EQUIPPABLE.has(d.kind!);
+          const acts = opts?.carried.find((c) => c.item === id)?.actions ?? [];
           return (
             <li key={id} className="g-item" data-testid={`item-${id}`}>
               <DefIcon name={d.name} icon={d.icon} />
               <div className="grow">
                 <strong>{d.name}</strong>{n > 1 && <span className="muted"> ×{n}</span>}
                 {d.description && <div className="muted small clamp">{d.description}</div>}
+                {acts.filter((a) => a.type === 'equip').map((a) => (
+                  <div key="eq" className="muted small" data-testid="item-equip-info">
+                    {t(`play.slot.${a.slot}`)}{a.replaces ? ` · ${t('play.replaces', { item: nameOf(a.replaces).name })}` : ''} · {changesText(t, a.changes)}
+                  </div>
+                ))}
+                {!acts.length && (d.kind === 'tool' || d.kind === 'item') && <div className="muted small">{t(d.kind === 'tool' ? 'play.item_tool_hint' : 'play.item_plain_hint')}</div>}
               </div>
-              {usable && <button disabled={!canAct} onClick={() => void cmd('use_item', { hero: me.id, item: id, ...(target ? { target } : {}) })} data-testid="item-use">{t('play.use')}</button>}
-              {equippable && <button disabled={!canAct} onClick={() => void cmd('equip', { hero: me.id, item: id })} data-testid="item-equip">{t('play.equip')}</button>}
+              {acts.map((a) => a.type === 'use'
+                ? <button key="use" disabled={!canAct || !a.available || (a.target === 'enemy' && !target)} title={why(a) ?? (a.target === 'enemy' && !target ? t('play.ability_pick_target') : undefined)}
+                    onClick={() => void cmd('use_item', { hero: me.id, item: id, ...(a.target !== 'self' && target ? { target } : a.target === 'ally' ? { target: me.id } : {}) })} data-testid="item-use">{t('play.use')}</button>
+                : <button key="equip" disabled={!canAct || !a.available} title={why(a)} onClick={() => void cmd('equip', { hero: me.id, item: id })} data-testid="item-equip">{t('play.equip')}</button>)}
             </li>
           );
         })}
@@ -155,53 +169,49 @@ export function Inventory({ me, nameOf, cmd, canAct, big, target }: { me: MeView
 export function Abilities({ me, nameOf, cmd, canAct, target }: { me: MeView; nameOf: NameOf; cmd: Cmd; canAct: boolean; target?: string | null }) {
   const t = useT();
   if (!me.abilities.length) return null;
+  // D15: the server says each ability's context and whether it can be used now; an ability of the other context
+  // (combat buff while exploring, exploration skill in a fight) is not offered, passives have no use button
+  const opts = me.ability_options ?? me.abilities.map((id) => ({ id, context: 'any' as const, target: 'self', range: 0,
+    cooldown: me.cooldowns[id] ?? 0, cooldown_turns: 0, usable: (me.cooldowns[id] ?? 0) === 0, reason: null }));
+  const active = opts.filter((o) => o.context !== 'passive' && o.reason !== 'wrong_context');
+  const passive = opts.filter((o) => o.context === 'passive');
+  const hidden = opts.length - active.length - passive.length;
   return (
     <section className="abilities" data-testid="abilities">
       <h4>{t('play.abilities')}</h4>
       <ul>
-        {me.abilities.map((a) => {
-          const cd = me.cooldowns[a] ?? 0;
+        {active.map((o) => {
+          const a = o.id;
+          const needsTarget = o.target === 'enemy' || o.target === 'ally';
           return (
-            <li key={a} className="row">
+            <li key={a} className="row" data-context={o.context}>
               <span className="grow">{nameOf(a).name}</span>
-              {cd > 0 && <span className="pill">{t('play.cooldown', { n: cd })}</span>}
-              <button disabled={!canAct || cd > 0} onClick={() => void cmd('use_ability', { hero: me.id, ability: a, ...(target ? { target } : {}) })}
-                data-testid={`ability-${a}`}>{target ? t('play.use_on_target') : t('play.use')}</button>
+              {o.cooldown > 0 && <span className="pill">{t('play.cooldown', { n: o.cooldown })}</span>}
+              {!o.usable && o.reason && o.reason !== 'cooldown' && <span className="muted small">{t(`play.ability_reason.${o.reason}`)}</span>}
+              <button disabled={!canAct || !o.usable || (o.target === 'enemy' && !target)}
+                title={o.target === 'enemy' && !target ? t('play.ability_pick_target') : undefined}
+                onClick={() => void cmd('use_ability', { hero: me.id, ability: a, ...(needsTarget && target ? { target } : {}) })}
+                data-testid={`ability-${a}`}>{needsTarget && target ? t('play.use_on_target') : t('play.use')}</button>
             </li>
           );
         })}
       </ul>
+      {passive.length > 0 && (
+        <ul className="passives" data-testid="abilities-passive">
+          {passive.map((o) => <li key={o.id} className="row muted"><span className="grow">{nameOf(o.id).name}</span><span className="pill">{t('play.ability_passive')}</span></li>)}
+        </ul>
+      )}
+      {hidden > 0 && <div className="muted small" data-testid="abilities-other-context">{t(me.ability_options?.some((o) => o.context === 'exploration' && o.reason === 'wrong_context') ? 'play.ability_hidden_exploration' : 'play.ability_hidden_combat', { n: hidden })}</div>}
     </section>
   );
 }
 
 // ------------------------------------------------------------------ actions for the selected cell
 
-const OBJ_ACTIONS: Record<string, string[]> = {
-  door: ['open', 'close', 'unlock', 'pick_lock', 'force'],
-  container: ['open', 'search', 'pick_lock', 'force', 'disarm'],
-  trap: ['disarm', 'search'],
-  mechanism: ['use', 'pull'],
-  story_object: ['read', 'use'],
-  transition: ['travel'],
-  obstacle: ['force', 'search'],
-  environment: ['search', 'use'],
-  key: [],
-};
-
-/** Fallback only for views without the engine's per-object list (GM view, solo with several heroes). */
-function guessActions(o: ObjView): string[] {
-  let list = OBJ_ACTIONS[o.subtype ?? ''] ?? ['use', 'search'];
-  if (o.subtype === 'door') list = o.state === 'open' ? ['close'] : list.filter((a) => a !== 'close');
-  if (o.subtype === 'container' && o.state === 'open') list = [];
-  return list;
-}
-
 /**
- * What the acting hero can try on the selected cell: move (when the cell is a legal destination),
- * object interactions, take, attack/ability on an enemy, talk to an NPC, revive a fallen ally.
- * Candidate actions come from the object kind/state (or the server's own list when it sends one);
- * the engine refuses anything not possible and the reason is shown.
+ * What the acting hero can try on the selected cell: move (when the cell is a legal destination), and exactly the
+ * actions the server lists for that hero (D17: view.actions_by_hero — interactions, one take per concrete item,
+ * attack/unarmed, talk, revive), each with the reason when it is closed. Nothing is guessed from an object's kind.
  */
 export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf }: {
   view: GameView; hero: MeView | CharView | null; cell: { x: number; y: number } | null; legal: boolean; cmd: Cmd; canAct: boolean; nameOf: NameOf;
@@ -215,22 +225,27 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf }: {
   );
   const items: ReactNode[] = [];
   if (legal) items.push(btn('move', t('play.act.move'), 'move', { hero: H, x: cell.x, y: cell.y }, true));
-  const actButtons = (o: ObjView) => {
-    // the engine's list is judged for view.viewer only; for another acting hero never reuse its availability
-    if (!o.actions || (view.viewer && view.viewer !== H)) return guessActions(o).map((a) => btn(`${a}-${o.id}`, t(`play.act.${a}`), 'interact', { hero: H, object: o.id, action: a }));
-    // the engine's own list: actions that do not exist in this state are hidden, the rest show why they are closed
-    return o.actions.filter((a) => a.reason !== 'not_available').map((a) => {
-      const hint = [a.kind === 'check' && a.stat ? `${t(`stat.${a.stat}`)}${a.difficulty != null ? ` ${a.difficulty}` : ''}` : '',
-        a.needs_key ? t('play.act_needs_key') : ''].filter(Boolean).join(' · ');
-      const why = a.available ? '' : errorText({ code: `play.${a.reason}`, message: a.reason ?? '' });
-      return (
-        <button key={`${a.action}-${o.id}`} disabled={!canAct || !a.available} title={why || undefined}
-          onClick={() => void cmd('interact', { hero: H, object: o.id, action: a.action })} data-testid={`act-${a.action}-${o.id}`} data-reason={a.reason ?? ''}>
-          {tOr(t, `play.act.${a.action}`, a.action)}{hint && <span className="muted small"> ({hint})</span>}
-        </button>
-      );
-    });
-  };
+  const acts = view.actions_by_hero?.[H];
+  const why = (a: { available: boolean; reason: string | null }) => (a.available ? '' : errorText({ code: `play.${a.reason}`, message: a.reason ?? '' }));
+  const sbtn = (key: string, label: ReactNode, a: { available: boolean; reason: string | null }, type: string, payload: Record<string, unknown>, primary = false) => (
+    <button key={key} className={primary ? 'primary' : ''} disabled={!canAct || !a.available} title={why(a) || undefined}
+      onClick={() => void cmd(type, payload)} data-testid={`act-${key}`} data-reason={a.reason ?? ''}>{label}</button>
+  );
+  const actButtons = (o: ObjView) => (acts?.objects[o.id]?.interactions ?? []).filter((a) => a.reason !== 'not_available').map((a) => {
+    // the server's own list: actions that do not exist in this state are hidden, the rest show why they are closed
+    // D24: what the action really does, from the server's op hints (nothing invented, nothing hidden revealed)
+    const fx = (a.effects ?? []).map((h) => h.kind === 'heal' ? t(h.target === 'party' ? 'play.hint.heal_party' : 'play.hint.heal', { n: h.amount ?? 0 })
+      : h.kind === 'effect' ? nameOf(String(h.effect)).name : t('play.hint.mechanism'));
+    const hint = [a.kind === 'check' && a.stat ? `${t(`stat.${a.stat}`)}${a.difficulty != null ? ` ${a.difficulty}` : ''}` : '',
+      a.needs_key ? t('play.act_needs_key') : '', ...(a.spent ? [t('play.hint.spent')] : fx)].filter(Boolean).join(' · ');
+    const rest = a.action === 'use' && (a.effects ?? []).some((h) => h.kind === 'heal');
+    return sbtn(`${a.action}-${o.id}`, <>{rest ? t('play.act.rest') : tOr(t, `play.act.${a.action}`, a.action)}{hint && <span className="muted small"> ({hint})</span>}</>, a,
+      'interact', { hero: H, object: o.id, action: a.action });
+  });
+  // D16: one take per concrete item of this object, labelled with the item (and the object when several are here)
+  const takeButtons = (o: ObjView) => (acts?.objects[o.id]?.take ?? []).map((x) =>
+    sbtn(`take-${o.id}-${x.item}`, <>{t('play.act.take')} {nameOf(x.item).name}{x.count > 1 ? ` ×${x.count}` : ''}{objs.length > 1 ? <span className="muted small"> ({o.name})</span> : null}</>,
+      x, 'take_item', { hero: H, object: o.id, item: x.item }));
   const exits = (view.exits ?? []).filter((e) => e.x === cell.x && e.y === cell.y);
   for (const e of exits) {
     items.push(
@@ -241,53 +256,65 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf }: {
     );
   }
   for (const o of objs) {
+    const buttons = [...actButtons(o), ...takeButtons(o)];
     items.push(
       <div key={o.id} className="act-group" data-testid={`obj-${o.id}`}>
         <div><strong>{o.name}</strong> <span className="muted">{o.subtype ? t(`play.subtype.${o.subtype}`) : t('play.loose_item')}{o.state !== 'default' ? ` · ${t(`play.state.${o.state}`)}` : ''}</span></div>
         {o.contents && o.contents.length > 0 && <div className="muted small">{t('play.contents', { items: o.contents.map((c) => nameOf(c).name).join(', ') })}</div>}
-        <div className="act-buttons">
-          {actButtons(o)}
-          {(o.kind === 'loose' || o.subtype === 'container' || o.subtype === 'key' || o.subtype === 'story_object') && !o.looted
-            && btn(`take-${o.id}`, t('play.act.take'), 'take_item', { hero: H, object: o.id })}
-        </div>
+        {buttons.length > 0 && <div className="act-buttons">{buttons}</div>}
       </div>,
     );
   }
+  const LABEL: Record<string, string> = { attack: 'play.act.attack', unarmed: 'play.act.unarmed', talk: 'play.act.talk', revive: 'play.act.revive' };
   for (const c of chars) {
     if (c.id === H) continue;
-    if (c.side === 'enemy' && c.alive) {
-      items.push(
-        <div key={c.id} className="act-group" data-testid={`enemy-${c.id}`}>
-          <div><strong>{c.name}</strong> <span className="muted">{t('play.hp_value', { hp: c.hp, max: c.max_hp })}</span></div>
-          <div className="act-buttons">
-            {btn(`attack-${c.id}`, t('play.act.attack'), 'attack', { hero: H, target: c.id }, true)}
-            {btn(`unarmed-${c.id}`, t('play.act.unarmed'), 'attack', { hero: H, target: c.id, unarmed: true })}
-          </div>
-        </div>,
-      );
-    } else if (c.side === 'npc' && c.alive) {
-      items.push(
-        <div key={c.id} className="act-group" data-testid={`npc-${c.id}`}>
-          <strong>{c.name}</strong>
-          <div className="act-buttons">{btn(`talk-${c.id}`, t('play.act.talk'), 'dialogue_start', { hero: H, npc: c.id })}</div>
-        </div>,
-      );
-    } else if (c.side === 'hero' && !c.alive && view.death_mode === 'lenient') {
-      items.push(
-        <div key={c.id} className="act-group">
-          <strong>{c.name}</strong>
-          <div className="act-buttons">{btn(`revive-${c.id}`, t('play.act.revive'), 'revive', { hero: H, target: c.id })}</div>
-        </div>,
-      );
-    } else {
-      items.push(<div key={c.id} className="act-group"><strong>{c.name}</strong> <span className="muted">{t('play.hp_value', { hp: c.hp, max: c.max_hp })}</span></div>);
-    }
+    const list = acts?.characters[c.id] ?? [];
+    const buttons = list.map((a) => {
+      const payload: Record<string, unknown> = a.type === 'talk' ? { hero: H, npc: c.id } : a.type === 'unarmed' ? { hero: H, target: c.id, unarmed: true } : { hero: H, target: c.id };
+      const type = a.type === 'talk' ? 'dialogue_start' : a.type === 'revive' ? 'revive' : 'attack';
+      return sbtn(`${a.type}-${c.id}`, t(LABEL[a.type]), a, type, payload, a.type === 'attack' || a.type === 'talk');
+    });
+    items.push(
+      <div key={c.id} className="act-group" data-testid={`${c.side === 'enemy' ? 'enemy' : c.side === 'npc' ? 'npc' : 'char'}-${c.id}`}>
+        <div><strong>{c.name}</strong>{c.side !== 'npc' && <span className="muted"> {t('play.hp_value', { hp: c.hp, max: c.max_hp })}</span>}</div>
+        {buttons.length > 0 && <div className="act-buttons">{buttons}</div>}
+      </div>,
+    );
   }
+  if (acts?.blocked && items.length) items.unshift(<div key="blocked" className="muted small" data-testid="cell-actions-blocked">{errorText({ code: `play.${acts.blocked}`, message: acts.blocked })}</div>);
   return (
     <section className="cell-actions" data-testid="cell-actions">
       <h4>{t('play.cell', { x: cell.x + 1, y: cell.y + 1 })}</h4>
       {items.length ? items : <p className="muted">{t('play.nothing_here')}</p>}
     </section>
+  );
+}
+
+// ------------------------------------------------------------------ last check (D33)
+
+/**
+ * D33: the result of the latest resolved check stays readable after the turn moves on — who rolled, for what,
+ * the real faces, modifier, total against the target and success/failure (the server's own numbers, no animation
+ * standing in for them). Dismissing hides it on this screen only; the journal keeps the line.
+ */
+export function LastCheck({ view, logs }: { view: GameView; logs: LogEntry[] }) {
+  const t = useT();
+  const [hidden, setHidden] = useState<number | null>(null);
+  const last = [...logs].reverse().find((e) => e.kind === 'check');
+  if (!last || last.seq === hidden) return null;
+  const d = last.data;
+  const faces = (d.faces as number[] | undefined) ?? [];
+  const mod = Number(d.modifier ?? 0);
+  return (
+    <div className={`last-check ${d.success ? 'ok' : 'err'}`} role="status" data-testid="last-check" data-seq={last.seq}>
+      <strong>{charName(view, String(d.actor ?? ''))}</strong>{' '}
+      <span className="muted">{tOr(t, `play.check_kind.${String(d.kind)}`, String(d.kind))}{d.stat ? ` · ${t(`stat.${String(d.stat)}`)}` : ''}</span>
+      <div className="mono" data-testid="last-check-math">
+        {faces.length > 0 ? faces.join(' + ') : '—'}{mod ? ` ${mod > 0 ? '+' : '−'} ${Math.abs(mod)}` : ''} = {String(d.total ?? '?')} {t('play.check_vs')} {String(d.target ?? '?')}
+      </div>
+      <strong data-testid="last-check-result">{t(d.success ? 'log.success' : 'log.fail')}</strong>
+      <button className="ghost small" onClick={() => setHidden(last.seq)} aria-label={t('play.dismiss')} data-testid="last-check-close">×</button>
+    </div>
   );
 }
 
@@ -432,10 +459,15 @@ export function QuestList({ view, me }: { view: GameView; me?: string | null }) 
     <ul className="quests" data-testid="quests">
       {view.quests.map((q) => (
         <li key={q.id} className={q.secret ? 'secret' : ''} data-testid={`quest-${q.id}`}>
-          <strong>{q.name ?? q.title ?? q.id}</strong>
+          <strong>{q.name ?? q.title ?? t('play.quest.unnamed')}</strong>
           {q.secret && <span className="pill">{me ? t('play.quest.my_motive') : t('play.quest.secret')}</span>}
           {q.status && <span className={`pill ${q.status === 'done' ? 'ok' : q.status === 'failed' ? 'err' : ''}`}>{t(`play.quest.${q.status}`)}</span>}
-          {typeof q.count === 'number' && Array.isArray(q.progress) && <span className="muted"> {q.progress.length}/{q.count}</span>}
+          {q.goal ? (
+            <div className="muted small" data-testid={`quest-goal-${q.id}`}>
+              {q.goal.instruction ?? tOr(t, `play.goal.${q.goal.type}`, '', ).replace('{target}', q.goal.target ?? '').replace(q.goal.count === 1 ? ' ×{count}' : '{count}', q.goal.count === 1 ? '' : String(q.goal.count))}
+              {q.goal.done != null && q.goal.count > 1 && <span> · {q.goal.done}/{q.goal.count}</span>}
+            </div>
+          ) : typeof q.count === 'number' && Array.isArray(q.progress) && <span className="muted"> {q.progress.length}/{q.count}</span>}
           {q.description && <p className="muted small">{q.description}</p>}
         </li>
       ))}
@@ -474,6 +506,12 @@ export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: stri
     case 'equipped': return t('log.equipped', { hero: n(d.hero), item: nameOf(String(d.item)).name });
     case 'unequipped': return t('log.unequipped', { hero: n(d.hero), item: nameOf(String(d.item)).name });
     case 'interacted': return t('log.interacted', { hero: n(d.hero), obj: obj(d.object), action: t(`play.act.${d.action}`) });
+    case 'interaction_result': {
+      // D30: what visibly happened (effects such as healing have their own lines)
+      const changed = (d.changed as string[] | undefined) ?? [];
+      if (changed.length) return t('log.result_changed', { objs: changed.map(obj).join(', ') });
+      return d.nothing_visible ? t('log.result_nothing') : '';
+    }
     case 'interact_failed': return t('log.interact_failed', { hero: n(d.hero), obj: obj(d.object), action: t(`play.act.${d.action}`) });
     case 'turn_started': return t('log.turn_started', { who: n(d.character) });
     case 'end_turn': return t('log.end_turn', { who: n(d.hero ?? d.enemy) });
@@ -497,7 +535,7 @@ export function LogList({ view, logs, nameOf }: { view: GameView; logs: LogEntry
   return (
     <ol className="g-log" data-testid="log" aria-live="polite">
       {shown.length === 0 && <li className="muted">{t('play.log_empty')}</li>}
-      {shown.map((e) => <li key={`${e.seq}-${e.kind}`} data-kind={e.kind}>{logLine(view, e, nameOf, t)}</li>)}
+      {shown.map((e) => ({ e, line: logLine(view, e, nameOf, t) })).filter((x) => x.line).map(({ e, line }) => <li key={`${e.seq}-${e.kind}`} data-kind={e.kind}>{line}</li>)}
     </ol>
   );
 }

@@ -55,12 +55,13 @@ class HeroDraft(BaseModel):
 
 
 def _ruleset_stats(version: dict) -> dict:
-    from app.game.rules import load
-    r = load(version.get("ruleset") or "candidate-1").stats
+    from app.game.rules import from_snapshot, load
+    snap = version.get("ruleset_snapshot")
+    r = (from_snapshot(snap, version.get("ruleset_hash")) if snap else load(version.get("ruleset") or "candidate-1")).stats
     return {"base_min": r.base_min, "base_max": r.base_max, "budget": r.budget, "stats": list(STATS)}
 
 
-def validate_stats(rules: dict, stats: dict[str, int]) -> None:
+def validate_stats(rules: dict, stats: dict[str, int], class_mods: dict | None = None) -> None:
     if set(stats) != set(STATS):
         raise Invalid("invalid_stats", "Нужны все шесть характеристик", stats=list(STATS))
     if any(not isinstance(v, int) or not rules["base_min"] <= v <= rules["base_max"] for v in stats.values()):
@@ -68,11 +69,17 @@ def validate_stats(rules: dict, stats: dict[str, int]) -> None:
                       min=rules["base_min"], max=rules["base_max"])
     if sum(stats.values()) > rules["budget"]:
         raise Invalid("stats_over_budget", "Сумма характеристик превышает бюджет", budget=rules["budget"])
+    low = sorted(s for s, m in (class_mods or {}).items() if stats.get(s, 0) + int(m) < 0)
+    if low:   # D13: the class penalty is paid from the base budget, the hero never gets a negative stat
+        raise Invalid("stat_below_class_penalty", "Штраф класса сделал бы характеристику отрицательной: "
+                      "вложите в неё не меньше очков, чем штраф", stats=low,
+                      need={s: -int(class_mods[s]) for s in low})
 
 
-def auto_stats(rules: dict) -> dict[str, int]:
-    """A legal allocation spending the budget round-robin (test heroes; never a balance suggestion)."""
-    out = {s: rules["base_min"] for s in STATS}
+def auto_stats(rules: dict, class_mods: dict | None = None) -> dict[str, int]:
+    """A legal allocation spending the budget round-robin (test heroes; never a balance suggestion). A class
+    penalty is covered first (base >= -modifier, D13)."""
+    out = {s: max(rules["base_min"], -int((class_mods or {}).get(s, 0))) for s in STATS}
     left = rules["budget"] - sum(out.values())
     while left > 0 and any(v < rules["base_max"] for v in out.values()):
         for s in STATS:
@@ -103,7 +110,8 @@ def allowed_classes(version: dict) -> list[dict]:
     for cid in ids:
         d = defs.get(cid) or {}
         if d.get("kind") == "class" and d.get("status", "supported") == "supported":
-            out.append({"id": cid, "name": d.get("name", cid), "limit": party["class_limits"].get(cid)})
+            out.append({"id": cid, "name": d.get("name", cid), "limit": party["class_limits"].get(cid),
+                        "stat_mods": dict(d.get("stat_mods") or {})})   # D13: the form shows each class minimum
     return out
 
 
@@ -288,7 +296,7 @@ class Lobby:
             class_id = draft.class_id
             if stats is None:
                 raise Invalid("invalid_stats", "Распределите характеристики", budget=rules["budget"])
-        validate_stats(rules, dict(stats))
+        validate_stats(rules, dict(stats), ((cv.get("defs") or {}).get(class_id) or {}).get("stat_mods"))
         limit = party_of(cv)["class_limits"].get(class_id)
         hero = {"template_id": draft.template_id, "class_id": class_id, "name": draft.name.strip(),
                 "description": draft.description.strip(), "base_stats": dict(stats)}

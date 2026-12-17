@@ -8,6 +8,7 @@ import { Board } from './Board';
 import { useDefs } from './names';
 import {
   Abilities, CellActions, ChallengesPanel, DialoguePanel, ErrorLine, HeroSheet, Inventory, LogList, PausePanel, PendingCheck, QuestList, Tabs, TeamList, TurnBar,
+  LastCheck,
 } from './panels';
 import { SessionMenu, useEscapeMenu } from './SessionMenu';
 import type { GameView, MeView } from './types';
@@ -87,6 +88,7 @@ export function SoloScreen({ pid, g }: { pid: string; g: GameHandle }) {
         )}
         <ErrorLine err={g.lastError} onClose={g.clearError} />
         <PendingCheck view={view} heroIds={mine.map((m) => m.id)} cmd={cmd} nameOf={nameOf} />
+        <LastCheck view={view} logs={g.logs} />
         <DialoguePanel view={view} cmd={cmd} />
         <ChallengesPanel view={view} heroIds={mine.map((m) => m.id)} cmd={cmd} />
         {hero && (

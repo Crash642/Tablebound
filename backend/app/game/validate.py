@@ -1219,6 +1219,12 @@ def _reachability(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: ru
         if routes == {"check"} and o.keyed:
             how += " only (its key route was not proved)"
         sink.add("ok", "door_route", f"'{o.d.name}' ({pid}) is proved openable via {how}", sid, pid)
+        if routes == {"check"}:
+            # §3.1 / D34: a risky check is one try per hero under unchanged conditions — a failed party may be
+            # locked out for good unless the author prepares another way (key, flag, alternative path)
+            sink.add("warning", "check_only_route",
+                     f"'{o.d.name}' ({pid}) opens only through a risky check: every hero has one try; "
+                     "prepare a key, a condition or another path so a failure is not a dead end", sid, pid)
     # doors that never open
     for (sid, pid), st in sorted(ro.frontier.items()):
         if (sid, pid) in ro.opened or (sid, pid) in rp.opened:

@@ -12,6 +12,25 @@ def _atk(name, stat, rng, dmg, acc=0, on_hit=None):
     return {"name": name, "stat": stat, "range": rng, "damage": dmg, "accuracy": acc, "on_hit": on_hit or []}
 
 
+def _context(reg: Registry, body: dict) -> str:
+    """D15: the same structural rule as app.game.catalog.ability_context (never the localized name): passive ->
+    passive; an attack or only combat modifiers (damage/defense) -> combat; heals, cleanses, stat or movement
+    buffs -> any (usable in and out of combat)."""
+    if body["passive"]:
+        return "passive"
+    if body.get("attack"):
+        return "combat"
+    effs = []
+    for op in body["ops"]:
+        if op.get("op") != "apply_effect":
+            return "any"
+        effs.append(reg.records[op["effect"]]["effect"])
+    if effs and all(e["mode"] == "modifier" and not e.get("stat_mods") and not e.get("movement_mod")
+                    and (e.get("damage_mod") or e.get("defense_mod")) for e in effs):
+        return "combat"
+    return "any"
+
+
 def build_abilities(reg: Registry, E: dict) -> dict:
     A = {}
 
@@ -21,6 +40,8 @@ def build_abilities(reg: Registry, E: dict) -> dict:
             body["attack"] = attack
         if check:
             body["check"] = check
+        body["context"] = _context(reg, body)
+        body["version"] = 2          # stabilization D15: the explicit context field was added
         A[(fam, var)] = reg.add("ability", fam, var, name, origin="builtin", description=desc, status=status, reason=reason, **body)
 
     eff = lambda k, t: {"op": "apply_effect", "effect": E[k], "target": t}  # noqa: E731
@@ -204,6 +225,23 @@ HEROES = {
 }
 
 
+def cover_class_penalty(stats: dict, mods: dict) -> dict:
+    """Stabilization D13: a class penalty is paid from the template's own budget (base >= -modifier), so no effective
+    stat is negative and no point is added. Points move one at a time from a stat the class neither boosts nor
+    penalises (the template's signature stats stay intact), the highest such first (ties: alphabetical); only if
+    there is none, from a boosted stat. The sum stays 10."""
+    out = dict(stats)
+    for s in sorted(mods):
+        while out[s] + mods[s] < 0:
+            donors = [k for k in out if k != s and out[k] > 0 and out[k] - 1 + mods.get(k, 0) >= 0
+                      and mods.get(k, 0) >= 0]
+            donor = sorted(donors, key=lambda k: (mods.get(k, 0) > 0, -out[k], k))[0]
+            out[donor] -= 1
+            out[s] += 1
+    assert sum(out.values()) == sum(stats.values())
+    return out
+
+
 def build_classes_heroes(reg: Registry, A: dict, Wp: dict, Gr: dict, Cn: dict, Tl: dict, It: dict) -> dict:
     lookup = {"w": Wp, "g": Gr, "c": Cn, "t": Tl, "i": It}
     R = lambda k: lookup[k[0]][(k[1], k[2])]  # noqa: E731
@@ -215,8 +253,10 @@ def build_classes_heroes(reg: Registry, A: dict, Wp: dict, Gr: dict, Cn: dict, T
                            **({"free_points": FREE_POINTS[cid]} if cid in FREE_POINTS else {}),
                            description=f"{desc} Модификаторы: {mods_txt}; ОЗ {hpb:+d}.")
     for cid, name, _mods, cats, _abil, _hpb, start, _desc in CLASSES:
-        for var, epithet, stats, extra, eq_override in HEROES[cid]:
-            assert sum(stats.values()) == 10 and set(stats) == set(STATS), (cid, var)
+        for var, epithet, stats0, extra, eq_override in HEROES[cid]:
+            assert sum(stats0.values()) == 10 and set(stats0) == set(STATS), (cid, var)
+            stats = cover_class_penalty(stats0, _mods)
+            fixed = {"version": 2} if stats != stats0 else {}
             items = [R(s) for s in start + extra]
             weapon = next((s for s in start if s[0] == "w"), None)
             gear = [s for s in start if s[0] == "g"]
@@ -240,6 +280,7 @@ def build_classes_heroes(reg: Registry, A: dict, Wp: dict, Gr: dict, Cn: dict, T
             hero_name = f"{name}-{epithet}" if " " not in name else epithet[:1].upper() + epithet[1:]
             out[(cid, var)] = reg.add(
                 "hero_template", cid, var, hero_name, class_id=out[cid], base_stats=stats, items=items, equipped=equipped,
+                **fixed,
                 description=(f"Готовый герой класса «{name}». Сильные стороны: " + ", ".join(f"{STAT_RU[k]} {v}" for k, v in top)
                              + f". Оружие: {w_rec['name']}."))
     return out
@@ -387,7 +428,9 @@ def build_enemies(reg: Registry, E: dict, A: dict, items: dict, cons: dict, weap
             subtype, var, name, role, mods, hpd, dmgd, rng_o, aname, on_hit, abil = row
             family, bound = subtype, False
         base, hp, dmg, acc, rng_, profile, weights = ROLE[role]
-        stats = {s: _clamp(base[s] + mods.get(s, 0)) for s in STATS}
+        raw = {s: _clamp(base[s] + mods.get(s, 0)) for s in STATS}
+        stats = {s: max(0, v) for s, v in raw.items()}          # D13: a creature's stats are never negative
+        fixed_e = {"version": 2} if stats != raw else {}
         if rng_o:
             rng_ = rng_o
         stat = {"archer": "perception", "caster": "intellect", "support": "intellect"}.get(role, "strength" if stats["strength"] >= stats["dexterity"] else "dexterity")
@@ -415,7 +458,7 @@ def build_enemies(reg: Registry, E: dict, A: dict, items: dict, cons: dict, weap
             "enemy", family, var, name, status=status, reason=reason, subtype=subtype, role=role, campaign_bound=bound,
             body={"stats": stats, "hp": hp_v, "attacks": [attack], "abilities": ab_ids},
             behaviour={"profile": profile, "weights": w}, loot_group=LG[subtype], description=desc,
-            media={"icon": icon} if icon else {}, sets=["story"] if bound else [], tags=[subtype, role])
+            media={"icon": icon} if icon else {}, sets=["story"] if bound else [], tags=[subtype, role], **fixed_e)
     out["_loot"] = LG
     return out
 

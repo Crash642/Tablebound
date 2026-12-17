@@ -27,7 +27,11 @@ export function HeroForm({ lb, seat, takenClasses, onSubmit, testPrefix }: {
   const clsId = tpl ? tpl.class_id : cls;
   const limit = lb.classes.find((c) => c.id === clsId)?.limit;
   const full = limit != null && takenClasses.filter((c) => c === clsId).length >= limit;
-  const statsOk = !!tpl || (sum <= r.budget && Object.values(stats).every((v) => v >= r.base_min && v <= r.base_max));
+  // D13: a class penalty is paid from the base points (base >= -modifier); the server refuses anything lower
+  const mods = lb.classes.find((c) => c.id === clsId)?.stat_mods ?? {};
+  const minFor = (k: string) => Math.max(r.base_min, -(mods[k] ?? 0));
+  const low = STAT_KEYS.filter((k) => (stats[k] ?? 0) < minFor(k));
+  const statsOk = !!tpl || (sum <= r.budget && low.length === 0 && Object.values(stats).every((v) => v >= r.base_min && v <= r.base_max));
   const ok = name.trim().length > 0 && !!clsId && statsOk && !full;
 
   const submit = async () => {
@@ -71,13 +75,14 @@ export function HeroForm({ lb, seat, takenClasses, onSubmit, testPrefix }: {
           </label>
           <div className="stats-grid">
             {STAT_KEYS.map((k) => (
-              <label key={k} className="stat-cell">{t(`stat.${k}`)}
-                <input className="num" type="number" inputMode="numeric" min={r.base_min} max={r.base_max} value={stats[k]}
+              <label key={k} className="stat-cell">{t(`stat.${k}`)}{mods[k] ? <span className="muted small"> ({mods[k] > 0 ? '+' : ''}{mods[k]})</span> : null}
+                <input className="num" type="number" inputMode="numeric" min={minFor(k)} max={r.base_max} value={stats[k]}
                   onChange={(e) => setStats((o) => ({ ...o, [k]: Number(e.target.value) || 0 }))} data-testid={`${testPrefix}-stat-${k}`} />
               </label>
             ))}
           </div>
           <div className={`small ${sum > r.budget ? 'danger-text' : 'muted'}`} data-testid={`${testPrefix}-budget`}>{t('lobby.budget', { sum, budget: r.budget, min: r.base_min, max: r.base_max })}</div>
+          {low.length > 0 && <div className="field-error" data-testid={`${testPrefix}-class-min`}>{t('lobby.class_penalty_min', { stats: low.map((k) => `${t(`stat.${k}`)} ≥ ${minFor(k)}`).join(', ') })}</div>}
         </>
       )}
       <label className="field-block">{t('lobby.hero_description')}

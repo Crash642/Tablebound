@@ -8,6 +8,7 @@
    "range": 1,
    "stat": "strength"
   },
+  "context": "combat",
   "cooldown_turns": 2,
   "description": "Атака силой: урон 5, точность −2. Перезарядка 2 х.",
   "family": "berserker",
@@ -24,9 +25,10 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "combat",
   "cooldown_turns": 4,
   "description": "Себе: «Мощь» (урон +2, 2 х). Перезарядка 4 х.",
   "family": "berserker",
@@ -49,7 +51,7 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -66,6 +68,7 @@
    "range": 2,
    "stat": "strength"
   },
+  "context": "combat",
   "cooldown_turns": 3,
   "description": "Атака силой: без урона, «Усталость» (урон цели −1). Перезарядка 3 х.",
   "family": "berserker",
@@ -82,7 +85,7 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -99,6 +102,7 @@
    "range": 4,
    "stat": "intellect"
   },
+  "context": "combat",
   "cooldown_turns": 2,
   "description": "Атака интеллектом: урон 1 и «Замедление». Перезарядка 2 х.",
   "family": "enemy",
@@ -115,7 +119,7 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -132,6 +136,7 @@
    "range": 5,
    "stat": "intellect"
   },
+  "context": "combat",
   "cooldown_turns": 3,
   "description": "Атака интеллектом: урон 1 и «Проклятие» (удача −2). Перезарядка 3 х.",
   "family": "enemy",
@@ -148,7 +153,7 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -165,6 +170,7 @@
    "range": 1,
    "stat": "intellect"
   },
+  "context": "combat",
   "cooldown_turns": 2,
   "description": "Атака интеллектом: урон 3, при попадании восстанавливает себе 2 ОЗ. Перезарядка 2 х.",
   "family": "enemy",
@@ -181,7 +187,7 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -198,6 +204,7 @@
    "range": 5,
    "stat": "intellect"
   },
+  "context": "combat",
   "cooldown_turns": 3,
   "description": "Атака интеллектом по области: урон 3 и «Ожог». Перезарядка 3 х.",
   "family": "enemy",
@@ -214,9 +221,10 @@
   "status": "supported",
   "tags": [],
   "target": "area",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "combat",
   "cooldown_turns": 4,
   "description": "Себе: «Стойкость». Перезарядка 4 х.",
   "family": "enemy",
@@ -239,7 +247,7 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -256,6 +264,7 @@
    "range": 3,
    "stat": "intellect"
   },
+  "context": "combat",
   "cooldown_turns": 3,
   "description": "Атака интеллектом: без урона, «Усталость». Перезарядка 3 х.",
   "family": "enemy",
@@ -272,9 +281,10 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "any",
   "cooldown_turns": 2,
   "description": "Союзнику в 3 клетках: 4 ОЗ. Перезарядка 2 х.",
   "family": "enemy",
@@ -297,7 +307,7 @@
   "status": "supported",
   "tags": [],
   "target": "ally",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -314,6 +324,7 @@
    "range": 1,
    "stat": "strength"
   },
+  "context": "combat",
   "cooldown_turns": 4,
   "description": "Атака силой: урон 3 и «Оглушение» (выход — обычная проверка). Перезарядка 4 х.",
   "family": "enemy",
@@ -330,9 +341,10 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "combat",
   "cooldown_turns": 2,
   "description": "Союзнику: «Прилив сил». Перезарядка 2 х.",
   "family": "enemy",
@@ -355,9 +367,10 @@
   "status": "supported",
   "tags": [],
   "target": "ally",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "combat",
   "cooldown_turns": 2,
   "description": "Союзнику: «Осторожность». Перезарядка 2 х.",
   "family": "enemy",
@@ -380,7 +393,7 @@
   "status": "supported",
   "tags": [],
   "target": "ally",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -397,6 +410,7 @@
    "range": 3,
    "stat": "dexterity"
   },
+  "context": "combat",
   "cooldown_turns": 3,
   "description": "Атака ловкостью: «Сети» (обездвиживание 2 х). Перезарядка 3 х.",
   "family": "enemy",
@@ -413,9 +427,10 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "combat",
   "cooldown_turns": 3,
   "description": "Союзнику в 4 клетках: «Прилив сил». Перезарядка 3 х.",
   "family": "envoy",
@@ -438,7 +453,7 @@
   "status": "supported",
   "tags": [],
   "target": "ally",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -455,6 +470,7 @@
    "range": 4,
    "stat": "luck"
   },
+  "context": "combat",
   "cooldown_turns": 2,
   "description": "Атака удачей: без урона, «Рассеянность» (интеллект −1). Перезарядка 2 х.",
   "family": "envoy",
@@ -471,9 +487,10 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "any",
   "cooldown_turns": 4,
   "description": "Вся партия восстанавливает 2 ОЗ. Перезарядка 4 х.",
   "family": "envoy",
@@ -496,9 +513,10 @@
   "status": "supported",
   "tags": [],
   "target": "party",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "any",
   "cooldown_turns": 3,
   "description": "Союзнику рядом: снять яд, кровотечение, горение и недуг. Перезарядка 3 х.",
   "family": "fortune_seeker",
@@ -521,9 +539,10 @@
   "status": "supported",
   "tags": [],
   "target": "ally",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "any",
   "cooldown_turns": 2,
   "description": "Союзнику рядом: восстановить 3 ОЗ. Перезарядка 2 х.",
   "family": "fortune_seeker",
@@ -546,7 +565,7 @@
   "status": "supported",
   "tags": [],
   "target": "ally",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -563,6 +582,7 @@
    "range": 4,
    "stat": "luck"
   },
+  "context": "combat",
   "cooldown_turns": 2,
   "description": "Атака удачей: урон 3 и «Открытая стойка» (защита −1). Перезарядка 2 х.",
   "family": "fortune_seeker",
@@ -579,9 +599,10 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "combat",
   "cooldown_turns": 2,
   "description": "Союзнику рядом: «Осторожность» (защита +1, 3 х). Перезарядка 2 х.",
   "family": "guardian",
@@ -604,7 +625,7 @@
   "status": "supported",
   "tags": [],
   "target": "ally",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -621,6 +642,7 @@
    "range": 1,
    "stat": "strength"
   },
+  "context": "combat",
   "cooldown_turns": 3,
   "description": "Атака силой: урон 1 и «Шок» (оглушение, выход — лёгкая проверка). Перезарядка 3 х.",
   "family": "guardian",
@@ -637,9 +659,10 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "combat",
   "cooldown_turns": 3,
   "description": "Себе: «Стойкость» (защита +2, 2 х). Перезарядка 3 х.",
   "family": "guardian",
@@ -662,9 +685,10 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "any",
   "cooldown_turns": 3,
   "description": "Союзнику: «Попутный ветер» (удача +1, 3 х). Перезарядка 3 х.",
   "family": "healer",
@@ -687,9 +711,10 @@
   "status": "supported",
   "tags": [],
   "target": "ally",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "any",
   "cooldown_turns": 2,
   "description": "Союзнику: снять проклятие и слабость. Перезарядка 2 х.",
   "family": "healer",
@@ -712,9 +737,10 @@
   "status": "supported",
   "tags": [],
   "target": "ally",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "any",
   "cooldown_turns": 2,
   "description": "Союзнику в 3 клетках: восстановить 5 ОЗ. Перезарядка 2 х.",
   "family": "healer",
@@ -737,7 +763,7 @@
   "status": "supported",
   "tags": [],
   "target": "ally",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -754,6 +780,7 @@
    "range": 6,
    "stat": "intellect"
   },
+  "context": "combat",
   "cooldown_turns": 1,
   "description": "Атака интеллектом: дальность 6, урон 3 и «Ожог». Перезарядка 1 х.",
   "family": "mage",
@@ -770,7 +797,7 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -787,6 +814,7 @@
    "range": 5,
    "stat": "intellect"
   },
+  "context": "combat",
   "cooldown_turns": 2,
   "description": "Атака интеллектом: урон 1 и «Замедление» (движение −2). Перезарядка 2 х.",
   "family": "mage",
@@ -803,7 +831,7 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -814,6 +842,7 @@
    "range": 7,
    "stat": "intellect"
   },
+  "context": "combat",
   "cooldown_turns": 3,
   "description": "Атака интеллектом: дальность 7, урон 5, точность −1. Перезарядка 3 х.",
   "family": "mage",
@@ -830,7 +859,7 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -847,6 +876,7 @@
    "range": 4,
    "stat": "intellect"
   },
+  "context": "combat",
   "cooldown_turns": 3,
   "description": "Атака интеллектом: урон 2 и «Сбитое дыхание» (немота 1 х). Перезарядка 3 х.",
   "family": "paladin",
@@ -863,9 +893,10 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "combat",
   "cooldown_turns": 2,
   "description": "Себе: «Прилив сил». Перезарядка 2 х.",
   "family": "paladin",
@@ -888,7 +919,7 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -905,6 +936,7 @@
    "range": 1,
    "stat": "strength"
   },
+  "context": "combat",
   "cooldown_turns": 2,
   "description": "Атака силой: урон 4 и «Открытая стойка». Перезарядка 2 х.",
   "family": "paladin",
@@ -921,7 +953,7 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -932,6 +964,7 @@
    "range": 8,
    "stat": "perception"
   },
+  "context": "combat",
   "cooldown_turns": 2,
   "description": "Атака восприятием: дальность 8, урон 3, точность +2. Перезарядка 2 х.",
   "family": "ranger",
@@ -948,9 +981,10 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "any",
   "cooldown_turns": 3,
   "description": "Себе: «Острый глаз» (восприятие +1, 3 х). Перезарядка 3 х.",
   "family": "ranger",
@@ -973,7 +1007,7 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -990,6 +1024,7 @@
    "range": 6,
    "stat": "dexterity"
   },
+  "context": "combat",
   "cooldown_turns": 3,
   "description": "Атака ловкостью: урон 1 и «Подсечка» (обездвиживание 1 х). Перезарядка 3 х.",
   "family": "ranger",
@@ -1006,9 +1041,10 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "passive",
   "cooldown_turns": 0,
   "description": "Пассивно: постоянно восприятие +1 (не занимает слот усиления).",
   "family": "ranger",
@@ -1031,7 +1067,7 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -1048,6 +1084,7 @@
    "range": 1,
    "stat": "dexterity"
   },
+  "context": "combat",
   "cooldown_turns": 2,
   "description": "Атака ловкостью: урон 3 и «Царапина» (кровотечение). Перезарядка 2 х.",
   "family": "rogue",
@@ -1064,9 +1101,10 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "any",
   "cooldown_turns": 2,
   "description": "Себе: «Лёгкий шаг» (движение +1, 3 х). Перезарядка 2 х.",
   "family": "rogue",
@@ -1089,7 +1127,7 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -1106,6 +1144,7 @@
    "range": 2,
    "stat": "dexterity"
   },
+  "context": "combat",
   "cooldown_turns": 2,
   "description": "Атака ловкостью: без урона, «Пыль в глазах» (восприятие −2). Перезарядка 2 х.",
   "family": "rogue",
@@ -1122,7 +1161,7 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -1133,6 +1172,7 @@
    "range": 5,
    "stat": "perception"
   },
+  "context": "combat",
   "cooldown_turns": 1,
   "description": "Атака восприятием: дальность 5, урон 3, точность +1. Перезарядка 1 х.",
   "family": "scout",
@@ -1149,9 +1189,10 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "any",
   "cooldown_turns": 3,
   "description": "Себе: снять обездвиживание, немоту и замедление. Перезарядка 3 х.",
   "family": "scout",
@@ -1174,7 +1215,7 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -1191,6 +1232,7 @@
    "range": 1,
    "stat": "dexterity"
   },
+  "context": "combat",
   "cooldown_turns": 3,
   "description": "Атака ловкостью: урон 1 и обездвиживание на 1 х. Перезарядка 3 х.",
   "family": "scout",
@@ -1207,9 +1249,10 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "passive",
   "cooldown_turns": 0,
   "description": "Пассивно: постоянно удача +1 (не занимает слот усиления).",
   "family": "wanderer",
@@ -1232,7 +1275,7 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -1243,6 +1286,7 @@
    "range": 1,
    "stat": "dexterity"
   },
+  "context": "combat",
   "cooldown_turns": 2,
   "description": "Атака ловкостью: урон 2, точность +2. Перезарядка 2 х.",
   "family": "wanderer",
@@ -1259,9 +1303,10 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "any",
   "cooldown_turns": 3,
   "description": "Себе: «Гибкость» (ловкость +1, 3 х). Перезарядка 3 х.",
   "family": "wanderer",
@@ -1284,9 +1329,10 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "any",
   "cooldown_turns": 3,
   "description": "Себе: восстановить 3 ОЗ. Перезарядка 3 х.",
   "family": "wanderer",
@@ -1309,9 +1355,10 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "combat",
   "cooldown_turns": 3,
   "description": "Себе: «Прилив сил» (урон +1, 3 х). Перезарядка 3 х.",
   "family": "warrior",
@@ -1334,9 +1381,10 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
+  "context": "passive",
   "cooldown_turns": 0,
   "description": "Пассивно: постоянно защита +1 (не занимает слот усиления).",
   "family": "warrior",
@@ -1359,7 +1407,7 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 1
+  "version": 2
  },
  {
   "attack": {
@@ -1370,6 +1418,7 @@
    "range": 1,
    "stat": "strength"
   },
+  "context": "combat",
   "cooldown_turns": 1,
   "description": "Атака силой: урон 4, точность −1. Перезарядка 1 х.",
   "family": "warrior",
@@ -1386,6 +1435,6 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 1
+  "version": 2
  }
 ]

@@ -93,9 +93,10 @@ def test_g02_voluntary_end_turn_is_single():
 
 def test_g02_movement_rules():
     pt, ctx = two_heroes()
-    rejected(pt, ctx, {"type": "move", "hero": "ann", "x": 7, "y": 2}, "unreachable")   # locked door blocks
-    rejected(pt, ctx, {"type": "move", "hero": "ann", "x": 1, "y": 1}, "unreachable")   # bob stands there
-    rejected(pt, ctx, {"type": "move", "hero": "ann", "x": 6, "y": 1}, "unreachable")   # wall
+    rejected(pt, ctx, {"type": "move", "hero": "ann", "x": 7, "y": 2}, "unreachable")   # locked door blocks the way
+    rejected(pt, ctx, {"type": "move", "hero": "ann", "x": 6, "y": 2}, "object_blocks")  # D26: onto the locked door
+    rejected(pt, ctx, {"type": "move", "hero": "ann", "x": 1, "y": 1}, "occupied")   # bob stands there
+    rejected(pt, ctx, {"type": "move", "hero": "ann", "x": 6, "y": 1}, "wall")   # wall
     rejected(pt, ctx, {"type": "move", "hero": "ann", "x": 9, "y": 5}, "unreachable")   # too far
     rejected(pt, ctx, {"type": "move", "hero": "bob", "x": 2, "y": 1}, "not_your_turn")
     pt, _ = ok(pt, ctx, {"type": "move", "hero": "ann", "x": 5, "y": 4})

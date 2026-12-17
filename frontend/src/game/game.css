@@ -118,3 +118,13 @@ button.big { min-height: 48px; font-size: 17px; width: 100%; }
 .g-table-texture { position: absolute; left: -100000px; top: 0; display: flex; }
 .g-table-texture .board { width: 100%; height: 100%; min-height: 0; }
 .g-table-calnote { position: absolute; left: 8px; top: 8px; color: #888; font-size: 13px; }
+
+/* D33: the latest check result stays readable */
+.last-check { position: relative; display: grid; gap: 2px; padding: 8px 32px 8px 10px; margin: 6px 0; border-radius: 8px;
+  border: 1px solid var(--border, #444); background: var(--panel, rgba(0, 0, 0, .25)); }
+.last-check.ok { border-color: #5fd38d; }
+.last-check.err { border-color: #e06c6c; }
+.last-check .mono { font-variant-numeric: tabular-nums; }
+.last-check button { position: absolute; top: 4px; right: 6px; }
+/* D26: passives listed without a use button */
+.abilities .passives { margin-top: 4px; }

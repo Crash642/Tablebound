@@ -58,7 +58,26 @@ def _st(tx: "Tx") -> dict[str, Any]:
     st.setdefault("seq", 0)
     st.setdefault("active", None)
     st.setdefault("history", [])
+    st.setdefault("granted", [])     # D14: "<npc>|<dialogue>|<option>" whose consequences were applied (once)
+    st.setdefault("tried", [])       # D34: "<npc>|<dialogue>|<option>|<hero>" failed risky answers
     return st
+
+
+def _grant_key(session: dict[str, Any], option_id: str) -> str:
+    return f"{session['npc']}|{session['dialogue']}|{option_id}"
+
+
+def _option_done(tx: "Tx", session: dict[str, Any], opt: DialogueOption) -> bool:
+    """The option's one-time consequences already happened (a repeat talk gives no second reward/quest)."""
+    if _grant_key(session, opt.id) in _st(tx)["granted"]:
+        return True
+    starts = [op.quest for op in opt.ops if getattr(op, "op", None) == "start_quest"]
+    return bool(starts) and all(q in tx.pt.quests for q in starts) and len(starts) == len(
+        [op for op in opt.ops if getattr(op, "op", None) not in ("narrate",)])
+
+
+def _option_tried(tx: "Tx", session: dict[str, Any], opt: DialogueOption, hero: Character) -> bool:
+    return f"{_grant_key(session, opt.id)}|{hero.id}" in _st(tx)["tried"]
 
 
 def _aud(session: dict[str, Any]) -> str:
@@ -96,7 +115,10 @@ def _render(tx: "Tx", session: dict[str, Any]) -> None:
     hero = tx.pt.characters[session["hero"]]
     session["render"] = {
         "speaker": node.speaker, "text": node.text,
-        "options": [{"id": o.id, "text": o.text, "available": _available(tx, o, hero), "risky": o.check is not None,
+        "options": [{"id": o.id, "text": o.text,
+                     "available": _available(tx, o, hero) and not (o.check is not None and _option_tried(tx, session, o, hero)),
+                     "risky": o.check is not None, "done": bool(o.ops) and _option_done(tx, session, o),
+                     "tried": o.check is not None and _option_tried(tx, session, o, hero),
                      "secret": _secret_owner(tx, o) is not None, "secret_for": _secret_owner(tx, o)}
                     for o in node.options],
     }
@@ -194,6 +216,8 @@ def _h_choose(tx: "Tx", cmd: DialogueChooseCmd) -> None:
         raise EngineReject("dead", "the hero cannot answer")
     if not _available(tx, opt, hero):
         raise EngineReject("option_unavailable", "that answer is not available")
+    if opt.check is not None and _option_tried(tx, session, opt, hero):
+        raise EngineReject("already_tried", "this hero already tried that with this character")
     session["step"] += 1
     if secret and not session["private"]:
         # D01: from a secret answer on, the conversation is the motive owner's own: the rest of the table only
@@ -226,10 +250,23 @@ def _choose_inner(tx: "Tx", session: dict[str, Any], d: DialogueDef, node: Any, 
                                bonus, {"session": session["id"], "node": node.id, "option": opt.id,
                                        **({"private": secret_owner} if secret_owner else {})})
         return
-    safe_apply(tx, list(opt.ops), hero, hero, f"dialogue:{d.id}:{opt.id}")
+    _grant(tx, session, opt, hero, f"dialogue:{d.id}:{opt.id}")
     tx.emit("dialogue_choice", dialogue=d.id, option=opt.id, hero=hero.id, node=node.id, success=True)
     if _st(tx)["active"] is session:
         _advance(tx, session, opt.next)
+
+
+def _grant(tx: "Tx", session: dict[str, Any], opt: DialogueOption, hero: Character, origin: str) -> None:
+    """Apply an answer's consequences once per NPC instance + dialogue + answer for the party (D14)."""
+    if not opt.ops:
+        return
+    st = _st(tx)
+    key = _grant_key(session, opt.id)
+    if key in st["granted"] or _option_done(tx, session, opt):
+        tx.log("dialogue_already_done", _aud(session), session=session["id"], option=opt.id, hero=hero.id)
+        return
+    if safe_apply(tx, list(opt.ops), hero, hero, origin):
+        st["granted"].append(key)
 
 
 def _check_cont(tx: "Tx", pc: PendingCheck, success: bool, faces: list[int], total: int) -> None:
@@ -243,9 +280,11 @@ def _check_cont(tx: "Tx", pc: PendingCheck, success: bool, faces: list[int], tot
     hero = tx.pt.characters[session["hero"]]
     with tx.private(pc.context.get("private")):
         if success:
-            safe_apply(tx, list(opt.ops), hero, hero, f"dialogue:{d.id}:{opt.id}")
-        elif opt.fail_ops:
-            safe_apply(tx, list(opt.fail_ops), hero, hero, f"dialogue:{d.id}:{opt.id}:fail")
+            _grant(tx, session, opt, hero, f"dialogue:{d.id}:{opt.id}")
+        else:
+            _st(tx)["tried"].append(f"{_grant_key(session, opt.id)}|{hero.id}")
+            if opt.fail_ops:
+                safe_apply(tx, list(opt.fail_ops), hero, hero, f"dialogue:{d.id}:{opt.id}:fail")
         tx.emit("dialogue_choice", dialogue=d.id, option=opt.id, hero=hero.id, node=node.id, success=success)
         if _st(tx)["active"] is session:
             if success:

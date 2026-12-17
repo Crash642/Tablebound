@@ -190,13 +190,16 @@ class Driver:
 
     # ------------------------------------------------------------------ world actions
     def interact(self, hid: str, obj: str, action: str, *, retries: int = 12) -> bool:
-        """Use an object (walks next to it). A check may fail: it is retried on later turns. True on success."""
+        """Use an object (walks next to it). True on success; a failed check is NOT retried by the same hero (D34)."""
         o = self.obj(obj)
         for _ in range(retries):
             if not self.goto(hid, (o.x, o.y), near=True):
                 return False
             before = (self.obj(obj).state, self.obj(obj).removed)
-            out = self.act(hid, {"type": "interact", "hero": hid, "object": obj, "action": action})
+            out = self.try_act(hid, {"type": "interact", "hero": hid, "object": obj, "action": action})
+            if not out.ok and out.rejection.code == "already_tried":
+                return False          # D34: a failed risky try is not repeated under the same conditions
+            assert out.ok, (action, obj, out.rejection)
             if any(e.kind == "interacted" and e.data.get("object") == obj for e in out.logs):
                 return True
             assert (self.obj(obj).state, self.obj(obj).removed) == before
@@ -248,7 +251,7 @@ class Driver:
         if h.hp * 3 <= h.max_hp:
             potion = next((i for i in h.inventory if i.startswith(("consumable.healing_potion", "consumable.herb.healing"))), None)
             if potion:
-                self.do({"type": "use_item", "hero": hid, "item": potion})
+                self.do({"type": "use_item", "hero": hid, "item": potion, "target": hid})   # ally-target herbs need one
                 self.settle()
                 if self.over or not self.pt.combat or self.pt.turn.active != hid:
                     return

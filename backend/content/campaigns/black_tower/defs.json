@@ -792,6 +792,47 @@
      "target": "party"
     }
    ]
+  },
+  {
+   "id": "bt.container.chart_shelf",
+   "kind": "world_object",
+   "name": "Стеллаж звёздных карт",
+   "description": "Высокий стеллаж архива, забитый свитками и картами. Нужную можно искать долго — или знать, где она лежит.",
+   "subtype": "container",
+   "states": [
+    "hidden",
+    "open"
+   ],
+   "initial_state": "hidden",
+   "interactions": [
+    {
+     "action": "search",
+     "from_states": [
+      "hidden"
+     ],
+     "to_state": "open",
+     "condition": {
+      "quest_active": "bt.quest.signal"
+     }
+    },
+    {
+     "action": "search",
+     "from_states": [
+      "hidden"
+     ],
+     "to_state": "open",
+     "check": {
+      "stat": "intellect",
+      "difficulty": "easy",
+      "tool_group": "group.tool.lore"
+     }
+    }
+   ],
+   "campaign_bound": true,
+   "origin": "builtin",
+   "media": {
+    "icon": "object.container.bookshelf"
+   }
   }
  ]
 }

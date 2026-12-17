@@ -31,10 +31,10 @@ def _archive_loot(d: Driver, h: str, *, lever: bool) -> None:
     if lever:
         assert d.interact(h, "lever", "pull")
     assert d.interact(h, "crank", "take")
-    assert d.interact(h, "shelf_chart", "search", retries=20)
+    d.interact(h, "journal", "read")       # the keeper's journal starts the quest and tells where the chart lies
+    assert d.interact(h, "shelf_chart", "search")   # known place: no roll needed (finite attempts, D34)
     d.take(h, "shelf_chart")
     assert d.owns(h, "bt.item.star_chart") and d.owns(h, "bt.item.crank")
-    d.interact(h, "journal", "read")
 
 
 def _top(d: Driver, h: str) -> None:
@@ -117,10 +117,19 @@ def reckless_route(version: CampaignVersion, *, seed: int) -> Driver:
     d = Driver(version, [template_hero("vel", WEAK, "Вел")], mode="solo", seed=seed)
     try:
         d.goto("vel", (3, 8))
-        d.interact("vel", "gate", "read", retries=30)
+        if not d.interact("vel", "gate", "read"):     # one try (D34), then the loud way
+            if not d.interact("vel", "gate", "force") and not d.over:
+                # both risky tries failed: the prepared key route still opens the gate (no soft-lock)
+                assert d.interact("vel", "rusty_key", "take")
+                assert d.interact("vel", "shed_door", "unlock")
+                assert d.interact("vel", "shed_door", "open")
+                assert d.interact("vel", "shed_chest", "open")
+                d.take("vel", "shed_chest")
+                assert d.interact("vel", "gate", "unlock")
         if d.over:
             return d
-        d.interact("vel", "gate", "open")
+        if d.obj("gate").state == "closed":
+            d.interact("vel", "gate", "open")
         d.travel("vel", "gate", YARD_GATE_IN)
         d.goto("vel", (12, 4), near=True)
         d.fight()

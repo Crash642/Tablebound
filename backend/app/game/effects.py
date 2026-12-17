@@ -90,7 +90,7 @@ def effective_stats(ctx: "EngineContext", ch: Character) -> dict[str, int]:
     for e in active_modifiers(ctx, ch):
         for s, v in e.stat_mods.items():
             vals[s] += v
-    return {s: max(rs.effective_min, min(rs.effective_max, v)) for s, v in vals.items()}
+    return {s: max(rs.floor, min(rs.effective_max, v)) for s, v in vals.items()}
 
 
 def defense(ctx: "EngineContext", ch: Character) -> int:
@@ -144,7 +144,7 @@ def max_hp_for(ctx: "EngineContext", base_stats: dict[str, int], class_id: str |
             for s, v in cls.stat_mods.items():
                 vals[s] += v
             bonus = cls.hp_bonus
-    vals = {s: max(rs.effective_min, min(rs.effective_max, v)) for s, v in vals.items()}
+    vals = {s: max(rs.floor, min(rs.effective_max, v)) for s, v in vals.items()}
     return max(1, ctx.ruleset.eval(ctx.ruleset.derived.hp, vals) + bonus)
 
 

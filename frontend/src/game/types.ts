@@ -48,12 +48,19 @@ export interface ObjAction {
   needs_key: boolean;
   available: boolean;
   reason: string | null;
+  /** D24: what the action does (server op hints) and whether its one-time effect is already spent. */
+  effects?: { kind: 'heal' | 'effect' | 'mechanism'; amount?: number; target?: string; effect?: string }[];
+  spent?: boolean;
 }
 
 export interface MeView extends CharView {
   inventory: string[];
   abilities: string[];
   cooldowns: Record<string, number>;
+  /** D15: the server's list — context, target kind, usability and the refusal code (no client guessing). */
+  ability_options?: AbilityOption[];
+  /** D27: equip/unequip/use from the server with the concrete changes (no guessing by item kind). */
+  item_options?: ItemOptions;
   permanent_effects: string[];
   base_stats: Record<string, number>;
   effective_stats: Record<string, number>;
@@ -77,6 +84,8 @@ export interface ObjView {
   hidden?: boolean;
   removed?: boolean;
   actions?: ObjAction[];
+  /** D26: the object blocks its cell in its current state (definition's blocks_movement). */
+  blocks?: boolean;
 }
 
 export interface GridView { cols: number; rows: number; cell_px: number; origin_x_px?: number; origin_y_px?: number }
@@ -129,6 +138,8 @@ export interface QuestView {
   progress?: unknown;
   count?: number;
   hero?: string;
+  /** D38: the goal from the pinned definition (target by name, real progress). */
+  goal?: { type: string; target: string | null; count: number; done: number | null; instruction: string | null };
 }
 
 export interface LogEntry { seq: number; kind: string; audience?: string; data: Record<string, unknown> }
@@ -201,6 +212,9 @@ export interface GameView {
   legal_moves?: [number, number][];
   my_pending?: MyPending | null;
   legal_moves_by_hero?: Record<string, [number, number][]>;
+  /** D17: the server's action set for each hero this device controls (hero view) or every hero (GM view). */
+  actions_by_hero?: Record<string, HeroActions>;
+  abilities_by_hero?: Record<string, AbilityOption[]>;
   // several heroes on one device (solo with 2+ heroes): own blocks without legal moves
   mine?: Record<string, MeView>;
   // gm_view
@@ -242,3 +256,30 @@ export interface CommandResult {
 }
 
 export const STAT_KEYS = ['strength', 'dexterity', 'intellect', 'endurance', 'perception', 'luck'] as const;
+
+export interface AbilityOption {
+  id: string;
+  context: 'combat' | 'exploration' | 'any' | 'passive';
+  target: string;
+  range: number;
+  cooldown: number;
+  cooldown_turns: number;
+  usable: boolean;
+  reason: string | null;
+}
+
+export interface ActAvail { available: boolean; reason: string | null }
+export interface TakeOption extends ActAvail { item: string; count: number }
+export interface CharAction extends ActAvail { type: 'attack' | 'unarmed' | 'talk' | 'revive'; weapon?: string; range?: number }
+export interface HeroActions {
+  hero: string;
+  blocked: string | null;
+  objects: Record<string, { interactions: ObjAction[]; take: TakeOption[] }>;
+  characters: Record<string, CharAction[]>;
+}
+
+export interface ItemAction extends ActAvail { type: 'equip' | 'use'; slot?: string; replaces?: string | null; changes?: Record<string, number>; target?: string; range?: number }
+export interface ItemOptions {
+  carried: { item: string; count: number; kind: string | null; actions: ItemAction[] }[];
+  equipped: ({ slot: string; item: string; changes: Record<string, number> } & ActAvail)[];
+}

@@ -88,10 +88,31 @@ def _obj_public(ctx: "EngineContext", o: ObjectState) -> dict[str, Any]:
     d = ctx.catalog.defs.get(o.ref)
     out: dict[str, Any] = {"id": o.id, "ref": o.ref, "name": d.name if d else o.ref, "kind": o.kind,
                            "subtype": getattr(d, "subtype", None), "x": o.x, "y": o.y, "state": o.state,
-                           "looted": o.looted}
+                           "looted": o.looted,
+                           # D26: the one spatial rule — passability comes from the definition's blocks_movement for
+                           # the current state (never from the hero, the turn or a click)
+                           "blocks": bool(getattr(d, "blocks_movement", {}).get(o.state, False))}
     states = getattr(d, "states", [])
     if o.kind == "world_object" and ("open" not in states or o.state == "open") and getattr(d, "subtype", "") == "container":
         out["contents"] = list(o.contents)
+    return out
+
+
+def _quest_public(ctx: "EngineContext", qid: str, q: dict[str, Any], gm: bool) -> dict[str, Any]:
+    """D38: a quest is shown by its pinned definition (this campaign version): name, goal (type, target by name,
+    count, real progress), status — never the technical id as the title."""
+    out: dict[str, Any] = {"id": qid, **{k: v for k, v in q.items() if k != "hero" or gm}}
+    d = ctx.catalog.defs.get(qid)
+    if d is not None:
+        out["name"] = d.name
+        obj = getattr(d, "objective", None)
+        if obj is not None:
+            ref = obj.target or obj.group
+            td = ctx.catalog.defs.get(ref) if ref else None
+            prog = q.get("progress")
+            out["goal"] = {"type": obj.type, "target": td.name if td is not None else None, "count": obj.count,
+                           "done": len(prog) if isinstance(prog, list) else None,
+                           "instruction": obj.instruction or None}
     return out
 
 
@@ -240,8 +261,7 @@ def public_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] 
         "enemies": [_char_public(c) for c in chars if c.side == "enemy"],
         "npcs": [_char_public(c) for c in chars if c.side == "npc"],
         "objects": objects,
-        "quests": [{"id": k, **{kk: vv for kk, vv in v.items() if kk not in ("hero",) or gm}}
-                   for k, v in sorted(pt.quests.items()) if _quest_visible(v, _viewer)],
+        "quests": [_quest_public(ctx, k, v, gm) for k, v in sorted(pt.quests.items()) if _quest_visible(v, _viewer)],
         "logs": visible_logs(logs, _viewer if _viewer != "public" else "public"),
         "exits": _exits(pt, ctx, _viewer),
     }
@@ -254,7 +274,7 @@ def public_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] 
 def hero_view(pt: Playthrough, ctx: "EngineContext", hero_id: str, logs: Iterable[LogEntry] = (),
               controlled: Iterable[str] | None = None) -> dict[str, Any]:
     """``controlled``: heroes the viewing device controls (default: all heroes in solo, else only ``hero_id``)."""
-    from app.game.engine import interaction_options, legal_moves
+    from app.game.engine import ability_options, hero_actions, interaction_options, item_options, legal_moves
     if hero_id not in pt.heroes:
         raise KeyError("unknown hero")
     view = public_view(pt, ctx, logs, _viewer=f"hero:{hero_id}")
@@ -264,6 +284,8 @@ def hero_view(pt: Playthrough, ctx: "EngineContext", hero_id: str, logs: Iterabl
         **_char_public(ch),
         "inventory": list(ch.inventory),
         "abilities": list(ch.abilities),
+        "ability_options": ability_options(pt, ctx, hero_id),     # D15: context/usable/reason from the server
+        "item_options": item_options(pt, ctx, hero_id),           # D27: equip/unequip/use with concrete changes
         "cooldowns": dict(ch.cooldowns),
         "permanent_effects": list(ch.permanent_effects),
         "base_stats": dict(ch.base_stats),
@@ -278,6 +300,9 @@ def hero_view(pt: Playthrough, ctx: "EngineContext", hero_id: str, logs: Iterabl
         controlled = list(pt.heroes) if pt.mode == "solo" else [hero_id]
     mine = [h for h in dict.fromkeys([hero_id, *controlled]) if h in pt.heroes]
     view["legal_moves_by_hero"] = {h: [list(c) for c in legal_moves(pt, ctx, h)] for h in mine}
+    # D17: the server's action set for every hero this device controls (the UI never guesses actions)
+    view["actions_by_hero"] = {h: hero_actions(pt, ctx, h) for h in mine}
+    view["abilities_by_hero"] = {h: ability_options(pt, ctx, h) for h in mine}
     for o in view["objects"]:
         o["actions"] = interaction_options(pt, ctx, hero_id, o["id"])
     view["world"] = _world(pt, "hero", hero_id)
@@ -302,5 +327,7 @@ def gm_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] = ()
     view["enemy_control_requested"] = pt.enemy_control.requested
     view["state"] = pt.model_dump(mode="json", exclude={"rng_seed"})
     view["world"] = _world(pt, "gm")
+    from app.game.engine import hero_actions
+    view["actions_by_hero"] = {h: hero_actions(pt, ctx, h) for h in pt.heroes}     # D17: what each hero may do now
     view["names"] = _names(ctx, view)
     return view

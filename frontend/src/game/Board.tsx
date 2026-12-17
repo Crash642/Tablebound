@@ -211,7 +211,14 @@ export function Board({ view, legal, selected, highlight, publicMode, activeId, 
         g.arc(cx, cy, CELL * 0.16, 0, Math.PI * 2);
         g.fill();
       } else {
-        g.fillRect(o.x * CELL + 6, o.y * CELL + 6, CELL - 12, CELL - 12);
+        // D26: an object that blocks its cell fills it; one you can stand on (a lever, a dead campfire) is drawn smaller
+        const pad = o.blocks === false ? CELL * 0.22 : 6;
+        g.fillRect(o.x * CELL + pad, o.y * CELL + pad, CELL - 2 * pad, CELL - 2 * pad);
+        if (o.blocks) {
+          g.strokeStyle = '#111';
+          g.lineWidth = 2;
+          g.strokeRect(o.x * CELL + pad, o.y * CELL + pad, CELL - 2 * pad, CELL - 2 * pad);
+        }
         g.fillStyle = '#111';
         g.font = `bold ${CELL * 0.42}px sans-serif`;
         g.fillText(objGlyph(o), cx, cy + 1);
