@@ -56,8 +56,23 @@ export async function publishCampaign(request: APIRequestContext, tag: string, o
 }
 
 /** Click the centre of grid cell (x, y) of a play board (positions from the board's own data-* attributes). */
-export async function clickCell(board: Locator, x: number, y: number) {
+/** The board is fitted to its box on the first ResizeObserver tick (~1 frame after mount): wait for that before reading
+ *  data-z/ox/oy, or the click is computed for the 300×200 placeholder and lands on a neighbouring cell. */
+async function boardFitted(board: Locator) {
   await expect(board).toHaveAttribute('data-z', /\d/);
+  const geo = () => board.evaluate((b) => {
+    const c = b.querySelector('canvas')!;
+    const r = c.getBoundingClientRect();
+    const fitted = Math.abs(c.width / devicePixelRatio - r.width) < 1.5 && Math.abs(c.height / devicePixelRatio - r.height) < 1.5;
+    return fitted ? [b.getAttribute('data-z'), b.getAttribute('data-ox'), b.getAttribute('data-oy'), r.width, r.height].join('|') : '';
+  });
+  let last = '';
+  await expect.poll(async () => { const now = await geo(); const same = now !== '' && now === last; last = now; return same; },
+    { intervals: [150] }).toBe(true);   // the same fitted geometry twice, 150 ms apart
+}
+
+export async function clickCell(board: Locator, x: number, y: number) {
+  await boardFitted(board);
   const z = Number(await board.getAttribute('data-z'));
   const ox = Number(await board.getAttribute('data-ox'));
   const oy = Number(await board.getAttribute('data-oy'));
@@ -65,6 +80,7 @@ export async function clickCell(board: Locator, x: number, y: number) {
 }
 
 export async function tapCell(board: Locator, x: number, y: number) {
+  await boardFitted(board);
   const z = Number(await board.getAttribute('data-z'));
   const ox = Number(await board.getAttribute('data-ox'));
   const oy = Number(await board.getAttribute('data-oy'));
