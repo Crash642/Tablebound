@@ -136,3 +136,13 @@ button.big { min-height: 48px; font-size: 17px; width: 100%; }
 /* D23: chronicle headers and story lines */
 .g-log .g-log-head { margin-top: 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; opacity: .7; border-bottom: 1px solid currentColor; border-bottom-color: color-mix(in srgb, currentColor 20%, transparent); }
 .g-log .g-log-story { font-style: italic; }
+
+/* P5: the turn change is announced (a solo hero acting again in the next round sees it) */
+.g-map-area { position: relative; }
+.g-turn-banner { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); z-index: 20; padding: 10px 22px;
+  border-radius: 10px; background: rgba(20, 24, 33, .94); border: 1px solid #f5c542; color: #fff; font-weight: 600;
+  box-shadow: 0 6px 24px rgba(0,0,0,.45); pointer-events: none; animation: tb-banner 3.5s ease-out forwards; }
+@keyframes tb-banner { 0% { opacity: 0; transform: translate(-50%, -6px); } 10%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+.block { display: block; }
+.act-with-reason { display: inline-flex; flex-direction: column; gap: 2px; }
+.act-reason { max-width: 220px; }

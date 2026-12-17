@@ -193,6 +193,25 @@ def _exits(pt: Playthrough, ctx: "EngineContext", viewer: str) -> list[dict[str,
     return out
 
 
+def _end_blocked(pt: Playthrough) -> str | None:
+    """P5/P6: why the active hero cannot press "end turn" right now (None = it can), from the same state the
+    engine checks — the client never guesses: a pause, a check waiting for dice, an open conversation (it is
+    finished or left first, D08/D32) or a turn already ending after a meaningful check."""
+    if pt.outcome is not None or not pt.started:
+        return "over"
+    if pt.turn.side != "heroes" or pt.turn.active is None:
+        return "not_your_turn"
+    if pt.pause is not None:
+        return "paused"
+    if pt.pending is not None:
+        return "check_pending"
+    if (pt.world.get("dialogue") or {}).get("active"):
+        return "dialogue_active"
+    if pt.turn.acted:
+        return "turn_ending"
+    return None
+
+
 def _names(ctx: "EngineContext", view: dict[str, Any]) -> dict[str, dict[str, Any]]:
     refs: set[str] = set()
     people = list(view.get("heroes", [])) + list(view.get("enemies", [])) + list(view.get("npcs", []))
@@ -262,7 +281,8 @@ def public_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] 
         "started": pt.started, "outcome": pt.outcome, "combat": pt.combat,
         "enemy_control": pt.enemy_control.mode, "round": pt.turn.round,
         "turn": {"side": pt.turn.side, "active": active,
-                 "movement_left": pt.turn.movement_left if active != "hidden" else None},
+                 "movement_left": pt.turn.movement_left if active != "hidden" else None,
+                 "acted": pt.turn.acted, "end_blocked": _end_blocked(pt)},
         "pause": _pause_public(pt, ctx),
         "pending": pending,
         "scene": scene,

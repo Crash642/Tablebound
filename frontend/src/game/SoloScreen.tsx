@@ -7,8 +7,7 @@ import { useT } from '../i18n';
 import { Board } from './Board';
 import { useDefs } from './names';
 import {
-  Abilities, CellActions, ChallengesPanel, DialoguePanel, ErrorLine, HeroSheet, Inventory, LogList, PausePanel, PendingCheck, QuestList, Tabs, TeamList, TurnBar,
-  LastCheck,
+  Abilities, CellActions, ChallengesPanel, DialoguePanel, ErrorLine, HeroSheet, Inventory, LogList, PausePanel, PendingCheck, QuestList, Tabs, TeamList, TurnBar, LastCheck, turnState, TurnHint, TurnBanner,
 } from './panels';
 import { SessionMenu, useEscapeMenu } from './SessionMenu';
 import type { GameView, MeView } from './types';
@@ -32,6 +31,8 @@ export function defIds(view: GameView, mine: MeView[]): string[] {
   return ids;
 }
 
+const CLOSES_PANEL = new Set(['move', 'interact', 'take_item', 'attack', 'dialogue_start', 'travel', 'revive']);
+
 export function SoloScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const t = useT();
   const [menu, setMenu] = useEscapeMenu();
@@ -43,9 +44,9 @@ export function SoloScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const activeMine = mine.find((m) => m.id === view?.turn.active) ?? null;
   const [focusId, setFocusId] = useState<string | null>(null);
   const hero = activeMine ?? mine.find((m) => m.id === focusId) ?? mine[0] ?? null;
-  const myTurn = !!activeMine && view?.turn.side === 'heroes';
-  const blocked = !!view?.pause || !!view?.pending || !!view?.outcome;
-  const canAct = myTurn && !blocked && !g.busy;
+  const ts = view ? turnState(view, activeMine?.id, g.busy) : null;
+  const myTurn = !!ts?.myTurn;
+  const canAct = !!ts?.canAct;
   // per controlled hero when the view carries it (legal_moves_by_hero), else the single viewer's list
   const reachable = useMemo(() => {
     if (!myTurn || !hero || !view) return [];
@@ -54,7 +55,7 @@ export function SoloScreen({ pid, g }: { pid: string; g: GameHandle }) {
   }, [myTurn, hero, view]);
   // D19: the shared setting hides only the highlight; a click on a reachable cell still offers "move"
   const legal = view?.display?.show_moves === false ? [] : reachable;
-  const isLegal = !!sel && reachable.some(([x, y]) => x === sel.x && y === sel.y);
+  const isLegal = canAct && !!sel && reachable.some(([x, y]) => x === sel.x && y === sel.y);
   const target = useMemo(() => {
     if (!sel || !view) return null;
     return view.enemies.find((e) => e.pos.x === sel.x && e.pos.y === sel.y && e.alive)?.id ?? null;
@@ -67,7 +68,12 @@ export function SoloScreen({ pid, g }: { pid: string; g: GameHandle }) {
   if (!view) {
     return <div className="g-loading" aria-busy="true">{g.error ? String(g.error.message || g.error.code) : t('common.loading')}</div>;
   }
-  const cmd = (type: string, payload?: Record<string, unknown>) => g.command(type, payload);
+  // P6: a committed map action closes the cell panel it came from (no stale buttons of a used object / taken item)
+  const cmd = async (type: string, payload?: Record<string, unknown>) => {
+    const r = await g.command(type, payload);
+    if (r?.status === 'committed' && CLOSES_PANEL.has(type)) setSel(null);
+    return r;
+  };
 
   return (
     <div className="g-solo" data-testid="solo-screen">
@@ -77,6 +83,7 @@ export function SoloScreen({ pid, g }: { pid: string; g: GameHandle }) {
           <span className={`live live-${g.live}`} title={t(`play.live.${g.live}`)} data-testid="live-status">{t(`play.live.${g.live}`)}</span>
           <button onClick={() => setMenu(true)} data-testid="open-menu" aria-keyshortcuts="Escape">{t('session.menu')}</button>
         </TurnBar>
+        <TurnBanner view={view} />
         <Board view={view} legal={legal} selected={sel} activeId={view.turn.active} meId={hero?.id} onCell={(x, y) => setSel({ x, y })} />
         {view.pause && <div className="g-overlay"><PausePanel view={view} heroIds={mine.map((m) => m.id)} cmd={cmd} logs={g.logs} host /></div>}
       </main>
@@ -95,8 +102,8 @@ export function SoloScreen({ pid, g }: { pid: string; g: GameHandle }) {
         <ChallengesPanel view={view} heroIds={mine.map((m) => m.id)} cmd={cmd} />
         {hero && (
           <div className="row">
-            <strong className="grow">{myTurn ? t('play.your_turn') : t('play.wait_turn')}</strong>
-            <button className="primary" disabled={!canAct} onClick={() => void cmd('end_turn', { hero: hero.id })} data-testid="end-turn">{t('play.end_turn')}</button>
+            <TurnHint view={view} heroId={activeMine?.id} />
+            <button className="primary" disabled={!ts?.canEnd} onClick={() => void cmd('end_turn', { hero: hero.id })} data-testid="end-turn">{t('play.end_turn')}</button>
           </div>
         )}
         <CellActions view={view} hero={activeMine} cell={sel} legal={isLegal} cmd={cmd} canAct={canAct} nameOf={nameOf} />

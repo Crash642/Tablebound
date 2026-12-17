@@ -345,7 +345,45 @@ class Tx:
         self._private: list[str] = []     # stack of "hero:<id>" scopes (secret dialogue option / secret quest)
 
     # -- logging / hooks ---------------------------------------------------------
+    def _named(self, data: dict[str, Any]) -> dict[str, Any]:
+        """P8: the player-facing names of what an entry refers to, resolved from the pinned definitions WHEN it
+        happens — a picked-up key, an object of an earlier scene or an item no longer carried is not in the later
+        view, so a client could only show its technical id. Hidden objects are never named."""
+        def obj_name(oid: Any) -> str | None:
+            ss = self.pt.scenes.get(self.pt.scene or "")
+            o = ss.objects.get(oid) if ss is not None and isinstance(oid, str) else None
+            if o is None or o.hidden:
+                return None
+            d = self.ctx.catalog.defs.get(o.ref)
+            return d.name if d is not None else None
+
+        def def_name(ref: Any) -> str | None:
+            d = self.ctx.catalog.defs.get(ref) if isinstance(ref, str) else None
+            return d.name if d is not None else None
+
+        out = dict(data)
+        if "object" in data and "object_name" not in data and (n := obj_name(data["object"])):
+            out["object_name"] = n
+        if isinstance(data.get("changed"), list) and "changed_names" not in data:
+            out["changed_names"] = {c: n for c in data["changed"] if (n := obj_name(c))}
+        if "item" in data and "item_name" not in data and (n := def_name(data["item"])):
+            out["item_name"] = n
+        if "npc" in data and "npc_name" not in data:
+            c = self.pt.characters.get(data["npc"]) if isinstance(data["npc"], str) else None
+            if c is not None and c.name:
+                out["npc_name"] = c.name
+        # the acting / affected characters (never a source/cause field: those are stripped from neutral copies)
+        who = {}
+        for k in ("hero", "target", "attacker", "character", "actor"):
+            c = self.pt.characters.get(data[k]) if isinstance(data.get(k), str) else None
+            if c is not None and c.name:
+                who[c.id] = c.name
+        if who and "who_names" not in data:
+            out["who_names"] = who
+        return out
+
     def log(self, kind: str, audience: str = "all", /, **data: Any) -> None:
+        data = self._named(data)
         if self._private and audience == "all":
             scope = self._private[-1]
             self.pt.log_seq += 1
@@ -1347,9 +1385,13 @@ def _select_interaction(tx: Tx, ch: Character, obj: ObjectState, d: WorldObjectD
     cands = [(i, it) for i, it in enumerate(d.interactions) if it.action == action]
     if not cands:
         raise EngineReject("no_such_action", f"'{action}' is not possible here")
+    every = cands
     cands = [(i, it) for i, it in cands if (not it.from_states or obj.state in it.from_states)
              and (it.to_state is None or it.to_state != obj.state)]
     if not cands:
+        if any(it.to_state is not None and it.to_state == obj.state for _, it in every):
+            # P8: the action already did what it does here (a used campfire, an opened door): say so
+            raise EngineReject("already_done", f"'{action}' has already been done here")
         raise EngineReject("not_available", f"'{action}' is not possible in the current state")
     reason = None
     for i, it in cands:
@@ -1454,7 +1496,9 @@ def _interaction_success(tx: Tx, ch: Character, obj: ObjectState, d: WorldObject
     found = list(obj.contents) if it.action in ("open", "search") and _container_open(d, obj) else None
     tx.log("interacted", "all", hero=ch.id, object=obj.id, action=it.action, from_state=old, state=obj.state,
            **({"found": found} if found is not None else {}))
+    took = False
     if it.action == "take":
+        took = bool(d.portable or obj.contents)     # P8: taking something is a visible result in itself
         if d.portable:
             obj.removed = True
             tx.give_item(ch, obj.ref, obj.id)
@@ -1476,7 +1520,7 @@ def _interaction_success(tx: Tx, ch: Character, obj: ObjectState, d: WorldObject
     effects = [e.kind for e in tx.logs[first_log:] if e.kind not in ("interacted", "item_used_up") and e.audience == "all"]
     tx.log("interaction_result", "all", hero=ch.id, object=obj.id, action=it.action, changed=changed,
            effects=sorted(set(effects)), nothing_visible=not changed and not effects and obj.state == old
-           and not found)
+           and not found and not took)
 
 
 def _interact_cont(tx: Tx, pc: PendingCheck, success: bool, faces: list[int], total: int) -> None:
@@ -2221,12 +2265,12 @@ def interaction_options(pt: Playthrough, ctx: EngineContext, hero_id: str, obj_i
             _, it_shown = _select_interaction(tx, ch, obj, d, action)
         except EngineReject as e:
             reason = e.code
-            if reason in ("busy", "dialogue_active", "dead", "not_your_turn", "too_far"):
+            if reason in ("busy", "dialogue_active", "dead", "not_your_turn", "turn_ending", "too_far"):
                 try:      # still tell whether the action exists in this state (what a look would show)
                     _, it_shown = _select_interaction(tx, ch, obj, d, action)
                 except EngineReject as e2:
-                    if e2.code == "not_available":
-                        reason = "not_available"
+                    if e2.code in ("not_available", "already_done"):
+                        reason = e2.code
         chk = it_shown.check
         idx = d.interactions.index(it_shown)
         out.append({"action": action, "kind": "check" if chk else "simple",
@@ -2263,8 +2307,10 @@ def turn_block(pt: Playthrough, hero_id: str) -> str | None:
     if ch is None or not ch.alive:
         return "dead"
     t = pt.turn
-    if t.side != "heroes" or t.active != hero_id or t.acted:
+    if t.side != "heroes" or t.active != hero_id:
         return "not_your_turn"
+    if t.acted:
+        return "turn_ending"       # P8: a meaningful check was made this turn — no further action until the next
     return None
 
 

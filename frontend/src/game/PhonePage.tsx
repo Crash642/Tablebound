@@ -16,8 +16,7 @@ import { HeroForm } from './HeroForm';
 import { SeatRow } from './Lobby';
 import { disableLibraryNames, useDefs } from './names';
 import {
-  Abilities, CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, Inventory, LogList, PausePanel, PendingCheck, QuestList, TeamList, TurnBar,
-  LastCheck,
+  Abilities, CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, Inventory, LogList, PausePanel, PendingCheck, QuestList, TeamList, TurnBar, LastCheck, turnState, TurnBanner,
 } from './panels';
 import { defIds } from './SoloScreen';
 import type { GameHandle } from './useGame';
@@ -211,14 +210,19 @@ function PhoneHero({ g }: { g: GameHandle }) {
   const [tab, setTab] = useState<PTab>('map');
   const [sel, setSel] = useState<{ x: number; y: number } | null>(null);
   const nameOf = useDefs(me ? defIds(view, [me]) : [], view.names);
-  const myTurn = !!me && view.turn.side === 'heroes' && view.turn.active === me.id;
-  const canAct = myTurn && !view.pause && !view.pending && !view.outcome && !g.busy && !!me?.alive;
+  const ts = turnState(view, me?.alive ? me.id : null, g.busy);
+  const myTurn = ts.myTurn;
+  const canAct = ts.canAct;
   // D19: the shared setting hides only the highlight; a tap on a reachable cell still offers "move"
   const reachable = useMemo(() => (myTurn ? view.legal_moves ?? [] : []), [myTurn, view.legal_moves]);
   const legal = view.display?.show_moves === false ? [] : reachable;
   const isLegal = !!sel && reachable.some(([x, y]) => x === sel.x && y === sel.y);
   const target = sel ? view.enemies.find((e) => e.pos.x === sel.x && e.pos.y === sel.y && e.alive)?.id ?? null : null;
-  const cmd = (type: string, payload?: Record<string, unknown>) => g.command(type, payload);
+  const cmd = async (type: string, payload?: Record<string, unknown>) => {   // P6: a committed map action closes its panel
+    const r = await g.command(type, payload);
+    if (r?.status === 'committed' && ['move', 'interact', 'take_item', 'attack', 'dialogue_start', 'travel', 'revive'].includes(type)) setSel(null);
+    return r;
+  };
   useEffect(() => {
     if (myTurn && 'vibrate' in navigator) navigator.vibrate?.(80);
   }, [myTurn]);
@@ -269,7 +273,8 @@ function PhoneHero({ g }: { g: GameHandle }) {
         {tab === 'team' && <TeamList view={view} nameOf={nameOf} />}
       </main>
       <div className="phone-end">
-        <button className="primary big" disabled={!canAct} onClick={() => void cmd('end_turn', { hero: me.id })} data-testid="end-turn">{t('play.end_turn')}</button>
+        {ts.reason && ts.reason !== 'over' && <div className="muted small" data-testid="end-blocked">{t(`play.end_blocked.${ts.reason}`)}</div>}
+        <button className="primary big" disabled={!ts.canEnd} onClick={() => void cmd('end_turn', { hero: me.id })} data-testid="end-turn">{t('play.end_turn')}</button>
       </div>
       <nav className="phone-nav" role="tablist" aria-label={t('phone.sections')}>
         {tabs.map((tb) => (
@@ -291,6 +296,7 @@ function GmRemote({ g }: { g: GameHandle }) {
     <div className="phone-screen gm-remote" data-testid="gm-remote">
       <header className="row"><strong className="grow">{t('remote.title')}</strong><LiveBadge live={g.live} /></header>
       <TurnBar view={view} />
+      <TurnBanner view={view} />
       <ErrorLine err={g.lastError} onClose={g.clearError} />
       {!r && <p className="muted">{t('remote.unavailable')}</p>}
       {r && (

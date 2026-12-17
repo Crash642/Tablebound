@@ -3,7 +3,7 @@
  * a role view and offers only commands the engine has; the server decides legality and the answer
  * (accepted / refused with a reason) is shown as is. Nothing here computes game outcomes.
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { errorText, useT } from '../i18n';
 import { cellAt } from './Board';
 import { DefIcon } from './Icon';
@@ -197,6 +197,7 @@ export function Abilities({ me, nameOf, cmd, canAct, target }: { me: MeView; nam
               <span className="grow">{nameOf(a).name}</span>
               {o.cooldown > 0 && <span className="pill">{t('play.cooldown', { n: o.cooldown })}</span>}
               {!o.usable && o.reason && o.reason !== 'cooldown' && <span className="muted small">{t(`play.ability_reason.${o.reason}`)}</span>}
+              {o.usable && o.target === 'enemy' && !target && <span className="muted small" data-testid={`ability-reason-${a}`}>{t('play.ability_pick_target')}</span>}
               <button disabled={!canAct || !o.usable || (o.target === 'enemy' && !target)}
                 title={o.target === 'enemy' && !target ? t('play.ability_pick_target') : undefined}
                 onClick={() => void cmd('use_ability', { hero: me.id, ability: a, ...(needsTarget && target ? { target } : {}) })}
@@ -236,9 +237,14 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf }: {
   if (legal) items.push(btn('move', t('play.act.move'), 'move', { hero: H, x: cell.x, y: cell.y }, true));
   const acts = view.actions_by_hero?.[H];
   const why = (a: { available: boolean; reason: string | null }) => (a.available ? '' : errorText({ code: `play.${a.reason}`, message: a.reason ?? '' }));
+  // P8: a disabled button says why, visibly (a tooltip never shows on a phone); turn-wide reasons are shown once
+  const TURN_WIDE = new Set(['busy', 'not_your_turn', 'dialogue_active', 'turn_ending', 'dead']);
   const sbtn = (key: string, label: ReactNode, a: { available: boolean; reason: string | null }, type: string, payload: Record<string, unknown>, primary = false) => (
-    <button key={key} className={primary ? 'primary' : ''} disabled={!canAct || !a.available} title={why(a) || undefined}
-      onClick={() => void cmd(type, payload)} data-testid={`act-${key}`} data-reason={a.reason ?? ''}>{label}</button>
+    <span key={key} className="act-with-reason">
+      <button className={primary ? 'primary' : ''} disabled={!canAct || !a.available} title={why(a) || undefined}
+        onClick={() => void cmd(type, payload)} data-testid={`act-${key}`} data-reason={a.reason ?? ''}>{label}</button>
+      {!a.available && a.reason && !TURN_WIDE.has(a.reason) && <span className="muted small act-reason" data-testid={`act-reason-${key}`}>{why(a)}</span>}
+    </span>
   );
   const actButtons = (o: ObjView) => (acts?.objects[o.id]?.interactions ?? []).filter((a) => a.reason !== 'not_available').map((a) => {
     // the server's own list: actions that do not exist in this state are hidden, the rest show why they are closed
@@ -320,10 +326,62 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf }: {
  * the real faces, modifier, total against the target and success/failure (the server's own numbers, no animation
  * standing in for them). Dismissing hides it on this screen only; the journal keeps the line.
  */
+/** P5/P6: one place deciding what the controls of `heroId` may do now, from the server's turn state. */
+export function turnState(view: GameView, heroId: string | null | undefined, busy = false) {
+  const myTurn = !!heroId && view.turn.side === 'heroes' && view.turn.active === heroId;
+  const dialogue = !!(view.world as { dialogue?: unknown } | null | undefined)?.dialogue;
+  const blocked = !!view.pause || !!view.pending || !!view.outcome;
+  // after a meaningful check the turn is ending: no further game action (the engine refuses them: turn_over)
+  const canAct = myTurn && !blocked && !busy && !view.turn.acted && !dialogue;
+  const reason = myTurn ? (view.turn.end_blocked ?? null) : null;
+  const canEnd = myTurn && !busy && (view.turn.end_blocked === undefined ? !blocked && !dialogue : reason === null);
+  return { myTurn, canAct, canEnd, reason };
+}
+
+/** The line next to "end turn": your turn / why it cannot be ended now / waiting. */
+export function TurnHint({ view, heroId }: { view: GameView; heroId: string | null | undefined }) {
+  const t = useT();
+  const { myTurn, reason } = turnState(view, heroId);
+  return (
+    <span className="grow" data-testid="turn-hint">
+      <strong>{myTurn ? t('play.your_turn') : t('play.wait_turn')}</strong>
+      {reason && reason !== 'over' && <span className="muted small block" data-testid="end-blocked">{t(`play.end_blocked.${reason}`)}</span>}
+    </span>
+  );
+}
+
+/** P5: a turn change is announced (in a solo game the same hero acts again in the next round — visibly). */
+export function TurnBanner({ view }: { view: GameView }) {
+  const t = useT();
+  const key = `${view.round}|${view.turn.active ?? ''}|${view.turn.side}`;
+  const first = useRef(true);
+  const [shown, setShown] = useState<string | null>(null);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (!view.turn.active || view.outcome) return;
+    setShown(key);
+    const id = window.setTimeout(() => setShown((k) => (k === key ? null : k)), 3500);
+    return () => window.clearTimeout(id);
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (shown !== key) return null;
+  return (
+    <div className="g-turn-banner" role="status" data-testid="turn-banner">
+      {t('play.turn_banner', { n: view.round, who: charName(view, view.turn.active) })}
+    </div>
+  );
+}
+
 export function LastCheck({ view, logs }: { view: GameView; logs: LogEntry[] }) {
   const t = useT();
   const [hidden, setHidden] = useState<number | null>(null);
   const last = [...logs].reverse().find((e) => e.kind === 'check');
+  // P6: readable for a while, then out of the way (the journal keeps it)
+  useEffect(() => {
+    if (!last) return;
+    const seq = last.seq;
+    const id = window.setTimeout(() => setHidden(seq), 10000);
+    return () => window.clearTimeout(id);
+  }, [last?.seq]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!last || last.seq === hidden) return null;
   const d = last.data;
   const faces = (d.faces as number[] | undefined) ?? [];
@@ -514,29 +572,35 @@ export function TeamList({ view, nameOf }: { view: GameView; nameOf: NameOf }) {
 
 export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: string, p?: Record<string, string | number>) => string): string {
   const d = e.data;
-  const n = (id: unknown) => charName(view, String(id ?? ''));
-  const obj = (id: unknown) => view.objects.find((o) => o.id === id)?.name ?? String(id ?? '');
+  const who = (d.who_names as Record<string, string> | undefined) ?? {};
+  const n = (id: unknown) => { const s = String(id ?? ''); const c = [...view.heroes, ...view.enemies, ...view.npcs].find((x) => x.id === s); return c?.name ?? who[s] ?? (s ? t('log.someone') : ''); };
+  // P8: the name recorded when the entry happened (a taken key or an earlier scene's object is no longer in the view);
+  // never a raw technical id — an unknown object is just "something"
+  const obj = (id: unknown, named?: unknown) => (typeof named === 'string' && named) || view.objects.find((o) => o.id === id)?.name || t('log.something');
+  const item = (id: unknown, named?: unknown) => (typeof named === 'string' && named) || nameOf(String(id ?? '')).name;
+  const checkKind = (k: unknown) => { const key = `play.check_kind.${String(k)}`; const s = t(key); return s === key ? t('log.check_kind.other') : s; };
   const quest = (id: unknown) => { const q = view.quests.find((x) => x.id === id); return String(q?.title ?? q?.name ?? id ?? ''); };
   switch (e.kind) {
     case 'moved': return t('log.moved', { hero: n(d.hero) });
-    case 'check': return t('log.check', { actor: n(d.actor), kind: String(d.kind), total: Number(d.total), target: Number(d.target), faces: (d.faces as number[] ?? []).join('+'), result: t(d.success ? 'log.success' : 'log.fail') });
+    case 'check': return t('log.check', { actor: n(d.actor), kind: checkKind(d.kind), total: Number(d.total), target: Number(d.target), faces: (d.faces as number[] ?? []).join('+'), result: t(d.success ? 'log.success' : 'log.fail') });
     case 'check_pending': return t('log.check_pending', { hero: n(d.hero), dice: String(d.dice) });
     case 'attack': return t('log.attack', { a: n(d.attacker), b: n(d.target) });
     case 'damage': return t('log.damage', { who: n(d.target ?? d.character), n: Number(d.amount ?? d.damage ?? 0) });
     case 'heal': return t('log.heal', { who: n(d.target ?? d.character), n: Number(d.amount ?? 0) });
     case 'death': return t('log.death', { who: n(d.character ?? d.target) });
-    case 'item_taken': return t('log.item_taken', { hero: n(d.hero), obj: obj(d.object) });
-    case 'item_used': return t('log.item_used', { hero: n(d.hero), item: nameOf(String(d.item)).name });
-    case 'equipped': return t('log.equipped', { hero: n(d.hero), item: nameOf(String(d.item)).name });
-    case 'unequipped': return t('log.unequipped', { hero: n(d.hero), item: nameOf(String(d.item)).name });
-    case 'interacted': return t('log.interacted', { hero: n(d.hero), obj: obj(d.object), action: t(`play.act.${d.action}`) });
+    case 'item_taken': return t('log.item_taken', { hero: n(d.hero), obj: obj(d.object, d.object_name) });
+    case 'item_used': return t('log.item_used', { hero: n(d.hero), item: item(d.item, d.item_name) });
+    case 'equipped': return t('log.equipped', { hero: n(d.hero), item: item(d.item, d.item_name) });
+    case 'unequipped': return t('log.unequipped', { hero: n(d.hero), item: item(d.item, d.item_name) });
+    case 'interacted': return t('log.interacted', { hero: n(d.hero), obj: obj(d.object, d.object_name), action: t(`play.act.${d.action}`) });
     case 'interaction_result': {
       // D30: what visibly happened (effects such as healing have their own lines)
       const changed = (d.changed as string[] | undefined) ?? [];
-      if (changed.length) return t('log.result_changed', { objs: changed.map(obj).join(', ') });
+      const names = (d.changed_names as Record<string, string> | undefined) ?? {};
+      if (changed.length) return t('log.result_changed', { objs: changed.map((c) => obj(c, names[c])).join(', ') });
       return d.nothing_visible ? t('log.result_nothing') : '';
     }
-    case 'interact_failed': return t('log.interact_failed', { hero: n(d.hero), obj: obj(d.object), action: t(`play.act.${d.action}`) });
+    case 'interact_failed': return t('log.interact_failed', { hero: n(d.hero), obj: obj(d.object, d.object_name), action: t(`play.act.${d.action}`) });
     case 'turn_started': return t('log.turn_started', { who: n(d.character) });
     case 'end_turn': return t('log.end_turn', { who: n(d.hero ?? d.enemy) });
     case 'round_started': return t('log.round_started', { n: Number(d.round) });
@@ -553,11 +617,11 @@ export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: stri
     case 'trap_found': return t('log.trap_found', { hero: n(d.hero) });
     case 'revived': return t('log.revived', { who: n(d.target) });
     case 'revive_failed': return t('log.revive_failed', { who: n(d.target) });
-    case 'item_delivered': return t('log.item_delivered', { hero: n(d.hero), item: nameOf(String(d.item)).name });
+    case 'item_delivered': return t('log.item_delivered', { hero: n(d.hero), item: item(d.item, d.item_name) });
     case 'quest_progress': return t('log.quest_progress', { name: quest(d.quest), n: Number(d.progress ?? 0), of: Number(d.count ?? 0) });
     case 'quest_failed': return t('log.quest_failed', { name: quest(d.quest) });
     case 'quest_rewarded': return t('log.quest_rewarded', { name: quest(d.quest) });
-    case 'dialogue_started': return t('log.dialogue_started', { hero: n(d.hero), npc: n(d.npc) });
+    case 'dialogue_started': return t('log.dialogue_started', { hero: n(d.hero), npc: typeof d.npc_name === 'string' && d.npc_name ? d.npc_name : n(d.npc) });
     case 'dialogue_choice': return d.text ? t('log.dialogue_said', { hero: n(d.hero), text: String(d.text) }) : t('log.dialogue_choice', { hero: n(d.hero) });
     case 'dialogue_ended': return t('log.dialogue_ended');
     case 'narrative': case 'narrate': return String(d.text ?? '');

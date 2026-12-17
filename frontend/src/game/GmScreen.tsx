@@ -10,8 +10,7 @@ import { useT } from '../i18n';
 import { Board, cellAt } from './Board';
 import { useDefs } from './names';
 import {
-  CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, LogList, PausePanel, PendingCheck, QuestList, Statuses, Tabs, TurnBar,
-  LastCheck,
+  CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, LogList, PausePanel, PendingCheck, QuestList, Statuses, Tabs, TurnBar, LastCheck, turnState, TurnBanner,
 } from './panels';
 import { SessionMenu, useEscapeMenu } from './SessionMenu';
 import { loadTableSettings, patchTableSettings } from './settings';
@@ -94,6 +93,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
         </ul>
       </aside>
       <main className="g-map-area">
+        <TurnBanner view={view} />
         <TurnBar view={view}>
           <span className="grow" />
           <span className={`live live-${g.live}`} data-testid="live-status">{t(`play.live.${g.live}`)}</span>
@@ -146,8 +146,9 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
           <section className="card-section" data-testid="gm-hero-turn">
             <h4>{t('gm.hero_turn', { name: localHero.name })}</h4>
             <p className="muted small">{t('gm.hero_turn_hint')}</p>
-            <CellActions view={view} hero={localHero} cell={sel} legal={!!sel && selChars.length === 0} cmd={cmd} canAct={!blocked && !g.busy} nameOf={nameOf} />
-            <button className="primary" disabled={blocked || g.busy} onClick={() => void cmd('end_turn', { hero: localHero.id })} data-testid="end-turn">{t('play.end_turn')}</button>
+            <CellActions view={view} hero={localHero} cell={sel} legal={!!sel && selChars.length === 0} cmd={cmd} canAct={turnState(view, localHero.id, g.busy).canAct} nameOf={nameOf} />
+            {(() => { const r = turnState(view, localHero.id).reason; return r && r !== 'over' ? <p className="muted small" data-testid="end-blocked">{t(`play.end_blocked.${r}`)}</p> : null; })()}
+            <button className="primary" disabled={!turnState(view, localHero.id, g.busy).canEnd} onClick={() => void cmd('end_turn', { hero: localHero.id })} data-testid="end-turn">{t('play.end_turn')}</button>
           </section>
         )}
         {sel && !localHero && <SelectedInfo view={view} cell={sel} nameOf={nameOf} />}

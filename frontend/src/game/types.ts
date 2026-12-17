@@ -199,7 +199,9 @@ export interface GameView {
   combat: boolean;
   enemy_control: 'auto' | 'manual';
   round: number;
-  turn: { side: 'heroes' | 'enemies'; active: string | null; movement_left: number | null };
+  /** acted: a meaningful check was made, the turn is ending; end_blocked: why "end turn" is refused now (P5/P6). */
+  turn: { side: 'heroes' | 'enemies'; active: string | null; movement_left: number | null; acted?: boolean;
+    end_blocked?: 'over' | 'not_your_turn' | 'paused' | 'check_pending' | 'dialogue_active' | 'turn_ending' | null };
   pause: PauseView | null;
   pending: Pending | null;
   scene: SceneView | null;

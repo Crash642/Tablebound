@@ -51,7 +51,10 @@ def test_d25_the_second_hero_at_a_used_campfire_gets_no_impossible_action():
     if pt.turn.active == "ann":
         pt, _ = must(pt, ctx, {"type": "end_turn", "hero": "ann"}, P("ann"))
     acts = hero_actions(pt, ctx, "bob")["objects"]["fire"]["interactions"]
-    assert all(a["reason"] == "not_available" for a in acts)        # the UI hides them: nothing left to do here
+    # manual test round 2 (P8): a disabled button says why — the campfire's use is "already done" (shown disabled
+    # with that reason, never offered as possible); an action that does not exist in this state stays hidden
+    assert [a["reason"] for a in acts if a["action"] == "use"] == ["already_done"]
+    assert all(not a["available"] for a in acts)
     assert not any(a["action"] == "search" for a in acts)
 
 

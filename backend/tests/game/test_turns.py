@@ -141,7 +141,7 @@ def test_g02_take_from_closed_chest_rejected_and_loot_once():
     pt, _ = ok(pt, ctx, {"type": "move", "hero": "ann", "x": 2, "y": 2})
     rejected(pt, ctx, {"type": "take_item", "hero": "ann", "object": "chest"}, "closed")
     pt, _ = ok(pt, ctx, {"type": "interact", "hero": "ann", "object": "chest", "action": "open"})
-    rejected(pt, ctx, {"type": "interact", "hero": "ann", "object": "chest", "action": "open"}, "not_available")
+    rejected(pt, ctx, {"type": "interact", "hero": "ann", "object": "chest", "action": "open"}, "already_done")   # P8: the precise reason (it is open already)
     pt, _ = ok(pt, ctx, {"type": "take_item", "hero": "ann", "object": "chest"})
     assert sorted(pt.characters["ann"].inventory).count("pot.heal") == 1
     rejected(pt, ctx, {"type": "take_item", "hero": "ann", "object": "chest"}, "empty")
