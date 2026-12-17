@@ -83,6 +83,13 @@ test('«Чёрная башня»: the yard chapter through the interface — ke
   await page.getByTestId('lobby-dice-digital').check();
   await page.getByTestId('lobby-next').click();
   await page.getByTestId('solo-h1-name').fill('Тарн');
+  // the recommended heroes come first; the default is the one for a first game, with its numbers at the start
+  await expect(page.getByTestId('solo-h1-template')).toHaveValue('hero_template.warrior.veteran');
+  const card = page.getByTestId('solo-h1-template-card');
+  await expect(card).toContainText('Справится в одиночку');
+  await expect(card).toContainText(/Здоровье \d+ · защита \d+ · шагов за ход \d+/);
+  await page.getByTestId('solo-h1-template').selectOption('hero_template.healer.field_medic');
+  await expect(card).toContainText('Лучше в отряде');
   await page.getByTestId('solo-h1-template').selectOption('hero_template.warrior.veteran');
   await page.getByTestId('solo-h1-ready').click();
   await page.getByTestId('lobby-start').click();

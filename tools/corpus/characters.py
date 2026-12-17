@@ -225,6 +225,33 @@ HEROES = {
 }
 
 
+# The ten ready-made heroes offered first in the lobby: different roles, chosen by seeded runs of «Чёрная башня»
+# (docs/BALANCE.md, tools/balance/heroes.py). "solo" — finishes the tower alone even by fighting; "party" — does
+# better with a companion (alone only by sneaking past the guards). Players read the flavour, never the numbers.
+RECOMMENDED = {
+    ("warrior", "veteran"): ("solo", "Прошёл не одну войну и знает, что щит товарища дороже золота. Держит удар, "
+                                     "бьёт сильно и прощает ошибки — лучший выбор для первой игры."),
+    ("guardian", "bulwark"): ("solo", "Живая стена с башенным щитом: принимает на себя удары и прикрывает "
+                                      "остальных. Медленный, но выстоит там, где другие падут."),
+    ("paladin", "crusader"): ("solo", "Воин веры в кольчуге: крепко бьёт мечом, а печатью изгнания заставляет "
+                                      "врагов умолкнуть. Надёжен и в одиночку, и в отряде."),
+    ("berserker", "raging"): ("solo", "Врывается в самую гущу боя с топором и не думает об отступлении. "
+                                      "Чем жарче схватка, тем он опаснее."),
+    ("ranger", "pathfinder"): ("solo", "Видит следы там, где другие видят траву, и бьёт из лука издалека. "
+                                       "Держитесь на расстоянии от врагов — и они не дойдут до вас."),
+    ("wanderer", "drifter"): ("solo", "Повидал все дороги и умеет понемногу всё: драться копьём, лазать, "
+                                      "открывать замки. Гибкий герой для тех, кто любит исследовать."),
+    ("mage", "cryomancer"): ("party", "Сковывает врагов холодом и бьёт посохом издалека. Хрупок вблизи: "
+                                      "лучше рядом с бойцом, в одиночку — только осторожно и скрытно."),
+    ("healer", "field_medic"): ("party", "Лечит раны молитвой прямо под ударами. Сам дерётся слабо, зато "
+                                         "отряд с ним выдержит вдвое больше."),
+    ("envoy", "skald"): ("party", "Поёт так, что спутники забывают усталость, а враги — зачем пришли. "
+                                  "Мастер разговоров и поддержки, в бою — рядом с товарищем."),
+    ("scout", "outrider"): ("party", "Быстрый и незаметный, видит засаду раньше, чем она его. Хорош в разведке "
+                                     "и обходах; в открытом бою ему нужен напарник."),
+}
+
+
 def cover_class_penalty(stats: dict, mods: dict) -> dict:
     """Stabilization D13: a class penalty is paid from the template's own budget (base >= -modifier), so no effective
     stat is negative and no point is added. Points move one at a time from a stat the class neither boosts nor
@@ -256,7 +283,12 @@ def build_classes_heroes(reg: Registry, A: dict, Wp: dict, Gr: dict, Cn: dict, T
         for var, epithet, stats0, extra, eq_override in HEROES[cid]:
             assert sum(stats0.values()) == 10 and set(stats0) == set(STATS), (cid, var)
             stats = cover_class_penalty(stats0, _mods)
-            fixed = {"version": 2} if stats != stats0 else {}
+            # corpus revisions: 2 = D13 stat fix; +1 = recommended (tags + flavour), so an existing store upgrades it
+            rev = (2 if stats != stats0 else 1) + ((cid, var) in RECOMMENDED)
+            fixed = {"version": rev} if rev > 1 else {}
+            rec = RECOMMENDED.get((cid, var))
+            if rec:
+                fixed.update(tags=["recommended", rec[0]], flavor=rec[1])
             items = [R(s) for s in start + extra]
             weapon = next((s for s in start if s[0] == "w"), None)
             gear = [s for s in start if s[0] == "g"]

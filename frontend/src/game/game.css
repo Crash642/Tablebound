@@ -158,3 +158,9 @@ button.big { min-height: 48px; font-size: 17px; width: 100%; }
 .host-tools:hover, .host-tools:focus-visible { opacity: 1; }
 .host-tools.waiting { opacity: 1; border-color: #f5c542; box-shadow: 0 0 0 3px rgba(245, 197, 66, 0.25); }
 @media (prefers-reduced-motion: reduce) { .host-tools { transition: none; } }
+.template-card { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, 0.03); }
+.template-card p { margin: 0; }
+.fit-chip { align-self: flex-start; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.fit-solo { background: #1f3a2a; color: #9be0b0; }
+.fit-party { background: #3a3220; color: #e8cf8f; }
+.stat-cell .stat-hint { display: block; font-weight: 400; line-height: 1.2; }

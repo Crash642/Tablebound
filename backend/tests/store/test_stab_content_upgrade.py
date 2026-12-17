@@ -123,7 +123,7 @@ def test_every_supported_ready_made_hero_starts_every_builtin_campaign(fresh, ci
     supported = sorted(k for k, d in v["defs"].items() if d.get("kind") == "hero_template"
                        and d.get("status", "supported") == "supported")
     offered = [t["id"] for t in allowed_templates(v)]
-    assert offered == supported and len(offered) == 50
+    assert sorted(offered) == supported and len(offered) == 50       # the recommended ones first (test_lobby)
     for tid in offered:
         d = _start(v, tid)
         assert d.pt.started and d.pt.characters["a"].template_id == tid

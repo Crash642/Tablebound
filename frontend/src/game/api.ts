@@ -311,7 +311,17 @@ export interface LobbySeat {
   ready: boolean;
 }
 export interface LobbyClass { id: string; name: string; limit?: number | null; stat_mods?: Record<string, number> }
-export interface LobbyTemplate { id: string; name: string; class_id: string; base_stats: Record<string, number>; description?: string }
+/** A ready-made hero the seat may pick (server order: the recommended ones first). */
+export interface LobbyTemplate {
+  id: string; name: string; class_id: string; base_stats: Record<string, number>;
+  /** player-facing text (may be empty) */
+  flavor: string;
+  recommended: boolean;
+  /** `solo`: manages alone; `party`: better with a companion; null: not rated */
+  fit: 'solo' | 'party' | null;
+  /** the hero as the game will make it */
+  start: { hp: number; defense: number; movement: number; damage: number; range: number; weapon: string | null; abilities: string[] };
+}
 export interface LobbySettings { hero_count: number; dice_mode: 'digital' | 'physical'; death_mode: 'permadeath' | 'lenient'; display: boolean; figures: 'virtual' | 'physical' }
 
 export interface Lobby {

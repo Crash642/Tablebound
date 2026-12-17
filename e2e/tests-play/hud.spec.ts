@@ -191,13 +191,14 @@ test('PC solo: map + the same personal panel at the side fit 1280×720, 1440×90
   await expect(page.getByTestId('solo-screen')).toBeVisible();
   const ack = page.getByTestId('pause-ack');
   if (await ack.isVisible().catch(() => false)) await ack.click();
+  await expect(page.getByTestId('field-board')).toBeVisible();
   for (const [w, h] of [[1280, 720], [1440, 900], [1920, 1080]] as const) {
     await page.setViewportSize({ width: w, height: h });
     await expect.poll(async () => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
     const g = await page.evaluate(() => {
       const b = (s: string) => document.querySelector(s)!.getBoundingClientRect();
       return { vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth, panel: b('[data-testid="player-panel"]').toJSON(), end: b('[data-testid="end-turn"]').toJSON(),
-        board: b('[data-testid="solo-screen"] canvas').toJSON() };
+        board: b('[data-testid="field-board"]').toJSON() };
     });
     expect(g.sw, `${w}×${h} no horizontal scroll`).toBeLessThanOrEqual(g.vw + 1);
     expect(g.end.bottom, `${w}×${h} end turn visible`).toBeLessThanOrEqual(g.vh + 1);

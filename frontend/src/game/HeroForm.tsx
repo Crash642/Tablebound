@@ -1,12 +1,14 @@
 /**
  * Choose a prepared hero or create one from an allowed class (lobby step 2; the same form on the phone and
- * for solo on the PC). Ranges/budget come from the pinned ruleset in the lobby view; the server validates
- * again (and takes a limited class by the first valid confirmation), its refusal is shown as is.
+ * for solo on the PC). The recommended heroes come first (server order) with their text, whether they manage
+ * alone and their numbers at the start (computed by the engine); a custom hero gets a line on what each stat
+ * does. Ranges/budget come from the pinned ruleset in the lobby view; the server validates again (and takes a
+ * limited class by the first valid confirmation), its refusal is shown as is.
  */
 import { useState } from 'react';
 import { describeError } from '../app/ui';
 import { useT } from '../i18n';
-import type { Lobby, LobbySeat } from './api';
+import type { Lobby, LobbySeat, LobbyTemplate } from './api';
 import { STAT_KEYS } from './types';
 
 export function HeroForm({ lb, seat, takenClasses, onSubmit, testPrefix }: {
@@ -33,6 +35,9 @@ export function HeroForm({ lb, seat, takenClasses, onSubmit, testPrefix }: {
   const low = STAT_KEYS.filter((k) => (stats[k] ?? 0) < minFor(k));
   const statsOk = !!tpl || (sum <= r.budget && low.length === 0 && Object.values(stats).every((v) => v >= r.base_min && v <= r.base_max));
   const ok = name.trim().length > 0 && !!clsId && statsOk && !full;
+  const className = (id: string) => lb.classes.find((c) => c.id === id)?.name ?? id;
+  const groups: [string, LobbyTemplate[]][] = [['recommended', lb.templates.filter((x) => x.recommended)],
+    ['other', lb.templates.filter((x) => !x.recommended)]];
 
   const submit = async () => {
     setBusy(true);
@@ -57,11 +62,17 @@ export function HeroForm({ lb, seat, takenClasses, onSubmit, testPrefix }: {
       </label>
       <label className="field-block">{t('lobby.template')}
         <select value={template} onChange={(e) => setTemplate(e.target.value)} data-testid={`${testPrefix}-template`}>
-          <option value="">{t('lobby.custom_hero')}</option>
-          {lb.templates.map((x) => <option key={x.id} value={x.id}>{x.name} · {lb.classes.find((c) => c.id === x.class_id)?.name ?? x.class_id}</option>)}
+          {groups.map(([key, list]) => list.length > 0 && (
+            <optgroup key={key} label={t(`lobby.group.${key}`)}>
+              {list.map((x) => <option key={x.id} value={x.id}>{x.name} · {className(x.class_id)}</option>)}
+            </optgroup>
+          ))}
+          <optgroup label={t('lobby.group.custom')}>
+            <option value="">{t('lobby.custom_hero')}</option>
+          </optgroup>
         </select>
       </label>
-      {tpl?.description && <p className="muted small">{tpl.description}</p>}
+      {tpl && <TemplateCard tpl={tpl} testId={`${testPrefix}-template-card`} />}
       {!tpl && (
         <>
           <label className="field-block">{t('lobby.class')}
@@ -73,9 +84,12 @@ export function HeroForm({ lb, seat, takenClasses, onSubmit, testPrefix }: {
               })}
             </select>
           </label>
+          <p className="muted small" data-testid={`${testPrefix}-custom-hint`}>{t('lobby.custom_hint', { budget: r.budget, min: r.base_min, max: r.base_max })}</p>
           <div className="stats-grid">
             {STAT_KEYS.map((k) => (
-              <label key={k} className="stat-cell">{t(`stat.${k}`)}{mods[k] ? <span className="muted small"> ({mods[k] > 0 ? '+' : ''}{mods[k]})</span> : null}
+              <label key={k} className="stat-cell" title={t(`lobby.stat_hint.${k}`)}>
+                <span>{t(`stat.${k}`)}{mods[k] ? <span className="muted small"> ({mods[k] > 0 ? '+' : ''}{mods[k]})</span> : null}
+                  <span className="muted small stat-hint">{t(`lobby.stat_hint.${k}`)}</span></span>
                 <input className="num" type="number" inputMode="numeric" min={minFor(k)} max={r.base_max} value={stats[k]}
                   onChange={(e) => setStats((o) => ({ ...o, [k]: Number(e.target.value) || 0 }))} data-testid={`${testPrefix}-stat-${k}`} />
               </label>
@@ -92,5 +106,20 @@ export function HeroForm({ lb, seat, takenClasses, onSubmit, testPrefix }: {
       {err && <div className="notice err" role="alert" data-testid={`${testPrefix}-error`}>{err}</div>}
       <button className="primary" type="submit" disabled={!ok || busy} data-testid={`${testPrefix}-ready`}>{t('lobby.confirm_ready')}</button>
     </form>
+  );
+}
+
+/** A ready-made hero at a glance: who it is, whether it manages alone, its numbers at the start (from the server). */
+function TemplateCard({ tpl, testId }: { tpl: LobbyTemplate; testId: string }) {
+  const t = useT();
+  const st = tpl.start;
+  return (
+    <div className="template-card" data-testid={testId}>
+      {tpl.fit && <span className={`fit-chip fit-${tpl.fit}`}>{t(`lobby.fit.${tpl.fit}`)}</span>}
+      {tpl.flavor && <p className="small">{tpl.flavor}</p>}
+      <div className="small">{t('lobby.start_line', { hp: st.hp, defense: st.defense, movement: st.movement })}</div>
+      {st.weapon && <div className="small muted">{t('lobby.weapon_line', { weapon: st.weapon, damage: st.damage, range: st.range })}</div>}
+      {st.abilities.length > 0 && <div className="small muted">{t('lobby.abilities', { list: st.abilities.join(', ') })}</div>}
+    </div>
   );
 }

@@ -48,6 +48,7 @@
    "gear.padded.base"
   ],
   "family": "berserker",
+  "flavor": "Врывается в самую гущу боя с топором и не думает об отступлении. Чем жарче схватка, тем он опаснее.",
   "id": "hero_template.berserker.raging",
   "items": [
    "weapon.axe.base",
@@ -62,8 +63,11 @@
   "sets": [],
   "setting": "fantasy",
   "status": "supported",
-  "tags": [],
-  "version": 2
+  "tags": [
+   "recommended",
+   "solo"
+  ],
+  "version": 3
  },
  {
   "base_stats": {
@@ -211,6 +215,7 @@
    "gear.padded.base"
   ],
   "family": "envoy",
+  "flavor": "Поёт так, что спутники забывают усталость, а враги — зачем пришли. Мастер разговоров и поддержки, в бою — рядом с товарищем.",
   "id": "hero_template.envoy.skald",
   "items": [
    "gear.padded.base",
@@ -224,8 +229,11 @@
   "sets": [],
   "setting": "fantasy",
   "status": "supported",
-  "tags": [],
-  "version": 1
+  "tags": [
+   "party",
+   "recommended"
+  ],
+  "version": 2
  },
  {
   "base_stats": {
@@ -405,6 +413,7 @@
    "gear.tower.base"
   ],
   "family": "guardian",
+  "flavor": "Живая стена с башенным щитом: принимает на себя удары и прикрывает остальных. Медленный, но выстоит там, где другие падут.",
   "id": "hero_template.guardian.bulwark",
   "items": [
    "weapon.mace.base",
@@ -419,8 +428,11 @@
   "sets": [],
   "setting": "fantasy",
   "status": "supported",
-  "tags": [],
-  "version": 2
+  "tags": [
+   "recommended",
+   "solo"
+  ],
+  "version": 3
  },
  {
   "base_stats": {
@@ -572,6 +584,7 @@
    "gear.heater.base"
   ],
   "family": "healer",
+  "flavor": "Лечит раны молитвой прямо под ударами. Сам дерётся слабо, зато отряд с ним выдержит вдвое больше.",
   "id": "hero_template.healer.field_medic",
   "items": [
    "weapon.mace.base",
@@ -586,8 +599,11 @@
   "sets": [],
   "setting": "fantasy",
   "status": "supported",
-  "tags": [],
-  "version": 2
+  "tags": [
+   "party",
+   "recommended"
+  ],
+  "version": 3
  },
  {
   "base_stats": {
@@ -671,6 +687,7 @@
    "gear.robe.base"
   ],
   "family": "mage",
+  "flavor": "Сковывает врагов холодом и бьёт посохом издалека. Хрупок вблизи: лучше рядом с бойцом, в одиночку — только осторожно и скрытно.",
   "id": "hero_template.mage.cryomancer",
   "items": [
    "gear.robe.base",
@@ -684,8 +701,11 @@
   "sets": [],
   "setting": "fantasy",
   "status": "supported",
-  "tags": [],
-  "version": 2
+  "tags": [
+   "party",
+   "recommended"
+  ],
+  "version": 3
  },
  {
   "base_stats": {
@@ -800,6 +820,7 @@
    "gear.chain.base"
   ],
   "family": "paladin",
+  "flavor": "Воин веры в кольчуге: крепко бьёт мечом, а печатью изгнания заставляет врагов умолкнуть. Надёжен и в одиночку, и в отряде.",
   "id": "hero_template.paladin.crusader",
   "items": [
    "weapon.sword.base",
@@ -813,8 +834,11 @@
   "sets": [],
   "setting": "fantasy",
   "status": "supported",
-  "tags": [],
-  "version": 2
+  "tags": [
+   "recommended",
+   "solo"
+  ],
+  "version": 3
  },
  {
   "base_stats": {
@@ -930,6 +954,7 @@
    "gear.leather.base"
   ],
   "family": "ranger",
+  "flavor": "Видит следы там, где другие видят траву, и бьёт из лука издалека. Держитесь на расстоянии от врагов — и они не дойдут до вас.",
   "id": "hero_template.ranger.pathfinder",
   "items": [
    "weapon.longbow.base",
@@ -944,8 +969,11 @@
   "sets": [],
   "setting": "fantasy",
   "status": "supported",
-  "tags": [],
-  "version": 2
+  "tags": [
+   "recommended",
+   "solo"
+  ],
+  "version": 3
  },
  {
   "base_stats": {
@@ -1223,6 +1251,7 @@
    "gear.boots.soft"
   ],
   "family": "scout",
+  "flavor": "Быстрый и незаметный, видит засаду раньше, чем она его. Хорош в разведке и обходах; в открытом бою ему нужен напарник.",
   "id": "hero_template.scout.outrider",
   "items": [
    "weapon.knives.base",
@@ -1236,8 +1265,11 @@
   "sets": [],
   "setting": "fantasy",
   "status": "supported",
-  "tags": [],
-  "version": 2
+  "tags": [
+   "party",
+   "recommended"
+  ],
+  "version": 3
  },
  {
   "base_stats": {
@@ -1355,6 +1387,7 @@
    "gear.leather.base"
   ],
   "family": "wanderer",
+  "flavor": "Повидал все дороги и умеет понемногу всё: драться копьём, лазать, открывать замки. Гибкий герой для тех, кто любит исследовать.",
   "id": "hero_template.wanderer.drifter",
   "items": [
    "weapon.spear.base",
@@ -1370,8 +1403,11 @@
   "sets": [],
   "setting": "fantasy",
   "status": "supported",
-  "tags": [],
-  "version": 1
+  "tags": [
+   "recommended",
+   "solo"
+  ],
+  "version": 2
  },
  {
   "base_stats": {
@@ -1625,6 +1661,7 @@
    "gear.chain.base"
   ],
   "family": "warrior",
+  "flavor": "Прошёл не одну войну и знает, что щит товарища дороже золота. Держит удар, бьёт сильно и прощает ошибки — лучший выбор для первой игры.",
   "id": "hero_template.warrior.veteran",
   "items": [
    "weapon.sword.base",
@@ -1638,7 +1675,10 @@
   "sets": [],
   "setting": "fantasy",
   "status": "supported",
-  "tags": [],
-  "version": 2
+  "tags": [
+   "recommended",
+   "solo"
+  ],
+  "version": 3
  }
 ]

@@ -946,6 +946,19 @@ def _make_hero(tx: Tx, spec: HeroSpec, scene: str) -> Character:
     return ch
 
 
+def hero_preview(ctx: EngineContext, template_id: str) -> dict[str, Any]:
+    """What a ready-made hero is at the start of a game — made by the same code as in play (lobby choice): max HP,
+    defense, movement, the weapon's damage and range, its name and the class abilities."""
+    tx = Tx(new_playthrough(ctx, "preview", "solo", 0), ctx)
+    scene = ctx.version.campaign.scenes[0].id
+    ch = _make_hero(tx, HeroSpec(id="preview", name="preview", template_id=template_id), scene)
+    d = _derived(tx, ch)
+    weapon = ctx.catalog.defs.get(ch.equipped.get("weapon") or "")
+    return {"hp": ch.max_hp, "defense": d["defense"], "movement": d["movement"], "damage": d["damage"],
+            "range": d["range"], "weapon": weapon.name if weapon is not None else None,
+            "abilities": [ctx.catalog.defs[a].name for a in ch.abilities if a in ctx.catalog.defs]}
+
+
 def _apply_passives(tx: Tx, ch: Character) -> None:
     from app.game.catalog import OpApplyEffect
     for ab in ch.abilities:

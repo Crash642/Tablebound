@@ -129,20 +129,46 @@ def template_problem(version: dict, tid: str, rules: dict | None = None) -> dict
     return None
 
 
+_PREVIEWS: dict[str, dict[str, dict]] = {}   # content_hash of a published (immutable) version -> template previews
+
+
+def _previews(version: dict, ids: list[str]) -> dict[str, dict]:
+    """Each offered ready-made hero as it starts a game (engine.hero_preview), computed once per published version."""
+    key = str(version.get("content_hash") or "")
+    got = _PREVIEWS.get(key) if key else None
+    if got is None or any(t not in got for t in ids):
+        from app.game.engine import Actor, build_context, hero_preview
+        from app.game.world import CampaignVersion
+        ctx = build_context(CampaignVersion.model_validate(version), Actor(role="system"))
+        got = {t: hero_preview(ctx, t) for t in ids}
+        if key:
+            if len(_PREVIEWS) >= 16:
+                _PREVIEWS.clear()
+            _PREVIEWS[key] = got
+    return got
+
+
 def allowed_templates(version: dict) -> list[dict]:
+    """The ready-made heroes a seat may pick: the recommended ones first (tag ``recommended``; ``solo`` / ``party``
+    says whether the hero manages alone), each with its player-facing text and its numbers at the start."""
     defs = version.get("defs") or {}
     party = party_of(version)
     classes = {c["id"] for c in allowed_classes(version)}
     ids = party["hero_templates"] or sorted(k for k, d in defs.items() if (d or {}).get("kind") == "hero_template")
     rules = _ruleset_stats(version)
+    offered = [tid for tid in ids if (defs.get(tid) or {}).get("kind") == "hero_template"
+               and (defs.get(tid) or {}).get("class_id") in classes and template_problem(version, tid, rules) is None]
+    previews = _previews(version, offered)
     out = []
-    for tid in ids:
-        d = defs.get(tid) or {}
-        if d.get("kind") == "hero_template" and d.get("class_id") in classes:
-            if template_problem(version, tid, rules) is not None:
-                continue
-            out.append({"id": tid, "name": d.get("name", tid), "class_id": d.get("class_id"),
-                        "base_stats": dict(d.get("base_stats") or {}), "description": d.get("description", "")})
+    for tid in offered:
+        d = defs[tid]
+        tags = set(d.get("tags") or [])
+        out.append({"id": tid, "name": d.get("name", tid), "class_id": d.get("class_id"),
+                    "base_stats": dict(d.get("base_stats") or {}), "flavor": d.get("flavor", ""),
+                    "recommended": "recommended" in tags,
+                    "fit": "solo" if "solo" in tags else "party" if "party" in tags else None,
+                    "start": previews[tid]})
+    out.sort(key=lambda t: not t["recommended"])   # stable: the campaign's order inside each group
     return out
 
 

@@ -160,3 +160,32 @@ def test_start_refused_until_everyone_ready(env):
     assert r.status_code == 409 and r.json()["error"]["code"] == "lobby_not_ready"
     assert {"code": "seat_free", "seat": "h2"} in r.json()["error"]["params"]["problems"]
     assert env.lan.post(f"{P}/{pid}/start", headers=h).status_code == 403
+
+
+def test_recommended_heroes_come_first_with_their_numbers_at_the_start():
+    """§4 of the 2026-12-17 night task: about ten ready-made heroes of different roles are offered first, each with
+    a player-facing text, whether it manages alone, and its numbers as the game will make it (same engine code)."""
+    import json as _json
+
+    from app.game.builtin_campaigns import load_builtin, publish_builtin
+    from app.game.engine import Tx, _derived
+    from app.play.lobby import allowed_templates
+
+    from game.campaign_driver import Driver, template_hero
+
+    v = publish_builtin(load_builtin("black_tower"))
+    offered = allowed_templates(_json.loads(v.model_dump_json()))
+    rec = [t for t in offered if t["recommended"]]
+    assert 8 <= len(rec) <= 12 and offered[:len(rec)] == rec                       # the recommended group first
+    assert rec[0]["id"] == "hero_template.warrior.veteran" and rec[0]["fit"] == "solo"   # the default: a first game
+    assert len({t["class_id"] for t in rec}) == len(rec)                           # different classes / roles
+    assert all(t["flavor"] and t["fit"] in ("solo", "party") for t in rec)
+    assert {t["fit"] for t in rec} == {"solo", "party"}
+    assert all(not any(ch.isdigit() for ch in t["flavor"]) for t in rec)          # D28: no numbers in the text
+    assert all(t["fit"] is None for t in offered[len(rec):])
+    vet = next(t for t in rec if t["id"] == "hero_template.warrior.veteran")
+    d = Driver(v, [template_hero("h", vet["id"], "H")])
+    h = d.hero("h")
+    der = _derived(Tx(d.pt, d.ctx), h)
+    assert vet["start"]["hp"] == h.max_hp and vet["start"]["defense"] == der["defense"]
+    assert vet["start"]["movement"] == der["movement"] and vet["start"]["weapon"] and vet["start"]["abilities"]

@@ -409,6 +409,8 @@ class EncounterDef(DefBase):
     kind: Literal["encounter"]
     members: list[EncounterMember] = Field(min_length=1)
     difficulty: Difficulty = "normal"
+    min_cells: int = Field(default=9, ge=1, le=400)
+    reward_group: Ref | None = None
 
     @model_validator(mode="after")
     def _someone_for_one_hero(self) -> "EncounterDef":
@@ -419,8 +421,6 @@ class EncounterDef(DefBase):
     def members_for(self, heroes: int) -> list[EncounterMember]:
         """The member lines that join a party of ``heroes`` (never empty: see the validator)."""
         return [m for m in self.members if heroes >= m.min_heroes]
-    min_cells: int = Field(default=9, ge=1, le=400)
-    reward_group: Ref | None = None
 
 
 class Objective(Strict):
