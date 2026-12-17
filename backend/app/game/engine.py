@@ -610,6 +610,7 @@ CHRONICLE_KINDS = frozenset({
     "trap_found", "quest_started", "quest_progress", "quest_done", "quest_failed", "quest_rewarded",
     "dialogue_started", "dialogue_choice", "dialogue_ended", "narrative", "narrate", "event", "challenge_resolved",
     "transition", "transition_declined", "transition_cancelled", "outcome", "equipped", "unequipped", "item_used",
+    "damage", "heal",      # UX audit: who was hurt / healed and by how much belongs to the story (same audience)
 })
 CHRONICLE_MAX = 400
 
@@ -1572,6 +1573,17 @@ def _container_open(d: WorldObjectDef, obj: ObjectState) -> bool:
 container_open = _container_open
 
 
+def _item_names(tx: Tx, refs: list[str]) -> dict[str, str]:
+    """UX audit: the journal says WHAT was taken (catalog names of the pinned version, never a raw id)."""
+    out: dict[str, str] = {}
+    for r in refs:
+        d = tx.ctx.catalog.defs.get(r)
+        name = getattr(d, "name", None)
+        if isinstance(name, str) and name:
+            out[r] = name
+    return out
+
+
 def _h_take_item(tx: Tx, cmd: TakeItemCmd) -> None:
     ch = _require_turn(tx, cmd.hero)
     obj = _scene_object(tx, cmd.object, ch)
@@ -1579,7 +1591,7 @@ def _h_take_item(tx: Tx, cmd: TakeItemCmd) -> None:
         if cmd.item not in (None, obj.ref):
             raise EngineReject("no_such_item", "that item is not here")
         obj.removed = True
-        tx.log("item_taken", "all", hero=ch.id, object=obj.id)
+        tx.log("item_taken", "all", hero=ch.id, object=obj.id, items=[obj.ref], item_names=_item_names(tx, [obj.ref]))
         tx.give_item(ch, obj.ref, obj.id)
         return
     d = tx.ctx.catalog.get(obj.ref)
@@ -1595,7 +1607,8 @@ def _h_take_item(tx: Tx, cmd: TakeItemCmd) -> None:
         obj.contents.remove(it)
     if not obj.contents:
         obj.looted = True
-    tx.log("item_taken", "all", hero=ch.id, object=obj.id, count=len(taking))
+    tx.log("item_taken", "all", hero=ch.id, object=obj.id, count=len(taking), items=taking,
+           item_names=_item_names(tx, taking))
     for it in taking:
         tx.give_item(ch, it, obj.id)
 
@@ -1860,6 +1873,8 @@ def item_options(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
         elif isinstance(d, ConsumableDef):
             entry["actions"].append({"type": "use", "target": "enemy" if d.attack is not None else d.target,
                                      "range": d.attack.range if d.attack is not None else d.range,
+                                     # UX audit: the client can warn before a heal is spent at full health
+                                     "heals": any(getattr(o, "op", None) == "heal" for o in d.ops),
                                      "available": block is None, "reason": block})
         out["carried"].append(entry)
     for slot, item in ch.equipped.items():
