@@ -10,7 +10,10 @@ import { navigate, setQuery, useRoute } from './router';
 import { Shell } from './Shell';
 import { LoadState, useLoad } from './ui';
 
+// D21: one campaign playthrough — with or without a GM. Playing alone on this PC is a party/device configuration of
+// "without a GM" (internally the solo layout), not a separate game in the menu; ?mode=solo keeps old links working.
 const MODES = ['gm', 'no_gm', 'solo', 'free_table', 'ai_dynamic'] as const;
+const MENU_MODES = ['gm', 'no_gm', 'free_table', 'ai_dynamic'] as const;
 type Mode = (typeof MODES)[number];
 
 function fits(item: LaunchItem, mode: Mode): boolean {
@@ -32,7 +35,7 @@ export function StartGame() {
         <section className="page-narrow">
           <h2>{t('start.choose_mode')}</h2>
           <div className="mode-grid" role="list">
-            {MODES.map((m) => (
+            {MENU_MODES.map((m) => (
               <button key={m} role="listitem" className="mode-card" disabled={m === 'ai_dynamic'} onClick={() => setQuery('mode', m)} data-testid={`mode-${m}`}>
                 <strong>{t(`start.mode.${m}`)}</strong>
                 <span className="muted">{t(`start.mode.${m}.hint`)}</span>
@@ -47,8 +50,10 @@ export function StartGame() {
   );
 }
 
-function Catalog({ mode }: { mode: Mode }) {
+function Catalog({ mode: chosen }: { mode: Mode }) {
   const t = useT();
+  const noGm = chosen === 'no_gm' || chosen === 'solo';
+  const mode: Mode = chosen;
   const cat = useLoad((s) => v2.launchCatalog(s), 'catalog');
   const [q, setQ] = useState('');
   const [players, setPlayers] = useState('');
@@ -56,8 +61,15 @@ function Catalog({ mode }: { mode: Mode }) {
     <section className="page-narrow">
       <div className="row">
         <button onClick={() => setQuery('mode', null)}>{t('common.back')}</button>
-        <h2 className="grow">{t('start.catalog', { mode: t(`start.mode.${mode}`) })}</h2>
+        <h2 className="grow">{t('start.catalog', { mode: t(`start.mode.${noGm ? 'no_gm' : mode}`) })}</h2>
       </div>
+      {noGm && (
+        <fieldset className="row devices" data-testid="devices">
+          <legend>{t('start.devices')}</legend>
+          <label><input type="radio" name="devices" checked={chosen === 'no_gm'} onChange={() => setQuery('mode', 'no_gm')} data-testid="devices-phones" /> {t('start.devices.phones')}</label>
+          <label><input type="radio" name="devices" checked={chosen === 'solo'} onChange={() => setQuery('mode', 'solo')} data-testid="devices-pc" /> {t('start.devices.pc')}</label>
+        </fieldset>
+      )}
       <div className="row filters">
         <input type="search" placeholder={t('common.search_name')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('common.search_name')} />
         <label>{t('start.players')} <input className="num" type="number" min={1} max={8} value={players} onChange={(e) => setPlayers(e.target.value)} /></label>

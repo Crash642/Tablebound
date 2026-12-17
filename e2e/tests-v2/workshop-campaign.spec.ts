@@ -136,7 +136,8 @@ test('U02/U04: campaign draft → missing map → scenes and transition → chec
   // the published version is in the launch catalog; the draft is not a separate entry
   await page.goto('/');
   await page.getByTestId('menu-start').click();
-  await page.getByTestId('mode-solo').click();
+  await page.getByTestId('mode-no_gm').click();   // D21: alone on this PC is a device choice of "without a GM"
+  await page.getByTestId('devices-pc').check();
   await expect(page.getByTestId('catalog-list')).toContainText(NAME);
   await expect(page.getByTestId('catalog-list').locator('li', { hasText: NAME })).toHaveCount(1); // the hidden test version is not listed
   await shot(page, 'u07-01-catalog');
