@@ -68,6 +68,8 @@ export interface LaunchItem {
   duration?: string;
   kind?: string;
   modes?: string[];
+  /** D1-07: death rules the campaign allows (public party rules, known before a lobby exists) */
+  death_modes?: ('permadeath' | 'lenient')[];
   published_at?: string;
   completion?: 'completed' | 'in_progress' | 'not_started';
   /** Outcome of this campaign's non-test playthroughs: victory beats defeat beats never_finished. */

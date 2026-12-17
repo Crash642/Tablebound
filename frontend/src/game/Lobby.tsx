@@ -184,23 +184,21 @@ export function LobbyStep1({ campaign, version, mode }: { campaign: string; vers
   const submit = async (v: Step1Values) => {
     setBusy(true);
     setErr(null);
-    let pid: string | null = null;
     try {
-      const lb = await lobbyApi.create(campaign, card.version, serverMode(mode, v.control ?? undefined));
-      pid = lb.playthrough_id;
-      patchTableSettings(pid, localOf(v, mode));
-      await lobbyApi.settings(pid, settingsOf(v), lb.revision);
-      navigate(`/game?playthrough=${encodeURIComponent(pid)}`, true);
+      // one request: the server checks the choice against the campaign first, a refusal leaves nothing behind
+      const lb = await lobbyApi.create(campaign, card.version, serverMode(mode, v.control ?? undefined), settingsOf(v));
+      patchTableSettings(lb.playthrough_id, localOf(v, mode));
+      navigate(`/game?playthrough=${encodeURIComponent(lb.playthrough_id)}`, true);
     } catch (e) {
-      if (pid) navigate(`/game?playthrough=${encodeURIComponent(pid)}&step=1&err=${encodeURIComponent(describeError(e))}`, true);
-      else setErr(describeError(e));
+      setErr(describeError(e));
     } finally {
       setBusy(false);
     }
   };
+  const deathModes = card.death_modes?.length ? card.death_modes : ['permadeath', 'lenient'] as const;
   return (
-    <ParamsModal name={card.name} launch={mode} min={min} max={max} deathModes={['permadeath', 'lenient']} allowedModes={modes} controlFixed={false}
-      initial={{ hero_count: min, dice_mode: 'digital', death_mode: 'permadeath', display: false, figures: 'virtual', control, voice: 'text' }}
+    <ParamsModal name={card.name} launch={mode} min={min} max={max} deathModes={[...deathModes]} allowedModes={modes} controlFixed={false}
+      initial={{ hero_count: min, dice_mode: 'digital', death_mode: deathModes.includes('permadeath') ? 'permadeath' : deathModes[0], display: false, figures: 'virtual', control, voice: 'text' }}
       busy={busy} err={err} onBack={back} onSubmit={(v) => void submit(v)} />
   );
 }

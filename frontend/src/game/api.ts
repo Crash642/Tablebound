@@ -334,7 +334,8 @@ export interface Invite { code: string; role: string; expires_at: string; urls: 
   alternatives?: InviteAddress[]; manual_url?: string | null }
 
 export const lobby = {
-  create: (campaign_id: string, version: number, mode: string) => call<Lobby>('POST', `${PLAY}/lobbies`, { campaign_id, version, mode }),
+  /** D1-07: the form's settings travel with the creation and are checked first — a refusal creates nothing */
+  create: (campaign_id: string, version: number, mode: string, settings?: LobbySettings) => call<Lobby>('POST', `${PLAY}/lobbies`, { campaign_id, version, mode, ...(settings ? { settings } : {}) }),
   get: (pid: string, signal?: AbortSignal) => call<Lobby>('GET', `${PLAY}/${enc(pid)}/lobby`, undefined, signal),
   settings: (pid: string, s: LobbySettings, expected_revision?: number) => call<Lobby>('PUT', `${PLAY}/${enc(pid)}/lobby/settings`, { ...s, expected_revision: expected_revision ?? null }),
   invite: (pid: string, role: 'hero' | 'gm_remote') => call<Invite>('POST', `${PLAY}/${enc(pid)}/invitations`, { role }),

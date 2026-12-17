@@ -54,6 +54,7 @@ class LobbyIn(BaseModel):
     campaign_id: str = Field(max_length=96)
     version: int = Field(ge=1)
     mode: str = Field(max_length=16)
+    settings: dict | None = None        # D1-07: the launch form's choice, validated before anything is created
 
 
 class SettingsIn(BaseModel):
@@ -238,7 +239,7 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
     @ep("post", "/lobbies", status_code=201)
     def lobby_create(body: LobbyIn, request: Request):
         p = pc(request)
-        pid = svc.lobby.create(body.campaign_id, body.version, body.mode)["playthrough_id"]
+        pid = svc.lobby.create(body.campaign_id, body.version, body.mode, body.settings)["playthrough_id"]
         return lobby_out(pid, p)
 
     @ep("get", "/{pid}/lobby")

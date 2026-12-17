@@ -20,7 +20,7 @@ export const ENEMY = 'enemy.bandit.thug';
  * a 8×6 hall, a chest with a minor healing potion next to the start, a nailed crate (forcing it is a
  * meaningful check), optionally a bandit further away for the GM tests.
  */
-export async function publishCampaign(request: APIRequestContext, tag: string, opts: { enemy?: boolean; maxHeroes?: number } = {}): Promise<{ id: string; name: string }> {
+export async function publishCampaign(request: APIRequestContext, tag: string, opts: { enemy?: boolean; maxHeroes?: number; deathModes?: string[] } = {}): Promise<{ id: string; name: string }> {
   const stamp = `${tag}${Date.now() % 1000000}`;
   const mapId = `play.map.${stamp}`, cid = `play.camp.${stamp}`, name = `Зал испытаний ${stamp}`;
   const map = await request.post('/api/v2/maps', { data: { map: {
@@ -38,6 +38,7 @@ export async function publishCampaign(request: APIRequestContext, tag: string, o
     id: cid, name, premise: 'Публичная завязка испытательного зала.',
     party: { min_heroes: 1, max_heroes: opts.maxHeroes ?? 2, allowed_classes: ['class.class.berserker', 'class.class.guardian', 'class.class.envoy'],
       class_limits: { 'class.class.guardian': 1 },
+      ...(opts.deathModes ? { death_modes: opts.deathModes } : {}),
       hero_templates: ['hero_template.berserker.hillman', 'hero_template.guardian.bulwark', 'hero_template.envoy.minstrel'] },
     scenes: [{ id: 's1', map_id: mapId, map_version: 1, name: 'Зал', role: 'start', placements },
       { id: 's2', map_id: mapId, map_version: 1, name: 'Выход', role: 'terminal', outcome: 'victory' }],

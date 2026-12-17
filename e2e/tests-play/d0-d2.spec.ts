@@ -120,6 +120,22 @@ test('D1: modes (AI locked), catalog filters, content card, params, back/close, 
   await expect(page.getByTestId('lobby-figures-physical')).toBeChecked();
 });
 
+test('D1-07: the form offers only the death rules the campaign allows; nothing is created by a refusal', async ({ page, request }) => {
+  const camp = await publishCampaign(request, 'lenient', { deathModes: ['lenient'] });
+  await page.goto(`/game?campaign=${encodeURIComponent(camp.id)}&version=1&mode=no_gm`);
+  await expect(page.getByTestId('lobby-death-permadeath')).toBeDisabled();
+  await expect(page.getByTestId('lobby-death-lenient')).toBeChecked();
+  await page.getByTestId('devices-pc').check();
+  await page.getByTestId('lobby-next').click();
+  await expect(page.getByTestId('lobby-step2')).toBeVisible();
+  const pid = new URL(page.url()).searchParams.get('playthrough')!;
+  expect(((await (await request.get(`/api/v2/play/${pid}/lobby`)).json()) as { settings: { death_mode: string } }).settings.death_mode).toBe('lenient');
+  // a hand-made invalid request is refused before anything exists
+  const bad = await request.post('/api/v2/play/lobbies', { data: { campaign_id: camp.id, version: 1, mode: 'solo',
+    settings: { hero_count: 1, dice_mode: 'digital', death_mode: 'permadeath', display: false, figures: 'virtual' } } });
+  expect(bad.status()).toBe(422);   // 'nothing created' is asserted on the store in tests/play/test_d1_launch_rules.py
+});
+
 test('D1 settings: grid contrast and highlight time persist; the preview follows', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/settings');

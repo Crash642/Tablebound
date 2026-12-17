@@ -63,6 +63,8 @@ def public_card(cv: dict, created_at: str) -> dict:
             "premise": c.get("premise", ""), "players": {"min": party.get("min_heroes", 1),
                                                          "max": party.get("max_heroes", 1)},
             "modes": party.get("modes", []), "duration": c.get("duration"), "origin": c.get("prep"),
+            # D1-07: the party rules the launch form needs BEFORE a lobby exists (public rules, no content)
+            "death_modes": list(party.get("death_modes") or ["permadeath", "lenient"]),
             "kind": c.get("kind"), "setting": c.get("setting"), "published_at": created_at}
 
 

@@ -179,16 +179,40 @@ class Lobby:
             return db.get(LobbyRow, pid) is not None
 
     # ------------------------------------------------------------------ create / settings (step 1)
-    def create(self, campaign_id: str, version: int, mode: str) -> dict:
+    @staticmethod
+    def _parse(body: dict) -> LobbySettings:
+        try:
+            return LobbySettings.model_validate(body)
+        except ValidationError as e:
+            raise Invalid("bad_settings", "Неверные настройки", detail=str(e.errors()[0].get("msg"))[:200]) from None
+
+    @staticmethod
+    def _check(s: LobbySettings, party: dict) -> None:
+        if not party["min_heroes"] <= s.hero_count <= party["max_heroes"]:
+            raise Invalid("party_size", "Количество героев вне диапазона кампании",
+                          min=party["min_heroes"], max=party["max_heroes"])
+        if s.death_mode not in party["death_modes"]:
+            raise Invalid("death_mode_not_allowed", "Кампания не допускает этот режим смерти", allowed=party["death_modes"])
+
+    def create(self, campaign_id: str, version: int, mode: str, settings: dict | None = None) -> dict:
+        """D1-07: with `settings` (the launch form) they are validated against the campaign BEFORE anything is
+        created — an invalid choice leaves no playthrough behind."""
         if mode not in ("gm", "no_gm", "solo"):
             raise Invalid("bad_mode", "Неизвестный режим", mode=mode)
+        from app.store.campaigns import Campaigns
+        chosen = self._parse(settings) if settings is not None else None
+        pre = party_of(Campaigns(self.store).get_version(campaign_id, version))
+        if mode not in pre["modes"]:     # the engine would refuse it at start: never leave an unstartable game
+            raise Invalid("mode_not_allowed", "Кампания не допускает этот режим", allowed=pre["modes"])
+        if chosen is not None:
+            self._check(chosen, pre)
         res = self.plays.create(campaign_id, version, mode)
         pid = res["id"]
         cv = self.plays.version_of(pid)
         party = party_of(cv)
-        settings = LobbySettings(hero_count=party["min_heroes"],
-                                 death_mode="permadeath" if "permadeath" in party["death_modes"]
-                                 else party["death_modes"][0])
+        settings = chosen or LobbySettings(hero_count=party["min_heroes"],
+                                           death_mode="permadeath" if "permadeath" in party["death_modes"]
+                                           else party["death_modes"][0])
         now = utcnow()
         with self.store.lock, self.store.sm() as db:
             db.add(LobbyRow(playthrough_id=pid, settings_json=settings.model_dump_json(), status="open", revision=0,
@@ -201,17 +225,8 @@ class Lobby:
     def update_settings(self, pid: str, who: PlayPrincipal, body: dict, expected_revision: int | None) -> None:
         if who.kind != "pc":
             raise Forbidden("forbidden", "Настройки партии меняет только компьютер ведущего/хоста")
-        try:
-            s = LobbySettings.model_validate(body)
-        except ValidationError as e:
-            raise Invalid("bad_settings", "Неверные настройки", detail=str(e.errors()[0].get("msg"))[:200]) from None
-        cv = self.plays.version_of(pid)
-        party = party_of(cv)
-        if not party["min_heroes"] <= s.hero_count <= party["max_heroes"]:
-            raise Invalid("party_size", "Количество героев вне диапазона кампании",
-                          min=party["min_heroes"], max=party["max_heroes"])
-        if s.death_mode not in party["death_modes"]:
-            raise Invalid("death_mode_not_allowed", "Кампания не допускает этот режим смерти", allowed=party["death_modes"])
+        s = self._parse(body)
+        self._check(s, party_of(self.plays.version_of(pid)))
         with self.store.lock, self.store.sm() as db:
             r = self._lobby(db, pid)
             self._open(r)
