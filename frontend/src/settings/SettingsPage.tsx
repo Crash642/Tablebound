@@ -1,64 +1,99 @@
 /**
- * `/settings` (§6.5): Общие (language, shared audio volume/output — the existing /api/settings),
- * Проектор (the existing calibration flow, reused as is), Модули (local LLM/TTS shown honestly:
- * only what the backend can actually report; «не установлен/недоступен» otherwise — no fake
- * install, no fake sliders). Technical settings never change game outcomes.
+ * `/settings` (§6.5, D1): a modal over the main menu. Общие (language, reduced motion, local network), Игра (grid
+ * contrast 10–100 % with the two-contour sample, how long the table highlights a physical figure's cell, the move
+ * highlight on the personal map, projector correction), Звук (master, music — the menu ambience follows it —,
+ * effects, voice; output window; the honest menu-track slot), Проектор (the existing calibration flow, reused as
+ * is), Модули (local LLM/TTS shown honestly). Technical settings never change game outcomes.
  */
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { api } from '../api/http';
 import { v2, type ModuleInfo } from '../api/v2';
-import { setQuery, useRoute } from '../app/router';
-import { Shell } from '../app/Shell';
-import { describeError, isMissing, Labeled, LoadState, NotAvailable, useLoad } from '../app/ui';
+import { MainMenu } from '../app/MainMenu';
+import { Modal } from '../app/menu/Modal';
+import { MENU_AUDIO_SLOT, menuAudioPresent } from '../app/menu/useMenuAudio';
+import { navigate, setQuery, useRoute } from '../app/router';
+import { describeError, isMissing, LoadState, NotAvailable, useLoad } from '../app/ui';
 import { CalibrationTab } from '../gm/CalibrationTab';
 import { LanPanel } from '../game/LanPanel';
 import { errorText as gmErrorText, type GmCtx } from '../gm/ui';
-import { setLanguage, useT } from '../i18n';
+import { applyMotion, setLanguage, useT } from '../i18n';
 import { publicFromSession } from '../shared/protocol';
 import { useSession } from '../state/session';
 
-const TABS = ['general', 'projector', 'modules'] as const;
+const TABS = ['general', 'game', 'sound', 'projector', 'modules'] as const;
 type Tab = (typeof TABS)[number];
 
 interface AppSettings {
   schema: number;
   language: 'ru' | 'en';
   ui_scale: number;
-  audio: { master: number; music: number; ambience: number; sfx: number; muted: boolean };
+  audio: { master: number; music: number; ambience: number; sfx: number; voice?: number; muted: boolean };
+  motion?: { dice_animation: boolean; reduced_motion: 'system' | 'on' | 'off' };
   hardware: { default_profile_id: string; projector_display_hint: string | null; audio_output: 'game_window' | 'projector_window' };
-  gameplay?: { show_moves: boolean; projector_correction: boolean };
+  gameplay?: { show_moves: boolean; projector_correction: boolean; grid_contrast?: number; figure_highlight_s?: number };
   [k: string]: unknown;
 }
 
+export const HIGHLIGHT_CHOICES = [3, 5, 10, 15, 30] as const;
+
+/** `/settings` — a large modal over the main menu (D1); the projector calibration gets the full-size modal. */
 export function SettingsPage() {
   const t = useT();
   const route = useRoute();
   const tab: Tab = (TABS as readonly string[]).includes(route.query.get('tab') ?? '') ? (route.query.get('tab') as Tab) : 'general';
-  const nav = (
-    <nav className="tabs" role="tablist">
-      {TABS.map((x) => (
-        <button key={x} role="tab" aria-selected={tab === x} className={tab === x ? 'on' : ''} onClick={() => setQuery('tab', x)} data-testid={`settings-tab-${x}`}>{t(`settings.tab.${x}`)}</button>
-      ))}
-    </nav>
-  );
   return (
-    <Shell title={t('menu.settings')} back="/" actions={nav} wide={tab === 'projector'}>
-      {tab === 'general' && <General />}
-      {tab === 'projector' && <Projector />}
-      {tab === 'modules' && <Modules />}
-    </Shell>
+    <MainMenu modal={
+      <Modal title={t('menu.settings')} onClose={() => navigate('/')} size={tab === 'projector' ? 'full' : 'large'} testId="settings-modal">
+        <nav className="tb-tabs" role="tablist" aria-label={t('menu.settings')}>
+          {TABS.map((x) => (
+            <button key={x} role="tab" aria-selected={tab === x} className={tab === x ? 'on' : ''} onClick={() => setQuery('tab', x)} data-testid={`settings-tab-${x}`}>{t(`settings.tab.${x}`)}</button>
+          ))}
+        </nav>
+        {(tab === 'general' || tab === 'game' || tab === 'sound') && <SettingsTabs tab={tab} />}
+        {tab === 'projector' && <Projector />}
+        {tab === 'modules' && <Modules />}
+      </Modal>
+    } />
   );
 }
 
-function General() {
+function SettingsTabs({ tab }: { tab: 'general' | 'game' | 'sound' }) {
   const loaded = useLoad((s) => api.get<AppSettings>('/api/settings', s), 'settings');
-  return <LoadState value={loaded} testId="settings">{(s) => <GeneralForm initial={s} />}</LoadState>;
+  return <LoadState value={loaded} testId="settings">{(s) => <SettingsForm initial={s} tab={tab} />}</LoadState>;
 }
 
-function GeneralForm({ initial }: { initial: AppSettings }) {
+function Row({ label, hint, children, htmlFor }: { label: string; hint?: string; children: ReactNode; htmlFor?: string }) {
+  return (
+    <div className="tb-set-row">
+      <label className="tb-set-label" htmlFor={htmlFor}>{label}{hint && <small>{hint}</small>}</label>
+      <div>{children}</div>
+    </div>
+  );
+}
+
+/** A two-contour grid sample at the chosen contrast (the same drawing as the play field). */
+function GridPreview({ contrast }: { contrast: number }) {
+  const a = contrast / 100;
+  const lines = [];
+  for (let i = 0; i <= 6; i++) lines.push(i * 40);
+  return (
+    <svg className="tb-grid-preview" viewBox="0 0 240 160" aria-hidden="true" data-testid="grid-preview" data-contrast={contrast}>
+      <rect width="240" height="160" fill="#4f6b45" />
+      <rect x="80" y="40" width="80" height="80" fill="#8a7a5a" />
+      <rect x="0" y="120" width="120" height="40" fill="#3d5b6b" />
+      {lines.map((x) => <line key={`v${x}`} x1={x} y1="0" x2={x} y2="160" stroke={`rgba(8,12,14,${(0.25 + 0.6 * a).toFixed(2)})`} strokeWidth="3" />)}
+      {lines.slice(0, 5).map((y) => <line key={`h${y}`} x1="0" y1={y} x2="240" y2={y} stroke={`rgba(8,12,14,${(0.25 + 0.6 * a).toFixed(2)})`} strokeWidth="3" />)}
+      {lines.map((x) => <line key={`vl${x}`} x1={x} y1="0" x2={x} y2="160" stroke={`rgba(240,236,220,${(0.12 + 0.6 * a).toFixed(2)})`} strokeWidth="1" />)}
+      {lines.slice(0, 5).map((y) => <line key={`hl${y}`} x1="0" y1={y} x2="240" y2={y} stroke={`rgba(240,236,220,${(0.12 + 0.6 * a).toFixed(2)})`} strokeWidth="1" />)}
+    </svg>
+  );
+}
+
+function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' | 'game' | 'sound' }) {
   const t = useT();
   const [s, setS] = useState(initial);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const menuAudio = useLoad((sig) => menuAudioPresent(sig), 'menu-audio');
   const put = useCallback(async (next: AppSettings) => {
     const prev = s;
     setS(next);
@@ -66,64 +101,108 @@ function GeneralForm({ initial }: { initial: AppSettings }) {
       const saved = await api.put<AppSettings>('/api/settings', next);
       setS(saved);
       setLanguage(saved.language);
+      applyMotion(saved.motion?.reduced_motion);
       setMsg({ kind: 'ok', text: t('settings.saved') });
     } catch (e) {
       setS(prev);
       setMsg({ kind: 'err', text: describeError(e) });
     }
   }, [s, t]);
-  const vol = (k: 'master' | 'music' | 'ambience' | 'sfx') => (
-    <Labeled key={k} label={t(`settings.audio.${k}`)}>
-      <div className="row nowrap">
-        <input type="range" min={0} max={100} value={Math.round(s.audio[k] * 100)} aria-label={t(`settings.audio.${k}`)} data-testid={`vol-${k}`}
-          onChange={(e) => setS({ ...s, audio: { ...s.audio, [k]: Number(e.target.value) / 100 } })}
-          onPointerUp={() => void put(s)} onKeyUp={() => void put(s)} />
-        <span className="muted num-out">{Math.round(s.audio[k] * 100)}%</span>
-      </div>
-    </Labeled>
-  );
+  const gp = { show_moves: true, projector_correction: false, grid_contrast: 75, figure_highlight_s: 10, ...(s.gameplay ?? {}) };
+  const setGp = (p: Partial<typeof gp>, save = true) => {
+    const next = { ...s, gameplay: { ...gp, ...p } };
+    if (save) void put(next);
+    else setS(next);
+  };
+  const vol = (k: 'master' | 'music' | 'sfx' | 'voice') => {
+    const value = Math.round((s.audio[k] ?? 0.8) * 100);
+    return (
+      <Row key={k} label={t(`settings.audio.${k}`)} hint={k === 'music' ? t('settings.audio.music_hint') : k === 'voice' ? t('settings.audio.voice_hint') : undefined} htmlFor={`vol-${k}`}>
+        <div className="tb-range">
+          <input id={`vol-${k}`} type="range" min={0} max={100} value={value} data-testid={`vol-${k}`}
+            onChange={(e) => setS({ ...s, audio: { ...s.audio, [k]: Number(e.target.value) / 100 } })}
+            onPointerUp={() => void put(s)} onKeyUp={() => void put(s)} />
+          <output>{value}%</output>
+        </div>
+      </Row>
+    );
+  };
   return (
-    <section className="page-narrow form-grid" data-testid="settings-general">
-      <Labeled label={t('settings.language')}>
-        <select value={s.language} onChange={(e) => void put({ ...s, language: e.target.value as AppSettings['language'] })} data-testid="language">
-          <option value="ru">{t('settings.lang.ru')}</option>
-          <option value="en">{t('settings.lang.en')}</option>
-        </select>
-      </Labeled>
-      <h3>{t('settings.gameplay')}</h3>
-      <Labeled label={t('settings.gameplay.show_moves')} hint={t('settings.gameplay.show_moves_hint')}>
-        <label className="toggle"><input type="checkbox" checked={s.gameplay?.show_moves ?? true} data-testid="setting-show-moves"
-          onChange={(e) => void put({ ...s, gameplay: { show_moves: e.target.checked, projector_correction: s.gameplay?.projector_correction ?? false } })} /> {t('settings.on')}</label>
-      </Labeled>
-      <Labeled label={t('settings.gameplay.projector_correction')} hint={t('settings.gameplay.projector_correction_hint')}>
-        <label className="toggle"><input type="checkbox" checked={s.gameplay?.projector_correction ?? false} data-testid="setting-projector-correction"
-          onChange={(e) => void put({ ...s, gameplay: { show_moves: s.gameplay?.show_moves ?? true, projector_correction: e.target.checked } })} /> {t('settings.on')}</label>
-      </Labeled>
-      <h3>{t('lan.title')}</h3>
-      <LanPanel testPrefix="settings-lan" />
-      <h3>{t('settings.audio')}</h3>
-      <p className="muted">{t('settings.audio_hint')}</p>
-      {(['master', 'music', 'ambience', 'sfx'] as const).map(vol)}
-      <Labeled label={t('settings.audio.muted')}>
-        <label className="toggle"><input type="checkbox" checked={s.audio.muted} onChange={(e) => void put({ ...s, audio: { ...s.audio, muted: e.target.checked } })} /> {t('settings.audio.muted_on')}</label>
-      </Labeled>
-      <Labeled label={t('settings.audio.output')} hint={t('settings.audio.output_hint')}>
-        <select value={s.hardware.audio_output} onChange={(e) => void put({ ...s, hardware: { ...s.hardware, audio_output: e.target.value as AppSettings['hardware']['audio_output'] } })} data-testid="audio-output">
-          <option value="game_window">{t('settings.audio.output.game_window')}</option>
-          <option value="projector_window">{t('settings.audio.output.projector_window')}</option>
-        </select>
-      </Labeled>
+    <section className="tb-set" data-testid={`settings-${tab}`}>
+      {tab === 'general' && (
+        <>
+          <Row label={t('settings.language')} htmlFor="set-lang">
+            <select id="set-lang" value={s.language} onChange={(e) => void put({ ...s, language: e.target.value as AppSettings['language'] })} data-testid="language">
+              <option value="ru">{t('settings.lang.ru')}</option>
+              <option value="en">{t('settings.lang.en')}</option>
+            </select>
+          </Row>
+          <Row label={t('settings.motion')} hint={t('settings.motion_hint')} htmlFor="set-motion">
+            <select id="set-motion" value={s.motion?.reduced_motion ?? 'system'} data-testid="setting-motion"
+              onChange={(e) => void put({ ...s, motion: { dice_animation: s.motion?.dice_animation ?? true, reduced_motion: e.target.value as 'system' | 'on' | 'off' } })}>
+              {(['system', 'on', 'off'] as const).map((m) => <option key={m} value={m}>{t(`settings.motion.${m}`)}</option>)}
+            </select>
+          </Row>
+          <h3>{t('lan.title')}</h3>
+          <LanPanel testPrefix="settings-lan" />
+        </>
+      )}
+      {tab === 'game' && (
+        <>
+          <Row label={t('settings.grid_contrast')} hint={t('settings.grid_contrast_hint')} htmlFor="set-grid">
+            <div className="tb-range">
+              <input id="set-grid" type="range" min={10} max={100} step={5} value={gp.grid_contrast} data-testid="setting-grid-contrast"
+                onChange={(e) => setGp({ grid_contrast: Number(e.target.value) }, false)}
+                onPointerUp={() => void put(s)} onKeyUp={() => void put(s)} />
+              <output data-testid="setting-grid-contrast-value">{gp.grid_contrast}%</output>
+            </div>
+            <GridPreview contrast={gp.grid_contrast} />
+          </Row>
+          <Row label={t('settings.highlight_time')} hint={t('settings.highlight_time_hint')} htmlFor="set-hl">
+            <select id="set-hl" value={gp.figure_highlight_s} onChange={(e) => setGp({ figure_highlight_s: Number(e.target.value) })} data-testid="setting-highlight-time">
+              {HIGHLIGHT_CHOICES.map((n) => <option key={n} value={n}>{t('settings.seconds', { count: n })}</option>)}
+            </select>
+          </Row>
+          <Row label={t('settings.gameplay.show_moves')} hint={t('settings.gameplay.show_moves_hint')}>
+            <label className="toggle"><input type="checkbox" checked={gp.show_moves} data-testid="setting-show-moves"
+              onChange={(e) => setGp({ show_moves: e.target.checked })} /> {t('settings.on')}</label>
+          </Row>
+          <Row label={t('settings.gameplay.projector_correction')} hint={t('settings.gameplay.projector_correction_hint')}>
+            <label className="toggle"><input type="checkbox" checked={gp.projector_correction} data-testid="setting-projector-correction"
+              onChange={(e) => setGp({ projector_correction: e.target.checked })} /> {t('settings.on')}</label>
+          </Row>
+        </>
+      )}
+      {tab === 'sound' && (
+        <>
+          <p className="tb-hint">{t('settings.audio_hint')}</p>
+          {(['master', 'music', 'sfx', 'voice'] as const).map(vol)}
+          <Row label={t('settings.audio.muted')}>
+            <label className="toggle"><input type="checkbox" checked={s.audio.muted} onChange={(e) => void put({ ...s, audio: { ...s.audio, muted: e.target.checked } })} data-testid="audio-muted" /> {t('settings.audio.muted_on')}</label>
+          </Row>
+          <Row label={t('settings.audio.output')} hint={t('settings.audio.output_hint')} htmlFor="set-out">
+            <select id="set-out" value={s.hardware.audio_output} onChange={(e) => void put({ ...s, hardware: { ...s.hardware, audio_output: e.target.value as AppSettings['hardware']['audio_output'] } })} data-testid="audio-output">
+              <option value="game_window">{t('settings.audio.output.game_window')}</option>
+              <option value="projector_window">{t('settings.audio.output.projector_window')}</option>
+            </select>
+          </Row>
+          <Row label={t('settings.audio.menu_track')}>
+            <span className="tb-hint" data-testid="menu-audio-slot">{menuAudio.data === undefined ? t('common.loading') : menuAudio.data ? t('settings.audio.menu_track_on', { path: MENU_AUDIO_SLOT }) : t('settings.audio.menu_track_off', { path: MENU_AUDIO_SLOT })}</span>
+          </Row>
+        </>
+      )}
       <div className="row">
         <button onClick={async () => {
           try {
             const r = await api.post<AppSettings>('/api/settings/reset');
             setS(r);
             setLanguage(r.language);
+            applyMotion(r.motion?.reduced_motion);
             setMsg({ kind: 'ok', text: t('settings.reset_done') });
           } catch (e) {
             setMsg({ kind: 'err', text: describeError(e) });
           }
-        }}>{t('settings.reset')}</button>
+        }} data-testid="settings-reset">{t('settings.reset')}</button>
       </div>
       {msg && <div className={`notice ${msg.kind}`} role="status" data-testid="settings-msg">{msg.text}</div>}
     </section>

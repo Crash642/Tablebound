@@ -66,11 +66,22 @@ export function errorText(err: { code?: string; message?: string; params?: Param
   return err.message ?? t('errors.unknown', { code: err.code ?? '?' });
 }
 
-/** Language from the computer's settings (loopback screens only; a phone keeps Russian for now). */
+/** Reduced motion from the computer's settings: `on` stops decorative animation, `system` follows the OS. */
+export function applyMotion(mode: string | undefined): void {
+  if (typeof document === 'undefined') return;
+  if (mode === 'on') document.documentElement.dataset.motion = 'reduce';
+  else delete document.documentElement.dataset.motion;
+}
+
+/** Language (and reduced motion) from the computer's settings (loopback screens only; a phone keeps Russian for now). */
 export async function loadLanguage(): Promise<void> {
   try {
     const r = await fetch('/api/settings');
-    if (r.ok) setLanguage((await r.json()).language);
+    if (r.ok) {
+      const s = await r.json();
+      setLanguage(s.language);
+      applyMotion(s.motion?.reduced_motion);
+    }
   } catch {
     /* offline or not allowed: Russian */
   }

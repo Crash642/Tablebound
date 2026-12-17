@@ -8,8 +8,9 @@
  */
 import { useEffect, useState } from 'react';
 import type { ApiError } from '../api/http';
-import { useRoute } from '../app/router';
-import { Shell } from '../app/Shell';
+import { MainMenu } from '../app/MainMenu';
+import { Modal } from '../app/menu/Modal';
+import { navigate, useRoute } from '../app/router';
 import { describeError } from '../app/ui';
 import { useT } from '../i18n';
 import { play } from './api';
@@ -29,18 +30,8 @@ export function GameRoute() {
   const campaign = q.get('campaign');
   const mode = q.get('mode') as LaunchMode | null;
   if (pid) return <PlaythroughPage pid={pid} step={q.get('step') === '1' ? 1 : 2} err={q.get('err')} />;
-  if (campaign && mode && LAUNCH.includes(mode)) {
-    return (
-      <Shell title={t('lobby.title')} back={`/start?mode=${mode}`}>
-        <LobbyStep1 campaign={campaign} version={Number(q.get('version')) || 1} mode={mode} />
-      </Shell>
-    );
-  }
-  return (
-    <Shell title={t('game.title')} back="/start">
-      <p className="page-narrow muted">{t('lobby.no_target')}</p>
-    </Shell>
-  );
+  if (campaign && mode && LAUNCH.includes(mode)) return <LobbyStep1 campaign={campaign} version={Number(q.get('version')) || 1} mode={mode} />;
+  return <MenuNotice text={t('lobby.no_target')} />;
 }
 
 function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: string | null }) {
@@ -72,14 +63,8 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
     };
   }, [pid]);
 
-  if (fail) {
-    return (
-      <Shell title={t('game.title')} back="/">
-        <div className="page-narrow notice err" role="alert" data-testid="game-error">{describeError(fail)}</div>
-      </Shell>
-    );
-  }
-  if (!ready) return <Shell title={t('game.title')} back="/"><p className="muted" aria-busy="true">{resuming ? t('game.resuming') : t('common.loading')}</p></Shell>;
+  if (fail) return <MenuNotice text={describeError(fail)} error />;
+  if (!ready) return <div className="g-loading" aria-busy="true">{resuming ? t('game.resuming') : t('common.loading')}</div>;
   return <LivePlaythrough pid={pid} step={step} err={err} />;
 }
 
@@ -93,19 +78,29 @@ function LivePlaythrough({ pid, step, err }: { pid: string; step: 1 | 2; err: st
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view?.started]);
   if (!g.data) {
-    return <Shell title={t('game.title')} back="/"><p className="muted" aria-busy="true">{g.error ? describeError(g.error) : t('common.loading')}</p></Shell>;
+    return <div className="g-loading" aria-busy="true">{g.error ? describeError(g.error) : t('common.loading')}</div>;
   }
   if (!view?.started) {
     // a playthrough without a lobby (POST /playthroughs, Workshop test without heroes) cannot be set up here
-    let body;
-    if (g.lobby) body = <LobbyPage pid={pid} lb={g.lobby} step={step} initialErr={err} refresh={() => void g.refreshLobby()} />;
-    else if (g.lobbyState === 'missing') body = <div className="page-narrow notice err" role="alert" data-testid="game-error">{t('game.no_lobby_not_started')}</div>;
-    else if (g.lobbyState === 'error' && g.lobbyError) body = <div className="page-narrow notice err" role="alert" data-testid="game-error">{describeError(g.lobbyError)}</div>;
-    else body = <p className="muted page-narrow" aria-busy="true">{t('common.loading')}</p>;
-    return <Shell title={t('lobby.title')} back="/">{body}</Shell>;
+    if (g.lobby) return <LobbyPage pid={pid} lb={g.lobby} step={step} initialErr={err} refresh={() => void g.refreshLobby()} />;
+    if (g.lobbyState === 'missing') return <MenuNotice text={t('game.no_lobby_not_started')} error />;
+    if (g.lobbyState === 'error' && g.lobbyError) return <MenuNotice text={describeError(g.lobbyError)} error />;
+    return <MainMenu modal={<Modal title={t('lobby.title')} onClose={() => navigate('/')}><p className="tb-hint" aria-busy="true">{t('common.loading')}</p></Modal>} />;
   }
   const mode = g.data.mode || view.mode;
   if (mode === 'solo') return <SoloScreen pid={pid} g={g} />;
   if (mode === 'gm' || mode === 'test') return <GmScreen pid={pid} g={g} />;
   return <HostScreen pid={pid} g={g} />;
+}
+
+/** An honest message (error or nothing to show) as a modal over the main menu. */
+function MenuNotice({ text, error }: { text: string; error?: boolean }) {
+  const t = useT();
+  return (
+    <MainMenu modal={
+      <Modal title={t('game.title')} onClose={() => navigate('/')} size="medium" testId="game-notice">
+        <div className={`notice${error ? ' err' : ''}`} role={error ? 'alert' : 'status'} data-testid={error ? 'game-error' : 'game-info'}>{text}</div>
+      </Modal>
+    } />
+  );
 }

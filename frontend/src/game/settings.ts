@@ -14,6 +14,11 @@ export interface TableSettings {
   blackout?: boolean;
   /** warp the table display with the projector calibration profile (Settings → Projector) */
   calibrated?: boolean;
+  /** D1: per-campaign voiceover choice without a GM; text is always shown */
+  voice?: 'voice' | 'text';
+  /** D1: physical figures — the table asks to place them after the real map opens (per scene); a nonce re-runs the highlight */
+  placed_scene?: string | null;
+  place_nonce?: number;
 }
 
 const key = (pid: string) => `tb.v2.table.${pid}`;

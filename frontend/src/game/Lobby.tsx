@@ -1,14 +1,18 @@
 /**
- * Lobby (master task §6.1, ADR-0013): two simple steps on the play API.
- *  1. hero count within the campaign range, ONE dice type for the whole party, death mode (only those the
- *     campaign allows), projector and virtual/physical figures (+ how long the table highlights an accepted
- *     destination — a display setting of this computer, not a turn timer);
- *  2. seats: phones pair by QR/code and each picks a prepared or custom hero within class limits and marks
- *     ready; in solo the computer fills the seats itself (no phone). The server reports what is still missing;
- *     start fixes rules/dice/death/party for the whole session.
+ * Lobby as two modals over the main menu (D1, ADR-0013 unchanged on the server):
+ *  1. «Настройка партии» — hero count within the campaign range (the GM takes no hero slot), how the heroes are
+ *     controlled without a GM (this computer — no phone needed — or phones), ONE dice type for the party (enemies
+ *     always digital), the death rule (only those the campaign allows), the campaign voiceover choice (honestly
+ *     unavailable when the campaign has none; text is always there), the play field (monitor / projector) and
+ *     virtual or physical figures. The rules are fixed for the playthrough at start.
+ *  2. «Участники партии» — seats: in solo the computer fills them itself; with phones each phone pairs by QR/code,
+ *     picks its hero within class limits and marks ready. The server reports what is still missing; start fixes
+ *     rules/dice/death/party for the whole session. Physical figures are placed only after the real map opens.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { v2, type LaunchItem } from '../api/v2';
+import { MainMenu } from '../app/MainMenu';
+import { Modal } from '../app/menu/Modal';
 import { navigate } from '../app/router';
 import { describeError } from '../app/ui';
 import { useT } from '../i18n';
@@ -18,82 +22,133 @@ import { LanPanel } from './LanPanel';
 import { loadTableSettings, patchTableSettings } from './settings';
 
 export type LaunchMode = 'gm' | 'no_gm' | 'solo' | 'free_table';
+type Control = 'pc' | 'phone';
 
-export function serverMode(m: LaunchMode): 'gm' | 'no_gm' | 'solo' {
-  return m === 'free_table' ? 'gm' : m;
+export function serverMode(m: LaunchMode, control?: Control): 'gm' | 'no_gm' | 'solo' {
+  if (m === 'free_table' || m === 'gm') return 'gm';
+  return control === 'pc' ? 'solo' : control === 'phone' ? 'no_gm' : m;
 }
 
-interface Step1Values extends LobbySettings { highlight_s: number }
+interface Step1Values extends LobbySettings { control: Control | null; voice: 'voice' | 'text' }
 
-function SettingsForm({ title, premise, initial, min, max, deathModes, gm, busy, err, onBack, onSubmit }: {
-  title: string; premise?: string; initial: Step1Values; min: number; max: number; deathModes: string[]; gm: boolean; busy: boolean; err: string | null;
-  onBack: () => void; onSubmit: (v: Step1Values) => void;
+/** A segmented choice made of real radio inputs (keyboard, screen readers and `check()` keep working). */
+function Seg<V extends string>({ name, value, options, onChange }: {
+  name: string; value: V; onChange: (v: V) => void;
+  options: { v: V; label: string; testId?: string; disabled?: boolean; title?: string }[];
+}) {
+  return (
+    <div className="tb-seg" role="radiogroup">
+      {options.map((o) => (
+        <label key={o.v} className={`tb-seg-opt${value === o.v ? ' on' : ''}${o.disabled ? ' off' : ''}`} title={o.title}>
+          <input type="radio" name={name} checked={value === o.v} disabled={o.disabled} onChange={() => onChange(o.v)} data-testid={o.testId} />
+          {o.label}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function Param({ title, children, wide, testId }: { title: string; children: ReactNode; wide?: boolean; testId?: string }) {
+  return (
+    <fieldset className={`tb-param${wide ? ' wide' : ''}`} data-testid={testId}>
+      <legend>{title}</legend>
+      {children}
+    </fieldset>
+  );
+}
+
+function ParamsModal({ name, launch, initial, min, max, deathModes, allowedModes, controlFixed, busy, err, onBack, onSubmit }: {
+  name: string; launch: LaunchMode; initial: Step1Values; min: number; max: number; deathModes: string[]; allowedModes?: string[];
+  controlFixed: boolean; busy: boolean; err: string | null; onBack: () => void; onSubmit: (v: Step1Values) => void;
 }) {
   const t = useT();
   const [v, setV] = useState<Step1Values>(initial);
   const set = (p: Partial<Step1Values>) => setV((o) => ({ ...o, ...p }));
+  const noGm = launch === 'no_gm' || launch === 'solo';
+  const allows = (m: string) => !allowedModes || allowedModes.includes(m);
+  const count = (n: number) => set({ hero_count: Math.max(min, Math.min(max, n || min)) });
+  const formId = 'lobby-params';
   return (
-    <section className="page-narrow lobby" data-testid="lobby-step1">
-      <h2>{title}</h2>
-      {premise && <p className="clamp">{premise}</p>}
-      <form className="form-grid" onSubmit={(e) => {
-        e.preventDefault();
-        onSubmit(v);
-      }}>
-        <div className="field">
-          <label className="field-label" htmlFor="lb-count">{t('lobby.heroes')}</label>
-          <div className="field-control row">
-            <input id="lb-count" className="num" type="number" min={min} max={max} value={v.hero_count}
-              onChange={(e) => set({ hero_count: Math.max(min, Math.min(max, Number(e.target.value) || min)) })} data-testid="lobby-count" />
-            <span className="muted">{t('start.heroes_range', { min, max })}</span>
-          </div>
-          {gm && <div className="field-hint">{t('lobby.gm_not_slot')}</div>}
-        </div>
-        <fieldset className="field">
-          <legend className="field-label">{t('lobby.dice')}</legend>
-          <div className="field-control row">
-            {(['digital', 'physical'] as const).map((d) => (
-              <label key={d}><input type="radio" name="dice" checked={v.dice_mode === d} onChange={() => set({ dice_mode: d })} data-testid={`lobby-dice-${d}`} /> {t(`play.dice.${d}`)}</label>
-            ))}
-          </div>
-          <div className="field-hint">{t('lobby.dice_hint')}</div>
-        </fieldset>
-        <fieldset className="field">
-          <legend className="field-label">{t('lobby.death')}</legend>
-          <div className="field-control row">
-            {(['permadeath', 'lenient'] as const).map((d) => (
-              <label key={d} className={deathModes.includes(d) ? '' : 'muted'}>
-                <input type="radio" name="death" disabled={!deathModes.includes(d)} checked={v.death_mode === d} onChange={() => set({ death_mode: d })} data-testid={`lobby-death-${d}`} /> {t(`lobby.death.${d}`)}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <div className="field">
-          <span className="field-label">{t('lobby.projector')}</span>
-          <div className="field-control">
-            <label><input type="checkbox" checked={v.display} onChange={(e) => set({ display: e.target.checked })} data-testid="lobby-projector" /> {t('lobby.projector_on')}</label>
-          </div>
-        </div>
-        <fieldset className="field">
-          <legend className="field-label">{t('lobby.figures')}</legend>
-          <div className="field-control row">
-            {(['virtual', 'physical'] as const).map((f) => (
-              <label key={f}><input type="radio" name="figures" checked={v.figures === f} onChange={() => set({ figures: f })} data-testid={`lobby-figures-${f}`} /> {t(`lobby.figures.${f}`)}</label>
-            ))}
-            <label>{t('lobby.highlight')} <input className="num" type="number" min={1} max={30} value={v.highlight_s}
-              onChange={(e) => set({ highlight_s: Math.max(1, Math.min(30, Number(e.target.value) || 4)) })} data-testid="lobby-highlight" /></label>
-          </div>
-          <div className="field-hint">{t('lobby.highlight_hint')}</div>
-        </fieldset>
-        {err && <div className="notice err" role="alert" data-testid="lobby-error">{err}</div>}
-        <div className="row">
-          <button type="button" onClick={onBack}>{t('common.back')}</button>
-          <span className="grow" />
-          <button className="primary" type="submit" disabled={busy} data-testid="lobby-next">{t('lobby.next')}</button>
-        </div>
-      </form>
-    </section>
+    <MainMenu modal={
+      <Modal title={t('lobby.params.title')} onClose={() => navigate('/')} testId="lobby-step1"
+        back={{ label: t('lobby.params.back'), onClick: onBack, testId: 'lobby-back' }}
+        crumbs={<>{name} / <b>{t('lobby.params.crumb')}</b></>}
+        footer={(
+          <>
+            <span className="tb-hint">{t('lobby.params.fixed_note')}</span>
+            {err && <div className="notice err" role="alert" data-testid="lobby-error">{err}</div>}
+            <button className="tb-btn primary big" style={{ width: 'auto' }} type="submit" form={formId} disabled={busy} data-testid="lobby-next">
+              {t('lobby.params.next')}
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+          </>
+        )}>
+        <form id={formId} className="tb-params" onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit(v);
+        }}>
+          <Param title={t('lobby.heroes')} testId="param-heroes">
+            <div className="tb-count">
+              <button type="button" className="tb-icon-btn" onClick={() => count(v.hero_count - 1)} disabled={v.hero_count <= min} aria-label={t('lobby.count_less')}>−</button>
+              <input id="lb-count" type="number" min={min} max={max} value={v.hero_count} aria-label={t('lobby.heroes')}
+                onChange={(e) => count(Number(e.target.value))} data-testid="lobby-count" />
+              <button type="button" className="tb-icon-btn" onClick={() => count(v.hero_count + 1)} disabled={v.hero_count >= max} aria-label={t('lobby.count_more')}>+</button>
+            </div>
+            <p>{t('lobby.heroes_hint', { min, max })}{launch === 'gm' || launch === 'free_table' ? ` ${t('lobby.gm_not_slot')}` : ''}</p>
+          </Param>
+          {noGm && (
+            <Param title={t('lobby.control')} testId="param-control">
+              {controlFixed
+                ? <p data-testid="lobby-control-fixed">{t(`lobby.control.fixed.${v.control ?? 'phone'}`)}</p>
+                : (
+                  <Seg name="control" value={v.control ?? 'pc'} onChange={(c) => set({ control: c })} options={[
+                    { v: 'pc', label: t('lobby.control.pc'), testId: 'devices-pc', disabled: !allows('solo'), title: allows('solo') ? undefined : t('lobby.control.not_allowed') },
+                    { v: 'phone', label: t(v.hero_count > 1 ? 'lobby.control.phones' : 'lobby.control.phone'), testId: 'devices-phones', disabled: !allows('no_gm'), title: allows('no_gm') ? undefined : t('lobby.control.not_allowed') },
+                  ]} />
+                )}
+              <p>{t(v.control === 'phone' ? 'lobby.control.phone_hint' : 'lobby.control.pc_hint')}</p>
+            </Param>
+          )}
+          <Param title={t('lobby.dice')} testId="param-dice">
+            <Seg name="dice" value={v.dice_mode} onChange={(d) => set({ dice_mode: d })} options={(['digital', 'physical'] as const).map((d) => ({ v: d, label: t(`play.dice.${d}`), testId: `lobby-dice-${d}` }))} />
+            <p>{t('lobby.dice_hint')}</p>
+          </Param>
+          <Param title={t('lobby.death')} testId="param-death">
+            <Seg name="death" value={v.death_mode} onChange={(d) => set({ death_mode: d })} options={(['permadeath', 'lenient'] as const).map((d) => ({
+              v: d, label: t(`lobby.death.${d}`), testId: `lobby-death-${d}`, disabled: !deathModes.includes(d), title: deathModes.includes(d) ? undefined : t('lobby.death.not_allowed'),
+            }))} />
+            <p>{t('lobby.death_hint')}</p>
+          </Param>
+          {noGm && (
+            <Param title={t('lobby.voice')} testId="param-voice">
+              <Seg name="voice" value={v.voice} onChange={(x) => set({ voice: x })} options={[
+                { v: 'voice', label: t('lobby.voice.on'), testId: 'lobby-voice-on', disabled: true, title: t('lobby.voice.none') },
+                { v: 'text', label: t('lobby.voice.text'), testId: 'lobby-voice-text' },
+              ]} />
+              <p data-testid="lobby-voice-note">{t('lobby.voice.none')}</p>
+            </Param>
+          )}
+          <Param title={t('lobby.field')} testId="param-field" wide={!noGm}>
+            <Seg name="screen" value={v.display ? 'projector' : 'monitor'} onChange={(s) => set({ display: s === 'projector' })} options={[
+              { v: 'monitor', label: t('lobby.screen.monitor'), testId: 'lobby-screen-monitor' },
+              { v: 'projector', label: t('lobby.screen.projector'), testId: 'lobby-projector' },
+            ]} />
+            <div style={{ height: 10 }} />
+            <Seg name="figures" value={v.figures} onChange={(f) => set({ figures: f })} options={(['virtual', 'physical'] as const).map((f) => ({ v: f, label: t(`lobby.figures.${f}`), testId: `lobby-figures-${f}` }))} />
+            <p>{t(v.figures === 'physical' ? 'lobby.figures.physical_hint' : 'lobby.figures.virtual_hint')}</p>
+          </Param>
+        </form>
+      </Modal>
+    } />
   );
+}
+
+function localOf(v: Step1Values, launch?: LaunchMode) {
+  return { figures: v.figures, projector: v.display, voice: v.voice, ...(launch ? { launch_mode: launch } : {}) };
+}
+
+function settingsOf(v: Step1Values): LobbySettings {
+  return { hero_count: v.hero_count, dice_mode: v.dice_mode, death_mode: v.death_mode, display: v.display, figures: v.figures };
 }
 
 /** Step 1 before the playthrough exists: values from the public card; «Далее» creates the lobby. */
@@ -111,19 +166,30 @@ export function LobbyStep1({ campaign, version, mode }: { campaign: string; vers
       live = false;
     };
   }, [campaign, version]);
-  if (!card) return <p className="muted page-narrow" aria-busy={!err}>{err ?? t('common.loading')}</p>;
+  const back = () => navigate(`/start?mode=${mode}&campaign=${encodeURIComponent(campaign)}&version=${version}`);
+  if (!card) {
+    return (
+      <MainMenu modal={
+        <Modal title={t('lobby.params.title')} onClose={() => navigate('/')} back={{ label: t('lobby.params.back'), onClick: back }} testId="lobby-step1-loading">
+          <p className="tb-hint" aria-busy={!err} role={err ? 'alert' : undefined}>{err ?? t('common.loading')}</p>
+        </Modal>
+      } />
+    );
+  }
   const min = card.players?.min ?? 1, max = card.players?.max ?? 1;
+  const modes = card.modes;
+  const noGm = mode === 'no_gm' || mode === 'solo';
+  // without a GM the default is this computer (no phone needed) when the campaign allows it
+  const control: Control | null = !noGm ? null : mode === 'solo' ? 'pc' : (!modes || modes.includes('solo') ? 'pc' : 'phone');
   const submit = async (v: Step1Values) => {
     setBusy(true);
     setErr(null);
     let pid: string | null = null;
     try {
-      const lb = await lobbyApi.create(campaign, card.version, serverMode(mode));
+      const lb = await lobbyApi.create(campaign, card.version, serverMode(mode, v.control ?? undefined));
       pid = lb.playthrough_id;
-      patchTableSettings(pid, { highlight_s: v.highlight_s, figures: v.figures, projector: v.display, launch_mode: mode });
-      const { highlight_s: _h, ...settings } = v;
-      void _h;
-      await lobbyApi.settings(pid, settings, lb.revision);
+      patchTableSettings(pid, localOf(v, mode));
+      await lobbyApi.settings(pid, settingsOf(v), lb.revision);
       navigate(`/game?playthrough=${encodeURIComponent(pid)}`, true);
     } catch (e) {
       if (pid) navigate(`/game?playthrough=${encodeURIComponent(pid)}&step=1&err=${encodeURIComponent(describeError(e))}`, true);
@@ -133,15 +199,14 @@ export function LobbyStep1({ campaign, version, mode }: { campaign: string; vers
     }
   };
   return (
-    <SettingsForm title={t('lobby.step1', { name: card.name })} premise={card.premise} min={min} max={max} deathModes={['permadeath', 'lenient']} gm={mode === 'gm'}
-      initial={{ hero_count: mode === 'solo' ? min : min, dice_mode: 'digital', death_mode: 'permadeath', display: false, figures: 'virtual', highlight_s: 4 }}
-      busy={busy} err={err} onBack={() => navigate(`/start?mode=${mode}`)} onSubmit={(v) => void submit(v)} />
+    <ParamsModal name={card.name} launch={mode} min={min} max={max} deathModes={['permadeath', 'lenient']} allowedModes={modes} controlFixed={false}
+      initial={{ hero_count: min, dice_mode: 'digital', death_mode: 'permadeath', display: false, figures: 'virtual', control, voice: 'text' }}
+      busy={busy} err={err} onBack={back} onSubmit={(v) => void submit(v)} />
   );
 }
 
 /** Lobby of an existing playthrough: step 1 (`step=1`) or step 2 (seats). */
 export function LobbyPage({ pid, lb, step, initialErr, refresh }: { pid: string; lb: Lobby; step: 1 | 2; initialErr?: string | null; refresh: () => void }) {
-  const t = useT();
   const [err, setErr] = useState<string | null>(initialErr ?? null);
   const [busy, setBusy] = useState(false);
   const local = loadTableSettings(pid);
@@ -150,10 +215,8 @@ export function LobbyPage({ pid, lb, step, initialErr, refresh }: { pid: string;
       setBusy(true);
       setErr(null);
       try {
-        patchTableSettings(pid, { highlight_s: v.highlight_s, figures: v.figures, projector: v.display });
-        const { highlight_s: _h, ...settings } = v;
-        void _h;
-        await lobbyApi.settings(pid, settings, lb.revision);
+        patchTableSettings(pid, localOf(v));
+        await lobbyApi.settings(pid, settingsOf(v), lb.revision);
         navigate(`/game?playthrough=${encodeURIComponent(pid)}`, true);
         refresh();
       } catch (e) {
@@ -162,13 +225,15 @@ export function LobbyPage({ pid, lb, step, initialErr, refresh }: { pid: string;
         setBusy(false);
       }
     };
+    const launch: LaunchMode = (local.launch_mode as LaunchMode | undefined) ?? lb.mode;
     return (
-      <SettingsForm title={t('lobby.step1', { name: lb.campaign.name ?? lb.campaign.id })} min={lb.party.min_heroes} max={lb.party.max_heroes}
-        deathModes={lb.party.death_modes} gm={lb.mode === 'gm'} initial={{ ...lb.settings, highlight_s: local.highlight_s }} busy={busy} err={err}
+      <ParamsModal name={lb.campaign.name ?? lb.campaign.id} launch={launch === 'gm' || launch === 'free_table' ? launch : lb.mode} min={lb.party.min_heroes} max={lb.party.max_heroes}
+        deathModes={lb.party.death_modes} controlFixed
+        initial={{ ...lb.settings, control: lb.mode === 'solo' ? 'pc' : lb.mode === 'no_gm' ? 'phone' : null, voice: local.voice ?? 'text' }} busy={busy} err={err}
         onBack={() => navigate('/')} onSubmit={(v) => void submit(v)} />
     );
   }
-  return <LobbyStep2 pid={pid} lb={lb} refresh={refresh} />;
+  return <MainMenu modal={<LobbyStep2 pid={pid} lb={lb} refresh={refresh} />} />;
 }
 
 function LobbyStep2({ pid, lb, refresh }: { pid: string; lb: Lobby; refresh: () => void }) {
@@ -178,6 +243,7 @@ function LobbyStep2({ pid, lb, refresh }: { pid: string; lb: Lobby; refresh: () 
   const [busy, setBusy] = useState(false);
   const solo = lb.mode === 'solo';
   const s = lb.settings;
+  const ready = lb.seats.filter((x) => x.ready).length;
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
     setErr(null);
@@ -196,30 +262,47 @@ function LobbyStep2({ pid, lb, refresh }: { pid: string; lb: Lobby; refresh: () 
     if (st.projector) window.open(`/table/${encodeURIComponent(pid)}`, 'tb-table');
   });
   return (
-    <section className="page-narrow lobby" data-testid="lobby-step2">
-      <div className="row">
-        <h2 className="grow">{t('lobby.step2')}</h2>
-        <button onClick={() => navigate(`/game?playthrough=${encodeURIComponent(pid)}&step=1`)} data-testid="lobby-back-settings">{t('lobby.back_settings')}</button>
+    <Modal title={t('lobby.step2.title')} onClose={() => navigate('/')} testId="lobby-step2"
+      back={{ label: t('lobby.step2.back'), onClick: () => navigate(`/game?playthrough=${encodeURIComponent(pid)}&step=1`), testId: 'lobby-back-settings' }}
+      crumbs={<>{lb.campaign.name ?? lb.campaign.id} / <b>{t('lobby.step2.crumb')}</b></>}
+      footer={(
+        <>
+          <span className="tb-hint">{lb.problems.length ? t('lobby.start_when_ready') : t('lobby.all_ready')}</span>
+          {err && <div className="notice err" role="alert" data-testid="lobby-error">{err}</div>}
+          <button className="tb-btn primary big" style={{ width: 'auto' }} disabled={busy || lb.problems.length > 0} onClick={() => void start()} data-testid="lobby-start">
+            {t('lobby.start')}
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+        </>
+      )}>
+      <div className="tb-status" data-testid="lobby-status">
+        <span className="tb-status-dot" aria-hidden="true" />
+        <div>
+          <strong>{t(solo ? 'lobby.status.local' : lb.mode === 'gm' ? 'lobby.status.gm' : 'lobby.status.phones')}</strong>
+          <div className="tb-hint">{t(solo ? 'lobby.status.local_hint' : 'lobby.status.phones_hint')}</div>
+          <div className="tb-hint" data-testid="lobby-ready-count">{t('lobby.ready_count', { ready, count: lb.seats.length })}</div>
+        </div>
       </div>
-      <p className="muted" data-testid="lobby-fixed">{t('lobby.fixed', { dice: t(`play.dice.${s.dice_mode}`), death: t(`lobby.death.${s.death_mode}`), n: s.hero_count })}</p>
+      <p className="tb-fixed" data-testid="lobby-fixed">{t('lobby.fixed', { dice: t(`play.dice.${s.dice_mode}`), death: t(`lobby.death.${s.death_mode}`), n: s.hero_count })}</p>
       {!solo && (
         // D20: phones need the local network — offered right here, and a shown invitation is re-issued with the
         // real address/QR as soon as it is switched on
-        <LanPanel testPrefix="lobby-lan" onChange={(on) => { if (invite) void run(async () => setInvite(on ? await lobbyApi.invite(pid, invite.role as 'hero' | 'gm_remote') : { ...invite, urls: [], qr_svg: null, lan_enabled: false })); }} />
-      )}
-      {!solo && (
-        <div className="row">
-          <button onClick={() => void run(async () => setInvite(await lobbyApi.invite(pid, 'hero')))} data-testid="lobby-invite">{t('lobby.invite_hero')}</button>
-          {lb.mode === 'gm' && <button onClick={() => void run(async () => setInvite(await lobbyApi.invite(pid, 'gm_remote')))} data-testid="lobby-invite-gm">{t('lobby.invite_gm_remote')}</button>}
+        <div className="card-section">
+          <LanPanel testPrefix="lobby-lan" onChange={(on) => { if (invite) void run(async () => setInvite(on ? await lobbyApi.invite(pid, invite.role as 'hero' | 'gm_remote') : { ...invite, urls: [], qr_svg: null, lan_enabled: false })); }} />
+          <div className="row">
+            <button onClick={() => void run(async () => setInvite(await lobbyApi.invite(pid, 'hero')))} data-testid="lobby-invite">{t('lobby.invite_hero')}</button>
+            {lb.mode === 'gm' && <button onClick={() => void run(async () => setInvite(await lobbyApi.invite(pid, 'gm_remote')))} data-testid="lobby-invite-gm">{t('lobby.invite_gm_remote')}</button>}
+          </div>
+          {invite && <InviteCard invite={invite} />}
         </div>
       )}
-      {invite && <InviteCard invite={invite} />}
-      <ul className="seats" data-testid="lobby-seats">
+      <ul className="tb-seats seats" data-testid="lobby-seats">
         {lb.seats.map((seat) => (
           <li key={seat.seat} className="seat card-section" data-testid={`seat-${seat.seat}`}>
             <SeatRow seat={seat} lb={lb} />
             {solo && !seat.ready && <SoloSeat pid={pid} lb={lb} seat={seat} onChange={refresh} />}
             {solo && seat.ready && <button disabled={busy} onClick={() => void run(() => lobbyApi.ready(pid, seat.seat, false))}>{t('lobby.change')}</button>}
+            {!solo && !seat.claimed && <p className="muted">{t('lobby.waiting_phone')}</p>}
             {!solo && seat.claimed && seat.owner_kind === 'device' && !seat.connected && (
               <button disabled={busy} onClick={() => void run(() => lobbyApi.release(pid, seat.seat))} data-testid={`seat-release-${seat.seat}`}>{t('lobby.release')}</button>
             )}
@@ -227,16 +310,11 @@ function LobbyStep2({ pid, lb, refresh }: { pid: string; lb: Lobby; refresh: () 
         ))}
       </ul>
       {lb.problems.length > 0 && (
-        <ul className="muted small" data-testid="lobby-problems">
+        <ul className="tb-problems" data-testid="lobby-problems">
           {lb.problems.map((p, i) => <li key={i}>{t(`lobby.problem.${p.code}`, { seat: p.seat ?? '' })}</li>)}
         </ul>
       )}
-      {err && <div className="notice err" role="alert" data-testid="lobby-error">{err}</div>}
-      <div className="row">
-        <span className="grow" />
-        <button className="primary" disabled={busy || lb.problems.length > 0} onClick={() => void start()} data-testid="lobby-start">{t('lobby.start')}</button>
-      </div>
-    </section>
+    </Modal>
   );
 }
 
@@ -253,6 +331,17 @@ export function InviteCard({ invite }: { invite: Invite }) {
     if (!url) return;
     try { await navigator.clipboard.writeText(url); setCopied(true); window.setTimeout(() => setCopied(false), 2500); } catch { setCopied(false); }
   };
+  useEffect(() => {
+    if (!big) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setBig(false);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [big]);
   return (
     <div className="invite card-section" data-testid="lobby-pairing">
       {qr && (
