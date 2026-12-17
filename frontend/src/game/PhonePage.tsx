@@ -221,8 +221,11 @@ function PhoneHero({ g }: { g: GameHandle }) {
   const isLegal = !!sel && reachable.some(([x, y]) => x === sel.x && y === sel.y);
   const target = sel ? view.enemies.find((e) => e.pos.x === sel.x && e.pos.y === sel.y && e.alive)?.id ?? null : null;
   const cmd = async (type: string, payload?: Record<string, unknown>) => {   // P6: see CLOSES_PANEL
+    const from = sel;   // the panel this command came from
     const r = await g.command(type, payload);
-    if (r?.status === 'committed' && CLOSES_PANEL.has(type)) setSel(null);
+    // close only THAT panel: when the answer is late the player may already have picked another cell (the
+    // intermittent e2e failure: a late move answer wiped the next cell's panel)
+    if (r?.status === 'committed' && CLOSES_PANEL.has(type)) setSel((cur) => (cur === from ? null : cur));
     return r;
   };
   useEffect(() => {

@@ -69,8 +69,11 @@ export function SoloScreen({ pid, g }: { pid: string; g: GameHandle }) {
   }
   // P6: a committed map action closes the cell panel it came from (no stale buttons of a used object / taken item)
   const cmd = async (type: string, payload?: Record<string, unknown>) => {
+    const from = sel;   // the panel this command came from
     const r = await g.command(type, payload);
-    if (r?.status === 'committed' && CLOSES_PANEL.has(type)) setSel(null);
+    // close only THAT panel: when the answer is late the player may already have picked another cell (the
+    // intermittent e2e failure: a late move answer wiped the next cell's panel)
+    if (r?.status === 'committed' && CLOSES_PANEL.has(type)) setSel((cur) => (cur === from ? null : cur));
     return r;
   };
 
