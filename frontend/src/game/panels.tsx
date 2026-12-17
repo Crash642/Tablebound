@@ -416,7 +416,7 @@ export function TurnBanner({ view }: { view: GameView }) {
     const id = window.setTimeout(() => setShown((k) => (k === key ? null : k)), 3500);
     return () => window.clearTimeout(id);
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (shown !== key) return null;
+  if (shown !== key || view.outcome) return null;
   return (
     <div className="g-turn-banner" role="status" data-testid="turn-banner">
       {t('play.turn_banner', { n: view.round, who: charName(view, view.turn.active) })}

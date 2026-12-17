@@ -20,7 +20,7 @@ export const ENEMY = 'enemy.bandit.thug';
  * a 8×6 hall, a chest with a minor healing potion next to the start, a nailed crate (forcing it is a
  * meaningful check), optionally a bandit further away for the GM tests.
  */
-export async function publishCampaign(request: APIRequestContext, tag: string, opts: { enemy?: boolean; maxHeroes?: number; deathModes?: string[]; narrative?: boolean } = {}): Promise<{ id: string; name: string }> {
+export async function publishCampaign(request: APIRequestContext, tag: string, opts: { enemy?: boolean; maxHeroes?: number; deathModes?: string[]; narrative?: boolean; ending?: boolean } = {}): Promise<{ id: string; name: string }> {
   const stamp = `${tag}${Date.now() % 1000000}`;
   const mapId = `play.map.${stamp}`, cid = `play.camp.${stamp}`, name = `Зал испытаний ${stamp}`;
   const map = await request.post('/api/v2/maps', { data: { map: {
@@ -44,10 +44,14 @@ export async function publishCampaign(request: APIRequestContext, tag: string, o
       // D2-08: two author narrations (big events) on cells near the start
       ...(opts.narrative ? { narrative: [{ id: 'n1', area: [{ x: 0, y: 2, w: 1, h: 1 }], text_id: 'n1.text' },
         { id: 'n2', area: [{ x: 2, y: 3, w: 1, h: 1 }], text_id: 'n2.text' }] } : {}) },
-      { id: 's2', map_id: mapId, map_version: 1, name: 'Выход', role: 'terminal', outcome: 'victory' }],
+      { id: 's2', map_id: mapId, map_version: 1, name: 'Выход', role: 'terminal', outcome: 'victory',
+        // the ending's own narration, shown on entering the final scene
+        ...(opts.ending ? { narrative: [{ id: 'end', text_id: 'end.text' }] } : {}) }],
     transitions: [{ id: 't1', from_scene: 's1', from_point: 'exit1', to_scene: 's2', to_point: 'entry1' }],
     start_scene: 's1', start_point: 'entry1',
-    ...(opts.narrative ? { texts: { 'n1.text': 'Под ногами скрипят старые доски.', 'n2.text': 'Из темноты тянет холодом.' } } : {}),
+    ...(opts.narrative || opts.ending ? { texts: {
+      ...(opts.narrative ? { 'n1.text': 'Под ногами скрипят старые доски.', 'n2.text': 'Из темноты тянет холодом.' } : {}),
+      ...(opts.ending ? { 'end.text': 'Двери зала закрываются за вами. Испытание пройдено.' } : {}) } } : {}),
   } } });
   expect(camp.status(), await camp.text()).toBe(201);
   const pub = await request.post(`/api/v2/campaigns/${cid}/publish`);
