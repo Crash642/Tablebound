@@ -9,7 +9,7 @@
     <a href="docs/USER_GUIDE.ru.md">Руководство пользователя</a>
   </p>
   <p>
-    <img src="https://img.shields.io/badge/version-0.2.0-B68A50?style=flat-square" alt="Version 0.2.0">
+    <img src="https://img.shields.io/badge/version-0.3.0-B68A50?style=flat-square" alt="Version 0.3.0">
     <img src="https://img.shields.io/badge/local--first-offline%20runtime-526B52?style=flat-square" alt="Local-first">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-526B52?style=flat-square" alt="MIT license"></a>
   </p>
@@ -18,7 +18,7 @@
 Tablebound was born as a gift for cozy game nights for two or a small group. The computer shows the shared board, on a monitor or projected onto the table. Each player runs a hero from their phone, or one player plays alone at the computer. One rules engine runs turn-based fights, skill checks, conversations and events. No internet, account or cloud service is needed.
 
 > [!NOTE]
-> **Version 0.2.0.** The six built-in adventures can be played from start to finish. Automated tests and interface runs check this. A real projector, a phone on home Wi‑Fi and a low-end PC are checked by hand with the checklist in the [user guide](docs/USER_GUIDE.md#check-it-on-your-hardware). Those results depend on the hardware. The interface is in Russian and English; the built-in adventures are in Russian.
+> **Version 0.3.0.** The two built-in campaigns can be played from start to finish. Automated tests and interface runs check this. A real projector, a phone on home Wi‑Fi and a low-end PC are checked by hand with the checklist in the [user guide](docs/USER_GUIDE.md#check-it-on-your-hardware). Those results depend on the hardware. The interface is in Russian and English; the built-in adventures are in Russian.
 
 ## Ways to play
 
@@ -29,7 +29,7 @@ Tablebound was born as a gift for cozy game nights for two or a small group. The
 | **Free table** | Maps and surroundings for your own tabletop game: no story, the table decides. |
 | AI adventure | Not available yet: the menu entry is disabled. |
 
-Built-in adventures: «Ключ и дверь» (a 10-minute tutorial), «Письмо мельника», «Дорога в тумане», «Ярмарочная арена» and «Чёрная башня», for 1–2 heroes. The free-table set «Придорожный тракт» takes up to 4 heroes. Each comes with ready-made heroes, ten of them marked as recommended, and you can also create your own.
+Built-in campaigns: «Ведьмы» (after O. Somov's «Киевские ведьмы», 1833) and «Царство теней» (after R. E. Howard's «The Shadow Kingdom», 1929), both public domain, adapted with a local model. Each has its own map backgrounds and a voiced narrator (the text is always shown too). The free-table set «Придорожный тракт» takes up to 4 heroes. Each offers ten ready-made heroes, and you can also create your own.
 
 ## What is inside
 
@@ -45,7 +45,7 @@ Built-in adventures: «Ключ и дверь» (a 10-minute tutorial), «Пис
 
 ## Your first evening
 
-**Windows 10/11 installer.** Build it with `desktop\build.ps1` (see the [developer guide](docs/DEVELOPMENT.ru.md#сборка-установщика-windows), in Russian) or use a `Tablebound-Setup-0.2.0.exe` someone gave you. It installs without admin rights and needs neither Python nor Node.js.
+**Windows 10/11 installer.** Build it with `desktop\build.ps1` (see the [developer guide](docs/DEVELOPMENT.ru.md#сборка-установщика-windows), in Russian) or use a `Tablebound-Setup-0.3.0.exe` someone gave you. It installs without admin rights and needs neither Python nor Node.js.
 
 **From source.** Install [Python 3.12+](https://www.python.org/downloads/) (tick «Add python.exe to PATH») and [Node.js LTS](https://nodejs.org/), then double-click `start.bat`. The first start downloads dependencies and builds the UI, so it needs the internet; after that the program runs offline at `http://127.0.0.1:8000/`.
 

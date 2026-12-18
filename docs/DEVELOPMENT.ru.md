@@ -61,7 +61,8 @@ npx playwright test -c playwright.play.config.ts --browser=webkit   # те же 
 | Команда (из корня) | Что делает |
 | --- | --- |
 | `backend\.venv\Scripts\python -m tools.corpus.generate [--check]` | Детерминированно генерирует корпус контента `backend/content/library/core` и тестовый набор `testsets/scifi`; `--check` сравнивает с файлами в git |
-| `backend\.venv\Scripts\python -X utf8 tools\balance\heroes.py [--all] [--seeds N] [--baseline]` | Числа готовых героев и seeded-прогоны «Чёрной башни» на настоящем движке; единственный источник таблиц [BALANCE.md](BALANCE.md) |
+| `backend\.venv\Scripts\python -X utf8 tools\balance\campaigns.py [--seeds N] [--companion <шаблон>] [--out f.json]` | Seeded-прогоны «Ведьм» и «Царства теней» автоигроком для каждого готового героя (соло или с напарником); источник таблиц кампаний в [BALANCE.md](BALANCE.md) |
+| `backend\.venv\Scripts\python -X utf8 tools\balance\heroes.py [--all] [--seeds N] [--baseline]` | Числа готовых героев и seeded-прогоны тестовой «Чёрной башни» (фикстура) на настоящем движке |
 | `backend\.venv\Scripts\python tools\perf\p01_writes.py --out <папка> [--commands N]` | Записи в БД на команду, задержки, рост БД/WAL |
 | `backend\.venv\Scripts\python tools\perf\p02_lifecycle.py --out <папка>` | Цикл «сохранить и завершить → перезапуск → продолжить», выход без сохранения, сбой записи, аварийное завершение |
 | `backend\.venv\Scripts\python tools\perf\p04_ws.py --out <папка>` | Трафик WebSocket по ролям, задержка, переподключение, проверка утечки секретов |
@@ -83,6 +84,8 @@ npx playwright test -c playwright.play.config.ts --browser=webkit   # те же 
 | `adapt run --source <текст> --campaign <id> --prefix <p.> [--model M]` / `adapt status --campaign <id>` | Поэтапная адаптация текста в кампанию с проверкой, импортом и автопрохождением |
 | `adapt canon --source <текст> --campaign <id>` | Только чтение источника и факты канона (этапы a/b) — основа для ручного плана |
 | `adapt full --source <текст> --plan <plan.json> --campaign <id> --prefix <p.>` | Полная кампания по готовому плану (`tools/llm/plans/*.json`): канон, план проверяется кодом, затем объекты, враги, сюжет, тексты точек, карты, картинки, значки, сборка, импорт и автопрохождение |
+| `mapart submit` / `mapart compose [--campaign …] [--sheet f.png]` | Фоны карт: модель рисует наборы плиток (SVG → PNG, проверка заливки, прозрачности и контраста), код раскладывает их по маске каждой карты и проверяет совпадение (≥ 97 %); PNG и `media/asset_manifest.json` кампании |
+| `voice [--campaign …] [--force] [--dry]` | Озвучка точек повествования: Silero TTS v5 (голос aidar) в отдельном окружении TTS, ударения имён, OGG в медиапакет кампании, привязка к sha256 текста (`media/voice_index.json`); модель не входит в репозиторий |
 
 Задача — JSON в `work/queue`: вид (`defs`, `json`, `prose`, `svg_icon`, `map`, `svg_map`, `assemble`, `import_play`), параметры, зависимости и число попыток. Каждый ответ модели проверяется схемой (ограниченная генерация по JSON Schema с перечнями существующих id), проверками каталога, автобалансом и языковыми проверками; при ошибках модель получает список ошибок и правит только их. Принятый результат (`work/out/<id>/result.json`) повторно не генерируется: обработчик после сбоя, остановки или перезапуска продолжает с первой незавершённой задачи. Источник истины для кампании — реестр `work/campaigns/<id>/registry.json` (факты, персонажи, места, принятые id). Сгенерированный контент живёт только в `work/campaigns/<id>` и попадает в игру через импорт пакета после полной проверки движком.
 

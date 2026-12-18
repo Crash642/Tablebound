@@ -6,7 +6,7 @@ Tablebound is a turn-based game for friends around one table. The computer shows
 
 ## Install and start
 
-- **Installer:** run `Tablebound-Setup-0.2.0.exe`. It installs per user into `%LOCALAPPDATA%\Programs\Tablebound` without admin rights. The installer is unsigned, so Windows SmartScreen may warn: choose «More info» → «Run anyway».
+- **Installer:** run `Tablebound-Setup-0.3.0.exe`. It installs per user into `%LOCALAPPDATA%\Programs\Tablebound` without admin rights. The installer is unsigned, so Windows SmartScreen may warn: choose «More info» → «Run anyway».
 - **From source:** install Python 3.12+ (tick «Add python.exe to PATH») and Node.js LTS, then double-click `start.bat`. The first start needs the internet to fetch dependencies; after that the app opens at `http://127.0.0.1:8000/`.
 
 Starting the app a second time on the same data shows a message instead of running a second copy.
@@ -65,4 +65,4 @@ Automated tests cover the maths and the browser interface. They do not replace r
 - **Projector:** ±5 mm at the centre and edges.
 - **Each phone:** connects by QR and by PIN, plays a turn, and reconnects after Wi‑Fi is off for 10–20 s.
 - **iPhone Safari:** the same, plus rotation and returning from the background.
-- **Low-end PC:** the short «Ключ и дверь» adventure from start to end, then save and continue.
+- **Low-end PC:** the first scenes of «Ведьмы» with the voice-over on, then save and continue; turns without noticeable delay.
