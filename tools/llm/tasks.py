@@ -610,4 +610,6 @@ class SvgMap(Handler):
         return {"svg": code, "tiles": d, "facts": facts}, probs
 
 
+from . import mapart  # noqa: E402,F401  (registers the svg_tileset handler: map backgrounds, §11)
+
 __all__ = ["base_catalog", "catalog_with", "campaign_defs", "registry", "ACCEPTORS", "DONE_HOOKS", "map_problems", "build_mask", "seal", "compose_map"]

@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Cell, MapDef, NarrativePoint, Placement } from '../../api/types';
 import { useT } from '../../i18n';
+import { imageSrc } from '../../game/api';
 
 export function ScenePreview({ map, placements, selected, onCell, points = [], armed, hint, focus }: {
   map: MapDef; placements: Placement[]; selected: string | null; onCell: (c: Cell) => void;
@@ -22,7 +23,7 @@ export function ScenePreview({ map, placements, selected, onCell, points = [], a
     if (!map.image) return;
     const i = new Image();
     i.onload = () => setImg(i);
-    i.src = `/api/assets/${encodeURIComponent(map.image)}`;
+    i.src = imageSrc(map.image);
   }, [map.image]);
   const W = 560;
   const cell = g ? Math.min(W / g.cols, 360 / g.rows) : 0;

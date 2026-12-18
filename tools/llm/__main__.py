@@ -9,6 +9,7 @@
     python -m tools.llm cancel <job> | retry <job> | stop [--now]
     python -m tools.llm bench …                        # model comparison (tools/llm/bench.py)
     python -m tools.llm adapt …                        # staged literary adaptation (tools/llm/pipeline.py)
+    python -m tools.llm mapart submit|compose …        # map backgrounds from model tile sets (tools/llm/mapart.py)
 """
 
 from __future__ import annotations
@@ -52,6 +53,8 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("bench")
     s.add_argument("rest", nargs=argparse.REMAINDER)
     s = sub.add_parser("adapt")
+    s.add_argument("rest", nargs=argparse.REMAINDER)
+    s = sub.add_parser("mapart")
     s.add_argument("rest", nargs=argparse.REMAINDER)
     a = ap.parse_args(argv)
     q = jobs.Queue()
@@ -117,6 +120,9 @@ def main(argv: list[str] | None = None) -> int:
     elif a.cmd == "bench":
         from . import bench
         return bench.main(a.rest)
+    elif a.cmd == "mapart":
+        from . import mapart
+        return mapart.main(a.rest)
     elif a.cmd == "adapt":
         from . import pipeline
         return pipeline.main(a.rest)

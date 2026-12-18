@@ -15,6 +15,7 @@ import { useT } from '../../i18n';
 import { RefSelect } from '../forms/fields';
 import { localId, newId } from '../ids';
 import { useLibraryIndex } from '../libraryIndex';
+import { imageSrc } from '../../game/api';
 
 /** D4 v3 tool column: one tool = one meaning, each with a hint; random filling and clearing are actions. */
 const TOOLS = ['select', 'block', 'erase', 'region', 'unzone', 'point', 'object', 'remove', 'story'] as const;
@@ -498,7 +499,7 @@ function MapCanvas({ map, tool, pointKind, regionPurpose, objectRef, update, onS
     const i = new Image();
     i.onload = () => setImg(i);
     i.onerror = () => setImgErr(true);
-    i.src = `/api/assets/${encodeURIComponent(map.image)}`;
+    i.src = imageSrc(map.image);
   }, [map.image]);
 
   const fit = useCallback(() => setView(fitView(extent.w, extent.h, size.w, size.h)), [extent, size]);

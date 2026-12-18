@@ -1,0 +1,205 @@
+{
+ "schema": "tablebound.local_asset_manifest/1",
+ "assets": [
+  {
+   "id": "wt.map.fair.bg",
+   "status": "selected",
+   "kind": "map",
+   "file": "wt.map.fair.bg.png",
+   "bytes": 219980,
+   "sha256": "573aad8aecab835547b13044188c551558847aa9b87d24745adca674a1f8428a",
+   "license": "original",
+   "author": "Tablebound (локальная генерация: плитки — локальная модель, сборка — код)",
+   "attribution": "",
+   "tags": [
+    "witches",
+    "village",
+    "background"
+   ],
+   "source": {
+    "tool": "tools/llm/mapart.py",
+    "tileset_job": "mapart--tiles-village"
+   },
+   "transformations": [
+    "tile layout by the map mask",
+    "contact shadow",
+    "decor scatter"
+   ]
+  },
+  {
+   "id": "wt.map.yard.bg",
+   "status": "selected",
+   "kind": "map",
+   "file": "wt.map.yard.bg.png",
+   "bytes": 233242,
+   "sha256": "c351cb6b428166abb2ec421950f4e6063f6855107d4545df721cf68205ce787b",
+   "license": "original",
+   "author": "Tablebound (локальная генерация: плитки — локальная модель, сборка — код)",
+   "attribution": "",
+   "tags": [
+    "witches",
+    "village",
+    "background"
+   ],
+   "source": {
+    "tool": "tools/llm/mapart.py",
+    "tileset_job": "mapart--tiles-village"
+   },
+   "transformations": [
+    "tile layout by the map mask",
+    "contact shadow",
+    "decor scatter"
+   ]
+  },
+  {
+   "id": "wt.map.epilogue.bg",
+   "status": "selected",
+   "kind": "map",
+   "file": "wt.map.epilogue.bg.png",
+   "bytes": 147472,
+   "sha256": "2f126e338e20facf9e5c90e08fc6c3e2556a353a6e1dd7afcbae77f0fcb1f7e2",
+   "license": "original",
+   "author": "Tablebound (локальная генерация: плитки — локальная модель, сборка — код)",
+   "attribution": "",
+   "tags": [
+    "witches",
+    "village",
+    "background"
+   ],
+   "source": {
+    "tool": "tools/llm/mapart.py",
+    "tileset_job": "mapart--tiles-village"
+   },
+   "transformations": [
+    "tile layout by the map mask",
+    "contact shadow",
+    "decor scatter"
+   ]
+  },
+  {
+   "id": "wt.map.forest.bg",
+   "status": "selected",
+   "kind": "map",
+   "file": "wt.map.forest.bg.png",
+   "bytes": 268479,
+   "sha256": "f30f0fad19f1504456e7d020762f5758bf485b61a39b8ea5c0b8e26b4095ec13",
+   "license": "original",
+   "author": "Tablebound (локальная генерация: плитки — локальная модель, сборка — код)",
+   "attribution": "",
+   "tags": [
+    "witches",
+    "forest",
+    "background"
+   ],
+   "source": {
+    "tool": "tools/llm/mapart.py",
+    "tileset_job": "mapart--tiles-forest"
+   },
+   "transformations": [
+    "tile layout by the map mask",
+    "contact shadow",
+    "decor scatter"
+   ]
+  },
+  {
+   "id": "wt.map.mill.bg",
+   "status": "selected",
+   "kind": "map",
+   "file": "wt.map.mill.bg.png",
+   "bytes": 116929,
+   "sha256": "92e57c2cdd2f2990ebe6b677aca8621474543cf917902d4ae98bfb543758d802",
+   "license": "original",
+   "author": "Tablebound (локальная генерация: плитки — локальная модель, сборка — код)",
+   "attribution": "",
+   "tags": [
+    "witches",
+    "mill",
+    "background"
+   ],
+   "source": {
+    "tool": "tools/llm/mapart.py",
+    "tileset_job": "mapart--tiles-mill"
+   },
+   "transformations": [
+    "tile layout by the map mask",
+    "contact shadow",
+    "decor scatter"
+   ]
+  },
+  {
+   "id": "wt.map.mountain.bg",
+   "status": "selected",
+   "kind": "map",
+   "file": "wt.map.mountain.bg.png",
+   "bytes": 201569,
+   "sha256": "6fd1e97a5ec1f4a1ca8e2bb7ea4854aa7d29651774b20fa296006a6a87df85ad",
+   "license": "original",
+   "author": "Tablebound (локальная генерация: плитки — локальная модель, сборка — код)",
+   "attribution": "",
+   "tags": [
+    "witches",
+    "mountain",
+    "background"
+   ],
+   "source": {
+    "tool": "tools/llm/mapart.py",
+    "tileset_job": "mapart--tiles-mountain"
+   },
+   "transformations": [
+    "tile layout by the map mask",
+    "contact shadow",
+    "decor scatter"
+   ]
+  },
+  {
+   "id": "wt.map.hut.bg",
+   "status": "selected",
+   "kind": "map",
+   "file": "wt.map.hut.bg.png",
+   "bytes": 58772,
+   "sha256": "da0a5498e317d1bc60a4e52e2d0fc377674f567d98b9845f4eee874d4f263721",
+   "license": "original",
+   "author": "Tablebound (локальная генерация: плитки — локальная модель, сборка — код)",
+   "attribution": "",
+   "tags": [
+    "witches",
+    "hut",
+    "background"
+   ],
+   "source": {
+    "tool": "tools/llm/mapart.py",
+    "tileset_job": "mapart--tiles-hut"
+   },
+   "transformations": [
+    "tile layout by the map mask",
+    "contact shadow",
+    "decor scatter"
+   ]
+  },
+  {
+   "id": "wt.map.cellar.bg",
+   "status": "selected",
+   "kind": "map",
+   "file": "wt.map.cellar.bg.png",
+   "bytes": 52020,
+   "sha256": "30858a33959839c6b3a4424cbfa53ee11a2cfbe8f4bcb746b8e737fe597a00d2",
+   "license": "original",
+   "author": "Tablebound (локальная генерация: плитки — локальная модель, сборка — код)",
+   "attribution": "",
+   "tags": [
+    "witches",
+    "hut",
+    "background"
+   ],
+   "source": {
+    "tool": "tools/llm/mapart.py",
+    "tileset_job": "mapart--tiles-hut"
+   },
+   "transformations": [
+    "tile layout by the map mask",
+    "contact shadow",
+    "decor scatter"
+   ]
+  }
+ ]
+}

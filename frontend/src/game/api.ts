@@ -117,6 +117,12 @@ export function mediaObjectUrl(id: string): Promise<string | null> {
   return p;
 }
 
+/** The picture URL of a map/scene background on this computer (workshop, no device token): a legacy upload by its
+ * sha256 from /api/assets, any other id from the media layer — the same rule the game board uses. */
+export function imageSrc(id: string): string {
+  return /^[0-9a-f]{64}$/.test(id) ? `/api/assets/${id}` : `${V2}/media/${enc(id)}`;
+}
+
 // ------------------------------------------------------------------ ids
 
 /** 32 hex chars; crypto.getRandomValues works on plain-http LAN pages where randomUUID does not. */

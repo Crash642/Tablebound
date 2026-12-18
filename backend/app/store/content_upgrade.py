@@ -133,7 +133,7 @@ def record_fresh_install(store: Store, core_dir: Path | None = None, campaigns_d
 def upgrade_builtin_content(store: Store, *, core_dir: Path | None = None, campaigns_dir: Path | None = None,
                             ids: list[str] | None = None, force: bool = False) -> dict:
     """See the module docstring. Returns a report; never raises for content problems (they are reported)."""
-    from app.game.builtin_campaigns import builtin_ids, load_builtin
+    from app.game.builtin_campaigns import builtin_ids, import_media, load_builtin
     from app.store.campaigns import Campaigns, validate_campaign
     from app.store.errors import StoreError
     from app.store.library import Library, validate_definition
@@ -180,6 +180,9 @@ def upgrade_builtin_content(store: Store, *, core_dir: Path | None = None, campa
         report["campaigns"][cid] = entry
         try:
             b = load_builtin(cid, campaigns_dir)
+            pics = import_media(store, b)          # the campaign's own map backgrounds (idempotent)
+            if pics is not None:
+                entry["media"] = pics
             # campaign definitions: missing -> import; changed and untouched -> new version
             have = lib.all_current()
             missing = [d for d in b.defs if d["id"] not in have]

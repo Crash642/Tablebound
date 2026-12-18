@@ -90,6 +90,7 @@ Python and Node.js themselves are required at runtime and are distributed under 
 | `tools/llm/sources/howard_shadow_kingdom.txt` | Robert E. Howard, «The Shadow Kingdom» (Weird Tales, 1929), text from Project Gutenberg eBook #70830 with the Gutenberg header and licence removed | Public domain (U.S. copyright not renewed; author died 1936) |
 | `tools/llm/sources/somov_vedmy.txt` | O. M. Somov, «Киевские ведьмы» (1833), text from ru.wikisource.org | Public domain (author died 1833) |
 | Map, token and interface icons (`frontend/src/game/icons.ts`, `frontend/src/app/menu/art.tsx`) | Drawn in code for this project | MIT, as part of Tablebound |
+| Map backgrounds of the built-in campaigns (`backend/content/campaigns/*/media/*.png`) | Tile sets drawn as SVG by a local model (gemma, run offline by `tools/llm/mapart.py`) and laid out by code over each map's own mask; no third-party images or game assets | MIT, as part of Tablebound |
 
 No fonts, icon packs, sounds or game rules text from third parties are included. The UI uses system fonts. The menu has an empty slot for a local ambience file (`frontend/public/audio/menu-ambient.ogg`, not in Git); nothing plays without it.
 

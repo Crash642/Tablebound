@@ -1,0 +1,255 @@
+{
+ "schema": "tablebound.local_asset_manifest/1",
+ "assets": [
+  {
+   "id": "sk.map.hall.bg",
+   "status": "selected",
+   "kind": "map",
+   "file": "sk.map.hall.bg.png",
+   "bytes": 190066,
+   "sha256": "9d2b2d7eb2cfdfef4c3bd3cd1d0d49c68b82f274893e9fdd9ab6bf899e5cdf26",
+   "license": "original",
+   "author": "Tablebound (локальная генерация: плитки — локальная модель, сборка — код)",
+   "attribution": "",
+   "tags": [
+    "shadow_kingdom",
+    "palace",
+    "background"
+   ],
+   "source": {
+    "tool": "tools/llm/mapart.py",
+    "tileset_job": "mapart--tiles-palace"
+   },
+   "transformations": [
+    "tile layout by the map mask",
+    "contact shadow",
+    "decor scatter"
+   ]
+  },
+  {
+   "id": "sk.map.council.bg",
+   "status": "selected",
+   "kind": "map",
+   "file": "sk.map.council.bg.png",
+   "bytes": 145365,
+   "sha256": "3a7f0f99bf3128dc3aa6a78ed03a5704460f8948dfb2a143ad32964b0afb576e",
+   "license": "original",
+   "author": "Tablebound (локальная генерация: плитки — локальная модель, сборка — код)",
+   "attribution": "",
+   "tags": [
+    "shadow_kingdom",
+    "palace",
+    "background"
+   ],
+   "source": {
+    "tool": "tools/llm/mapart.py",
+    "tileset_job": "mapart--tiles-palace"
+   },
+   "transformations": [
+    "tile layout by the map mask",
+    "contact shadow",
+    "decor scatter"
+   ]
+  },
+  {
+   "id": "sk.map.epilogue.bg",
+   "status": "selected",
+   "kind": "map",
+   "file": "sk.map.epilogue.bg.png",
+   "bytes": 93955,
+   "sha256": "44b79768d996bf13659259b76c26224c9f8212a3f7e825ccb90592883e902fd0",
+   "license": "original",
+   "author": "Tablebound (локальная генерация: плитки — локальная модель, сборка — код)",
+   "attribution": "",
+   "tags": [
+    "shadow_kingdom",
+    "palace",
+    "background"
+   ],
+   "source": {
+    "tool": "tools/llm/mapart.py",
+    "tileset_job": "mapart--tiles-palace"
+   },
+   "transformations": [
+    "tile layout by the map mask",
+    "contact shadow",
+    "decor scatter"
+   ]
+  },
+  {
+   "id": "sk.map.tu-chamber.bg",
+   "status": "selected",
+   "kind": "map",
+   "file": "sk.map.tu-chamber.bg.png",
+   "bytes": 79023,
+   "sha256": "4772147c56f187e1adc60852ca0f2325aece4cc863b9dfdf849687690ae9f2e8",
+   "license": "original",
+   "author": "Tablebound (локальная генерация: плитки — локальная модель, сборка — код)",
+   "attribution": "",
+   "tags": [
+    "shadow_kingdom",
+    "palace",
+    "background"
+   ],
+   "source": {
+    "tool": "tools/llm/mapart.py",
+    "tileset_job": "mapart--tiles-palace"
+   },
+   "transformations": [
+    "tile layout by the map mask",
+    "contact shadow",
+    "decor scatter"
+   ]
+  },
+  {
+   "id": "sk.map.passages.bg",
+   "status": "selected",
+   "kind": "map",
+   "file": "sk.map.passages.bg.png",
+   "bytes": 204190,
+   "sha256": "ab10fae1b6f400590e5d95e23813d92db3bebfdd7ffffb892c3d56fae790495a",
+   "license": "original",
+   "author": "Tablebound (локальная генерация: плитки — локальная модель, сборка — код)",
+   "attribution": "",
+   "tags": [
+    "shadow_kingdom",
+    "passages",
+    "background"
+   ],
+   "source": {
+    "tool": "tools/llm/mapart.py",
+    "tileset_job": "mapart--tiles-passages"
+   },
+   "transformations": [
+    "tile layout by the map mask",
+    "contact shadow",
+    "decor scatter"
+   ]
+  },
+  {
+   "id": "sk.map.ambush.bg",
+   "status": "selected",
+   "kind": "map",
+   "file": "sk.map.ambush.bg.png",
+   "bytes": 94844,
+   "sha256": "09e8eda85662870da7b183678fd0e221585995552cec381032c523d3edf8e772",
+   "license": "original",
+   "author": "Tablebound (локальная генерация: плитки — локальная модель, сборка — код)",
+   "attribution": "",
+   "tags": [
+    "shadow_kingdom",
+    "passages",
+    "background"
+   ],
+   "source": {
+    "tool": "tools/llm/mapart.py",
+    "tileset_job": "mapart--tiles-passages"
+   },
+   "transformations": [
+    "tile layout by the map mask",
+    "contact shadow",
+    "decor scatter"
+   ]
+  },
+  {
+   "id": "sk.map.accursed.bg",
+   "status": "selected",
+   "kind": "map",
+   "file": "sk.map.accursed.bg.png",
+   "bytes": 139493,
+   "sha256": "36c6b99bd0f093492383ff6a6107a29ba24358bcf60e70bff864d5a09d787e9a",
+   "license": "original",
+   "author": "Tablebound (локальная генерация: плитки — локальная модель, сборка — код)",
+   "attribution": "",
+   "tags": [
+    "shadow_kingdom",
+    "passages",
+    "background"
+   ],
+   "source": {
+    "tool": "tools/llm/mapart.py",
+    "tileset_job": "mapart--tiles-passages"
+   },
+   "transformations": [
+    "tile layout by the map mask",
+    "contact shadow",
+    "decor scatter"
+   ]
+  },
+  {
+   "id": "sk.map.garden.bg",
+   "status": "selected",
+   "kind": "map",
+   "file": "sk.map.garden.bg.png",
+   "bytes": 151147,
+   "sha256": "5ba022975a8492708bb373c3ec583b0341f540060a3a6024c20b28dd4213d291",
+   "license": "original",
+   "author": "Tablebound (локальная генерация: плитки — локальная модель, сборка — код)",
+   "attribution": "",
+   "tags": [
+    "shadow_kingdom",
+    "garden",
+    "background"
+   ],
+   "source": {
+    "tool": "tools/llm/mapart.py",
+    "tileset_job": "mapart--tiles-garden"
+   },
+   "transformations": [
+    "tile layout by the map mask",
+    "contact shadow",
+    "decor scatter"
+   ]
+  },
+  {
+   "id": "sk.map.street.bg",
+   "status": "selected",
+   "kind": "map",
+   "file": "sk.map.street.bg.png",
+   "bytes": 242204,
+   "sha256": "df2ec8f6fab159407e2cb95cfd1721d3e4e4975e3584516705608b62118d6593",
+   "license": "original",
+   "author": "Tablebound (локальная генерация: плитки — локальная модель, сборка — код)",
+   "attribution": "",
+   "tags": [
+    "shadow_kingdom",
+    "street",
+    "background"
+   ],
+   "source": {
+    "tool": "tools/llm/mapart.py",
+    "tileset_job": "mapart--tiles-street"
+   },
+   "transformations": [
+    "tile layout by the map mask",
+    "contact shadow",
+    "decor scatter"
+   ]
+  },
+  {
+   "id": "sk.map.study.bg",
+   "status": "selected",
+   "kind": "map",
+   "file": "sk.map.study.bg.png",
+   "bytes": 117963,
+   "sha256": "ce8622473dd5ce98fdc722fbbfe0d60ff236e152677cd23591abd15af9cb9ac5",
+   "license": "original",
+   "author": "Tablebound (локальная генерация: плитки — локальная модель, сборка — код)",
+   "attribution": "",
+   "tags": [
+    "shadow_kingdom",
+    "study",
+    "background"
+   ],
+   "source": {
+    "tool": "tools/llm/mapart.py",
+    "tileset_job": "mapart--tiles-study"
+   },
+   "transformations": [
+    "tile layout by the map mask",
+    "contact shadow",
+    "decor scatter"
+   ]
+  }
+ ]
+}

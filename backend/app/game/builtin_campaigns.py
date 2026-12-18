@@ -199,6 +199,20 @@ def publish_builtin(b: Builtin, catalog: Catalog | None = None, *, version: int 
 
 # ------------------------------------------------------------------------------ store seeding
 
+def import_media(store: Any, b: Builtin) -> dict | None:
+    """The campaign's own media pack (``media/asset_manifest.json``: map backgrounds made by tools/llm/mapart.py,
+    the narration voice-over made by tools/llm/voice.py) through the ordinary validated media import (format,
+    size, sha256, safe paths, licence → exportable; idempotent). None when the campaign ships no media; the game
+    draws its own terrain and shows the text only then."""
+    from app.store import media
+
+    manifest = b.path / "media" / "asset_manifest.json"
+    if not manifest.is_file():
+        return None
+    rep = media.import_pack(store, manifest)
+    return {"imported": rep.get("imported", 0), "unchanged": rep.get("unchanged", 0), "problems": rep.get("problems", [])}
+
+
 def install_builtin(store: Any, ids: Iterable[str] | None = None, root: Path | None = None) -> dict:
     """Import + publish built-in campaigns into a format-2 store (idempotent).
 
@@ -221,6 +235,9 @@ def install_builtin(store: Any, ids: Iterable[str] | None = None, root: Path | N
         report["campaigns"][cid] = entry
         try:
             b = load_builtin(cid, root)
+            pics = import_media(store, b)
+            if pics is not None:
+                entry["media"] = pics
             have = set(lib.all_current())
             new_defs = [d for d in b.defs if d["id"] not in have]
             if new_defs:
@@ -248,4 +265,4 @@ def install_builtin(store: Any, ids: Iterable[str] | None = None, root: Path | N
 
 
 __all__ = ["Builtin", "BuiltinError", "CAMPAIGNS_DIR", "builtin_ids", "load_builtin", "load_all", "catalog_for",
-           "core_catalog", "core_definitions", "validate_builtin", "publish_builtin", "install_builtin"]
+           "core_catalog", "core_definitions", "validate_builtin", "publish_builtin", "install_builtin", "import_media"]

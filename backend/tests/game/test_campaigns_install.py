@@ -38,6 +38,8 @@ def test_install_into_temporary_store_is_idempotent(tmp_path):
             assert e["published"]["content_hash"] == publish_builtin(load_builtin(cid)).content_hash
         second = install_builtin(store)["campaigns"]
         for e in second.values():
+            media = e.pop("media", None)        # a campaign with a media pack: the second import changes nothing
+            assert media is None or (media["imported"] == 0 and not media["problems"]), media
             assert e == {"defs_imported": 0, "maps_created": 0, "draft": "kept", "published": "kept"}
     finally:
         close = getattr(store, "close", None)
