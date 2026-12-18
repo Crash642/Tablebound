@@ -37,6 +37,17 @@ log = logging.getLogger("tablebound.store")
 
 META_STAMP = "builtin_stamp"
 META_MANAGED = "builtin_managed"
+META_RETIRED = "builtin_retired"
+
+
+def retired_campaigns(store: Store) -> set[str]:
+    """Built-in campaigns an earlier build shipped and this one no longer does: kept with every published
+    version (a save pinned to one keeps working), only no longer offered for a new game."""
+    raw = _meta(store, META_RETIRED)
+    try:
+        return set(json.loads(raw)) if raw else set()
+    except ValueError:
+        return set()
 RULESETS_DIR = Path(__file__).resolve().parents[1] / "game" / "data"
 
 
@@ -47,11 +58,12 @@ def _canon(d: Any) -> str:
 def content_stamp(core_dir: Path | None = None, campaigns_dir: Path | None = None) -> str:
     """sha256 over every shipped content file (path + bytes, line endings normalised): core corpus, built-in
     campaigns, rulesets."""
-    from app.game.builtin_campaigns import CAMPAIGNS_DIR
+    from app.game.builtin_campaigns import CAMPAIGNS_DIR, EXTRA_CORE_DIRS
     from app.store.library import CORE_DIR
 
     h = hashlib.sha256()
-    for root in (core_dir or CORE_DIR, campaigns_dir or CAMPAIGNS_DIR, RULESETS_DIR):
+    extra = EXTRA_CORE_DIRS if core_dir is None else []
+    for root in (core_dir or CORE_DIR, *extra, campaigns_dir or CAMPAIGNS_DIR, RULESETS_DIR):
         if not root.is_dir():
             continue
         for p in sorted(root.rglob("*.json")):
@@ -90,13 +102,11 @@ def load_managed(store: Store) -> dict | None:
 
 
 def _core_ids(core_dir: Path | None) -> set[str]:
+    from app.game.builtin_campaigns import core_files
     from app.store.library import CORE_DIR
 
     ids: set[str] = set()
-    root = core_dir or CORE_DIR
-    for p in sorted(root.glob("*.json")) if root.is_dir() else []:
-        if p.name == "manifest.json":
-            continue
+    for p in core_files(core_dir or CORE_DIR, extras=core_dir is None):
         try:
             raw = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -234,9 +244,20 @@ def upgrade_builtin_content(store: Store, *, core_dir: Path | None = None, campa
             entry["error"] = type(e).__name__
             entry["message"] = str(e)[:300]
 
+    # 5. a built-in campaign this build no longer ships leaves the new-game catalog (the owner's edited ones stay)
+    shipped = set(ids if ids is not None else builtin_ids(campaigns_dir))
+    retired = set(retired_campaigns(store))
+    for cid in sorted(set(mdrafts) - shipped):
+        try:
+            if camps.get(cid)["rev"] == mdrafts[cid]:
+                retired.add(cid)
+        except StoreError:
+            continue
+    retired -= shipped
+    report["retired"] = sorted(retired)
     managed = {"core_ids": sorted(set(managed.get("core_ids") or []) | corpus_ids), "defs": mdefs,
                "drafts": mdrafts}
-    values = {META_MANAGED: _canon(managed)}
+    values = {META_MANAGED: _canon(managed), META_RETIRED: _canon(sorted(retired))}
     if not any("error" in e for e in report["campaigns"].values()):
         values[META_STAMP] = stamp        # a failed campaign is retried at the next start
     _set_meta(store, **values)

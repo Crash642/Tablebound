@@ -34,6 +34,7 @@ for p in (BACKEND, BACKEND / "tests"):
 from fastapi.testclient import TestClient  # noqa: E402
 from app.game import builtin_campaigns as _bc  # noqa: E402
 _bc.EXTRA_DIRS[:] = [ROOT / "backend" / "tests" / "fixtures" / "campaigns"]   # measured on the regression fixtures
+_bc.EXTRA_CORE_DIRS[:] = [ROOT / "backend" / "tests" / "fixtures" / "library" / "core"]
 from sqlalchemy import event  # noqa: E402
 
 P = "/api/v2/play"

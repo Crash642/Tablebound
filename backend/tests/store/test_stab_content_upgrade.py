@@ -14,7 +14,7 @@ import shutil
 
 import pytest
 
-from app.game.builtin_campaigns import builtin_ids, install_builtin
+from app.game.builtin_campaigns import EXTRA_CORE_DIRS, builtin_ids, install_builtin
 from app.game.world import CampaignVersion
 from app.play.lobby import allowed_templates, template_problem
 from app.store.campaigns import Campaigns
@@ -33,6 +33,12 @@ def _old_store(tmp_path):
     no record of managed content (legacy)."""
     core = tmp_path / "old_core"
     shutil.copytree(CORE_DIR, core)
+    for extra in EXTRA_CORE_DIRS:                 # the earlier build shipped the legacy templates in its core too
+        for f in extra.glob("*.json"):
+            if f.name == "manifest.json":
+                continue
+            mine = json.loads((core / f.name).read_text(encoding="utf-8")) if (core / f.name).exists() else []
+            (core / f.name).write_text(json.dumps(mine + json.loads(f.read_text(encoding="utf-8")), ensure_ascii=False), encoding="utf-8")
     p = core / "hero_template.json"
     data = json.loads(p.read_text(encoding="utf-8"))
     for t in data:
@@ -123,7 +129,7 @@ def test_every_supported_ready_made_hero_starts_every_builtin_campaign(fresh, ci
     supported = sorted(k for k, d in v["defs"].items() if d.get("kind") == "hero_template"
                        and d.get("status", "supported") == "supported")
     offered = [t["id"] for t in allowed_templates(v)]
-    assert sorted(offered) == supported and len(offered) == 50       # the recommended ones first (test_lobby)
+    assert sorted(offered) == supported and len(offered) >= 10       # the recommended ones first (test_lobby)
     for tid in offered:
         d = _start(v, tid)
         assert d.pt.started and d.pt.characters["a"].template_id == tid
@@ -141,3 +147,21 @@ def test_the_content_stamp_ignores_line_endings(tmp_path):
     assert content_stamp(lf, empty) == content_stamp(crlf, empty)
     (crlf / "sub" / "a.json").write_bytes(b'{\r\n  "id": "y"\r\n}\r\n')
     assert content_stamp(lf, empty) != content_stamp(crlf, empty)
+
+
+def test_a_builtin_no_longer_shipped_leaves_the_new_game_catalog_but_keeps_its_versions(tmp_path):
+    """An existing profile from a build that shipped Black Tower: after the update it is not offered for a new
+    game, its published version stays (a save pinned to it keeps working), the new campaigns appear."""
+    from app.store.content_upgrade import record_fresh_install, retired_campaigns
+    store = open_store(tmp_path / "data")
+    install_builtin(store, ids=["black_tower", "free_table_roadside"])
+    record_fresh_install(store)                                    # «black_tower» is a managed built-in now
+    camps = Campaigns(store)
+    assert "black_tower" in {c["campaign_id"] for c in camps.launch_catalog()}
+    rep = upgrade_builtin_content(store, ids=["free_table_roadside", "witches", "shadow_kingdom"], force=True)
+    assert rep["retired"] == ["black_tower"]
+    offered = {c["campaign_id"] for c in camps.launch_catalog()}
+    assert "black_tower" not in offered and {"witches", "shadow_kingdom", "free_table_roadside"} <= offered
+    assert camps.get_version("black_tower", 1)["campaign_id"] == "black_tower"     # pinned saves keep working
+    assert retired_campaigns(store) == {"black_tower"}
+    store.close()

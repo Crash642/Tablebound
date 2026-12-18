@@ -1,6 +1,7 @@
 """Corpus generator entry point (pure stdlib, deterministic from seed + generator version).
 
     python -m tools.corpus.generate                 # writes backend/content/library/{core,testsets/scifi}
+                                                    # and the legacy test library (backend/tests/fixtures/library/core)
     python -m tools.corpus.generate --check         # regenerate in memory and compare with committed files
 """
 
@@ -19,6 +20,11 @@ from .core import DEFAULT_SEED, CorpusError, Registry, propagate_status, refs_of
 ROOT = Path(__file__).resolve().parents[2]
 CORE_OUT = ROOT / "backend" / "content" / "library" / "core"
 TESTSET_OUT = ROOT / "backend" / "content" / "library" / "testsets" / "scifi"
+# Story templates of the first corpus (generic quests, their dialogues and NPCs, the out-of-balance bosses, the
+# not-recommended ready heroes) and everything built on them. They are not shipped: the regression suite keeps them
+# as a fixture library for its old test campaigns (loaded through TABLETOP_EXTRA_CORE / EXTRA_CORE_DIRS).
+LEGACY_OUT = ROOT / "backend" / "tests" / "fixtures" / "library" / "core"
+LEGACY_KINDS = {"quest", "dialogue", "npc"}
 
 NON_MECHANICAL = {"id", "name", "description", "flavor", "tags", "sets", "media", "seed", "family", "origin", "version", "status", "material"}
 NESTED_TEXT = {"name", "text", "speaker"}
@@ -55,6 +61,42 @@ def build_core(seed: int) -> Registry:
     flavor.apply(reg.records)     # D28: player-facing text, separate from the technical description
     finalize(reg)
     return reg
+
+
+def _legacy_root(rec: dict) -> bool:
+    return (rec["kind"] in LEGACY_KINDS or rec.get("role") == "boss" or bool(rec.get("campaign_bound"))
+            or (rec["kind"] == "hero_template" and "recommended" not in rec["tags"]))
+
+
+def split_legacy(reg: Registry) -> Registry:
+    """Move the legacy story templates (and every record that needs one) out of ``reg`` into a new registry.
+    A group only loses its legacy members; it moves too when nothing is left."""
+    legacy = {rid for rid, rec in reg.records.items() if _legacy_root(rec)}
+    original = {rid: list(rec.get("members", [])) for rid, rec in reg.records.items() if rec["kind"] == "group"}
+    changed = True
+    while changed:
+        changed = False
+        for rid in sorted(set(reg.records) - legacy):
+            rec = reg.records[rid]
+            if rec["kind"] == "group":
+                keep = [m for m in rec.get("members", []) if m not in legacy]
+                if keep != rec.get("members", []):
+                    rec["members"] = keep
+                    changed = True
+                if not keep and not rec.get("query"):
+                    legacy.add(rid)
+                    changed = True
+            elif refs_of(rec) & legacy:
+                legacy.add(rid)
+                changed = True
+    out = Registry(reg.seed, reg.setting, reg.id_prefix)
+    for rid in sorted(legacy):
+        out.records[rid] = reg.records.pop(rid)
+        if rid in original:                       # a group that moved keeps its whole original membership
+            out.records[rid]["members"] = original[rid]
+        if rid in reg.reasons:
+            out.reasons[rid] = reg.reasons.pop(rid)
+    return out
 
 
 def build_testset(seed: int) -> Registry:
@@ -171,9 +213,12 @@ def distribution(reg: Registry) -> dict:
             "interactions": dict(sorted(interactions.items())), "world_object_subtypes": dict(sorted(subtypes.items()))}
 
 
-def emit(seed: int, core_out: Path, test_out: Path) -> tuple[dict, dict]:
+def emit(seed: int, core_out: Path, test_out: Path, legacy_out: Path) -> tuple[dict, dict]:
     core = build_core(seed)
+    legacy = split_legacy(core)
     m1 = write_library(core, core_out, {"equivalence_clusters": equivalence(core), "distribution": distribution(core)})
+    write_library(legacy, legacy_out, {"purpose": "legacy story templates of the first corpus: test fixtures only, "
+                                                  "never shipped (they need the shipped core)"})
     ts = build_testset(seed)
     m2 = write_library(ts, test_out, {"purpose": "incompatible setting test set (scifi) for setting filters"})
     return m1, m2
@@ -186,13 +231,17 @@ def _norm(b: bytes) -> bytes:
 def check(seed: int) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         t = Path(tmp)
-        emit(seed, t / "core", t / "scifi")
+        emit(seed, t / "core", t / "scifi", t / "legacy")
         bad = 0
-        for gen_dir, real in ((t / "core", CORE_OUT), (t / "scifi", TESTSET_OUT)):
+        for gen_dir, real in ((t / "core", CORE_OUT), (t / "scifi", TESTSET_OUT), (t / "legacy", LEGACY_OUT)):
             for f in sorted(gen_dir.iterdir()):
                 committed = real / f.name
                 if not committed.exists() or _norm(committed.read_bytes()) != f.read_bytes():
                     print(f"DIFF {committed}")
+                    bad += 1
+            for committed in sorted(real.glob("*.json")) if real.is_dir() else []:
+                if not (gen_dir / committed.name).exists():
+                    print(f"STALE {committed}")
                     bad += 1
         return bad
 
@@ -207,8 +256,9 @@ def main(argv=None) -> int:
         bad = check(a.seed)
         print("OK: committed corpus matches the generator" if not bad else f"{bad} file(s) differ")
         return 1 if bad else 0
-    core_out, test_out = (a.out / "core", a.out / "scifi") if a.out else (CORE_OUT, TESTSET_OUT)
-    m1, m2 = emit(a.seed, core_out, test_out)
+    core_out, test_out, legacy_out = ((a.out / "core", a.out / "scifi", a.out / "legacy") if a.out
+                                      else (CORE_OUT, TESTSET_OUT, LEGACY_OUT))
+    m1, m2 = emit(a.seed, core_out, test_out, legacy_out)
     print(json.dumps({"core": m1["totals"], "corpus_sha256": m1["corpus_sha256"], "testset": m2["totals"]}, ensure_ascii=False))
     return 0
 

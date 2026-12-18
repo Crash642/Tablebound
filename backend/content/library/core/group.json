@@ -1,122 +1,5 @@
 [
  {
-  "description": "Универсальный пул разговоров для NPC этой роли.",
-  "family": "dialogues",
-  "id": "group.dialogues.guard",
-  "kind": "group",
-  "members": [
-   "dialogue.guard.armory",
-   "dialogue.guard.curfew",
-   "dialogue.guard.drunk",
-   "dialogue.guard.gate",
-   "dialogue.guard.lost_post",
-   "dialogue.guard.patrol",
-   "dialogue.guard.prisoner",
-   "dialogue.guard.recruit",
-   "dialogue.guard.toll",
-   "dialogue.guard.tower",
-   "dialogue.guard.veteran",
-   "dialogue.guard.wanted"
-  ],
-  "name": "Диалоги: стража",
-  "origin": "builtin",
-  "purpose": "dialogue_pool",
-  "seed": 3462160712,
-  "sets": [],
-  "setting": "fantasy",
-  "status": "supported",
-  "tags": [],
-  "version": 1
- },
- {
-  "description": "Универсальный пул разговоров для NPC этой роли.",
-  "family": "dialogues",
-  "id": "group.dialogues.sage",
-  "kind": "group",
-  "members": [
-   "dialogue.sage.alchemy",
-   "dialogue.sage.dreams",
-   "dialogue.sage.herbs",
-   "dialogue.sage.history",
-   "dialogue.sage.maps",
-   "dialogue.sage.monsters",
-   "dialogue.sage.prophecy",
-   "dialogue.sage.riddle",
-   "dialogue.sage.runes",
-   "dialogue.sage.stars"
-  ],
-  "name": "Диалоги: мудрецы",
-  "origin": "builtin",
-  "purpose": "dialogue_pool",
-  "seed": 375553974,
-  "sets": [],
-  "setting": "fantasy",
-  "status": "supported",
-  "tags": [],
-  "version": 1
- },
- {
-  "description": "Универсальный пул разговоров для NPC этой роли.",
-  "family": "dialogues",
-  "id": "group.dialogues.traveler",
-  "kind": "group",
-  "members": [
-   "dialogue.traveler.courier",
-   "dialogue.traveler.gambler",
-   "dialogue.traveler.hunter",
-   "dialogue.traveler.lost_child",
-   "dialogue.traveler.merchant",
-   "dialogue.traveler.minstrel",
-   "dialogue.traveler.monk",
-   "dialogue.traveler.peddler",
-   "dialogue.traveler.pilgrim",
-   "dialogue.traveler.refugee",
-   "dialogue.traveler.rumors",
-   "dialogue.traveler.scholar",
-   "dialogue.traveler.soldier"
-  ],
-  "name": "Диалоги: путники",
-  "origin": "builtin",
-  "purpose": "dialogue_pool",
-  "seed": 789762306,
-  "sets": [],
-  "setting": "fantasy",
-  "status": "supported",
-  "tags": [],
-  "version": 1
- },
- {
-  "description": "Универсальный пул разговоров для NPC этой роли.",
-  "family": "dialogues",
-  "id": "group.dialogues.villager",
-  "kind": "group",
-  "members": [
-   "dialogue.villager.beekeeper",
-   "dialogue.villager.child",
-   "dialogue.villager.elder",
-   "dialogue.villager.farmer",
-   "dialogue.villager.fisherman",
-   "dialogue.villager.gravedigger",
-   "dialogue.villager.herbalist",
-   "dialogue.villager.innkeeper",
-   "dialogue.villager.mason",
-   "dialogue.villager.miller",
-   "dialogue.villager.night_watch",
-   "dialogue.villager.shepherd",
-   "dialogue.villager.smith",
-   "dialogue.villager.widow"
-  ],
-  "name": "Диалоги: селяне",
-  "origin": "builtin",
-  "purpose": "dialogue_pool",
-  "seed": 1549483237,
-  "sets": [],
-  "setting": "fantasy",
-  "status": "supported",
-  "tags": [],
-  "version": 1
- },
- {
   "description": "Допустимые встречи для контекста «склеп» (случайный выбор при подготовке).",
   "family": "encounter",
   "id": "group.encounter.crypt",
@@ -558,7 +441,6 @@
    "event.neutral.rain_forest",
    "event.neutral.rest_forest",
    "event.neutral.shrine_forest",
-   "event.neutral.stranger_forest",
    "event.neutral.tracks_forest"
   ],
   "name": "События: нейтральные в лесу",
@@ -586,7 +468,6 @@
    "event.neutral.peddler_road",
    "event.neutral.rain_road",
    "event.neutral.rest_road",
-   "event.neutral.stranger_road",
    "event.neutral.tracks_road"
   ],
   "name": "События: нейтральные на тракте",
@@ -636,7 +517,6 @@
    "event.neutral.rain_village",
    "event.neutral.rest_village",
    "event.neutral.rumor_village",
-   "event.neutral.stranger_village",
    "event.neutral.tracks_village"
   ],
   "name": "События: нейтральные в деревне",
@@ -857,10 +737,7 @@
   "id": "group.events.story_crypt",
   "kind": "group",
   "members": [
-   "event.story.cursed_ground_crypt",
-   "event.story.eclipse_crypt",
    "event.story.knight_crypt",
-   "event.story.prophecy_crypt",
    "event.story.seal_crypt",
    "event.story.showdown_crypt",
    "event.story.vision_crypt"
@@ -883,10 +760,8 @@
   "members": [
    "event.story.ancient_door_dungeon",
    "event.story.betrayal_dungeon",
-   "event.story.help_dungeon",
    "event.story.knight_dungeon",
-   "event.story.showdown_dungeon",
-   "event.story.treasure_map_dungeon"
+   "event.story.showdown_dungeon"
   ],
   "name": "События: сюжетные в подземелье",
   "origin": "builtin",
@@ -906,8 +781,6 @@
   "members": [
    "event.story.ally_forest",
    "event.story.betrayal_forest",
-   "event.story.help_forest",
-   "event.story.lost_child_forest",
    "event.story.showdown_forest"
   ],
   "name": "События: сюжетные в лесу",
@@ -926,13 +799,9 @@
   "id": "group.events.story_road",
   "kind": "group",
   "members": [
-   "event.story.alarm_bell_road",
    "event.story.ally_road",
    "event.story.betrayal_road",
-   "event.story.bounty_road",
-   "event.story.help_road",
    "event.story.knight_road",
-   "event.story.messenger_road",
    "event.story.old_friend_road",
    "event.story.showdown_road"
   ],
@@ -953,13 +822,9 @@
   "kind": "group",
   "members": [
    "event.story.ancient_door_ruins",
-   "event.story.cursed_ground_ruins",
-   "event.story.eclipse_ruins",
    "event.story.last_stand_ruins",
-   "event.story.prophecy_ruins",
    "event.story.seal_ruins",
    "event.story.showdown_ruins",
-   "event.story.treasure_map_ruins",
    "event.story.vision_ruins"
   ],
   "name": "События: сюжетные в руинах",
@@ -978,16 +843,9 @@
   "id": "group.events.story_village",
   "kind": "group",
   "members": [
-   "event.story.alarm_bell_village",
    "event.story.ally_village",
-   "event.story.bounty_village",
-   "event.story.cursed_ground_village",
-   "event.story.help_village",
    "event.story.last_stand_village",
-   "event.story.lost_child_village",
-   "event.story.messenger_village",
    "event.story.old_friend_village",
-   "event.story.prophecy_village",
    "event.story.showdown_village"
   ],
   "name": "События: сюжетные в деревне",
@@ -1587,26 +1445,6 @@
   "purpose": "loot",
   "seed": 1961536863,
   "sets": [],
-  "setting": "fantasy",
-  "status": "supported",
-  "tags": [],
-  "version": 1
- },
- {
-  "description": "Владение любым ключом группы позволяет отпереть замок (комбинация: любой).",
-  "family": "open",
-  "id": "group.open.black_tower",
-  "kind": "group",
-  "members": [
-   "world_object.key.black_tower"
-  ],
-  "name": "Замок Чёрной башни (сюжет)",
-  "origin": "builtin",
-  "purpose": "open",
-  "seed": 2179410771,
-  "sets": [
-   "story"
-  ],
   "setting": "fantasy",
   "status": "supported",
   "tags": [],

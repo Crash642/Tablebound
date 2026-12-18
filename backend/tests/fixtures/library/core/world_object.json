@@ -1,0 +1,313 @@
+[
+ {
+  "blocks_movement": {
+   "broken": false,
+   "closed": true,
+   "locked": true,
+   "open": false
+  },
+  "campaign_bound": true,
+  "description": "Дверь. Заперта (Замок Чёрной башни (сюжет)): отпереть ключом группы; выломать (сила, героическая, лом даёт бонус). Закрытая и запертая преграждает путь. Сюжетные врата конкретной кампании.",
+  "family": "door",
+  "flavor": "Проход, который не всегда рад гостям.",
+  "id": "world_object.door.black_tower",
+  "initial_state": "locked",
+  "interactions": [
+   {
+    "action": "unlock",
+    "from_states": [
+     "locked"
+    ],
+    "open_group": "group.open.black_tower",
+    "to_state": "closed"
+   },
+   {
+    "action": "force",
+    "check": {
+     "difficulty": "heroic",
+     "stat": "strength",
+     "tool_group": "group.tool.pry"
+    },
+    "from_states": [
+     "locked",
+     "closed"
+    ],
+    "to_state": "broken"
+   },
+   {
+    "action": "open",
+    "from_states": [
+     "closed"
+    ],
+    "to_state": "open"
+   },
+   {
+    "action": "close",
+    "from_states": [
+     "open"
+    ],
+    "to_state": "closed"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "object.door.closed",
+   "sfx": {
+    "close": "sfx.door.close",
+    "force": "sfx.hit.wood",
+    "open": "sfx.door.open",
+    "unlock": "sfx.lock.click"
+   }
+  },
+  "name": "Врата Чёрной башни",
+  "origin": "procedural",
+  "seed": 1330256015,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "states": [
+   "locked",
+   "closed",
+   "open",
+   "broken"
+  ],
+  "status": "supported",
+  "subtype": "door",
+  "tags": [],
+  "version": 2
+ },
+ {
+  "campaign_bound": true,
+  "description": "Ключ. Открывает замки группы: Замок Чёрной башни (сюжет). Не расходуется.",
+  "family": "key",
+  "flavor": "Ключ — где-то есть замок, который он открывает.",
+  "id": "world_object.key.black_tower",
+  "interactions": [
+   {
+    "action": "take"
+   }
+  ],
+  "kind": "world_object",
+  "media": {
+   "icon": "icon.item.key"
+  },
+  "name": "Ключ от Чёрной башни",
+  "origin": "builtin",
+  "portable": true,
+  "seed": 2320066093,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "status": "supported",
+  "subtype": "key",
+  "tags": [],
+  "version": 2
+ },
+ {
+  "campaign_bound": false,
+  "description": "Заговорить: кристалл просыпается (флаг story.crystal_woke) и просит зажечь алтарь света — начинается задание.",
+  "family": "story",
+  "flavor": "Что-то в этом месте притягивает взгляд.",
+  "id": "world_object.story.crystal",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "talk",
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "flag": "story.crystal_woke",
+      "op": "set_flag"
+     },
+     {
+      "op": "start_quest",
+      "quest": "quest.interact.altar_light"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Говорящий кристалл",
+  "origin": "procedural",
+  "portable": false,
+  "seed": 4131420765,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "story_object",
+  "tags": [],
+  "version": 2
+ },
+ {
+  "campaign_bound": false,
+  "description": "Прочесть объявление: начинается задание на гоблинов (повторное чтение задание не дублирует).",
+  "family": "story",
+  "flavor": "Что-то в этом месте притягивает взгляд.",
+  "id": "world_object.story.notice_board",
+  "initial_state": "default",
+  "interactions": [
+   {
+    "action": "read",
+    "ops": [
+     {
+      "op": "start_quest",
+      "quest": "quest.defeat.goblin"
+     }
+    ]
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Доска объявлений",
+  "origin": "procedural",
+  "portable": false,
+  "seed": 768395835,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "default"
+  ],
+  "status": "supported",
+  "subtype": "story_object",
+  "tags": [],
+  "version": 2
+ },
+ {
+  "campaign_bound": true,
+  "description": "Сюжетный объект кампании: разрушить (интеллект, очень сложная, святыни дают бонус).",
+  "family": "story",
+  "flavor": "Что-то в этом месте притягивает взгляд.",
+  "id": "world_object.story.tower_heart",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "use",
+    "check": {
+     "difficulty": "very_hard",
+     "stat": "intellect",
+     "tool_group": "group.tool.holy"
+    },
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "flag": "story.tower_heart_broken",
+      "op": "set_flag"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Сердце Чёрной башни",
+  "origin": "procedural",
+  "portable": false,
+  "seed": 1890844440,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "story_object",
+  "tags": [],
+  "version": 2
+ },
+ {
+  "campaign_bound": true,
+  "description": "Сюжетная переносимая печать кампании. Взять: флаг story.seal_taken.",
+  "family": "story",
+  "flavor": "Что-то в этом месте притягивает взгляд.",
+  "id": "world_object.story.tower_seal",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "take",
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "flag": "story.seal_taken",
+      "op": "set_flag"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Печать Хозяина башни",
+  "origin": "procedural",
+  "portable": true,
+  "seed": 962615511,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "story_object",
+  "tags": [],
+  "version": 2
+ },
+ {
+  "campaign_bound": true,
+  "description": "Сюжетный объект кампании: занять трон — флаг story.throne_claimed.",
+  "family": "story",
+  "flavor": "Что-то в этом месте притягивает взгляд.",
+  "id": "world_object.story.tower_throne",
+  "initial_state": "ready",
+  "interactions": [
+   {
+    "action": "use",
+    "from_states": [
+     "ready"
+    ],
+    "ops": [
+     {
+      "flag": "story.throne_claimed",
+      "op": "set_flag"
+     }
+    ],
+    "to_state": "used"
+   }
+  ],
+  "kind": "world_object",
+  "media": {},
+  "name": "Трон Чёрной башни",
+  "origin": "procedural",
+  "portable": false,
+  "seed": 2516615046,
+  "sets": [
+   "story"
+  ],
+  "setting": "fantasy",
+  "states": [
+   "ready",
+   "used"
+  ],
+  "status": "supported",
+  "subtype": "story_object",
+  "tags": [],
+  "version": 2
+ }
+]

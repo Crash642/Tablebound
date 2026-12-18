@@ -1,0 +1,881 @@
+[
+ {
+  "category": "neutral",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Незнакомец предлагает необязательное задание.",
+  "family": "neutral.stranger",
+  "id": "event.neutral.stranger_forest",
+  "impact": 0.3,
+  "kind": "event",
+  "name": "Таинственный незнакомец в лесу",
+  "ops": [
+   {
+    "op": "start_quest",
+    "quest": "quest.collect.pelts"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 408939520,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "neutral"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "road"
+  ],
+  "description": "Незнакомец предлагает необязательное задание.",
+  "family": "neutral.stranger",
+  "id": "event.neutral.stranger_road",
+  "impact": 0.3,
+  "kind": "event",
+  "name": "Таинственный незнакомец на тракте",
+  "ops": [
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.bandit"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2310947849,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "road"
+  ],
+  "version": 1
+ },
+ {
+  "category": "neutral",
+  "contexts": [
+   "village"
+  ],
+  "description": "Незнакомец предлагает необязательное задание.",
+  "family": "neutral.stranger",
+  "id": "event.neutral.stranger_village",
+  "impact": 0.3,
+  "kind": "event",
+  "name": "Таинственный незнакомец в деревне",
+  "ops": [
+   {
+    "op": "start_quest",
+    "quest": "quest.collect.herbs"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 41216718,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "neutral",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "road"
+  ],
+  "description": "Флаг story.alarm; начинается задание «Орки у границы».",
+  "family": "story.alarm_bell",
+  "id": "event.story.alarm_bell_road",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Набат на тракте",
+  "ops": [
+   {
+    "flag": "story.alarm",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.orc"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1429883787,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "road",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "village"
+  ],
+  "description": "Флаг story.alarm; начинается задание «Орки у границы».",
+  "family": "story.alarm_bell",
+  "id": "event.story.alarm_bell_village",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Набат в деревне",
+  "ops": [
+   {
+    "flag": "story.alarm",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.orc"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1410998014,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "road"
+  ],
+  "description": "Объявление о награде; начинается задание «Голова атамана».",
+  "family": "story.bounty",
+  "id": "event.story.bounty_road",
+  "impact": 0.8,
+  "kind": "event",
+  "name": "Награда за голову на тракте",
+  "ops": [
+   {
+    "item": "item.document.bounty",
+    "op": "give_item"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.captain"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 489473809,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "road",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "village"
+  ],
+  "description": "Объявление о награде; начинается задание «Голова атамана».",
+  "family": "story.bounty",
+  "id": "event.story.bounty_village",
+  "impact": 0.8,
+  "kind": "event",
+  "name": "Награда за голову в деревне",
+  "ops": [
+   {
+    "item": "item.document.bounty",
+    "op": "give_item"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.captain"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3046783116,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Флаг story.cursed_ground; начинается задание «Ночь мертвецов».",
+  "family": "story.cursed_ground",
+  "id": "event.story.cursed_ground_crypt",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Осквернённая земля в склепе",
+  "ops": [
+   {
+    "flag": "story.cursed_ground",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.undead"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3442459951,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Флаг story.cursed_ground; начинается задание «Ночь мертвецов».",
+  "family": "story.cursed_ground",
+  "id": "event.story.cursed_ground_ruins",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Осквернённая земля в руинах",
+  "ops": [
+   {
+    "flag": "story.cursed_ground",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.undead"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1713885073,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ruins",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "village"
+  ],
+  "description": "Флаг story.cursed_ground; начинается задание «Ночь мертвецов».",
+  "family": "story.cursed_ground",
+  "id": "event.story.cursed_ground_village",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Осквернённая земля в деревне",
+  "ops": [
+   {
+    "flag": "story.cursed_ground",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.undead"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2250318750,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Флаг story.eclipse; партия получает «Дурной знак»; начинается задание «Путь в склеп».",
+  "family": "story.eclipse",
+  "id": "event.story.eclipse_crypt",
+  "impact": 3.4,
+  "kind": "event",
+  "name": "Затмение в склепе",
+  "ops": [
+   {
+    "flag": "story.eclipse",
+    "op": "set_flag"
+   },
+   {
+    "effect": "effect.curse.weak",
+    "op": "apply_effect",
+    "target": "party"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.quest.crypt_path"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 4277364480,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Флаг story.eclipse; партия получает «Дурной знак»; начинается задание «Путь в склеп».",
+  "family": "story.eclipse",
+  "id": "event.story.eclipse_ruins",
+  "impact": 3.4,
+  "kind": "event",
+  "name": "Затмение в руинах",
+  "ops": [
+   {
+    "flag": "story.eclipse",
+    "op": "set_flag"
+   },
+   {
+    "effect": "effect.curse.weak",
+    "op": "apply_effect",
+    "target": "party"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.quest.crypt_path"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3763123058,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ruins",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Флаг сюжета и начинается задание на защиту.",
+  "family": "story.help",
+  "id": "event.story.help_dungeon",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Крик о помощи в подземелье",
+  "ops": [
+   {
+    "flag": "story.help_dungeon",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.skeleton"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 4238742572,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Флаг сюжета и начинается задание на защиту.",
+  "family": "story.help",
+  "id": "event.story.help_forest",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Крик о помощи в лесу",
+  "ops": [
+   {
+    "flag": "story.help_forest",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.beast"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 661296697,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "road"
+  ],
+  "description": "Флаг сюжета и начинается задание на защиту.",
+  "family": "story.help",
+  "id": "event.story.help_road",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Крик о помощи на тракте",
+  "ops": [
+   {
+    "flag": "story.help_road",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.bandit"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3673360945,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "road",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "village"
+  ],
+  "description": "Флаг сюжета и начинается задание на защиту.",
+  "family": "story.help",
+  "id": "event.story.help_village",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Крик о помощи в деревне",
+  "ops": [
+   {
+    "flag": "story.help_village",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.defeat.goblin"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 3793023287,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [],
+  "description": "Флаг story.herald; начинается задание «Доверие деревни».",
+  "family": "story.herald",
+  "id": "event.story.herald",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Вестник с дурными вестями",
+  "ops": [
+   {
+    "flag": "story.herald",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.quest.trust"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "any",
+  "seed": 2236555248,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "forest"
+  ],
+  "description": "Флаг story.lost_child; начинается задание «Вернуть медальон матери».",
+  "family": "story.lost_child",
+  "id": "event.story.lost_child_forest",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Пропавшая дочь в лесу",
+  "ops": [
+   {
+    "flag": "story.lost_child",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.deliver.medallion"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 344418547,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "forest",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "village"
+  ],
+  "description": "Флаг story.lost_child; начинается задание «Вернуть медальон матери».",
+  "family": "story.lost_child",
+  "id": "event.story.lost_child_village",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Пропавшая дочь в деревне",
+  "ops": [
+   {
+    "flag": "story.lost_child",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.deliver.medallion"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2850088473,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "road"
+  ],
+  "description": "Партия получает письмо; начинается задание «Письмо для мельника».",
+  "family": "story.messenger",
+  "id": "event.story.messenger_road",
+  "impact": 0.8,
+  "kind": "event",
+  "name": "Гонец с письмом на тракте",
+  "ops": [
+   {
+    "item": "item.document.letter",
+    "op": "give_item"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.deliver.letter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1448436077,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "road",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "village"
+  ],
+  "description": "Партия получает письмо; начинается задание «Письмо для мельника».",
+  "family": "story.messenger",
+  "id": "event.story.messenger_village",
+  "impact": 0.8,
+  "kind": "event",
+  "name": "Гонец с письмом в деревне",
+  "ops": [
+   {
+    "item": "item.document.letter",
+    "op": "give_item"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.deliver.letter"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 354210111,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "crypt"
+  ],
+  "description": "Флаг story.prophecy; начинается задание «Тайна обелиска предков».",
+  "family": "story.prophecy",
+  "id": "event.story.prophecy_crypt",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Пророчество в склепе",
+  "ops": [
+   {
+    "flag": "story.prophecy",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.interact.obelisk"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1504173972,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "crypt",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Флаг story.prophecy; начинается задание «Тайна обелиска предков».",
+  "family": "story.prophecy",
+  "id": "event.story.prophecy_ruins",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Пророчество в руинах",
+  "ops": [
+   {
+    "flag": "story.prophecy",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.interact.obelisk"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 1615138374,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ruins",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "village"
+  ],
+  "description": "Флаг story.prophecy; начинается задание «Тайна обелиска предков».",
+  "family": "story.prophecy",
+  "id": "event.story.prophecy_village",
+  "impact": 0.4,
+  "kind": "event",
+  "name": "Пророчество в деревне",
+  "ops": [
+   {
+    "flag": "story.prophecy",
+    "op": "set_flag"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.interact.obelisk"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 243826,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "story",
+   "village"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "dungeon"
+  ],
+  "description": "Находка: Старая карта округи; начинается задание «Выкуп за пленника».",
+  "family": "story.treasure_map",
+  "id": "event.story.treasure_map_dungeon",
+  "impact": 0.8,
+  "kind": "event",
+  "name": "Карта сокровищ в подземелье",
+  "ops": [
+   {
+    "item": "item.document.map",
+    "op": "give_item"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.collect.ransom"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 2465090202,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dungeon",
+   "story"
+  ],
+  "version": 1
+ },
+ {
+  "category": "story",
+  "contexts": [
+   "ruins"
+  ],
+  "description": "Находка: Старая карта округи; начинается задание «Выкуп за пленника».",
+  "family": "story.treasure_map",
+  "id": "event.story.treasure_map_ruins",
+  "impact": 0.8,
+  "kind": "event",
+  "name": "Карта сокровищ в руинах",
+  "ops": [
+   {
+    "item": "item.document.map",
+    "op": "give_item"
+   },
+   {
+    "op": "start_quest",
+    "quest": "quest.collect.ransom"
+   }
+  ],
+  "origin": "procedural",
+  "repeatable": false,
+  "scope": "local",
+  "seed": 303772924,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "ruins",
+   "story"
+  ],
+  "version": 1
+ }
+]

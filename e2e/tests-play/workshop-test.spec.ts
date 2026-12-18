@@ -15,7 +15,7 @@ test('Workshop test playthrough: GM screen renders (no lobby, names as objects)'
   page.on('pageerror', (e) => errors.push(e.message));
   const camp = await publishCampaign(request, 'wst', { enemy: true, maxHeroes: 1 });
   const r = await request.post('/api/v2/playthroughs/test-from-draft', {
-    data: { campaign_id: camp.id, heroes: [{ id: 'h1', name: 'Тестер', template_id: 'hero_template.berserker.hillman' }] },
+    data: { campaign_id: camp.id, heroes: [{ id: 'h1', name: 'Тестер', template_id: 'hero_template.berserker.raging' }] },
   });
   expect(r.status(), await r.text()).toBe(201);
   const body = await r.json();

@@ -294,8 +294,12 @@ class Campaigns:
             latest = dict(db.execute(select(CampaignVersionRow.campaign_id, func.max(CampaignVersionRow.version))
                                      .where(~CampaignVersionRow.campaign_id.startswith(TEST_VERSION_PREFIX, autoescape=True))
                                      .group_by(CampaignVersionRow.campaign_id)).all())
+            from app.store.content_upgrade import retired_campaigns
+            hidden = retired_campaigns(self.store)
             out = []
             for cid, v in sorted(latest.items()):
+                if cid in hidden:            # an old built-in: its versions stay for saves, no new games
+                    continue
                 r = db.get(CampaignVersionRow, (cid, v))
                 card = json.loads(r.card_json)
                 plays = db.scalars(select(PlaythroughRow).where(PlaythroughRow.campaign_id == cid,

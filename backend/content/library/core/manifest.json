@@ -1,6 +1,6 @@
 {
  "catalog_contract": "rules-v2/catalog@a73542a",
- "corpus_sha256": "0239f870f3f64d2d00e7321c6ba359bf89efef59834938106097e9c713d7b6e9",
+ "corpus_sha256": "b219d49cb4964f3e5cd73b396703aa862e77da89dd3ba083ecafe494474c80d7",
  "counts": {
   "ability": {
    "supported": 49,
@@ -14,54 +14,38 @@
    "supported": 53,
    "total": 53
   },
-  "dialogue": {
-   "supported": 55,
-   "total": 55
-  },
   "effect": {
    "supported": 75,
    "total": 75
   },
   "encounter": {
-   "research_candidate": 6,
    "supported": 54,
-   "total": 60
+   "total": 54
   },
   "enemy": {
-   "research_candidate": 6,
    "supported": 61,
-   "total": 67
+   "total": 61
   },
   "event": {
    "research_candidate": 3,
-   "supported": 197,
-   "total": 200
+   "supported": 171,
+   "total": 174
   },
   "gear": {
    "supported": 60,
    "total": 60
   },
   "group": {
-   "supported": 101,
-   "total": 101
+   "supported": 96,
+   "total": 96
   },
   "hero_template": {
-   "supported": 50,
-   "total": 50
+   "supported": 10,
+   "total": 10
   },
   "item": {
    "supported": 50,
    "total": 50
-  },
-  "npc": {
-   "needs_mechanic": 3,
-   "supported": 55,
-   "total": 58
-  },
-  "quest": {
-   "research_candidate": 6,
-   "supported": 108,
-   "total": 114
   },
   "tool": {
    "needs_mechanic": 10,
@@ -74,21 +58,19 @@
   },
   "world_object": {
    "research_candidate": 1,
-   "supported": 137,
-   "total": 138
+   "supported": 130,
+   "total": 131
   }
  },
  "distribution": {
   "enemy_profiles": {
    "aggressive": 31,
-   "boss": 6,
    "cautious": 16,
    "defensive": 8,
    "support": 6
   },
   "enemy_roles": {
    "archer": 6,
-   "boss": 6,
    "brute": 9,
    "caster": 8,
    "elite": 10,
@@ -125,13 +107,6 @@
     "throwable": 10,
     "tonic": 2
    },
-   "dialogue": {
-    "guard": 12,
-    "sage": 10,
-    "story": 6,
-    "traveler": 13,
-    "villager": 14
-   },
    "effect": {
     "blast": 3,
     "bleed": 3,
@@ -162,7 +137,6 @@
    "encounter": {
     "bandit": 5,
     "beast": 6,
-    "boss": 6,
     "cultist": 4,
     "elemental": 5,
     "goblin": 5,
@@ -177,7 +151,6 @@
    "enemy": {
     "bandit": 7,
     "beast": 7,
-    "boss": 6,
     "cultist": 5,
     "elemental": 5,
     "goblin": 8,
@@ -225,7 +198,6 @@
     "neutral.rest": 3,
     "neutral.rumor_village": 1,
     "neutral.shrine": 3,
-    "neutral.stranger": 3,
     "neutral.tracks": 4,
     "neutral.warning": 3,
     "positive.blessing": 3,
@@ -245,26 +217,16 @@
     "positive.starlight": 3,
     "positive.tinker": 2,
     "positive.treasure": 3,
-    "story.alarm_bell": 2,
     "story.ally": 3,
     "story.ancient_door": 2,
     "story.betrayal": 3,
-    "story.bounty": 2,
-    "story.cursed_ground": 3,
-    "story.eclipse": 2,
-    "story.help": 4,
-    "story.herald": 1,
     "story.knight": 3,
     "story.last_stand": 2,
-    "story.lost_child": 2,
-    "story.messenger": 2,
     "story.old_friend": 2,
     "story.omen": 1,
-    "story.prophecy": 3,
     "story.relic": 1,
     "story.seal": 2,
     "story.showdown": 6,
-    "story.treasure_map": 2,
     "story.vision": 2
    },
    "gear": {
@@ -288,29 +250,26 @@
     "tower": 2
    },
    "group": {
-    "dialogues": 4,
     "encounter": 6,
     "events": 28,
     "fill": 14,
     "loot": 11,
-    "open": 11,
+    "open": 10,
     "reward": 3,
     "target": 15,
     "tool": 9
    },
    "hero_template": {
-    "berserker": 4,
-    "envoy": 4,
-    "fortune_seeker": 4,
-    "guardian": 4,
-    "healer": 4,
-    "mage": 4,
-    "paladin": 4,
-    "ranger": 4,
-    "rogue": 4,
-    "scout": 4,
-    "wanderer": 6,
-    "warrior": 4
+    "berserker": 1,
+    "envoy": 1,
+    "guardian": 1,
+    "healer": 1,
+    "mage": 1,
+    "paladin": 1,
+    "ranger": 1,
+    "scout": 1,
+    "wanderer": 1,
+    "warrior": 1
    },
    "item": {
     "document": 11,
@@ -318,28 +277,6 @@
     "material": 9,
     "trophy": 11,
     "valuable": 10
-   },
-   "npc": {
-    "companion": 3,
-    "guard": 12,
-    "quest_giver": 7,
-    "sage": 10,
-    "story": 6,
-    "traveler": 13,
-    "villager": 7
-   },
-   "quest": {
-    "collect": 18,
-    "defeat": 17,
-    "deliver": 11,
-    "dialogue": 9,
-    "event": 7,
-    "flag": 9,
-    "interact": 13,
-    "quest": 7,
-    "real_world": 8,
-    "use_item": 9,
-    "visit": 6
    },
    "tool": {
     "climb": 5,
@@ -378,12 +315,12 @@
    },
    "world_object": {
     "container": 25,
-    "door": 19,
+    "door": 18,
     "env": 13,
-    "key": 13,
+    "key": 12,
     "mechanism": 9,
     "obstacle": 12,
-    "story": 13,
+    "story": 8,
     "transition": 10,
     "trap": 24
    }
@@ -392,60 +329,43 @@
    "ability": 13,
    "class": 1,
    "consumable": 8,
-   "dialogue": 5,
    "effect": 25,
-   "encounter": 13,
-   "enemy": 12,
-   "event": 77,
+   "encounter": 12,
+   "enemy": 11,
+   "event": 66,
    "gear": 18,
-   "group": 9,
-   "hero_template": 12,
+   "group": 8,
+   "hero_template": 10,
    "item": 5,
-   "npc": 7,
-   "quest": 11,
    "tool": 12,
    "weapon": 19,
    "world_object": 9
   },
   "interactions": {
-   "close": 14,
+   "close": 13,
    "disarm": 24,
-   "force": 30,
-   "open": 38,
+   "force": 29,
+   "open": 37,
    "pick_lock": 17,
    "pull": 4,
-   "read": 7,
+   "read": 6,
    "search": 10,
-   "take": 19,
-   "talk": 1,
+   "take": 17,
    "travel": 10,
-   "unlock": 20,
-   "use": 18
+   "unlock": 19,
+   "use": 16
   },
-  "objective_types": {
-   "collect": 18,
-   "defeat": 17,
-   "deliver": 11,
-   "dialogue": 9,
-   "event": 7,
-   "flag": 9,
-   "interact": 13,
-   "quest": 7,
-   "real_world": 8,
-   "use_item": 9,
-   "visit": 6
-  },
+  "objective_types": {},
   "ops": {
-   "apply_effect": 327,
-   "damage": 28,
+   "apply_effect": 290,
+   "damage": 23,
    "end_turn": 13,
-   "give_item": 217,
-   "heal": 42,
+   "give_item": 54,
+   "heal": 40,
    "remove_effect": 3,
    "reveal_area": 3,
-   "set_flag": 163,
-   "spawn_encounter": 25,
-   "start_quest": 39
+   "set_flag": 62,
+   "spawn_encounter": 25
   },
   "tags": {
    "consumable:buff": 21,
@@ -470,34 +390,33 @@
    "encounter:ruins": 16,
    "encounter:village": 9,
    "enemy:archer": 6,
-   "enemy:bandit": 8,
-   "enemy:beast": 8,
-   "enemy:boss": 6,
+   "enemy:bandit": 7,
+   "enemy:beast": 7,
    "enemy:brute": 9,
    "enemy:caster": 8,
-   "enemy:cultist": 6,
-   "enemy:elemental": 6,
+   "enemy:cultist": 5,
+   "enemy:elemental": 5,
    "enemy:elite": 10,
    "enemy:goblin": 8,
    "enemy:mage": 5,
    "enemy:mimic": 2,
    "enemy:minion": 12,
-   "enemy:orc": 8,
+   "enemy:orc": 7,
    "enemy:skeleton": 7,
    "enemy:skirmisher": 10,
    "enemy:slime": 2,
    "enemy:support": 6,
-   "enemy:undead": 7,
-   "event:crypt": 27,
-   "event:dungeon": 33,
-   "event:forest": 31,
+   "enemy:undead": 6,
+   "event:crypt": 24,
+   "event:dungeon": 31,
+   "event:forest": 28,
    "event:negative": 50,
-   "event:neutral": 50,
+   "event:neutral": 47,
    "event:positive": 50,
-   "event:road": 36,
-   "event:ruins": 33,
-   "event:story": 50,
-   "event:village": 37,
+   "event:road": 31,
+   "event:ruins": 29,
+   "event:story": 27,
+   "event:village": 29,
    "gear:accessory": 26,
    "gear:armor": 23,
    "gear:blackened": 1,
@@ -517,14 +436,6 @@
    "item:material": 9,
    "item:trophy": 11,
    "item:valuable": 10,
-   "npc:companion": 3,
-   "npc:guard": 12,
-   "npc:quest_giver": 7,
-   "npc:sage": 10,
-   "npc:story": 6,
-   "npc:traveler": 13,
-   "npc:villager": 7,
-   "quest:secret": 12,
    "tool:climb": 5,
    "tool:craft": 4,
    "tool:cut": 4,
@@ -553,12 +464,12 @@
   },
   "world_object_subtypes": {
    "container": 25,
-   "door": 19,
+   "door": 18,
    "environment": 13,
-   "key": 13,
+   "key": 12,
    "mechanism": 9,
    "obstacle": 12,
-   "story_object": 13,
+   "story_object": 8,
    "transition": 10,
    "trap": 24
   }
@@ -709,47 +620,23 @@
   "ability.json": "c955e8f609c8fcf5d29ca971df82160396225c25f1f1a7305aeb1857ffe80704",
   "class.json": "c95d7b73bd006f27ae2aa31a1eec1533cdb0160ba3f2ef53d4b425506633ef3c",
   "consumable.json": "b6d065996d4c1ef0c5b5cf2bbed5995d308c33c5783b8bb5bcc4e57262c29616",
-  "dialogue.json": "91d1c0807350933e775a6a5d9fc4d5c557f17e386ee3247b3c8bda4791b30d79",
   "effect.json": "0c6610288625857a2e774cf91d47720a8832bcce9aad01fd97a6452960223bc0",
-  "encounter.json": "a03310c89d9a39d47bcaf389704f8cfd8e65560581bfc5ddf13d0f30a4cc3712",
-  "enemy.json": "20e542ee8058644a0dff7363787f5d85ea4c8b8efa4b17a6b3fb40e44f424bfa",
-  "event.json": "f4052a7bd4380c1b7dc5bff3c04807c99340406a60f2df8c406c1b371efd1d34",
+  "encounter.json": "ee165125db9e0faabe0eb792a1bdcf11fe95bde38c2187bad5d9adad4de2cd06",
+  "enemy.json": "0bed045ad6360e4d28e211ae2b8108e596873ef6a9c56c463a3587466af58fdf",
+  "event.json": "edd3a00209f7bd4a4cc86420ad079944d41b8293daff49b3dfbcef9fd5f7c526",
   "gear.json": "ecb68e3eb40107cd8e19c1da55ef1c438e5d820eff7df6fbf4f7f3694d5c7442",
-  "group.json": "9e81e095edd47c3ec89182f60dd67e9adc40e248ea7269db26ff1a67bc3f3f95",
-  "hero_template.json": "3fab5e04c63f23e069bced0f4a6b98c012145fb30c3c20e5bec0685c9338f62a",
+  "group.json": "6185cc5e9a832dc39bc869807ea1c4ef1175f13d5a272e037b3eb2aa41a8c914",
+  "hero_template.json": "d06eaa0330e898a85365a61d495fc5412f494f35cd0f4d85237535fb0b9314c4",
   "item.json": "37112cb8937559780287a6b9a08d64275f8c3cc37ca5e149bd95d991350bd8f6",
-  "npc.json": "c3b63bce93e8d8eefa42f31e1e4cf0a323a3a0d107f0c26f1899c2b04a7d77eb",
-  "quest.json": "e73440816040c0eae4cbede455e772c618543816966a83bcda0ad426f5b4820f",
   "tool.json": "864061d1f1be8853e60913545481ef6928edaf07d299fd7b96c90c46f92e54c6",
   "weapon.json": "f55d6305eeb8f0a997ae391398b0a539db187facc16c71ba29c1c665ad84a5fe",
-  "world_object.json": "73a367916471859dbc90bc9e6e85f32be705f8ec027b92b109904fe132c1a36c"
+  "world_object.json": "25843aa42a3e07bf08774310cfea940f0f2a36d7f8ef929910cdf9d80fdb72a1"
  },
  "generator": "corpus-1.0.0",
  "not_supported": {
-  "encounter.boss.black_tower": "depends on enemy.boss.black_tower_master (босс: значения ОЗ/урона не проверены симуляциями)",
-  "encounter.boss.lich": "depends on enemy.boss.lich_king (босс: значения ОЗ/урона не проверены симуляциями)",
-  "encounter.boss.magma": "depends on enemy.boss.magma_lord (босс: значения ОЗ/урона не проверены симуляциями)",
-  "encounter.boss.raven": "depends on enemy.boss.grey_raven (босс: значения ОЗ/урона не проверены симуляциями)",
-  "encounter.boss.spider": "depends on enemy.boss.spider_mother (босс: значения ОЗ/урона не проверены симуляциями)",
-  "encounter.boss.warlord": "depends on enemy.boss.warlord (босс: значения ОЗ/урона не проверены симуляциями)",
-  "enemy.boss.black_tower_master": "босс: значения ОЗ/урона не проверены симуляциями",
-  "enemy.boss.grey_raven": "босс: значения ОЗ/урона не проверены симуляциями",
-  "enemy.boss.lich_king": "босс: значения ОЗ/урона не проверены симуляциями",
-  "enemy.boss.magma_lord": "босс: значения ОЗ/урона не проверены симуляциями",
-  "enemy.boss.spider_mother": "босс: значения ОЗ/урона не проверены симуляциями",
-  "enemy.boss.warlord": "босс: значения ОЗ/урона не проверены симуляциями",
   "event.neutral.passage_crypt": "reveal_area требует области «secret» на карте сцены; сопоставление контекста и областей ещё не реализовано",
   "event.neutral.passage_dungeon": "reveal_area требует области «secret» на карте сцены; сопоставление контекста и областей ещё не реализовано",
   "event.neutral.passage_ruins": "reveal_area требует области «secret» на карте сцены; сопоставление контекста и областей ещё не реализовано",
-  "npc.companion.dog": "спутник: нужен обработчик следования/управления спутником в бою",
-  "npc.companion.mercenary": "спутник: нужен обработчик следования/управления спутником в бою",
-  "npc.companion.squire": "спутник: нужен обработчик следования/управления спутником в бою",
-  "quest.visit.bridge": "цель «visit» требует области карты с id «bridge»; универсальная привязка области к шаблону ещё не определена",
-  "quest.visit.cave": "цель «visit» требует области карты с id «cave»; универсальная привязка области к шаблону ещё не определена",
-  "quest.visit.mill": "цель «visit» требует области карты с id «old_mill»; универсальная привязка области к шаблону ещё не определена",
-  "quest.visit.ruins": "цель «visit» требует области карты с id «ruins_center»; универсальная привязка области к шаблону ещё не определена",
-  "quest.visit.shrine": "цель «visit» требует области карты с id «shrine»; универсальная привязка области к шаблону ещё не определена",
-  "quest.visit.tower": "цель «visit» требует области карты с id «watchtower»; универсальная привязка области к шаблону ещё не определена",
   "tool.craft.alchemy_kit": "нужен обработчик алхимического крафта",
   "tool.craft.sewing_kit": "нужен обработчик ремонта снаряжения",
   "tool.craft.smith_hammer": "нужен обработчик ремонта/крафта",
@@ -766,9 +653,9 @@
  "setting": "fantasy",
  "totals": {
   "invalid": 0,
-  "needs_mechanic": 13,
-  "research_candidate": 22,
-  "supported": 1229,
-  "total": 1264
+  "needs_mechanic": 10,
+  "research_candidate": 4,
+  "supported": 933,
+  "total": 947
  }
 }

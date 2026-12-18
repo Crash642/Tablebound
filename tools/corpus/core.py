@@ -178,4 +178,7 @@ def write_library(reg: Registry, out_dir: Path, extra_manifest: dict) -> dict:
                                   if reg.records[rid]["status"] != "supported"},
                 **extra_manifest}
     (out_dir / "manifest.json").write_bytes(dump_json(manifest))
+    for stale in out_dir.glob("*.json"):          # a kind that is no longer generated here
+        if stale.name != "manifest.json" and stale.name not in files:
+            stale.unlink()
     return manifest

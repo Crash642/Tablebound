@@ -385,15 +385,16 @@ class Library:
         owner deleted is not brought back. managed: the store version each built-in entry was last written at
         (default 1, the seeded version); only an entry still at that version is upgraded, never an owner's edit.
         """
-        core_dir = core_dir or CORE_DIR
-        report: dict[str, Any] = {"dir_present": core_dir.is_dir(), "files": 0, "imported": 0,
+        from app.game.builtin_campaigns import core_files
+
+        present = (core_dir or CORE_DIR).is_dir()
+        report: dict[str, Any] = {"dir_present": present, "files": 0, "imported": 0,
                                   "skipped": [], "invalid": [], "conflicts": []}
-        if not core_dir.is_dir():
+        if not present:
             return report
         valid: list[dict] = []
-        for path in sorted(core_dir.glob("*.json")):
-            if path.name == "manifest.json":   # corpus metadata, not definitions
-                continue
+        # the product core; the regression suite also reads its legacy fixture library (EXTRA_CORE_DIRS)
+        for path in core_files(core_dir or CORE_DIR, extras=core_dir is None):
             report["files"] += 1
             try:
                 raw = json.loads(path.read_text(encoding="utf-8"))

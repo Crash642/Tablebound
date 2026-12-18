@@ -49,7 +49,9 @@ def test_gate_stays_closed_while_fighters_stand(version):
     assert not out.ok and d.pt.scene == "arena"
 
 
-@pytest.mark.parametrize("seed", [1, 2, 3, 5, 6])
+# seeds where the dice let a lone veteran through (a fight is dice: other seeds lose); re-picked when the universal
+# event pools lost the legacy quest-giving strangers (§131), which changed what the arena pool rolls
+@pytest.mark.parametrize("seed", [2, 5, 6, 7, 10])
 def test_one_hero_victory_with_events(version, seed):
     d = run(version, [template_hero("a", VET)], "solo", seed)
     assert d.pt.outcome == "victory" and d.pt.scene == "podium"

@@ -26,7 +26,7 @@ def test_every_listed_hero_starts_every_campaign(env, cid):
     first = env.pc.post(f"{P}/lobbies", json={"campaign_id": cid, "version": version, "mode": "solo"})
     assert first.status_code == 201, first.text
     offered = [t["id"] for t in env.pc.get(f"{P}/{first.json()['playthrough_id']}/lobby").json()["templates"]]
-    assert sorted(offered) == sorted(listed) and len(listed) >= 50, set(listed) ^ set(offered)
+    assert sorted(offered) == sorted(listed) and len(listed) >= 10, set(listed) ^ set(offered)
     for tid in listed:
         r = env.pc.post(f"{P}/lobbies", json={"campaign_id": cid, "version": version, "mode": "solo"})
         assert r.status_code == 201, r.text

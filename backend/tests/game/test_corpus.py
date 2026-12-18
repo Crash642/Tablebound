@@ -21,6 +21,7 @@ from app.game.rules import STATS, load as load_ruleset
 REPO = Path(__file__).resolve().parents[3]
 CORE = REPO / "backend" / "content" / "library" / "core"
 SCIFI = REPO / "backend" / "content" / "library" / "testsets" / "scifi"
+LEGACY = REPO / "backend" / "tests" / "fixtures" / "library" / "core"
 ASSETS = REPO / "local_assets" / "asset_manifest.json"
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
@@ -50,7 +51,33 @@ def load_raw(d: Path) -> list[dict]:
 
 @pytest.fixture(scope="module")
 def raw() -> list[dict]:
+    """The whole generated corpus: the shipped core plus the legacy story templates kept as test fixtures (the
+    generator's capabilities are checked on all of it; the split itself has its own tests below)."""
+    return load_raw(CORE) + load_raw(LEGACY)
+
+
+@pytest.fixture(scope="module")
+def shipped() -> list[dict]:
     return load_raw(CORE)
+
+
+def test_shipped_core_has_no_story_templates_and_needs_nothing_from_the_fixtures(shipped):
+    """§131: generic quests, their dialogues and NPCs, the out-of-balance bosses and the not-recommended ready heroes
+    are not shipped; nothing shipped points at the legacy fixture library; every universal group still has members."""
+    kinds = Counter(r["kind"] for r in shipped)
+    assert not kinds["quest"] and not kinds["dialogue"] and not kinds["npc"]
+    assert not [r["id"] for r in shipped if r.get("role") == "boss" or r.get("campaign_bound")]
+    heroes = [r for r in shipped if r["kind"] == "hero_template"]
+    assert len(heroes) == 10 and all("recommended" in r["tags"] for r in heroes)
+    assert {r["class_id"] for r in heroes} >= {"class.class.warrior", "class.class.guardian", "class.class.healer", "class.class.mage"}
+    ids = {r["id"] for r in shipped}
+    for r in shipped:
+        assert gcore.refs_of(r) <= ids, (r["id"], gcore.refs_of(r) - ids)
+        if r["kind"] == "group":
+            assert r.get("members") or r.get("query"), r["id"]
+    legacy = load_raw(LEGACY)
+    assert not ids & {r["id"] for r in legacy}
+    assert len(shipped) + len(legacy) == 1264         # the same generator output, only split
 
 
 @pytest.fixture(scope="module")
@@ -172,9 +199,11 @@ def test_supported_records_only_depend_on_supported(raw, by_id):
 
 
 def test_non_supported_records_have_reasons(raw, manifest):
+    legacy = json.loads(_norm((LEGACY / "manifest.json").read_bytes()).decode("utf-8"))
+    reasons = {**manifest["not_supported"], **legacy["not_supported"]}
     for r in raw:
         if r["status"] != "supported":
-            assert manifest["not_supported"].get(r["id"]), r["id"]
+            assert reasons.get(r["id"]), r["id"]
 
 
 # ------------------------------------------------------------------ groups
@@ -216,9 +245,9 @@ def test_campaign_bound_content_never_in_universal_pools(raw):
 
 def test_same_seed_gives_identical_bytes_and_matches_committed(manifest):
     with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
-        ggen.emit(gcore.DEFAULT_SEED, Path(a) / "core", Path(a) / "scifi")
-        ggen.emit(gcore.DEFAULT_SEED, Path(b) / "core", Path(b) / "scifi")
-        for sub, committed in (("core", CORE), ("scifi", SCIFI)):
+        ggen.emit(gcore.DEFAULT_SEED, Path(a) / "core", Path(a) / "scifi", Path(a) / "legacy")
+        ggen.emit(gcore.DEFAULT_SEED, Path(b) / "core", Path(b) / "scifi", Path(b) / "legacy")
+        for sub, committed in (("core", CORE), ("scifi", SCIFI), ("legacy", LEGACY)):
             names = sorted(p.name for p in (Path(a) / sub).iterdir())
             assert names == sorted(p.name for p in committed.iterdir())
             for n in names:
@@ -246,7 +275,7 @@ TARGETS = {  # kind: (min supported, min total, max total)
 }
 
 
-def test_counts_meet_targets(raw, manifest):
+def test_counts_meet_targets(raw, shipped, manifest):
     sup = Counter(r["kind"] for r in raw if r["status"] == "supported")
     tot = Counter(r["kind"] for r in raw)
     for kind, (min_sup, lo, hi) in TARGETS.items():
@@ -256,12 +285,13 @@ def test_counts_meet_targets(raw, manifest):
     assert sum(sup.values()) >= 1000
     cats = Counter(r["category"] for r in raw if r["kind"] == "event")
     assert all(cats[c] >= 45 for c in ("positive", "negative", "neutral", "story")), cats
+    shipped_tot = Counter(r["kind"] for r in shipped)
     for kind, c in manifest["counts"].items():
-        assert c["total"] == tot[kind]
+        assert c["total"] == shipped_tot[kind]
 
 
 def test_distribution_and_coverage(raw, manifest):
-    dist = manifest["distribution"]
+    dist = ggen.distribution(ggen.build_core(gcore.DEFAULT_SEED))     # the whole generator output, before the split
     assert sum(dist["family_count"].values()) >= 70
     assert set(r["role"] for r in raw if r["kind"] == "enemy") == {"minion", "brute", "skirmisher", "archer", "caster", "support", "elite", "boss"}
     assert len({r["subtype"] for r in raw if r["kind"] == "enemy"}) >= 8

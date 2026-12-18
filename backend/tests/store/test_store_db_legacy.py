@@ -117,6 +117,7 @@ def test_backup_is_complete_and_partial_never_looks_valid(tmp_path):
 def test_seed_on_first_creation_only(tmp_path, monkeypatch):
     import json
 
+    from app.game import builtin_campaigns
     from app.store import library
 
     core = tmp_path / "core"
@@ -124,6 +125,7 @@ def test_seed_on_first_creation_only(tmp_path, monkeypatch):
     (core / "x.json").write_text(json.dumps([{"id": "item.c", "kind": "item", "name": "Свеча", "origin": "builtin"}]),
                                  encoding="utf-8")
     monkeypatch.setattr(library, "CORE_DIR", core)
+    monkeypatch.setattr(builtin_campaigns, "EXTRA_CORE_DIRS", [])    # no legacy fixture library in this store
     s = open_store(tmp_path / "d")
     assert s.seed_report["imported"] == 1
     s.close()

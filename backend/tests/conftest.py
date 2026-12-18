@@ -10,6 +10,7 @@ from app.main import create_app
 
 # the regression campaigns are test fixtures, never shipped: the suite installs them next to the product ones
 builtin_campaigns.EXTRA_DIRS[:] = [Path(__file__).resolve().parent / "fixtures" / "campaigns"]
+builtin_campaigns.EXTRA_CORE_DIRS[:] = [Path(__file__).resolve().parent / "fixtures" / "library" / "core"]
 from app.services.lan import mark_lan
 
 

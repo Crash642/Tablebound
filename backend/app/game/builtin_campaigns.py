@@ -38,6 +38,9 @@ CORE_DIR = ROOT / "library" / "core"
 # fixture campaigns (backend/tests/fixtures/campaigns) here, so they are never shipped or installed for players.
 # The end-to-end suites pass the same folder to a real server through TABLETOP_EXTRA_CAMPAIGNS (os.pathsep list).
 EXTRA_DIRS: list[Path] = [Path(x) for x in os.environ.get("TABLETOP_EXTRA_CAMPAIGNS", "").split(os.pathsep) if x]
+# Extra corpus folders read after CORE_DIR, the same way: empty in the product; the regression suite adds the legacy
+# story templates its fixture campaigns need (backend/tests/fixtures/library/core, TABLETOP_EXTRA_CORE).
+EXTRA_CORE_DIRS: list[Path] = [Path(x) for x in os.environ.get("TABLETOP_EXTRA_CORE", "").split(os.pathsep) if x]
 _DEF = TypeAdapter(Definition)
 
 
@@ -67,15 +70,21 @@ def _entries(raw: Any) -> list[dict]:
     return list(raw)
 
 
+def core_files(core_dir: Path | None = None, *, extras: bool | None = None) -> list[Path]:
+    """The corpus definition files of ``core_dir`` (default CORE_DIR), then of every EXTRA_CORE_DIRS folder when
+    ``extras`` (default: only when no folder was named). manifest.json is metadata, not definitions."""
+    if extras is None:
+        extras = core_dir is None
+    dirs = [core_dir or CORE_DIR, *(EXTRA_CORE_DIRS if extras else [])]
+    return [p for d in dirs if d.is_dir() for p in sorted(d.glob("*.json")) if p.name != "manifest.json"]
+
+
 @lru_cache(maxsize=1)
 def _core_raw() -> tuple[str, ...]:
     out: list[str] = []
-    if CORE_DIR.is_dir():
-        for path in sorted(CORE_DIR.glob("*.json")):
-            if path.name == "manifest.json":
-                continue
-            for e in _entries(json.loads(path.read_text(encoding="utf-8"))):
-                out.append(json.dumps(e, ensure_ascii=False, sort_keys=True))
+    for path in core_files():
+        for e in _entries(json.loads(path.read_text(encoding="utf-8"))):
+            out.append(json.dumps(e, ensure_ascii=False, sort_keys=True))
     return tuple(out)
 
 

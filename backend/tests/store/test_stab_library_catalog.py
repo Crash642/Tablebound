@@ -82,15 +82,17 @@ def test_core_in_the_store_is_exactly_the_shipped_manifest(lib):
         data = json.loads(raw)
         for e in data["definitions"] if isinstance(data, dict) else data:
             shipped[e["id"]] = validate_definition(e, where=fname)
-    assert len(shipped) == sum(c["total"] for c in man["counts"].values()) == 1264
+    assert len(shipped) == sum(c["total"] for c in man["counts"].values()) == 947   # §131: story templates are fixtures
     current = lib.all_current()
     core_now = {i: d for i, d in current.items() if i in shipped}
     assert set(core_now) == set(shipped)
     assert {i: d.get("version", 1) for i, d in core_now.items()} == {i: d.get("version", 1) for i, d in shipped.items()}
     assert [i for i in shipped if _canon(core_now[i]) != _canon(shipped[i])] == []
-    assert set(current) - set(shipped) == set()                    # a bare store holds nothing else
+    from app.game.builtin_campaigns import EXTRA_CORE_DIRS, core_files
+    legacy = {e["id"] for f in core_files(EXTRA_CORE_DIRS[0], extras=False) for e in json.loads(f.read_text(encoding="utf-8"))} if EXTRA_CORE_DIRS else set()
+    assert set(current) - set(shipped) == legacy                   # a bare store holds nothing else (+ the suite's fixtures)
     # an owner's own entry is allowed beside the core and does not blur it
     lib.create({"id": "item.owner.lucky_coin", "kind": "item", "name": "Счастливая монетка владельца"})
     after = lib.all_current()
-    assert set(after) - set(shipped) == {"item.owner.lucky_coin"}
+    assert set(after) - set(shipped) - legacy == {"item.owner.lucky_coin"}
     assert [i for i in shipped if _canon(after[i]) != _canon(shipped[i])] == []
