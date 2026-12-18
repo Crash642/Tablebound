@@ -206,7 +206,7 @@ export interface MapDef {
   atmosphere?: string[];
 }
 
-export interface NarrativePoint { id: string; area?: Rect[]; who?: 'any' | 'n' | 'all'; n?: number; text_id: string; audio?: string | null; repeat?: boolean }
+export interface NarrativePoint { id: string; name?: string; area?: Rect[]; who?: 'any' | 'n' | 'all'; n?: number; text_id: string; audio?: string | null; repeat?: boolean }
 export const TRIGGER_SOURCES = ['area', 'object', 'scene_enter', 'turn', 'round', 'flag', 'quest', 'dialogue'] as const;
 export interface Trigger {
   id: string;

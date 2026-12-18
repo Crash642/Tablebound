@@ -30,11 +30,27 @@ export function useRoute(): Route {
   return { path, parts: path.split('/').filter(Boolean), query: u.searchParams };
 }
 
+/** A guard sees every move to another path; returning true holds the move (it may call `go` later). */
+export type NavigationGuard = (to: string, go: () => void) => boolean;
+let guard: NavigationGuard | null = null;
+
+/** One guard at a time: the editor with an unsaved draft. Returns the remover. */
+export function setNavigationGuard(g: NavigationGuard): () => void {
+  guard = g;
+  return () => {
+    if (guard === g) guard = null;
+  };
+}
+
 export function navigate(to: string, replace = false): void {
   if (to === snapshot()) return;
-  if (replace) history.replaceState(null, '', to);
-  else history.pushState(null, '', to);
-  window.dispatchEvent(new Event(EVENT));
+  const go = () => {
+    if (replace) history.replaceState(null, '', to);
+    else history.pushState(null, '', to);
+    window.dispatchEvent(new Event(EVENT));
+  };
+  if (guard && new URL(to, location.origin).pathname !== location.pathname && guard(to, go)) return;
+  go();
 }
 
 /** Update one query parameter of the current address (tabs, filters) without a new history entry. */

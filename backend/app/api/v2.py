@@ -78,6 +78,26 @@ class CampaignIn(BaseModel):
     campaign: dict
 
 
+class FillRequestIn(BaseModel):
+    group: str = Field(min_length=1, max_length=120)
+    count: int = Field(default=1, ge=1, le=50)
+    region: str | None = Field(default=None, max_length=64)
+
+
+class MapFillIn(BaseModel):
+    map: dict
+    seed: int = Field(default=1, ge=0, le=2**31 - 1)
+    requests: list[FillRequestIn] = Field(default_factory=list, max_length=20)
+    clear_only: bool = False
+
+
+class SceneFillIn(BaseModel):
+    campaign: dict | None = None          # the editor's unsaved draft; None = the stored draft
+    seed: int = Field(default=1, ge=0, le=2**31 - 1)
+    requests: list[FillRequestIn] = Field(default_factory=list, max_length=20)
+    clear_only: bool = False
+
+
 class CampaignUpdate(BaseModel):
     campaign: dict
     expected_rev: int = Field(ge=1)       # required: an update without the known revision is a lost update
@@ -285,6 +305,22 @@ def build_router(store: Store, principal: Callable[[Request], Any], *,
         author(request)
         return maps.create(body.map)
 
+    @ep("post", "/maps/fill")
+    def maps_fill(body: MapFillIn, request: Request):
+        """Random filling of the editor's unsaved map (nothing is stored)."""
+        from app.game.map_fill import MapFillRequest, clear_unpinned, fill_map
+        from app.game.world import MapDef
+        author(request)
+        try:
+            m = MapDef.model_validate(body.map)
+        except ValueError as e:
+            raise Invalid("invalid_map", "Карта заполнена неверно", detail=str(e)[:300]) from None
+        if body.clear_only:
+            return {"map": json.loads(clear_unpinned(m).model_dump_json()), "placed": [], "problems": []}
+        res = fill_map(m, lib.catalog(), [MapFillRequest(r.group, r.count, r.region) for r in body.requests],
+                       seed=body.seed)
+        return {"map": json.loads(res.map.model_dump_json()), "placed": res.placed, "problems": res.problems}
+
     @ep("get", "/maps/{map_id}")
     def maps_get(map_id: str, request: Request, version: int | None = None):
         author(request)
@@ -349,6 +385,12 @@ def build_router(store: Store, principal: Callable[[Request], Any], *,
         author(request)
         camps.delete(cid)
         return {"deleted": cid}
+
+    @ep("post", "/campaigns/{cid}/scenes/{sid}/fill")
+    def camps_fill_scene(cid: str, sid: str, body: SceneFillIn, request: Request):
+        author(request)
+        return camps.fill_scene(cid, sid, body.campaign, seed=body.seed,
+                                requests=[r.model_dump() for r in body.requests], clear_only=body.clear_only)
 
     @ep("post", "/campaigns/{cid}/validate")
     def camps_validate(cid: str, request: Request):

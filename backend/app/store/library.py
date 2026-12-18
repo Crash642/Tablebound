@@ -64,7 +64,8 @@ def summary(row: DefinitionRow) -> dict:
     d = json.loads(row.data_json)
     return {"id": row.id, "version": row.version, "kind": row.kind, "subtype": row.subtype, "name": row.name,
             "status": row.status, "origin": row.origin, "setting": row.setting, "tags": d.get("tags", []),
-            "sets": d.get("sets", []), "icon": (d.get("media") or {}).get("icon"), "created_at": row.created_at}
+            "sets": d.get("sets", []), "icon": (d.get("media") or {}).get("icon"), "created_at": row.created_at,
+            "hint": (d.get("flavor") or d.get("description") or "")[:160]}
 
 
 def full(row: DefinitionRow) -> dict:
@@ -121,8 +122,9 @@ class Library:
         catalogue (pages via offset/limit); the order is stable — name (normalized, then id), kind (kind, subtype,
         name, id) or recent (newest first, then id)."""
         st = select(DefinitionRow).where(DefinitionRow.superseded == 0)
-        if kind:
-            st = st.where(DefinitionRow.kind == kind)
+        if kind:                                     # one kind, or a comma list for a catalogue category
+            kinds = [k for k in kind.split(",") if k]
+            st = st.where(DefinitionRow.kind.in_(kinds)) if len(kinds) > 1 else st.where(DefinitionRow.kind == kinds[0])
         if subtype:
             st = st.where(DefinitionRow.subtype == subtype)
         if status:

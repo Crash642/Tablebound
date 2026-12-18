@@ -228,3 +228,11 @@ def test_stop_now_interrupts_but_cancel_ends(tmp_path):
     (tmp_path / "cancel" / "y").write_text("1")
     (tmp_path / "STOP_NOW").write_text("1")
     assert jobs.process(q.get("y"), q)["status"] == "cancelled"
+
+
+def test_svg_repeated_attribute_keeps_the_first_and_still_checks_safety():
+    frag = svg.fragment('rect x="1" fill="#a" y="2" fill="#b" onload="x()"/>')
+    assert frag.startswith("<rect") and frag.count("fill=") == 1 and 'fill="#a"' in frag
+    _, probs = svg.check(f'<svg xmlns="{svg.SVG_NS}" viewBox="0 0 8 8">{frag}</svg>', view_box="0 0 8 8")
+    assert [p["code"] for p in probs if p["code"] == "svg_parse"] == []
+    assert any("onload" in p["message"] for p in probs)          # the allow-list still refuses the handler

@@ -45,11 +45,12 @@ test('U02/U04: campaign draft → missing map → scenes and transition → chec
   await page.getByTestId('tool-block').click();
   await clickCell(page, 5, 3);
   await clickCell(page, 5, 4);
-  await page.getByTestId('tool-entry').click();
+  await page.getByTestId('tool-point').click();
+  await page.getByTestId('point-entry').click();
   await clickCell(page, 1, 1);
-  await page.getByTestId('tool-spawn').click();
+  await page.getByTestId('point-spawn').click();
   await clickCell(page, 2, 1);
-  await page.getByTestId('tool-exit').click();
+  await page.getByTestId('point-exit').click();
   await clickCell(page, 10, 6);
   await expect(page.getByTestId('point-list').locator('li')).toHaveCount(3);
   await shot(page, 'u02-02-map-editor');

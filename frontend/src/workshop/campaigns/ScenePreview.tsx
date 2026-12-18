@@ -4,10 +4,16 @@
  * not by typing coordinates). Blocked cells are refused here as well as by the server.
  */
 import { useEffect, useRef, useState } from 'react';
-import type { Cell, MapDef, Placement } from '../../api/types';
+import type { Cell, MapDef, NarrativePoint, Placement } from '../../api/types';
 import { useT } from '../../i18n';
 
-export function ScenePreview({ map, placements, selected, onCell }: { map: MapDef; placements: Placement[]; selected: string | null; onCell: (c: Cell) => void }) {
+export function ScenePreview({ map, placements, selected, onCell, points = [], armed, hint, focus }: {
+  map: MapDef; placements: Placement[]; selected: string | null; onCell: (c: Cell) => void;
+  /** Story points drawn as amber frames; `focus` is the one being edited. */
+  points?: NarrativePoint[]; focus?: string | null;
+  /** Clicks place something even without a selected placement (the story-point tool). */
+  armed?: boolean; hint?: string;
+}) {
   const t = useT();
   const ref = useRef<HTMLCanvasElement>(null);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
@@ -53,20 +59,37 @@ export function ScenePreview({ map, placements, selected, onCell }: { map: MapDe
       if (!p.cell) continue;
       ctx.fillStyle = p.id === selected ? '#ffffff' : '#c792ea';
       ctx.fillRect((p.cell.x + 0.2) * cell, (p.cell.y + 0.2) * cell, cell * 0.6, cell * 0.6);
+      if (p.pinned) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect((p.cell.x + 0.15) * cell, (p.cell.y + 0.15) * cell, cell * 0.7, cell * 0.7);
+      }
     }
-  }, [map, placements, selected, img, g, cell]);
+    for (const n of points) {
+      for (const q of n.area ?? []) {
+        ctx.fillStyle = 'rgba(255,196,77,0.22)';
+        ctx.fillRect(q.x * cell, q.y * cell, q.w * cell, q.h * cell);
+        ctx.strokeStyle = n.id === focus ? '#ffffff' : '#ffc44d';
+        ctx.lineWidth = n.id === focus ? 3 : 2;
+        ctx.strokeRect(q.x * cell + 1, q.y * cell + 1, q.w * cell - 2, q.h * cell - 2);
+        ctx.fillStyle = '#ffc44d';
+        ctx.font = `${Math.max(9, cell * 0.4)}px system-ui`;
+        ctx.fillText('✦', q.x * cell + 3, q.y * cell + cell * 0.45);
+      }
+    }
+  }, [map, placements, selected, img, g, cell, points, focus]);
   if (!g) return <p className="muted">{t('ws.map.no_grid_hint')}</p>;
   return (
     <div className="scene-preview">
-      <canvas ref={ref} style={{ width: g.cols * cell, height: g.rows * cell, cursor: selected ? 'crosshair' : 'default' }} data-testid="scene-preview"
+      <canvas ref={ref} style={{ width: g.cols * cell, height: g.rows * cell, cursor: selected || armed ? 'crosshair' : 'default' }} data-testid="scene-preview"
         aria-label={t('campaign.preview')} onClick={(e) => {
-          if (!selected) return;
+          if (!selected && !armed) return;
           const r = e.currentTarget.getBoundingClientRect();
           const c = { x: Math.floor((e.clientX - r.left) / cell), y: Math.floor((e.clientY - r.top) / cell) };
           if (c.x < 0 || c.y < 0 || c.x >= g.cols || c.y >= g.rows || map.blocked?.[c.y]?.[c.x] === '#') return;
           onCell(c);
         }} />
-      <p className="hint">{selected ? t('campaign.preview_place', { id: selected }) : t('campaign.preview_hint')}</p>
+      <p className="hint">{hint ?? (selected ? t('campaign.preview_place', { id: selected }) : t('campaign.preview_hint'))}</p>
     </div>
   );
 }

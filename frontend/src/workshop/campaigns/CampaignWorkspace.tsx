@@ -11,13 +11,14 @@ import { navigate, setQuery, useRoute } from '../../app/router';
 import { describeError, isMissing, NotAvailable } from '../../app/ui';
 import { useT } from '../../i18n';
 import { localId } from '../ids';
+import { leaveSaved, useWork } from '../session';
 import { CheckTab } from './CheckTab';
-import { EventsTab } from './EventsTab';
+import { PointsTab } from './EventsTab';
 import { ParamsForm } from './ParamsForm';
 import { ScenesTab } from './ScenesTab';
-import { StoryTab } from './StoryTab';
+import { LinksTab, StoryTab } from './StoryTab';
 
-export const TABS = ['params', 'scenes', 'story', 'events', 'check'] as const;
+export const TABS = ['params', 'scenes', 'story', 'links', 'points', 'check'] as const;
 export type Tab = (typeof TABS)[number];
 
 export interface Workspace {
@@ -47,7 +48,8 @@ export const mapKey = (id: string, v: number) => `${id}@${v}`;
 export function CampaignWorkspace({ id }: { id: string }) {
   const t = useT();
   const route = useRoute();
-  const tab: Tab = (TABS as readonly string[]).includes(route.query.get('tab') ?? '') ? (route.query.get('tab') as Tab) : 'params';
+  const asked = route.query.get('tab') === 'events' ? 'points' : route.query.get('tab') ?? '';   // old links
+  const tab: Tab = (TABS as readonly string[]).includes(asked) ? (asked as Tab) : 'params';
   const [c, setC] = useState<Campaign | null>(null);
   const [rev, setRev] = useState<number | undefined>(undefined);
   const [dirty, setDirty] = useState(false);
@@ -156,6 +158,9 @@ export function CampaignWorkspace({ id }: { id: string }) {
   }, [update]);
 
   // coming back from the map editor / content card: attach what was just created
+  useWork(c ? { title: c.name, what: t('ws.what.campaign'), href: `/workshop/campaigns/${encodeURIComponent(id)}`, dirty } : null,
+    save, () => { sessionStorage.removeItem(backupKey(id)); setDirty(false); });
+
   const handled = useRef<string | null>(null);
   useEffect(() => {
     if (!c) return;
@@ -195,13 +200,13 @@ export function CampaignWorkspace({ id }: { id: string }) {
     },
     createMap: async () => {
       if (dirty && !(await save())) return;
-      navigate(`/workshop/maps/new?return=${encodeURIComponent(here({ tab: 'scenes' }))}`);
+      leaveSaved(`/workshop/maps/new?return=${encodeURIComponent(here({ tab: 'scenes' }))}`);
     },
     createEntity: async (kind, bind) => {
       if (dirty && !(await save())) return;
       const back = new URL(here({}), location.origin);
       back.searchParams.set('bind', bind);
-      navigate(`/workshop/content/new?kind=${kind}&return=${encodeURIComponent(back.pathname + back.search)}`);
+      leaveSaved(`/workshop/content/new?kind=${kind}&return=${encodeURIComponent(back.pathname + back.search)}`);
     },
     addSceneFromMap,
     notify,
@@ -229,7 +234,8 @@ export function CampaignWorkspace({ id }: { id: string }) {
           {tab === 'params' && <ParamsForm c={c} full set={(p) => update((x) => ({ ...x, ...p }))} />}
           {tab === 'scenes' && <ScenesTab />}
           {tab === 'story' && <StoryTab />}
-          {tab === 'events' && <EventsTab />}
+          {tab === 'links' && <LinksTab />}
+          {tab === 'points' && <PointsTab />}
           {tab === 'check' && <CheckTab />}
         </div>
       </div>

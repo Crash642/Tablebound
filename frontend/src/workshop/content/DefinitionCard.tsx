@@ -3,7 +3,7 @@
  * → states/actions → groups/tags → check/save). Editing = ONE card with every applicable field.
  * The same typed form feeds the same server validator for manual, procedural and AI paths.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError } from '../../api/http';
 import { blankDefinition, fieldsOf, stepsOf, subtypeOf, type FieldSpec, type Step } from '../../api/schema';
 import { KINDS, type Definition, type Kind } from '../../api/types';
@@ -13,6 +13,7 @@ import { describeError, isMissing, Labeled, NotAvailable } from '../../app/ui';
 import { useT } from '../../i18n';
 import { FieldEditor } from '../forms/fields';
 import { invalidateLibrary } from '../libraryIndex';
+import { leaveSaved, useWork } from '../session';
 import { newId } from '../ids';
 import { AUTOBALANCE_KINDS, BalancePanel } from './balance';
 import { IssueList } from './IssueList';
@@ -116,6 +117,11 @@ export function CreateDefinition({ kind, returnTo }: { kind: Kind | null; return
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState<LibraryValidation | null | 'missing'>(null);
   const suggest = useSuggest(def, setDef, setErrors);
+  const touched = !!def && (!!def.name.trim() || step > 0);
+  const saveRef = useRef<() => Promise<void>>(async () => {});
+  // saving a new entity finishes the wizard and opens it (or returns to the draft that asked for it)
+  useWork(def ? { title: def.name, what: t(`kind.${def.kind}`), href: location.pathname + location.search, dirty: touched } : null,
+    async () => { await saveRef.current(); return false; });
 
   if (!def) {
     return <KindPicker onPick={(k) => { setDef(blankDefinition(k, t('ws.attack_default'))); setStep(0); navigate(`/workshop/content/new?kind=${k}${returnTo ? `&return=${encodeURIComponent(returnTo)}` : ''}`, true); }} />;
@@ -152,7 +158,7 @@ export function CreateDefinition({ kind, returnTo }: { kind: Kind | null; return
       const saved = await v2.library.create(b);
       invalidateLibrary();
       const id = saved?.id ?? b.id;
-      navigate(returnTo ? withCreated(returnTo, id) : `/workshop/content/${encodeURIComponent(id)}?created=1`);
+      leaveSaved(returnTo ? withCreated(returnTo, id) : `/workshop/content/${encodeURIComponent(id)}?created=1`);
     } catch (e) {
       const f = errorField(e);
       if (f) {
@@ -165,6 +171,7 @@ export function CreateDefinition({ kind, returnTo }: { kind: Kind | null; return
     }
   };
 
+  saveRef.current = save;   // after the early returns: a hook here would change the hook order
   const check = async () => {
     try {
       setReport(await dryRun(body()));
@@ -269,6 +276,10 @@ export function EditDefinition({ id, justCreated }: { id: string; justCreated: b
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState<LibraryValidation | null>(null);
   const suggest = useSuggest(def, (fn) => { setDef(fn); setDirty(true); }, setErrors);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const saveRef = useRef<() => Promise<boolean>>(async () => false);
+  useWork(def ? { title: def.name, what: t(`kind.${def.kind}`), href: location.pathname, dirty } : null,
+    () => saveRef.current(), () => setDirty(false));
 
   useEffect(() => {
     setDef(null);
@@ -297,21 +308,24 @@ export function EditDefinition({ id, justCreated }: { id: string; justCreated: b
         const nameIssue = pre.issues.find((i) => i.code === 'name_taken');
         if (nameIssue) setErrors({ name: nameIssue.text || nameIssue.message });
         setMsg({ kind: 'err', text: t('ws.validate_blocked', { count: pre.errors ?? 0 }) });
-        return;
+        return false;
       }
       const saved = await v2.library.update(id, def, def.version);
       if (saved?.definition) setDef({ ...saved.definition, version: saved.version });
       setDirty(false);
       invalidateLibrary();
       setMsg({ kind: 'ok', text: t('ws.saved') });
+      return true;
     } catch (e) {
       const f = errorField(e);
       if (f) setErrors({ [f]: describeError(e) });
       setMsg({ kind: 'err', text: describeError(e) });
+      return false;
     } finally {
       setBusy(false);
     }
   };
+  saveRef.current = save;   // after the early returns: a hook here would change the hook order
   const clone = async () => {
     try {
       const c = await v2.library.clone(id);
@@ -330,11 +344,11 @@ export function EditDefinition({ id, justCreated }: { id: string; justCreated: b
     }
   };
   const remove = async () => {
-    if (!window.confirm(t('ws.delete_confirm', { name: def.name }))) return;
+    setConfirmDelete(false);
     try {
       await v2.library.remove(id);
       invalidateLibrary();
-      navigate('/workshop/content');
+      leaveSaved('/workshop/content');
     } catch (e) {
       setMsg({ kind: 'err', text: t('ws.delete_refused', { reason: describeError(e) }) });
       void whereUsed();
@@ -351,8 +365,18 @@ export function EditDefinition({ id, justCreated }: { id: string; justCreated: b
         <span className="grow" />
         <button onClick={clone} data-testid="clone">{t('ws.clone')}</button>
         <button onClick={whereUsed} data-testid="where-used">{t('ws.where_used')}</button>
-        <button className="danger" onClick={remove} data-testid="delete">{t('common.delete')}</button>
+        <button className="danger" onClick={() => setConfirmDelete(true)} data-testid="delete">{t('common.delete')}</button>
       </header>
+      {confirmDelete && (
+        <div className="notice warn row" role="alertdialog" aria-label={t('common.delete')} data-testid="delete-confirm">
+          <span className="grow">{t('ws.delete_confirm', { name: def.name })}</span>
+          <button className="danger" onClick={() => void remove()} data-testid="delete-yes">{t('common.delete')}</button>
+          <button onClick={() => setConfirmDelete(false)} data-testid="delete-no">{t('common.cancel')}</button>
+        </div>
+      )}
+      <nav className="row ws-jump" aria-label={t('ws.jump_to')}>
+        {sections.map((x) => <a key={x.step} className="button" href={`#sec-${x.step}`}>{t(`ws.step.${x.step}`)}</a>)}
+      </nav>
       {msg && <div className={`notice ${msg.kind}`} role="status" data-testid="card-msg">{msg.text}</div>}
       {report && !report.ok && <ReportView report={report} />}
       {used === 'missing' && <NotAvailable what="/api/v2/library/{id}/where-used" />}
@@ -368,7 +392,7 @@ export function EditDefinition({ id, justCreated }: { id: string; justCreated: b
       )}
       <div className="sections">
         {sections.map((s) => (
-          <section key={s.step} className="card-section">
+          <section key={s.step} id={`sec-${s.step}`} className="card-section">
             <h3>{t(`ws.step.${s.step}`)}</h3>
             {s.step === 'balance' ? null : <Fields list={s.fields} def={def} set={set} errors={errors} onSuggest={s.step === 'describe' ? () => void suggest(true) : undefined} />}
           </section>

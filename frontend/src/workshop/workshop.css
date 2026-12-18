@@ -1,0 +1,148 @@
+/* Workshop (D4 v3): dark teal glass, a sidebar with three sections, the catalogue in the main window.
+   The palette re-declares the base variables inside .ws, so every existing control follows it. */
+.ws {
+  --bg: #0b1c22;
+  --panel: rgba(20, 50, 59, .62);
+  --panel-2: rgba(28, 64, 74, .72);
+  --line: rgba(150, 220, 215, .2);
+  --line-strong: rgba(150, 220, 215, .42);
+  --text: #e9f4f3;
+  --muted: #a8c3c4;
+  --accent: #86ead6;
+  --accent-2: #2f7a66;
+  --on-accent: #062a24;
+  --ok: #7fe0a8;
+  --warn: #f0c27a;
+  --err: #f08f84;
+  --field: rgba(7, 24, 30, .72);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  grid-template-rows: 60px minmax(0, 1fr);
+  grid-template-areas: "top top" "side main";
+  color: var(--text);
+  background: radial-gradient(ellipse at 70% -10%, #17404a 0%, #0b1c22 55%, #071318 100%) fixed;
+  font-size: 14px;
+}
+.ws button, .ws select, .ws input, .ws textarea { background: var(--field); border-color: var(--line); color: var(--text); border-radius: 8px; }
+.ws button:hover:not(:disabled), .ws select:hover, .ws input:focus, .ws textarea:focus { border-color: var(--line-strong); outline: none; }
+.ws button:focus-visible, .ws a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ws button.primary, .ws a.button.primary { background: var(--accent-2); border-color: var(--accent); color: #eafff9; }
+.ws button.primary:hover:not(:disabled) { background: #378c75; }
+.ws button.on { background: var(--accent-2); border-color: var(--accent); color: #eafff9; }
+.ws a.button { background: var(--panel-2); border-color: var(--line); border-radius: 8px; color: var(--text); }
+.ws a.button:hover { border-color: var(--line-strong); }
+.ws .muted { color: var(--muted); }
+.ws h2, .ws h3 { font-weight: 600; }
+
+.ws-top { grid-area: top; display: flex; align-items: center; gap: 16px; padding: 0 22px; border-bottom: 1px solid var(--line); background: rgba(6, 22, 28, .78); }
+.ws-brand { font: 600 21px/1 Georgia, 'Times New Roman', serif; letter-spacing: .14em; color: var(--text); text-decoration: none; }
+.ws-top-sep { width: 1px; height: 28px; background: var(--line-strong); }
+.ws-top-title { font-size: 15px; margin: 0; }
+.ws-top-link { color: var(--muted); text-decoration: none; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.ws-top-link:hover { color: var(--text); border-color: var(--line-strong); }
+
+.ws-side { grid-area: side; display: flex; flex-direction: column; gap: 14px; padding: 18px 14px; border-right: 1px solid var(--line); background: rgba(8, 28, 34, .55); min-height: 0; overflow-y: auto; }
+.ws-nav { display: flex; flex-direction: column; gap: 8px; }
+.ws-nav-item { display: flex; align-items: center; gap: 14px; padding: 16px 16px; border: 1px solid var(--line); border-radius: 10px; color: var(--text); text-decoration: none; font-weight: 600; font-size: 15px; background: var(--panel); }
+.ws-nav-item:hover { border-color: var(--line-strong); }
+.ws-nav-item.on { background: #1f5246; border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
+.ws-nav-icon { width: 20px; text-align: center; font-size: 17px; opacity: .9; }
+.ws-work { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--panel); display: flex; flex-direction: column; gap: 4px; }
+.ws-work-label { font-size: 12px; color: var(--muted); }
+.ws-work-title { font-weight: 700; overflow-wrap: anywhere; }
+.ws-work-state { font-size: 12px; color: var(--muted); }
+.ws-work-link { margin-top: 6px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); text-decoration: none; font-size: 13px; background: var(--field); }
+.ws-work-link:hover { border-color: var(--line-strong); }
+.ws-transfer { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+.ws .ws-big { padding: 14px 16px; font-weight: 700; font-size: 14px; text-align: left; background: var(--panel-2); border-color: var(--line-strong); }
+
+.ws-main { grid-area: main; min-width: 0; min-height: 0; overflow-y: auto; padding: 24px 28px 80px; }
+.ws-head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+.ws-head h2 { font: 400 32px/1.15 Georgia, 'Times New Roman', serif; margin: 0 0 6px; }
+.ws-head p { margin: 0; color: var(--muted); }
+.ws-head .button, .ws-head button { margin-top: 4px; }
+.ws .ws-create { padding: 12px 18px; font-weight: 700; }
+
+/* catalogue categories and table */
+.ws-cats-label { font-weight: 600; margin: 4px 0 10px; }
+.ws-cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.ws .ws-cat { display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; min-height: 56px; }
+.ws .ws-cat.on { background: #1f5246; border-color: var(--accent); }
+.ws-cat-icon { font-size: 18px; width: 22px; text-align: center; color: var(--accent); }
+.ws-cat b { display: block; font-size: 13px; }
+.ws-cat small { color: var(--muted); }
+.ws-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.ws-filters input, .ws-filters select { padding: 10px 12px; min-height: 42px; }
+.ws-filters input[type="search"] { flex: 1 1 200px; }
+.ws-table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); }
+.ws-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 12px; border-bottom: 1px solid var(--line); background: rgba(6, 22, 28, .5); }
+.ws-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.ws-table tr:last-child td { border-bottom: 0; }
+.ws-table tr:hover td { background: rgba(134, 234, 214, .04); }
+.ws-name { display: flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; }
+.ws-name b { display: block; }
+.ws-name small { color: var(--muted); display: block; max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-thumb { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--field); display: grid; place-items: center; flex: none; object-fit: contain; color: var(--muted); }
+.ws-row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.ws-row-actions button { padding: 7px 12px; }
+
+/* card grids (campaigns, maps) */
+.ws-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.ws-card { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel); color: var(--text); text-decoration: none; }
+.ws-card:hover { border-color: var(--line-strong); }
+.ws-card-art { aspect-ratio: 16 / 9; background: #0c2a31 center / cover no-repeat; display: grid; place-items: center; color: var(--muted); font-size: 28px; border-bottom: 1px solid var(--line); }
+.ws-card-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.ws-card-body b { font-size: 15px; }
+.ws-card-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--muted); }
+
+/* modal */
+.ws-modal-back { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(2, 10, 13, .66); padding: 20px; }
+.ws-modal { width: min(520px, 100%); max-height: 90vh; overflow-y: auto; background: #0f2b33; border: 1px solid var(--line-strong); border-radius: 14px; padding: 20px 22px; box-shadow: 0 24px 60px rgba(0, 0, 0, .5); }
+.ws-modal.wide { width: min(820px, 100%); }
+.ws-modal h2 { margin: 0 0 10px; font-size: 20px; }
+.ws-modal-actions { justify-content: flex-end; margin-top: 16px; }
+.ws-modal-actions button { padding: 10px 16px; }
+.ws-export-list { list-style: none; padding: 0; margin: 0 0 14px; }
+.ws-export-list li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.ws-export-list .button { margin: 0; }
+
+@media (max-width: 1100px) {
+  .ws { grid-template-columns: 210px minmax(0, 1fr); }
+  .ws-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws * { transition: none !important; animation: none !important; }
+}
+
+/* ---------------------------------------------------------------- map editor v3 */
+.ws .map-editor-v2 { display: grid; grid-template-columns: 290px minmax(0, 1fr) 290px; height: 100%; min-height: 0; }
+.ws .map-editor-v2 .side-panel { width: auto; }
+.ws .map-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.ws .map-tools { overflow-y: auto; border-left: 1px solid var(--line); padding: 8px 12px 40px; }
+.ws .map-tools section { border-top: 1px solid var(--line); padding: 6px 0 10px; }
+.ws .map-tools section:first-child { border-top: 0; }
+.ws .map-tools h3 { margin: 4px 0 6px; font-size: 12px; text-transform: uppercase; color: var(--muted); letter-spacing: .04em; }
+.ws .tool-list { display: flex; flex-direction: column; gap: 3px; }
+.ws .tool-list button { text-align: left; display: flex; gap: 8px; align-items: center; }
+.ws .tool-list button.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.ws .tool-list kbd { font: 11px ui-monospace, monospace; opacity: .7; min-width: 1.2em; }
+.ws .seg { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.ws .seg button.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.ws .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
+.ws .legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.ws .legend .sw { display: inline-block; width: 14px; height: 14px; vertical-align: middle; margin-right: 6px; border-radius: 3px; }
+.ws .legend .sw.round { border-radius: 50%; }
+.ws .sw-blocked { background: rgba(229, 83, 75, .7); }
+.ws .sw-place { background: rgba(91, 155, 255, .3); border: 2px solid #5b9bff; }
+.ws .sw-area { background: rgba(224, 168, 58, .3); border: 2px solid #e0a83a; }
+.ws .sw-obj { background: #c792ea; }
+.ws .sw-gen { background: #8fd3c7; }
+.ws .sw-pin { background: #c792ea; outline: 2px solid #fff; outline-offset: -3px; }
+.ws .insp-obj { display: grid; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 6px; margin: 4px 0; }
+.ws .fill-problems { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+.ws .map-tools .ref-select select { width: 100%; }
+@media (max-width: 1200px) {
+  .ws .map-editor-v2 { grid-template-columns: 250px minmax(0, 1fr) 250px; }
+}

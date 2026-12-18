@@ -4,7 +4,7 @@
  * triggers per scene. Free text can be anything; mechanics only from defined, executable entities.
  */
 import { useState } from 'react';
-import type { NarrativePoint, Rect, Scene, Trigger } from '../../api/types';
+import type { Rect, Scene, Trigger } from '../../api/types';
 import { useT } from '../../i18n';
 import { ConditionEditor, EnumSelect, NumberField, OpsEditor, RefSelect } from '../forms/fields';
 import { localId } from '../ids';
@@ -14,26 +14,48 @@ import { useWorkspace } from './CampaignWorkspace';
 export function StoryTab() {
   const t = useT();
   const ws = useWorkspace();
-  const scenes = ws.c.scenes ?? [];
-  const current = scenes.find((s) => s.id === ws.scene) ?? scenes[0];
   return (
     <div className="col">
       <Texts />
       <Quests />
       <section className="card-section">
+        <h3>{t('campaign.dialogues')}</h3>
+        <p className="muted">{t('campaign.dialogues_hint')}</p>
+        <button onClick={() => void ws.createEntity('dialogue', '')}>{t('campaign.create_dialogue')}</button>
+      </section>
+    </div>
+  );
+}
+
+/** «Связи»: the mechanical triggers of each scene (an event, a quest, an encounter…), apart from narration. */
+export function LinksTab() {
+  const t = useT();
+  const ws = useWorkspace();
+  const scenes = ws.c.scenes ?? [];
+  const current = scenes.find((s) => s.id === ws.scene) ?? scenes[0];
+  return (
+    <div className="col">
+      <section className="card-section">
         <div className="row">
-          <h3 className="grow">{t('campaign.scene_story')}</h3>
+          <h3 className="grow">{t('campaign.scene_links')}</h3>
           <select value={current?.id ?? ''} onChange={(e) => ws.selectScene(e.target.value)} aria-label={t('campaign.scene')} data-testid="story-scene">
             {scenes.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </div>
+        <p className="muted">{t('campaign.links_hint')}</p>
         {!current && <p className="muted">{t('campaign.maps_first')}</p>}
         {current && <SceneStory s={current} key={current.id} />}
       </section>
-      <section className="card-section">
-        <h3>{t('campaign.dialogues')}</h3>
-        <p className="muted">{t('campaign.dialogues_hint')}</p>
-        <button onClick={() => void ws.createEntity('dialogue', '')}>{t('campaign.create_dialogue')}</button>
+      <section className="card-section" data-testid="points-overview">
+        <h3>{t('campaign.points_overview')}</h3>
+        {scenes.every((s) => !(s.narrative ?? []).length) && <p className="muted">{t('campaign.no_points')}</p>}
+        <ul className="mini-list">
+          {scenes.flatMap((s) => (s.narrative ?? []).map((n) => (
+            <li key={`${s.id}/${n.id}`}>
+              <button className="link" onClick={() => ws.openTab('points', s.id)}>{s.name}: {n.name || n.id}</button>
+            </li>
+          )))}
+        </ul>
       </section>
     </div>
   );
@@ -123,39 +145,13 @@ function SceneStory({ s }: { s: Scene }) {
   const t = useT();
   const ws = useWorkspace();
   const map = ws.mapOf(s);
-  const texts = Object.keys(ws.c.texts ?? {});
   const setScene = (fn: (s: Scene) => Scene) => ws.update((c) => ({ ...c, scenes: (c.scenes ?? []).map((x) => (x.id === s.id ? fn(x) : x)) }));
-  const narrative = s.narrative ?? [];
   const triggers = s.triggers ?? [];
-  const setN = (i: number, n: NarrativePoint) => setScene((x) => ({ ...x, narrative: narrative.map((y, j) => (j === i ? n : y)) }));
   const setT = (i: number, tr: Trigger) => setScene((x) => ({ ...x, triggers: triggers.map((y, j) => (j === i ? tr : y)) }));
   const objects = [...(map?.objects ?? []), ...(s.placements ?? [])].map((o) => o.id);
   const areaHint = map?.grid ? null : <span className="muted">{t('campaign.no_grid_area')}</span>;
   return (
     <div className="col">
-      <h4>{t('campaign.narrative')}</h4>
-      {narrative.map((n, i) => (
-        <div key={i} className="sub-card" data-testid="narrative">
-          <div className="row">
-            <strong>{n.id}</strong>
-            <label className="inline"><span>{t('campaign.text')}</span><EnumSelect list={texts} value={n.text_id} onChange={(v) => setN(i, { ...n, text_id: v ?? '' })} /></label>
-            <label className="inline"><span>{t('campaign.who')}</span>
-              <select value={n.who ?? 'any'} onChange={(e) => setN(i, { ...n, who: e.target.value as NarrativePoint['who'] })}>
-                {(['any', 'n', 'all'] as const).map((w) => <option key={w} value={w}>{t(`campaign.who.${w}`)}</option>)}
-              </select>
-            </label>
-            {n.who === 'n' && <NumberField value={n.n ?? 1} min={1} max={8} onChange={(x) => setN(i, { ...n, n: x })} />}
-            <label className="toggle"><input type="checkbox" checked={!!n.repeat} onChange={(e) => setN(i, { ...n, repeat: e.target.checked })} /> {t('campaign.repeat')}</label>
-            <button className="chip-x" aria-label={t('common.remove')} onClick={() => setScene((x) => ({ ...x, narrative: narrative.filter((_, j) => j !== i) }))}>×</button>
-          </div>
-          {map?.grid ? <RectInput value={n.area} onChange={(v) => setN(i, { ...n, area: v })} /> : areaHint}
-        </div>
-      ))}
-      <button disabled={texts.length === 0} title={texts.length ? '' : t('campaign.need_text')} data-testid="add-narrative"
-        onClick={() => setScene((x) => ({ ...x, narrative: [...narrative, { id: localId('n', narrative.map((y) => y.id)), area: [], who: 'any', n: 1, text_id: texts[0], repeat: false }] }))}>
-        {t('campaign.add_narrative')}
-      </button>
-
       <h4>{t('campaign.triggers')}</h4>
       {triggers.map((tr, i) => (
         <div key={i} className="sub-card" data-testid="trigger">

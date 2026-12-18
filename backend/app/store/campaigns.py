@@ -182,6 +182,30 @@ class Campaigns:
             raise Invalid("unknown_ruleset", "Неизвестный набор правил", ruleset=campaign.ruleset) from None
         return campaign, maps, catalog, ruleset
 
+    def fill_scene(self, cid: str, scene_id: str, data: Any | None, *, seed: int,
+                   requests: list[dict] | None = None, clear_only: bool = False) -> dict:
+        """«Случайное наполнение» / «Очистить незакреплённое» of ONE scene of a draft (the editor's unsaved copy
+        when ``data`` is given). Required keys are reserved first; pinned and hand-placed objects stay. Nothing
+        is stored: the editor shows the result and the author saves it."""
+        from app.game.fill import GroupRequest, regenerate_scene, strip_unpinned
+        with self.store.sm() as db:
+            stored = json.loads(self._row(db, cid).data_json)
+            draft = validate_campaign(data) if data is not None else stored
+            if draft["id"] != cid:
+                raise Invalid("id_immutable", "Идентификатор кампании менять нельзя", id=cid)
+            campaign, maps, catalog, ruleset = self._inputs(db, draft)
+        if scene_id not in {s.id for s in campaign.scenes}:
+            raise Invalid("scene_missing", "Такой сцены в кампании нет", scene=scene_id)
+        if clear_only:
+            c = strip_unpinned(campaign, scene_id, maps)
+            return {"campaign": json.loads(c.model_dump_json()), "issues": [], "log": [], "changed": [scene_id]}
+        reqs = [GroupRequest(scene=scene_id, group=str(r["group"]), count=max(1, min(int(r.get("count", 1)), 50)),
+                             region=r.get("region") or None) for r in (requests or [])]
+        res = regenerate_scene(campaign, scene_id, maps, catalog, seed=seed, requests=reqs, ruleset=ruleset, check=False)
+        return {"campaign": json.loads(res.campaign.model_dump_json()),
+                "issues": [json.loads(i.model_dump_json()) for i in res.issues], "log": res.log,
+                "changed": res.changed_scenes}
+
     def validate(self, cid: str) -> dict:
         from app.game.validate import validate_campaign
         with self.store.sm() as db:

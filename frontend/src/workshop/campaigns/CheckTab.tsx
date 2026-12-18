@@ -86,9 +86,11 @@ export function CheckTab() {
       const tr = (ws.c.transitions ?? []).find((x) => x.id === i.ref);
       if (tr) return ws.openTab('scenes', tr.from_scene);
       const sc = scenes.find((s) => (s.placements ?? []).some((p) => p.id === i.ref));
-      if (sc) return ws.openTab('events', sc.id);
-      const st = scenes.find((s) => (s.triggers ?? []).some((x) => x.id === i.ref) || (s.narrative ?? []).some((x) => x.id === i.ref));
-      if (st) return ws.openTab('story', st.id);
+      if (sc) return ws.openTab('points', sc.id);
+      const sp = scenes.find((s) => (s.narrative ?? []).some((x) => x.id === i.ref));
+      if (sp) return ws.openTab('points', sp.id);
+      const st = scenes.find((s) => (s.triggers ?? []).some((x) => x.id === i.ref));
+      if (st) return ws.openTab('links', st.id);
       if (idx.byId(i.ref)) return navigate(`/workshop/content/${encodeURIComponent(i.ref)}`); // draft is saved before checking
     }
     if (i.scene) ws.openTab('scenes', i.scene);

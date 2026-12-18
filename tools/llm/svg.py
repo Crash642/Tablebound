@@ -86,10 +86,28 @@ def check(svg: str, *, view_box: str, max_bytes: int = 12000, max_elements: int 
     return facts, probs
 
 
+TAG = re.compile(r"<([A-Za-z][\w:-]*)((?:\s+[\w:-]+\s*=\s*(?:\"[^\"]*\"|'[^']*'))*)(\s*/?)>")
+ATTR = re.compile(r"\s+([\w:-]+)\s*=\s*(\"[^\"]*\"|'[^']*')")
+
+
+def dedupe_attributes(s: str) -> str:
+    """A repeated attribute (``fill="a" … fill="b"``) makes the whole drawing unparseable; keep the first one.
+    Purely syntactic: the safety allow-list still checks every attribute that remains."""
+    def fix(m: re.Match) -> str:
+        seen: set[str] = set()
+        kept = []
+        for a in ATTR.finditer(m.group(2)):
+            if a.group(1) not in seen:
+                seen.add(a.group(1))
+                kept.append(f" {a.group(1)}={a.group(2)}")
+        return f"<{m.group(1)}{''.join(kept)}{m.group(3)}>"
+    return TAG.sub(fix, s)
+
+
 def fragment(text: str) -> str:
     """A tile fragment as a model writes it: a missing '<' before the first element is restored."""
     s = text.strip()
-    return "<" + s if re.match(r"[a-zA-Z]+\s", s) else s
+    return dedupe_attributes("<" + s if re.match(r"[a-zA-Z]+\s", s) else s)
 
 
 def normalize(svg: str) -> str:
@@ -97,7 +115,7 @@ def normalize(svg: str) -> str:
     s = svg.strip()
     if s.startswith("<svg") and "xmlns=" not in s.split(">", 1)[0]:
         s = s.replace("<svg", f'<svg xmlns="{SVG_NS}"', 1)
-    return s
+    return dedupe_attributes(s)
 
 
 def render(items: list[dict], *, timeout: float = 180) -> list[dict]:

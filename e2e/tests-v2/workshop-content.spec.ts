@@ -132,8 +132,9 @@ test('U01: create a weapon step by step, edit in one card, duplicate, use it, de
   await page.goto(weaponUrl.replace(/\?.*$/, ''));
   await page.getByTestId('where-used').click();
   await expect(page.getByTestId('where-used-list')).toContainText(HERO);
-  page.once('dialog', (d) => d.accept());
   await page.getByTestId('delete').click();
+  await expect(page.getByTestId('delete-confirm')).toBeVisible();   // asked inside the app, no native confirm
+  await page.getByTestId('delete-yes').click();
   await expect(page.getByTestId('card-msg')).toContainText(/отклонено|refused/);
   await shot(page, 'u01-07-delete-refused');
 
@@ -141,7 +142,7 @@ test('U01: create a weapon step by step, edit in one card, duplicate, use it, de
   await page.goto('/workshop/content?kind=weapon');
   await page.getByTestId('content-search').fill(String(N));
   await page.getByTestId('content-search').press('Enter');
-  await expect(page.getByTestId('content-items').locator('li')).toHaveCount(2); // the blade and its duplicate
+  await expect(page.getByTestId('content-row')).toHaveCount(2); // the blade and its duplicate
   await expect(page.getByTestId('content-items')).toContainText(BLADE);
   await expect(page.getByTestId('content-items')).not.toContainText(HERO); // the class is filtered out by kind
   await shot(page, 'u01-08-list');

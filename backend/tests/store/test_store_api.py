@@ -68,6 +68,8 @@ def test_library_endpoints(c):
     assert len(c.get("/api/v2/library/definitions/enemy.sa/versions").json()) == 2
     r = c.get("/api/v2/library/definitions", params={"kind": "enemy", "q": "стрел"})
     assert [i["id"] for i in r.json()["items"]] == ["enemy.sa"]
+    r = c.get("/api/v2/library/definitions", params={"kind": "npc,enemy", "q": "стрел"})     # a catalogue category
+    assert [i["id"] for i in r.json()["items"]] == ["enemy.sa"]
     r = c.get("/api/v2/library/definitions", params=[("tag", "nope")])
     assert r.json()["total"] == 0
     used = c.get("/api/v2/library/definitions/item.key/where-used").json()
@@ -255,3 +257,36 @@ def test_mounted_in_main_app(tmp_path):
     assert lan.get("/api/v2/library/definitions").status_code == 403
     assert Actor("gm").name == "gm"
     assert door and group  # builders used by sibling tests
+
+
+def test_map_random_fill_is_seeded_keeps_pinned_and_explains_refusals(c):
+    m = dict(a_map("map.big", "Склад"), grid={"cols": 16, "rows": 12, "cell_px": 64}, blocked=["." * 16] * 12,
+             points=[{"id": "in", "kind": "entry", "cell": {"x": 0, "y": 0}}],
+             regions=[{"id": "nook", "purpose": "placement", "rects": [{"x": 15, "y": 11, "w": 1, "h": 1}]}],
+             objects=[{"id": "gen-old", "ref": "item.key", "cell": {"x": 5, "y": 5}, "pinned": True},
+                      {"id": "gen-loose", "ref": "item.key", "cell": {"x": 4, "y": 4}}])
+    body = {"map": m, "seed": 7, "requests": [{"group": "group.keys", "count": 2}]}
+    a = c.post("/api/v2/maps/fill", json=body).json()
+    b = c.post("/api/v2/maps/fill", json=body).json()
+    assert a == b and len(a["placed"]) == 2 and not a["problems"], a["problems"]              # the same seed, the same map
+    ids = [o["id"] for o in a["map"]["objects"]]
+    assert "gen-old" in ids and "gen-loose" not in ids                              # pinned stays, unpinned rerolled
+    other = c.post("/api/v2/maps/fill", json=dict(body, seed=8)).json()
+    assert other["map"]["objects"] != a["map"]["objects"]
+    full = c.post("/api/v2/maps/fill", json=dict(body, requests=[{"group": "group.keys", "count": 3, "region": "nook"}])).json()
+    assert len(full["placed"]) == 1 and full["problems"][0]["code"] == "region_full"
+    assert "nook" in full["problems"][0]["message"] and "ещё 2" in full["problems"][0]["message"]
+    bad = c.post("/api/v2/maps/fill", json=dict(body, requests=[{"group": "obj.door"}])).json()
+    assert bad["problems"][0]["code"] == "empty_pool"
+    cleared = c.post("/api/v2/maps/fill", json={"map": m, "clear_only": True}).json()
+    assert [o["id"] for o in cleared["map"]["objects"]] == ["gen-old"]
+
+
+def test_scene_fill_returns_a_draft_without_storing_it(c):
+    before = c.get("/api/v2/campaigns/camp.one").json()
+    r = c.post("/api/v2/campaigns/camp.one/scenes/s1/fill", json={"seed": 3, "requests": [{"group": "group.keys"}]})
+    assert r.status_code == 200
+    out = r.json()
+    assert "s1" in out["changed"] and out["campaign"]["id"] == "camp.one"
+    assert c.get("/api/v2/campaigns/camp.one").json() == before                     # nothing stored
+    assert c.post("/api/v2/campaigns/camp.one/scenes/nope/fill", json={}).status_code == 422

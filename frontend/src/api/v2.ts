@@ -20,14 +20,19 @@ export interface LibraryItem {
   icon?: string | null;
   origin?: string;
   updated_at?: string;
+  setting?: string;
+  /** a short line for the catalogue: what a player reads, or the author's note */
+  hint?: string;
 }
 
 export interface LibraryFilter {
-  kind?: Kind | '';
+  /** one kind, or a comma list of the kinds of a catalogue category */
+  kind?: Kind | '' | string;
   subtype?: string;
   status?: string;
   tag?: string;
   set?: string;
+  setting?: string;
   q?: string;
   limit?: number;
   offset?: number;
@@ -47,6 +52,12 @@ export interface StoredCampaign extends CampaignSummary { campaign: Campaign; re
 
 export interface MapSummary { id: string; version?: number; name: string; image?: string | null; grid?: { cols: number; rows: number } | null; created_at?: string; tags?: string[] }
 export interface CampaignSummary { id: string; name: string; updated_at?: string; created_at?: string; prep?: string; rev?: number; latest_version?: number | null }
+
+/** One «Случайное наполнение» request: N members of a library group, optionally inside a zone. */
+export interface FillRequest { group: string; count: number; region?: string | null }
+export interface FillProblem { code: string; message: string; group: string }
+export interface MapFillResult { map: MapDef; placed: string[]; problems: FillProblem[] }
+export interface SceneFillResult { campaign: Campaign; issues: Issue[]; log: string[]; changed: string[] }
 
 export interface ValidationReport { issues: Issue[]; ok?: boolean; errors?: number; warnings?: number }
 
@@ -236,6 +247,9 @@ export const v2 = {
     /** `expectedVersion`: the version this edit is based on (required by the server; a stale one answers 409). */
     update: (id: string, m: MapDef, expectedVersion: number | undefined) => api.put<StoredMap>(`${V2}/maps/${enc(id)}`, { map: m, expected_version: expectedVersion }),
     remove: (id: string) => api.del<unknown>(`${V2}/maps/${enc(id)}`),
+    /** Random filling of the unsaved map (nothing is stored). `clear` only drops unpinned generated objects. */
+    fill: (m: MapDef, seed: number, requests: FillRequest[], clear = false) =>
+      api.post<MapFillResult>(`${V2}/maps/fill`, { map: m, seed, requests, clear_only: clear }),
   },
 
   // --- campaigns ------------------------------------------------------------------------
@@ -249,6 +263,9 @@ export const v2 = {
     update: (id: string, c: Campaign, expectedRev: number | undefined) => api.put<StoredCampaign>(`${V2}/campaigns/${enc(id)}`, { campaign: c, expected_rev: expectedRev }),
     remove: (id: string) => api.del<unknown>(`${V2}/campaigns/${enc(id)}`),
     validate: (id: string) => api.post<ValidationReport>(`${V2}/campaigns/${enc(id)}/validate`),
+    /** Regenerate the unpinned layer of one scene of the unsaved draft (keys first; nothing is stored). */
+    fillScene: (id: string, scene: string, draft: Campaign, seed: number, requests: FillRequest[], clear = false) =>
+      api.post<SceneFillResult>(`${V2}/campaigns/${enc(id)}/scenes/${enc(scene)}/fill`, { campaign: draft, seed, requests, clear_only: clear }),
     publish: (id: string) => api.post<{ campaign_id: string; version: number; content_hash?: string; issues?: Issue[] }>(`${V2}/campaigns/${enc(id)}/publish`),
     async versions(id: string): Promise<{ version: number; created_at?: string; content_hash?: string }[]> {
       return unwrap(await api.get(`${V2}/campaigns/${enc(id)}/versions`), 'versions');

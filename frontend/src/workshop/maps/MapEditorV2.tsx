@@ -6,8 +6,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Cell, Grid, MapDef, MapPoint, Placement, PointKind, Rect, Region } from '../../api/types';
 import { api } from '../../api/http';
-import { v2 } from '../../api/v2';
+import { v2, type FillProblem } from '../../api/v2';
 import { navigate } from '../../app/router';
+import { leaveSaved, useWork } from '../session';
 import { describeError, isMissing, Labeled, NotAvailable } from '../../app/ui';
 import { fitView, screenToMap, zoomAt, type View } from './view';
 import { useT } from '../../i18n';
@@ -15,9 +16,12 @@ import { RefSelect } from '../forms/fields';
 import { localId, newId } from '../ids';
 import { useLibraryIndex } from '../libraryIndex';
 
-const TOOLS = ['block', 'erase', 'entry', 'exit', 'spawn', 'region', 'object', 'select'] as const;
+/** D4 v3 tool column: one tool = one meaning, each with a hint; random filling and clearing are actions. */
+const TOOLS = ['select', 'block', 'erase', 'region', 'unzone', 'point', 'object', 'remove', 'story'] as const;
 type Tool = (typeof TOOLS)[number];
 const POINT_COLORS: Record<PointKind, string> = { entry: '#3fb67a', exit: '#e0a83a', spawn: '#5b9bff' };
+const GENERATED = /^(gen-|rk-)/;
+const draftKey = (id: string | null) => `tb.ws.mapdraft:${id ?? 'new'}`;
 
 interface AssetInfo { id: string; filename?: string; width?: number; height?: number }
 
@@ -52,14 +56,32 @@ export function MapEditorV2({ id, returnTo }: { id: string | null; returnTo: str
   const [loadErr, setLoadErr] = useState<unknown>(null);
   const [dirty, setDirty] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
-  const [tool, setTool] = useState<Tool>('block');
+  const [tool, setTool] = useState<Tool>('select');
+  const [pointKind, setPointKind] = useState<PointKind>('entry');
   const [regionPurpose, setRegionPurpose] = useState<Region['purpose']>('placement');
   const [objectRef, setObjectRef] = useState<string>('');
   const [selected, setSelected] = useState<Cell | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // a draft left to create a new object comes back with that object chosen for placing
   useEffect(() => {
-    if (!id) return;
+    const kept = sessionStorage.getItem(draftKey(id));
+    const created = new URLSearchParams(location.search).get('created');
+    if (kept) {
+      sessionStorage.removeItem(draftKey(id));
+      try {
+        setMap(JSON.parse(kept) as MapDef);
+        setDirty(true);
+      } catch { /* a broken copy is ignored */ }
+    }
+    if (created) {
+      setObjectRef(created);
+      setTool('object');
+      const u = new URL(location.href);
+      u.searchParams.delete('created');
+      history.replaceState(history.state, '', u.pathname + u.search);
+    }
+    if (!id || kept) return;
     v2.maps.get(id).then((m) => { setMap(m); setDirty(false); }, setLoadErr);
   }, [id]);
 
@@ -68,10 +90,8 @@ export function MapEditorV2({ id, returnTo }: { id: string | null; returnTo: str
     setDirty(true);
   }, []);
 
-  if (loadErr) return isMissing(loadErr) ? <NotAvailable error={loadErr} /> : <div className="notice err" role="alert">{describeError(loadErr)}</div>;
-  if (!map) return <p className="muted">{t('common.loading')}</p>;
-
-  const save = async (andReturn: boolean) => {
+  const save = async (andReturn: boolean): Promise<boolean> => {
+    if (!map) return false;
     setBusy(true);
     setMsg(null);
     try {
@@ -83,17 +103,34 @@ export function MapEditorV2({ id, returnTo }: { id: string | null; returnTo: str
       if (andReturn && returnTo) {
         const u = new URL(returnTo, location.origin);
         u.searchParams.set('created_map', savedId);
-        navigate(u.pathname + u.search);
-        return;
+        leaveSaved(u.pathname + u.search);
+        return true;
       }
-      if (!id) navigate(`/workshop/maps/${encodeURIComponent(savedId)}${returnTo ? `?return=${encodeURIComponent(returnTo)}` : ''}`, true);
+      if (!id) leaveSaved(`/workshop/maps/${encodeURIComponent(savedId)}${returnTo ? `?return=${encodeURIComponent(returnTo)}` : ''}`, true);
       else setMap(saved);
       setMsg({ kind: 'ok', text: t('ws.saved') });
+      return true;
     } catch (e) {
       setMsg({ kind: 'err', text: describeError(e) });
+      return false;
     } finally {
       setBusy(false);
     }
+  };
+  const saveRef = useRef(save);
+  useEffect(() => {
+    saveRef.current = save;
+  });
+  useWork(map ? { title: map.name, what: t('ws.what.map'), href: location.pathname + location.search, dirty } : null,
+    () => saveRef.current(false), () => setDirty(false));
+
+  if (loadErr) return isMissing(loadErr) ? <NotAvailable error={loadErr} /> : <div className="notice err" role="alert">{describeError(loadErr)}</div>;
+  if (!map) return <p className="muted">{t('common.loading')}</p>;
+
+  const createObject = () => {
+    sessionStorage.setItem(draftKey(id), JSON.stringify(map));
+    const back = location.pathname + location.search;
+    leaveSaved(`/workshop/content/new?kind=world_object&return=${encodeURIComponent(back)}`);
   };
 
   return (
@@ -117,38 +154,13 @@ export function MapEditorV2({ id, returnTo }: { id: string | null; returnTo: str
           return next;
         })} />
         <GridForm map={map} update={update} />
-        <section>
-          <h3>{t('ws.map.tools')}</h3>
-          <div className="tool-grid" role="toolbar" aria-label={t('ws.map.tools')}>
-            {TOOLS.map((x, i) => (
-              <button key={x} className={tool === x ? 'on' : ''} disabled={!map.grid && x !== 'select'} onClick={() => setTool(x)} title={`${i + 1}`} data-testid={`tool-${x}`}>
-                {t(`ws.map.tool.${x}`)}
-              </button>
-            ))}
-          </div>
-          {tool === 'region' && (
-            <label className="inline"><span>{t('field.purpose')}</span>
-              <select value={regionPurpose} onChange={(e) => setRegionPurpose(e.target.value as Region['purpose'])}>
-                <option value="placement">{t('enum.region_purpose.placement')}</option>
-                <option value="area">{t('enum.region_purpose.area')}</option>
-              </select>
-            </label>
-          )}
-          {tool === 'object' && (
-            <label className="inline"><span>{t('ws.map.object_ref')}</span>
-              <RefSelect kinds={['world_object']} value={objectRef} onChange={(v) => setObjectRef(v ?? '')} testId="object-ref" />
-            </label>
-          )}
-          <p className="hint">{t(`ws.map.tool.${tool}.hint`)}</p>
-          {!map.grid && <p className="hint">{t('ws.map.no_grid_hint')}</p>}
-        </section>
         <MapLists map={map} update={update} selected={selected} />
       </aside>
       <div className="map-main">
         {msg && <div className={`notice ${msg.kind}`} role="status" data-testid="map-msg">{msg.text}</div>}
-        <MapCanvas map={map} tool={tool} regionPurpose={regionPurpose} objectRef={objectRef} update={update} onSelect={setSelected} setTool={setTool} />
+        <MapCanvas map={map} tool={tool} pointKind={pointKind} regionPurpose={regionPurpose} objectRef={objectRef} update={update} onSelect={setSelected} selected={selected} setTool={setTool} />
         <div className="def-foot">
-          <span className="muted">{dirty ? t('ws.unsaved') : t('ws.no_changes')}</span>
+          <span className="muted" data-testid="map-state">{dirty ? t('ws.unsaved') : t('ws.no_changes')}</span>
           <span className="grow" />
           {id && !dirty && <a className="button" href={v2.mapExportUrl(id)} download data-testid="map-export">{t('ws.map.export')}</a>}
           {returnTo && <button onClick={() => navigate(returnTo)}>{t('ws.map.back_without_save')}</button>}
@@ -156,7 +168,159 @@ export function MapEditorV2({ id, returnTo }: { id: string | null; returnTo: str
           {returnTo && <button className="primary" disabled={busy || !map.name.trim()} onClick={() => save(true)} data-testid="map-save-return">{t('ws.map.save_return')}</button>}
         </div>
       </div>
+      <aside className="map-tools" aria-label={t('ws.map.tools')}>
+        <section>
+          <h3>{t('ws.map.tools')}</h3>
+          <div className="tool-list" role="toolbar" aria-label={t('ws.map.tools')}>
+            {TOOLS.map((x, i) => (
+              <button key={x} className={tool === x ? 'on' : ''} aria-pressed={tool === x}
+                disabled={(!map.grid && x !== 'select') || x === 'story'} onClick={() => setTool(x)} data-testid={`tool-${x}`}>
+                <kbd>{i + 1}</kbd> {t(`ws.map.tool.${x}`)}
+              </button>
+            ))}
+          </div>
+          <p className="hint" data-testid="tool-hint">{t(`ws.map.tool.${tool}.hint`)}</p>
+          {tool === 'point' && (
+            <div className="seg" role="radiogroup" aria-label={t('ws.map.point_kind')}>
+              {(['entry', 'exit', 'spawn'] as PointKind[]).map((k) => (
+                <button key={k} role="radio" aria-checked={pointKind === k} className={pointKind === k ? 'on' : ''} onClick={() => setPointKind(k)} data-testid={`point-${k}`}>
+                  <span className="dot" style={{ background: POINT_COLORS[k] }} /> {t(`enum.point_kind.${k}`)}
+                </button>
+              ))}
+            </div>
+          )}
+          {tool === 'region' && (
+            <label className="inline"><span>{t('field.purpose')}</span>
+              <select value={regionPurpose} onChange={(e) => setRegionPurpose(e.target.value as Region['purpose'])} data-testid="region-purpose">
+                <option value="placement">{t('enum.region_purpose.placement')}</option>
+                <option value="area">{t('enum.region_purpose.area')}</option>
+              </select>
+            </label>
+          )}
+          {tool === 'object' && (
+            <div className="col">
+              <p className="hint">{t('ws.map.object_step')}</p>
+              <RefSelect kinds={['world_object', 'npc', 'enemy', 'item', 'consumable', 'weapon', 'gear', 'tool']} value={objectRef} onChange={(v) => setObjectRef(v ?? '')} testId="object-ref" label={t('ws.map.object_ref')} />
+              <button className="link" onClick={createObject} data-testid="object-create">{t('ws.map.object_new')}</button>
+            </div>
+          )}
+          {!map.grid && <p className="hint">{t('ws.map.no_grid_hint')}</p>}
+        </section>
+        <Legend />
+        {map.grid && <Inspector map={map} cell={selected} update={update} />}
+        {map.grid && <RandomFill map={map} onResult={(m) => { setMap(m); setDirty(true); }} />}
+      </aside>
     </div>
+  );
+}
+
+function Legend() {
+  const t = useT();
+  const rows: [string, string, string][] = [
+    ['sw-blocked', t('ws.map.legend.blocked'), 'blocked'],
+    ['sw-place', t('ws.map.legend.placement'), 'placement'],
+    ['sw-area', t('ws.map.legend.area'), 'area'],
+    ['sw-obj', t('ws.map.legend.object'), 'object'],
+    ['sw-gen', t('ws.map.legend.generated'), 'generated'],
+    ['sw-pin', t('ws.map.legend.pinned'), 'pinned'],
+  ];
+  return (
+    <section data-testid="map-legend">
+      <h3>{t('ws.map.legend')}</h3>
+      <ul className="legend">
+        {rows.map(([cls, label, k]) => <li key={k}><span className={`sw ${cls}`} /> {label}</li>)}
+        {(['entry', 'exit', 'spawn'] as PointKind[]).map((k) => (
+          <li key={k}><span className="sw round" style={{ background: POINT_COLORS[k] }} /> {t(`enum.point_kind.${k}`)}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Inspector({ map, cell, update }: { map: MapDef; cell: Cell | null; update: (fn: (m: MapDef) => MapDef) => void }) {
+  const t = useT();
+  const idx = useLibraryIndex();
+  if (!cell) return <section data-testid="map-inspector"><h3>{t('ws.map.inspector')}</h3><p className="hint">{t('ws.map.inspector_hint')}</p></section>;
+  const at = (c?: Cell | null) => !!c && c.x === cell.x && c.y === cell.y;
+  const blocked = map.blocked?.[cell.y]?.[cell.x] === '#';
+  const pts = (map.points ?? []).filter((p) => at(p.cell));
+  const regs = (map.regions ?? []).filter((r) => r.rects.some((q) => cell.x >= q.x && cell.y >= q.y && cell.x < q.x + q.w && cell.y < q.y + q.h));
+  const objs = (map.objects ?? []).filter((o) => at(o.cell));
+  const setObj = (oid: string, patch: Partial<Placement>) => update((m) => ({ ...m, objects: (m.objects ?? []).map((o) => (o.id === oid ? { ...o, ...patch } : o)) }));
+  return (
+    <section data-testid="map-inspector">
+      <h3>{t('ws.map.inspector')} · {cell.x}, {cell.y}</h3>
+      <p>{blocked ? t('ws.map.cell_blocked') : t('ws.map.cell_free')}</p>
+      {pts.map((p) => <p key={p.id}><span className="dot" style={{ background: POINT_COLORS[p.kind] }} /> {t(`enum.point_kind.${p.kind}`)} <span className="muted">{p.id}</span></p>)}
+      {regs.map((r) => <p key={r.id}>{t(`enum.region_purpose.${r.purpose}`)}: <strong>{r.id}</strong></p>)}
+      {objs.map((o) => (
+        <div key={o.id} className="insp-obj" data-testid="inspector-object">
+          <strong>{idx.byId(o.ref)?.name ?? o.ref}</strong>
+          <span className="muted">{GENERATED.test(o.id) ? t('ws.map.generated') : t('ws.map.by_hand')}</span>
+          <label className="toggle"><input type="checkbox" checked={!!o.pinned} onChange={(e) => setObj(o.id, { pinned: e.target.checked })} data-testid="object-pin" /> {t('ws.map.pinned')}</label>
+          <button onClick={() => update((m) => ({ ...m, objects: (m.objects ?? []).filter((x) => x.id !== o.id) }))} data-testid="object-delete">{t('common.remove')}</button>
+        </div>
+      ))}
+      {!pts.length && !regs.length && !objs.length && <p className="hint">{t('ws.map.cell_empty')}</p>}
+    </section>
+  );
+}
+
+function RandomFill({ map, onResult }: { map: MapDef; onResult: (m: MapDef) => void }) {
+  const t = useT();
+  const [group, setGroup] = useState('');
+  const [count, setCount] = useState(3);
+  const [region, setRegion] = useState('');
+  const [seed, setSeed] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [problems, setProblems] = useState<FillProblem[]>([]);
+  const [note, setNote] = useState<string | null>(null);
+  const run = async (s: number, clear = false) => {
+    setBusy(true);
+    setNote(null);
+    try {
+      const r = await v2.maps.fill(map, s, clear || !group ? [] : [{ group, count, region: region || null }], clear);
+      onResult({ ...r.map, version: map.version });
+      setProblems(r.problems);
+      setNote(clear ? t('ws.map.fill.cleared') : t('ws.map.fill.placed', { n: r.placed.length }));
+    } catch (e) {
+      setProblems([{ code: 'error', message: describeError(e), group }]);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const zones = (map.regions ?? []).filter((r) => r.purpose === 'placement');
+  return (
+    <section data-testid="map-random">
+      <h3>{t('ws.map.tool.random')}</h3>
+      <p className="hint">{t('ws.map.tool.random.hint')}</p>
+      <RefSelect kinds={['group']} value={group} onChange={(v) => setGroup(v ?? '')} testId="fill-group" label={t('ws.map.fill.group')} />
+      <div className="row nowrap">
+        <label className="inline"><span>{t('ws.map.fill.count')}</span>
+          <input className="num" type="number" min={1} max={50} value={count} onChange={(e) => setCount(Math.max(1, Math.min(50, Number(e.target.value) || 1)))} data-testid="fill-count" />
+        </label>
+        <label className="inline"><span>{t('ws.map.fill.seed')}</span>
+          <input className="num" type="number" min={0} value={seed} onChange={(e) => setSeed(Math.max(0, Number(e.target.value) || 0))} data-testid="fill-seed" />
+        </label>
+      </div>
+      <label className="inline"><span>{t('ws.map.fill.zone')}</span>
+        <select value={region} onChange={(e) => setRegion(e.target.value)} data-testid="fill-zone">
+          <option value="">{t('ws.map.fill.anywhere')}</option>
+          {zones.map((z) => <option key={z.id} value={z.id}>{z.id}</option>)}
+        </select>
+      </label>
+      <div className="row">
+        <button className="primary" disabled={busy || !group} onClick={() => run(seed)} data-testid="fill-run">{t('ws.map.fill.run')}</button>
+        <button disabled={busy || !group} onClick={() => { const s = seed + 1; setSeed(s); run(s); }} data-testid="fill-reroll">{t('ws.map.fill.reroll')}</button>
+        <button disabled={busy} onClick={() => run(seed, true)} data-testid="fill-clear">{t('ws.map.tool.clear')}</button>
+      </div>
+      {note && <p className="muted" role="status" data-testid="fill-note">{note}</p>}
+      {problems.length > 0 && (
+        <ul className="fill-problems" data-testid="fill-problems">
+          {problems.map((p, i) => <li key={i} className="warn-text">{p.message}</li>)}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -298,9 +462,9 @@ function PointIdInput({ p, onRename }: { p: MapPoint; onRename: (id: string) => 
     onBlur={() => (/^[a-z0-9][a-z0-9_.-]{0,63}$/.test(text) ? onRename(text) : setText(p.id))} aria-label="id" />;
 }
 
-function MapCanvas({ map, tool, regionPurpose, objectRef, update, onSelect, setTool }: {
-  map: MapDef; tool: Tool; regionPurpose: Region['purpose']; objectRef: string;
-  update: (fn: (m: MapDef) => MapDef) => void; onSelect: (c: Cell | null) => void; setTool: (t: Tool) => void;
+function MapCanvas({ map, tool, pointKind, regionPurpose, objectRef, update, onSelect, selected, setTool }: {
+  map: MapDef; tool: Tool; pointKind: PointKind; regionPurpose: Region['purpose']; objectRef: string;
+  update: (fn: (m: MapDef) => MapDef) => void; onSelect: (c: Cell | null) => void; selected: Cell | null; setTool: (t: Tool) => void;
 }) {
   const t = useT();
   const wrap = useRef<HTMLDivElement>(null);
@@ -391,8 +555,13 @@ function MapCanvas({ map, tool, regionPurpose, objectRef, update, onSelect, setT
       ctx.stroke();
       for (const o of map.objects ?? []) {
         if (!o.cell) continue;
-        ctx.fillStyle = '#c792ea';
+        ctx.fillStyle = GENERATED.test(o.id) ? '#8fd3c7' : '#c792ea';
         ctx.fillRect(ox + o.cell.x * c + c * 0.2, oy + o.cell.y * c + c * 0.2, c * 0.6, c * 0.6);
+        if (o.pinned) {
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3 / view.z;
+          ctx.strokeRect(ox + o.cell.x * c + c * 0.16, oy + o.cell.y * c + c * 0.16, c * 0.68, c * 0.68);
+        }
       }
       for (const p of map.points ?? []) {
         if (!p.cell) continue;
@@ -406,9 +575,14 @@ function MapCanvas({ map, tool, regionPurpose, objectRef, update, onSelect, setT
         ctx.textBaseline = 'middle';
         ctx.fillText(p.kind[0].toUpperCase() + p.kind.slice(1, 2), ox + (p.cell.x + 0.5) * c, oy + (p.cell.y + 0.5) * c);
       }
+      if (selected) {
+        ctx.strokeStyle = '#ffd84d';
+        ctx.lineWidth = 3 / view.z;
+        ctx.strokeRect(ox + selected.x * c, oy + selected.y * c, c, c);
+      }
     }
     ctx.restore();
-  }, [map, img, view, size, g, rectPreview]);
+  }, [map, img, view, size, g, rectPreview, selected]);
 
   const local = (e: React.PointerEvent | React.WheelEvent) => {
     const r = canvas.current!.getBoundingClientRect();
@@ -419,11 +593,19 @@ function MapCanvas({ map, tool, regionPurpose, objectRef, update, onSelect, setT
     if (!g) return;
     if (tool === 'block' || tool === 'erase') {
       update((m) => ({ ...m, blocked: setCell(m.blocked ?? [], c.x, c.y, tool === 'block') }));
-    } else if (first && (tool === 'entry' || tool === 'exit' || tool === 'spawn')) {
-      update((m) => ({ ...m, points: [...(m.points ?? []), { id: localId(tool, idsOf(m)), kind: tool, cell: c }] }));
+    } else if (first && tool === 'point') {
+      update((m) => ({ ...m, points: [...(m.points ?? []), { id: localId(pointKind, idsOf(m)), kind: pointKind, cell: c }] }));
+      onSelect(c);
     } else if (first && tool === 'object') {
       if (!objectRef) return;
       update((m) => ({ ...m, objects: [...(m.objects ?? []), { id: localId('obj', idsOf(m)), ref: objectRef, cell: c } as Placement] }));
+      onSelect(c);
+    } else if (first && tool === 'remove') {
+      const here = (q?: Cell | null) => !!q && q.x === c.x && q.y === c.y;
+      update((m) => ({ ...m, objects: (m.objects ?? []).filter((o) => !here(o.cell)), points: (m.points ?? []).filter((p) => !here(p.cell)) }));
+    } else if (tool === 'unzone') {
+      const inside = (q: Rect) => c.x >= q.x && c.y >= q.y && c.x < q.x + q.w && c.y < q.y + q.h;
+      update((m) => ({ ...m, regions: (m.regions ?? []).map((r) => ({ ...r, rects: r.rects.filter((q) => !inside(q)) })).filter((r) => r.rects.length > 0) }));
     } else if (first && tool === 'select') {
       onSelect(c);
     }
@@ -459,7 +641,7 @@ function MapCanvas({ map, tool, regionPurpose, objectRef, update, onSelect, setT
     if (d.kind === 'rect' && d.last) {
       const a = d.last;
       setRectPreview({ x: Math.min(a.x, c.x), y: Math.min(a.y, c.y), w: Math.abs(a.x - c.x) + 1, h: Math.abs(a.y - c.y) + 1 });
-    } else if (d.kind === 'paint' && (tool === 'block' || tool === 'erase') && (!d.last || d.last.x !== c.x || d.last.y !== c.y)) {
+    } else if (d.kind === 'paint' && (tool === 'block' || tool === 'erase' || tool === 'unzone') && (!d.last || d.last.x !== c.x || d.last.y !== c.y)) {
       d.last = c;
       applyAt(c, false);
     }

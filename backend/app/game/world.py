@@ -120,6 +120,7 @@ class MapDef(Strict):
 
 class NarrativePoint(Strict):
     id: str = Field(pattern=LOCAL_ID)
+    name: str = Field(default="", max_length=80)    # the author's own name of the point (Workshop only)
     area: list[Rect] = Field(default_factory=list)  # empty on no-grid scenes -> activates on scene entry
     who: Literal["any", "n", "all"] = "any"
     n: int = Field(default=1, ge=1, le=8)
