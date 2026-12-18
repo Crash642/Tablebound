@@ -178,6 +178,11 @@ class Playthrough(S):
     def hero_chars(self) -> list[Character]:
         return [self.characters[h] for h in self.heroes]
 
+    def party_size(self) -> int:
+        """Living heroes (at least 1): what an encounter is sized for. A hero who died for good does not bring a
+        second guard into the fight of the one who survived."""
+        return max(1, sum(1 for h in self.hero_chars() if h.alive))
+
     def enemies(self) -> list[Character]:
         return [self.characters[e] for e in self.enemy_order if e in self.characters]
 

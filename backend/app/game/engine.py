@@ -1068,7 +1068,7 @@ def _spawn_char(tx: Tx, scene_id: str, cid: str, d: EnemyDef | NpcDef, cell: tup
 
 def _spawn_encounter(tx: Tx, scene_id: str, enc: EncounterDef, near: tuple[int, int] | None, base_id: str,
                      hidden: bool) -> list[str]:
-    members = enc.members_for(len(tx.pt.heroes))
+    members = enc.members_for(tx.pt.party_size())
     total = sum(m.count for m in members)
     spots: list[tuple[int, int] | None]
     prev_scene = tx.pt.scene

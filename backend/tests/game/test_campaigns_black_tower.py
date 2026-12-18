@@ -218,6 +218,18 @@ def test_a_fight_written_for_two_is_lighter_for_one_hero(version):
     assert [m.ref for m in lens.members_for(1)] == ["bt.boss.lens_keeper"] and len(lens.members_for(2)) == 2
 
 
+def test_a_hero_who_died_for_good_does_not_size_the_fight_of_the_survivor(version):
+    """Audit C-ENG-02: the encounter is sized by the LIVING heroes — the survivor of a pair meets the watch of one."""
+    d = Driver(version, [template_hero("a", R.STRONG), template_hero("b", R.STRONG)], seed=5)
+    d.pt.characters["b"].alive, d.pt.characters["b"].hp = False, 0      # fell for good (permadeath)
+    assert d.pt.party_size() == 1
+    d.travel("a", "well", R.YARD_WELL)
+    d.travel("a", "hatch", R.ARCHIVE_TRAPDOOR)
+    assert d.pt.scene == "hall"
+    assert sorted(c.ref for c in d.pt.characters.values() if c.id.startswith("hall.watch")) == \
+        ["bt.enemy.crossbow", "bt.enemy.sentry"]
+
+
 def test_an_encounter_always_has_someone_for_a_lone_hero():
     from pydantic import ValidationError
 
