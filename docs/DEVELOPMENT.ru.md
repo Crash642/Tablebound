@@ -61,7 +61,7 @@ npx playwright test -c playwright.play.config.ts --browser=webkit   # те же 
 | Команда (из корня) | Что делает |
 | --- | --- |
 | `backend\.venv\Scripts\python -m tools.corpus.generate [--check]` | Детерминированно генерирует корпус контента `backend/content/library/core` и тестовый набор `testsets/scifi`; `--check` сравнивает с файлами в git |
-| `backend\.venv\Scripts\python -X utf8 tools\balance\campaigns.py [--seeds N] [--companion <шаблон>] [--out f.json]` | Seeded-прогоны «Ведьм» и «Царства теней» автоигроком для каждого готового героя (соло или с напарником); источник таблиц кампаний в [BALANCE.md](BALANCE.md) |
+| `backend\.venv\Scripts\python -X utf8 tools\balance\campaigns.py [--seeds N] [--companion <шаблон>[,<шаблон>]] [--out f.json] [--table f.json]` | Seeded-прогоны «Ведьм» и «Царства теней» автоигроком для каждого готового героя (соло, с одним или двумя спутниками); `--table` печатает таблицу сохранённого прогона; источник таблиц кампаний в [BALANCE.md](BALANCE.md) |
 | `backend\.venv\Scripts\python -X utf8 tools\balance\heroes.py [--all] [--seeds N] [--baseline]` | Числа готовых героев и seeded-прогоны тестовой «Чёрной башни» (фикстура) на настоящем движке |
 | `backend\.venv\Scripts\python tools\perf\p01_writes.py --out <папка> [--commands N]` | Записи в БД на команду, задержки, рост БД/WAL |
 | `backend\.venv\Scripts\python tools\perf\p02_lifecycle.py --out <папка>` | Цикл «сохранить и завершить → перезапуск → продолжить», выход без сохранения, сбой записи, аварийное завершение |
