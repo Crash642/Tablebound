@@ -107,6 +107,20 @@ class Audience:
 Viewer = Callable[[dict, dict, Audience], dict]               # (state, version, audience) -> JSON view
 
 
+def _pc_heroes(state: dict) -> frozenset[str]:
+    """Heroes of a phone game that this computer controls (controller ``pc``)."""
+    chars = state.get("characters") or {}
+    return frozenset(h for h in state.get("heroes") or [] if (chars.get(h) or {}).get("controller") == "pc")
+
+
+def _concerns(state: dict, payload: dict, heroes: frozenset[str]) -> bool:
+    """The command acts for one of ``heroes``: names it, or answers its open conversation."""
+    if payload.get("hero") in heroes:
+        return True
+    active = ((state.get("world") or {}).get("dialogue") or {}).get("active") or {}
+    return bool(payload.get("session")) and active.get("id") == payload.get("session") and active.get("hero") in heroes
+
+
 def controlled_heroes(state: dict, device_id: str | None) -> tuple[str, ...]:
     """Heroes whose lobby controller is this paired device (Character.controller = device id or 'device:<id>')."""
     if not device_id:
@@ -190,18 +204,23 @@ class EngineAdapter:
         return ctx
 
     @staticmethod
-    def engine_actor(actor: Actor, mode: str, test: bool, state: dict) -> Any:
+    def engine_actor(actor: Actor, mode: str, test: bool, state: dict, payload: dict | None = None) -> Any:
         engine_actor = game_engine.Actor
         if actor.role == "gm" and actor.device_id is None:
             if test or mode == "gm":
                 return engine_actor("gm")
             if mode == "solo":
                 return engine_actor("player", frozenset(state.get("heroes") or ()))
+            mine = _pc_heroes(state)
+            if mine and _concerns(state, payload or {}, mine):
+                # a hero handed to this computer (its phone was revoked mid-game, audit C-SRV-01): the computer
+                # plays that hero like its phone did; every other command stays the host's
+                return engine_actor("player", mine)
             return engine_actor("host")
         return engine_actor("player", frozenset(controlled_heroes(state, actor.device_id)))
 
     def reduce(self, state: dict, cmd: "PlayCommand", actor: Actor, ctx: PlayCtx) -> Reduced:
-        ectx = self._context(ctx.version).as_actor(self.engine_actor(actor, ctx.mode, ctx.test, state))
+        ectx = self._context(ctx.version).as_actor(self.engine_actor(actor, ctx.mode, ctx.test, state, cmd.payload))
         out = game_engine.apply(Playthrough.model_validate(state), {"type": cmd.type, **cmd.payload}, ectx)
         if out.rejection is not None:
             return Reduced(rejected=(out.rejection.code, out.rejection.message))

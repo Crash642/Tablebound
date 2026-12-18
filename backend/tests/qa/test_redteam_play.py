@@ -261,3 +261,25 @@ def test_the_lan_refuses_a_huge_body_before_reading_it(env):
     r = env.lan.post("/api/assets", files={"file": ("m.png", big, "image/png")})
     assert r.status_code == 413
     assert env.lan.post("/api/v2/play/pair", json={"code": "000000"}).status_code in (400, 401, 403, 404, 409, 422, 429)
+
+
+@pytest.mark.parametrize("mode", ["gm", "no_gm"])
+def test_a_lost_phone_with_a_physical_check_open_does_not_lock_the_table(env, mode):
+    """Audit C-SRV-01: the hero's phone is gone while its physical check waits. The computer revokes the phone; the
+    hero passes to the computer, which enters the faces, and the game can be saved again."""
+    from play.conftest import publish
+    publish(env.svc, placements=[{"id": "gob", "ref": "en.goblin", "cell": {"x": 2, "y": 2}}], cid="camp.fight")
+    pid = env.lobby(mode, cid="camp.fight", hero_count=1, dice_mode="physical")
+    h, dev, _ = env.device(pid)
+    env.seat(pid, h, "h1")
+    env.start(pid)
+    env.cmd(env.lan, pid, "attack", headers=h, hero="h1", target="s1.gob")
+    check = env.lan.get(f"{P}/{pid}/view", headers=h).json()["view"]["my_pending"]
+    assert check is not None
+    assert env.pc.delete(f"{P}/{pid}/devices/{dev}").status_code == 200
+    assert env.state(pid)["characters"]["h1"]["controller"] == "pc"
+    r = env.cmd(env.pc, pid, "roll", hero="h1", check_id=check["check"], faces=[3] * check["dice_count"])
+    assert r.status_code == 200 and r.json()["status"] == "committed", r.json()
+    assert env.lan.get(f"{P}/{pid}/view", headers=h).status_code == 401        # the old phone is out
+    r = env.pc.post(f"{P}/{pid}/save-and-finish", json={})
+    assert r.status_code == 200, r.json()

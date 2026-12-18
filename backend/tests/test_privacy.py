@@ -17,11 +17,12 @@ def test_public_view_is_minimal(api):
 
 def test_lan_listener_is_never_gm(lan_client, api):
     base = f"/api/sessions/{api.sid}"
-    for url in (f"{base}/state", "/api/assets", "/api/projection-profiles", "/api/settings"):
+    for url in (f"{base}/state", "/api/assets", "/api/projection-profiles", "/api/settings",
+                "/api/assets/" + "0" * 64):        # a map picture: only a paired device (tests/qa, audit C-SRV-04)
         assert lan_client.get(url).status_code == 401, url
     assert lan_client.post(f"{base}/commands", json=cmd("blackout.set", {"on": False})).status_code == 401
     # display-only resources are not served on the LAN at all
-    for url in (f"{base}/public-state", "/api/active", "/api/assets/" + "0" * 64):
+    for url in (f"{base}/public-state", "/api/active"):
         assert lan_client.get(url).status_code == 403, url
     assert lan_client.get("/api/lan").status_code == 401
 

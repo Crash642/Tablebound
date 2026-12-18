@@ -88,7 +88,9 @@ def _char_public(ch: Character) -> dict[str, Any]:
             "hp": ch.hp, "max_hp": ch.max_hp, "alive": ch.alive,
             "pos": {"scene": ch.pos.scene, "x": ch.pos.x, "y": ch.pos.y},
             "statuses": _statuses(ch),
-            **({"equipped": dict(ch.equipped), "revive_left": ch.revive_left} if ch.side == "hero" else {})}
+            **({"equipped": dict(ch.equipped), "revive_left": ch.revive_left,
+                # the computer controls this hero (its phone was revoked mid-game): never a device id
+                "by_pc": ch.controller == "pc"} if ch.side == "hero" else {})}
 
 
 def _obj_public(ctx: "EngineContext", o: ObjectState) -> dict[str, Any]:

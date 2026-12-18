@@ -16,6 +16,8 @@ export interface Status {
 
 export interface CharView {
   id: string;
+  /** a hero of a phone game that this computer controls (its phone was revoked mid-game) */
+  by_pc?: boolean;
   side: Side;
   name: string;
   ref: string;

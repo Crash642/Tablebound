@@ -300,6 +300,7 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
             raise NotFound("device_not_found", "Устройство не найдено")
         svc.hub.close_device(device_id)
         svc.lobby_changed(pid)
+        svc.hub.publish(pid, force=True)          # its heroes may now be the computer's: everyone sees it
         return {"revoked": device_id}
 
     # ------------------------------------------------------------ pairing

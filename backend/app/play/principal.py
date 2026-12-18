@@ -169,11 +169,27 @@ class Pairing:
                                         .order_by(DeviceRow.created_at))]
 
     def revoke(self, pid: str, device_id: str) -> bool:
+        """Revoke a device. In a running game its heroes pass to this computer (controller ``pc``): a lost or broken
+        phone must not lock the table — with a physical check open, nobody else could enter the faces, a new phone
+        could not take the seat and the game could not be saved (audit C-SRV-01). The computer plays the hero (or
+        enters its dice) and, after a save, may hand the heroes to phones again (switch_control)."""
+        import json
+
+        from app.store.db import PlaythroughRow
         with self.store.lock, self.store.sm() as db:
             row = db.get(DeviceRow, device_id)
             if row is None or row.playthrough_id != pid:
                 return False
             row.revoked = 1
+            pr = db.get(PlaythroughRow, pid)
+            if pr is not None and pr.status == "active":
+                st = json.loads(pr.state_json)
+                mine = controlled_heroes(st, device_id)
+                if mine:
+                    for h in mine:
+                        st["characters"][h]["controller"] = "pc"
+                    pr.state_json = json.dumps(st, ensure_ascii=False)
+                    pr.revision += 1           # clients holding the old control are refused and reload
             db.commit()
             return True
 
@@ -239,7 +255,7 @@ class PlayEngine(EngineAdapter):
     """EngineAdapter with the play roles (gm_remote, hero) and the command policy above."""
 
     @staticmethod
-    def engine_actor(actor: Actor, mode: str, test: bool, state: dict) -> Any:
+    def engine_actor(actor: Actor, mode: str, test: bool, state: dict, payload: dict | None = None) -> Any:
         if actor.role == "gm_remote":
             from app.game.engine import Actor as EActor
             if mode == "gm" and not test:
@@ -248,7 +264,7 @@ class PlayEngine(EngineAdapter):
         if actor.role == "display":
             from app.game.engine import Actor as EActor
             return EActor("player", frozenset())
-        return EngineAdapter.engine_actor(actor, mode, test, state)
+        return EngineAdapter.engine_actor(actor, mode, test, state, payload)
 
     def reduce(self, state: dict, cmd: PlayCommand, actor: Actor, ctx: PlayCtx) -> Reduced:
         refused = command_policy(actor, cmd.type, cmd.payload, ctx.mode, ctx.test, state)
