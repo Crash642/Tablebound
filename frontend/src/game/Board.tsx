@@ -28,6 +28,9 @@ export interface BoardProps {
   /** public = the shared field (table/projector/solo PC left side): unexplored cells fully hidden, no zoom/pan,
    * no active-turn mark, no selection; otherwise the personal map (zoom, legal cells); unexplored cells are closed on both */
   publicMode?: boolean;
+  /** D3: the GM's own map — hidden areas show under a translucent veil ('veil') or without fog marks at all ('none');
+   * only this screen draws them, the public and hero views still draw closed fog */
+  gmFog?: 'veil' | 'none';
   /** D2: physical figures stand on the table — the shared field does not draw the heroes again */
   hideHeroes?: boolean;
   /** D2-08: a big event covers the table and the owner chose to let the grid step aside meanwhile */
@@ -103,7 +106,7 @@ const ZOOM_GUTTER = 54;
 /** Height of the zoom buttons' column from the bottom edge (6 px + 3 × 44 px + gaps), plus a little air. */
 const ZOOM_STACK = 150;
 
-export function Board({ view, legal, selected, highlight, highlights, publicMode, hideHeroes, gridHidden, focus, activeId, meId, onCell, testId = 'board', className, onDrawn }: BoardProps) {
+export function Board({ view, legal, selected, highlight, highlights, publicMode, gmFog, hideHeroes, gridHidden, focus, activeId, meId, onCell, testId = 'board', className, onDrawn }: BoardProps) {
   const t = useT();
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -361,7 +364,14 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
         }
       }
     }
-    if (fogged) {
+    if (fogged && gmFog) {
+      if (gmFog === 'veil') {
+        g.fillStyle = COLORS.fog;
+        g.globalAlpha = 0.5;
+        g.fill();
+        g.globalAlpha = 1;
+      }
+    } else if (fogged) {
       // D2: unexplored cells are fully closed on EVERY map (public field and personal map): no art shows through.
       // Night task §3: the edge falls as a soft shade onto the explored side (nothing of the hidden side is drawn).
       g.fillStyle = COLORS.fog;
@@ -432,7 +442,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     }
     g.restore();
     onDrawnRef.current?.(c);
-  }, [size, view, view2, grid, cols, rows, img, legalSet, explored, publicMode, hideHeroes, gridHidden, activeId, meId, lit, contrast, selected, cursor]);
+  }, [size, view, view2, grid, cols, rows, img, legalSet, explored, publicMode, hideHeroes, gridHidden, gmFog, activeId, meId, lit, contrast, selected, cursor]);
 
   // ---- input
   const toCell = (clientX: number, clientY: number) => {
