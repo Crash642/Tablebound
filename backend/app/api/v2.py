@@ -19,6 +19,7 @@ from fastapi import APIRouter, File, Form, Query, Request, UploadFile
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
+from app.game import issue_texts
 from app.services.lan import is_lan
 from app.store import db as store_db
 from app.store import legacy
@@ -395,7 +396,11 @@ def build_router(store: Store, principal: Callable[[Request], Any], *,
     @ep("post", "/campaigns/{cid}/validate")
     def camps_validate(cid: str, request: Request):
         author(request)
-        return camps.validate(cid)
+        out = camps.validate(cid)
+        # Russian texts by code, as the library check and the publish refusal give them (app.game.issue_texts)
+        lang = "ru" if issue_texts.wants_ru(request.headers.get("accept-language")) else "en"
+        out["issues"] = [issue_texts.localize(i, lang) for i in out["issues"]]
+        return out
 
     @ep("post", "/campaigns/{cid}/publish", status_code=201)
     def camps_publish(cid: str, request: Request):

@@ -295,3 +295,25 @@ def test_test_from_draft_real_engine(store):
     assert b["start"]["status"] == "committed" and b["state"]["mode"] == "test" and b["state"]["started"]
     assert cl.get("/api/v2/campaigns/camp.real/versions").json() == []      # the draft stays unpublished
     assert cl.get("/api/v2/catalog").json() == []
+
+
+def test_the_campaign_check_speaks_russian_when_asked():
+    """Workshop «Проверка»: the campaign check gave English lines in the Russian UI (found in the Workshop-only run)."""
+    import re
+
+    from app.game import issue_texts, validate as validate_mod
+    src = open(validate_mod.__file__, encoding="utf-8").read()
+    codes = set(re.findall(r'sink\.add\(\s*(?:"[a-z]+"|[^,]+?),\s*"([a-z_]+)"', src, re.S))
+    assert codes and not sorted(codes - set(issue_texts.RU))   # every validator code has a Russian text
+
+
+def test_the_campaign_check_endpoint_adds_russian_texts(c):
+    ru = c.post("/api/v2/campaigns/camp.one/validate", headers=RU).json()
+    assert ru["issues"] and all(re_cyr(i["text"]) for i in ru["issues"])
+    en = c.post("/api/v2/campaigns/camp.one/validate").json()
+    assert [i["code"] for i in en["issues"]] == [i["code"] for i in ru["issues"]]
+    assert all("text" not in i for i in en["issues"])
+
+
+def re_cyr(s: str) -> bool:
+    return any("а" <= ch.lower() <= "я" for ch in s)
