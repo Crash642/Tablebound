@@ -426,6 +426,11 @@ export function ackBinding(p: { id: string; kind: string; proposal?: string | nu
   return { pause: p.id, ...(p.kind === 'transition' && proposal ? { proposal } : {}) };
 }
 
+/** The answer button takes the keyboard focus WITHOUT scrolling: autoFocus scrolled the phone's dock down to the
+ * button and hid the beginning of a long narration under the map (night task §13, 320 px). Stable identity, so
+ * React calls it on mount only and never steals the focus back on a re-render. */
+const focusQuietly = (el: HTMLButtonElement | null) => el?.focus({ preventScroll: true });
+
 export function PausePanel({ view, heroIds, gm, cmd, logs, host }: { view: GameView; heroIds: string[]; gm?: boolean; cmd: Cmd; logs: LogEntry[]; host?: boolean }) {
   const t = useT();
   const p = view.pause;
@@ -452,7 +457,7 @@ export function PausePanel({ view, heroIds, gm, cmd, logs, host }: { view: GameV
       {text ? <p className="narrative" data-testid="narrative-text">{text}</p> : p.kind !== 'transition' && <p className="muted">{t('play.pause.no_text')}</p>}
       {others.length > 0 && <div className="muted" data-testid="pause-awaiting">{t('play.pause.awaiting', { who: others.map((a) => (a === 'gm' ? t('play.gm') : charName(view, a))).join(', ') })}</div>}
       <div className="row">
-        {canAck && <button className="primary" onClick={() => ack(true)} data-testid="pause-ack" autoFocus>{p.kind === 'transition' ? t('play.pause.accept') : t('play.pause.continue')}</button>}
+        {canAck && <button className="primary" onClick={() => ack(true)} data-testid="pause-ack" ref={focusQuietly}>{p.kind === 'transition' ? t('play.pause.accept') : t('play.pause.continue')}</button>}
         {canAck && p.kind === 'transition' && <button onClick={() => ack(false)} data-testid="pause-decline">{t('play.pause.decline')}</button>}
         {host && p.kind === 'narrative' && others.length > 0 && <button onClick={() => void cmd('narrative_skip_wait', {})} data-testid="pause-skip">{t('play.pause.skip_wait')}</button>}
       </div>

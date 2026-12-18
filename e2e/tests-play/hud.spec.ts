@@ -31,7 +31,7 @@ async function phoneGame(browser: Browser, pc: Page, request: APIRequestContext,
   await expect(p.getByTestId('phone-lobby')).toBeVisible();
   await p.getByTestId('phone-claim-h1').click();
   await p.getByTestId('phone-hero-name').fill('Ария');
-  await p.getByTestId('phone-hero-template').selectOption({ index: 1 });
+  await p.getByTestId('phone-hero-template').selectOption('hero_template.berserker.raging');   // move 4, melee: the approach + attack below needs it
   await p.getByTestId('phone-hero-ready').click();
   await expect(p.getByTestId('phone-ready')).toBeVisible();
   await pc.getByTestId('lobby-start').click();
