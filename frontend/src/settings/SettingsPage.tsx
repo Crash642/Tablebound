@@ -115,7 +115,7 @@ function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' |
       const saved = await api.put<AppSettings>('/api/settings', next);
       setS(saved);
       setLanguage(saved.language);
-      applyMotion(saved.motion?.reduced_motion);
+      applyMotion(saved.motion?.reduced_motion, saved.motion?.dice_animation);
       setMsg({ kind: 'ok', text: t('settings.saved') });
     } catch (e) {
       setS(prev);
@@ -215,7 +215,7 @@ function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' |
             const r = await api.post<AppSettings>('/api/settings/reset');
             setS(r);
             setLanguage(r.language);
-            applyMotion(r.motion?.reduced_motion);
+            applyMotion(r.motion?.reduced_motion, r.motion?.dice_animation);
             setMsg({ kind: 'ok', text: t('settings.reset_done') });
           } catch (e) {
             setMsg({ kind: 'err', text: describeError(e) });

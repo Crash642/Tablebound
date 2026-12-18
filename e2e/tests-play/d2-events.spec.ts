@@ -81,6 +81,14 @@ test('D2-08: a confirmed hit marks the cell; a narration hides the grid only whe
   // §11: the number of the damage rises over the thug's cell (a DOM mark above the canvas, gone by itself)
   // (two sixes may fell the thug at once: then the mark is «−N ✕»)
   await expect(board.getByTestId('board-fx').locator('.board-fx-mark')).toHaveText(/^−\d+( ✕)?$/);
+  // the settings' «reduced motion» (data-motion on <html>, applyMotion) turns the rising mark into a fade (audit C-FTS-01)
+  const still = await board.getByTestId('board-fx').locator('.board-fx-mark').first().evaluate((el) => {
+    document.documentElement.dataset.motion = 'reduce';
+    const name = getComputedStyle(el).animationName;
+    delete document.documentElement.dataset.motion;
+    return name;
+  });
+  expect(still).toBe('board-fx-fade');
   const hurt = await pixel(board, 4.12, 1.5);
   expect(hurt[0] - hurt[1]).toBeGreaterThan(calm[0] - calm[1] + 30);
   await page.screenshot({ path: `${DIR}/d2-08-damage.png` });

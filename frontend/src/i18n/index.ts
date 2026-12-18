@@ -65,11 +65,14 @@ export function errorText(err: { code?: string; message?: string; params?: Param
   return err.message ?? t('errors.unknown', { code: err.code ?? '?' });
 }
 
-/** Reduced motion from the computer's settings: `on` stops decorative animation, `system` follows the OS. */
-export function applyMotion(mode: string | undefined): void {
+/** Reduced motion from the computer's settings: `on` stops decorative animation, `system` follows the OS;
+ * `dice` false keeps the dice still (they show the real faces at once). */
+export function applyMotion(mode: string | undefined, dice?: boolean): void {
   if (typeof document === 'undefined') return;
   if (mode === 'on') document.documentElement.dataset.motion = 'reduce';
   else delete document.documentElement.dataset.motion;
+  if (dice === false) document.documentElement.dataset.dice = 'still';
+  else delete document.documentElement.dataset.dice;
 }
 
 /** Language (and reduced motion) from the computer's settings (loopback screens only; a phone keeps Russian for now). */
@@ -79,7 +82,7 @@ export async function loadLanguage(): Promise<void> {
     if (r.ok) {
       const s = await r.json();
       setLanguage(s.language);
-      applyMotion(s.motion?.reduced_motion);
+      applyMotion(s.motion?.reduced_motion, s.motion?.dice_animation);
     }
   } catch {
     /* offline or not allowed: Russian */

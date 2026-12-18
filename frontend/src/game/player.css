@@ -242,3 +242,6 @@
   .pp-phone .pp-main[data-tab='map'], .pp-phone[data-dock='focus'] .pp-main[data-tab='map'] { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
   .pp-phone .pp-mapbox { padding: 6px 0 6px 6px; }
 }
+/* the settings' reduced motion, like the system one (audit C-FTS-01) */
+:root[data-motion='reduce'] .roll-card, :root[data-motion='reduce'] .roll-verdict, :root[data-motion='reduce'] .die.rolling,
+:root[data-motion='reduce'] .act-feedback { animation: none; }

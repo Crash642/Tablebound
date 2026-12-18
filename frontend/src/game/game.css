@@ -229,3 +229,11 @@ button.big { min-height: 48px; font-size: 17px; width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   .board-fx-mark, .board-fx-mark.is-down { animation: board-fx-fade 1.2s linear forwards; }
 }
+
+/* Reduced motion chosen in the settings (data-motion on <html>) acts on the board exactly like the system setting:
+   nothing slides or tumbles; marks and the turn banner only fade (audit C-FTS-01). */
+@keyframes tb-banner-fade { 0% { opacity: 0; } 10%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tb-banner { animation: tb-banner-fade 3.5s linear forwards; } }
+:root[data-motion='reduce'] .host-tools { transition: none; }
+:root[data-motion='reduce'] .tb-banner { animation: tb-banner-fade 3.5s linear forwards; }
+:root[data-motion='reduce'] .board-fx-mark, :root[data-motion='reduce'] .board-fx-mark.is-down { animation: board-fx-fade 1.2s linear forwards; }

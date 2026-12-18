@@ -34,7 +34,10 @@ export function Die({ value, sides = 6, size = 46, tone = 'plain', rolling = fal
   );
 }
 
-const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+/** Reduced motion: the computer's own setting (data-motion on <html>, see i18n applyMotion) or the system one. */
+const reduced = () => typeof window !== 'undefined' && (document.documentElement.dataset.motion === 'reduce'
+  || document.documentElement.dataset.dice === 'still'
+  || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 /** The dice of a resolved check: a short tumble (decoration, ~0.8 s; none with reduced motion or own physical
  * faces), then the real faces. */
