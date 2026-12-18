@@ -1975,13 +1975,13 @@
      "endurance": 3,
      "perception": 2
     },
-    "hp": 16,
+    "hp": 9,
     "attacks": [
      {
       "name": "Быстрый укус",
       "stat": "dexterity",
       "range": 1,
-      "damage": 4,
+      "damage": 3,
       "accuracy": 0,
       "on_hit": []
      }
@@ -2065,13 +2065,13 @@
      "endurance": 2,
      "intellect": 4
     },
-    "hp": 14,
+    "hp": 8,
     "attacks": [
      {
       "name": "Магический всполох",
       "stat": "intellect",
       "range": 5,
-      "damage": 5,
+      "damage": 4,
       "accuracy": 0,
       "on_hit": []
      }
@@ -2119,13 +2119,13 @@
      "endurance": 2,
      "perception": 2
     },
-    "hp": 9,
+    "hp": 5,
     "attacks": [
      {
       "name": "Ужасный укус",
       "stat": "strength",
       "range": 1,
-      "damage": 3,
+      "damage": 2,
       "accuracy": 0,
       "on_hit": []
      }
@@ -3133,7 +3133,7 @@
      "perception": 3,
      "intellect": 2
     },
-    "hp": 28,
+    "hp": 21,
     "attacks": [
      {
       "name": "Смертельный укус",

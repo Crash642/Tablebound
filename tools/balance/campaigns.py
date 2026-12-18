@@ -1,0 +1,84 @@
+"""Hero balance on the shipped campaigns: every ready-made hero plays every shipped story campaign alone on the
+REAL engine (the generic explorer of tools/llm/playtest.py: it reads only what a player could learn and sends
+every command through the reducer), over several seeds. Solo is the hardest supported party; ``--companion``
+measures a hero in a party of two (the companion fights and travels, the explorer decides for the hero).
+
+    python tools/balance/campaigns.py [--seeds 3] [--heroes id,id] [--campaigns id,id] [--out file.json]
+
+Prints a table (wins / runs, scenes reached, where heroes fell) and writes the raw runs as JSON.
+The explorer is a simple player (no retreat, no kiting): its win rate is a floor for a person, not a target.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT), str(ROOT / "backend"), str(ROOT / "backend" / "tests")]
+
+PARTY = ROOT / "tools" / "llm" / "plans" / "party.json"
+CAMPAIGNS = ("witches", "shadow_kingdom")
+
+
+def _one(job: tuple[str, str, int, int, str]) -> dict:
+    cid, template, seed, budget, companion = job
+    try:
+        return _play(cid, template, seed, budget, companion)
+    except Exception as e:                      # one broken run is a finding, not the end of the matrix
+        return {"campaign": cid, "template": template, "companion": companion, "seed": seed, "outcome": None,
+                "error": f"{type(e).__name__}: {e}"[:300], "scenes": [], "last_scene": None, "hp": 0, "max_hp": 0,
+                "commands": 0, "quests_done": 0, "mate_alive": False}
+
+
+def _play(cid: str, template: str, seed: int, budget: int, companion: str) -> dict:
+    from app.game.builtin_campaigns import load_builtin, publish_builtin
+    from tools.llm import playtest
+    version = publish_builtin(load_builtin(cid))
+    e = playtest.Explorer(version, template, seed=seed, companion=companion or None)
+    r = e.play(budget)
+    hero = e.d.hero("hero")
+    mate = e.d.hero("mate") if "mate" in e.d.pt.heroes else None
+    return {"campaign": cid, "template": template, "companion": companion, "seed": seed,
+            "mate_alive": bool(mate and mate.alive), "outcome": r.outcome, "error": r.error,
+            "scenes": r.scenes, "last_scene": e.d.pt.scene, "hp": hero.hp, "max_hp": hero.max_hp,
+            "commands": r.commands, "quests_done": sum(1 for v in r.quests.values() if v == "done")}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--seeds", type=int, default=3)
+    ap.add_argument("--heroes", default="")
+    ap.add_argument("--campaigns", default=",".join(CAMPAIGNS))
+    ap.add_argument("--budget", type=int, default=1500)
+    ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--companion", default="", help="a second hero template playing alongside (party of two)")
+    ap.add_argument("--out", default="")
+    a = ap.parse_args()
+    heroes = [h for h in a.heroes.split(",") if h] or json.loads(PARTY.read_text(encoding="utf-8"))["hero_templates"]
+    camps = a.campaigns.split(",")
+    jobs = [(c, h, s, a.budget, a.companion) for c in camps for h in heroes for s in range(1, a.seeds + 1)]
+    with ProcessPoolExecutor(max_workers=a.workers) as ex:
+        runs = list(ex.map(_one, jobs))
+    if a.out:
+        Path(a.out).write_text(json.dumps(runs, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"{'hero':40} " + " ".join(f"{c[:14]:>16}" for c in camps) + "  falls at")
+    for h in heroes:
+        cells, falls = [], Counter()
+        for c in camps:
+            rs = [r for r in runs if r["template"] == h and r["campaign"] == c]
+            wins = sum(r["outcome"] == "victory" for r in rs)
+            cells.append(f"{wins}/{len(rs)} sc{sum(len(r['scenes']) for r in rs) / max(1, len(rs)):.1f}")
+            falls.update(f"{c[:2]}:{r['last_scene']}" for r in rs if r["outcome"] == "defeat")
+        print(f"{h:40} " + " ".join(f"{x:>16}" for x in cells) + "  "
+              + ", ".join(f"{k}x{v}" for k, v in falls.most_common(3)))
+    total = sum(r["outcome"] == "victory" for r in runs)
+    print(f"victories {total}/{len(runs)}; unfinished {sum(1 for r in runs if r['outcome'] is None)}")
+
+
+if __name__ == "__main__":
+    main()

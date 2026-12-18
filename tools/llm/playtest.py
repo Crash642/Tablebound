@@ -45,8 +45,13 @@ class Report:
 
 
 class Explorer:
-    def __init__(self, version: CampaignVersion, template: str, *, seed: int = 1):
-        self.d = Driver(version, [template_hero("hero", template, "Странник")], seed=seed, abilities=True)
+    def __init__(self, version: CampaignVersion, template: str, *, seed: int = 1, companion: str | None = None):
+        """``companion``: a second hero template that travels and fights alongside (a party of two, the no-GM mode);
+        the explorer still decides only for ``hero``."""
+        heroes = [template_hero("hero", template, "Странник")]
+        if companion:
+            heroes.append(template_hero("mate", companion, "Спутник"))
+        self.d = Driver(version, heroes, mode="no_gm" if companion else "solo", seed=seed, abilities=True)
         self.tried: set[tuple] = set()
         self.talked: dict[str, str] = {}          # npc -> world signature at the last talk (talk again when it changes)
         self.chosen: set[tuple[str, str, str]] = set()  # (dialogue, node, option) ever chosen

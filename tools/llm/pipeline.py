@@ -735,6 +735,21 @@ def _spawn_orphan_encounters(defs: list[dict], scenes: list[dict], plan: dict) -
 SOLO_CAP = {"boss": {"hp": 36, "damage": 5}, "elite": {"hp": 28, "damage": 5}}
 
 
+def _solo_cap(role: str) -> dict | None:
+    """The engine's EASY tier of the role (autobalance: x0.67 health, -1 damage), never above SOLO_CAP: the base
+    line of a fight is written for one hero, bigger parties get the encounter lines with min_heroes >= 2.
+    Measured with tools/balance/campaigns.py (docs/BALANCE.md)."""
+    from app.game.autobalance import ENEMY_TIERS, ROLE_TEMPLATES
+    t = ROLE_TEMPLATES.get(role)
+    if t is None:
+        return SOLO_CAP.get(role)
+    _, ddmg, khp = ENEMY_TIERS["easy"]
+    cap = {"hp": max(1, round(t["hp"] * khp)), "damage": max(1, t["damage"] + ddmg)}
+    if role in SOLO_CAP:
+        cap = {k: min(v, SOLO_CAP[role][k]) for k, v in cap.items()}
+    return cap
+
+
 def _fit_fights(defs: list[dict], scenes: list[dict], plan: dict, folder: Path, prefix: str) -> None:
     """Fights must be possible on the real engine:
     - a campaign spawns only its own encounters (a library «skeleton volley» in a serpent story is dropped);
@@ -776,7 +791,7 @@ def _fit_fights(defs: list[dict], scenes: list[dict], plan: dict, folder: Path, 
                         met[x["ref"]] = met.get(x["ref"], 0) + x["count"]
     if int((plan.get("party") or {}).get("min_heroes", 1)) <= 1:
         for d in defs:
-            cap = SOLO_CAP.get(d.get("role", "")) if d["kind"] == "enemy" else None
+            cap = _solo_cap(d.get("role", "")) if d["kind"] == "enemy" else None
             if cap:
                 b = d["body"]
                 b["hp"] = min(b.get("hp", cap["hp"]), cap["hp"])
