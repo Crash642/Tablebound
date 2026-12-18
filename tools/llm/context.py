@@ -91,7 +91,7 @@ def project_brief() -> str:
         "perception (восприятие), luck (удача).",
         f"Герой: базовые характеристики {st.base_min}…{st.base_max}, сумма ровно {st.budget}. "
         "ОЗ = 10 + 2×endurance, защита = 7 + ⌊dexterity/4 + endurance/4⌋ + снаряжение, движение = ⌊4 + dexterity/3⌋.",
-        "Операции (ops): damage, heal, apply_effect(effect), remove_effect(canonical), give_item(item|group), "
+        "Операции (ops): damage, heal, apply_effect(effect), remove_effect(canonical), give_item(item|group; только переносимое — не мебель и не непереносимый world_object), "
         "spawn_encounter(encounter), set_flag(flag), start_quest(quest), narrate(text_id), reveal_area(area), "
         "atmosphere(asset), end_turn.",
         "Действия с объектами: open, close, unlock (open_group = группа ключей), pick_lock/force/search/disarm (обычно с check), "

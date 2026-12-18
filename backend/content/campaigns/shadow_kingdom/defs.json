@@ -999,7 +999,7 @@
      "ops": [
       {
        "op": "give_item",
-       "item": "sk.obj.study_shelves",
+       "item": null,
        "group": "group.fill.library",
        "count": 2
       }
@@ -1380,7 +1380,7 @@
      "ops": [
       {
        "op": "give_item",
-       "item": "sk.obj.passage_niche",
+       "item": null,
        "group": "group.fill.supplies",
        "count": 2
       }
@@ -1608,7 +1608,7 @@
      "ops": [
       {
        "op": "give_item",
-       "item": "sk.obj.seal_coffer",
+       "item": null,
        "group": "group.fill.jewelry",
        "count": 2
       }

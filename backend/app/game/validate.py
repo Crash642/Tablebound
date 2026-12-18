@@ -425,6 +425,7 @@ def _structure(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules
     found, missing = referenced_defs(c, maps, catalog)
     for r in sorted(missing):
         sink.add("error", "ref_missing", f"definition '{r}' is referenced but does not exist in the library", None, r)
+    _gift_checks(c, found, catalog, sink)
     used, _ = referenced_defs(c, maps, catalog, expand_groups=False)
     for r in sorted(used):
         d = catalog.defs[r]
@@ -438,6 +439,33 @@ def _structure(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules
             sink.add("error", "duplicate_name", f"'{catalog.defs[r].name}' is used by {names[key]} and {r}", None, r)
         names.setdefault(key, r)
     return runnable
+
+
+def _gift_ops(obj: Any, out: list[str]) -> None:
+    if isinstance(obj, dict):
+        if obj.get("op") == "give_item" and isinstance(obj.get("item"), str):
+            out.append(obj["item"])
+        for v in obj.values():
+            _gift_ops(v, out)
+    elif isinstance(obj, list):
+        for v in obj:
+            _gift_ops(v, out)
+
+
+def _gift_checks(c: Campaign, found: set[str], catalog: Catalog, sink: _Sink) -> None:
+    """A give_item must hand over something a hero can carry: furniture (a world object that is not portable)
+    would vanish into an inventory that cannot hold it, and a quest waiting for it could never be finished."""
+    sources: list[tuple[str | None, Any]] = [(None, c.model_dump(mode="json"))]
+    sources += [(r, catalog.defs[r].model_dump(mode="json")) for r in sorted(found) if r in catalog.defs]
+    for ref, data in sources:
+        items: list[str] = []
+        _gift_ops(data, items)
+        for item in sorted(set(items)):
+            d = catalog.defs.get(item)
+            if isinstance(d, WorldObjectDef) and not d.portable:
+                sink.add("error", "give_item_not_portable",
+                         f"'{ref or c.name}' gives '{d.name}' ({item}), a world object a hero cannot carry", None,
+                         ref or item)
 
 
 PLACEABLE_KINDS = ("world_object", "item", "consumable", "weapon", "gear", "tool", "enemy", "npc", "encounter")

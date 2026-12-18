@@ -27,6 +27,17 @@ def test_each_builtin_validates_and_publishes_deterministically(cid):
     assert publish_builtin(b).content_hash == publish_builtin(b).content_hash
 
 
+def test_a_gift_of_furniture_is_refused():
+    """give_item of a world object a hero cannot carry (a cart, a shelf) is an error: the shipped campaigns once
+    did this, and a quest waiting for the 'item' could never be finished."""
+    b = load_builtin("witches")
+    cart = next(d for d in b.defs if d["id"] == "wt.obj.melon_cart")
+    gift = next(op for it in cart["interactions"] for op in it["ops"] if op["op"] == "give_item")
+    gift["item"], gift["group"] = "wt.obj.melon_cart", None
+    codes = {i.code for i in validate_builtin(b) if i.level == "error"}
+    assert "give_item_not_portable" in codes
+
+
 def test_install_into_temporary_store_is_idempotent(tmp_path):
     store = open_store(tmp_path / "data", seed=True)
     try:

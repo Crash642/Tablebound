@@ -140,7 +140,7 @@
      "ops": [
       {
        "op": "give_item",
-       "item": "wt.obj.wedding_bed",
+       "item": "consumable.food.bread",
        "group": null,
        "count": 1
       }
@@ -1169,7 +1169,7 @@
        "ops": [
         {
          "op": "give_item",
-         "item": "wt.obj.stove",
+         "item": "wt.obj.chest_key",
          "group": null,
          "count": 1
         }
@@ -3437,8 +3437,8 @@
    "rewards": [
     {
      "op": "give_item",
-     "item": "wt.obj.herb_shelf",
-     "group": null,
+     "item": null,
+     "group": "group.fill.herbs",
      "count": 1
     }
    ],
