@@ -147,6 +147,20 @@ def test_map_mask_is_built_by_code_and_sealed():
     assert tasks.seal(pocket, (1, 1)) == ["#####", "#.###", "#####"]       # unreachable floor becomes wall
 
 
+def test_map_objects_in_walls_are_settled_on_reachable_floor():
+    from tools.llm import tasks
+    mask = tasks.build_mask(10, 7, [{"x": 4, "y": 2, "w": 2, "h": 2, "what": "помост"}])
+    points = [{"id": "entry", "kind": "entry", "cell": {"x": 1, "y": 5}}, {"id": "out", "kind": "exit", "cell": {"x": 4, "y": 2}}]
+    objects = [{"id": "throne", "cell": {"x": 5, "y": 3}}, {"id": "king", "cell": {"x": 5, "y": 3}}, {"id": "cup", "cell": {"x": 8, "y": 5}}]
+    warn = tasks.settle(mask, points, objects, "m")
+    cells = [(x["cell"]["x"], x["cell"]["y"]) for x in points + objects]
+    assert len(set(cells)) == len(cells) and all(mask[y][x] == "." for x, y in cells)
+    assert objects[2]["cell"] == {"x": 8, "y": 5}                           # a good cell is not touched
+    assert [w["level"] for w in warn] == ["warning"] * 3                    # exit, throne and the duplicate king
+    walled = [{"id": "entry", "kind": "entry", "cell": {"x": 4, "y": 2}}]
+    assert tasks.settle(mask, walled, [], "m") == [] and walled[0]["cell"] == {"x": 4, "y": 2}
+
+
 def test_map_picture_is_composed_on_the_game_grid():
     from tools.llm import tasks
     m = {"grid": {"cols": 3, "rows": 2}, "blocked": ["#..", "..#"],

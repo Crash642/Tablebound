@@ -14,7 +14,6 @@ from __future__ import annotations
 import json
 import re
 from collections import deque
-from pathlib import Path
 from typing import Any, Callable
 
 from . import checks, client, context, schemas, svg
@@ -339,6 +338,33 @@ def diagram(m: MapDef, mask: list[str], reach: set[tuple[int, int]]) -> str:
     return "\n".join([head] + rows)
 
 
+def settle(mask: list[str], points: list[dict], objects: list[dict], map_id: str) -> list[dict]:
+    """Move every exit or object that stands in a wall, shares a cell or is cut off from the entry onto the
+    nearest free floor cell the entry reaches (in place). A model often puts a throne *on* the dais it drew
+    as a wall and repeats that on every repair; the fix is mechanical, so it is made here and reported as a
+    warning. An entry in a wall is left alone: with no entry there is nothing to measure against."""
+    entry = next((x["cell"] for x in points if x["kind"] == "entry"), None)
+    if not entry or mask[entry["y"]][entry["x"]] == "#":
+        return []
+    reach = _bfs(mask, (entry["x"], entry["y"]))
+    taken = {(entry["x"], entry["y"])}
+    out = []
+    for x in [p for p in points if p["kind"] != "entry"] + objects:
+        c = (x["cell"]["x"], x["cell"]["y"])
+        if c in reach and c not in taken:
+            taken.add(c)
+            continue
+        free = sorted((abs(fx - c[0]) + abs(fy - c[1]), fy, fx) for fx, fy in reach if (fx, fy) not in taken)
+        if not free:
+            continue
+        _, fy, fx = free[0]
+        x["cell"] = {"x": fx, "y": fy}
+        taken.add((fx, fy))
+        out.append({"level": "warning", "code": "settled", "where": map_id,
+                    "message": f"{x['id']} перенесён с ({c[0]},{c[1]}) на свободную клетку ({fx},{fy})"})
+    return out
+
+
 def map_problems(m: MapDef, raw_blocked: list[str] | None = None) -> list[dict]:
     """Errors of a generated map. `raw_blocked` — the mask before sealing (reachability is judged on it)."""
     probs = []
@@ -440,6 +466,7 @@ class MapGeometry(Handler):
         refs = {o["id"]: o["ref"] for o in p.get("objects", [])}
         mask = build_mask(cols, rows, d["walls"])
         entry = next((x["cell"] for x in d["points"] if x["kind"] == "entry"), None)
+        settled = settle(mask, d["points"], d["objects"], p["map_id"])
         raw = {"id": p["map_id"], "version": 1, "name": d["name"], "description": d["description"],
                "grid": {"cols": cols, "rows": rows, "cell_px": 64}, "blocked": mask,
                "points": d["points"],
@@ -451,7 +478,7 @@ class MapGeometry(Handler):
         except ValueError as e:
             lines = [x.strip() for x in str(e).splitlines()[1:3]]
             return raw, [{"level": "error", "code": "schema", "where": p["map_id"], "message": " ".join(lines)[:300]}]
-        probs = map_problems(m)
+        probs = settled + map_problems(m)
         if p.get("points"):
             got = {x.id: x.kind for x in m.points}
             for x in p["points"]:

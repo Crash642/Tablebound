@@ -1,0 +1,246 @@
+{
+ "campaign": "witches",
+ "prefix": "wt.",
+ "title": "Ведьмы",
+ "description": "Деревенская мистика по мотивам повести Ореста Сомова «Киевские ведьмы» (1833). Вымышленный славянский край у Лысой горы: свадьба, сонный узелок под подушкой, ведьмина мазь, шабаш и страшная клятва. Нечисть здесь не всегда враг: домового задабривают, с лешим договариваются, водяному платят. Исход истории решают герои. 1–3 героя, около 2–3 часов.",
+ "premise": "В Подгорье вернулся из дальнего похода казак Фёдор Блискавка — с золотом, песнями и твёрдым намерением жениться на первой красавице села Катрусе. Только про мать невесты, вдову Ланцюжиху, на ярмарке говорят шёпотом.",
+ "setting": "fantasy",
+ "duration": "long",
+ "seed": 1833,
+ "tags": ["adaptation", "story", "folklore", "village"],
+ "party": {"min_heroes": 1, "max_heroes": 3},
+ "icon_style": "Славянское фольклорное фэнтези: тёплое дерево, вышивка, печной огонь, лунный холод, зелёная тина.",
+ "source": {
+  "author": "Орест Сомов",
+  "title": "Киевские ведьмы",
+  "published": "1833",
+  "url": "https://ru.wikisource.org/wiki/Киевские_ведьмы_(Сомов)",
+  "license": "Общественное достояние (автор умер в 1833 году; Викитека, PD-old)",
+  "adaptation": "Собственная адаптация: игровое название «Ведьмы»; действие перенесено в вымышленный край без реальных городов, народов и исторических конфликтов; предрассудки оригинала не переносятся; трагический финал заменён исходом, который зависит от героев. Домовой, леший и водяной добавлены по общим народным поверьям."
+ },
+ "adaptation": {
+  "kept": [
+   "Казак Фёдор Блискавка возвращается с добычей, гуляет по рынку и женится на Катрусе вопреки слухам о её матери Ланцюжихе.",
+   "Сонный узелок под подушкой жены; выброшенный узелок усыпляет собаку.",
+   "Ночью Катруся варит зелье и вылетает в трубу; наутро она снова ласковая жена.",
+   "Ларец с ведьмиными припасами и мазь, на которой можно долететь до Лысой горы.",
+   "Шабаш на Лысой горе, где среди пляшущих — знакомые лица: тёща, торговка, богатый пан; распорядитель шабаша чует чужака, и начинается охота.",
+   "Катруся спасает пришельца и возвращает его домой.",
+   "Признание Катруси: страшная клятва ведьм требует погубить того, кто видел обряд."
+  ],
+  "changed": [
+   "Город заменён вымышленным селом Подгорье; поход — «дальний поход», без названия противника и народов.",
+   "Игроки — побратимы и гости Фёдора; Фёдор и Катруся — персонажи истории, а не роли игроков.",
+   "Трагический финал (гибель Фёдора и пожар) заменён развилкой: клятву можно разорвать боем, хитростью или договором с водяным.",
+   "Чёрный медведь на помосте — распорядитель шабаша, нечисть, а не зверь."
+  ],
+  "added": [
+   "Домовой за печью и дворовой в хлеву: их задабривают хлебом, они помогают, а не нападают.",
+   "Ночной лес и леший: дорога на Лысую гору пешком; лешего обходят по поверью — одеждой наизнанку, хлебом или загадкой.",
+   "Старая мельница у омута и водяной: клятвенный узел Ланцюжихи спрятан у воды; водяной может утопить узел за плату.",
+   "Задания «Хозяин за печью» и «Порча на корове» — бытовая мистика, где нечисть не враг."
+  ]
+ },
+ "chapters": [
+  {"id": "ch1", "name": "Свадьба", "summary": "Ярмарка в Подгорье, слухи о Ланцюжихе, свадьба Фёдора и Катруси; в хате у молодых творится неладное по ночам."},
+  {"id": "ch2", "name": "Лысая гора", "summary": "Подполье с ведьминым ларцом, мазь или ночной лес с лешим, шабаш на Лысой горе и охота на чужака."},
+  {"id": "ch3", "name": "Клятва", "summary": "Признание Катруси на рассвете, мельница у омута, водяной и Ланцюжиха-волчица: разорвать клятву, пока она не погубила никого."}
+ ],
+ "scenes": [
+  {"id": "fair", "chapter": "ch1", "name": "Ярмарка в Подгорье", "role": "start", "size": "medium",
+   "look": "шумная сельская ярмарка: возы с арбузами и черешней, лотки с кнышами, торговки, хлев на краю площади",
+   "theme": "сельская площадь, утоптанная земля, телеги, плетни, солома, солнечный день",
+   "objects": [
+    {"id": "fyodor", "def": "wt.npc.fyodor", "what": "казак Фёдор в новом жупане, сыплет золотом"},
+    {"id": "yavdokha", "def": "wt.npc.yavdokha", "what": "толстая торговка Явдоха у воза с бубликами"},
+    {"id": "horpyna", "def": "wt.npc.horpyna", "what": "тётка Горпина у хлева, заламывает руки"},
+    {"id": "melon_cart", "def": "wt.obj.melon_cart", "what": "воз с арбузами, черешней и хлебом"},
+    {"id": "barn", "def": "wt.obj.horpyna_barn", "what": "хлев тётки Горпины с больной коровой"}
+   ],
+   "points": [
+    {"id": "market", "near": "entry", "who": "all", "beat": "Ярмарка гудит: арбузы горами, черешня корзинами, бублики и кныши. Сквозь толпу идёт Фёдор Блискавка, вернувшийся из дальнего похода, и сыплет золотом направо и налево."},
+    {"id": "whisper", "near": "yavdokha", "who": "any", "beat": "Торговки шепчутся: Фёдор сватается к Катрусе, а мать её, вдова Ланцюжиха, — ведьма; на кого посмотрит — у того корова доиться перестаёт."},
+    {"id": "cow", "near": "barn", "who": "any", "beat": "У хлева голосит тётка Горпина: корова не доится, по ночам кто-то гоняет её по двору до пены. Сглаз, говорит, ведьмин сглаз."}
+   ]},
+  {"id": "hut", "chapter": "ch1", "name": "Хата молодых", "role": "story", "size": "small",
+   "look": "белёная хата с большой печью, лавки, рушники, ложе с высокими подушками, двор с собачьей будкой",
+   "theme": "хата изнутри: белёные стены, печь, деревянный пол, рушники, лавки",
+   "objects": [
+    {"id": "katrusya", "def": "wt.npc.katrusya", "what": "Катруся у печи, ласковая и тихая"},
+    {"id": "fyodor", "def": "wt.npc.fyodor", "what": "Фёдор за столом, хмурится после бессонной ночи"},
+    {"id": "bed", "def": "wt.obj.wedding_bed", "what": "супружеское ложе с горой подушек"},
+    {"id": "stove", "def": "wt.obj.stove", "what": "большая печь с широким устьем и трубой"},
+    {"id": "domovoi", "def": "wt.npc.domovoi", "what": "косматый маленький дед за печью, виден краем глаза"},
+    {"id": "kennel", "def": "wt.obj.kennel", "what": "собачья будка у порога, пёс Серко спит мёртвым сном"}
+   ],
+   "points": [
+    {"id": "wedding", "near": "entry", "who": "all", "beat": "Отгуляли свадьбу. Молодые зовут гостей в хату. Только Фёдор шепчет вам: жена то смеётся, то плачет, а ночью он спит как убитый — сам не свой."},
+    {"id": "dog", "near": "kennel", "who": "any", "beat": "Серко, злой цепной пёс, спит так крепко, что не шевелится, хоть кричи ему в ухо. Рядом в пыли валяется травяной узелок."},
+    {"id": "chimney", "near": "stove", "who": "all", "beat": "В печи — следы чего-то густого и пахучего, на загнетке сажа смазана, будто кто-то протиснулся в трубу."}
+   ]},
+  {"id": "cellar", "chapter": "ch2", "name": "Подполье", "role": "story", "size": "small",
+   "look": "тесное подполье под хатой: бочки, полки с горшками, связки трав, кадка с жабами и окованный ларец",
+   "theme": "земляной погреб, бочки, полки с горшками, связки трав, полумрак",
+   "objects": [
+    {"id": "chest", "def": "wt.obj.witch_chest", "what": "окованный ларец с ведьмиными припасами"},
+    {"id": "herbs", "def": "wt.obj.herb_shelf", "what": "полки со связками трав и горшочками"},
+    {"id": "toads", "def": "wt.obj.toad_tub", "what": "кадка, в которой шевелятся жабы"}
+   ],
+   "points": [
+    {"id": "smell", "near": "entry", "who": "all", "beat": "В подполье пахнет полынью, серой и чем-то сладким. На полках сушатся кости и травы, в кадке шевелятся жабы."},
+    {"id": "chest", "near": "chest", "who": "any", "beat": "Окованный ларец: внутри горшочек с мазью, узелки и шепоток, нацарапанный на бересте. Кто натрётся такой мазью и скажет слово — вылетит в трубу. А можно и пешком, через ночной лес."}
+   ]},
+  {"id": "forest", "chapter": "ch2", "name": "Ночной лес под горой", "role": "story", "size": "large",
+   "look": "тёмный бор у подножия Лысой горы: буреломы, болотце, тропа, которая петляет кругами, родник под ивой",
+   "theme": "ночной лес, ели, бурелом, болотце, тропа, лунный свет",
+   "objects": [
+    {"id": "leshy", "def": "wt.npc.leshy", "what": "высокий старик в вывороченном тулупе, ростом то с куст, то с ель"},
+    {"id": "stump", "def": "wt.obj.offering_stump", "what": "широкий пень у тропы, на нём лежат крошки"},
+    {"id": "spring", "def": "wt.obj.forest_spring", "what": "родник под ивой"}
+   ],
+   "points": [
+    {"id": "circle", "near": "entry", "who": "all", "beat": "Тропа ведёт в гору — и снова выводит к тому же пню. Лес смеётся вам в спину: кто-то водит путников по кругу."},
+    {"id": "leshy", "near": "leshy", "who": "any", "beat": "Из-за ели выходит старик в тулупе, надетом шерстью наружу, левая пола запахнута на правую. Говорят, лешего не перехитришь — с ним договариваются."}
+   ]},
+  {"id": "mountain", "chapter": "ch2", "name": "Лысая гора", "role": "encounter", "size": "large",
+   "look": "чёрная гладкая вершина в дыму, костры, семиступенчатый помост, пляшущие ведьмы и нечисть, котлы",
+   "theme": "голая чёрная вершина, костры, дым, камень, помост, ночное небо",
+   "objects": [
+    {"id": "dais", "def": "wt.obj.sabbath_dais", "what": "семиступенчатый помост, на нём — чёрный медведь"},
+    {"id": "bear", "def": "wt.npc.black_bear", "what": "огромный чёрный медведь-распорядитель на помосте"},
+    {"id": "katrusya", "def": "wt.npc.katrusya", "what": "Катруся среди пляшущих, бледная и резкая"},
+    {"id": "mother", "def": "wt.npc.lantsyuzhikha", "what": "вдова Ланцюжиха у котла"},
+    {"id": "cauldron", "def": "wt.obj.sabbath_cauldron", "what": "котёл с варевом над костром"}
+   ],
+   "points": [
+    {"id": "sabbath", "near": "entry", "who": "all", "beat": "Вершина горы черна и гладка, дым ест глаза, гудят дудки и бубны. Пляшут ведьмы и нечисть — и среди них знакомые лица: торговка Явдоха, богатый пан с ярмарки, сама Ланцюжиха."},
+    {"id": "stranger", "near": "dais", "who": "all", "beat": "Музыка обрывается. Чёрный медведь на помосте поднимает морду и ревёт: здесь чужие. Шабаш оборачивается охотой."},
+    {"id": "katrusya", "near": "katrusya", "who": "any", "beat": "Катруся узнаёт вас. В её глазах ужас: если вас поймают — смерть, и ей тоже."}
+   ]},
+  {"id": "yard", "chapter": "ch3", "name": "Двор Ланцюжихи", "role": "story", "size": "medium",
+   "look": "двор вдовы на краю села: покосившаяся хата, плетень с горшками на кольях, колодец, волчьи следы на росе, рассвет",
+   "theme": "двор на рассвете, плетень, колодец, огород, роса, туман",
+   "objects": [
+    {"id": "katrusya", "def": "wt.npc.katrusya", "what": "Катруся у колодца, плачет"},
+    {"id": "fyodor", "def": "wt.npc.fyodor", "what": "Фёдор у ворот с саблей, бледный от гнева"},
+    {"id": "fence", "def": "wt.obj.pot_fence", "what": "плетень с горшками на кольях"},
+    {"id": "tracks", "def": "wt.obj.wolf_tracks", "what": "волчьи следы, уходящие к мельнице"},
+    {"id": "well", "def": "wt.obj.yard_well", "what": "старый колодец с журавлём"}
+   ],
+   "points": [
+    {"id": "dawn", "near": "entry", "who": "all", "beat": "Светает. Фёдор у ворот, сабля в руке: он видел шабаш и хочет прогнать жену. Катруся не бежит — стоит у колодца и плачет."},
+    {"id": "confess", "near": "katrusya", "who": "all", "beat": "Катруся признаётся: мать связала её страшной клятвой. Кто увидел обряд — тот должен умереть от руки близкого, иначе ведьма сама сгорит. Клятва завязана узлом, и узел этот у матери."},
+    {"id": "tracks", "near": "tracks", "who": "any", "beat": "От хаты к мельнице у омута уходят волчьи следы — крупные, слишком крупные для простого волка."}
+   ]},
+  {"id": "mill", "chapter": "ch3", "name": "Мельница у омута", "role": "encounter", "size": "medium",
+   "look": "заброшенная водяная мельница: гнилое колесо, плотина, чёрный омут, жернова, тина на сваях",
+   "theme": "старая мельница, вода, плотина, мокрые доски, камыш, туман",
+   "objects": [
+    {"id": "knot", "def": "wt.obj.oath_knot", "what": "клятвенный узел из волос и красной нити на жернове"},
+    {"id": "wolf_mother", "def": "wt.enemy.she_wolf", "what": "огромная волчица с человечьими глазами"},
+    {"id": "vodyanoy", "def": "wt.npc.vodyanoy", "what": "зелёный старик с бородой из тины на плотине"},
+    {"id": "wheel", "def": "wt.obj.mill_wheel", "what": "гнилое мельничное колесо"}
+   ],
+   "points": [
+    {"id": "pond", "near": "entry", "who": "all", "beat": "Омут чёрен, колесо стоит. На жернове лежит узел из волос и красной нити — клятва Катруси. Над ним — волчица с глазами вдовы Ланцюжихи."},
+    {"id": "master", "near": "vodyanoy", "who": "any", "beat": "Из воды поднимается хозяин омута — водяной. Мельница его, и всё, что на мельнице, — тоже его, если не заплатить."}
+   ]},
+  {"id": "epilogue", "chapter": "ch3", "name": "Рассвет над Подгорьем", "role": "terminal", "size": "small",
+   "look": "село на рассвете, дым из труб, Лысая гора вдали — просто песчаный холм",
+   "theme": "село на рассвете, хаты, туман над речкой",
+   "objects": [],
+   "points": [
+    {"id": "dawn", "near": "entry", "who": "all", "beat": "Узел развязан, клятва порвана. Катруся плачет уже не от страха. Фёдор опускает саблю. Говорят, с тех пор на Лысой горе не горят костры, и сама гора просветлела — песчаный холм, поросший кустарником."}
+   ]}
+ ],
+ "transitions": [
+  {"from": "fair", "to": "hut", "requires": "flag", "value": "wt_wedding"},
+  {"from": "hut", "to": "cellar", "requires": "flag", "value": "wt_saw_flight"},
+  {"from": "cellar", "to": "mountain", "requires": "has_item", "value": "wt.obj.flying_salve"},
+  {"from": "cellar", "to": "forest", "requires": "none", "value": ""},
+  {"from": "forest", "to": "mountain", "requires": "flag", "value": "wt_leshy_path"},
+  {"from": "mountain", "to": "yard", "requires": "flag", "value": "wt_rescued"},
+  {"from": "yard", "to": "mill", "requires": "flag", "value": "wt_oath_known"},
+  {"from": "mill", "to": "epilogue", "requires": "quest_done", "value": "wt.q.oath"}
+ ],
+ "defs": [
+  {"id": "wt.npc.fyodor", "kind": "npc", "chapter": "ch1", "name": "Фёдор Блискавка", "purpose": "Казак (роль story), вернувшийся из дальнего похода: лихой, щедрый, вспыльчивый. На ярмарке зовёт героев на свадьбу; в хате просит выяснить, что творится по ночам; на рассвете у двора Ланцюжихи готов прогнать жену.", "links": ["wt.dlg.fyodor"]},
+  {"id": "wt.dlg.fyodor", "kind": "dialogue", "chapter": "ch1", "name": "Слово Фёдора", "purpose": "Без условий (ярмарка): Фёдор хвалится добычей и зовёт на свадьбу — вариант «гулять на свадьбе» ставит флаг wt_wedding. С условием флаг wt_wedding (в хате): жалуется на ночи и просит разузнать — начинает задание wt.q.night_secret. С условием флаг wt_rescued (на рассвете): хочет прогнать жену; вариант с проверкой perception (normal) — уговорить выслушать её (ставит флаг wt_fyodor_listens); вариант без проверки «встать между ними» ставит тот же флаг.", "links": ["wt.q.night_secret"]},
+  {"id": "wt.npc.yavdokha", "kind": "npc", "chapter": "ch1", "name": "Торговка Явдоха", "purpose": "Языкастая торговка бубликами (роль villager); пересказывает все слухи о Ланцюжихе; позже её увидят на шабаше.", "links": ["wt.dlg.yavdokha"]},
+  {"id": "wt.dlg.yavdokha", "kind": "dialogue", "chapter": "ch1", "name": "Сплетни Явдохи", "purpose": "Слухи: Ланцюжиха насылает порчу, на коров смотрит дурным глазом, а дочь вся в мать. Вариант с проверкой perception (normal): заметить, что сама Явдоха отводит глаза и прячет под фартуком пучок полыни (ставит флаг wt_yavdokha_suspect). Остальные варианты без операций.", "links": []},
+  {"id": "wt.npc.katrusya", "kind": "npc", "chapter": "ch1", "name": "Катруся", "purpose": "Дочь вдовы Ланцюжихи (роль story), красавица; днём ласковая и тихая, ночью — резкая и страшная. В хате ластится к мужу; на шабаше спасает героев; на рассвете признаётся в клятве.", "links": ["wt.dlg.katrusya", "wt.q.sabbath"]},
+  {"id": "wt.dlg.katrusya", "kind": "dialogue", "chapter": "ch1", "name": "Слова Катруси", "purpose": "Без условий — смущённый разговор молодой жены. С условием флаг wt_sabbath_seen (на шабаше): вариант «молить о помощи» начинает задание wt.q.sabbath и ставит флаг wt_rescued; вариант с проверкой perception (hard) «прочесть страх в её глазах» тоже ставит флаг wt_rescued. С условием флаг wt_rescued (на рассвете) — признание: вариант «поклясться разорвать клятву» ставит флаг wt_oath_known; вариант «прогнать ведьму» ставит флаг wt_katrusya_banished и флаг wt_oath_known (путь к мельнице остаётся).", "links": ["wt.q.sabbath"]},
+  {"id": "wt.npc.horpyna", "kind": "npc", "chapter": "ch1", "name": "Тётка Горпина", "purpose": "Хозяйка хлева на краю ярмарки (роль quest_giver); корова не доится; выдаёт необязательное задание wt.q.cow.", "links": ["wt.dlg.horpyna"]},
+  {"id": "wt.dlg.horpyna", "kind": "dialogue", "chapter": "ch1", "name": "Жалоба Горпины", "purpose": "Горпина винит ведьму. Вариант «посмотреть хлев» начинает задание wt.q.cow. Вариант с проверкой intellect (normal): объяснить, что это дворовой гоняет корову, невзлюбив её масть, и что его задабривают хлебом (ставит флаг wt_knows_dvorovoy).", "links": ["wt.q.cow"]},
+  {"id": "wt.q.cow", "kind": "quest", "chapter": "ch1", "name": "Порча на корове", "purpose": "Необязательное задание (activation trigger): узнать, кто мучает корову Горпины, и задобрить его; цель — флаг wt_dvorovoy_calmed; награда — предмет из группы group.reward.small.", "links": ["group.reward.small"]},
+  {"id": "wt.obj.horpyna_barn", "kind": "world_object", "chapter": "ch1", "name": "Хлев тётки Горпины", "purpose": "Объект (subtype environment), блокирует движение. Действие use с условием has_item consumable.food.bread — оставить хлеб дворовому: ставит флаг wt_dvorovoy_calmed. Действие search с проверкой perception (easy): найти в яслях клок чужой шерсти и следы маленьких ног — ставит флаг wt_knows_dvorovoy.", "links": ["consumable.food.bread"]},
+  {"id": "wt.obj.melon_cart", "kind": "world_object", "chapter": "ch1", "name": "Воз с арбузами и хлебом", "purpose": "Контейнер (states closed/open, действие open) с fill_group group.fill.kitchen и fill_count 3 — там найдётся хлеб.", "links": ["group.fill.kitchen"]},
+  {"id": "wt.npc.domovoi", "kind": "npc", "chapter": "ch1", "name": "Домовой за печью", "purpose": "Хозяин дома (роль sage), маленький косматый дед; не враг: обижен, что молодая хозяйка его не кормит. Если задобрить хлебом или уважить поклоном, подсказывает, куда по ночам летает хозяйка, и отдаёт ключик от ларца.", "links": ["wt.dlg.domovoi"]},
+  {"id": "wt.dlg.domovoi", "kind": "dialogue", "chapter": "ch1", "name": "Ворчание домового", "purpose": "Вариант с условием has_item consumable.food.bread «угостить хлебом» — домовой добреет: ставит флаг wt_domovoi_friend, ставит флаг wt_saw_flight (рассказывает, что хозяйка улетает в трубу) и выдаёт ключик wt.obj.chest_key. Вариант с проверкой intellect (normal) «поклониться и назвать дедушкой» даёт то же без хлеба. Иначе домовой только ворчит.", "links": ["wt.obj.chest_key", "consumable.food.bread"]},
+  {"id": "wt.q.domovoi", "kind": "quest", "chapter": "ch1", "name": "Хозяин за печью", "purpose": "Необязательное задание (activation trigger; выдаётся у печи): задобрить домового; цель — флаг wt_domovoi_friend; награда — consumable.cleanser.holy_oil.", "links": ["consumable.cleanser.holy_oil"]},
+  {"id": "wt.q.night_secret", "kind": "quest", "chapter": "ch1", "name": "Что творится ночью", "purpose": "Сюжетное задание (activation trigger; выдаёт Фёдор в хате): узнать, куда по ночам пропадает Катруся; цель — флаг wt_saw_flight; награда — consumable.healing_potion.minor.", "links": ["consumable.healing_potion.minor"]},
+  {"id": "wt.obj.wedding_bed", "kind": "world_object", "chapter": "ch1", "name": "Супружеское ложе", "purpose": "Объект (subtype environment), блокирует движение. Действие search — под подушкой Катруси узелок с сонной травой: выдаёт wt.obj.sleep_bundle и ставит флаг wt_bundle_found; без проверки.", "links": ["wt.obj.sleep_bundle"]},
+  {"id": "wt.obj.sleep_bundle", "kind": "world_object", "chapter": "ch1", "name": "Сонный узелок", "purpose": "Сюжетный предмет (subtype story_object, portable, действие take): узелок сонной травы из-под подушки; кто спит рядом с ним — не проснётся.", "links": []},
+  {"id": "wt.obj.stove", "kind": "world_object", "chapter": "ch1", "name": "Большая печь", "purpose": "Объект (subtype environment), блокирует движение. Действие search — сажа на загнетке смазана, в устье остатки зелья: ставит флаг wt_saw_flight и начинает задание wt.q.domovoi; без проверки.", "links": ["wt.q.domovoi"]},
+  {"id": "wt.obj.kennel", "kind": "world_object", "chapter": "ch1", "name": "Собачья будка", "purpose": "Объект (subtype environment), блокирует движение; действие search — пёс спит мёртвым сном рядом с выброшенным узелком; без операций.", "links": []},
+  {"id": "wt.obj.chest_key", "kind": "world_object", "chapter": "ch2", "name": "Ключик от ларца", "purpose": "Ключ (subtype key, portable, действие take) от ведьминого ларца; входит в группу открытия wt.grp.chest_open.", "links": []},
+  {"id": "wt.grp.chest_open", "kind": "group", "chapter": "ch2", "name": "Замок ведьминого ларца", "purpose": "Группа открытия (purpose open): ключик wt.obj.chest_key.", "links": ["wt.obj.chest_key"]},
+  {"id": "wt.obj.witch_chest", "kind": "world_object", "chapter": "ch2", "name": "Ведьмин ларец", "purpose": "Контейнер (states locked/closed/open, начальное locked). Действие unlock с open_group wt.grp.chest_open (в closed); действие pick_lock с проверкой dexterity (normal) (в closed); действие force с проверкой strength (hard) (в closed); действие open из closed выдаёт мазь wt.obj.flying_salve, fill_group group.fill.alchemist, fill_count 1.", "links": ["wt.grp.chest_open", "wt.obj.flying_salve", "group.fill.alchemist"]},
+  {"id": "wt.obj.flying_salve", "kind": "world_object", "chapter": "ch2", "name": "Ведьмина мазь", "purpose": "Сюжетный предмет (subtype story_object, portable, действие take): горшочек летучей мази; с ней можно долететь до Лысой горы через трубу.", "links": []},
+  {"id": "wt.obj.herb_shelf", "kind": "world_object", "chapter": "ch2", "name": "Полки с травами", "purpose": "Контейнер (states closed/open, действие search) с fill_group group.fill.herbs и fill_count 2.", "links": ["group.fill.herbs"]},
+  {"id": "wt.obj.toad_tub", "kind": "world_object", "chapter": "ch2", "name": "Кадка с жабами", "purpose": "Объект (subtype environment), блокирует движение; действие search с проверкой endurance (easy) — достать со дна костяной оберег (выдаёт consumable.cleanser.salts).", "links": ["consumable.cleanser.salts"]},
+  {"id": "wt.npc.leshy", "kind": "npc", "chapter": "ch2", "name": "Леший", "purpose": "Хозяин леса (роль sage): водит путников по кругу, но с ним можно договориться — хлебом на пне, загадкой или по поверью вывернув одежду наизнанку. Обиженный, натравливает волков.", "links": ["wt.dlg.leshy"]},
+  {"id": "wt.dlg.leshy", "kind": "dialogue", "chapter": "ch2", "name": "Уговор с лешим", "purpose": "Варианты: «вывернуть одежду наизнанку» — без проверки, леший хохочет и показывает тропу (ставит флаг wt_leshy_path); с условием has_item consumable.food.bread — «положить хлеб на пень» (ставит флаг wt_leshy_path и флаг wt_leshy_friend); с проверкой intellect (hard) — отгадать загадку (ставит флаг wt_leshy_path и флаг wt_leshy_friend); «пригрозить топором» — леший обижается: spawn_encounter wt.enc.wolves.", "links": ["wt.enc.wolves", "consumable.food.bread"]},
+  {"id": "wt.enemy.forest_wolf", "kind": "enemy", "chapter": "ch2", "name": "Серый волк лешего", "purpose": "Лесной волк (роль skirmisher), быстрый, кусает и отходит.", "links": []},
+  {"id": "wt.enc.wolves", "kind": "encounter", "chapter": "ch2", "name": "Волки лешего", "purpose": "Встреча: два волка wt.enemy.forest_wolf для одного героя (min_heroes 1), ещё один при двух героях (min_heroes 2); сложность normal.", "links": ["wt.enemy.forest_wolf"]},
+  {"id": "wt.obj.offering_stump", "kind": "world_object", "chapter": "ch2", "name": "Пень для подношений", "purpose": "Объект (subtype environment), блокирует движение; действие read — на пне крошки и мелкие монетки: здесь лешему оставляют гостинцы; без операций.", "links": []},
+  {"id": "wt.obj.forest_spring", "kind": "world_object", "chapter": "ch2", "name": "Родник под ивой", "purpose": "Объект (subtype environment); действие use — умыться студёной водой: heal 3 себе; без проверки.", "links": []},
+  {"id": "wt.obj.sabbath_dais", "kind": "world_object", "chapter": "ch2", "name": "Семиступенчатый помост", "purpose": "Сюжетный объект (subtype story_object), блокирует движение: действие read — разглядеть лица пляшущих (ставит флаг wt_sabbath_seen); действие use — подняться к помосту: ставит флаг wt_sabbath_seen и запускает встречу wt.enc.sabbath_hunt.", "links": ["wt.enc.sabbath_hunt"]},
+  {"id": "wt.npc.black_bear", "kind": "npc", "chapter": "ch2", "name": "Чёрный медведь шабаша", "purpose": "Распорядитель шабаша (роль story), нечисть в медвежьем облике; рёвом чует чужих; с ним не договориться, но можно обмануть.", "links": ["wt.dlg.black_bear"]},
+  {"id": "wt.dlg.black_bear", "kind": "dialogue", "chapter": "ch2", "name": "Рёв на помосте", "purpose": "Медведь требует назваться. Вариант «назваться гостем Ланцюжихи» с проверкой intellect (hard): успех ставит флаг wt_sabbath_seen и флаг wt_bear_fooled; неудача (fail_ops) — spawn_encounter wt.enc.sabbath_hunt. Вариант «молчать» — флаг wt_sabbath_seen и spawn_encounter wt.enc.sabbath_hunt.", "links": ["wt.enc.sabbath_hunt"]},
+  {"id": "wt.npc.lantsyuzhikha", "kind": "npc", "chapter": "ch2", "name": "Вдова Ланцюжиха", "purpose": "Мать Катруси (роль story), старшая ведьма: скупая на слова, властная. На шабаше у котла грозит пришельцам; в зверином облике — волчица у мельницы.", "links": ["wt.dlg.lantsyuzhikha", "wt.enemy.she_wolf"]},
+  {"id": "wt.dlg.lantsyuzhikha", "kind": "dialogue", "chapter": "ch2", "name": "Слово Ланцюжихи", "purpose": "Ведьма холодно говорит о законе шабаша: видевший обряд должен умереть. Вариант с проверкой intellect (hard) — выведать, где хранится клятвенный узел (ставит флаг wt_knot_place). Вариант «пригрозить» — без операций, ведьма смеётся.", "links": []},
+  {"id": "wt.enemy.sabbath_dancer", "kind": "enemy", "chapter": "ch2", "name": "Пляшущая ведьма", "purpose": "Ведьма шабаша (роль caster): колдует издали, отступает в дым.", "links": []},
+  {"id": "wt.enemy.sabbath_imp", "kind": "enemy", "chapter": "ch2", "name": "Мелкий бес шабаша", "purpose": "Бесёнок-прислужник (роль minion), кусачий и трусливый.", "links": []},
+  {"id": "wt.enc.sabbath_hunt", "kind": "encounter", "chapter": "ch2", "name": "Охота шабаша", "purpose": "Встреча: пляшущая ведьма wt.enemy.sabbath_dancer и бесёнок wt.enemy.sabbath_imp для одного героя (min_heroes 1), ещё два бесёнка при двух героях (min_heroes 2); сложность hard.", "links": ["wt.enemy.sabbath_dancer", "wt.enemy.sabbath_imp"]},
+  {"id": "wt.obj.sabbath_cauldron", "kind": "world_object", "chapter": "ch2", "name": "Котёл шабаша", "purpose": "Объект (subtype environment), блокирует движение; действие search с проверкой endurance (normal) — выхватить из варева ведьмин корень (выдаёт consumable.elixir.fortune_weak); неудача (fail_ops) — damage 2 себе.", "links": ["consumable.elixir.fortune_weak"]},
+  {"id": "wt.q.sabbath", "kind": "quest", "chapter": "ch2", "name": "Ночь на Лысой горе", "purpose": "Сюжетное задание (activation trigger; выдаёт Катруся на шабаше): уйти с шабаша живыми; цель — флаг wt_rescued; награда — consumable.healing_potion.minor.", "links": ["consumable.healing_potion.minor"]},
+  {"id": "wt.obj.pot_fence", "kind": "world_object", "chapter": "ch3", "name": "Плетень с горшками", "purpose": "Объект (subtype environment), блокирует движение; действие search — под одним горшком спрятан пучок травы (выдаёт consumable.elixir.keen_weak); без проверки.", "links": ["consumable.elixir.keen_weak"]},
+  {"id": "wt.obj.wolf_tracks", "kind": "world_object", "chapter": "ch3", "name": "Волчьи следы", "purpose": "Сюжетный объект (subtype story_object): действие search — следы ведут к мельнице у омута: ставит флаг wt_knot_place; без проверки.", "links": []},
+  {"id": "wt.obj.yard_well", "kind": "world_object", "chapter": "ch3", "name": "Колодец с журавлём", "purpose": "Объект (subtype environment), блокирует движение; действие use — набрать воды: heal 2 себе; без проверки.", "links": []},
+  {"id": "wt.obj.oath_knot", "kind": "world_object", "chapter": "ch3", "name": "Клятвенный узел", "purpose": "Сюжетный объект (subtype story_object), лежит на жернове. Действие use с условием quest_done wt.q.she_wolf — развязать узел: ставит флаг wt_oath_broken; второе действие use с проверкой intellect (hard) без условия — развязать узел, пока волчица отвлечена: успех ставит флаг wt_oath_broken.", "links": ["wt.q.she_wolf"]},
+  {"id": "wt.npc.vodyanoy", "kind": "npc", "chapter": "ch3", "name": "Водяной с мельничного омута", "purpose": "Хозяин омута (роль sage), зелёный старик с бородой из тины; мельница — его. За плату утопит клятвенный узел в омуте, и клятва порвётся.", "links": ["wt.dlg.vodyanoy"]},
+  {"id": "wt.dlg.vodyanoy", "kind": "dialogue", "chapter": "ch3", "name": "Торг с водяным", "purpose": "Водяной требует плату. Вариант с условием has_item wt.obj.sleep_bundle — «отдать сонный узелок» для его сомов: ставит флаг wt_oath_broken (водяной топит узел); вариант с условием флаг wt_leshy_friend — «передать поклон от лешего»: ставит флаг wt_oath_broken; вариант с проверкой intellect (hard) — перехитрить: успех ставит флаг wt_oath_broken; вариант «отказаться» — без операций.", "links": ["wt.obj.sleep_bundle"]},
+  {"id": "wt.enemy.she_wolf", "kind": "enemy", "chapter": "ch3", "name": "Ланцюжиха-волчица", "purpose": "Старшая ведьма в волчьем облике (роль boss): сильный укус, бросок, вой.", "links": []},
+  {"id": "wt.q.she_wolf", "kind": "quest", "chapter": "ch3", "name": "Волчица у омута", "purpose": "Сюжетное задание (activation trigger; выдаётся у колеса мельницы): одолеть волчицу, что сторожит узел; цель — defeat wt.enemy.she_wolf; награда — предмет из группы group.reward.medium.", "links": ["wt.enemy.she_wolf", "group.reward.medium"]},
+  {"id": "wt.obj.mill_wheel", "kind": "world_object", "chapter": "ch3", "name": "Гнилое мельничное колесо", "purpose": "Механизм (subtype mechanism), блокирует движение; действие use — толкнуть колесо: начинает задание wt.q.she_wolf; без проверки.", "links": ["wt.q.she_wolf"]},
+  {"id": "wt.q.oath", "kind": "quest", "chapter": "ch3", "name": "Клятва Катруси", "purpose": "Основное задание кампании: разорвать ведьмину клятву, которая требует смерти увидевшего обряд; цель — флаг wt_oath_broken; награда — предмет из группы group.reward.large.", "links": ["group.reward.large"]}
+ ],
+ "main_quest": "wt.q.oath",
+ "fact_map": [
+  {"fact": 0, "where": "fair.market"},
+  {"fact": 1, "where": "fair.market"},
+  {"fact": 2, "where": "fair.whisper, wt.dlg.yavdokha"},
+  {"fact": 3, "where": "fair.cow, wt.dlg.horpyna"},
+  {"fact": 4, "where": "wt.dlg.fyodor"},
+  {"fact": 5, "where": "hut.wedding"},
+  {"fact": 6, "where": "wt.obj.wedding_bed, wt.obj.sleep_bundle"},
+  {"fact": 7, "where": "hut.dog"},
+  {"fact": 8, "where": "hut.chimney, wt.obj.stove"},
+  {"fact": 9, "where": "wt.npc.katrusya"},
+  {"fact": 10, "where": "cellar.chest"},
+  {"fact": 11, "where": "cellar.smell"},
+  {"fact": 12, "where": "переход cellar→mountain"},
+  {"fact": 13, "where": "mountain.sabbath"},
+  {"fact": 14, "where": "mountain.sabbath"},
+  {"fact": 15, "where": "mountain.stranger, wt.dlg.black_bear"},
+  {"fact": 16, "where": "wt.enc.sabbath_hunt"},
+  {"fact": 17, "where": "mountain.katrusya, wt.dlg.katrusya"},
+  {"fact": 18, "where": "yard.dawn"},
+  {"fact": 19, "where": "yard.confess"},
+  {"fact": 20, "where": "yard.confess"},
+  {"fact": 21, "where": "изменено: mill"},
+  {"fact": 22, "where": "изменено: epilogue"},
+  {"fact": 23, "where": "yard.tracks"}
+ ]
+}

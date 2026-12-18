@@ -189,7 +189,7 @@ class Registry:
         d = self.data
         parts = []
         if d["facts"]:
-            parts.append("Сюжетные факты (не противоречь им):\n" + "\n".join(f"- {f}" for f in d["facts"]))
+            parts.append("Сюжетные факты (не противоречь им):\n" + "\n".join(f"- {f['text'] if isinstance(f, dict) else f}" for f in d["facts"]))
         if d["characters"]:
             parts.append("Персонажи:\n" + "\n".join(f"- {c['name']}: {c.get('role', '')}. {c.get('motive', '')}".rstrip()
                                                     for c in d["characters"]))

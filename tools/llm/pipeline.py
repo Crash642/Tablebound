@@ -6,14 +6,15 @@
 Stages (each a queue job; a stage sees only the accepted results it needs and the campaign registry):
   a-read-N     analysis of one chunk of the text (events, characters, places, facts)
   b-facts      merged canonical facts, characters and locations  -> registry (source of truth)
-  c-structure  game design: scenes, transitions, planned definitions with purposes and links, main quest
-  d-objects    world objects / groups / items                    (planned ids)
-  e-enemies    enemies and encounters                            (planned ids)
-  f-story      NPCs, dialogues, quests                           (planned ids; may reference d/e)
-  g-texts      scene intros and the ending in the source's voice
+  c-structure  game design: scenes, transitions, planned definitions with purposes and links, main quest —
+               generated (short adaptation) or the architect's plan file (`adapt full`, chapters and narrative points)
+  d-objects[-C] world objects / groups / items  (planned ids; per chapter C of a full plan)
+  e-enemies[-C] enemies and encounters
+  f-story[-C]   NPCs, dialogues, quests          (may reference every earlier accepted id)
+  g-texts-S    texts of the narrative points of scene S (the ending on the terminal) in the source's voice
   h-map-S      map geometry of scene S (fixed entry/exit points, every planned object on a floor cell)
   i-art-S      SVG drawing of scene S that agrees with the mask   (visual layer, rendered to PNG)
-  j-icon-X     icons of story objects
+  j-icon-X     icons of story objects (every object, character and item of a full plan)
   k-assemble-R deterministic assembly of the campaign folder + the engine's full validation (no LLM)
   l-repair-R   targeted rework of exactly the definitions the validation blames (when k found errors)
   m-import-play install -> export as a game package -> strict import into a fresh store -> publish -> the explorer
@@ -87,9 +88,15 @@ def acc_read(job: dict, q: Queue, d: dict) -> list[dict]:
 
 
 def acc_facts(job: dict, q: Queue, d: dict) -> list[dict]:
-    probs = _texts_ok("facts", d["facts"] + [d["logline"]])
-    if not 6 <= len(d["facts"]) <= 24:
-        probs.append({"level": "error", "code": "facts_count", "where": "facts", "message": "нужно 6–24 факта"})
+    probs = _texts_ok("facts", [f["text"] for f in d["facts"]] + [d["logline"]])
+    n = job["params"].get("parts", 1)
+    lo, hi = job["params"].get("facts_range", (6, 24))
+    if not lo <= len(d["facts"]) <= hi:
+        probs.append({"level": "error", "code": "facts_count", "where": "facts", "message": f"нужно {lo}–{hi} фактов"})
+    for i, f in enumerate(d["facts"]):
+        if not f["parts"] or any(not 1 <= x <= n for x in f["parts"]):
+            probs.append({"level": "error", "code": "fact_parts", "where": f"facts[{i}]",
+                          "message": f"у факта укажи номера частей текста 1–{n}, откуда он взят"})
     return probs
 
 
@@ -103,9 +110,21 @@ def done_facts(job: dict, q: Queue, d: dict) -> None:
     reg.save()
 
 
+SIZES = {"small": (12, 9), "medium": (16, 11), "large": (20, 13)}
+
+
+def scene_points(s: dict) -> list[dict]:
+    """Narrative points of a planned scene; a plan without them gets one intro (or the ending on the terminal)."""
+    if s.get("points"):
+        return s["points"]
+    pid = "end" if s["role"] == "terminal" else "intro"
+    return [{"id": pid, "near": "entry", "who": "any", "beat": s.get("intro", "")}]
+
+
 def acc_structure(job: dict, q: Queue, d: dict) -> list[dict]:
     p = job["params"]
     prefix = p["prefix"]
+    lo, hi = p.get("scenes_range", (3, 5))
     probs: list[dict] = []
     E = lambda where, msg, code="plan": probs.append({"level": "error", "code": code, "where": where, "message": msg})  # noqa: E731
     from .context import corpus
@@ -113,12 +132,15 @@ def acc_structure(job: dict, q: Queue, d: dict) -> list[dict]:
     defs = {x["id"]: x for x in d["defs"]}
     if len(defs) != len(d["defs"]):
         E("defs", "id определений повторяются")
+    chapters = [c["id"] for c in d.get("chapters", [])]
     for x in d["defs"]:
         if not re.fullmatch(re.escape(prefix) + r"[a-z0-9_.\-]{2,60}", x["id"]):
             E(x["id"], f"id должен начинаться с «{prefix}» и состоять из латиницы, цифр, точек и '_'")
         for ln in x.get("links", []):
             if ln not in defs and ln not in core:
                 E(x["id"], f"связь «{ln}» не найдена ни в плане, ни в библиотеке")
+        if chapters and x.get("chapter") not in chapters:
+            E(x["id"], f"глава «{x.get('chapter')}» не объявлена в chapters")
     sids = [s["id"] for s in d["scenes"]]
     if len(sids) != len(set(sids)):
         E("scenes", "id сцен повторяются")
@@ -128,6 +150,8 @@ def acc_structure(job: dict, q: Queue, d: dict) -> list[dict]:
     if roles.count("terminal") != 1 or not roles or roles[-1] != "terminal":
         E("scenes", "последняя сцена — единственная с ролью terminal (финал)")
     for s in d["scenes"]:
+        if chapters and s.get("chapter") not in chapters:
+            E(s["id"], f"глава «{s.get('chapter')}» не объявлена в chapters")
         locs = [o["id"] for o in s["objects"]]
         if len(locs) != len(set(locs)):
             E(s["id"], "id объектов в сцене повторяются")
@@ -139,16 +163,26 @@ def acc_structure(job: dict, q: Queue, d: dict) -> list[dict]:
                 E(f"{s['id']}.{o['id']}", f"на карту ставятся только world_object, npc и enemy, а «{o['def']}» — {k}")
         if s["role"] != "terminal" and not s["objects"]:
             E(s["id"], "в сцене должны быть объекты")
+        pts = scene_points(s)
+        if len({x["id"] for x in pts}) != len(pts):
+            E(s["id"], "id точек повествования в сцене повторяются")
+        for x in pts:
+            if x["near"] != "entry" and x["near"] not in locs:
+                E(f"{s['id']}.{x['id']}", f"точка повествования стоит у «{x['near']}», которого нет в objects сцены")
+    flags_set = {f for x in d["defs"] for f in re.findall(r"флаг\s+«?([a-z0-9_.\-]+)", x.get("purpose", ""))}
     for t in d["transitions"]:
         if t["from"] not in sids or t["to"] not in sids:
             E("transitions", f"переход {t['from']}→{t['to']} ссылается на неизвестную сцену")
         if t["requires"] == "quest_done" and defs.get(t["value"], {}).get("kind") != "quest":
             E("transitions", f"переход {t['from']}→{t['to']}: value должен быть id задания из плана")
+        if t["requires"] == "flag" and t["value"] not in flags_set and p.get("full"):
+            E("transitions", f"переход {t['from']}→{t['to']} требует флаг {t['value']}, но ни одно определение плана "
+                             "не говорит в purpose «флаг <имя>», что его ставит")
         if t["requires"] == "has_item" and defs.get(t["value"], {}).get("kind") not in ("world_object", "item"):
             E("transitions", f"переход {t['from']}→{t['to']}: value должен быть id предмета из плана")
         elif t["requires"] == "has_item":
             placed_here = any(o["def"] == t["value"] for s in d["scenes"] for o in s["objects"])
-            given = any(t["value"] in x.get("links", []) for x in d["defs"] if x["kind"] in ("dialogue", "quest", "group"))
+            given = any(t["value"] in x.get("links", []) for x in d["defs"] if x["kind"] in ("dialogue", "quest", "group", "world_object"))
             if not placed_here and not given:
                 E("transitions", f"предмет {t['value']} нужен для перехода {t['from']}→{t['to']}, но его негде получить: "
                                  "поставь его в сцену (world_object с действием take) или укажи в links диалога, который его выдаёт")
@@ -174,18 +208,19 @@ def acc_structure(job: dict, q: Queue, d: dict) -> list[dict]:
             E("transitions", f"переход {t['from']}→{t['to']} требует основное задание, но оно выполняется дальше по "
                              "сюжету: основное задание открывает только переход в финал, здесь поставь none, "
                              "дополнительное задание или предмет")
-    given = {ln for x in d["defs"] if x["kind"] in ("dialogue", "group") for ln in x.get("links", [])}
+    given = {ln for x in d["defs"] if x["kind"] in ("dialogue", "group", "world_object") for ln in x.get("links", [])}
     placed = {o["def"] for s in d["scenes"] for o in s["objects"]}
     for x in d["defs"]:
         if x["kind"] in ("world_object", "item", "consumable", "weapon") and x["id"] not in placed | given:
             E(x["id"], "этот предмет нигде не появляется: поставь его в сцену (objects) или укажи в links диалога "
                        "или группы, которые его выдают")
+    spawned = {ln for x in d["defs"] if x["kind"] == "encounter" for ln in x.get("links", [])}
     for x in d["defs"]:
-        if x["kind"] in ("npc", "enemy") and x["id"] not in placed:
-            E(x["id"], "этот персонаж не поставлен ни в одну сцену")
-    if not 3 <= len(d["scenes"]) <= 5:
-        E("scenes", "нужно 3–5 сцен, включая финальную")
-    probs += _texts_ok("plan", [d["title"], d["premise"]] + [s["intro"] for s in d["scenes"]])
+        if x["kind"] in ("npc", "enemy") and x["id"] not in placed | spawned:
+            E(x["id"], "этот персонаж не поставлен ни в одну сцену и не входит во встречу (encounter)")
+    if not lo <= len(d["scenes"]) <= hi:
+        E("scenes", f"нужно {lo}–{hi} сцен, включая финальную")
+    probs += _texts_ok("plan", [d["title"], d["premise"]] + [x.get("beat", "") for s in d["scenes"] for x in scene_points(s) if x.get("beat")])
     return probs
 
 
@@ -195,24 +230,7 @@ def done_structure(job: dict, q: Queue, d: dict) -> None:
     reg.save()
 
 
-def acc_texts(job: dict, q: Queue, d: dict) -> list[dict]:
-    plan = result(q, _p("c-structure", job["params"]["campaign"]))
-    want = {s["id"] for s in plan["scenes"]}
-    probs = []
-    got = {t["scene"] for t in d["scenes"]}
-    if got != want:
-        probs.append({"level": "error", "code": "scenes", "where": "scenes",
-                      "message": f"нужны тексты ровно для сцен {sorted(want)}, сейчас {sorted(got)}"})
-    for t in d["scenes"] + [{"scene": "ending", "text": d["ending"]}]:
-        probs += [p.as_dict() for p in checks.text_problems(t["scene"], "text", t["text"])]
-        if not 120 <= len(t["text"]) <= 900:
-            probs.append({"level": "error", "code": "length", "where": t["scene"],
-                          "message": f"текст {len(t['text'])} символов, нужно 120–900"})
-    return probs
-
-
-ACCEPTORS.update({"adapt_read": acc_read, "adapt_facts": acc_facts, "adapt_structure": acc_structure,
-                  "adapt_texts": acc_texts})
+ACCEPTORS.update({"adapt_read": acc_read, "adapt_facts": acc_facts, "adapt_structure": acc_structure})
 DONE_HOOKS.update({"adapt_facts": done_facts, "adapt_structure": done_structure})
 
 
@@ -227,12 +245,14 @@ def read_schema() -> dict:
                                   "facts": schemas.str_list(2, 14)})
 
 
-def facts_schema() -> dict:
+def facts_schema(hi: int = 24, chars: int = 10, locs: int = 8) -> dict:
     ch = schemas.object_schema({"name": S, "role": S, "motive": S, "voice": S})
     loc = schemas.object_schema({"name": S, "look": S})
-    return schemas.object_schema({"logline": S, "facts": schemas.str_list(6, 24),
-                                  "characters": {"type": "array", "items": ch, "minItems": 2, "maxItems": 10},
-                                  "locations": {"type": "array", "items": loc, "minItems": 2, "maxItems": 8},
+    fact = schemas.object_schema({"text": S, "parts": {"type": "array", "items": {"type": "integer"}, "minItems": 1,
+                                                       "maxItems": 4}})
+    return schemas.object_schema({"logline": S, "facts": {"type": "array", "items": fact, "minItems": 6, "maxItems": hi},
+                                  "characters": {"type": "array", "items": ch, "minItems": 2, "maxItems": chars},
+                                  "locations": {"type": "array", "items": loc, "minItems": 2, "maxItems": locs},
                                   "tone": S})
 
 
@@ -242,7 +262,7 @@ def structure_schema() -> dict:
                                    "look": S, "size": {"enum": ["small", "medium"]}, "intro": S,
                                    "objects": {"type": "array", "items": obj, "maxItems": 8}})
     tr = schemas.object_schema({"from": SCENE_ID, "to": SCENE_ID,
-                                "requires": {"enum": ["none", "quest_done", "has_item"]}, "value": S})
+                                "requires": {"enum": ["none", "quest_done", "has_item", "flag"]}, "value": S})
     df = schemas.object_schema({"id": S, "kind": {"enum": PLAN_KINDS}, "name": S, "purpose": S,
                                 "links": schemas.str_list(0, 6)})
     return schemas.object_schema({"title": S, "premise": S, "description": S,
@@ -252,10 +272,43 @@ def structure_schema() -> dict:
                                   "main_quest": S})
 
 
-def texts_schema(scene_ids: list[str]) -> dict:
-    sc = schemas.object_schema({"scene": {"enum": scene_ids}, "text": S})
-    return schemas.object_schema({"scenes": {"type": "array", "items": sc, "minItems": len(scene_ids),
-                                             "maxItems": len(scene_ids)}, "ending": S})
+def points_schema(point_ids: list[str]) -> dict:
+    pt = schemas.object_schema({"id": {"enum": point_ids}, "text": S})
+    return schemas.object_schema({"points": {"type": "array", "items": pt, "minItems": len(point_ids),
+                                             "maxItems": len(point_ids)}})
+
+
+def acc_points(job: dict, q: Queue, d: dict) -> list[dict]:
+    want = set(job["params"]["point_ids"])
+    got = [x["id"] for x in d["points"]]
+    probs = []
+    if set(got) != want or len(got) != len(want):
+        probs.append({"level": "error", "code": "points", "where": job["params"]["scene"],
+                      "message": f"нужны тексты ровно для точек {sorted(want)}, сейчас {got}"})
+    lo, hi = job["params"].get("chars", (120, 900))
+    for x in d["points"]:
+        probs += [pr.as_dict() for pr in checks.text_problems(x["id"], "text", x["text"])]
+        if not lo <= len(x["text"]) <= hi:
+            probs.append({"level": "error", "code": "length", "where": x["id"],
+                          "message": f"текст {len(x['text'])} символов, нужно {lo}–{hi}"})
+    return probs
+
+
+ACCEPTORS["adapt_points"] = acc_points
+
+
+@handler("plan")
+class GivenPlan(Handler):
+    """The campaign plan designed by the architect (a file in the repository) becomes the accepted structure stage:
+    the same acceptance as a generated plan, nothing generated."""
+    llm = False
+
+    def run(self, job: dict, q: Queue) -> tuple[Any, list[dict]]:
+        d = json.loads(Path(job["params"]["path"]).read_text(encoding="utf-8"))
+        probs = acc_structure(job, q, d)
+        if not [x for x in probs if x["level"] == "error"]:
+            done_structure(job, q, d)
+        return d, probs
 
 
 # ------------------------------------------------------------------------------ planning
@@ -285,93 +338,149 @@ def _submitter(q: Queue, cid: str, model: str | None, ids: list[str]):
     return sub
 
 
-def plan_jobs(q: Queue, cid: str, prefix: str, source: Path, model: str | None) -> list[str]:
+def _source_parts(source: Path) -> list[str]:
     text = source.read_text(encoding="utf-8")
     head, _, rest = text.partition("\n\n")
     body = rest if "Источник:" in head else text
-    parts = chunks(body)
+    return chunks(body)
+
+
+def canon_jobs(q: Queue, cid: str, source: Path, model: str | None, full: bool = False) -> list[str]:
+    """a-read-N + b-facts: the canon of the story with every fact traced to the parts of the text it comes from."""
+    parts = _source_parts(source)
     ids: list[str] = []
     sub = _submitter(q, cid, model, ids)
+    lang = ("Текст на английском: отвечай по-русски, имена и названия передавай русской транскрипцией "
+            "(одинаково во всех ответах). " if re.search(r"[A-Za-z]{4,}", parts[0][:400]) and not
+            re.search(r"[А-Яа-я]{4,}", parts[0][:400]) else "")
     for i, part in enumerate(parts):
         sub(f"a-read-{i + 1}", "json", {"source": part, "schema": read_schema(), "acceptor": "adapt_read",
-            "prompt": f"Это часть {i + 1} из {len(parts)} повести. Выпиши: события по порядку, персонажей (кто такие, черты), "
-                      "места (как выглядят), сюжетные факты, важные для игры. Только то, что есть в тексте.",
+            "prompt": f"{lang}Это часть {i + 1} из {len(parts)} повести. Выпиши: события по порядку, персонажей (кто такие, "
+                      "черты), места (как выглядят), сюжетные факты, важные для игры. Только то, что есть в тексте.",
             "max_tokens": 3500})
     reads = [f"a-read-{i + 1}" for i in range(len(parts))]
-    sub("b-facts", "json", {"schema": facts_schema(), "acceptor": "adapt_facts", "use_deps": [_p(r, cid) for r in reads],
-        "prompt": "Сведи разборы частей в единый канон истории: logline (одно предложение), 8–20 ключевых сюжетных фактов "
-                  "в порядке событий (без противоречий и выдумок), персонажи (роль, мотив, манера речи), локации "
-                  "(как выглядят), tone — интонация и атмосфера рассказа.", "max_tokens": 4000}, reads)
+    hi, chars, locs = (40, 16, 14) if full else (24, 10, 8)
+    sub("b-facts", "json", {"schema": facts_schema(hi, chars, locs), "acceptor": "adapt_facts", "parts": len(parts),
+        "facts_range": (12 if full else 6, hi), "use_deps": [_p(r, cid) for r in reads],
+        "prompt": f"{lang}Сведи разборы частей (они идут по порядку, часть 1 — первая) в единый канон истории: logline "
+                  f"(одно предложение), {'20–36' if full else '8–20'} ключевых сюжетных фактов в порядке событий (без "
+                  "противоречий и выдумок; у каждого факта — номера частей, откуда он взят), персонажи (роль, мотив, "
+                  "манера речи), локации (как выглядят), tone — интонация и атмосфера рассказа.",
+        "max_tokens": 6000 if full else 4000, "timeout": 1200}, reads)
+    return ids
+
+
+def plan_jobs(q: Queue, cid: str, prefix: str, source: Path, model: str | None) -> list[str]:
+    ids = canon_jobs(q, cid, source, model)
+    sub = _submitter(q, cid, model, ids)
     sub("c-structure", "json", {"schema": structure_schema(), "acceptor": "adapt_structure", "prefix": prefix,
         "context": ["project", "campaign"], "prompt": STRUCTURE_PROMPT.format(prefix=prefix), "max_tokens": 7000,
         "temperature": 0.5, "timeout": 1200}, ["b-facts"])
     return ids
 
 
+DEF_BRIEF = {
+    "objects": "Двери с ключом: states locked/closed/open, unlock с open_group = группа ключа, blocks_movement для locked и "
+               "closed. Ключи и сюжетные вещи — portable с действием take. Сундук: container, states closed/open, действие "
+               "open, fill_group и fill_count. Действия с объектами (search, read, use, talk) могут ставить флаги (set_flag), "
+               "выдавать предметы (give_item), начинать встречу (spawn_encounter) или задание (start_quest); проверка "
+               "характеристики (check) — где действие трудное; не делай обязательное действие зависимым от одного броска "
+               "без запасного пути (второе действие без проверки или другой способ).",
+    "enemies": "Числа — по ориентирам баланса роли. Встреча (encounter) перечисляет своих противников.",
+    "story": "Задания выдаются через start_quest в вариантах диалога (или activation initial для основного). Персонажи "
+             "говорят своим голосом (см. манеру речи), реплики — по фактам истории. Проверки характеристик (check) в "
+             "диалогах — с fail_ops или без них; у важного выбора есть вариант без проверки.\n"
+             "Цель задания (objective): collect — взять предмет (target — предмет или объект мира с take), "
+             "defeat — победить (target — enemy), interact — действие с объектом мира (target — world_object), "
+             "dialogue — поговорить (target — dialogue), flag — флаг, выставленный в диалоге или действием (flag). "
+             "Тип visit не используй. Флаги называй ровно так, как в плане.",
+}
+
+
 def build_jobs(q: Queue, cid: str, prefix: str, model: str | None) -> list[str]:
-    """Second wave, planned from the accepted structure."""
+    """Second wave, planned from the accepted structure: definitions by chapter (objects and enemies first, then the
+    story of each chapter in order, so links point to accepted ids), narrative texts per scene, maps, art, icons."""
     plan = result(q, _p("c-structure", cid))
     defs = plan["defs"]
+    chapters = [c["id"] for c in plan.get("chapters", [])] or [None]
     ids: list[str] = []
     sub = _submitter(q, cid, model, ids)
+    scene_name = {s["id"]: s["name"] for s in plan["scenes"]}
 
-    def brief(group: set[str]) -> str:
+    def brief(group: set[str], chapter: str | None) -> str:
+        mine = [x for x in defs if x["kind"] in group and (chapter is None or x.get("chapter") == chapter)]
         rows = [f"- {x['id']} ({x['kind']}) «{x['name']}»: {x['purpose']}" +
-                (f" Связи: {', '.join(x['links'])}." if x.get("links") else "") for x in defs if x["kind"] in group]
+                (f" Связи: {', '.join(x['links'])}." if x.get("links") else "") for x in mine]
         where = [f"- {o['def']} стоит в сцене «{s['name']}»: {o['what']}" for s in plan["scenes"] for o in s["objects"]
-                 if any(o["def"] == x["id"] and x["kind"] in group for x in defs)]
-        return "Создай определения кампании по плану:\n" + "\n".join(rows) + ("\nГде они в игре:\n" + "\n".join(where) if where else "")
+                 if any(o["def"] == x["id"] for x in mine)]
+        flow = [f"- {scene_name[t['from']]} → {scene_name[t['to']]}" + ("" if t["requires"] == "none" else
+                f" (нужно: {t['requires']} {t['value']})") for t in plan["transitions"]]
+        ch = next((c for c in plan.get("chapters", []) if c["id"] == chapter), None)
+        head = (f"Глава «{ch['name']}»: {ch['summary']}\n" if ch else "")
+        return (head + "Создай определения кампании по плану:\n" + "\n".join(rows) +
+                ("\nГде они в игре:\n" + "\n".join(where) if where else "") +
+                ("\nПереходы между сценами кампании:\n" + "\n".join(flow) if chapter else ""))
 
-    def planned(group: set[str]) -> dict[str, str]:
-        return {x["id"]: x["kind"] for x in defs if x["kind"] in group}
+    def planned(group: set[str], chapter: str | None) -> dict[str, str]:
+        return {x["id"]: x["kind"] for x in defs if x["kind"] in group and (chapter is None or x.get("chapter") == chapter)}
 
-    stage_d = planned(OBJ_KINDS)
-    if stage_d:
-        sub("d-objects", "defs", {"kinds": sorted(set(stage_d.values())), "count": len(stage_d), "prefix": prefix,
-            "planned": stage_d, "examples": 1, "max_tokens": 8000,
-            "brief": brief(OBJ_KINDS) + "\nДвери с ключом: states locked/closed/open, unlock с open_group = группа ключа, "
-                     "blocks_movement для locked и closed. Ключи и сюжетные вещи — portable с действием take. Сундук: "
-                     "container, states closed/open, действие open, fill_group и fill_count."})
-    stage_e = planned(ENEMY_KINDS)
-    if stage_e:
-        sub("e-enemies", "defs", {"kinds": sorted(set(stage_e.values())), "count": len(stage_e), "prefix": prefix,
-            "planned": stage_e, "examples": 1, "brief": brief(ENEMY_KINDS) + "\nЧисла — по ориентирам баланса роли.",
-            "max_tokens": 6000}, ["d-objects"] if stage_d else [])
-    stage_f = planned(STORY_KINDS)
-    deps_f = (["d-objects"] if stage_d else []) + (["e-enemies"] if stage_e else [])
-    sub("f-story", "defs", {"kinds": sorted(set(stage_f.values())), "count": len(stage_f), "prefix": prefix,
-        "planned": stage_f, "examples": 1, "max_tokens": 9000,
-        "brief": brief(STORY_KINDS) + f"\nОсновное задание — {plan['main_quest']}. Задания выдаются через start_quest в "
-                 "вариантах диалога (или activation initial для основного). Персонажи говорят своим голосом (см. манеру "
-                 "речи), реплики — по фактам истории. Проверки характеристик (check) в диалогах — с fail_ops или без них.\n"
-                 "Цель задания (objective): collect — взять предмет (target — предмет или объект мира с take), "
-                 "defeat — победить (target — enemy), interact — действие с объектом мира (target — world_object), "
-                 "dialogue — поговорить (target — dialogue), flag — флаг, выставленный в диалоге (flag). "
-                 "Тип visit не используй. Основное задание должно выполняться в этой истории."},
-        deps_f)
-    sids = [s["id"] for s in plan["scenes"]]
-    sub("g-texts", "json", {"schema": texts_schema(sids), "acceptor": "adapt_texts", "context": ["campaign"],
-        "prompt": "Напиши тексты, которые ведущий зачитывает игрокам: для каждой сцены — вход в неё (2–4 предложения, "
-                  "второе лицо, интонация рассказчика повести, без новых фактов), и ending — финал после победы. "
-                  "Черновики:\n" + "\n".join(f"- {s['id']} «{s['name']}»: {s['intro']}" for s in plan["scenes"]),
-        "max_tokens": 4000, "temperature": 0.8}, ["f-story"])
+    def tag(stage: str, ch: str | None) -> str:
+        return stage if ch is None else f"{stage}-{ch}"
+
+    prev: list[str] = []                      # every earlier definition job: later chapters may link to them
+    for ch in chapters:
+        made: list[str] = []
+        stage_d = planned(OBJ_KINDS, ch)
+        if stage_d:
+            sub(tag("d-objects", ch), "defs", {"kinds": sorted(set(stage_d.values())), "count": len(stage_d),
+                "prefix": prefix, "planned": stage_d, "examples": 1, "max_tokens": 9000,
+                "brief": brief(OBJ_KINDS, ch) + "\n" + DEF_BRIEF["objects"]}, prev)
+            made.append(tag("d-objects", ch))
+        stage_e = planned(ENEMY_KINDS, ch)
+        if stage_e:
+            sub(tag("e-enemies", ch), "defs", {"kinds": sorted(set(stage_e.values())), "count": len(stage_e),
+                "prefix": prefix, "planned": stage_e, "examples": 1, "max_tokens": 7000,
+                "brief": brief(ENEMY_KINDS, ch) + "\n" + DEF_BRIEF["enemies"]}, prev + made)
+            made.append(tag("e-enemies", ch))
+        stage_f = planned(STORY_KINDS, ch)
+        if stage_f:
+            sub(tag("f-story", ch), "defs", {"kinds": sorted(set(stage_f.values())), "count": len(stage_f),
+                "prefix": prefix, "planned": stage_f, "examples": 1, "max_tokens": 12000, "timeout": 1500,
+                "brief": brief(STORY_KINDS, ch) + f"\nОсновное задание кампании — {plan['main_quest']}.\n" + DEF_BRIEF["story"]},
+                prev + made)
+            made.append(tag("f-story", ch))
+        prev += made
     for s in plan["scenes"]:
-        pts = [{"id": "entry", "kind": "entry", "where": "вход в локацию"}]
+        pts = scene_points(s)
+        objs = {o["id"]: o for o in s["objects"]}
+        lines = [f"- {x['id']} (у «{objs[x['near']]['what'] if x['near'] in objs else 'входа'}»; читают "
+                 f"{'все' if x.get('who') == 'all' else 'первый подошедший'}): {x['beat']}" for x in pts]
+        terminal = s["role"] == "terminal"
+        sub(f"g-texts-{s['id']}", "json", {"schema": points_schema([x["id"] for x in pts]), "acceptor": "adapt_points",
+            "scene": s["id"], "point_ids": [x["id"] for x in pts], "chars": (160, 1100) if terminal else (120, 800),
+            "context": ["campaign"],
+            "prompt": f"Сцена «{s['name']}» ({s['look']}). Напиши тексты точек повествования: ведущий зачитывает их, "
+                      "когда герои подходят к месту. Второе лицо множественного числа, 2–5 предложений, интонация "
+                      "рассказчика оригинала, конкретные детали места; не решай за игроков, не добавляй событий сверх "
+                      "черновика. " + ("Это финал: подведи итог выбора героев. " if terminal else "") +
+                      "Черновики:\n" + "\n".join(lines),
+            "max_tokens": 4000, "temperature": 0.8}, prev)
+        exits = [{"id": "entry", "kind": "entry", "where": "вход в локацию"}]
         for t in plan["transitions"]:
             if t["from"] == s["id"]:
-                other = next(x for x in plan["scenes"] if x["id"] == t["to"])
-                pts.append({"id": f"to_{t['to']}", "kind": "exit", "where": f"выход в «{other['name']}»"})
-        cols, rows = (16, 11) if s["size"] == "medium" else (12, 9)
-        if s["role"] == "terminal":
-            cols, rows = 9, 6
-        objs = [{"id": o["id"], "ref": o["def"], "what": o["what"]} for o in s["objects"]]
+                exits.append({"id": f"to_{t['to']}", "kind": "exit", "where": f"выход в «{scene_name[t['to']]}»"})
+        cols, rows = SIZES[s["size"]] if s.get("size") else (9, 6) if terminal else SIZES["small"]
+        objs_l = [{"id": o["id"], "ref": o["def"], "what": o["what"]} for o in s["objects"]]
         sub(f"h-map-{s['id']}", "map", {"map_id": f"{prefix}map.{s['id']}", "cols": cols, "rows": rows,
-            "brief": f"«{s['name']}» — {s['look']}", "objects": objs, "points": pts})
+            "brief": f"«{s['name']}» — {s['look']}", "objects": objs_l, "points": exits})
         sub(f"i-art-{s['id']}", "svg_map", {"map_job": _p(f"h-map-{s['id']}", cid),
-            "theme": f"{s['name']}: {s['look']}; славянское фэнтези",
+            "theme": f"{s['name']}: {s.get('theme') or s['look']}",
             "labels": {o["id"]: o["what"] for o in s["objects"]}}, [f"h-map-{s['id']}"])
-    for x in [x for x in defs if x["kind"] in ("world_object", "item")][:4]:
-        sub(f"j-icon-{x['id'].replace('.', '_')}", "svg_icon", {"subject": f"{x['name']} — {x['purpose'][:160]}"})
+    icon_kinds = ("world_object", "item", "consumable", "weapon", "npc", "enemy") if plan.get("chapters") else ("world_object", "item")
+    icons = [x for x in defs if x["kind"] in icon_kinds]
+    for x in icons if plan.get("chapters") else icons[:4]:
+        sub(f"j-icon-{x['id'].replace('.', '_')}", "svg_icon", {"subject": f"{x['name']} — {x['purpose'][:160]}",
+            "note": plan.get("icon_style", "")})
     return ids
 
 
@@ -386,11 +495,15 @@ def _has_field(kind: str, field: str) -> bool:
     return field in schemas.CLASSES[kind].model_fields
 
 
+def _area_near(cell: dict, m: dict) -> list[dict]:
+    cols, rows = m["grid"]["cols"], m["grid"]["rows"]
+    x0, y0 = max(0, cell["x"] - 1), max(0, cell["y"] - 1)
+    return [{"x": x0, "y": y0, "w": min(3, cols - x0), "h": min(3, rows - y0)}]
+
+
 def assemble(q: Queue, cid: str, prefix: str) -> Path:
     """Deterministic: plan + accepted definitions + maps + texts -> backend-format campaign folder."""
     plan = result(q, _p("c-structure", cid))
-    texts = result(q, _p("g-texts", cid)) or {"scenes": [], "ending": ""}
-    tx = {t["scene"]: t["text"] for t in texts["scenes"]}
     reg_dir = q.root / "campaigns" / cid
     build = reg_dir / "build"
     folder = build / cid
@@ -411,20 +524,25 @@ def assemble(q: Queue, cid: str, prefix: str) -> Path:
     scenes, texts_out = [], {}
     for s in plan["scenes"]:
         m = result(q, _p(f"h-map-{s['id']}", cid))
-        placements = [{"id": o["id"], "ref": o["ref"], "cell": o["cell"], "pinned": True} for o in m["objects"]]
+        cells = {o["id"]: o["cell"] for o in m["objects"]}
+        hidden = {o["id"] for o in s["objects"] if o.get("hidden")}
+        placements = [{"id": o["id"], "ref": o["ref"], "cell": o["cell"], "pinned": True} |
+                      ({"hidden": True} if o["id"] in hidden else {}) for o in m["objects"]]
         m = dict(m, objects=[])
         (folder / "maps" / f"{m['id']}.json").write_text(json.dumps(m, ensure_ascii=False, indent=1), encoding="utf-8")
-        tid = f"{prefix}{s['id']}.intro"
+        tx = {x["id"]: x["text"] for x in (result(q, _p(f"g-texts-{s['id']}", cid)) or {"points": []})["points"]}
         entry = next(p for p in m["points"] if p["id"] == "entry")["cell"]
-        if s["role"] == "terminal":
-            narrative = [{"id": "end", "text_id": f"{prefix}ending"}]
-            texts_out[f"{prefix}ending"] = texts.get("ending") or s["intro"]
-        else:
-            texts_out[tid] = tx.get(s["id"], s["intro"])
-            narrative = [{"id": "intro", "who": "any", "text_id": tid,
-                          "area": [{"x": max(0, entry["x"] - 1), "y": max(0, entry["y"] - 1), "w": 3, "h": 3}]}]
+        narrative = []
+        for x in scene_points(s):
+            tid = f"{prefix}{s['id']}.{x['id']}"
+            texts_out[tid] = tx.get(x["id"]) or x.get("beat", "")
+            pt: dict[str, Any] = {"id": x["id"], "text_id": tid, "who": x.get("who", "any")}
+            if s["role"] != "terminal":
+                pt["area"] = _area_near(cells.get(x["near"], entry), m)
+            narrative.append(pt)
         scene: dict[str, Any] = {"id": s["id"], "map_id": m["id"], "map_version": 1, "name": s["name"],
-                                 "role": s["role"], "placements": placements, "narrative": narrative}
+                                 "role": s["role"] if s["role"] in ("start", "transit", "encounter", "story", "free", "terminal") else "story",
+                                 "placements": placements, "narrative": narrative}
         if s["role"] == "terminal":
             scene["outcome"] = "victory"
         scenes.append(scene)
@@ -436,18 +554,20 @@ def assemble(q: Queue, cid: str, prefix: str) -> Path:
     trans = []
     for t in plan["transitions"]:
         cond: dict[str, Any] = {}
-        if t["requires"] == "quest_done":
-            cond = {"quest_done": t["value"]}
-        elif t["requires"] == "has_item":
-            cond = {"has_item": t["value"]}
+        if t["requires"] in ("quest_done", "has_item", "flag"):
+            cond = {t["requires"]: t["value"]}
         if t["to"] == terminal:
             cond = {"quest_done": plan["main_quest"]}
         trans.append({"id": f"{t['from']}_to_{t['to']}", "from_scene": t["from"], "from_point": f"to_{t['to']}",
-                      "to_scene": t["to"], "to_point": "entry", "condition": cond, "two_way": t["to"] != terminal})
+                      "to_scene": t["to"], "to_point": "entry", "condition": cond,
+                      "two_way": t.get("two_way", t["to"] != terminal)})
+    party = _party()
+    party.update({k: v for k, v in (plan.get("party") or {}).items() if k in ("min_heroes", "max_heroes", "modes")})
     camp = {"id": cid, "name": plan["title"], "description": plan["description"], "premise": plan["premise"],
-            "setting": "fantasy", "kind": "story", "prep": "ai", "ruleset": "candidate-1", "duration": "short",
-            "party": _party(), "start_scene": plan["scenes"][0]["id"], "start_point": "entry", "seed": 404,
-            "tags": ["ai", "adaptation"], "texts": texts_out, "scenes": scenes, "transitions": trans,
+            "setting": plan.get("setting", "fantasy"), "kind": "story", "prep": "ai" if not plan.get("chapters") else "hybrid",
+            "ruleset": "candidate-1", "duration": plan.get("duration", "short"),
+            "party": party, "start_scene": plan["scenes"][0]["id"], "start_point": "entry", "seed": plan.get("seed", 404),
+            "tags": plan.get("tags", ["ai", "adaptation"]), "texts": texts_out, "scenes": scenes, "transitions": trans,
             "quests": [{"quest": d["id"], "assigned_to": "party"} for d in defs if d["kind"] == "quest"]}
     (folder / "campaign.json").write_text(json.dumps(camp, ensure_ascii=False, indent=1), encoding="utf-8")
     return folder
@@ -590,14 +710,20 @@ def _failed(q: Queue, cid: str) -> list[str]:
     return [j["id"] for j in q.all() if j.get("group") == cid and j["status"] in ("failed", "cancelled")]
 
 
-def run(cid: str, prefix: str, source: Path, model: str | None, max_repairs: int = 2) -> dict:
-    """Idempotent: re-running continues from the first unfinished stage (accepted results are reused)."""
+def run(cid: str, prefix: str, source: Path, model: str | None, max_repairs: int = 2, plan: Path | None = None) -> dict:
+    """Idempotent: re-running continues from the first unfinished stage (accepted results are reused). With `plan`
+    the structure is the architect's plan file (full campaign: chapters, narrative points); else it is generated."""
     q = Queue()
     t0 = time.time()
     for j in q.all():                       # a new run is a new try for what failed; accepted results stay
         if j.get("group") == cid and j["status"] in ("failed", "cancelled"):
             q.retry(j["id"])
-    plan_jobs(q, cid, prefix, source, model)
+    if plan is None:
+        plan_jobs(q, cid, prefix, source, model)
+    else:
+        ids = canon_jobs(q, cid, source, model, full=True)
+        _submitter(q, cid, None, ids)("c-structure", "plan", {"path": str(plan), "prefix": prefix,
+                                                               "scenes_range": (4, 12), "full": True}, ["b-facts"])
     jobs.work(q, group=cid, idle_exit=2.0)
     if not _done(q, _p("c-structure", cid)):
         return {"status": "failed", "stage": "planning", "failed": _failed(q, cid)}
@@ -656,9 +782,28 @@ def main(argv: list[str]) -> int:
     s.add_argument("--campaign", required=True)
     s.add_argument("--prefix", required=True)
     s.add_argument("--model")
+    s = sub.add_parser("full", help="a full campaign from the architect's plan file (tools/llm/plans/<id>.json)")
+    s.add_argument("--source", required=True)
+    s.add_argument("--plan", required=True)
+    s.add_argument("--campaign", required=True)
+    s.add_argument("--prefix", required=True)
+    s.add_argument("--model")
+    s.add_argument("--repairs", type=int, default=3)
+    s = sub.add_parser("canon", help="only the canon stages (a-read, b-facts) of a full campaign; the plan is designed separately")
+    s.add_argument("--source", required=True)
+    s.add_argument("--campaign", required=True)
+    s.add_argument("--model")
     s = sub.add_parser("status")
     s.add_argument("--campaign", required=True)
     a = ap.parse_args(argv)
+    if a.cmd == "full":
+        res = run(a.campaign, a.prefix, Path(a.source).resolve(), a.model, max_repairs=a.repairs, plan=Path(a.plan).resolve())
+        print(json.dumps(res, ensure_ascii=False, indent=1))
+        return 0 if res["status"] == "done" else 1
+    if a.cmd == "canon":
+        q = Queue()
+        print(canon_jobs(q, a.campaign, Path(a.source).resolve(), a.model, full=True))
+        return 0
     if a.cmd == "run":
         if not re.fullmatch(r"[a-z][a-z0-9_]{1,40}", a.campaign) or not re.fullmatch(r"[a-z][a-z0-9]{0,8}\.", a.prefix):
             print("campaign: [a-z][a-z0-9_]*, prefix: a short latin word with a trailing dot (e.g. 'pg.')")

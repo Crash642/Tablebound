@@ -1,0 +1,275 @@
+{
+ "campaign": "shadow_kingdom",
+ "prefix": "sk.",
+ "title": "Царство теней",
+ "description": "Приключение по мотивам повести Роберта Говарда «Царство теней» (1929). Древняя Валузия, король-чужеземец Кулл и заговор змеелюдей, которые носят чужие лица. Герои — люди, которым посол пиктов доверил тайну: пройти ночными ходами дворца, распознать подменённых и не дать змею сесть на трон. Расследование, недоверие, тайные помещения и жестокие схватки. 1–3 героя, около 2–3 часов.",
+ "premise": "Валузия празднует: король Кулл возвращается в столицу. Но посол пиктов Ка-ну знает, что во дворце давно ходят те, кого нельзя назвать, — и ищет людей, которым можно доверить ночь, после которой королевство либо устоит, либо достанется змеям.",
+ "setting": "fantasy",
+ "duration": "long",
+ "seed": 1929,
+ "tags": ["adaptation", "story", "palace", "investigation"],
+ "party": {"min_heroes": 1, "max_heroes": 3},
+ "icon_style": "Тёмное эпическое фэнтези: золото, багрянец, мрамор, ядовито-зелёные змеиные акценты.",
+ "source": {
+  "author": "Robert E. Howard",
+  "title": "The Shadow Kingdom",
+  "published": "Weird Tales, August 1929",
+  "url": "https://www.gutenberg.org/ebooks/70830",
+  "license": "Public domain (Project Gutenberg: U.S. copyright not renewed; the author died in 1936)",
+  "adaptation": "Собственная русская адаптация по оригиналу; современные переводы и иллюстрации не использовались."
+ },
+ "adaptation": {
+  "kept": [
+   "Ка-ну приглашает короля на пир в садах посольства и даёт знак доверия — браслет с крылатым драконом; показывает украденный зелёный камень Храма Змея.",
+   "Брул Копьеметатель ночью влезает в кабинет короля и ведёт тайными ходами; восемнадцать мёртвых Красных Убийц у лестницы и они же — живые у двери.",
+   "Ту, главный советник, крадётся с кинжалом; убитый, он оказывается змеелюдом; настоящий Ту спит, ничего не зная.",
+   "Пароль «Ка нама каа ладжерама», которого не может произнести змеечеловек; лже-Брул без браслета.",
+   "Призрак короля Эаллала в коридоре; клятва Кулла и Брула добить друг друга, чтобы душа не стала рабой змея.",
+   "Совет из семнадцати советников ведёт короля в Проклятую комнату; бой; в настоящем зале совета на помосте стоит двойник короля.",
+   "Кулл вонзает меч в косяк двери и запечатывает Проклятую комнату."
+  ],
+  "changed": [
+   "Игроки — не Кулл и Брул: это люди, которым Ка-ну доверил тайну и которые ведут эту ночь вместе с ними. Король и Брул — персонажи истории; бой и выбор принадлежат героям.",
+   "Пир у Ка-ну открыт и для спутников короля, чтобы герои могли получить браслет сами.",
+   "Финал не требует, чтобы король умирал от ран: исход зависит от того, разоблачили ли герои двойника словом и знаком или только сталью."
+  ],
+  "added": [
+   "Глашатай на улице и задание «Восемнадцать стражей» — связка, чтобы герои искали пропавших гвардейцев сами.",
+   "Покои настоящего Ту и необязательное задание разбудить его: свидетель в зале совета.",
+   "Разговор с призраком Эаллала как необязательная проверка: знание о Проклятой комнате помогает не попасть в ловушку вслепую.",
+   "Альтернативы силовым решениям: пароль и браслет разоблачают двойника без боя с Красными Убийцами."
+  ]
+ },
+ "chapters": [
+  {"id": "ch1", "name": "Приглашение", "summary": "Триумф короля на улицах столицы; посол пиктов зовёт на тайный пир и даёт знак доверия — браслет с крылатым драконом."},
+  {"id": "ch2", "name": "Ночь в тайных ходах", "summary": "Брул ведёт героев потайными коридорами дворца: мёртвые стражи, которые стоят на посту, змей в облике главного советника, призрак древнего короля."},
+  {"id": "ch3", "name": "Совет змей", "summary": "Наутро советники зовут короля на совет: ловушка в Проклятой комнате и двойник короля на помосте настоящего зала совета."}
+ ],
+ "scenes": [
+  {"id": "street", "chapter": "ch1", "name": "Улица Золотых шпилей", "role": "start", "size": "medium",
+   "look": "широкая белая улица, мраморные лестницы особняков, толпа, бросающая розы с крыш, конный строй Красных Убийц",
+   "theme": "белый мрамор и золото, мостовая, клумбы роз, тёплый вечерний свет",
+   "objects": [
+    {"id": "brule", "def": "sk.npc.brule", "what": "пикт в набедренной повязке с изогнутым мечом, держится особняком"},
+    {"id": "herald", "def": "sk.npc.herald", "what": "королевский глашатай в алом с серебряной трубой"},
+    {"id": "rose_cart", "def": "sk.obj.rose_cart", "what": "тележка цветочницы с розами и корзинами"},
+    {"id": "fountain", "def": "sk.obj.street_fountain", "what": "старый фонтан со змеиной чешуёй на чаше"}
+   ],
+   "points": [
+    {"id": "parade", "near": "entry", "who": "all", "beat": "Гремят золотые трубы: король Кулл въезжает в Валузию, впереди лучники, за ними Красные Убийцы в алом. Толпа ликует, но город древнее любого царя."},
+    {"id": "envoy", "near": "brule", "who": "any", "beat": "Угрюмый пикт смотрит на короля как на кровного врага: он принёс от посла Ка-ну приглашение — прийти ночью в сады посольства, без охраны."},
+    {"id": "rumor", "near": "herald", "who": "any", "beat": "Глашатай вполголоса жалуется: прошлой ночью у кабинета короля сменили стражу, а кто сменил — никто не знает."},
+    {"id": "scales", "near": "fountain", "who": "any", "beat": "Чаша фонтана вырезана в виде свернувшегося змея; горожане отводят глаза: про таких змей вслух не говорят."}
+   ]},
+  {"id": "garden", "chapter": "ch1", "name": "Сады посольства пиктов", "role": "story", "size": "medium",
+   "look": "ночной сад с факелами в серебряных чашах, низкие столы пира, пряные деревья, пустеющие скамьи",
+   "theme": "ночной сад, дорожки, кусты и деревья, факелы, ковры пира",
+   "objects": [
+    {"id": "kanu", "def": "sk.npc.kanu", "what": "дородный старый пикт с белой бородой на диване у стола"},
+    {"id": "feast", "def": "sk.obj.feast_table", "what": "длинный стол пира с кувшинами вина и блюдами"},
+    {"id": "spice_tree", "def": "sk.obj.spice_tree", "what": "пряное дерево у ограды, ветви до самой стены"},
+    {"id": "chief", "def": "sk.npc.pict_chief", "what": "пиктский вождь в перьях, неловкий среди вельмож"}
+   ],
+   "points": [
+    {"id": "feast", "near": "entry", "who": "all", "beat": "Пир у пиктов свободнее любого придворного: вожди смеются, вино льётся. В полночь Ка-ну отсылает гостей прочь — остаются только избранные."},
+    {"id": "old_fox", "near": "kanu", "who": "any", "beat": "Ка-ну похож на весёлого старого пьяницу, но глаза у него холодные. Он говорит, что Валузия сильна лишь пока жив король, — и что жить королю, быть может, недолго."},
+    {"id": "green_light", "near": "feast", "who": "any", "beat": "На миг сад заливает зелёный свет: в руке посла украденный камень Храма Змея. Ка-ну отдаёт вам свою жизнь в залог правды."}
+   ]},
+  {"id": "study", "chapter": "ch2", "name": "Кабинет короля", "role": "story", "size": "small",
+   "look": "скромная комната для занятий: столы, диваны, полки с пергаментами, окно в сад, обвитое лозой, глазок в двери",
+   "theme": "тёмное дерево, ковры, полки свитков, лунный свет из окна",
+   "objects": [
+    {"id": "kull", "def": "sk.npc.kull", "what": "король Кулл, рослый атлант с мечом, мерит комнату шагами"},
+    {"id": "brule", "def": "sk.npc.brule", "what": "Брул у окна, только что влезший по лозе"},
+    {"id": "shelves", "def": "sk.obj.study_shelves", "what": "полки с пергаментными книгами"},
+    {"id": "slit", "def": "sk.obj.door_slit", "what": "дверь с потайным глазком в коридор, где стоит стража"},
+    {"id": "panel", "def": "sk.obj.secret_panel", "what": "резная панель в стене напротив двери"}
+   ],
+   "points": [
+    {"id": "night", "near": "entry", "who": "all", "beat": "Луна ещё не взошла. Король не спит: слова Ка-ну не дают покоя. В саду под окном шевелится тень, и по лозе поднимается смуглая рука с браслетом-драконом."},
+    {"id": "guards", "near": "slit", "who": "any", "beat": "Сквозь глазок видны восемнадцать Красных Убийц у двери — те, кто этой ночью охраняет кабинет."},
+    {"id": "panel", "near": "panel", "who": "any", "beat": "Панель поддаётся под пальцами: за ней тусклый проход, о котором король не знал."}
+   ]},
+  {"id": "passages", "chapter": "ch2", "name": "Тайные ходы дворца", "role": "story", "size": "large",
+   "look": "узкие пыльные коридоры, похожие на соты, резкие повороты, потайные двери, лестница вниз, где лежат тела",
+   "theme": "тёмный камень, узкие проходы, ступени, тусклые светильники, пыль",
+   "objects": [
+    {"id": "bodies", "def": "sk.obj.slain_guards", "what": "у подножия лестницы — тела стражей в алом"},
+    {"id": "spyhole", "def": "sk.obj.spy_door", "what": "потайная дверь с щелью на редко используемую лестницу"},
+    {"id": "ghost", "def": "sk.npc.eallal_ghost", "what": "туманный силуэт древнего короля с пылающими глазами"},
+    {"id": "priest", "def": "sk.enemy.serpent_priest", "what": "фигура в сером, скользящая вдоль стены"},
+    {"id": "niche", "def": "sk.obj.passage_niche", "what": "ниша с забытыми свёртками и кувшинами"},
+    {"id": "tu_door", "def": "sk.obj.tu_door", "what": "окованная дверь в покои главного советника"}
+   ],
+   "points": [
+    {"id": "dust", "near": "entry", "who": "all", "beat": "Проход пуст, но пыль на полу потревожена. Брул идёт пригнувшись, меч низко, и шепчет: ни звука — от этого зависит жизнь."},
+    {"id": "eighteen", "near": "bodies", "who": "any", "beat": "У лестницы лежат восемнадцать Красных Убийц — те самые, что минуту назад стояли у двери. Мёртвые охраняют короля."},
+    {"id": "eallal", "near": "ghost", "who": "all", "beat": "Навстречу плывёт свечение и становится лицом: Эаллал, король Валузии, убитый тысячу лет назад. В его глазах муки бесчисленных веков, но угрозы в нём нет."},
+    {"id": "dagger", "near": "spyhole", "who": "any", "beat": "Через щель видно, как по лестнице крадётся Ту, главный советник, с обнажённым кинжалом. Внизу ждут другие."}
+   ]},
+  {"id": "tu_chamber", "chapter": "ch2", "name": "Покои советника Ту", "role": "story", "size": "small",
+   "look": "богатая спальня: ложе под балдахином, жаровня с курением, сундук с печатями, свитки указов",
+   "theme": "богатая спальня, балдахин, жаровня, дорогие ковры",
+   "objects": [
+    {"id": "tu", "def": "sk.npc.tu", "what": "настоящий Ту, спящий тяжёлым одурманенным сном"},
+    {"id": "brazier", "def": "sk.obj.drug_brazier", "what": "жаровня со сладким дурманящим дымом"},
+    {"id": "coffer", "def": "sk.obj.seal_coffer", "what": "сундук с печатями советника"}
+   ],
+   "points": [
+    {"id": "sleeper", "near": "tu", "who": "any", "beat": "Ту спит, не ведая, что его лицо этой ночью носит другой. Сладкий дым жаровни не даёт ему проснуться."}
+   ]},
+  {"id": "ambush", "chapter": "ch2", "name": "Комната за гобеленом", "role": "encounter", "size": "small",
+   "look": "редко используемая комната рядом с кабинетом, одна свеча, тяжёлые гобелены в тёмном углу",
+   "theme": "полутёмная комната, гобелены, единственная свеча",
+   "objects": [
+    {"id": "tapestry", "def": "sk.obj.tapestry_nook", "what": "тяжёлый гобелен в углу, за которым можно встать"},
+    {"id": "false_tu", "def": "sk.enemy.false_tu", "what": "советник Ту с кинжалом, крадущийся к пустому ложу"},
+    {"id": "candle", "def": "sk.obj.candle_stand", "what": "подставка с единственной свечой"}
+   ],
+   "points": [
+    {"id": "wait", "near": "tapestry", "who": "all", "beat": "Минуты тянутся. Шаги. Ту входит с поднятым кинжалом, оглядывает пустую комнату и не понимает, куда делся король."},
+    {"id": "mask", "near": "false_tu", "who": "any", "beat": "Над советником дрожит воздух, лицо его плывёт, как туман. Брул шепчет: эти твари носят чужие лица, как актёр маску, — бей в голову."}
+   ]},
+  {"id": "hall", "chapter": "ch3", "name": "Зал Общества", "role": "story", "size": "large",
+   "look": "огромный тронный зал с колоннами до тёмного свода, придворные, дамы, просители, гобелены, помост с троном",
+   "theme": "тронный зал, колонны, мраморный пол, багряные ковры, золотой трон",
+   "objects": [
+    {"id": "kull", "def": "sk.npc.kull", "what": "король на троне, мрачный после бессонной ночи"},
+    {"id": "brule", "def": "sk.npc.brule", "what": "Брул бронзовой статуей за троном"},
+    {"id": "captain", "def": "sk.npc.slayer_captain", "what": "капитан Красных Убийц у колонны"},
+    {"id": "courtier", "def": "sk.npc.courtier", "what": "придворная дама с веером, жадная до сплетен"},
+    {"id": "throne", "def": "sk.obj.throne", "what": "золотой трон Валузии на помосте"}
+   ],
+   "points": [
+    {"id": "masks", "near": "entry", "who": "all", "beat": "Двор гудит как всегда. Но теперь каждое лицо кажется маской, и король смотрит на своих советников как на тени за расписным занавесом."},
+    {"id": "summons", "near": "throne", "who": "all", "beat": "Ту и остальные советники входят в зал: час совета настал, они готовы проводить короля. Брул становится за спиной Кулла."}
+   ]},
+  {"id": "accursed", "chapter": "ch3", "name": "Проклятая комната", "role": "encounter", "size": "medium",
+   "look": "зал совета, который на деле — давно заброшенная комната, где тысячу лет назад убили Эаллала; помост, ряды скамей",
+   "theme": "заброшенный зал, пыльные скамьи, тёмный помост, старые пятна на камне",
+   "objects": [
+    {"id": "dais", "def": "sk.obj.false_dais", "what": "помост, на который должен взойти король"},
+    {"id": "elder", "def": "sk.enemy.serpent_councilor", "what": "советник, первым шагнувший к помосту"},
+    {"id": "door", "def": "sk.obj.accursed_door", "what": "тяжёлая дверь, закрытая за вошедшими"}
+   ],
+   "points": [
+    {"id": "seventeen", "near": "dais", "who": "all", "beat": "Семнадцать советников встают разом и идут к королю. Враждебности в лицах нет — но так не ведут себя в зале совета."},
+    {"id": "stench", "near": "elder", "who": "any", "beat": "Лица тают как туман, вместо них — змеиные морды; зал наполняет смрад джунглей. Это не совет. Это ловушка."}
+   ]},
+  {"id": "council", "chapter": "ch3", "name": "Настоящий зал совета", "role": "encounter", "size": "medium",
+   "look": "светлый зал совета с полукругом кресел, советники, гвардейцы у стен и помост, на котором стоит король — второй",
+   "theme": "светлый зал совета, кресла полукругом, знамёна, помост",
+   "objects": [
+    {"id": "double", "def": "sk.enemy.false_king", "what": "двойник короля Кулла на помосте, его голос — голос короля"},
+    {"id": "captain", "def": "sk.npc.slayer_captain", "what": "капитан Красных Убийц, готовый защищать того, кого считает королём"},
+    {"id": "kanu", "def": "sk.npc.kanu", "what": "Ка-ну у боковой двери"},
+    {"id": "banner", "def": "sk.obj.council_banner", "what": "знамя Валузии над помостом"}
+   ],
+   "points": [
+    {"id": "voice", "near": "entry", "who": "all", "beat": "Из-за гобелена слышен голос — голос короля. В зале сидят настоящие советники, а на помосте стоит Кулл. Кто же тогда тот, что рядом с вами?"},
+    {"id": "unmask", "near": "double", "who": "any", "beat": "Вблизи видно: глаза двойника не мигают, а за спиной у него дрожит воздух, как над болотом. Гвардейцы ждут приказа — и не знают, чьего."}
+   ]},
+  {"id": "epilogue", "chapter": "ch3", "name": "Печать на двери", "role": "terminal", "size": "small",
+   "look": "коридор перед Проклятой комнатой, советники и гвардия, король с окровавленным мечом",
+   "theme": "мраморный коридор, факелы, тяжёлая дверь",
+   "objects": [],
+   "points": [
+    {"id": "seal", "near": "entry", "who": "all", "beat": "Тело змея бросают к остальным, дверь закрывают. Король вонзает меч в косяк до самой рукояти: пусть эта комната будет проклята вдвойне. Он клянётся гнать змеелюдей от земли к земле, а герои стоят рядом — те, кто прошёл с ним эту ночь. Брул смеётся: такого короля Валузия ещё не видела."}
+   ]}
+ ],
+ "transitions": [
+  {"from": "street", "to": "garden", "requires": "flag", "value": "sk_invited"},
+  {"from": "garden", "to": "study", "requires": "has_item", "value": "sk.obj.dragon_armlet"},
+  {"from": "study", "to": "passages", "requires": "flag", "value": "sk_panel_open"},
+  {"from": "passages", "to": "tu_chamber", "requires": "none", "value": ""},
+  {"from": "passages", "to": "ambush", "requires": "flag", "value": "sk_saw_dagger"},
+  {"from": "ambush", "to": "hall", "requires": "quest_done", "value": "sk.q.night_knife"},
+  {"from": "hall", "to": "accursed", "requires": "flag", "value": "sk_council_called"},
+  {"from": "accursed", "to": "council", "requires": "quest_done", "value": "sk.q.false_council"},
+  {"from": "council", "to": "epilogue", "requires": "quest_done", "value": "sk.q.shadow_throne"}
+ ],
+ "defs": [
+  {"id": "sk.npc.brule", "kind": "npc", "chapter": "ch1", "name": "Брул Копьеметатель", "purpose": "Пикт-воин, посланец Ка-ну (роль companion); на улице дерзит и передаёт приглашение; ночью в кабинете учит пароль и отвечает на вопросы о змеелюдях; в зале Общества напоминает о клятве. Говорит резко, коротко, с презрением к придворным.", "links": ["sk.dlg.brule"]},
+  {"id": "sk.dlg.brule", "kind": "dialogue", "chapter": "ch1", "name": "Разговор с Брулом", "purpose": "Ветви по условиям вариантов: без флага sk_invited — вызов и приглашение Ка-ну (вариант «передать, что придём» ставит флаг sk_invited, set_flag); с условием has_item sk.obj.dragon_armlet — ночная встреча: пароль «Ка нама каа ладжерама» (ставит флаг sk_password), рассказ о змеелюдях, клятва добить друг друга, если змей одолеет (ставит флаг sk_oath). В зале Общества (условие quest_done sk.q.night_knife) — короткое напоминание держать меч наготове.", "links": []},
+  {"id": "sk.npc.herald", "kind": "npc", "chapter": "ch1", "name": "Королевский глашатай", "purpose": "Болтливый глашатай в алом (роль villager); рассказывает о странной смене стражи и выдаёт необязательное задание sk.q.eighteen.", "links": ["sk.dlg.herald"]},
+  {"id": "sk.dlg.herald", "kind": "dialogue", "chapter": "ch1", "name": "Сплетни глашатая", "purpose": "Глашатай жалуется на ночную смену у кабинета короля; вариант «разузнать» начинает задание sk.q.eighteen (start_quest); вариант с проверкой intellect (normal) даёт намёк на тайные ходы дворца (ставит флаг sk_rumor_passages).", "links": ["sk.q.eighteen"]},
+  {"id": "sk.q.eighteen", "kind": "quest", "chapter": "ch1", "name": "Восемнадцать стражей", "purpose": "Необязательное задание (activation trigger): выяснить, что случилось с восемнадцатью Красными Убийцами; цель — interact с телами стражей sk.obj.slain_guards; награда — give_item из группы group.reward.small.", "links": ["sk.obj.slain_guards"]},
+  {"id": "sk.obj.rose_cart", "kind": "world_object", "chapter": "ch1", "name": "Тележка цветочницы", "purpose": "Контейнер (states closed/open, действие open) с fill_group group.fill.herbs и fill_count 2: травы и мелочи.", "links": ["group.fill.herbs"]},
+  {"id": "sk.obj.street_fountain", "kind": "world_object", "chapter": "ch1", "name": "Фонтан со змеиной чашей", "purpose": "Объект окружения (environment), блокирует движение; действие read — рассмотреть резьбу, без проверки и без операций.", "links": []},
+  {"id": "sk.npc.kanu", "kind": "npc", "chapter": "ch1", "name": "Ка-ну, посол пиктов", "purpose": "Старый лукавый посол пиктов (роль quest_giver); на пиру открывает героям тайну заговора и вручает браслет-дракона; в настоящем зале совета подтверждает, кто настоящий король.", "links": ["sk.dlg.kanu"]},
+  {"id": "sk.dlg.kanu", "kind": "dialogue", "chapter": "ch1", "name": "Беседа с Ка-ну", "purpose": "Ка-ну шутит о вине и женщинах, затем говорит прямо: королю грозит смерть от тех, о ком не говорят. Вариант «принять знак» выдаёт браслет sk.obj.dragon_armlet (give_item) — по нему узнают Брула; показывает зелёный камень Храма Змея (ставит флаг sk_saw_gem). Вариант с проверкой perception (normal): понять, что у посла есть шпионы во дворце (ставит флаг sk_kanu_spies); при неудаче браслет всё равно можно взять другим вариантом. В зале совета (условие quest_done sk.q.false_council) Ка-ну готов назвать настоящего короля (ставит флаг sk_kanu_names_king).", "links": ["sk.obj.dragon_armlet"]},
+  {"id": "sk.npc.pict_chief", "kind": "npc", "chapter": "ch1", "name": "Пиктский вождь на пиру", "purpose": "Вождь пиктов (роль traveler), неловкий среди вельмож; рассказывает о древней вражде пиктов и Валузии и о Перемирии послов.", "links": ["sk.dlg.pict_chief"]},
+  {"id": "sk.dlg.pict_chief", "kind": "dialogue", "chapter": "ch1", "name": "Слова пиктского вождя", "purpose": "Короткий разговор о старой вражде и о Бруле: «если пикт дал слово, держись его». Без проверок и без операций.", "links": []},
+  {"id": "sk.obj.feast_table", "kind": "world_object", "chapter": "ch1", "name": "Стол пира пиктов", "purpose": "Контейнер-стол (states closed/open, действие open) с fill_group group.fill.kitchen и fill_count 2.", "links": ["group.fill.kitchen"]},
+  {"id": "sk.obj.spice_tree", "kind": "world_object", "chapter": "ch1", "name": "Пряное дерево у ограды", "purpose": "Объект окружения (environment), блокирует движение; действие search с проверкой perception (normal) — найти тайник шпиона Ка-ну (give_item consumable.elixir.keen_weak).", "links": ["consumable.elixir.keen_weak"]},
+  {"id": "sk.obj.dragon_armlet", "kind": "world_object", "chapter": "ch1", "name": "Браслет с крылатым драконом", "purpose": "Сюжетный предмет (subtype key, portable, действие take): золотой браслет, дракон трижды обвит, три рубиновых рога; знак доверия Ка-ну. Нужен, чтобы пройти в кабинет короля и чтобы гвардия поверила героям.", "links": []},
+  {"id": "sk.npc.kull", "kind": "npc", "chapter": "ch2", "name": "Кулл, король Валузии", "purpose": "Король-атлант (роль story), гордый и прямой; в кабинете не верит в колдовство, пока не увидит сам; в зале Общества мрачен и подозрителен. Говорит коротко, клянётся Валкой.", "links": ["sk.dlg.kull"]},
+  {"id": "sk.dlg.kull", "kind": "dialogue", "chapter": "ch2", "name": "Слово короля Кулла", "purpose": "В кабинете (условие has_item sk.obj.dragon_armlet): король спрашивает, зачем вы здесь; вариант «показать браслет» убеждает его довериться (ставит флаг sk_king_trusts). В зале Общества (условие quest_done sk.q.night_knife): король мрачно делится сомнениями; вариант «идти на совет» ставит флаг sk_council_called; вариант с проверкой perception (normal) — заметить, что советники не моргают (ставит флаг sk_warned).", "links": []},
+  {"id": "sk.obj.study_shelves", "kind": "world_object", "chapter": "ch2", "name": "Полки с пергаментами", "purpose": "Контейнер (states closed/open, действие search) с fill_group group.fill.library и fill_count 2.", "links": ["group.fill.library"]},
+  {"id": "sk.obj.door_slit", "kind": "world_object", "chapter": "ch2", "name": "Глазок в двери кабинета", "purpose": "Сюжетный объект (story_object): действие read (посмотреть в глазок) — видно восемнадцать стражей; ставит флаг sk_saw_guards. Без проверки.", "links": []},
+  {"id": "sk.obj.secret_panel", "kind": "world_object", "chapter": "ch2", "name": "Потайная панель кабинета", "purpose": "Дверь (subtype door, states closed/open, blocks_movement closed). Действие open с условием flag sk_password — открывает (to_state open) и ставит флаг sk_panel_open; запасной путь без пароля — действие search с проверкой perception (normal), успех открывает и ставит флаг sk_panel_open; третий путь — действие force с проверкой strength (hard), тоже ставит флаг sk_panel_open.", "links": []},
+  {"id": "sk.obj.slain_guards", "kind": "world_object", "chapter": "ch2", "name": "Тела восемнадцати стражей", "purpose": "Сюжетный объект (story_object), блокирует движение: действие search — осмотреть тела, ставит флаг sk_saw_bodies; без проверки.", "links": []},
+  {"id": "sk.obj.spy_door", "kind": "world_object", "chapter": "ch2", "name": "Потайная дверь со щелью", "purpose": "Сюжетный объект (story_object): действие read (смотреть в щель) — видно, как Ту крадётся с кинжалом; ставит флаг sk_saw_dagger и начинает задание sk.q.night_knife (start_quest). Без проверки.", "links": ["sk.q.night_knife"]},
+  {"id": "sk.obj.passage_niche", "kind": "world_object", "chapter": "ch2", "name": "Ниша в тайном ходе", "purpose": "Контейнер (states closed/open, действие search с проверкой perception easy) с fill_group group.fill.supplies и fill_count 2.", "links": ["group.fill.supplies"]},
+  {"id": "sk.obj.tu_door", "kind": "world_object", "chapter": "ch2", "name": "Дверь в покои Ту", "purpose": "Дверь (states locked/open, blocks_movement locked); действие pick_lock с проверкой dexterity (normal) или force с проверкой strength (normal) — открывает (to_state open).", "links": []},
+  {"id": "sk.npc.eallal_ghost", "kind": "npc", "chapter": "ch2", "name": "Призрак короля Эаллала", "purpose": "Призрак древнего короля (роль story), убитого змеелюдьми и ставшего их рабом; не враг. Разговор с ним — необязательная проверка, раскрывающая тайну Проклятой комнаты.", "links": ["sk.dlg.eallal"]},
+  {"id": "sk.dlg.eallal", "kind": "dialogue", "chapter": "ch2", "name": "Безмолвие Эаллала", "purpose": "Призрак не говорит словами. Вариант «обратиться к нему по имени» начинает задание sk.q.eallal (start_quest) и ведёт к узлу видения; там вариант с проверкой intellect (hard) — видение Проклятой комнаты, где его убили (ставит флаг sk_knows_accursed); вариант без проверки «отступить» — призрак проходит мимо (без операций).", "links": ["sk.q.eallal"]},
+  {"id": "sk.q.eallal", "kind": "quest", "chapter": "ch2", "name": "Раб змея", "purpose": "Необязательное задание (activation trigger): узнать тайну короля Эаллала; цель — flag sk_knows_accursed; награда — give_item из группы group.reward.small.", "links": []},
+  {"id": "sk.npc.tu", "kind": "npc", "chapter": "ch2", "name": "Ту, главный советник", "purpose": "Настоящий главный советник (роль story), одурманенный сном; если погасить жаровню и разбудить его, он в ужасе узнаёт о двойнике и обещает свидетельствовать на совете.", "links": ["sk.dlg.tu"]},
+  {"id": "sk.dlg.tu", "kind": "dialogue", "chapter": "ch2", "name": "Пробуждение Ту", "purpose": "Вариант с условием flag sk_brazier_out: Ту просыпается, не верит, потом клянётся свидетельствовать (ставит флаг sk_tu_witness). Вариант без условия — Ту бормочет во сне (без операций).", "links": []},
+  {"id": "sk.q.true_tu", "kind": "quest", "chapter": "ch2", "name": "Ту спит, не ведая", "purpose": "Необязательное задание (activation trigger, выдаётся у жаровни): разбудить настоящего советника; цель — flag sk_tu_witness; награда — give_item из группы group.reward.medium. Свидетель облегчает разоблачение двойника.", "links": []},
+  {"id": "sk.obj.drug_brazier", "kind": "world_object", "chapter": "ch2", "name": "Дурманящая жаровня", "purpose": "Механизм (mechanism), блокирует движение: действие use — погасить жаровню, ставит флаг sk_brazier_out и начинает задание sk.q.true_tu (start_quest); без проверки.", "links": ["sk.q.true_tu"]},
+  {"id": "sk.obj.seal_coffer", "kind": "world_object", "chapter": "ch2", "name": "Сундук с печатями советника", "purpose": "Контейнер (states locked/open), действие pick_lock с проверкой dexterity (normal), fill_group group.fill.jewelry, fill_count 2.", "links": ["group.fill.jewelry"]},
+  {"id": "sk.obj.tapestry_nook", "kind": "world_object", "chapter": "ch2", "name": "Гобелен в тёмной нише", "purpose": "Объект окружения (environment), за которым прячутся; блокирует движение; действие use — затаиться, без проверки и без операций.", "links": []},
+  {"id": "sk.obj.candle_stand", "kind": "world_object", "chapter": "ch2", "name": "Подставка со свечой", "purpose": "Объект окружения (environment); блокирует движение; без действий.", "links": []},
+  {"id": "sk.q.night_knife", "kind": "quest", "chapter": "ch2", "name": "Кинжал в ночи", "purpose": "Сюжетное задание (activation trigger, выдаётся у щели в тайном ходе): остановить того, кто крадётся к королю с кинжалом; цель — defeat sk.enemy.false_tu; награда — give_item из группы group.reward.small.", "links": ["sk.enemy.false_tu"]},
+  {"id": "sk.enemy.serpent_priest", "kind": "enemy", "chapter": "ch2", "name": "Змеежрец в сером", "purpose": "Змеелюд-жрец Змея в человечьей маске (роль skirmisher); слаб в фехтовании, но быстр.", "links": []},
+  {"id": "sk.enemy.false_tu", "kind": "enemy", "chapter": "ch2", "name": "Змей в облике Ту", "purpose": "Змеелюд в маске главного советника (роль elite); кинжал, быстрый удар; бьётся до конца.", "links": []},
+  {"id": "sk.npc.slayer_captain", "kind": "npc", "chapter": "ch3", "name": "Капитан Красных Убийц", "purpose": "Капитан гвардии (роль guard), верен короне. В зале Общества сомневается; в настоящем зале совета готов защищать того, кого считает королём, — пока герои не докажут обман.", "links": ["sk.dlg.captain"]},
+  {"id": "sk.dlg.captain", "kind": "dialogue", "chapter": "ch3", "name": "Слово капитана гвардии", "purpose": "Без условий — рассказ о смене стражи, которой он не приказывал. С условием quest_done sk.q.false_council — варианты убеждения: с условием has_item sk.obj.dragon_armlet; с условием flag sk_tu_witness; с условием flag sk_password; каждый ставит флаг sk_guard_stand_down; вариант с проверкой strength (hard) — пробиться без доверия: успех ставит флаг sk_guard_stand_down, неудача (fail_ops) запускает встречу sk.enc.loyal_guard (spawn_encounter).", "links": ["sk.enc.loyal_guard"]},
+  {"id": "sk.npc.courtier", "kind": "npc", "chapter": "ch3", "name": "Придворная дама Валзена", "purpose": "Сплетница двора (роль villager); знает, что советники третью ночь не спят и вечно шепчутся.", "links": ["sk.dlg.courtier"]},
+  {"id": "sk.dlg.courtier", "kind": "dialogue", "chapter": "ch3", "name": "Шёпот придворной дамы", "purpose": "Сплетни двора: советники не моргают, в старом крыле пахнет болотом; вариант с проверкой perception (normal) ставит флаг sk_warned; остальные варианты без операций.", "links": []},
+  {"id": "sk.obj.throne", "kind": "world_object", "chapter": "ch3", "name": "Золотой трон Валузии", "purpose": "Объект окружения (environment) на помосте, блокирует движение; действие read — история трона, без операций.", "links": []},
+  {"id": "sk.obj.false_dais", "kind": "world_object", "chapter": "ch3", "name": "Помост Проклятой комнаты", "purpose": "Сюжетный объект (story_object): действие use — взойти на помост — начинает задание sk.q.false_council (start_quest) и запускает встречу sk.enc.serpent_council (spawn_encounter); с условием flag sk_knows_accursed — действие read: распознать ловушку заранее (без проверки, только повествование).", "links": ["sk.enc.serpent_council", "sk.q.false_council"]},
+  {"id": "sk.obj.accursed_door", "kind": "world_object", "chapter": "ch3", "name": "Дверь Проклятой комнаты", "purpose": "Тяжёлая дверь (subtype door, states closed/open, blocks_movement closed); действие open без проверки.", "links": []},
+  {"id": "sk.q.false_council", "kind": "quest", "chapter": "ch3", "name": "Совет змей", "purpose": "Сюжетное задание (activation trigger): пережить засаду змеиного совета; цель — defeat sk.enemy.serpent_councilor, count 3; награда — give_item из группы group.reward.medium.", "links": ["sk.enemy.serpent_councilor"]},
+  {"id": "sk.enemy.serpent_councilor", "kind": "enemy", "chapter": "ch3", "name": "Змей-советник", "purpose": "Змеелюд в облике советника (роль minion): плохо владеет клинком, но нападает толпой.", "links": []},
+  {"id": "sk.enc.serpent_council", "kind": "encounter", "chapter": "ch3", "name": "Засада змеиного совета", "purpose": "Встреча: три змея-советника sk.enemy.serpent_councilor для одного героя (min_heroes 1), ещё два — при двух героях и больше (min_heroes 2); сложность hard.", "links": ["sk.enemy.serpent_councilor"]},
+  {"id": "sk.enemy.false_king", "kind": "enemy", "chapter": "ch3", "name": "Двойник короля", "purpose": "Змеелюд в облике Кулла (роль boss), говорит его голосом; сильный удар мечом.", "links": []},
+  {"id": "sk.enemy.loyal_slayer", "kind": "enemy", "chapter": "ch3", "name": "Обманутый Красный Убийца", "purpose": "Гвардеец, верящий двойнику (роль brute), в алых доспехах; появляется, только если героям не поверили.", "links": []},
+  {"id": "sk.enc.loyal_guard", "kind": "encounter", "chapter": "ch3", "name": "Гвардия на стороне двойника", "purpose": "Встреча: один обманутый Красный Убийца sk.enemy.loyal_slayer (min_heroes 1), второй — при двух героях (min_heroes 2); сложность normal.", "links": ["sk.enemy.loyal_slayer"]},
+  {"id": "sk.obj.council_banner", "kind": "world_object", "chapter": "ch3", "name": "Знамя Валузии над помостом", "purpose": "Объект окружения (environment); блокирует движение; без действий.", "links": []},
+  {"id": "sk.q.shadow_throne", "kind": "quest", "chapter": "ch3", "name": "Тень на троне", "purpose": "Основное задание кампании: не дать змею сесть на трон Валузии; цель — defeat sk.enemy.false_king; награда — give_item из группы group.reward.large.", "links": ["sk.enemy.false_king"]}
+ ],
+ "main_quest": "sk.q.shadow_throne",
+ "fact_map": [
+  {"fact": 0, "where": "street.parade"},
+  {"fact": 1, "where": "street.parade"},
+  {"fact": 2, "where": "sk.dlg.pict_chief"},
+  {"fact": 3, "where": "street.envoy, sk.dlg.brule"},
+  {"fact": 4, "where": "изменено: соглядатай за гобеленом — комната засады (ambush.wait)"},
+  {"fact": 5, "where": "garden.old_fox, sk.dlg.kanu"},
+  {"fact": 6, "where": "garden.green_light, sk.obj.dragon_armlet"},
+  {"fact": 7, "where": "sk.dlg.kanu"},
+  {"fact": 8, "where": "study.night"},
+  {"fact": 9, "where": "sk.dlg.kull, sk.dlg.brule"},
+  {"fact": 10, "where": "passages.eighteen, study.guards, sk.q.eighteen"},
+  {"fact": 11, "where": "sk.dlg.brule"},
+  {"fact": 12, "where": "passages.dagger, ambush (sk.enemy.false_tu)"},
+  {"fact": 13, "where": "ambush.mask"},
+  {"fact": 14, "where": "ambush.mask, sk.dlg.brule"},
+  {"fact": 15, "where": "sk.dlg.brule (пароль), sk.dlg.captain (пароль убеждает гвардию)"},
+  {"fact": 16, "where": "изменено: видение веков — разговор с призраком (sk.dlg.eallal)"},
+  {"fact": 17, "where": "sk.dlg.brule"},
+  {"fact": 18, "where": "passages.eallal, sk.dlg.eallal"},
+  {"fact": 19, "where": "sk.dlg.brule (клятва, флаг sk_oath)"},
+  {"fact": 20, "where": "accursed.seventeen"},
+  {"fact": 21, "where": "accursed.stench"},
+  {"fact": 22, "where": "изменено: ярость боя — схватка героев с советниками"},
+  {"fact": 23, "where": "council.voice"},
+  {"fact": 24, "where": "council.unmask"},
+  {"fact": 25, "where": "epilogue.seal"},
+  {"fact": 26, "where": "epilogue.seal"},
+  {"fact": 27, "where": "epilogue.seal (слова Брула)"}
+ ]
+}
