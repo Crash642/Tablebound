@@ -59,6 +59,7 @@ class Explorer:
             heroes.append(template_hero("mate" if i == 0 else f"mate{i + 1}", tpl, "Спутник" if i == 0 else f"Спутник {i + 1}"))
         self.d = Driver(version, heroes, mode="no_gm" if companion else "solo", seed=seed, abilities=True)
         self.tried: set[tuple] = set()
+        self.refused: dict[tuple, str] = {}   # an action the engine refused, and the world it was refused in
         self.talked: dict[str, str] = {}          # npc -> world signature at the last talk (talk again when it changes)
         self.chosen: set[tuple[str, str, str]] = set()  # (dialogue, node, option) ever chosen
         self.used_exits: Counter[tuple[str, str]] = Counter()   # how often each exit was taken (round-robin)
@@ -88,7 +89,7 @@ class Explorer:
             opts = interaction_options(self.d.pt, self.d.ctx, self.me, o.id)
             for op in opts:
                 key = (self.d.pt.scene, o.id, op["action"], o.state)
-                if key in self.tried or op["action"] in ("close", "travel"):
+                if key in self.tried or op["action"] in ("close", "travel") or self.refused.get(key) == self._world():
                     continue
                 if op.get("reason") in SKIP_REASONS or op.get("key") == "missing":
                     continue
@@ -143,12 +144,25 @@ class Explorer:
         return repr((sorted(k for k, v in pt.flags.items() if v), sorted((q, v.get("status")) for q, v in pt.quests.items()),
                      sorted(i for h in pt.heroes for i in self.d.hero(h).inventory)))
 
+    def _speaker(self) -> str:
+        """Who talks: the hero, unless a companion carries an item that some answer asks for (an armlet to show,
+        a letter to hand over) — a player would let the one who holds it speak. The engine checks the speaker."""
+        wanted: set[str] = set()
+        for dd in self.d.ctx.catalog.defs.values():
+            for n in getattr(dd, "nodes", None) or ():
+                for o in n.options:
+                    if o.condition is not None and o.condition.has_item:
+                        wanted.add(o.condition.has_item)
+        living = [self.me] + [h for h in self.d.living() if h != self.me]
+        return max(living, key=lambda h: (len(wanted & set(self.d.hero(h).inventory)), h == self.me))
+
     def _talk(self, npc: str) -> None:
         self.talked[npc] = self._world()
         d = self.d
         ch = d.pt.characters[npc]
-        d.goto(self.me, ch.pos.cell(), near=True)
-        out = d.try_act(self.me, {"type": "dialogue_start", "hero": self.me, "npc": npc})
+        who = self._speaker()
+        d.goto(who, ch.pos.cell(), near=True)
+        out = d.try_act(who, {"type": "dialogue_start", "hero": who, "npc": npc})
         if not out.ok:
             self._note(f"разговор с {npc} не начался: {out.rejection.code}")
             return
@@ -271,7 +285,13 @@ class Explorer:
         if kind == "interact":
             oid, action, key = arg
             self.tried.add(key)
-            ok = d.interact(self.me, oid, action)
+            try:
+                ok = d.interact(self.me, oid, action)
+            except AssertionError:
+                # refused (a condition not met yet: a password, a flag): worth another try once the world changes
+                self.tried.discard(key)
+                self.refused[key] = self._world()
+                raise
             self._note(f"{action} {oid}: {'успех' if ok else 'не вышло'}")
         elif kind == "loot":
             oid = arg[0]

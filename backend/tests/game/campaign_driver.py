@@ -8,6 +8,7 @@ Every command goes through the reducer; nothing in the state is edited by hand.
 
 from __future__ import annotations
 
+import contextlib
 from typing import Any, Callable, Iterable
 
 from app.game import grid
@@ -207,8 +208,31 @@ class Driver:
                 return
             except Stuck:
                 if attempt:
-                    raise
+                    break
                 order.reverse()
+        self._gather_in_turns(target, order)
+
+    def _gather_in_turns(self, target: tuple[int, int], order: list[str], rounds: int = 12) -> None:
+        """Last resort: two heroes in a one-cell corridor each wait for the other to move first. Every hero walks
+        a few turns in turn, round after round, until the whole party stands where the engine accepts the exit
+        (the point or one legal step from it); Stuck when a whole round changes nothing."""
+        def placed(h: str) -> bool:
+            c = self.hero(h).pos.cell()
+            return c is not None and grid.at_point(self._space(), c, target)
+
+        for _ in range(rounds):
+            before = {h: self.hero(h).pos.cell() for h in self.living()}
+            for h in self.living():
+                if self.over:
+                    return
+                if not placed(h):
+                    with contextlib.suppress(Stuck):
+                        self.goto(h, target, near=True, max_turns=3)
+            if all(placed(h) for h in self.living()):
+                return
+            if {h: self.hero(h).pos.cell() for h in self.living()} == before:
+                break
+        raise Stuck(f"the party could not gather at {target} in scene {self.pt.scene}")
 
     def _gather_deep_first(self, target: tuple[int, int], order: list[str]) -> bool:
         """A party of three in a one-cell corridor that ends at the exit: whoever comes first must walk to the
