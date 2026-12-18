@@ -102,7 +102,7 @@ def create_app(data_dir: Path | None = None,
         await lan.stop()
         store2.close()  # close SQLite connections: the WAL is checkpointed on exit
 
-    app = FastAPI(title="Tablebound", version="0.2.0", lifespan=lifespan)
+    app = FastAPI(title="Tablebound", version="0.3.0", lifespan=lifespan)
     app.add_middleware(LocalGuard, allowed_hosts=allowed_hosts)  # DNS rebinding + cross-site requests
     lan = LanServer(app, host=lan_host or os.environ.get("TABLETOP_LAN_HOST", "0.0.0.0"),
                     port=lan_port or int(os.environ.get("TABLETOP_LAN_PORT", "8001")),

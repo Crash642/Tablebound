@@ -283,3 +283,10 @@ def test_a_lost_phone_with_a_physical_check_open_does_not_lock_the_table(env, mo
     assert env.lan.get(f"{P}/{pid}/view", headers=h).status_code == 401        # the old phone is out
     r = env.pc.post(f"{P}/{pid}/save-and-finish", json={})
     assert r.status_code == 200, r.json()
+
+
+def test_the_api_description_stays_on_the_computer(env):
+    """Audit C-SRV-06: /docs, /redoc and /openapi.json are not served on the LAN; the computer still has them."""
+    for url in ("/docs", "/redoc", "/openapi.json"):
+        assert env.lan.get(url).status_code == 404, url
+    assert env.pc.get("/openapi.json").json()["info"]["version"] == "0.3.0"

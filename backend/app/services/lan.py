@@ -25,6 +25,16 @@ import uvicorn
 LAN_MAX_BODY = 2 * 1024 * 1024
 
 
+LAN_HIDDEN = frozenset({"/docs", "/docs/oauth2-redirect", "/redoc", "/openapi.json"})
+
+
+async def _not_found(send: Any) -> None:
+    body = b'{"detail":"Not Found"}'
+    await send({"type": "http.response.start", "status": 404,
+                "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
+    await send({"type": "http.response.body", "body": body})
+
+
 async def _too_large(send: Any) -> None:
     body = b'{"detail":"Request body too large"}'
     await send({"type": "http.response.start", "status": 413,
@@ -39,6 +49,9 @@ def mark_lan(app: Any, on_request: Any = None, max_body: int = LAN_MAX_BODY):
             scope["tabletop_lan"] = True
             if on_request is not None:
                 on_request(scope)
+        if scope["type"] == "http" and scope.get("path") in LAN_HIDDEN:
+            await _not_found(send)                # the API description is for this computer only (audit C-SRV-06)
+            return
         if scope["type"] == "http":
             declared = next((v for k, v in scope.get("headers", []) if k == b"content-length"), None)
             if declared is not None and (not declared.isdigit() or int(declared) > max_body):
