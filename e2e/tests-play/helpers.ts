@@ -1,4 +1,6 @@
 import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
+// PNG decoder bundled with Playwright (no extra dependency): reads back what the browser composited on screen
+import { PNG } from 'playwright-core/lib/utilsBundle';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -39,7 +41,7 @@ export async function publishCampaign(request: APIRequestContext, tag: string, o
     party: { min_heroes: 1, max_heroes: opts.maxHeroes ?? 2, allowed_classes: ['class.class.berserker', 'class.class.guardian', 'class.class.envoy'],
       class_limits: { 'class.class.guardian': 1 },
       ...(opts.deathModes ? { death_modes: opts.deathModes } : {}),
-      hero_templates: ['hero_template.berserker.hillman', 'hero_template.guardian.bulwark', 'hero_template.envoy.minstrel'] },
+      hero_templates: ['hero_template.berserker.raging', 'hero_template.guardian.bulwark', 'hero_template.envoy.skald'] },
     scenes: [{ id: 's1', map_id: mapId, map_version: 1, name: 'Зал', role: 'start', placements,
       // D2-08: two author narrations (big events) on cells near the start
       ...(opts.narrative ? { narrative: [{ id: 'n1', area: [{ x: 0, y: 2, w: 1, h: 1 }], text_id: 'n1.text' },
@@ -96,4 +98,22 @@ export async function viewOf(request: APIRequestContext, pid: string, token?: st
   const r = await request.get(`/api/v2/play/${pid}/view`, token ? { headers: { Authorization: `Bearer ${token}` } } : {});
   expect(r.status(), await r.text()).toBe(200);
   return (await r.json()) as { revision: number; status: string; view: Record<string, unknown> & { heroes: { id: string; pos: { x: number; y: number } }[] } };
+}
+
+/**
+ * The colour a player sees at canvas point (cx, cy) in cells of a board: read from a screenshot of the canvas element,
+ * not from getImageData. WebKit on Windows returns different values from getImageData of a scaled 2D canvas than it
+ * paints (night task §6: the two WebKit canvas checks measured the read-back, not the picture), so the screenshot is
+ * the equivalent proof in every engine.
+ */
+export async function shownPixel(board: Locator, cx: number, cy: number): Promise<number[]> {
+  const [z, ox, oy] = await Promise.all(['data-z', 'data-ox', 'data-oy'].map(async (a) => Number(await board.getAttribute(a))));
+  const canvas = board.locator('canvas');
+  // the board's own picture: a narration card lying over the table is not part of what is measured
+  const style = '[data-testid="table-event"], [data-testid="field-event"] { visibility: hidden !important; }';
+  const png = PNG.sync.read(await canvas.screenshot({ animations: 'disabled', caret: 'hide', scale: 'css', style }));
+  const x = Math.min(png.width - 1, Math.max(0, Math.round(ox + cx * 48 * z)));
+  const y = Math.min(png.height - 1, Math.max(0, Math.round(oy + cy * 48 * z)));
+  const i = (y * png.width + x) * 4;
+  return [png.data[i], png.data[i + 1], png.data[i + 2]];
 }

@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Locator } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { publishCampaign, SHOTS, viewOf } from './helpers';
+import { publishCampaign, SHOTS, viewOf, shownPixel } from './helpers';
 
 /**
  * D2-08 on the real table window (public view, WS as=display) with the real engine in a solo game with physical
@@ -18,28 +18,20 @@ const FOG = [7, 8, 10];
  * strongest difference over the device pixels across the line — a 1-px line drawn at a sub-pixel offset spreads over
  * two pixels, so one sample alone depends on the exact fit of the board. */
 async function lineContrast(board: Locator, cx: number, cy: number, groundDx: number): Promise<number> {
-  const [z, ox, oy] = await Promise.all(['data-z', 'data-ox', 'data-oy'].map(async (a) => Number(await board.getAttribute(a))));
-  return board.locator('canvas').evaluate((c: HTMLCanvasElement, p) => {
-    const k = c.width / c.clientWidth;
-    const g = c.getContext('2d')!;
-    const at = (x: number, y: number) => g.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data;
-    const ground = at(p.x + p.dx, p.y);
-    let best = 0;
-    for (let d = -1; d <= 1; d++) {
-      const v = g.getImageData(Math.round(p.x * k) + d, Math.round(p.y * k), 1, 1).data;
-      best = Math.max(best, ...[0, 1, 2].map((i) => Math.abs(v[i] - ground[i])));
-    }
-    return best;
-  }, { x: ox + cx * 48 * z, y: oy + cy * 48 * z, dx: groundDx * 48 * z });
+  // read from the picture on screen (see shownPixel): the ground next to the line, then the line ±1 screen pixel
+  const z = Number(await board.getAttribute('data-z'));
+  const px = 1 / (48 * z);
+  const ground = await shownPixel(board, cx + groundDx, cy);
+  let best = 0;
+  for (const d of [-1, 0, 1]) {
+    const v = await shownPixel(board, cx + d * px, cy);
+    best = Math.max(best, ...[0, 1, 2].map((i) => Math.abs(v[i] - ground[i])));
+  }
+  return best;
 }
 
 async function pixel(board: Locator, cx: number, cy: number): Promise<number[]> {
-  const [z, ox, oy] = await Promise.all(['data-z', 'data-ox', 'data-oy'].map(async (a) => Number(await board.getAttribute(a))));
-  return board.locator('canvas').evaluate((c: HTMLCanvasElement, p) => {
-    const k = c.width / c.clientWidth;
-    const d = c.getContext('2d')!.getImageData(Math.round(p.x * k), Math.round(p.y * k), 1, 1).data;
-    return [d[0], d[1], d[2]];
-  }, { x: ox + cx * 48 * z, y: oy + cy * 48 * z });
+  return shownPixel(board, cx, cy);   // what is on screen (WebKit's getImageData differs from its picture)
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -71,7 +63,7 @@ test('D2-08: a confirmed hit marks the cell; a narration hides the grid only whe
     settings: { hero_count: 1, dice_mode: 'physical', death_mode: 'permadeath', display: true, figures: 'virtual' } } })).json();
   const pid = lb.playthrough_id as string;
   expect((await request.post(`${P}/${pid}/seats/h1/claim`)).status()).toBe(200);
-  expect((await request.put(`${P}/${pid}/seats/h1/hero`, { data: { template_id: 'hero_template.berserker.hillman', name: 'Борн' } })).status()).toBe(200);
+  expect((await request.put(`${P}/${pid}/seats/h1/hero`, { data: { template_id: 'hero_template.berserker.raging', name: 'Борн' } })).status()).toBe(200);
   expect((await request.post(`${P}/${pid}/seats/h1/ready`, { data: { ready: true } })).status()).toBe(200);
   expect((await request.post(`${P}/${pid}/start`)).status()).toBe(200);
 
@@ -91,7 +83,8 @@ test('D2-08: a confirmed hit marks the cell; a narration hides the grid only whe
   await page.screenshot({ path: `${DIR}/d2-08-damage.png` });
   await expect(page.getByTestId('table-fx').and(page.locator('[data-x="4"]'))).toHaveCount(0, { timeout: 6000 });
   expect(await pixel(board, 4.12, 1.5)).toEqual(calm);
-  await hitThug(request, pid);                     // the thug falls; the way is free
+  const thug = ((await viewOf(request, pid)).view.enemies as { id: string; alive: boolean }[]).find((e) => e.id === 's1.thug1');
+  if (thug?.alive) await hitThug(request, pid);    // the thug falls; the way is free
   await cmd(request, pid, 'end_turn', { hero: 'h1' });
 
   // narration with the setting OFF (default): the event card shows, the grid stays

@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { clickCell, publishCampaign, SHOTS, viewOf } from './helpers';
+import { clickCell, publishCampaign, SHOTS, viewOf, shownPixel } from './helpers';
 
 /**
  * D0 (main menu), D1 (preparation as modals over the menu, the shared settings) and D2 (the solo 75/25 screen with
@@ -29,12 +29,7 @@ async function cellOnCanvas(board: Locator, cx: number, cy: number): Promise<boo
 }
 
 async function pixel(board: Locator, cx: number, cy: number): Promise<number[]> {
-  const [z, ox, oy] = await Promise.all(['data-z', 'data-ox', 'data-oy'].map(async (a) => Number(await board.getAttribute(a))));
-  return board.locator('canvas').evaluate((c: HTMLCanvasElement, p) => {
-    const k = c.width / c.clientWidth;
-    const d = c.getContext('2d')!.getImageData(Math.round(p.x * k), Math.round(p.y * k), 1, 1).data;
-    return [d[0], d[1], d[2]];
-  }, { x: ox + cx * 48 * z, y: oy + cy * 48 * z });
+  return shownPixel(board, cx, cy);   // what is on screen (WebKit's getImageData differs from its picture)
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
