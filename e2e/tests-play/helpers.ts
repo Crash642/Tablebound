@@ -110,7 +110,7 @@ export async function shownPixel(board: Locator, cx: number, cy: number): Promis
   const [z, ox, oy] = await Promise.all(['data-z', 'data-ox', 'data-oy'].map(async (a) => Number(await board.getAttribute(a))));
   const canvas = board.locator('canvas');
   // the board's own picture: a narration card lying over the table is not part of what is measured
-  const style = '[data-testid="table-event"], [data-testid="field-event"] { visibility: hidden !important; }';
+  const style = '[data-testid="table-event"], [data-testid="field-event"], [data-testid="board-fx"] { visibility: hidden !important; }';
   const png = PNG.sync.read(await canvas.screenshot({ animations: 'disabled', caret: 'hide', scale: 'css', style }));
   const x = Math.min(png.width - 1, Math.max(0, Math.round(ox + cx * 48 * z)));
   const y = Math.min(png.height - 1, Math.max(0, Math.round(oy + cy * 48 * z)));

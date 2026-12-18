@@ -8,6 +8,7 @@
  * plain grid. Objects/tokens are letters and shapes per kind — placeholders, never fake art.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BoardFx } from './BoardFx';
 import { useT } from '../i18n';
 import { mediaObjectUrl } from './api';
 import { charGlyph, drawIcon, heroColor, objectIcon } from './icons';
@@ -553,6 +554,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
         onWheel={onWheel}
         onKeyDown={onKey}
       />
+      <BoardFx view={view} z={view2.z} ox={view2.x} oy={view2.y} cell={CELL} />
       {!publicMode && (
         <div className="board-zoom">
           <button type="button" onClick={() => zoomAt(1.25, size.w / 2, size.h / 2)} aria-label={t('play.zoom_in')}>+</button>

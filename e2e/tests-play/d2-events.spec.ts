@@ -78,10 +78,14 @@ test('D2-08: a confirmed hit marks the cell; a narration hides the grid only whe
   const calm = await pixel(board, 4.12, 1.5);
   await hitThug(request, pid);
   await expect(page.getByTestId('table-fx').and(page.locator('[data-x="4"][data-y="1"]'))).toHaveAttribute('data-kind', 'damage');
+  // §11: the number of the damage rises over the thug's cell (a DOM mark above the canvas, gone by itself)
+  // (two sixes may fell the thug at once: then the mark is «−N ✕»)
+  await expect(board.getByTestId('board-fx').locator('.board-fx-mark')).toHaveText(/^−\d+( ✕)?$/);
   const hurt = await pixel(board, 4.12, 1.5);
   expect(hurt[0] - hurt[1]).toBeGreaterThan(calm[0] - calm[1] + 30);
   await page.screenshot({ path: `${DIR}/d2-08-damage.png` });
   await expect(page.getByTestId('table-fx').and(page.locator('[data-x="4"]'))).toHaveCount(0, { timeout: 6000 });
+  await expect(board.getByTestId('board-fx')).toHaveCount(0);
   expect(await pixel(board, 4.12, 1.5)).toEqual(calm);
   const thug = ((await viewOf(request, pid)).view.enemies as { id: string; alive: boolean }[]).find((e) => e.id === 's1.thug1');
   if (thug?.alive) await hitThug(request, pid);    // the thug falls; the way is free
