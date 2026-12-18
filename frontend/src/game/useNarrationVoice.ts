@@ -43,10 +43,13 @@ function fadeOut(a: HTMLAudioElement): void {
 export function useNarrationVoice(key: string | null, audio: string | null | undefined, enabled: boolean): void {
   const settings = useRef<VoiceAudio>({});
   const current = useRef<HTMLAudioElement | null>(null);
+  // the first narration waits for the computer's sound settings: a view arriving before them must not speak at the
+  // default volume when the voice is muted (audit C-FTS-06); a failed request falls back to the defaults
+  const loaded = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     const ctl = new AbortController();
-    void fetch('/api/settings', { signal: ctl.signal }).then(async (r) => {
+    loaded.current = fetch('/api/settings', { signal: ctl.signal }).then(async (r) => {
       if (r.ok) settings.current = { ...((await r.json()) as { audio?: VoiceAudio }).audio ?? {}, ...settings.current };
     }).catch(() => undefined);
     const onChange = (e: Event) => {
@@ -86,7 +89,7 @@ export function useNarrationVoice(key: string | null, audio: string | null | und
       });
     }
     a.addEventListener('ended', () => { done = true; });
-    start();
+    void loaded.current.then(start);
     return () => {
       done = true;
       for (const g of GESTURES) window.removeEventListener(g, unlock);

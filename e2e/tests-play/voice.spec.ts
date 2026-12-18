@@ -100,3 +100,26 @@ test('§12 a solo game plays the open narration, stops it on the answer; text on
   await page.waitForTimeout(800);
   expect((await voiceLog(page)).filter((e) => e.ev === 'play')).toHaveLength(0);
 });
+
+test('§12 a muted voice stays silent even when the view comes before the sound settings', async ({ page, request }) => {
+  // audit C-FTS-06: the computer's settings answer late and say «muted»; the open narration must not start at the
+  // default volume in the meantime. The real settings file is not touched: the answer is rewritten in the browser.
+  await recordAudio(page);
+  await page.route('**/api/settings', async (route) => {
+    const real = await route.fetch();
+    const body = await real.json() as { audio?: Record<string, unknown> };
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.fulfill({ response: real, json: { ...body, audio: { ...(body.audio ?? {}), muted: true } } });
+  });
+  const pid = await soloWitches(request);
+  const v0 = (await viewOf(request, pid)).view as { pause: { kind: string; text?: string } | null };
+  expect(v0.pause?.kind).toBe('narrative');
+  await page.addInitScript(([key]) => localStorage.setItem(key, JSON.stringify({ voice: 'voice' })), [`tb.v2.table.${pid}`]);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const settingsSeen = page.waitForResponse('**/api/settings');
+  await page.goto(`/game?playthrough=${pid}`);
+  await expect(page.getByText(v0.pause!.text!.slice(0, 30)).first()).toBeVisible();   // the text is there
+  await settingsSeen;
+  await page.waitForTimeout(500);
+  expect((await voiceLog(page)).filter((e) => e.ev === 'play')).toHaveLength(0);
+});
