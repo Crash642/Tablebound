@@ -1,6 +1,7 @@
 """Start matrix: every built-in campaign × every ready-made hero it lists starts through the real lobby (the same
 calls a phone and the computer make) and opens a playable first scene. No template is silently dropped from the
-offer, so the number of starts is the full list (6 campaigns × 50 heroes = 300 today)."""
+offer, so the number of starts is the full list (today 280: the three shipped campaigns × 10
+heroes = 30, plus five test-fixture campaigns × 50 = 250)."""
 
 from __future__ import annotations
 
