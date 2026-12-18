@@ -29,6 +29,12 @@ if TYPE_CHECKING:
     from app.game.engine import Tx
 
 ITEM_KINDS = ("item", "consumable", "weapon", "gear", "tool")
+
+
+def _givable(d) -> bool:
+    """What a hero can carry: an item, or a portable world object (a key, a story object) — the same rule as
+    taking one from the map and as the validator's pick-ups."""
+    return d.kind in ITEM_KINDS or bool(getattr(d, "portable", False))
 SUPPORTED_TARGETS = ("self", "ally", "enemy", "any_character", "party")
 
 
@@ -127,13 +133,13 @@ def preflight(tx: "Tx", ops: list[Any], source: Character | None, primary: Chara
                 return "no_receiving_hero"
             if op.item is not None:
                 d = cat.get(op.item)
-                if d is None or d.kind not in ITEM_KINDS:
+                if d is None or not _givable(d):
                     return f"unknown_item:{op.item}"
             elif op.group is not None:
                 g = cat.get(op.group)
                 if not isinstance(g, GroupDef):
                     return f"unknown_group:{op.group}"
-                members = [x for x in tx.ctx.catalog.group_members(op.group) if x in cat and cat[x].kind in ITEM_KINDS]
+                members = [x for x in tx.ctx.catalog.group_members(op.group) if x in cat and _givable(cat[x])]
                 if not members or len(members) != len(tx.ctx.catalog.group_members(op.group)):
                     return f"group_not_items:{op.group}"
             else:

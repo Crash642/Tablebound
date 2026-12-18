@@ -62,6 +62,20 @@ from app.game.catalog import (
 from app.game.world import Campaign, Issue, MapDef, Placement, Scene
 
 ITEM_KINDS = ("item", "consumable", "weapon", "gear", "tool")
+
+
+def live_nodes(dd: "DialogueDef") -> list:
+    """Nodes a conversation can reach from its start by the options' `next` links. A node nothing leads to is
+    never shown, so its options can neither give nor set anything (they are not counted as ways forward)."""
+    by = {n.id: n for n in dd.nodes}
+    seen, todo = set(), [dd.start] if dd.start in by else ([dd.nodes[0].id] if dd.nodes else [])
+    while todo:
+        nid = todo.pop()
+        if nid in seen or nid not in by:
+            continue
+        seen.add(nid)
+        todo += [o.next for o in by[nid].options if o.next]
+    return [n for n in dd.nodes if n.id in seen]
 MAX_STATES = 20_000
 NOGRID: Cell = (-1, -1)
 
@@ -90,6 +104,7 @@ BLIND_TEXT = {
     "quest_target_before_activation": "A required task can only be completed before it is given.",
     "quest_unreachable": "A required task cannot be completed.",
     "quest_never_activated": "A required task is never given.",
+    "dialogue_node_unreachable": "A part of a conversation is never reached, so its answers cannot be chosen.",
     "analysis_limit": "Part of the campaign could not be fully checked automatically.",
     "ending_needs_party_stats": "Every ending needs a hero with a higher characteristic than an allowed party may "
                                 "have: restrict the party or add another way.",
@@ -657,7 +672,7 @@ class _Model:
                     for dl in o.d.dialogues:
                         dd = self.cat.defs.get(dl)
                         if isinstance(dd, DialogueDef):
-                            for n in dd.nodes:
+                            for n in live_nodes(dd):
                                 for op in n.options:
                                     yield op.condition
 
@@ -916,7 +931,7 @@ class _Model:
                             dd = self.cat.defs.get(dl)
                             if not isinstance(dd, DialogueDef):
                                 continue
-                            for n in dd.nodes:
+                            for n in live_nodes(dd):
                                 for op in n.options:
                                     key = ("d", sid, o.pid, dl, n.id, op.id)
                                     if key in w.taken or not op.ops or not self.cond(op.condition, w):
@@ -1373,6 +1388,28 @@ def anonymise(issues: Iterable[Issue], campaign: Campaign | None) -> list[Issue]
     return sink.issues
 
 
+def _dead_dialogue_nodes(campaign: Campaign, maps: dict[str, MapDef], catalog: Catalog, sink: "_Sink") -> None:
+    """A node no option leads to is never shown: its answers (and what they give or set) are lost."""
+    refs = {p.ref for s in campaign.scenes for p in s.placements}
+    for s in campaign.scenes:
+        m = maps.get(map_key(s.map_id, s.map_version))
+        refs |= {o.ref for o in (m.objects if m else [])}
+    seen: set[str] = set()
+    for ref in sorted(refs):
+        npc = catalog.defs.get(ref)
+        for dl in getattr(npc, "dialogues", []) if isinstance(npc, NpcDef) else []:
+            dd = catalog.defs.get(dl)
+            if not isinstance(dd, DialogueDef) or dl in seen:
+                continue
+            seen.add(dl)
+            live = {n.id for n in live_nodes(dd)}
+            for n in dd.nodes:
+                if n.id not in live:
+                    sink.add("warning", "dialogue_node_unreachable",
+                             f"dialogue '{dd.name}': node '{n.id}' is never reached from the start — its answers "
+                             "cannot be chosen", None, dl)
+
+
 def validate_campaign(campaign: Campaign, maps: dict[str, MapDef], catalog: Catalog,
                       ruleset: rules_mod.Ruleset | None = None, *, blind: bool = False, published: bool = True,
                       max_states: int = MAX_STATES) -> list[Issue]:
@@ -1386,6 +1423,7 @@ def validate_campaign(campaign: Campaign, maps: dict[str, MapDef], catalog: Cata
             sink.add("error", "ruleset_unknown", f"ruleset '{campaign.ruleset}' cannot be loaded: {e}")
             rs = rules_mod.BUILTIN
     runnable = _structure(campaign, maps, catalog, rs, sink, published)
+    _dead_dialogue_nodes(campaign, maps, catalog, sink)
     if runnable:
         _reachability(campaign, maps, catalog, rs, sink, max_states)
     else:

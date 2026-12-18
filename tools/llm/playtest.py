@@ -48,7 +48,8 @@ class Explorer:
     def __init__(self, version: CampaignVersion, template: str, *, seed: int = 1):
         self.d = Driver(version, [template_hero("hero", template, "Странник")], seed=seed, abilities=True)
         self.tried: set[tuple] = set()
-        self.talked: set[str] = set()
+        self.talked: dict[str, str] = {}          # npc -> world signature at the last talk (talk again when it changes)
+        self.chosen: set[tuple[str, str, str]] = set()  # (dialogue, node, option) ever chosen
         self.used_exits: Counter[tuple[str, str]] = Counter()   # how often each exit was taken (round-robin)
         self.tried_cells: set[tuple[int, int]] = set()
         self.rep = Report()
@@ -103,7 +104,7 @@ class Explorer:
     def _npc_moves(self) -> list[tuple[int, str, tuple]]:
         out = []
         for ch in self.d.pt.characters.values():
-            if ch.side != "npc" or not ch.alive or ch.id in self.talked or ch.pos.scene != self.d.pt.scene:
+            if ch.side != "npc" or not ch.alive or self.talked.get(ch.id) == self._world() or ch.pos.scene != self.d.pt.scene:
                 continue
             d = self.d.ctx.catalog.defs.get(ch.ref)
             if d is not None and getattr(d, "dialogues", None):
@@ -121,8 +122,14 @@ class Explorer:
         return out
 
     # ------------------------------------------------------------------ actions
+    def _world(self) -> str:
+        """What can change a conversation: flags, quests and what the hero carries."""
+        pt = self.d.pt
+        return repr((sorted(k for k, v in pt.flags.items() if v), sorted((q, v.get("status")) for q, v in pt.quests.items()),
+                     sorted(self.d.hero("hero").inventory)))
+
     def _talk(self, npc: str) -> None:
-        self.talked.add(npc)
+        self.talked[npc] = self._world()
         d = self.d
         ch = d.pt.characters[npc]
         d.goto("hero", ch.pos.cell(), near=True)
@@ -144,9 +151,11 @@ class Explorer:
 
             def score(o):
                 full = spec[o["id"]]
-                return (o["id"] in chosen, not (full.ops or full.check), full.next is None)
+                return (o["id"] in chosen, (s["dialogue"], s["node"], o["id"]) in self.chosen,
+                        not (full.ops or full.check or full.next), full.next is None)
             o = sorted(opts, key=score)[0]
             chosen.add(o["id"])
+            self.chosen.add((s["dialogue"], s["node"], o["id"]))
             r = d.try_({"type": "dialogue_choose", "session": s["id"], "step": s["step"], "option": o["id"]})
             d.settle()
             self._note(f"говорит с {npc}: «{o.get('text', o['id'])[:50]}»" + ("" if r.ok else f" (отказ {r.rejection.code})"))
@@ -213,7 +222,7 @@ class Explorer:
             except AssertionError as e:
                 self._note(f"переход {tid} отклонён: {str(e)[:80]}")
                 return
-            self._note(f"переход {tid}: {before} → {d.pt.scene}")
+            self._note(f"переход {tid}: {before} → {d.pt.scene} (HP {d.hero('hero').hp})")
 
     def play(self, budget: int = 400) -> Report:
         try:

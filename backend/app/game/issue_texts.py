@@ -48,6 +48,7 @@ RU: dict[str, str] = {
     "pool_candidates": "В пуле мало вариантов",
     "quest_missing": "Задание не найдено",
     "quest_never_activated": "Задание никогда не активируется",
+    "dialogue_node_unreachable": "Часть разговора недостижима: её ответы нельзя выбрать",
     "quest_reachable": "Задание выполнимо",
     "quest_scene_missing": "Сцена задания не найдена",
     "quest_slot_missing": "Нет места для цели задания",

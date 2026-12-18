@@ -164,3 +164,24 @@ def test_start_requires_adjacent_visible_npc_with_that_dialogue():
     refuse(pt, ctx, {"type": "dialogue_start", "hero": "ann", "npc": "s1.nobody"}, "unknown_target")
     pt, _ = must(pt, ctx, {"type": "move", "hero": "ann", "x": 5, "y": 2})
     refuse(pt, ctx, {"type": "dialogue_start", "hero": "ann", "npc": "s1.vil"}, "too_far")
+
+
+def test_a_dialogue_gives_a_portable_story_object():
+    """A token of trust handed over in a conversation (a portable world object, not an item) reaches the
+    inventory — the same as taking it from the map — so a passage that needs it opens."""
+    token = {"id": "obj.token", "kind": "world_object", "name": "Token", "subtype": "story_object", "portable": True,
+             "interactions": [{"action": "take"}]}
+    statue = {"id": "obj.statue", "kind": "world_object", "name": "Statue", "subtype": "environment"}
+    gift = {"id": "dlg.gift", "kind": "dialogue", "name": "Gift", "start": "a", "nodes": [
+        {"id": "a", "speaker": "Envoy", "text": "Take this.", "options": [
+            opt("take", ops=[{"op": "give_item", "item": "obj.token"}]),
+            opt("statue", ops=[{"op": "give_item", "item": "obj.statue"}])]}]}
+    v = make_world([scene(placements=[{"id": "env", "ref": "npc.envoy", "cell": {"x": 2, "y": 2}}])],
+                   extra_defs=[token, statue, gift, npc("npc.envoy", ["dlg.gift"])])
+    pt, ctx = start(v, [hero("ann")])[:2]
+    pt, _ = must(pt, ctx, {"type": "dialogue_start", "hero": "ann", "npc": "s1.env"})
+    pt, _ = must(pt, ctx, choose(0, "take"))
+    assert "obj.token" in pt.characters["ann"].inventory
+    pt, _ = must(pt, ctx, {"type": "dialogue_start", "hero": "ann", "npc": "s1.env"})
+    pt, _ = must(pt, ctx, choose(0, "statue", "dlg-2"))
+    assert "obj.statue" not in pt.characters["ann"].inventory      # a fixed object is never carried

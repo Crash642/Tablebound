@@ -516,6 +516,10 @@ def assemble(q: Queue, cid: str, prefix: str) -> Path:
             d["campaign_bound"] = True
         if d["kind"] == "dialogue":
             d["universal"] = False
+        if d["kind"] == "dialogue":
+            _link_dead_nodes(d)
+        if d["kind"] == "encounter":
+            _tiers_to_increments(d)
         if d["id"] == plan["main_quest"]:          # the plan decides which quest is the main one
             d["optional"] = False
             d["activation"] = "initial"
@@ -563,6 +567,8 @@ def assemble(q: Queue, cid: str, prefix: str) -> Path:
                       "two_way": t.get("two_way", t["to"] != terminal)})
     _spawn_orphan_encounters(defs, scenes, plan)
     _give_orphan_quests(defs, scenes, plan)
+    _rest_after_fights(scenes, plan, texts_out, prefix)
+    _fit_fights(defs, scenes, plan, folder, prefix)
     party = _party()
     party.update({k: v for k, v in (plan.get("party") or {}).items() if k in ("min_heroes", "max_heroes", "modes")})
     camp = {"id": cid, "name": plan["title"], "description": plan["description"], "premise": plan["premise"],
@@ -572,7 +578,51 @@ def assemble(q: Queue, cid: str, prefix: str) -> Path:
             "tags": plan.get("tags", ["ai", "adaptation"]), "texts": texts_out, "scenes": scenes, "transitions": trans,
             "quests": [{"quest": d["id"], "assigned_to": "party"} for d in defs if d["kind"] == "quest"]}
     (folder / "campaign.json").write_text(json.dumps(camp, ensure_ascii=False, indent=1), encoding="utf-8")
+    (folder / "defs.json").write_text(json.dumps({"campaign": cid, "definitions": defs}, ensure_ascii=False, indent=1),
+                                      encoding="utf-8")
     return folder
+
+
+def _tiers_to_increments(d: dict) -> None:
+    """Member lines ADD up (every line with min_heroes <= party joins). A model often writes totals per party size
+    («3 for one hero, 5 for two»): then two heroes would meet 8. Lines of one enemy whose count grows with
+    min_heroes are read as totals and turned into increments (3, +2)."""
+    last: dict[str, int] = {}
+    for m in sorted(d.get("members", []), key=lambda m: m.get("min_heroes", 1)):
+        prev = last.get(m["ref"])
+        if prev is not None and m["count"] > prev:
+            total = m["count"]
+            m["count"] = total - prev
+            last[m["ref"]] = total
+        else:
+            last[m["ref"]] = (prev or 0) + m["count"]
+    d["members"] = [m for m in d.get("members", []) if m["count"] > 0]
+
+
+def _link_dead_nodes(d: dict) -> None:
+    """A dialogue node no option leads to is never shown (the model often writes the later part of a talk —
+    «when the knife is found, call the council» — and forgets the way into it). The start node gets one more
+    answer that leads there; if every answer of that node needs the same condition, so does the way in."""
+    by = {n["id"]: n for n in d.get("nodes", [])}
+    start = by.get(d.get("start"))
+    if start is None:
+        return
+    seen, todo = set(), [start["id"]]
+    while todo:
+        nid = todo.pop()
+        if nid in seen or nid not in by:
+            continue
+        seen.add(nid)
+        todo += [o["next"] for o in by[nid].get("options", []) if o.get("next")]
+    for n in d["nodes"]:
+        if n["id"] in seen or not n.get("options"):
+            continue
+        conds = [json.dumps({k: v for k, v in (o.get("condition") or {}).items() if v}, sort_keys=True)
+                 for o in n["options"]]
+        cond = json.loads(conds[0]) if len(set(conds)) == 1 else {}
+        start["options"].insert(max(0, len(start["options"]) - 1),
+                                {"id": f"to_{n['id']}"[:64], "text": "Поговорить о другом", "condition": cond,
+                                 "ops": [], "next": n["id"]})
 
 
 def _resettle(m: dict) -> dict:
@@ -621,6 +671,92 @@ def _spawn_orphan_encounters(defs: list[dict], scenes: list[dict], plan: dict) -
         scene = next(sc for sc in scenes if sc["id"] == where)
         scene.setdefault("triggers", []).append({"id": f"spawn_{eid.rsplit('.', 1)[-1]}"[:64], "source": "scene_enter",
                                                  "ops": [{"op": "spawn_encounter", "encounter": eid}], "once": True})
+
+
+SOLO_BOSS = {"hp": 36, "damage": 5}   # explorer: a lone 20-HP veteran beats it in 4 of 6 seeds (55/7: 1 of 3)
+
+
+def _fit_fights(defs: list[dict], scenes: list[dict], plan: dict, folder: Path, prefix: str) -> None:
+    """Fights must be possible on the real engine:
+    - a campaign spawns only its own encounters (a library «skeleton volley» in a serpent story is dropped);
+    - an encounter spawned by a scene's trigger fits the scene's spawn capacity for the largest allowed party
+      (the engine refuses a spawn over the cap — every time, silently for the players);
+    - a «defeat N» quest asks for no more of an enemy than a lone hero can meet (placed + spawned for one)."""
+    from app.game import rules as rules_mod
+    from app.game.world import MapDef
+    cap_rules = rules_mod.load("candidate-1").capacity
+    by = {d["id"]: d for d in defs}
+    for d in defs:
+        for holder in _op_lists(d):
+            holder[:] = [o for o in holder if not (o.get("op") == "spawn_encounter" and not o["encounter"].startswith(prefix))]
+    max_party = int((plan.get("party") or {}).get("max_heroes", 3))
+    met: dict[str, int] = {}
+    for sc in scenes:
+        m = MapDef.model_validate(json.loads((folder / "maps" / f"{sc['map_id']}.json").read_text(encoding="utf-8")))
+        cap = max(2, int(m.free_cells() // cap_rules.cells_per_enemy))
+        for pl in sc["placements"]:
+            met[pl["ref"]] = met.get(pl["ref"], 0) + 1
+        for t in sc.get("triggers", []):
+            for o in t["ops"]:
+                enc = by.get(o.get("encounter", ""))
+                if o.get("op") != "spawn_encounter" or enc is None:
+                    continue
+                lines = sorted(enc["members"], key=lambda x: x.get("min_heroes", 1))
+                while sum(x["count"] for x in lines if x.get("min_heroes", 1) <= max_party) > cap:
+                    top = lines[-1]
+                    top["count"] -= 1
+                    if top["count"] <= 0 and len(lines) > 1:
+                        lines.pop()
+                    elif top["count"] <= 0:
+                        top["count"] = 1
+                        break
+                enc["members"] = lines
+                for x in lines:
+                    if x.get("min_heroes", 1) <= 1:
+                        met[x["ref"]] = met.get(x["ref"], 0) + x["count"]
+    if int((plan.get("party") or {}).get("min_heroes", 1)) <= 1:
+        for d in defs:      # the engine does not scale a placed boss by party size: it must be beatable alone
+            if d["kind"] == "enemy" and d.get("role") == "boss":
+                b = d["body"]
+                b["hp"] = min(b.get("hp", SOLO_BOSS["hp"]), SOLO_BOSS["hp"])
+                for a in b.get("attacks", []):
+                    a["damage"] = min(a.get("damage", SOLO_BOSS["damage"]), SOLO_BOSS["damage"])
+    for d in defs:
+        ob = d.get("objective") or {}
+        if d["kind"] == "quest" and ob.get("type") == "defeat" and ob.get("target") in met:
+            ob["count"] = max(1, min(ob.get("count", 1), met[ob["target"]]))
+
+
+def _op_lists(x: Any):
+    """Every list of ops inside a definition (interactions, options, rewards…)."""
+    if isinstance(x, dict):
+        for k, v in x.items():
+            if k in ("ops", "fail_ops", "rewards") and isinstance(v, list):
+                yield v
+            else:
+                yield from _op_lists(v)
+    elif isinstance(x, list):
+        for v in x:
+            yield from _op_lists(v)
+
+
+REST_HEAL = 15
+
+
+def _rest_after_fights(scenes: list[dict], plan: dict, texts: dict, prefix: str) -> None:
+    """A long story is a chain of fights; a small party (or one hero) cannot carry every wound to the end. The
+    first time the heroes enter a scene right after an encounter scene, they catch their breath: the party
+    heals REST_HEAL and the narrator says so. The terminal scene needs no rest."""
+    role = {s["id"]: s["role"] for s in plan["scenes"]}
+    after = {t["to"] for t in plan["transitions"] if role.get(t["from"]) == "encounter" and role.get(t["to"]) != "terminal"}
+    for sc in scenes:
+        if sc["id"] not in after:
+            continue
+        tid = f"{prefix}{sc['id']}.rest"
+        texts[tid] = "Короткая передышка: вы перевязываете раны, переводите дух и проверяете оружие."
+        sc.setdefault("triggers", []).append({"id": "rest", "source": "scene_enter", "once": True,
+                                              "ops": [{"op": "heal", "amount": REST_HEAL, "target": "party"},
+                                                      {"op": "narrate", "text_id": tid}]})
 
 
 def _give_orphan_quests(defs: list[dict], scenes: list[dict], plan: dict) -> None:
