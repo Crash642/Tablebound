@@ -30,6 +30,10 @@ ACTION_ORDER = ("take", "unlock", "open", "read", "search", "use", "pull", "pick
 SKIP_REASONS = {"not_available", "already_done", "already_tried", "needs_key", "condition_unmet", "needs_tool"}
 
 
+class GiveUp(Exception):
+    """The explorer stops the run (an auto-player limit, not a verdict on the campaign); not caught by a step."""
+
+
 @dataclass
 class Report:
     outcome: str | None = None
@@ -58,6 +62,7 @@ class Explorer:
         self.talked: dict[str, str] = {}          # npc -> world signature at the last talk (talk again when it changes)
         self.chosen: set[tuple[str, str, str]] = set()  # (dialogue, node, option) ever chosen
         self.used_exits: Counter[tuple[str, str]] = Counter()   # how often each exit was taken (round-robin)
+        self.failed_gathers: Counter[str] = Counter()   # a party that could not gather at an exit, by transition
         self.tried_cells: set[tuple[int, int]] = set()
         self.rep = Report()
         self.me = "hero"        # the hero the explorer decides for; the companion takes over if «hero» falls
@@ -291,6 +296,15 @@ class Explorer:
             lead = self._opener(tid)
             try:
                 d.travel(lead, tid, cell)
+            except Stuck as e:
+                # a party that cannot gather costs thousands of engine commands per try: after five the run ends as
+                # unfinished (an auto-player limit, reported as such) instead of grinding the whole step budget.
+                # A lone hero is only held up for a while (an NPC in the way) and keeps trying.
+                if len(d.living()) > 1:
+                    self.failed_gathers[tid] += 1
+                    if self.failed_gathers[tid] >= 5:
+                        raise GiveUp(f"the party could not gather at {tid} five times: {str(e)[:80]}") from None
+                raise
             except AssertionError as e:
                 self._note(f"переход {tid} отклонён: {str(e)[:80]}")
                 return
@@ -314,7 +328,7 @@ class Explorer:
                     break
             else:
                 self.rep.error = "step budget exhausted"
-        except Stuck as e:
+        except (Stuck, GiveUp) as e:
             self.rep.error = f"stuck: {e}"
         except AssertionError as e:
             self.rep.error = f"engine refused: {str(e)[:300]}"
