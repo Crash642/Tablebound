@@ -125,6 +125,11 @@ def test_adaptation_plan_checks():
     p["defs"][0]["links"] = []                                           # an NPC without a dialogue
     msgs = " ".join(x["message"] for x in pipeline.acc_structure(job, None, p))
     assert "terminal" in msgs and "не ведёт ни один переход" in msgs and "диалог" in msgs
+    p = _plan()
+    p["transitions"][0].update(requires="quest_done", value="t.quest.hat")   # the main quest is needed too early
+    p["scenes"][1]["objects"] = []                                          # and its target is nowhere
+    msgs = " ".join(x["message"] for x in pipeline.acc_structure(job, None, p))
+    assert "открывает только переход в финал" in msgs and "нигде не появляется" in msgs
 
 
 def test_source_is_cut_at_paragraphs():
@@ -152,3 +157,30 @@ def test_map_picture_is_composed_on_the_game_grid():
     assert code.count('href="#t_wall"') == 2 and code.count('href="#t_floor') == 4
     assert 'id="o_fire_g"' in code and 'url(#o_fire_g)' in code and 'id="t_wall_g"' in code   # ids do not collide
     assert svg.check(code, view_box="0 0 96 64", max_bytes=99999, max_elements=999)[1] == []
+
+
+@jobs.handler("test_interrupted")
+class _Interrupted(jobs.Handler):
+    llm = False
+
+    def run(self, job, q):
+        from tools.llm import client
+        if (q.root / "STOP_NOW").exists():
+            raise client.Cancelled()
+        return {"ok": True}, []
+
+
+def test_stop_now_interrupts_but_cancel_ends(tmp_path):
+    q = jobs.Queue(tmp_path)
+    q.submit("x", "test_interrupted", {}, max_attempts=1)
+    (tmp_path / "STOP_NOW").write_text("1")
+    j = jobs.process(q.get("x"), q)
+    assert j["status"] == "pending" and j["attempts"][-1]["outcome"] == "interrupted"
+    (tmp_path / "STOP_NOW").unlink()
+    j = jobs.process(q.get("x"), q)                   # the interrupted attempt does not use up max_attempts
+    assert j["status"] == "done"
+    q.submit("y", "test_interrupted", {})
+    (tmp_path / "cancel").mkdir()
+    (tmp_path / "cancel" / "y").write_text("1")
+    (tmp_path / "STOP_NOW").write_text("1")
+    assert jobs.process(q.get("y"), q)["status"] == "cancelled"

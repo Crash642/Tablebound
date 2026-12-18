@@ -63,4 +63,4 @@ def _load() -> dict[str, Model]:
 
 
 MODELS: dict[str, Model] = _load()
-DEFAULT_MODEL = os.environ.get("TABLEBOUND_LLM_MODEL", "qwen4-35b-a3b")
+DEFAULT_MODEL = os.environ.get("TABLEBOUND_LLM_MODEL", "gemma4-26b-a4b")

@@ -22,6 +22,8 @@ import json
 import os
 import time
 import traceback
+
+import httpx
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
@@ -275,15 +277,17 @@ def process(job: dict, q: Queue) -> dict:
             else:
                 result, problems = h.run(job, q)
         except client.Cancelled:
+            by_user = flag.exists()                  # `cancel <id>` ends the job; `stop --now` only interrupts it
             flag.unlink(missing_ok=True)
             att["wall_s"] = round(time.time() - t0, 2)
-            att["outcome"] = "cancelled"
+            att["outcome"] = "cancelled" if by_user else "interrupted"
             job["attempts"].append(att)
-            job["status"] = "cancelled"
+            job["attempts_before_retry"] = job.get("attempts_before_retry", 0) + (0 if by_user else 1)
+            job["status"] = "cancelled" if by_user else "pending"
             q.put(job)
-            q.event(job["id"], "cancelled")
+            q.event(job["id"], "cancelled" if by_user else "interrupted")
             return job
-        except (TimeoutError, RuntimeError, OSError) as e:      # server crash / timeout: retried, server restarted
+        except (TimeoutError, RuntimeError, OSError, httpx.HTTPError) as e:   # server crash / timeout: retried, restarted
             result, problems = None, [{"level": "error", "code": "runtime", "where": "server", "message": str(e)[:300]}]
             feedback = None
             if h.llm and not runtime.state().get("healthy"):

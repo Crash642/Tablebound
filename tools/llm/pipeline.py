@@ -168,7 +168,18 @@ def acc_structure(job: dict, q: Queue, d: dict) -> list[dict]:
     for n in [x for x in d["defs"] if x["kind"] == "npc"]:
         if not any(defs.get(ln, {}).get("kind") == "dialogue" for ln in n.get("links", [])):
             E(n["id"], "у каждого NPC в links должен быть его диалог (dialogue из defs)")
+    terminal = d["scenes"][-1]["id"] if d["scenes"] else None
+    for t in d["transitions"]:
+        if t["requires"] == "quest_done" and t["value"] == d["main_quest"] and t["to"] != terminal:
+            E("transitions", f"переход {t['from']}→{t['to']} требует основное задание, но оно выполняется дальше по "
+                             "сюжету: основное задание открывает только переход в финал, здесь поставь none, "
+                             "дополнительное задание или предмет")
+    given = {ln for x in d["defs"] if x["kind"] in ("dialogue", "group") for ln in x.get("links", [])}
     placed = {o["def"] for s in d["scenes"] for o in s["objects"]}
+    for x in d["defs"]:
+        if x["kind"] in ("world_object", "item", "consumable", "weapon") and x["id"] not in placed | given:
+            E(x["id"], "этот предмет нигде не появляется: поставь его в сцену (objects) или укажи в links диалога "
+                       "или группы, которые его выдают")
     for x in d["defs"]:
         if x["kind"] in ("npc", "enemy") and x["id"] not in placed:
             E(x["id"], "этот персонаж не поставлен ни в одну сцену")

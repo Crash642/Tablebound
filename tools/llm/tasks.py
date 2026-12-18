@@ -330,6 +330,15 @@ def seal(blocked: list[str], start: tuple[int, int]) -> list[str]:
     return ["".join(c if c == "#" or (x, y) in reach else "#" for x, c in enumerate(r)) for y, r in enumerate(blocked)]
 
 
+def diagram(m: MapDef, mask: list[str], reach: set[tuple[int, int]]) -> str:
+    marks = {(p.cell.x, p.cell.y): ("E" if p.kind == "entry" else "X") for p in m.points if p.cell}
+    marks.update({(o.cell.x, o.cell.y): "o" for o in m.objects if o.cell})
+    head = "   " + "".join(str(x % 10) for x in range(len(mask[0])))
+    rows = [f"{y:2d} " + "".join(marks.get((x, y)) or ("#" if c == "#" else "." if (x, y) in reach else "~")
+                                 for x, c in enumerate(r)) for y, r in enumerate(mask)]
+    return "\n".join([head] + rows)
+
+
 def map_problems(m: MapDef, raw_blocked: list[str] | None = None) -> list[dict]:
     """Errors of a generated map. `raw_blocked` — the mask before sealing (reachability is judged on it)."""
     probs = []
@@ -366,9 +375,17 @@ def map_problems(m: MapDef, raw_blocked: list[str] | None = None) -> list[dict]:
                 P("unreachable", f"{pid} отрезан стенами от входа — оставь проход шириной хотя бы в клетку")
         if len(reach) < inner * 0.35:
             P("cramped", f"от входа доступно только {len(reach)} клеток из {inner}: стен слишком много")
+
     walls = sum(r[1:-1].count("#") for r in mask[1:-1])
     if walls < 4:
         P("no_inner_walls", "внутри карты нет препятствий: добавь стены комнат, деревья, заборы или воду")
+    if probs and entries:
+        e = entries[0].cell
+        reach = _bfs(mask, (e.x, e.y)) if not blocked(e.x, e.y) else set()
+        P("layout", "как сейчас выглядит карта (# стена, . пол, куда можно дойти от входа, ~ отрезанный пол, "
+                    "E вход, X выход, o объект; слева номер строки y, сверху x по модулю 10):\n" + diagram(m, mask, reach) +
+                    "\nСдвинь точку или объект на клетку пола; если они отрезаны — укороти или сдвинь прямоугольник стены "
+                    "между ~ и ., чтобы появился проход.")
     return probs
 
 

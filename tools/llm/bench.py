@@ -285,7 +285,7 @@ LONG = "long"
 
 def long_submit(model: str) -> int:
     """Real production load for a 45–60 minute run in the main queue (group `long`): player texts (flavor) for the
-    library's enemies and NPCs that have none, icons of world objects, maps with their drawings. The results stay
+    library's enemies and NPCs that have none, icons of every object and item of the library, maps with drawings. The results stay
     in the work folder; nothing is merged into the library."""
     from .context import corpus
     q = jobs.Queue()
@@ -306,7 +306,7 @@ def long_submit(model: str) -> int:
                 "brief": f"У этих {label} нет текста для игрока. Добавь каждому flavor: 1–2 предложения о том, "
                          "как он выглядит и ведёт себя, без чисел и игровых терминов, в духе славянского фэнтези. "
                          "Остальные поля не меняй."})
-    objs = [d for d in lib if d["kind"] == "world_object"][:40]
+    objs = [d for d in lib if d["kind"] in ("world_object", "item", "tool", "consumable", "weapon", "gear")]
     for d in objs:
         add(f"icon-{d['id'].replace('.', '_')}", "svg_icon", {"subject": f"{d['name']} — {(d.get('flavor') or '')[:140]}"})
     places = ["заброшенная мельница у пруда", "погост с часовней", "двор корчмы с конюшней", "пещера с подземным ручьём",
@@ -358,6 +358,7 @@ def long_report() -> str:
         "attempts": len(atts),
         "runtime_errors": [p["message"][:160] for a in atts for p in a.get("problems", []) if p.get("code") in ("runtime", "crash")],
         "cancelled_attempts": sum(1 for a in atts if a.get("outcome") == "cancelled"),
+        "interrupted_attempts": sum(1 for a in atts if a.get("outcome") == "interrupted"),
         "regenerated_after_accept": {k: v for k, v in done_events.items() if v > 1},
         "recovered": sum(1 for e in events if e.get("job") in mine and e.get("event") == "recovered"),
         "requeued": sum(1 for e in events if e.get("job") in mine and e.get("event") == "requeued"),
