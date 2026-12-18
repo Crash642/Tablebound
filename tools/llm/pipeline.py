@@ -525,9 +525,11 @@ def assemble(q: Queue, cid: str, prefix: str) -> Path:
             d["activation"] = "initial"
     (folder / "defs.json").write_text(json.dumps({"campaign": cid, "definitions": defs}, ensure_ascii=False, indent=1),
                                       encoding="utf-8")
+    by_id = {d["id"]: d for d in defs}
     scenes, texts_out = [], {}
     for s in plan["scenes"]:
         m = _resettle(result(q, _p(f"h-map-{s['id']}", cid)))
+        _free_chokepoints(m, {o["id"] for o in m["objects"] if _stands(by_id.get(o["ref"]))})
         cells = {o["id"]: o["cell"] for o in m["objects"]}
         hidden = {o["id"] for o in s["objects"] if o.get("hidden")}
         placements = [{"id": o["id"], "ref": o["ref"], "cell": o["cell"], "pinned": True} |
@@ -625,6 +627,46 @@ def _link_dead_nodes(d: dict) -> None:
                                  "ops": [], "next": n["id"]})
 
 
+def _stands(d: dict | None) -> bool:
+    """A character, or an object that blocks movement in its initial state, occupies its cell for walking."""
+    if not d:
+        return False
+    if d["kind"] in ("npc", "enemy"):
+        return True
+    return bool((d.get("blocks_movement") or {}).get(d.get("initial_state") or "default"))
+
+
+def _free_chokepoints(m: dict, standing: set[str]) -> list[str]:
+    """Nobody may stand where they cut the map. A standing figure (a character, a blocking object) whose cell,
+    taken as a wall, cuts any other floor off the entry is moved (in place) to the nearest free cell where it
+    cuts nothing. A model happily puts the water spirit in the only corridor to the finale. Returns ids moved."""
+    from .tasks import _bfs
+    entry = next(p["cell"] for p in m["points"] if p["kind"] == "entry")
+    start = (entry["x"], entry["y"])
+    base = _bfs(m["blocked"], start)
+
+    def cuts(c: tuple[int, int]) -> bool:
+        mask = ["".join("#" if (x, y) == c else ch for x, ch in enumerate(r)) for y, r in enumerate(m["blocked"])]
+        return len(_bfs(mask, start)) < len(base) - 1
+
+    taken = {(o["cell"]["x"], o["cell"]["y"]) for o in m["objects"] if o.get("cell")}
+    taken |= {(p["cell"]["x"], p["cell"]["y"]) for p in m["points"] if p.get("cell")}
+    moved: list[str] = []
+    for o in m["objects"]:
+        if o["id"] not in standing or not o.get("cell"):
+            continue
+        here = (o["cell"]["x"], o["cell"]["y"])
+        if here != start and not cuts(here):
+            continue
+        for c in sorted(base - taken - {start}, key=lambda c: (max(abs(c[0] - here[0]), abs(c[1] - here[1])), c)):
+            if not cuts(c):
+                o["cell"] = {"x": c[0], "y": c[1]}
+                taken = (taken - {here}) | {c}
+                moved.append(o["id"])
+                break
+    return moved
+
+
 def _resettle(m: dict) -> dict:
     """Maps accepted before the movement rule learnt corners may hide a pocket only a corner-cut reaches:
     settle points/objects on floor the game can walk to and wall the pockets off (pure geometry, no model)."""
@@ -673,7 +715,9 @@ def _spawn_orphan_encounters(defs: list[dict], scenes: list[dict], plan: dict) -
                                                  "ops": [{"op": "spawn_encounter", "encounter": eid}], "once": True})
 
 
-SOLO_BOSS = {"hp": 36, "damage": 5}   # explorer: a lone 20-HP veteran beats it in 4 of 6 seeds (55/7: 1 of 3)
+# The engine does not scale a placed enemy by party size: a campaign playable alone keeps its strongest
+# enemies beatable by one hero (explorer: a lone 20-HP veteran beats a 36/5 boss in 4 of 6 seeds, 55/7: 1 of 3).
+SOLO_CAP = {"boss": {"hp": 36, "damage": 5}, "elite": {"hp": 28, "damage": 5}}
 
 
 def _fit_fights(defs: list[dict], scenes: list[dict], plan: dict, folder: Path, prefix: str) -> None:
@@ -688,7 +732,8 @@ def _fit_fights(defs: list[dict], scenes: list[dict], plan: dict, folder: Path, 
     by = {d["id"]: d for d in defs}
     for d in defs:
         for holder in _op_lists(d):
-            holder[:] = [o for o in holder if not (o.get("op") == "spawn_encounter" and not o["encounter"].startswith(prefix))]
+            holder[:] = [o for o in holder if not (o.get("op") == "spawn_encounter" and not o["encounter"].startswith(prefix))
+                         and not (o.get("op") == "start_quest" and not o["quest"].startswith(prefix))]
     max_party = int((plan.get("party") or {}).get("max_heroes", 3))
     met: dict[str, int] = {}
     for sc in scenes:
@@ -715,12 +760,13 @@ def _fit_fights(defs: list[dict], scenes: list[dict], plan: dict, folder: Path, 
                     if x.get("min_heroes", 1) <= 1:
                         met[x["ref"]] = met.get(x["ref"], 0) + x["count"]
     if int((plan.get("party") or {}).get("min_heroes", 1)) <= 1:
-        for d in defs:      # the engine does not scale a placed boss by party size: it must be beatable alone
-            if d["kind"] == "enemy" and d.get("role") == "boss":
+        for d in defs:
+            cap = SOLO_CAP.get(d.get("role", "")) if d["kind"] == "enemy" else None
+            if cap:
                 b = d["body"]
-                b["hp"] = min(b.get("hp", SOLO_BOSS["hp"]), SOLO_BOSS["hp"])
+                b["hp"] = min(b.get("hp", cap["hp"]), cap["hp"])
                 for a in b.get("attacks", []):
-                    a["damage"] = min(a.get("damage", SOLO_BOSS["damage"]), SOLO_BOSS["damage"])
+                    a["damage"] = min(a.get("damage", cap["damage"]), cap["damage"])
     for d in defs:
         ob = d.get("objective") or {}
         if d["kind"] == "quest" and ob.get("type") == "defeat" and ob.get("target") in met:
@@ -744,19 +790,31 @@ REST_HEAL = 15
 
 
 def _rest_after_fights(scenes: list[dict], plan: dict, texts: dict, prefix: str) -> None:
-    """A long story is a chain of fights; a small party (or one hero) cannot carry every wound to the end. The
-    first time the heroes enter a scene right after an encounter scene, they catch their breath: the party
-    heals REST_HEAL and the narrator says so. The terminal scene needs no rest."""
+    """A long story is a chain of fights; a small party (or one hero) cannot carry every wound to the end. After
+    an encounter scene was entered, the first time the heroes step into any neighbouring scene (either way
+    through a two-way passage) they catch their breath: the party heals REST_HEAL and the narrator says so.
+    The rest waits for the fight: entering the neighbour before it does not spend it. No rest in the finale."""
     role = {s["id"]: s["role"] for s in plan["scenes"]}
-    after = {t["to"] for t in plan["transitions"] if role.get(t["from"]) == "encounter" and role.get(t["to"]) != "terminal"}
+    near: dict[str, set[str]] = {}
+    for t in plan["transitions"]:
+        pairs = [(t["from"], t["to"])] + ([(t["to"], t["from"])] if t.get("two_way", True) else [])
+        for a, b in pairs:
+            if role.get(a) == "encounter" and role.get(b) != "terminal":
+                near.setdefault(b, set()).add(a)
+    flag = lambda e: f"{prefix.rstrip('.').replace('.', '_')}_fought_{e}"  # noqa: E731
+    by = {sc["id"]: sc for sc in scenes}
+    for e in sorted({x for v in near.values() for x in v}):
+        if e in by:
+            by[e].setdefault("triggers", []).append({"id": "fight_marked", "source": "scene_enter", "once": True,
+                                                     "ops": [{"op": "set_flag", "flag": flag(e), "value": True}]})
     for sc in scenes:
-        if sc["id"] not in after:
-            continue
-        tid = f"{prefix}{sc['id']}.rest"
-        texts[tid] = "Короткая передышка: вы перевязываете раны, переводите дух и проверяете оружие."
-        sc.setdefault("triggers", []).append({"id": "rest", "source": "scene_enter", "once": True,
-                                              "ops": [{"op": "heal", "amount": REST_HEAL, "target": "party"},
-                                                      {"op": "narrate", "text_id": tid}]})
+        for e in sorted(near.get(sc["id"], ())):
+            tid = f"{prefix}{sc['id']}.rest_{e}"
+            texts[tid] = "Короткая передышка: вы перевязываете раны, переводите дух и проверяете оружие."
+            sc.setdefault("triggers", []).append({"id": f"rest_{e}", "source": "scene_enter", "once": True,
+                                                  "condition": {"flag": flag(e)},
+                                                  "ops": [{"op": "heal", "amount": REST_HEAL, "target": "party"},
+                                                          {"op": "narrate", "text_id": tid}]})
 
 
 def _give_orphan_quests(defs: list[dict], scenes: list[dict], plan: dict) -> None:
