@@ -20,7 +20,7 @@ from . import jobs, runtime
 from .config import MODELS, ROOT, work_dir
 from .tasks import ACCEPTORS
 
-BENCH_DIR = "bench-r2"         # the task set revision: a changed task set is measured in a fresh queue
+BENCH_DIR = "bench-r3"         # the task set revision: a changed task set or harness is measured in a fresh queue
 
 SOURCE = ROOT / "tools" / "llm" / "sources" / "gogol_propavshaya_gramota.txt"
 REPORT = ROOT / "test-results" / "llm"

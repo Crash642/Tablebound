@@ -90,6 +90,40 @@ def system_ram() -> dict:
     return {"ram_total_mb": round(ms.ullTotalPhys / 2**20), "ram_avail_mb": round(ms.ullAvailPhys / 2**20)}
 
 
+def served_model(port: int) -> str | None:
+    """The model file the server on `port` actually serves (/v1/models), None when nothing answers."""
+    try:
+        r = httpx.get(f"http://{HOST}:{port}/v1/models", timeout=3)
+        data = r.json().get("data") or [{}]
+        return str(data[0].get("id") or "")
+    except (httpx.HTTPError, ValueError):
+        return None
+
+
+def _serves(port: int, m: Model) -> bool:
+    got = served_model(port)
+    return bool(got) and Path(got.replace("\\", "/")).name.lower() in (Path(m.file).name.lower(), Path(m.file).stem.lower())
+
+
+def _ours_on_port(port: int) -> list[int]:
+    """llama-server processes of OUR runtime folder listening on `port` that no state file knows about (Windows):
+    e.g. left by a worker killed hard. Two servers on one port answer at random — they must not survive."""
+    if sys.platform != "win32":
+        return []
+    ps = ("Get-CimInstance Win32_Process -Filter \"Name='llama-server.exe'\" | "
+          "ForEach-Object { \"$($_.ProcessId)`t$($_.CommandLine)\" }")
+    out = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True,
+                         encoding="utf-8", errors="replace").stdout
+    pids = []
+    exe = str(runtime_dir()).lower()
+    for line in out.splitlines():
+        pid, _, cmd = line.partition("\t")
+        low = cmd.lower()
+        if exe in low and f"--port {port}" in low and pid.strip().isdigit():
+            pids.append(int(pid))
+    return pids
+
+
 def state() -> dict:
     """{} when no server was started; otherwise the state file plus `alive`, `healthy` and current resources."""
     f = _state_file()
@@ -100,7 +134,8 @@ def state() -> dict:
     st["healthy"] = False
     if st["alive"]:
         try:
-            st["healthy"] = httpx.get(f"http://{HOST}:{st['port']}/health", timeout=3).status_code == 200
+            ok = httpx.get(f"http://{HOST}:{st['port']}/health", timeout=3).status_code == 200
+            st["healthy"] = ok and st.get("model") in MODELS and _serves(st["port"], MODELS[st["model"]])
         except httpx.HTTPError:
             pass
         st["rss_mb"] = rss_mb(st["pid"])
@@ -128,10 +163,17 @@ def start(key: str, *, ctx: int | None = None, port: int = PORT, timeout: float 
     if not m.path().is_file():
         raise FileNotFoundError(f"model file missing: {m.file}")
     st = state()
-    if st.get("alive") and st.get("model") == key and (ctx is None or st.get("ctx") == (ctx or m.ctx)):
+    if st.get("healthy") and st.get("model") == key and (ctx is None or st.get("ctx") == (ctx or m.ctx)):
         return st
     if st.get("alive"):
         stop()
+    stray = _ours_on_port(port)
+    for pid in stray:                                   # our own server nobody tracks: stop it before loading another
+        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+    if stray:
+        time.sleep(1.0)
+    if served_model(port) is not None:
+        raise RuntimeError(f"port {port} is taken by another program; set TABLEBOUND_LLM_PORT to a free port")
     wd = work_dir()
     (wd / "logs").mkdir(parents=True, exist_ok=True)
     log = wd / "logs" / f"server-{key}-{time.strftime('%Y%m%d-%H%M%S')}.log"
@@ -148,7 +190,7 @@ def start(key: str, *, ctx: int | None = None, port: int = PORT, timeout: float 
         if not _alive(proc.pid):
             raise RuntimeError(f"llama-server exited during load, see {log}")
         try:
-            if httpx.get(f"http://{HOST}:{port}/health", timeout=3).status_code == 200:
+            if httpx.get(f"http://{HOST}:{port}/health", timeout=3).status_code == 200 and _serves(port, m):
                 info["load_s"] = round(time.time() - t0, 1)
                 _state_file().write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")
                 return state()
@@ -174,6 +216,8 @@ def stop() -> bool:
             break
         time.sleep(0.2)
     _state_file().unlink(missing_ok=True)
+    for other in _ours_on_port(st.get("port", PORT)):       # never leave a second server on the port
+        subprocess.run(["taskkill", "/PID", str(other), "/T", "/F"], capture_output=True)
     return True
 
 
