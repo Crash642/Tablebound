@@ -360,6 +360,24 @@ def _structure(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules
                          f"transition '{t.id}': {end} point '{pid}' does not exist on map {m.id}", sid, t.id)
                 runnable = False
         _cond_refs(t.condition, catalog, sink, t.from_scene, t.id)
+        gate = catalog.defs.get(t.condition.quest_done or "")
+        if isinstance(gate, QuestDef) and gate.optional:
+            sink.add("error", "optional_quest_gates_way",
+                     f"transition '{t.id}' opens only when '{gate.name}' is done, but that quest is optional: a party "
+                     "that drops it could never go on — make it required or open the way otherwise", t.from_scene, t.id)
+        for sid, pid, back in ((t.from_scene, t.from_point, False), (t.to_scene, t.to_point, True)):
+            if back and not t.two_way or sid not in scenes:
+                continue
+            m = maps.get(map_key(scenes[sid].map_id, scenes[sid].map_version))
+            pt = next((p for p in m.points if p.id == pid), None) if m is not None and m.grid is not None else None
+            if pt is None or _cell(pt) is None:
+                continue
+            room = _gather_cells(scenes[sid], m, catalog, _cell(pt), adjacency(rs))   # type: ignore[arg-type]
+            if room < c.party.max_heroes:
+                sink.add("error", "exit_too_narrow",
+                         f"transition '{t.id}': only {room} cells at point '{pid}' — a party of {c.party.max_heroes} "
+                         "can never gather there to travel (every hero must stand on the point or one step from it)",
+                         sid, t.id)
     # scenes: placements, triggers, narrative, pools
     text_ids = set(c.texts)
     for s in c.scenes:
@@ -375,6 +393,13 @@ def _structure(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules
             if n.text_id not in text_ids:
                 sink.add("error", "text_missing", f"narrative point '{n.id}' uses missing text '{n.text_id}'", s.id, n.id)
             _area_checks(n.area, m, sink, s.id, n.id)
+            if n.who == "all" and n.area and m is not None and m.grid is not None:
+                blocked = _blocking_cells(s, m, catalog)
+                room = sum(1 for r in n.area for cc in r.cells() if static_free(m, cc) and cc not in blocked)
+                if room < c.party.max_heroes:
+                    sink.add("warning", "story_area_too_small",
+                             f"narrative point '{n.id}' waits for the whole party in {room} free cells: a party of "
+                             f"{c.party.max_heroes} never sees it", s.id, n.id)
         for t in s.triggers:
             if t.source == "object" and (t.object_id is None or t.object_id not in by_id):
                 sink.add("error", "trigger_object_missing", f"trigger '{t.id}' watches missing object '{t.object_id}'", s.id, t.id)
@@ -383,6 +408,8 @@ def _structure(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules
             _area_checks(t.area, m, sink, s.id, t.id)
             _cond_refs(t.condition, catalog, sink, s.id, t.id)
             _ops_checks(t.ops, catalog, sink, s.id, t.id, text_ids)
+        if m is not None and m.grid is not None:
+            _spawn_fit_checks(s, m, eff, catalog, rs, c.party.max_heroes, sink)
         if s.event_pool is not None:
             _pool_checks(s.event_pool, catalog, sink, s.id, c.setting)
         if m is not None:
@@ -441,15 +468,17 @@ def _structure(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules
     return runnable
 
 
-def _gift_ops(obj: Any, out: list[str]) -> None:
+def _find_ops(obj: Any, op: str, key: str, out: list[str]) -> None:
+    """Every ``key`` value of the ops named ``op`` anywhere in a dumped definition (interactions, dialogue options
+    and their fail ops, quest rewards, triggers...)."""
     if isinstance(obj, dict):
-        if obj.get("op") == "give_item" and isinstance(obj.get("item"), str):
-            out.append(obj["item"])
+        if obj.get("op") == op and isinstance(obj.get(key), str):
+            out.append(obj[key])
         for v in obj.values():
-            _gift_ops(v, out)
+            _find_ops(v, op, key, out)
     elif isinstance(obj, list):
         for v in obj:
-            _gift_ops(v, out)
+            _find_ops(v, op, key, out)
 
 
 def _gift_checks(c: Campaign, found: set[str], catalog: Catalog, sink: _Sink) -> None:
@@ -459,13 +488,21 @@ def _gift_checks(c: Campaign, found: set[str], catalog: Catalog, sink: _Sink) ->
     sources += [(r, catalog.defs[r].model_dump(mode="json")) for r in sorted(found) if r in catalog.defs]
     for ref, data in sources:
         items: list[str] = []
-        _gift_ops(data, items)
+        _find_ops(data, "give_item", "item", items)
         for item in sorted(set(items)):
             d = catalog.defs.get(item)
             if isinstance(d, WorldObjectDef) and not d.portable:
                 sink.add("error", "give_item_not_portable",
                          f"'{ref or c.name}' gives '{d.name}' ({item}), a world object a hero cannot carry", None,
                          ref or item)
+        if ref is None:
+            continue                     # the campaign's own narrate ops are checked with their scene
+        said: list[str] = []
+        _find_ops(data, "narrate", "text_id", said)
+        own = bool(data.get("campaign_bound"))    # a library definition: the campaign author may not control it
+        for tid in sorted(set(said) - set(c.texts)):
+            sink.add("error" if own else "warning", "text_missing",
+                     f"'{ref}' narrates missing text '{tid}': the players would see an empty line", None, ref)
 
 
 PLACEABLE_KINDS = ("world_object", "item", "consumable", "weapon", "gear", "tool", "enemy", "npc", "encounter")
@@ -511,6 +548,64 @@ def _placement_checks(p: Placement, m: MapDef | None, catalog: Catalog, sink: _S
         else:
             sink.add("warning", "placement_on_wall",
                      f"object '{p.id}' stands on a blocked cell; it is used from an adjacent free cell", s.id, p.id)
+
+
+def _spawn_fit_checks(s: Scene, m: MapDef, eff: list, catalog: Catalog, rs: rules_mod.Ruleset, max_heroes: int,
+                      sink: _Sink) -> None:
+    """An encounter that a scene's own objects, people or triggers call up must fit the scene's world-spawn limit
+    for the largest party: otherwise the engine refuses the whole op list — the text announces a fight that never
+    comes, and the flags set with it are lost (audit C-STO-03)."""
+    cap = max(2, int(m.free_cells() // rs.capacity.cells_per_enemy))
+    sources: list[tuple[str, Any]] = [(t.id, [op.model_dump(mode="json") for op in t.ops]) for t in s.triggers]
+    seen: set[str] = set()
+    for p in eff:
+        d = catalog.defs.get(p.ref)
+        refs = [p.ref] + (list(d.dialogues) if isinstance(d, NpcDef) else [])
+        for r in refs:
+            if r not in seen and r in catalog.defs:
+                seen.add(r)
+                sources.append((r, catalog.defs[r].model_dump(mode="json")))
+    for ref, data in sources:
+        encs: list[str] = []
+        _find_ops(data, "spawn_encounter", "encounter", encs)
+        for e in sorted(set(encs)):
+            enc = catalog.defs.get(e)
+            members = getattr(enc, "members_for", None)
+            if members is None:
+                continue
+            total = sum(x.count for x in members(max_heroes))
+            if total > cap:
+                sink.add("error", "encounter_too_big_for_scene",
+                         f"'{ref}' calls up '{e}': {total} characters for a party of {max_heroes}, but the scene "
+                         f"allows {cap} — the engine would refuse it and the fight would never start", s.id, ref)
+
+
+def _blocking_cells(s: Scene, m: MapDef, catalog: Catalog) -> set[Cell]:
+    """Cells the scene's own placements block for good: world objects that block in every one of their states
+    (a door opens, broken stairs get mended — those do not count), and npcs (they stay on their cell; an enemy
+    does not count — it moves, falls or flees)."""
+    out: set[Cell] = set()
+    for p in effective_placements(s, m):
+        c = _cell(p)
+        d = catalog.defs.get(p.ref)
+        if c is None or d is None:
+            continue
+        if isinstance(d, WorldObjectDef):
+            if all(d.blocks_movement.get(st, False) for st in d.states):
+                out.add(c)
+        elif d.kind == "npc":
+            out.add(c)
+    return out
+
+
+def _gather_cells(s: Scene, m: MapDef, catalog: Catalog, point: Cell, adj: str) -> int:
+    """How many heroes can stand at a map point at once: the point and its legal one-step neighbours (the engine's
+    grid.at_point rule: no diagonal across a wall corner), minus walls and what the scene places there."""
+    from app.game import grid
+    sp = grid.Space(cols=m.grid.cols, rows=m.grid.rows, mask=m.blocked, adjacency=adj)  # type: ignore[union-attr]
+    blocked = _blocking_cells(s, m, catalog)
+    return sum(1 for c in sp.cells_within(point, 1)
+               if sp.static_free(c) and c not in blocked and grid.at_point(sp, c, point))
 
 
 def _area_checks(area, m: MapDef | None, sink: _Sink, sid: str, ref: str) -> None:

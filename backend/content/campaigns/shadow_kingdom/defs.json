@@ -2408,7 +2408,7 @@
    },
    "rewards": [],
    "secret": false,
-   "optional": true
+   "optional": false
   },
   {
    "id": "sk.obj.throne",
@@ -3243,7 +3243,7 @@
    },
    "rewards": [],
    "secret": false,
-   "optional": true
+   "optional": false
   },
   {
    "id": "sk.q.shadow_throne",

@@ -38,6 +38,27 @@ def test_a_gift_of_furniture_is_refused():
     assert "give_item_not_portable" in codes
 
 
+def test_an_exit_too_narrow_for_the_whole_party_is_refused():
+    """Audit C-STO-01: the street exit once sat at the end of a one-cell corridor — two cells to gather on, a party
+    of three could never leave the first scene. The validator now counts the cells a party can stand on."""
+    b = load_builtin("shadow_kingdom")
+    street = next(m for m in b.maps.values() if m.id == "sk.map.street")
+    exit_point = next(p for p in street.points if p.id == "to_garden")
+    exit_point.cell.x, exit_point.cell.y = 1, 1
+    errors = [i for i in validate_builtin(b) if i.level == "error"]
+    assert [(i.code, i.ref) for i in errors] == [("exit_too_narrow", "street_to_garden")]
+
+
+def test_a_fight_that_cannot_fit_its_scene_is_refused():
+    """Audit C-STO-03: the bear's sabbath hunt once brought 4 enemies for a party of 2-3 to a mountain that allows
+    3 — the engine refused it, the bear announced a hunt and nothing came."""
+    b = load_builtin("witches")
+    hunt = next(d for d in b.defs if d["id"] == "wt.enc.sabbath_hunt")
+    hunt["members"][-1]["count"] = 2
+    errors = [(i.code, i.scene) for i in validate_builtin(b) if i.level == "error"]
+    assert ("encounter_too_big_for_scene", "mountain") in errors, errors
+
+
 def test_install_into_temporary_store_is_idempotent(tmp_path):
     store = open_store(tmp_path / "data", seed=True)
     try:
