@@ -1,0 +1,1179 @@
+{
+ "id": "shadow_kingdom",
+ "name": "Царство теней",
+ "description": "Приключение по мотивам повести Роберта Говарда «Царство теней» (1929). Древняя Валузия, король-чужеземец Кулл и заговор змеелюдей, которые носят чужие лица. Герои — люди, которым посол пиктов доверил тайну: пройти ночными ходами дворца, распознать подменённых и не дать змею сесть на трон. Расследование, недоверие, тайные помещения и жестокие схватки. 1–3 героя, около 2–3 часов.",
+ "premise": "Валузия празднует: король Кулл возвращается в столицу. Но посол пиктов Ка-ну знает, что во дворце давно ходят те, кого нельзя назвать, — и ищет людей, которым можно доверить ночь, после которой королевство либо устоит, либо достанется змеям.",
+ "setting": "fantasy",
+ "kind": "story",
+ "prep": "hybrid",
+ "ruleset": "candidate-1",
+ "duration": "long",
+ "party": {
+  "min_heroes": 1,
+  "max_heroes": 3,
+  "allowed_classes": [
+   "class.class.berserker",
+   "class.class.envoy",
+   "class.class.fortune_seeker",
+   "class.class.guardian",
+   "class.class.healer",
+   "class.class.mage",
+   "class.class.paladin",
+   "class.class.ranger",
+   "class.class.rogue",
+   "class.class.scout",
+   "class.class.wanderer",
+   "class.class.warrior"
+  ],
+  "class_limits": {},
+  "hero_templates": [
+   "hero_template.warrior.veteran",
+   "hero_template.guardian.bulwark",
+   "hero_template.paladin.crusader",
+   "hero_template.berserker.raging",
+   "hero_template.ranger.pathfinder",
+   "hero_template.wanderer.drifter",
+   "hero_template.mage.cryomancer",
+   "hero_template.healer.field_medic",
+   "hero_template.envoy.skald",
+   "hero_template.scout.outrider",
+   "hero_template.berserker.hillman",
+   "hero_template.berserker.reaver",
+   "hero_template.berserker.tribal",
+   "hero_template.envoy.jester",
+   "hero_template.envoy.minstrel",
+   "hero_template.envoy.storyteller",
+   "hero_template.fortune_seeker.gambler",
+   "hero_template.fortune_seeker.treasure_hunter",
+   "hero_template.fortune_seeker.trickster",
+   "hero_template.fortune_seeker.vagabond",
+   "hero_template.guardian.sentinel",
+   "hero_template.guardian.templar",
+   "hero_template.guardian.warden",
+   "hero_template.healer.exorcist",
+   "hero_template.healer.herbal",
+   "hero_template.healer.pilgrim",
+   "hero_template.mage.hexer",
+   "hero_template.mage.pyromancer",
+   "hero_template.mage.scholar",
+   "hero_template.paladin.gravewarden",
+   "hero_template.paladin.inquisitor",
+   "hero_template.paladin.slayer",
+   "hero_template.ranger.scout",
+   "hero_template.ranger.sniper",
+   "hero_template.ranger.trapper",
+   "hero_template.rogue.acrobat",
+   "hero_template.rogue.burglar",
+   "hero_template.rogue.pickpocket",
+   "hero_template.rogue.poisoner",
+   "hero_template.scout.knife_thrower",
+   "hero_template.scout.slinger",
+   "hero_template.scout.tracker",
+   "hero_template.wanderer.courier",
+   "hero_template.wanderer.explorer",
+   "hero_template.wanderer.hedge_mage",
+   "hero_template.wanderer.sellsword",
+   "hero_template.wanderer.smuggler",
+   "hero_template.warrior.duelist",
+   "hero_template.warrior.mercenary",
+   "hero_template.warrior.recruit"
+  ],
+  "modes": [
+   "gm",
+   "no_gm",
+   "solo"
+  ],
+  "death_modes": [
+   "permadeath",
+   "lenient"
+  ]
+ },
+ "start_scene": "street",
+ "start_point": "entry",
+ "seed": 1929,
+ "tags": [
+  "adaptation",
+  "story",
+  "palace",
+  "investigation"
+ ],
+ "texts": {
+  "sk.street.parade": "Гремят золотые трубы: король Кулл торжественно въезжает в Валузию. Впереди выстроились лучники, а за ними, сверкая доспехами, движется строй «Красных Убийц» в алых плащах. Толпа ликует, бросая розы с крыш, но этот величественный город древнее любого царя.",
+  "sk.street.envoy": "Этот угрюмый пикт с изогнутым мечом держится особняком, явно презирая праздную толпу. Он смотрит на короля как на кровного врага, но в его руках — тайное приглашение от посла Ка-ну. Пикт ждет момента, чтобы передать зов на ночной пир в сады посольства, куда запрещено входить с охраной.",
+  "sk.street.rumor": "Королевский глашатай в алом облачении нервно сжимает серебряную трубу. Вместо торжественных речей он шепчет вам на ухо тревожные слухи: прошлой ночью у покоев короля тайно сменили стражу, и никто не знает, кто именно встал на пост.",
+  "sk.street.scales": "Старый фонтан поражает своим видом: его чаша вырезана в форме свернувшегося змея с чешуей, застывшей в камне. Вы замечаете, как прохожие стараются обходить его стороной и отводят глаза, словно боясь произнести вслух имя древнего существа.",
+  "sk.garden.feast": "Пир у пиктов куда свободнее любого придворного торжества: вожди громко смеются, а вино льётся рекой. Но вот наступает полночь, и Ка-ну отсылает лишних гостей прочь, оставляя в саду лишь избранных.",
+  "sk.garden.old_fox": "Ка-ну кажется весёлым и нетрезвым стариком, но его взгляд остаётся ледяным и пронзительным. Он шепчет, что Валузия сильна лишь до тех пор, пока жив её король, и намекает, что королю, возможно, осталось жить недолго.",
+  "sk.garden.green_light": "Внезапно сад заливает тревожный зелёный свет — в руке посла вспыхивает украденный камень из Храма Змея. Этим пугающим сиянием Ка-ну подтверждает свои слова, отдавая вам свою жизнь в залог правды.",
+  "sk.study.night": "Луна еще не взошла, и комната погружена в густые сумерки. Слова Ка-ну продолжают звучать в вашей голове, не давая королю покоя. В саду под окном внезапно шевелится тень, и по ветвям лозы вверх поднимается смуглая рука, на запястье которой блестит золотой браслет с драконом.",
+  "sk.study.guards": "Вы приникаете к узкой щели в двери. Сквозь глазок виден коридор, где застыли восемнадцать «Красных Убийц», готовых в любой момент пресечь любую попытку проникновения в кабинет.",
+  "sk.study.panel": "Вы проводите пальцами по искусной резьбе на стене и чувствуете, как одна из деталей поддается. За резной панелью открывается узкий, едва освещенный проход, о существовании которого король даже не подозревал.",
+  "sk.passages.dust": "Проход кажется пустым, но густой слой пыли на полу неровно вздыблен. Брул движется пригнувшись, держа меч низко, и едва слышно шепчет, что от каждого лишнего звука здесь зависит ваша жизнь.",
+  "sk.passages.eighteen": "У подножия лестницы в полумраке застыли восемнадцать тел в алых одеждах. Это элитные «Красные Убийцы», те самые стражи, что еще мгновение назад бодро стояли на посту у дверей.",
+  "sk.passages.eallal": "Из вязкого тумана перед вами проступает светящийся силуэт, обретающий черты лица. Это призрак древнего короля Эаллала; в его глазах застыли муки бесчисленных веков, но он не спешит нападать.",
+  "sk.passages.dagger": "В узкую щель потайной двери вы замечаете движение на крутой лестнице. По ступеням бесшумно крадется советник Ту, сжимая в руке обнаженный кинжал, а в тени внизу угадываются чужие силуэты.",
+  "sk.tu_chamber.sleeper": "Ту спит, не ведая, что его лицо этой ночью носит другой. Сладкий, дурманящий дым жаровни обволакивает ложе, погружая советника в тяжелый, неестественный сон.",
+  "sk.ambush.wait": "Вы затаились в тени тяжёлого гобелена, прислушиваясь к каждому шороху. Дверь скрипит, и в комнату входит Ту, сжимая в руке кинжал. Он озирается по сторонам, пытаясь разглядеть вас в полумраке, но находит лишь пустую постель и мерцание единственной свечи.",
+  "sk.ambush.mask": "Вы видите, как над советником Ту дрожит воздух, и его черты на мгновение плывут, словно туман над болотом. Брул едва слышно шипит вам на ухо: эти твари носят человеческие лица, как дешёвые маски — бейте прямо в голову!",
+  "sk.hall.masks": "Двор гудит в привычном ритме, но в этом шуме слышится нечто чуждое. Теперь каждое лицо кажется вам застывшей маской, а король ловит себя на мысли, что его советники — лишь тени, затаившиеся за расписными гобеленами.",
+  "sk.hall.summons": "Ту и остальные советники торжественно входят в зал: час совета настал, и они готовы сопровождать короля к помосту. Брул бесшумно занимает позицию за спиной Кулла, готовый к любому повороту событий.",
+  "sk.accursed.seventeen": "Семнадцать советников синхронно поднимаются со своих мест и направляются к возвышению. В их движениях нет привычного почтения, а лица остаются пугающе бесстрастными, что совершенно не свойственно торжественному залу заседаний.",
+  "sk.accursed.stench": "Как только первый советник делает шаг к помосту, его человеческий облик начинает таять, словно утренний туман, обнажая чешуйчатую змеиную морду. Зал мгновенно наполняется тяжелым, удушливым смрадом первобытных джунглей. Вы понимаете: перед вами не правительство, а смертоносная ловушка.",
+  "sk.council.voice": "Из-за тяжелого гобелена доносится голос, принадлежащий королю, но в нём нет привычной мощи. Вы видите зал, заполненный советниками, и Кулла, восседающего на помосте. Кто же тот, кто стоит прямо перед вами, если истинный король там, на возвышении?",
+  "sk.council.unmask": "Подойдя вплотную, вы замечаете, что глаза двойника неподвижны и не мигают, а воздух за его спиной дрожит липким маревом, словно над гнилым болотом. Гвардейцы у стен замерли в ожидании приказа, не понимая, кому из двух правителей повиноваться.",
+  "sk.epilogue.seal": "Тело змея бросают к груде мертвецов, и тяжелая дверь Проклятой комнаты захлопывается. Кулл с яростным рыком вонзает свой меч в косяк до самой рукояти, запечатывая зло внутри и клянясь искоренить змеелюдей во всех землях. Вы стоите рядом — те, кто выжил в этой кровавой ночи, пока Брул лишь коротко смеется, видя в вас истинную мощь нового короля.",
+  "sk.passages.rest_ambush": "Короткая передышка: вы перевязываете раны, переводите дух и проверяете оружие.",
+  "sk.hall.rest_accursed": "Короткая передышка: вы перевязываете раны, переводите дух и проверяете оружие.",
+  "sk.hall.rest_ambush": "Короткая передышка: вы перевязываете раны, переводите дух и проверяете оружие.",
+  "sk.accursed.rest_council": "Короткая передышка: вы перевязываете раны, переводите дух и проверяете оружие.",
+  "sk.council.rest_accursed": "Короткая передышка: вы перевязываете раны, переводите дух и проверяете оружие."
+ },
+ "scenes": [
+  {
+   "id": "street",
+   "map_id": "sk.map.street",
+   "map_version": 1,
+   "name": "Улица Золотых шпилей",
+   "role": "start",
+   "placements": [
+    {
+     "id": "brule",
+     "ref": "sk.npc.brule",
+     "cell": {
+      "x": 14,
+      "y": 9
+     },
+     "pinned": true
+    },
+    {
+     "id": "herald",
+     "ref": "sk.npc.herald",
+     "cell": {
+      "x": 5,
+      "y": 4
+     },
+     "pinned": true
+    },
+    {
+     "id": "rose_cart",
+     "ref": "sk.obj.rose_cart",
+     "cell": {
+      "x": 8,
+      "y": 6
+     },
+     "pinned": true
+    },
+    {
+     "id": "fountain",
+     "ref": "sk.obj.street_fountain",
+     "cell": {
+      "x": 3,
+      "y": 8
+     },
+     "pinned": true
+    }
+   ],
+   "narrative": [
+    {
+     "id": "parade",
+     "text_id": "sk.street.parade",
+     "who": "all",
+     "area": [
+      {
+       "x": 6,
+       "y": 0,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "envoy",
+     "text_id": "sk.street.envoy",
+     "who": "any",
+     "area": [
+      {
+       "x": 13,
+       "y": 8,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "rumor",
+     "text_id": "sk.street.rumor",
+     "who": "any",
+     "area": [
+      {
+       "x": 4,
+       "y": 3,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "scales",
+     "text_id": "sk.street.scales",
+     "who": "any",
+     "area": [
+      {
+       "x": 2,
+       "y": 7,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "garden",
+   "map_id": "sk.map.garden",
+   "map_version": 1,
+   "name": "Сады посольства пиктов",
+   "role": "story",
+   "placements": [
+    {
+     "id": "kanu",
+     "ref": "sk.npc.kanu",
+     "cell": {
+      "x": 2,
+      "y": 5
+     },
+     "pinned": true
+    },
+    {
+     "id": "feast",
+     "ref": "sk.obj.feast_table",
+     "cell": {
+      "x": 9,
+      "y": 3
+     },
+     "pinned": true
+    },
+    {
+     "id": "spice_tree",
+     "ref": "sk.obj.spice_tree",
+     "cell": {
+      "x": 4,
+      "y": 1
+     },
+     "pinned": true
+    },
+    {
+     "id": "chief",
+     "ref": "sk.npc.pict_chief",
+     "cell": {
+      "x": 13,
+      "y": 5
+     },
+     "pinned": true
+    }
+   ],
+   "narrative": [
+    {
+     "id": "feast",
+     "text_id": "sk.garden.feast",
+     "who": "all",
+     "area": [
+      {
+       "x": 0,
+       "y": 0,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "old_fox",
+     "text_id": "sk.garden.old_fox",
+     "who": "any",
+     "area": [
+      {
+       "x": 1,
+       "y": 4,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "green_light",
+     "text_id": "sk.garden.green_light",
+     "who": "any",
+     "area": [
+      {
+       "x": 8,
+       "y": 2,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "study",
+   "map_id": "sk.map.study",
+   "map_version": 1,
+   "name": "Кабинет короля",
+   "role": "story",
+   "placements": [
+    {
+     "id": "kull",
+     "ref": "sk.npc.kull",
+     "cell": {
+      "x": 4,
+      "y": 4
+     },
+     "pinned": true
+    },
+    {
+     "id": "brule",
+     "ref": "sk.npc.brule",
+     "cell": {
+      "x": 7,
+      "y": 4
+     },
+     "pinned": true
+    },
+    {
+     "id": "shelves",
+     "ref": "sk.obj.study_shelves",
+     "cell": {
+      "x": 8,
+      "y": 6
+     },
+     "pinned": true
+    },
+    {
+     "id": "slit",
+     "ref": "sk.obj.door_slit",
+     "cell": {
+      "x": 1,
+      "y": 3
+     },
+     "pinned": true
+    },
+    {
+     "id": "panel",
+     "ref": "sk.obj.secret_panel",
+     "cell": {
+      "x": 7,
+      "y": 1
+     },
+     "pinned": true
+    }
+   ],
+   "narrative": [
+    {
+     "id": "night",
+     "text_id": "sk.study.night",
+     "who": "all",
+     "area": [
+      {
+       "x": 4,
+       "y": 0,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "guards",
+     "text_id": "sk.study.guards",
+     "who": "any",
+     "area": [
+      {
+       "x": 0,
+       "y": 2,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "panel",
+     "text_id": "sk.study.panel",
+     "who": "any",
+     "area": [
+      {
+       "x": 6,
+       "y": 0,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "passages",
+   "map_id": "sk.map.passages",
+   "map_version": 1,
+   "name": "Тайные ходы дворца",
+   "role": "story",
+   "placements": [
+    {
+     "id": "bodies",
+     "ref": "sk.obj.slain_guards",
+     "cell": {
+      "x": 10,
+      "y": 11
+     },
+     "pinned": true
+    },
+    {
+     "id": "spyhole",
+     "ref": "sk.obj.spy_door",
+     "cell": {
+      "x": 3,
+      "y": 1
+     },
+     "pinned": true
+    },
+    {
+     "id": "ghost",
+     "ref": "sk.npc.eallal_ghost",
+     "cell": {
+      "x": 14,
+      "y": 4
+     },
+     "pinned": true
+    },
+    {
+     "id": "priest",
+     "ref": "sk.enemy.serpent_priest",
+     "cell": {
+      "x": 1,
+      "y": 6
+     },
+     "pinned": true
+    },
+    {
+     "id": "niche",
+     "ref": "sk.obj.passage_niche",
+     "cell": {
+      "x": 17,
+      "y": 5
+     },
+     "pinned": true
+    },
+    {
+     "id": "tu_door",
+     "ref": "sk.obj.tu_door",
+     "cell": {
+      "x": 18,
+      "y": 10
+     },
+     "pinned": true
+    }
+   ],
+   "narrative": [
+    {
+     "id": "dust",
+     "text_id": "sk.passages.dust",
+     "who": "all",
+     "area": [
+      {
+       "x": 0,
+       "y": 0,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "eighteen",
+     "text_id": "sk.passages.eighteen",
+     "who": "any",
+     "area": [
+      {
+       "x": 9,
+       "y": 10,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "eallal",
+     "text_id": "sk.passages.eallal",
+     "who": "all",
+     "area": [
+      {
+       "x": 13,
+       "y": 3,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "dagger",
+     "text_id": "sk.passages.dagger",
+     "who": "any",
+     "area": [
+      {
+       "x": 2,
+       "y": 0,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "id": "rest_ambush",
+     "source": "scene_enter",
+     "once": true,
+     "condition": {
+      "flag": "sk_fought_ambush"
+     },
+     "ops": [
+      {
+       "op": "heal",
+       "amount": 15,
+       "target": "party"
+      },
+      {
+       "op": "narrate",
+       "text_id": "sk.passages.rest_ambush"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tu_chamber",
+   "map_id": "sk.map.tu_chamber",
+   "map_version": 1,
+   "name": "Покои советника Ту",
+   "role": "story",
+   "placements": [
+    {
+     "id": "tu",
+     "ref": "sk.npc.tu",
+     "cell": {
+      "x": 5,
+      "y": 5
+     },
+     "pinned": true
+    },
+    {
+     "id": "brazier",
+     "ref": "sk.obj.drug_brazier",
+     "cell": {
+      "x": 3,
+      "y": 5
+     },
+     "pinned": true
+    },
+    {
+     "id": "coffer",
+     "ref": "sk.obj.seal_coffer",
+     "cell": {
+      "x": 10,
+      "y": 2
+     },
+     "pinned": true
+    }
+   ],
+   "narrative": [
+    {
+     "id": "sleeper",
+     "text_id": "sk.tu_chamber.sleeper",
+     "who": "any",
+     "area": [
+      {
+       "x": 4,
+       "y": 4,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ambush",
+   "map_id": "sk.map.ambush",
+   "map_version": 1,
+   "name": "Комната за гобеленом",
+   "role": "encounter",
+   "placements": [
+    {
+     "id": "tapestry",
+     "ref": "sk.obj.tapestry_nook",
+     "cell": {
+      "x": 8,
+      "y": 6
+     },
+     "pinned": true
+    },
+    {
+     "id": "false_tu",
+     "ref": "sk.enemy.false_tu",
+     "cell": {
+      "x": 4,
+      "y": 3
+     },
+     "pinned": true
+    },
+    {
+     "id": "candle",
+     "ref": "sk.obj.candle_stand",
+     "cell": {
+      "x": 2,
+      "y": 1
+     },
+     "pinned": true
+    }
+   ],
+   "narrative": [
+    {
+     "id": "wait",
+     "text_id": "sk.ambush.wait",
+     "who": "all",
+     "area": [
+      {
+       "x": 7,
+       "y": 5,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "mask",
+     "text_id": "sk.ambush.mask",
+     "who": "any",
+     "area": [
+      {
+       "x": 3,
+       "y": 2,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "id": "give_night_knife",
+     "source": "scene_enter",
+     "ops": [
+      {
+       "op": "start_quest",
+       "quest": "sk.q.night_knife"
+      }
+     ],
+     "once": true
+    },
+    {
+     "id": "fight_marked",
+     "source": "scene_enter",
+     "once": true,
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "sk_fought_ambush",
+       "value": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hall",
+   "map_id": "sk.map.hall",
+   "map_version": 1,
+   "name": "Зал Общества",
+   "role": "story",
+   "placements": [
+    {
+     "id": "kull",
+     "ref": "sk.npc.kull",
+     "cell": {
+      "x": 10,
+      "y": 8
+     },
+     "pinned": true
+    },
+    {
+     "id": "brule",
+     "ref": "sk.npc.brule",
+     "cell": {
+      "x": 10,
+      "y": 5
+     },
+     "pinned": true
+    },
+    {
+     "id": "captain",
+     "ref": "sk.npc.slayer_captain",
+     "cell": {
+      "x": 4,
+      "y": 3
+     },
+     "pinned": true
+    },
+    {
+     "id": "courtier",
+     "ref": "sk.npc.courtier",
+     "cell": {
+      "x": 15,
+      "y": 9
+     },
+     "pinned": true
+    },
+    {
+     "id": "throne",
+     "ref": "sk.obj.throne",
+     "cell": {
+      "x": 10,
+      "y": 4
+     },
+     "pinned": true
+    }
+   ],
+   "narrative": [
+    {
+     "id": "masks",
+     "text_id": "sk.hall.masks",
+     "who": "all",
+     "area": [
+      {
+       "x": 9,
+       "y": 10,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "summons",
+     "text_id": "sk.hall.summons",
+     "who": "all",
+     "area": [
+      {
+       "x": 9,
+       "y": 3,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "id": "rest_accursed",
+     "source": "scene_enter",
+     "once": true,
+     "condition": {
+      "flag": "sk_fought_accursed"
+     },
+     "ops": [
+      {
+       "op": "heal",
+       "amount": 15,
+       "target": "party"
+      },
+      {
+       "op": "narrate",
+       "text_id": "sk.hall.rest_accursed"
+      }
+     ]
+    },
+    {
+     "id": "rest_ambush",
+     "source": "scene_enter",
+     "once": true,
+     "condition": {
+      "flag": "sk_fought_ambush"
+     },
+     "ops": [
+      {
+       "op": "heal",
+       "amount": 15,
+       "target": "party"
+      },
+      {
+       "op": "narrate",
+       "text_id": "sk.hall.rest_ambush"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "accursed",
+   "map_id": "sk.map.accursed",
+   "map_version": 1,
+   "name": "Проклятая комната",
+   "role": "encounter",
+   "placements": [
+    {
+     "id": "dais",
+     "ref": "sk.obj.false_dais",
+     "cell": {
+      "x": 8,
+      "y": 3
+     },
+     "pinned": true
+    },
+    {
+     "id": "elder",
+     "ref": "sk.enemy.serpent_councilor",
+     "cell": {
+      "x": 8,
+      "y": 2
+     },
+     "pinned": true
+    },
+    {
+     "id": "door",
+     "ref": "sk.obj.accursed_door",
+     "cell": {
+      "x": 14,
+      "y": 5
+     },
+     "pinned": true
+    }
+   ],
+   "narrative": [
+    {
+     "id": "seventeen",
+     "text_id": "sk.accursed.seventeen",
+     "who": "all",
+     "area": [
+      {
+       "x": 7,
+       "y": 2,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "stench",
+     "text_id": "sk.accursed.stench",
+     "who": "any",
+     "area": [
+      {
+       "x": 7,
+       "y": 1,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "id": "spawn_serpent_council",
+     "source": "scene_enter",
+     "ops": [
+      {
+       "op": "spawn_encounter",
+       "encounter": "sk.enc.serpent_council"
+      }
+     ],
+     "once": true
+    },
+    {
+     "id": "give_false_council",
+     "source": "scene_enter",
+     "ops": [
+      {
+       "op": "start_quest",
+       "quest": "sk.q.false_council"
+      }
+     ],
+     "once": true
+    },
+    {
+     "id": "fight_marked",
+     "source": "scene_enter",
+     "once": true,
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "sk_fought_accursed",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": "rest_council",
+     "source": "scene_enter",
+     "once": true,
+     "condition": {
+      "flag": "sk_fought_council"
+     },
+     "ops": [
+      {
+       "op": "heal",
+       "amount": 15,
+       "target": "party"
+      },
+      {
+       "op": "narrate",
+       "text_id": "sk.accursed.rest_council"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "council",
+   "map_id": "sk.map.council",
+   "map_version": 1,
+   "name": "Настоящий зал совета",
+   "role": "encounter",
+   "placements": [
+    {
+     "id": "double",
+     "ref": "sk.enemy.false_king",
+     "cell": {
+      "x": 8,
+      "y": 1
+     },
+     "pinned": true
+    },
+    {
+     "id": "captain",
+     "ref": "sk.npc.slayer_captain",
+     "cell": {
+      "x": 1,
+      "y": 5
+     },
+     "pinned": true
+    },
+    {
+     "id": "kanu",
+     "ref": "sk.npc.kanu",
+     "cell": {
+      "x": 14,
+      "y": 8
+     },
+     "pinned": true
+    },
+    {
+     "id": "banner",
+     "ref": "sk.obj.council_banner",
+     "cell": {
+      "x": 8,
+      "y": 3
+     },
+     "pinned": true
+    }
+   ],
+   "narrative": [
+    {
+     "id": "voice",
+     "text_id": "sk.council.voice",
+     "who": "all",
+     "area": [
+      {
+       "x": 6,
+       "y": 0,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "unmask",
+     "text_id": "sk.council.unmask",
+     "who": "any",
+     "area": [
+      {
+       "x": 7,
+       "y": 0,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "id": "fight_marked",
+     "source": "scene_enter",
+     "once": true,
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "sk_fought_council",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": "rest_accursed",
+     "source": "scene_enter",
+     "once": true,
+     "condition": {
+      "flag": "sk_fought_accursed"
+     },
+     "ops": [
+      {
+       "op": "heal",
+       "amount": 15,
+       "target": "party"
+      },
+      {
+       "op": "narrate",
+       "text_id": "sk.council.rest_accursed"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "epilogue",
+   "map_id": "sk.map.epilogue",
+   "map_version": 1,
+   "name": "Печать на двери",
+   "role": "terminal",
+   "placements": [],
+   "narrative": [
+    {
+     "id": "seal",
+     "text_id": "sk.epilogue.seal",
+     "who": "all"
+    }
+   ],
+   "outcome": "victory"
+  }
+ ],
+ "transitions": [
+  {
+   "id": "street_to_garden",
+   "from_scene": "street",
+   "from_point": "to_garden",
+   "to_scene": "garden",
+   "to_point": "entry",
+   "condition": {
+    "flag": "sk_invited"
+   },
+   "two_way": true
+  },
+  {
+   "id": "garden_to_study",
+   "from_scene": "garden",
+   "from_point": "to_study",
+   "to_scene": "study",
+   "to_point": "entry",
+   "condition": {
+    "has_item": "sk.obj.dragon_armlet"
+   },
+   "two_way": true
+  },
+  {
+   "id": "study_to_passages",
+   "from_scene": "study",
+   "from_point": "to_passages",
+   "to_scene": "passages",
+   "to_point": "entry",
+   "condition": {
+    "flag": "sk_panel_open"
+   },
+   "two_way": true
+  },
+  {
+   "id": "passages_to_tu_chamber",
+   "from_scene": "passages",
+   "from_point": "to_tu_chamber",
+   "to_scene": "tu_chamber",
+   "to_point": "entry",
+   "condition": {},
+   "two_way": true
+  },
+  {
+   "id": "passages_to_ambush",
+   "from_scene": "passages",
+   "from_point": "to_ambush",
+   "to_scene": "ambush",
+   "to_point": "entry",
+   "condition": {
+    "flag": "sk_saw_dagger"
+   },
+   "two_way": true
+  },
+  {
+   "id": "ambush_to_hall",
+   "from_scene": "ambush",
+   "from_point": "to_hall",
+   "to_scene": "hall",
+   "to_point": "entry",
+   "condition": {
+    "quest_done": "sk.q.night_knife"
+   },
+   "two_way": true
+  },
+  {
+   "id": "hall_to_accursed",
+   "from_scene": "hall",
+   "from_point": "to_accursed",
+   "to_scene": "accursed",
+   "to_point": "entry",
+   "condition": {
+    "flag": "sk_council_called"
+   },
+   "two_way": true
+  },
+  {
+   "id": "accursed_to_council",
+   "from_scene": "accursed",
+   "from_point": "to_council",
+   "to_scene": "council",
+   "to_point": "entry",
+   "condition": {
+    "quest_done": "sk.q.false_council"
+   },
+   "two_way": true
+  },
+  {
+   "id": "council_to_epilogue",
+   "from_scene": "council",
+   "from_point": "to_epilogue",
+   "to_scene": "epilogue",
+   "to_point": "entry",
+   "condition": {
+    "quest_done": "sk.q.shadow_throne"
+   },
+   "two_way": false
+  }
+ ],
+ "quests": [
+  {
+   "quest": "sk.q.eighteen",
+   "assigned_to": "party"
+  },
+  {
+   "quest": "sk.q.eallal",
+   "assigned_to": "party"
+  },
+  {
+   "quest": "sk.q.true_tu",
+   "assigned_to": "party"
+  },
+  {
+   "quest": "sk.q.night_knife",
+   "assigned_to": "party"
+  },
+  {
+   "quest": "sk.q.false_council",
+   "assigned_to": "party"
+  },
+  {
+   "quest": "sk.q.shadow_throne",
+   "assigned_to": "party"
+  }
+ ]
+}

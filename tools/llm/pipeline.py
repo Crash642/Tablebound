@@ -487,8 +487,8 @@ def build_jobs(q: Queue, cid: str, prefix: str, model: str | None) -> list[str]:
 # ------------------------------------------------------------------------------ assembly / import / playtest
 
 def _party() -> dict:
-    from app.game.builtin_campaigns import load_builtin
-    return json.loads(load_builtin("millers_letter").campaign.party.model_dump_json())
+    """Who may play an adapted campaign: plans/party.json (1–3 heroes, every core class, the ready heroes)."""
+    return json.loads((Path(__file__).parent / "plans" / "party.json").read_text(encoding="utf-8"))
 
 
 def _has_field(kind: str, field: str) -> bool:
@@ -520,6 +520,8 @@ def assemble(q: Queue, cid: str, prefix: str) -> Path:
             _link_dead_nodes(d)
         if d["kind"] == "encounter":
             _tiers_to_increments(d)
+        if d["kind"] == "world_object":
+            _state_guards(d)
         if d["id"] == plan["main_quest"]:          # the plan decides which quest is the main one
             d["optional"] = False
             d["activation"] = "initial"
@@ -625,6 +627,19 @@ def _link_dead_nodes(d: dict) -> None:
         start["options"].insert(max(0, len(start["options"]) - 1),
                                 {"id": f"to_{n['id']}"[:64], "text": "Поговорить о другом", "condition": cond,
                                  "ops": [], "next": n["id"]})
+
+
+def _state_guards(d: dict) -> None:
+    """An action offered in every state (empty from_states) contradicts itself: «open» an open chest (and get its
+    gift again), «unlock» what is already open. Such an action is offered only where it changes something: not in
+    its own target state, and a lock is not worked once the thing is open."""
+    states = d.get("states") or []
+    opened = {i["to_state"] for i in d.get("interactions", []) if i["action"] == "open" and i.get("to_state")}
+    for i in d.get("interactions", []):
+        if i.get("from_states") or not i.get("to_state") or len(states) < 2:
+            continue
+        skip = {i["to_state"]} | (opened if i["action"] in ("unlock", "pick_lock", "force") else set())
+        i["from_states"] = [x for x in states if x not in skip] or [x for x in states if x != i["to_state"]]
 
 
 def _stands(d: dict | None) -> bool:

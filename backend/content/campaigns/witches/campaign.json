@@ -1,0 +1,981 @@
+{
+ "id": "witches",
+ "name": "Ведьмы",
+ "description": "Деревенская мистика по мотивам повести Ореста Сомова «Киевские ведьмы» (1833). Вымышленный славянский край у Лысой горы: свадьба, сонный узелок под подушкой, ведьмина мазь, шабаш и страшная клятва. Нечисть здесь не всегда враг: домового задабривают, с лешим договариваются, водяному платят. Исход истории решают герои. 1–3 героя, около 2–3 часов.",
+ "premise": "В Подгорье вернулся из дальнего похода казак Фёдор Блискавка — с золотом, песнями и твёрдым намерением жениться на первой красавице села Катрусе. Только про мать невесты, вдову Ланцюжиху, на ярмарке говорят шёпотом.",
+ "setting": "fantasy",
+ "kind": "story",
+ "prep": "hybrid",
+ "ruleset": "candidate-1",
+ "duration": "long",
+ "party": {
+  "min_heroes": 1,
+  "max_heroes": 3,
+  "allowed_classes": [
+   "class.class.berserker",
+   "class.class.envoy",
+   "class.class.fortune_seeker",
+   "class.class.guardian",
+   "class.class.healer",
+   "class.class.mage",
+   "class.class.paladin",
+   "class.class.ranger",
+   "class.class.rogue",
+   "class.class.scout",
+   "class.class.wanderer",
+   "class.class.warrior"
+  ],
+  "class_limits": {},
+  "hero_templates": [
+   "hero_template.warrior.veteran",
+   "hero_template.guardian.bulwark",
+   "hero_template.paladin.crusader",
+   "hero_template.berserker.raging",
+   "hero_template.ranger.pathfinder",
+   "hero_template.wanderer.drifter",
+   "hero_template.mage.cryomancer",
+   "hero_template.healer.field_medic",
+   "hero_template.envoy.skald",
+   "hero_template.scout.outrider",
+   "hero_template.berserker.hillman",
+   "hero_template.berserker.reaver",
+   "hero_template.berserker.tribal",
+   "hero_template.envoy.jester",
+   "hero_template.envoy.minstrel",
+   "hero_template.envoy.storyteller",
+   "hero_template.fortune_seeker.gambler",
+   "hero_template.fortune_seeker.treasure_hunter",
+   "hero_template.fortune_seeker.trickster",
+   "hero_template.fortune_seeker.vagabond",
+   "hero_template.guardian.sentinel",
+   "hero_template.guardian.templar",
+   "hero_template.guardian.warden",
+   "hero_template.healer.exorcist",
+   "hero_template.healer.herbal",
+   "hero_template.healer.pilgrim",
+   "hero_template.mage.hexer",
+   "hero_template.mage.pyromancer",
+   "hero_template.mage.scholar",
+   "hero_template.paladin.gravewarden",
+   "hero_template.paladin.inquisitor",
+   "hero_template.paladin.slayer",
+   "hero_template.ranger.scout",
+   "hero_template.ranger.sniper",
+   "hero_template.ranger.trapper",
+   "hero_template.rogue.acrobat",
+   "hero_template.rogue.burglar",
+   "hero_template.rogue.pickpocket",
+   "hero_template.rogue.poisoner",
+   "hero_template.scout.knife_thrower",
+   "hero_template.scout.slinger",
+   "hero_template.scout.tracker",
+   "hero_template.wanderer.courier",
+   "hero_template.wanderer.explorer",
+   "hero_template.wanderer.hedge_mage",
+   "hero_template.wanderer.sellsword",
+   "hero_template.wanderer.smuggler",
+   "hero_template.warrior.duelist",
+   "hero_template.warrior.mercenary",
+   "hero_template.warrior.recruit"
+  ],
+  "modes": [
+   "gm",
+   "no_gm",
+   "solo"
+  ],
+  "death_modes": [
+   "permadeath",
+   "lenient"
+  ]
+ },
+ "start_scene": "fair",
+ "start_point": "entry",
+ "seed": 1833,
+ "tags": [
+  "adaptation",
+  "story",
+  "folklore",
+  "village"
+ ],
+ "texts": {
+  "wt.fair.market": "Ярмарка гудит, словно растревоженный улей: горы арбузов, корзины спелой черешни и прилавки, заваленные кнышами. Сквозь плотную толпу, приковывая к себе взгляды, уверенно идёт Фёдор Блискавка, щедро разбрасывая добытое в походах золото.",
+  "wt.fair.whisper": "У воза с бубликами торговки затихают, едва вы заметите их косые взгляды. Сквозь зубы они шепчут, что Фёдор лезет в петлю, сватаясь к Катрусе, чья мать — проклятая Ланцюжиха, способная одним взглядом засушить колодец.",
+  "wt.fair.cow": "От хлева тётки Горпины доносится надрывный плач и мычание изнуренного скота. Старуха бьётся в истерике, уверяя каждого встречного, что её корова иссохла не от болезни, а от ведьминого сглаза, что гоняет животное по двору среди ночи.",
+  "wt.hut.wedding": "Свадебный пир позади, и вы входите в дом, где еще пахнет медом и свежим хлебом. Фёдор заводит вас в хату, но в его голосе сквозит тревога: он шепчет, что Катруся то заливается смехом, то внезапно плачет без причины, а сам он чувствует себя разбитым после каждой ночи.",
+  "wt.hut.dog": "Злой цепной пёс Серко лежит в своей будке, погруженный в неестественно глубокий сон. Он не реагирует на звуки и не шевелится, даже если вы окажетесь в шаге от него, а рядом, прямо в пыли у порога, вы замечаете забытый травяной узелок.",
+  "wt.hut.chimney": "Массивная печь с широким устьем кажется непривычно грязной. На загнетке и вокруг трубы видны свежие следы густой, пахучей сажи, будто кто-то или что-то с трудом протиснулось сквозь узкий дымоход.",
+  "wt.cellar.smell": "Вы спускаетесь в тесноту подполья, где воздух тяжёлый и липкий. Здесь пахнет горькой полынью, едкой серой и приторной, душной сладостью. На полках сушатся кости и пучки трав, а в глубокой кадке мерзко шевелятся жабы.",
+  "wt.cellar.chest": "Перед вами — окованный железом ларец, припасы которого скрыты от чужих глаз. Внутри вы видите горшочек с мазью, завязанные узелки и бересту с нацарапанным шепотом. Стоит натереться этой мазью и произнести заговор — и вы вылетите в трубу, пусть и не по своей воле.",
+  "wt.forest.circle": "Тропа вьется между буреломов, уводя вас к подножию горы, но внезапно вновь выводит к тому же поваленному пню. Лес словно насмехается над вами, заставляя кружить на одном месте, будто кто-то невидимый водит вас за нос.",
+  "wt.forest.leshy": "Из-за ели к вам выходит старик в вывороченном тулупе, ростом то не выше куста, то выше самой высокой сосны. Его взгляд недобр, а походка странна — в этих краях знают: с хозяином леса не спорят, а ищут с ним уговор.",
+  "wt.mountain.sabbath": "Вершина горы черна и гладка, а едкий дым от костров застилает глаза. Под гул бубнов и дудок в безумном танце кружатся ведьмы и нечисть, и среди них вы узнаёте знакомые лица: торговку Явдоху, богатого пана и саму Ланцюжиху.",
+  "wt.mountain.stranger": "Музыка резко обрывается, оставляя вас в звенящей тишине. На семиступенчатом помосте возвышается Чёрный медведь, чей рык разрывает ночной дым: он почуял чужаков. Пляшущие вокруг превращаются в единую, жаждущую крови толпу.",
+  "wt.mountain.katrusya": "Среди безумного вихря лиц вы замечаете Катрусю — она бледная и неестественно резкая. В её глазах застыл неподдельный ужас: она понимает, что если вас схватят, смерть не пощадит ни вас, ни её.",
+  "wt.yard.dawn": "Рассвет едва разгоняет сумерки над покосившимся двором. Фёдор стоит у ворот, сжимая саблю, и его взгляд ищет не любви, а расплаты за увиденное в ночном безумии. Катруся не пытается скрыться — она замерла у колодца, и тихий плач её режет тишину утреннего часа.",
+  "wt.yard.confess": "Катруся открывает горькую правду: её жизнь скована страшной клятвой матери. Любой, кто заглянет в бездну обряда, должен быть убит рукой близкого, иначе ведьма сама обратится в пепел. Этот невидимый узел стянут на её шее крепче, чем любые цепи.",
+  "wt.yard.tracks": "На влажной от росы земле, прямо у плетня, проступают глубокие отпечатки. Волчьи следы, слишком крупные для обычного зверя, ведут от хаты в сторону старой мельницы, исчезая у самого омута.",
+  "wt.mill.pond": "Перед вами застыл чёрный омут, в котором не отражается даже луна. Гнилое мельничное колесо замерло в тине, а на старом жернове вы заприметили странный узел из человеческих волос и алой нити. В тени над водой мелькают глаза волчицы, в которых всё ещё читается холодный взгляд вдовы Ланцюжихи.",
+  "wt.mill.master": "Из мутной воды на плотине поднимается старик, чья борода сплетена из речной тины и водорослей. Это хозяин омута, и он смотрит на вас с недобрым прищуром. Помните: эта мельница принадлежит ему, и всё, что здесь находится, станет его собственностью, если вы не заплатите цену.",
+  "wt.epilogue.dawn": "Клятвенный узел развязан, а старая тайна разорвана в клочья. Катруся плачет, но в её глазах больше нет того лихорадочного блеска, а Фёдор тяжело опускает саблю, глядя на пепелище. Говорят, с той самой ночи на Лысой горе не горят костры, и сама гора просветлела, превратившись в безмолвный песчаный холм, поросший сухим кустарником.",
+  "wt.cellar.rest_mountain": "Короткая передышка: вы перевязываете раны, переводите дух и проверяете оружие.",
+  "wt.forest.rest_mountain": "Короткая передышка: вы перевязываете раны, переводите дух и проверяете оружие.",
+  "wt.yard.rest_mill": "Короткая передышка: вы перевязываете раны, переводите дух и проверяете оружие.",
+  "wt.yard.rest_mountain": "Короткая передышка: вы перевязываете раны, переводите дух и проверяете оружие."
+ },
+ "scenes": [
+  {
+   "id": "fair",
+   "map_id": "wt.map.fair",
+   "map_version": 1,
+   "name": "Ярмарка в Подгорье",
+   "role": "start",
+   "placements": [
+    {
+     "id": "fyodor",
+     "ref": "wt.npc.fyodor",
+     "cell": {
+      "x": 1,
+      "y": 2
+     },
+     "pinned": true
+    },
+    {
+     "id": "yavdokha",
+     "ref": "wt.npc.yavdokha",
+     "cell": {
+      "x": 6,
+      "y": 5
+     },
+     "pinned": true
+    },
+    {
+     "id": "horpyna",
+     "ref": "wt.npc.horpyna",
+     "cell": {
+      "x": 11,
+      "y": 6
+     },
+     "pinned": true
+    },
+    {
+     "id": "melon_cart",
+     "ref": "wt.obj.melon_cart",
+     "cell": {
+      "x": 5,
+      "y": 2
+     },
+     "pinned": true
+    },
+    {
+     "id": "barn",
+     "ref": "wt.obj.horpyna_barn",
+     "cell": {
+      "x": 13,
+      "y": 6
+     },
+     "pinned": true
+    }
+   ],
+   "narrative": [
+    {
+     "id": "market",
+     "text_id": "wt.fair.market",
+     "who": "all",
+     "area": [
+      {
+       "x": 6,
+       "y": 0,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "whisper",
+     "text_id": "wt.fair.whisper",
+     "who": "any",
+     "area": [
+      {
+       "x": 5,
+       "y": 4,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "cow",
+     "text_id": "wt.fair.cow",
+     "who": "any",
+     "area": [
+      {
+       "x": 12,
+       "y": 5,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "id": "give_domovoi",
+     "source": "scene_enter",
+     "ops": [
+      {
+       "op": "start_quest",
+       "quest": "wt.q.domovoi"
+      }
+     ],
+     "once": true
+    }
+   ]
+  },
+  {
+   "id": "hut",
+   "map_id": "wt.map.hut",
+   "map_version": 1,
+   "name": "Хата молодых",
+   "role": "story",
+   "placements": [
+    {
+     "id": "katrusya",
+     "ref": "wt.npc.katrusya",
+     "cell": {
+      "x": 3,
+      "y": 1
+     },
+     "pinned": true
+    },
+    {
+     "id": "fyodor",
+     "ref": "wt.npc.fyodor",
+     "cell": {
+      "x": 6,
+      "y": 5
+     },
+     "pinned": true
+    },
+    {
+     "id": "bed",
+     "ref": "wt.obj.wedding_bed",
+     "cell": {
+      "x": 1,
+      "y": 6
+     },
+     "pinned": true
+    },
+    {
+     "id": "stove",
+     "ref": "wt.obj.stove",
+     "cell": {
+      "x": 4,
+      "y": 1
+     },
+     "pinned": true
+    },
+    {
+     "id": "domovoi",
+     "ref": "wt.npc.domovoi",
+     "cell": {
+      "x": 5,
+      "y": 3
+     },
+     "pinned": true
+    },
+    {
+     "id": "kennel",
+     "ref": "wt.obj.kennel",
+     "cell": {
+      "x": 9,
+      "y": 1
+     },
+     "pinned": true
+    }
+   ],
+   "narrative": [
+    {
+     "id": "wedding",
+     "text_id": "wt.hut.wedding",
+     "who": "all",
+     "area": [
+      {
+       "x": 4,
+       "y": 0,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "dog",
+     "text_id": "wt.hut.dog",
+     "who": "any",
+     "area": [
+      {
+       "x": 8,
+       "y": 0,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "chimney",
+     "text_id": "wt.hut.chimney",
+     "who": "all",
+     "area": [
+      {
+       "x": 3,
+       "y": 0,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cellar",
+   "map_id": "wt.map.cellar",
+   "map_version": 1,
+   "name": "Подполье",
+   "role": "story",
+   "placements": [
+    {
+     "id": "chest",
+     "ref": "wt.obj.witch_chest",
+     "cell": {
+      "x": 10,
+      "y": 1
+     },
+     "pinned": true
+    },
+    {
+     "id": "herbs",
+     "ref": "wt.obj.herb_shelf",
+     "cell": {
+      "x": 4,
+      "y": 4
+     },
+     "pinned": true
+    },
+    {
+     "id": "toads",
+     "ref": "wt.obj.toad_tub",
+     "cell": {
+      "x": 7,
+      "y": 7
+     },
+     "pinned": true
+    }
+   ],
+   "narrative": [
+    {
+     "id": "smell",
+     "text_id": "wt.cellar.smell",
+     "who": "all",
+     "area": [
+      {
+       "x": 3,
+       "y": 0,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "chest",
+     "text_id": "wt.cellar.chest",
+     "who": "any",
+     "area": [
+      {
+       "x": 9,
+       "y": 0,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "id": "rest_mountain",
+     "source": "scene_enter",
+     "once": true,
+     "condition": {
+      "flag": "wt_fought_mountain"
+     },
+     "ops": [
+      {
+       "op": "heal",
+       "amount": 15,
+       "target": "party"
+      },
+      {
+       "op": "narrate",
+       "text_id": "wt.cellar.rest_mountain"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "forest",
+   "map_id": "wt.map.forest",
+   "map_version": 1,
+   "name": "Ночной лес под горой",
+   "role": "story",
+   "placements": [
+    {
+     "id": "leshy",
+     "ref": "wt.npc.leshy",
+     "cell": {
+      "x": 4,
+      "y": 5
+     },
+     "pinned": true
+    },
+    {
+     "id": "stump",
+     "ref": "wt.obj.offering_stump",
+     "cell": {
+      "x": 10,
+      "y": 3
+     },
+     "pinned": true
+    },
+    {
+     "id": "spring",
+     "ref": "wt.obj.forest_spring",
+     "cell": {
+      "x": 10,
+      "y": 7
+     },
+     "pinned": true
+    }
+   ],
+   "narrative": [
+    {
+     "id": "circle",
+     "text_id": "wt.forest.circle",
+     "who": "all",
+     "area": [
+      {
+       "x": 0,
+       "y": 10,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "leshy",
+     "text_id": "wt.forest.leshy",
+     "who": "any",
+     "area": [
+      {
+       "x": 3,
+       "y": 4,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "id": "rest_mountain",
+     "source": "scene_enter",
+     "once": true,
+     "condition": {
+      "flag": "wt_fought_mountain"
+     },
+     "ops": [
+      {
+       "op": "heal",
+       "amount": 15,
+       "target": "party"
+      },
+      {
+       "op": "narrate",
+       "text_id": "wt.forest.rest_mountain"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mountain",
+   "map_id": "wt.map.mountain",
+   "map_version": 1,
+   "name": "Лысая гора",
+   "role": "encounter",
+   "placements": [
+    {
+     "id": "dais",
+     "ref": "wt.obj.sabbath_dais",
+     "cell": {
+      "x": 10,
+      "y": 5
+     },
+     "pinned": true
+    },
+    {
+     "id": "bear",
+     "ref": "wt.npc.black_bear",
+     "cell": {
+      "x": 10,
+      "y": 4
+     },
+     "pinned": true
+    },
+    {
+     "id": "katrusya",
+     "ref": "wt.npc.katrusya",
+     "cell": {
+      "x": 16,
+      "y": 5
+     },
+     "pinned": true
+    },
+    {
+     "id": "mother",
+     "ref": "wt.npc.lantsyuzhikha",
+     "cell": {
+      "x": 5,
+      "y": 2
+     },
+     "pinned": true
+    },
+    {
+     "id": "cauldron",
+     "ref": "wt.obj.sabbath_cauldron",
+     "cell": {
+      "x": 6,
+      "y": 4
+     },
+     "pinned": true
+    }
+   ],
+   "narrative": [
+    {
+     "id": "sabbath",
+     "text_id": "wt.mountain.sabbath",
+     "who": "all",
+     "area": [
+      {
+       "x": 8,
+       "y": 10,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "stranger",
+     "text_id": "wt.mountain.stranger",
+     "who": "all",
+     "area": [
+      {
+       "x": 9,
+       "y": 4,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "katrusya",
+     "text_id": "wt.mountain.katrusya",
+     "who": "any",
+     "area": [
+      {
+       "x": 15,
+       "y": 4,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "id": "fight_marked",
+     "source": "scene_enter",
+     "once": true,
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "wt_fought_mountain",
+       "value": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "yard",
+   "map_id": "wt.map.yard",
+   "map_version": 1,
+   "name": "Двор Ланцюжихи",
+   "role": "story",
+   "placements": [
+    {
+     "id": "katrusya",
+     "ref": "wt.npc.katrusya",
+     "cell": {
+      "x": 8,
+      "y": 2
+     },
+     "pinned": true
+    },
+    {
+     "id": "fyodor",
+     "ref": "wt.npc.fyodor",
+     "cell": {
+      "x": 2,
+      "y": 5
+     },
+     "pinned": true
+    },
+    {
+     "id": "fence",
+     "ref": "wt.obj.pot_fence",
+     "cell": {
+      "x": 10,
+      "y": 1
+     },
+     "pinned": true
+    },
+    {
+     "id": "tracks",
+     "ref": "wt.obj.wolf_tracks",
+     "cell": {
+      "x": 14,
+      "y": 8
+     },
+     "pinned": true
+    },
+    {
+     "id": "well",
+     "ref": "wt.obj.yard_well",
+     "cell": {
+      "x": 7,
+      "y": 6
+     },
+     "pinned": true
+    }
+   ],
+   "narrative": [
+    {
+     "id": "dawn",
+     "text_id": "wt.yard.dawn",
+     "who": "all",
+     "area": [
+      {
+       "x": 0,
+       "y": 0,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "confess",
+     "text_id": "wt.yard.confess",
+     "who": "all",
+     "area": [
+      {
+       "x": 7,
+       "y": 1,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "tracks",
+     "text_id": "wt.yard.tracks",
+     "who": "any",
+     "area": [
+      {
+       "x": 13,
+       "y": 7,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "id": "rest_mill",
+     "source": "scene_enter",
+     "once": true,
+     "condition": {
+      "flag": "wt_fought_mill"
+     },
+     "ops": [
+      {
+       "op": "heal",
+       "amount": 15,
+       "target": "party"
+      },
+      {
+       "op": "narrate",
+       "text_id": "wt.yard.rest_mill"
+      }
+     ]
+    },
+    {
+     "id": "rest_mountain",
+     "source": "scene_enter",
+     "once": true,
+     "condition": {
+      "flag": "wt_fought_mountain"
+     },
+     "ops": [
+      {
+       "op": "heal",
+       "amount": 15,
+       "target": "party"
+      },
+      {
+       "op": "narrate",
+       "text_id": "wt.yard.rest_mountain"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mill",
+   "map_id": "wt.map.mill",
+   "map_version": 1,
+   "name": "Мельница у омута",
+   "role": "encounter",
+   "placements": [
+    {
+     "id": "knot",
+     "ref": "wt.obj.oath_knot",
+     "cell": {
+      "x": 12,
+      "y": 4
+     },
+     "pinned": true
+    },
+    {
+     "id": "wolf_mother",
+     "ref": "wt.enemy.she_wolf",
+     "cell": {
+      "x": 2,
+      "y": 2
+     },
+     "pinned": true
+    },
+    {
+     "id": "vodyanoy",
+     "ref": "wt.npc.vodyanoy",
+     "cell": {
+      "x": 10,
+      "y": 3
+     },
+     "pinned": true
+    },
+    {
+     "id": "wheel",
+     "ref": "wt.obj.mill_wheel",
+     "cell": {
+      "x": 5,
+      "y": 8
+     },
+     "pinned": true
+    }
+   ],
+   "narrative": [
+    {
+     "id": "pond",
+     "text_id": "wt.mill.pond",
+     "who": "all",
+     "area": [
+      {
+       "x": 0,
+       "y": 0,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    },
+    {
+     "id": "master",
+     "text_id": "wt.mill.master",
+     "who": "any",
+     "area": [
+      {
+       "x": 9,
+       "y": 2,
+       "w": 3,
+       "h": 3
+      }
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "id": "give_she_wolf",
+     "source": "scene_enter",
+     "ops": [
+      {
+       "op": "start_quest",
+       "quest": "wt.q.she_wolf"
+      }
+     ],
+     "once": true
+    },
+    {
+     "id": "fight_marked",
+     "source": "scene_enter",
+     "once": true,
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "wt_fought_mill",
+       "value": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "epilogue",
+   "map_id": "wt.map.epilogue",
+   "map_version": 1,
+   "name": "Рассвет над Подгорьем",
+   "role": "terminal",
+   "placements": [],
+   "narrative": [
+    {
+     "id": "dawn",
+     "text_id": "wt.epilogue.dawn",
+     "who": "all"
+    }
+   ],
+   "outcome": "victory"
+  }
+ ],
+ "transitions": [
+  {
+   "id": "fair_to_hut",
+   "from_scene": "fair",
+   "from_point": "to_hut",
+   "to_scene": "hut",
+   "to_point": "entry",
+   "condition": {
+    "flag": "wt_wedding"
+   },
+   "two_way": true
+  },
+  {
+   "id": "hut_to_cellar",
+   "from_scene": "hut",
+   "from_point": "to_cellar",
+   "to_scene": "cellar",
+   "to_point": "entry",
+   "condition": {
+    "flag": "wt_saw_flight"
+   },
+   "two_way": true
+  },
+  {
+   "id": "cellar_to_mountain",
+   "from_scene": "cellar",
+   "from_point": "to_mountain",
+   "to_scene": "mountain",
+   "to_point": "entry",
+   "condition": {
+    "has_item": "wt.obj.flying_salve"
+   },
+   "two_way": true
+  },
+  {
+   "id": "cellar_to_forest",
+   "from_scene": "cellar",
+   "from_point": "to_forest",
+   "to_scene": "forest",
+   "to_point": "entry",
+   "condition": {},
+   "two_way": true
+  },
+  {
+   "id": "forest_to_mountain",
+   "from_scene": "forest",
+   "from_point": "to_mountain",
+   "to_scene": "mountain",
+   "to_point": "entry",
+   "condition": {
+    "flag": "wt_leshy_path"
+   },
+   "two_way": true
+  },
+  {
+   "id": "mountain_to_yard",
+   "from_scene": "mountain",
+   "from_point": "to_yard",
+   "to_scene": "yard",
+   "to_point": "entry",
+   "condition": {
+    "flag": "wt_rescued"
+   },
+   "two_way": true
+  },
+  {
+   "id": "yard_to_mill",
+   "from_scene": "yard",
+   "from_point": "to_mill",
+   "to_scene": "mill",
+   "to_point": "entry",
+   "condition": {
+    "flag": "wt_oath_known"
+   },
+   "two_way": true
+  },
+  {
+   "id": "mill_to_epilogue",
+   "from_scene": "mill",
+   "from_point": "to_epilogue",
+   "to_scene": "epilogue",
+   "to_point": "entry",
+   "condition": {
+    "quest_done": "wt.q.oath"
+   },
+   "two_way": false
+  }
+ ],
+ "quests": [
+  {
+   "quest": "wt.q.cow",
+   "assigned_to": "party"
+  },
+  {
+   "quest": "wt.q.domovoi",
+   "assigned_to": "party"
+  },
+  {
+   "quest": "wt.q.night_secret",
+   "assigned_to": "party"
+  },
+  {
+   "quest": "wt.q.sabbath",
+   "assigned_to": "party"
+  },
+  {
+   "quest": "wt.q.she_wolf",
+   "assigned_to": "party"
+  },
+  {
+   "quest": "wt.q.oath",
+   "assigned_to": "party"
+  }
+ ]
+}

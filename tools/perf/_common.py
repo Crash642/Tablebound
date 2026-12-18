@@ -32,6 +32,8 @@ for p in (BACKEND, BACKEND / "tests"):
         sys.path.insert(0, str(p))
 
 from fastapi.testclient import TestClient  # noqa: E402
+from app.game import builtin_campaigns as _bc  # noqa: E402
+_bc.EXTRA_DIRS[:] = [ROOT / "backend" / "tests" / "fixtures" / "campaigns"]   # measured on the regression fixtures
 from sqlalchemy import event  # noqa: E402
 
 P = "/api/v2/play"

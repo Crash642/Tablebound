@@ -19,6 +19,7 @@ through the store services and publishes each campaign once (idempotent; existin
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -33,6 +34,10 @@ from app.game.world import Campaign, CampaignVersion, Issue, MapDef
 ROOT = Path(__file__).resolve().parents[2] / "content"
 CAMPAIGNS_DIR = ROOT / "campaigns"
 CORE_DIR = ROOT / "library" / "core"
+# Extra campaign folders searched after CAMPAIGNS_DIR. Empty in the product; the regression suite adds its
+# fixture campaigns (backend/tests/fixtures/campaigns) here, so they are never shipped or installed for players.
+# The end-to-end suites pass the same folder to a real server through TABLETOP_EXTRA_CAMPAIGNS (os.pathsep list).
+EXTRA_DIRS: list[Path] = [Path(x) for x in os.environ.get("TABLETOP_EXTRA_CAMPAIGNS", "").split(os.pathsep) if x]
 _DEF = TypeAdapter(Definition)
 
 
@@ -91,11 +96,16 @@ def core_catalog() -> Catalog:
 
 # ------------------------------------------------------------------------------ loading
 
+def _dirs(root: Path | None) -> list[Path]:
+    return [root] if root is not None else [CAMPAIGNS_DIR, *EXTRA_DIRS]
+
+
 def builtin_ids(root: Path | None = None) -> list[str]:
-    root = root or CAMPAIGNS_DIR
-    if not root.is_dir():
-        return []
-    return sorted(p.name for p in root.iterdir() if (p / "campaign.json").is_file())
+    out: set[str] = set()
+    for r in _dirs(root):
+        if r.is_dir():
+            out |= {p.name for p in r.iterdir() if (p / "campaign.json").is_file()}
+    return sorted(out)
 
 
 def _read(path: Path) -> Any:
@@ -107,7 +117,7 @@ def _read(path: Path) -> Any:
 
 def load_builtin(cid: str, root: Path | None = None, *, variant: str | None = None) -> Builtin:
     """Load one campaign folder (or one of its ``variants/<name>.json`` drafts with the same maps/defs)."""
-    d = (root or CAMPAIGNS_DIR) / cid
+    d = next((r / cid for r in _dirs(root) if (r / cid).is_dir()), _dirs(root)[0] / cid)
     src = d / "campaign.json" if variant is None else d / "variants" / f"{variant}.json"
     if not src.is_file():
         raise BuiltinError(f"campaign '{cid}'{'' if variant is None else ' variant ' + variant} not found")

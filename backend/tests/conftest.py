@@ -3,7 +3,13 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
+from pathlib import Path
+
+from app.game import builtin_campaigns
 from app.main import create_app
+
+# the regression campaigns are test fixtures, never shipped: the suite installs them next to the product ones
+builtin_campaigns.EXTRA_DIRS[:] = [Path(__file__).resolve().parent / "fixtures" / "campaigns"]
 from app.services.lan import mark_lan
 
 

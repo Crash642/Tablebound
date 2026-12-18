@@ -25,6 +25,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "backend" / "tests")]
 
 from app.game.builtin_campaigns import load_builtin, publish_builtin  # noqa: E402
+from app.game import builtin_campaigns as _bc  # noqa: E402
+_bc.EXTRA_DIRS[:] = [ROOT / "backend" / "tests" / "fixtures" / "campaigns"]   # measured on the regression fixtures
 from app.game.catalog import EncounterDef  # noqa: E402
 from app.game.engine import Actor, build_context, hero_preview  # noqa: E402
 

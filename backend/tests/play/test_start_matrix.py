@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from app.game.builtin_campaigns import CAMPAIGNS_DIR, builtin_ids
+from app.game.builtin_campaigns import builtin_ids, load_builtin
 
 from .conftest import P
 
@@ -16,7 +16,7 @@ CAMPAIGNS = builtin_ids()
 
 
 def _listed(cid: str) -> list[str]:
-    return json.loads((CAMPAIGNS_DIR / cid / "campaign.json").read_text(encoding="utf-8"))["party"]["hero_templates"]
+    return json.loads((load_builtin(cid).path / "campaign.json").read_text(encoding="utf-8"))["party"]["hero_templates"]
 
 
 @pytest.mark.parametrize("cid", CAMPAIGNS)

@@ -1,0 +1,3291 @@
+{
+ "campaign": "shadow_kingdom",
+ "definitions": [
+  {
+   "id": "sk.obj.rose_cart",
+   "version": 1,
+   "name": "Тележка цветочницы",
+   "description": "",
+   "flavor": "Деревянная тележка, доверху наполненная свежими розами и ароматными травами. В густом аромате прячется прохлада утренней росы.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "world_object",
+   "subtype": "container",
+   "portable": false,
+   "states": [
+    "closed",
+    "open"
+   ],
+   "initial_state": "closed",
+   "blocks_movement": {},
+   "interactions": [
+    {
+     "action": "open",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": null,
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": null,
+     "consumes_key": false,
+     "to_state": null,
+     "ops": []
+    }
+   ],
+   "fill_group": "group.fill.herbs",
+   "fill_count": 2,
+   "trap": [],
+   "trap_detect": null,
+   "trap_save": null,
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.obj.street_fountain",
+   "version": 1,
+   "name": "Фонтан со змеиной чашей",
+   "description": "",
+   "flavor": "Старый каменный фонтан, украшенный резьбой в виде чешуйчатой змеи. Вода в нем едва журчит, отражая золотые шпили города.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "world_object",
+   "subtype": "environment",
+   "portable": false,
+   "states": [
+    "default"
+   ],
+   "initial_state": "default",
+   "blocks_movement": {
+    "default": true
+   },
+   "interactions": [
+    {
+     "action": "read",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": null,
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": null,
+     "consumes_key": false,
+     "to_state": null,
+     "ops": []
+    }
+   ],
+   "fill_group": null,
+   "fill_count": 0,
+   "trap": [],
+   "trap_detect": null,
+   "trap_save": null,
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.obj.feast_table",
+   "version": 1,
+   "name": "Стол пира пиктов",
+   "description": "",
+   "flavor": "Длинный стол, ломящийся от яств. Кувшины с вином и дымящиеся блюда ждут гостей под открытым небом.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "world_object",
+   "subtype": "container",
+   "portable": false,
+   "states": [
+    "closed",
+    "open"
+   ],
+   "initial_state": "closed",
+   "blocks_movement": {},
+   "interactions": [
+    {
+     "action": "open",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": null,
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": null,
+     "consumes_key": false,
+     "to_state": null,
+     "ops": []
+    }
+   ],
+   "fill_group": "group.fill.kitchen",
+   "fill_count": 2,
+   "trap": [],
+   "trap_detect": null,
+   "trap_save": null,
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.obj.spice_tree",
+   "version": 1,
+   "name": "Пряное дерево у ограды",
+   "description": "",
+   "flavor": "Густое дерево с резким, терпким ароматом. Его ветви тянутся вдоль высокой стены, создавая идеальное укрытие для тех, кто хочет остаться незамеченным.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "world_object",
+   "subtype": "environment",
+   "portable": false,
+   "states": [
+    "default"
+   ],
+   "initial_state": "default",
+   "blocks_movement": {
+    "default": true
+   },
+   "interactions": [
+    {
+     "action": "search",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": null,
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": {
+      "stat": "perception",
+      "difficulty": "normal",
+      "tool_group": null,
+      "tool_required": false
+     },
+     "consumes_key": false,
+     "to_state": null,
+     "ops": [
+      {
+       "op": "give_item",
+       "item": "consumable.elixir.keen_weak",
+       "group": null,
+       "count": 1
+      }
+     ]
+    }
+   ],
+   "fill_group": null,
+   "fill_count": 0,
+   "trap": [],
+   "trap_detect": null,
+   "trap_save": null,
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.obj.dragon_armlet",
+   "version": 1,
+   "name": "Браслет с крылатым драконом",
+   "description": "",
+   "flavor": "Изящное золотое украшение. Дракон трижды обвивает запястье, а его рубиновые рога зловеще поблескивают на свету. Знак высшего доверия от Ка-ну.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "world_object",
+   "subtype": "key",
+   "portable": true,
+   "states": [
+    "default"
+   ],
+   "initial_state": "default",
+   "blocks_movement": {},
+   "interactions": [
+    {
+     "action": "take",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": null,
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": null,
+     "consumes_key": false,
+     "to_state": null,
+     "ops": []
+    }
+   ],
+   "fill_group": null,
+   "fill_count": 0,
+   "trap": [],
+   "trap_detect": null,
+   "trap_save": null,
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.npc.brule",
+   "version": 1,
+   "name": "Брул Копьеметатель",
+   "description": "",
+   "flavor": "Дикий, резкий, пахнет костром и кожей. Его взгляд постоянно сканирует толпу, словно ищет врага среди друзей.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "npc",
+   "role": "companion",
+   "body": null,
+   "dialogues": [
+    "sk.dlg.brule"
+   ],
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.dlg.brule",
+   "version": 1,
+   "name": "Разговор с Брулом",
+   "description": "",
+   "flavor": "Пикт говорит коротко, чеканя слова, словно удары копья.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "dialogue",
+   "universal": false,
+   "start": "start",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Брул",
+     "text": "Чего уставился, атлант? В Валузии слишком много пафоса и слишком мало дела.",
+     "options": [
+      {
+       "id": "invite",
+       "text": "Передать, что мы придём на пир",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": "sk_invited",
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "sk_invited",
+         "value": true
+        }
+       ],
+       "fail_ops": [],
+       "next": "end"
+      },
+      {
+       "id": "night_meeting",
+       "text": "Показать браслет с драконом",
+       "condition": {
+        "has_item": "sk.obj.dragon_armlet",
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [],
+       "fail_ops": [],
+       "next": "password"
+      },
+      {
+       "id": "remind",
+       "text": "Напомнить о клятве",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": "sk.q.eighteen"
+       },
+       "check": null,
+       "ops": [],
+       "fail_ops": [],
+       "next": "oath_remind"
+      },
+      {
+       "id": "leave",
+       "text": "Уйти",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [],
+       "fail_ops": [],
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "password",
+     "speaker": "Брул",
+     "text": "Ка нама каа ладжерама. Теперь слушай: змеелюди повсюду. Они носят маски людей, но их суть — яд. Клянусь, если один из нас падет в их лапы, мы должны убить друг друга.",
+     "options": [
+      {
+       "id": "accept_oath",
+       "text": "Принять клятву",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "sk_password",
+         "value": true
+        },
+        {
+         "op": "set_flag",
+         "flag": "sk_oath",
+         "value": true
+        }
+       ],
+       "fail_ops": [],
+       "next": "end"
+      }
+     ]
+    },
+    {
+     "id": "oath_remind",
+     "speaker": "Брул",
+     "text": "Меч всегда должен быть наготове. Змеи не уходят, они просто ждут, когда ты моргнёшь.",
+     "options": [
+      {
+       "id": "end",
+       "text": "Покинуть Брула",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [],
+       "fail_ops": [],
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "end",
+     "speaker": "Брул",
+     "text": "Ступай.",
+     "options": [
+      {
+       "id": "finish",
+       "text": "Закончить разговор",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [],
+       "fail_ops": [],
+       "next": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sk.npc.herald",
+   "version": 1,
+   "name": "Королевский глашатай",
+   "description": "",
+   "flavor": "Человек в алом, чей голос звучит громче, чем здравый смысл.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "npc",
+   "role": "villager",
+   "body": null,
+   "dialogues": [
+    "sk.dlg.herald"
+   ],
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.dlg.herald",
+   "version": 1,
+   "name": "Сплетни глашатая",
+   "description": "",
+   "flavor": "Глашатай переходит на заговорщицкий шепот, озираясь по сторонам.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "dialogue",
+   "universal": false,
+   "start": "start",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Глашатай",
+     "text": "Слыхали? Ночью у покоев короля стражу меняли трижды. Будто кто-то боится собственной тени!",
+     "options": [
+      {
+       "id": "ask_details",
+       "text": "Разузнать подробнее",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [
+        {
+         "op": "start_quest",
+         "quest": "sk.q.eighteen"
+        }
+       ],
+       "fail_ops": [],
+       "next": "end"
+      },
+      {
+       "id": "intellect_check",
+       "text": "Попытаться понять истинную причину",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": {
+        "stat": "intellect",
+        "difficulty": "normal",
+        "tool_group": null,
+        "tool_required": false
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "sk_rumor_passages",
+         "value": true
+        }
+       ],
+       "fail_ops": [],
+       "next": "end"
+      },
+      {
+       "id": "ignore",
+       "text": "Игнорировать",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [],
+       "fail_ops": [],
+       "next": "end"
+      }
+     ]
+    },
+    {
+     "id": "end",
+     "speaker": "Глашатай",
+     "text": "Ну, как знаете. Но в столице всё чаще пахнет джунглями...",
+     "options": [
+      {
+       "id": "finish",
+       "text": "Уйти",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [],
+       "fail_ops": [],
+       "next": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sk.q.eighteen",
+   "version": 1,
+   "name": "Восемнадцать стражей",
+   "description": "",
+   "flavor": "Странная тишина воцарилась там, где раньше кипела жизнь элитного отряда.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "quest",
+   "activation": "trigger",
+   "objective": {
+    "type": "interact",
+    "target": "sk.obj.slain_guards",
+    "group": null,
+    "count": 1,
+    "area": null,
+    "flag": null,
+    "instruction": "",
+    "self_confirm": false
+   },
+   "rewards": [],
+   "secret": false,
+   "optional": true
+  },
+  {
+   "id": "sk.npc.kanu",
+   "version": 1,
+   "name": "Ка-ну, посол пиктов",
+   "description": "",
+   "flavor": "Старый, хитрый, с глазами, которые видели слишком много смертей.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "npc",
+   "role": "quest_giver",
+   "body": null,
+   "dialogues": [
+    "sk.dlg.kanu"
+   ],
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.dlg.kanu",
+   "version": 1,
+   "name": "Беседа с Ка-ну",
+   "description": "",
+   "flavor": "Запах вина смешивается с тяжелым ароматом экзотических цветов.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "dialogue",
+   "universal": false,
+   "start": "start",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Ка-ну",
+     "text": "Вино сегодня чудесное, не находите? Но не расслабляйтесь. Королю грозит смерть от тех, о ком в Валузии принято молчать.",
+     "options": [
+      {
+       "id": "take_armlet",
+       "text": "Принять знак доверия",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [
+        {
+         "op": "give_item",
+         "item": "sk.obj.dragon_armlet",
+         "group": null,
+         "count": 1
+        },
+        {
+         "op": "set_flag",
+         "flag": "sk_saw_gem",
+         "value": true
+        }
+       ],
+       "fail_ops": [],
+       "next": "end"
+      },
+      {
+       "id": "perception_check",
+       "text": "Присмотреться к его поведению",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": {
+        "stat": "perception",
+        "difficulty": "normal",
+        "tool_group": null,
+        "tool_required": false
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "sk_kanu_spies",
+         "value": true
+        }
+       ],
+       "fail_ops": [],
+       "next": "end"
+      },
+      {
+       "id": "council_check",
+       "text": "Спросить о настоящем короле",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": "sk.q.eighteen"
+       },
+       "check": null,
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "sk_kanu_names_king",
+         "value": true
+        }
+       ],
+       "fail_ops": [],
+       "next": "end"
+      },
+      {
+       "id": "leave",
+       "text": "Уйти",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [],
+       "fail_ops": [],
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "end",
+     "speaker": "Ка-ну",
+     "text": "Берегите себя. И помните, что маски могут быть очень убедительными.",
+     "options": [
+      {
+       "id": "finish",
+       "text": "Закончить",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [],
+       "fail_ops": [],
+       "next": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sk.npc.pict_chief",
+   "version": 1,
+   "name": "Пиктский вождь на пиру",
+   "description": "",
+   "flavor": "Он выглядит чужаком в этом золотом блеске, его перья кажутся слишком яркими для этих стен.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "npc",
+   "role": "traveler",
+   "body": null,
+   "dialogues": [
+    "sk.dlg.pict_chief"
+   ],
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.dlg.pict_chief",
+   "version": 1,
+   "name": "Слова пиктского вождя",
+   "description": "",
+   "flavor": "Голос вождя звучит глухо и тяжело.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "dialogue",
+   "universal": false,
+   "start": "start",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Вождь",
+     "text": "Наши предки проливали кровь за эти земли, и наши потомки не забудут вражды. Но если пикт дал слово — держись его, даже если мир рухнет.",
+     "options": [
+      {
+       "id": "finish",
+       "text": "Уйти",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [],
+       "fail_ops": [],
+       "next": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sk.obj.study_shelves",
+   "version": 1,
+   "name": "Полки с пергаментами",
+   "description": "",
+   "flavor": "Ряды пыльных фолиантов и свернутых в свитки пергаментов, пахнущих старой кожей и чернилами.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "world_object",
+   "subtype": "container",
+   "portable": false,
+   "states": [
+    "closed",
+    "open"
+   ],
+   "initial_state": "closed",
+   "blocks_movement": {},
+   "interactions": [
+    {
+     "action": "search",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": null,
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": {
+      "stat": "intellect",
+      "difficulty": "easy",
+      "tool_group": null,
+      "tool_required": false
+     },
+     "consumes_key": false,
+     "to_state": null,
+     "ops": [
+      {
+       "op": "give_item",
+       "item": "sk.obj.study_shelves",
+       "group": "group.fill.library",
+       "count": 2
+      }
+     ]
+    }
+   ],
+   "fill_group": null,
+   "fill_count": 0,
+   "trap": [],
+   "trap_detect": null,
+   "trap_save": null,
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.obj.door_slit",
+   "version": 1,
+   "name": "Глазок в двери кабинета",
+   "description": "",
+   "flavor": "Узкая щель в массивном дереве, позволяющая заглянуть в коридор.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "world_object",
+   "subtype": "story_object",
+   "portable": false,
+   "states": [
+    "default"
+   ],
+   "initial_state": "default",
+   "blocks_movement": {},
+   "interactions": [
+    {
+     "action": "read",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": null,
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": null,
+     "consumes_key": false,
+     "to_state": null,
+     "ops": [
+      {
+       "op": "narrate",
+       "text_id": "sk.narration.saw_guards"
+      },
+      {
+       "op": "set_flag",
+       "flag": "sk_saw_guards",
+       "value": true
+      }
+     ]
+    }
+   ],
+   "fill_group": null,
+   "fill_count": 0,
+   "trap": [],
+   "trap_detect": null,
+   "trap_save": null,
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.obj.secret_panel",
+   "version": 1,
+   "name": "Потайная панель кабинета",
+   "description": "",
+   "flavor": "Резная панель в стене, которая кажется слишком ровной для обычного декора.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "world_object",
+   "subtype": "door",
+   "portable": false,
+   "states": [
+    "closed",
+    "open"
+   ],
+   "initial_state": "closed",
+   "blocks_movement": {
+    "closed": true
+   },
+   "interactions": [
+    {
+     "action": "open",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": "sk_password",
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": null,
+     "consumes_key": false,
+     "to_state": null,
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "sk_panel_open",
+       "value": true
+      },
+      {
+       "op": "set_flag",
+       "flag": "sk_panel_open",
+       "value": true
+      }
+     ]
+    },
+    {
+     "action": "search",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": null,
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": {
+      "stat": "perception",
+      "difficulty": "normal",
+      "tool_group": null,
+      "tool_required": false
+     },
+     "consumes_key": false,
+     "to_state": null,
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "sk_panel_open",
+       "value": true
+      }
+     ]
+    },
+    {
+     "action": "force",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": null,
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": {
+      "stat": "strength",
+      "difficulty": "hard",
+      "tool_group": null,
+      "tool_required": false
+     },
+     "consumes_key": false,
+     "to_state": null,
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "sk_panel_open",
+       "value": true
+      }
+     ]
+    }
+   ],
+   "fill_group": null,
+   "fill_count": 0,
+   "trap": [],
+   "trap_detect": null,
+   "trap_save": null,
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.obj.slain_guards",
+   "version": 1,
+   "name": "Тела восемнадцати стражей",
+   "description": "",
+   "flavor": "Мрачное зрелище: фигуры в алых плащах неподвижно застыли у подножия лестницы.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "world_object",
+   "subtype": "story_object",
+   "portable": false,
+   "states": [
+    "default"
+   ],
+   "initial_state": "default",
+   "blocks_movement": {},
+   "interactions": [
+    {
+     "action": "search",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": null,
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": null,
+     "consumes_key": false,
+     "to_state": null,
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "sk_saw_bodies",
+       "value": true
+      }
+     ]
+    }
+   ],
+   "fill_group": null,
+   "fill_count": 0,
+   "trap": [],
+   "trap_detect": null,
+   "trap_save": null,
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.obj.spy_door",
+   "version": 1,
+   "name": "Потайная дверь со щелью",
+   "description": "",
+   "flavor": "Старая дверь, в которой видна тонкая полоска света из соседнего помещения.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "world_object",
+   "subtype": "story_object",
+   "portable": false,
+   "states": [
+    "default"
+   ],
+   "initial_state": "default",
+   "blocks_movement": {},
+   "interactions": [
+    {
+     "action": "read",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": null,
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": null,
+     "consumes_key": false,
+     "to_state": null,
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "sk_saw_dagger",
+       "value": true
+      },
+      {
+       "op": "start_quest",
+       "quest": "sk.q.eighteen"
+      }
+     ]
+    }
+   ],
+   "fill_group": null,
+   "fill_count": 0,
+   "trap": [],
+   "trap_detect": null,
+   "trap_save": null,
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.obj.passage_niche",
+   "version": 1,
+   "name": "Ниша в тайном ходе",
+   "description": "",
+   "flavor": "Неглубокое углубление в стене, забитое старым хламом.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "world_object",
+   "subtype": "container",
+   "portable": false,
+   "states": [
+    "closed",
+    "open"
+   ],
+   "initial_state": "closed",
+   "blocks_movement": {},
+   "interactions": [
+    {
+     "action": "search",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": null,
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": {
+      "stat": "perception",
+      "difficulty": "easy",
+      "tool_group": null,
+      "tool_required": false
+     },
+     "consumes_key": false,
+     "to_state": null,
+     "ops": [
+      {
+       "op": "give_item",
+       "item": "sk.obj.passage_niche",
+       "group": "group.fill.supplies",
+       "count": 2
+      }
+     ]
+    }
+   ],
+   "fill_group": null,
+   "fill_count": 0,
+   "trap": [],
+   "trap_detect": null,
+   "trap_save": null,
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.obj.tu_door",
+   "version": 1,
+   "name": "Дверь в покои Ту",
+   "description": "",
+   "flavor": "Тяжелая, окованная темным металлом дверь, за которой царит тишина.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "world_object",
+   "subtype": "door",
+   "portable": false,
+   "states": [
+    "locked",
+    "open"
+   ],
+   "initial_state": "locked",
+   "blocks_movement": {
+    "locked": true
+   },
+   "interactions": [
+    {
+     "action": "pick_lock",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": null,
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": {
+      "stat": "dexterity",
+      "difficulty": "normal",
+      "tool_group": null,
+      "tool_required": false
+     },
+     "consumes_key": false,
+     "to_state": null,
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "sk_tu_door_open",
+       "value": true
+      }
+     ]
+    },
+    {
+     "action": "force",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": null,
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": {
+      "stat": "strength",
+      "difficulty": "normal",
+      "tool_group": null,
+      "tool_required": false
+     },
+     "consumes_key": false,
+     "to_state": null,
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "sk_tu_door_open",
+       "value": true
+      }
+     ]
+    }
+   ],
+   "fill_group": null,
+   "fill_count": 0,
+   "trap": [],
+   "trap_detect": null,
+   "trap_save": null,
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.obj.drug_brazier",
+   "version": 1,
+   "name": "Дурманящая жаровня",
+   "description": "",
+   "flavor": "Из чаши жаровни вьется густой, сладковатый дым, затуманивающий рассудок.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "world_object",
+   "subtype": "mechanism",
+   "portable": false,
+   "states": [
+    "default"
+   ],
+   "initial_state": "default",
+   "blocks_movement": {},
+   "interactions": [
+    {
+     "action": "use",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": null,
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": null,
+     "consumes_key": false,
+     "to_state": null,
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "sk_brazier_out",
+       "value": true
+      },
+      {
+       "op": "start_quest",
+       "quest": "sk.q.eighteen"
+      }
+     ]
+    }
+   ],
+   "fill_group": null,
+   "fill_count": 0,
+   "trap": [],
+   "trap_detect": null,
+   "trap_save": null,
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.obj.seal_coffer",
+   "version": 1,
+   "name": "Сундук с печатями советника",
+   "description": "",
+   "flavor": "Массивный кофр, запертый на сложный замок.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "world_object",
+   "subtype": "container",
+   "portable": false,
+   "states": [
+    "locked",
+    "open"
+   ],
+   "initial_state": "locked",
+   "blocks_movement": {},
+   "interactions": [
+    {
+     "action": "pick_lock",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": null,
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": {
+      "stat": "dexterity",
+      "difficulty": "normal",
+      "tool_group": null,
+      "tool_required": false
+     },
+     "consumes_key": false,
+     "to_state": null,
+     "ops": [
+      {
+       "op": "give_item",
+       "item": "sk.obj.seal_coffer",
+       "group": "group.fill.jewelry",
+       "count": 2
+      }
+     ]
+    }
+   ],
+   "fill_group": null,
+   "fill_count": 0,
+   "trap": [],
+   "trap_detect": null,
+   "trap_save": null,
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.obj.tapestry_nook",
+   "version": 1,
+   "name": "Гобелен в тёмной нише",
+   "description": "",
+   "flavor": "Тяжёлая ткань, скрывающая проход в стене. Идеальное место, чтобы затаиться.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "world_object",
+   "subtype": "environment",
+   "portable": false,
+   "states": [
+    "default"
+   ],
+   "initial_state": "default",
+   "blocks_movement": {
+    "default": true
+   },
+   "interactions": [
+    {
+     "action": "use",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": null,
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": null,
+     "consumes_key": false,
+     "to_state": null,
+     "ops": []
+    }
+   ],
+   "fill_group": null,
+   "fill_count": 0,
+   "trap": [],
+   "trap_detect": null,
+   "trap_save": null,
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.obj.candle_stand",
+   "version": 1,
+   "name": "Подставка со свечой",
+   "description": "",
+   "flavor": "Одинокая свеча, чей огонек едва разгоняет тьму коридора.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "world_object",
+   "subtype": "environment",
+   "portable": false,
+   "states": [
+    "default"
+   ],
+   "initial_state": "default",
+   "blocks_movement": {
+    "default": true
+   },
+   "interactions": [],
+   "fill_group": null,
+   "fill_count": 0,
+   "trap": [],
+   "trap_detect": null,
+   "trap_save": null,
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.enemy.serpent_priest",
+   "version": 1,
+   "name": "Змеежрец в сером",
+   "description": "",
+   "flavor": "Серая фигура, словно скользящая вдоль стен, движется неестественно плавно. Маска скрывает лицо, но в прорезях глаз мерцает холодный, нечеловеческий блеск.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "enemy",
+   "subtype": "serpent_kin",
+   "role": "skirmisher",
+   "body": {
+    "stats": {
+     "strength": 2,
+     "dexterity": 4,
+     "endurance": 2,
+     "intellect": 3,
+     "perception": 3,
+     "luck": 1
+    },
+    "hp": 15,
+    "attacks": [
+     {
+      "name": "Удар ритуальным кинжалом",
+      "stat": "dexterity",
+      "range": 1,
+      "damage": 4,
+      "accuracy": 0,
+      "on_hit": []
+     }
+    ],
+    "abilities": []
+   },
+   "behaviour": {
+    "profile": "aggressive",
+    "weights": {
+     "attack": 4.0,
+     "advance": 3.0,
+     "hold": 1.0
+    }
+   },
+   "loot_group": null,
+   "campaign_bound": true,
+   "threat": null
+  },
+  {
+   "id": "sk.enemy.false_tu",
+   "version": 1,
+   "name": "Змей в облике Ту",
+   "description": "",
+   "flavor": "Советник Ту кажется подозрительно неподвижным. Его движения резкие, а в руке зажат кинжал, готовый вонзиться в спину любому, кто осмелится подойти к ложу.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "enemy",
+   "subtype": "serpent_kin",
+   "role": "elite",
+   "body": {
+    "stats": {
+     "strength": 3,
+     "dexterity": 3,
+     "endurance": 4,
+     "intellect": 2,
+     "perception": 2,
+     "luck": 1
+    },
+    "hp": 28,
+    "attacks": [
+     {
+      "name": "Предательский выпад",
+      "stat": "dexterity",
+      "range": 1,
+      "damage": 5,
+      "accuracy": 0,
+      "on_hit": []
+     }
+    ],
+    "abilities": []
+   },
+   "behaviour": {
+    "profile": "aggressive",
+    "weights": {
+     "attack": 5.0,
+     "advance": 2.0,
+     "hold": 1.0
+    }
+   },
+   "loot_group": null,
+   "campaign_bound": true,
+   "threat": null
+  },
+  {
+   "id": "sk.npc.kull",
+   "version": 1,
+   "name": "Кулл, король Валузии",
+   "description": "",
+   "flavor": "Могучий атлант с тяжелым взглядом. В его осанке сквозит непоколебимая уверенность, а каждое слово весит больше, чем стальной меч на его поясе.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "npc",
+   "role": "story",
+   "body": null,
+   "dialogues": [
+    "sk.dlg.kull"
+   ],
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.dlg.kull",
+   "version": 1,
+   "name": "Слово короля Кулла",
+   "description": "",
+   "flavor": "Король не любит лишних слов, но его внимание сейчас приковано к происходящему.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "dialogue",
+   "universal": false,
+   "start": "start",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Кулл",
+     "text": "Кто посмел войти без стука в мои покои? Говори, зачем явились.",
+     "options": [
+      {
+       "id": "show_armlet",
+       "text": "Показать золотой браслет с драконом",
+       "condition": {
+        "has_item": "sk.obj.dragon_armlet",
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "sk_king_trusts",
+         "value": true
+        },
+        {
+         "op": "narrate",
+         "text_id": "sk.king_trusts_msg"
+        }
+       ],
+       "fail_ops": [],
+       "next": "trusted"
+      },
+      {
+       "id": "to_council_hall",
+       "text": "Поговорить о другом",
+       "condition": {
+        "quest_done": "sk.q.night_knife"
+       },
+       "ops": [],
+       "next": "council_hall"
+      },
+      {
+       "id": "ask_why",
+       "text": "Объяснить цель визита",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [],
+       "fail_ops": [],
+       "next": "neutral"
+      }
+     ]
+    },
+    {
+     "id": "trusted",
+     "speaker": "Кулл",
+     "text": "Этот браслет... Ка-ну обещал, что пришлет вестника. Проходите, я слушаю.",
+     "options": []
+    },
+    {
+     "id": "neutral",
+     "speaker": "Кулл",
+     "text": "Меньше слов, больше дела. Валузия не терпит праздных разговоров.",
+     "options": []
+    },
+    {
+     "id": "council_hall",
+     "speaker": "Кулл",
+     "text": "В этом зале пахнет не только благовониями, но и чем-то гнилым. Я чувствую это кожей.",
+     "options": [
+      {
+       "id": "go_to_council",
+       "text": "Предложить немедленно созвать совет",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": "sk.q.night_knife"
+       },
+       "check": null,
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "sk_council_called",
+         "value": true
+        }
+       ],
+       "fail_ops": [],
+       "next": "council_called"
+      },
+      {
+       "id": "observe_council",
+       "text": "Внимательно осмотреть советников",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": "sk.q.night_knife"
+       },
+       "check": {
+        "stat": "perception",
+        "difficulty": "normal",
+        "tool_group": null,
+        "tool_required": false
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "sk_warned",
+         "value": true
+        }
+       ],
+       "fail_ops": [
+        {
+         "op": "narrate",
+         "text_id": "sk.king_suspicion"
+        }
+       ],
+       "next": "council_warned"
+      }
+     ]
+    },
+    {
+     "id": "council_called",
+     "speaker": "Кулл",
+     "text": "Да будет так. Пусть выйдут все. Посмотрим, чьи маски треснут первыми.",
+     "options": []
+    },
+    {
+     "id": "council_warned",
+     "speaker": "Кулл",
+     "text": "Ты прав... Их глаза не двигаются. Они словно застыли в камне. Будьте наготове.",
+     "options": []
+    }
+   ]
+  },
+  {
+   "id": "sk.npc.eallal_ghost",
+   "version": 1,
+   "name": "Призрак короля Эаллала",
+   "description": "",
+   "flavor": "Полупрозрачный силуэт, окутанный дымкой веков. Его глаза светятся холодным, потусторонним светом, в котором читается бесконечная скорбь.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "npc",
+   "role": "story",
+   "body": null,
+   "dialogues": [
+    "sk.dlg.eallal"
+   ],
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.dlg.eallal",
+   "version": 1,
+   "name": "Безмолвие Эаллала",
+   "description": "",
+   "flavor": "Призрак не произносит ни звука, но его присутствие давит на разум.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "dialogue",
+   "universal": false,
+   "start": "start",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Эаллал",
+     "text": "...",
+     "options": [
+      {
+       "id": "call_name",
+       "text": "Обратиться к нему по имени",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [
+        {
+         "op": "start_quest",
+         "quest": "sk.q.eallal"
+        }
+       ],
+       "fail_ops": [],
+       "next": "vision_path"
+      },
+      {
+       "id": "retreat",
+       "text": "Отступить в тени",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [],
+       "fail_ops": [],
+       "next": "exit"
+      }
+     ]
+    },
+    {
+     "id": "vision_path",
+     "speaker": "Эаллал",
+     "text": "Его лицо искажается, словно он пытается закричать сквозь толщу воды.",
+     "options": [
+      {
+       "id": "deep_vision",
+       "text": "Попытаться проникнуть в его видение",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": {
+        "stat": "intellect",
+        "difficulty": "hard",
+        "tool_group": null,
+        "tool_required": false
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "sk_knows_accursed",
+         "value": true
+        }
+       ],
+       "fail_ops": [
+        {
+         "op": "damage",
+         "amount": 1,
+         "target": "self"
+        }
+       ],
+       "next": "vision_success"
+      },
+      {
+       "id": "leave_vision",
+       "text": "Отступить",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [],
+       "fail_ops": [],
+       "next": "exit"
+      }
+     ]
+    },
+    {
+     "id": "vision_success",
+     "speaker": "Эаллал",
+     "text": "Перед глазами вспыхивает картина: Проклятая комната, залитая кровью, и предательский блеск клинка в темноте.",
+     "options": []
+    },
+    {
+     "id": "exit",
+     "speaker": "Эаллал",
+     "text": "Призрак бесшумно растворяется в воздухе.",
+     "options": []
+    }
+   ]
+  },
+  {
+   "id": "sk.q.eallal",
+   "version": 1,
+   "name": "Раб змея",
+   "description": "",
+   "flavor": "Тайны древних королей не умирают вместе с ними.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "quest",
+   "activation": "trigger",
+   "objective": {
+    "type": "interact",
+    "target": "sk.obj.passage_niche",
+    "group": null,
+    "count": 1,
+    "area": null,
+    "flag": null,
+    "instruction": "",
+    "self_confirm": false
+   },
+   "rewards": [],
+   "secret": false,
+   "optional": true
+  },
+  {
+   "id": "sk.npc.tu",
+   "version": 1,
+   "name": "Ту, главный советник",
+   "description": "",
+   "flavor": "Человек, чье лицо обычно выражает спокойную мудрость, сейчас беззащитно и бледны под воздействием дурмана.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "npc",
+   "role": "story",
+   "body": null,
+   "dialogues": [
+    "sk.dlg.tu"
+   ],
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.dlg.tu",
+   "version": 1,
+   "name": "Пробуждение Ту",
+   "description": "",
+   "flavor": "Сон советника прерывается резким движением.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "dialogue",
+   "universal": false,
+   "start": "start",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Ту",
+     "text": "М-м... Что это? Слишком темно... Слишком душно...",
+     "options": [
+      {
+       "id": "wake_up",
+       "text": "Разбудить его",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": "sk_brazier_out",
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "sk_tu_witness",
+         "value": true
+        }
+       ],
+       "fail_ops": [],
+       "next": "witness"
+      },
+      {
+       "id": "sleep_on",
+       "text": "Оставить его спать",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [],
+       "fail_ops": [],
+       "next": "exit"
+      }
+     ]
+    },
+    {
+     "id": "witness",
+     "speaker": "Ту",
+     "text": "О боги! Я видел... это был не я! Тот, кто сидел в совете... у него была чешуя! Я должен сказать Куллу!",
+     "options": []
+    },
+    {
+     "id": "exit",
+     "speaker": "Ту",
+     "text": "Он продолжает тяжело и прерывисто дышать во сне.",
+     "options": []
+    }
+   ]
+  },
+  {
+   "id": "sk.q.true_tu",
+   "version": 1,
+   "name": "Ту спит, не ведая",
+   "description": "",
+   "flavor": "Нужно спасти свидетеля, пока змеи не захлопнули ловушку.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "quest",
+   "activation": "trigger",
+   "objective": {
+    "type": "interact",
+    "target": "sk.obj.drug_brazier",
+    "group": null,
+    "count": 1,
+    "area": null,
+    "flag": null,
+    "instruction": "",
+    "self_confirm": false
+   },
+   "rewards": [],
+   "secret": false,
+   "optional": true
+  },
+  {
+   "id": "sk.q.night_knife",
+   "version": 1,
+   "name": "Кинжал в ночи",
+   "description": "",
+   "flavor": "Смерть крадется по коридорам, принимая облик близких.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "quest",
+   "activation": "trigger",
+   "objective": {
+    "type": "defeat",
+    "target": "sk.enemy.false_tu",
+    "group": null,
+    "count": 1,
+    "area": null,
+    "flag": null,
+    "instruction": "",
+    "self_confirm": false
+   },
+   "rewards": [],
+   "secret": false,
+   "optional": true
+  },
+  {
+   "id": "sk.obj.throne",
+   "version": 1,
+   "name": "Золотой трон Валузии",
+   "description": "",
+   "flavor": "Величественное кресло из чистого золота, на котором восседали великие правители. Его блеск кажется почти неземным в лучах света, пробивающихся сквозь высокие окна.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "world_object",
+   "subtype": "environment",
+   "portable": false,
+   "states": [
+    "default"
+   ],
+   "initial_state": "default",
+   "blocks_movement": {},
+   "interactions": [
+    {
+     "action": "read",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": null,
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": null,
+     "consumes_key": false,
+     "to_state": null,
+     "ops": []
+    }
+   ],
+   "fill_group": null,
+   "fill_count": 0,
+   "trap": [],
+   "trap_detect": null,
+   "trap_save": null,
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.obj.false_dais",
+   "version": 1,
+   "name": "Помост Проклятой комнаты",
+   "description": "",
+   "flavor": "Невысокое возвышение, ведущее к ловушке. Воздух здесь кажется тяжелым и липким.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "world_object",
+   "subtype": "story_object",
+   "portable": false,
+   "states": [
+    "default"
+   ],
+   "initial_state": "default",
+   "blocks_movement": {},
+   "interactions": [
+    {
+     "action": "read",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": "sk_knows_accursed",
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": null,
+     "consumes_key": false,
+     "to_state": null,
+     "ops": [
+      {
+       "op": "narrate",
+       "text_id": "narrate.dais_warning"
+      }
+     ]
+    },
+    {
+     "action": "use",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": null,
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": null,
+     "consumes_key": false,
+     "to_state": null,
+     "ops": [
+      {
+       "op": "start_quest",
+       "quest": "sk.q.true_tu"
+      }
+     ]
+    }
+   ],
+   "fill_group": null,
+   "fill_count": 0,
+   "trap": [],
+   "trap_detect": null,
+   "trap_save": null,
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.obj.accursed_door",
+   "version": 1,
+   "name": "Дверь Проклятой комнаты",
+   "description": "",
+   "flavor": "Массивная створка, отсекающая путь назад. Она захлопнулась с глухим, зловещим звуком.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "world_object",
+   "subtype": "door",
+   "portable": false,
+   "states": [
+    "closed",
+    "open"
+   ],
+   "initial_state": "closed",
+   "blocks_movement": {},
+   "interactions": [
+    {
+     "action": "open",
+     "condition": {
+      "has_item": null,
+      "has_item_in_group": null,
+      "stat_at_least": {},
+      "flag": null,
+      "flag_absent": null,
+      "quest_active": null,
+      "quest_done": null
+     },
+     "from_states": [],
+     "open_group": null,
+     "check": null,
+     "consumes_key": false,
+     "to_state": null,
+     "ops": []
+    }
+   ],
+   "fill_group": null,
+   "fill_count": 0,
+   "trap": [],
+   "trap_detect": null,
+   "trap_save": null,
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.obj.council_banner",
+   "version": 1,
+   "name": "Знамя Валузии над помостом",
+   "description": "",
+   "flavor": "Тяжелая ткань с золотым гербом, неподвижно висящая в застывшем воздухе зала.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "world_object",
+   "subtype": "environment",
+   "portable": false,
+   "states": [
+    "default"
+   ],
+   "initial_state": "default",
+   "blocks_movement": {},
+   "interactions": [],
+   "fill_group": null,
+   "fill_count": 0,
+   "trap": [],
+   "trap_detect": null,
+   "trap_save": null,
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.enemy.serpent_councilor",
+   "version": 1,
+   "name": "Змей-советник",
+   "description": "",
+   "flavor": "Одет в богатые одежды, но его движения слишком плавные, а взгляд слишком холодный для человека.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "enemy",
+   "subtype": "serpent_kin",
+   "role": "minion",
+   "body": {
+    "stats": {
+     "strength": 2,
+     "dexterity": 2,
+     "endurance": 2,
+     "perception": 2
+    },
+    "hp": 10,
+    "attacks": [
+     {
+      "name": "Удар скрытым клинком",
+      "stat": "dexterity",
+      "range": 1,
+      "damage": 3,
+      "accuracy": 0,
+      "on_hit": []
+     }
+    ],
+    "abilities": []
+   },
+   "behaviour": {
+    "profile": "aggressive",
+    "weights": {
+     "attack": 4.0,
+     "advance": 2.0,
+     "hold": 0.0
+    }
+   },
+   "loot_group": null,
+   "campaign_bound": true,
+   "threat": null
+  },
+  {
+   "id": "sk.enc.serpent_council",
+   "version": 1,
+   "name": "Засада змеиного совета",
+   "description": "",
+   "flavor": "В тени колонн и за спинами советников мелькают змеиные чешуйки. Ловушка захлопнулась.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "encounter",
+   "members": [
+    {
+     "ref": "sk.enemy.serpent_councilor",
+     "count": 2,
+     "min_heroes": 1
+    }
+   ],
+   "difficulty": "hard",
+   "min_cells": 25,
+   "reward_group": null
+  },
+  {
+   "id": "sk.enemy.false_king",
+   "version": 1,
+   "name": "Двойник короля",
+   "description": "",
+   "flavor": "Он восседает на троне, и его голос звучит как грохот камней, но в глазах застыла вековая пустота.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "enemy",
+   "subtype": "serpent_kin",
+   "role": "boss",
+   "body": {
+    "stats": {
+     "strength": 4,
+     "dexterity": 3,
+     "endurance": 5,
+     "perception": 3
+    },
+    "hp": 36,
+    "attacks": [
+     {
+      "name": "Тяжелый удар мечом",
+      "stat": "strength",
+      "range": 1,
+      "damage": 5,
+      "accuracy": 0,
+      "on_hit": []
+     }
+    ],
+    "abilities": []
+   },
+   "behaviour": {
+    "profile": "aggressive",
+    "weights": {
+     "attack": 4.0,
+     "advance": 1.0,
+     "hold": 1.0
+    }
+   },
+   "loot_group": null,
+   "campaign_bound": true,
+   "threat": null
+  },
+  {
+   "id": "sk.enemy.loyal_slayer",
+   "version": 1,
+   "name": "Обманутый Красный Убийца",
+   "description": "",
+   "flavor": "Гвардеец в алых доспехах, чей разум затуманен ложным величием самозванца.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "enemy",
+   "subtype": "human",
+   "role": "brute",
+   "body": {
+    "stats": {
+     "strength": 3,
+     "dexterity": 1,
+     "endurance": 4,
+     "perception": 1
+    },
+    "hp": 30,
+    "attacks": [
+     {
+      "name": "Сокрушительный удар",
+      "stat": "strength",
+      "range": 1,
+      "damage": 6,
+      "accuracy": 0,
+      "on_hit": []
+     }
+    ],
+    "abilities": []
+   },
+   "behaviour": {
+    "profile": "aggressive",
+    "weights": {
+     "attack": 3.0,
+     "advance": 3.0,
+     "hold": 1.0
+    }
+   },
+   "loot_group": null,
+   "campaign_bound": true,
+   "threat": null
+  },
+  {
+   "id": "sk.enc.loyal_guard",
+   "version": 1,
+   "name": "Гвардия на стороне двойника",
+   "description": "",
+   "flavor": "Верные клятве воины не видят правды, их мечи направлены на истинного короля.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "encounter",
+   "members": [
+    {
+     "ref": "sk.enemy.loyal_slayer",
+     "count": 1,
+     "min_heroes": 1
+    },
+    {
+     "ref": "sk.enemy.loyal_slayer",
+     "count": 1,
+     "min_heroes": 2
+    }
+   ],
+   "difficulty": "normal",
+   "min_cells": 18,
+   "reward_group": null
+  },
+  {
+   "id": "sk.npc.slayer_captain",
+   "version": 1,
+   "name": "Капитан Красных Убийц",
+   "description": "",
+   "flavor": "Мужчина с суровым лицом и шрамом через бровь. Его доспехи начищены до блеска, а рука привычно лежит на эфесе меча.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "npc",
+   "role": "guard",
+   "body": null,
+   "dialogues": [
+    "sk.dlg.captain"
+   ],
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.dlg.captain",
+   "version": 1,
+   "name": "Слово капитана гвардии",
+   "description": "",
+   "flavor": "Капитан хмурится, оглядывая строй своих людей. В его глазах читается замешательство.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "dialogue",
+   "universal": false,
+   "start": "start",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Капитан Красных Убийц",
+     "text": "Смена караула прошла странно. Я не отдавал приказа менять посты, но люди уже на местах. Что-то здесь не так.",
+     "options": [
+      {
+       "id": "convince_armlet",
+       "text": "Показать браслет с драконом",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": "sk.q.false_council"
+       },
+       "check": {
+        "stat": "luck",
+        "difficulty": "easy",
+        "tool_group": null,
+        "tool_required": false
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "sk_guard_stand_down",
+         "value": true
+        }
+       ],
+       "fail_ops": [],
+       "next": "end"
+      },
+      {
+       "id": "convince_witness",
+       "text": "Рассказать о том, что видел у Ту",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": "sk.q.false_council"
+       },
+       "check": {
+        "stat": "intellect",
+        "difficulty": "normal",
+        "tool_group": null,
+        "tool_required": false
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "sk_guard_stand_down",
+         "value": true
+        }
+       ],
+       "fail_ops": [],
+       "next": "end"
+      },
+      {
+       "id": "convince_password",
+       "text": "Произнести пароль",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": "sk.q.false_council"
+       },
+       "check": {
+        "stat": "dexterity",
+        "difficulty": "easy",
+        "tool_group": null,
+        "tool_required": false
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "sk_guard_stand_down",
+         "value": true
+        }
+       ],
+       "fail_ops": [],
+       "next": "end"
+      },
+      {
+       "id": "force_way",
+       "text": "Пробиться силой, не тратя слов",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": "sk.q.false_council"
+       },
+       "check": {
+        "stat": "strength",
+        "difficulty": "hard",
+        "tool_group": null,
+        "tool_required": false
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "sk_guard_stand_down",
+         "value": true
+        }
+       ],
+       "fail_ops": [
+        {
+         "op": "spawn_encounter",
+         "encounter": "sk.enc.loyal_guard"
+        }
+       ],
+       "next": "end"
+      },
+      {
+       "id": "leave",
+       "text": "Уйти",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [],
+       "fail_ops": [],
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "end",
+     "speaker": "Капитан Красных Убийцев",
+     "text": "Я понял вас. Мои люди не тронут вас, пока ситуация не прояснится.",
+     "options": [
+      {
+       "id": "exit",
+       "text": "Уйти",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [],
+       "fail_ops": [],
+       "next": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sk.npc.courtier",
+   "version": 1,
+   "name": "Придворная дама Валзена",
+   "description": "",
+   "flavor": "Женщина в шелках, которая, кажется, знает о каждом вздохе во дворце.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "npc",
+   "role": "villager",
+   "body": null,
+   "dialogues": [
+    "sk.dlg.courtier"
+   ],
+   "campaign_bound": true
+  },
+  {
+   "id": "sk.dlg.courtier",
+   "version": 1,
+   "name": "Шёпот придворной дамы",
+   "description": "",
+   "flavor": "Она прикрывается веером, наклоняясь к вам чуть ближе, чем положено.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "dialogue",
+   "universal": false,
+   "start": "start",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Валзена",
+     "text": "Вы тоже это заметили? Советники в последнее время стали... странными. Третью ночь они не смыкают глаз, только шепчутся в тенях. А в старом крыле... боже, оттуда тянет тяжелым запахом болотной тины.",
+     "options": [
+      {
+       "id": "listen_closely",
+       "text": "Прислушаться внимательнее",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": {
+        "stat": "perception",
+        "difficulty": "normal",
+        "tool_group": null,
+        "tool_required": false
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "sk_warned",
+         "value": true
+        }
+       ],
+       "fail_ops": [],
+       "next": "end"
+      },
+      {
+       "id": "ignore",
+       "text": "Проигнорировать сплетню",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [],
+       "fail_ops": [],
+       "next": "end"
+      }
+     ]
+    },
+    {
+     "id": "end",
+     "speaker": "Валзена",
+     "text": "Ох, не говорите об этом никому. В этом дворце стены имеют уши.",
+     "options": [
+      {
+       "id": "exit",
+       "text": "Оставить её",
+       "condition": {
+        "has_item": null,
+        "has_item_in_group": null,
+        "stat_at_least": {},
+        "flag": null,
+        "flag_absent": null,
+        "quest_active": null,
+        "quest_done": null
+       },
+       "check": null,
+       "ops": [],
+       "fail_ops": [],
+       "next": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sk.q.false_council",
+   "version": 1,
+   "name": "Совет змей",
+   "description": "",
+   "flavor": "Вам предстоит столкнуться с предательством прямо в сердце власти.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "quest",
+   "activation": "trigger",
+   "objective": {
+    "type": "defeat",
+    "target": "sk.enemy.serpent_councilor",
+    "group": null,
+    "count": 3,
+    "area": null,
+    "flag": null,
+    "instruction": "",
+    "self_confirm": false
+   },
+   "rewards": [],
+   "secret": false,
+   "optional": true
+  },
+  {
+   "id": "sk.q.shadow_throne",
+   "version": 1,
+   "name": "Тень на троне",
+   "description": "",
+   "flavor": "Битва за само право называться королём Валузии.",
+   "setting": "fantasy",
+   "tags": [],
+   "sets": [],
+   "media": {
+    "icon": null,
+    "image": null,
+    "sfx": {},
+    "animation": {}
+   },
+   "status": "supported",
+   "origin": "ai",
+   "seed": null,
+   "family": null,
+   "kind": "quest",
+   "activation": "initial",
+   "objective": {
+    "type": "defeat",
+    "target": "sk.enemy.false_king",
+    "group": null,
+    "count": 1,
+    "area": null,
+    "flag": null,
+    "instruction": "",
+    "self_confirm": false
+   },
+   "rewards": [
+    {
+     "op": "give_item",
+     "item": "sk.obj.dragon_armlet",
+     "group": null,
+     "count": 1
+    }
+   ],
+   "secret": false,
+   "optional": false
+  }
+ ]
+}
