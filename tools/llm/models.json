@@ -1,0 +1,47 @@
+{
+  "qwen4-35b-a3b": {
+    "title": "Qwen4-35B-A3B UD-IQ3_S (MoE, ~3B active)",
+    "file": "I-qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ3_S-00001-of-00002.gguf",
+    "family": "qwen", "licence": "Apache-2.0", "thinking": true, "ctx": 32768
+  },
+  "gemma4-26b-a4b": {
+    "title": "Gemma 4 26B-A4B UD-IQ4_XS (MoE, ~4B active)",
+    "file": "H-gemma4-26b-a4b/gemma-4-26B-A4B-it-UD-IQ4_XS.gguf",
+    "family": "gemma", "licence": "Apache-2.0", "ctx": 32768
+  },
+  "gemma4-12b": {
+    "title": "Gemma 4 12B QAT Q4_0 (dense)",
+    "file": "A-gemma4-12b-qat/gemma-4-12b-it-qat-q4_0.gguf",
+    "family": "gemma", "licence": "Apache-2.0", "ctx": 32768
+  },
+  "qwen38-27b": {
+    "title": "Qwen3.8-27B IQ4_XS (dense)",
+    "file": "lmstudio-community/Qwen3.8-27B-IQ4_XS/Qwen3.8-27B-IQ4_XS.gguf",
+    "root": "lmstudio", "family": "qwen", "licence": "Apache-2.0", "thinking": true, "ctx": 16384
+  },
+  "vistral-24b": {
+    "title": "Vistral-24B-Instruct IQ4_XS (Vikhr, Mistral Small base, Russian)",
+    "file": "C-vistral-24b/Vistral-24B-Instruct-IQ4_XS.gguf",
+    "family": "mistral", "licence": "Apache-2.0", "ctx": 16384
+  },
+  "cydonia-24b": {
+    "title": "Cydonia-24B v4.3 IQ4_XS (Mistral Small fine-tune, creative)",
+    "file": "E-cydonia-24b/TheDrummer_Cydonia-24B-v4.3-IQ4_XS.gguf",
+    "family": "mistral", "licence": "see model card", "ctx": 16384
+  },
+  "saiga-nemo-12b": {
+    "title": "Saiga Nemo 12B Q4_K_M (Mistral NeMo base, Russian)",
+    "file": "G-saiga-nemo-12b/saiga_nemo_12b.Q4_K_M.gguf",
+    "family": "mistral", "licence": "Apache-2.0", "ctx": 16384
+  },
+  "deepseek-r1-8b": {
+    "title": "DeepSeek-R1-0528-Qwen3-8B Q4_K_M (reasoning distill)",
+    "file": "F-deepseek-r1-qwen3-8b/DeepSeek-R1-0528-Qwen3-8B-Q4_K_M.gguf",
+    "family": "deepseek", "licence": "MIT", "thinking": true, "ctx": 16384
+  },
+  "gemma4-e4b": {
+    "title": "Gemma 4 E4B Q4_0 (weak-PC tier)",
+    "file": "S1-gemma4-e4b/gemma-4-E4B-it-Q4_0.gguf",
+    "family": "gemma", "licence": "Apache-2.0", "ctx": 16384
+  }
+}
