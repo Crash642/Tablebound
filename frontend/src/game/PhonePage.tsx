@@ -36,15 +36,30 @@ export function PhonePage() {
   const [busy, setBusy] = useState(false);
   // UX audit: a phone the computer disconnected (another control chosen, revoked) says why, not just «pair»
   const [dropped, setDropped] = useState(false);
+  // a new QR / code was opened on a phone that still holds the token of another game
+  const [replacing, setReplacing] = useState(false);
 
   useEffect(() => {
     document.body.classList.add('phone-body');
-    const m = /pair=([^&]+)/.exec(location.hash);
-    if (m) {
+    // A fresh invitation always wins over a device token kept from an earlier game: that token is bound to its
+    // own playthrough on the server, so opening it would show the old (closed) game instead of the new one. The
+    // old token stays until the new pairing succeeds and never reads the new game. A second QR differs from the
+    // first only after '#', so a browser reusing the tab does not reload: the hash change is handled too.
+    const fromHash = () => {
+      const m = /pair=([^&]+)/.exec(location.hash);
+      if (!m) return false;
       setCode(decodeURIComponent(m[1]));
       history.replaceState(null, '', location.pathname); // the code never stays in the address bar
-    }
-    void check();
+      setReplacing(deviceCred() != null);
+      setDropped(false);
+      setErr(null);
+      setMe(null);
+      setState('pair');
+      return true;
+    };
+    if (!fromHash()) void check();
+    window.addEventListener('hashchange', fromHash);
+    return () => window.removeEventListener('hashchange', fromHash);
   }, []);
 
   async function check() {
@@ -91,6 +106,7 @@ export function PhonePage() {
       <div className="phone-screen phone-pair" data-testid="phone-pair">
         <h1>{t('phone.title')}</h1>
         {dropped && <div className="notice" role="status" data-testid="phone-dropped">{t('phone.dropped')}</div>}
+        {replacing && <div className="notice" role="status" data-testid="phone-replacing">{t('phone.replacing')}</div>}
         <p className="muted">{t('phone.pair_hint')}</p>
         <form onSubmit={(e) => {
           e.preventDefault();
@@ -113,10 +129,16 @@ export function PhonePage() {
     setDropped(true);
     setMe(null);
     setState('pair');
+  }} onJoinOther={() => {
+    // the old game is closed: pair with a new code; the old token is replaced only when that pairing succeeds
+    setReplacing(true);
+    setDropped(false);
+    setCode('');
+    setState('pair');
   }} />;
 }
 
-function PhoneSession({ me, onUnpaired }: { me: Me; onUnpaired: () => void }) {
+function PhoneSession({ me, onUnpaired, onJoinOther }: { me: Me; onUnpaired: () => void; onJoinOther: () => void }) {
   const t = useT();
   const pid = me.playthrough_id!;
   const g = useGame(pid);
@@ -142,6 +164,7 @@ function PhoneSession({ me, onUnpaired }: { me: Me; onUnpaired: () => void }) {
         <h1>{t('phone.closed_title')}</h1>
         <p>{t(g.data.status === 'finished' ? 'phone.closed_finished' : 'phone.closed_exited')}</p>
         <p className="muted">{t('phone.closed_hint')}</p>
+        <button className="primary big" type="button" onClick={onJoinOther} data-testid="phone-join-other">{t('phone.join_other')}</button>
         <LiveBadge live={g.live} />
       </div>
     );

@@ -1642,6 +1642,8 @@
   "phone.closed_finished": "The game was saved and finished.",
   "phone.closed_exited": "The game was closed without saving (or the app on the computer restarted).",
   "phone.closed_hint": "When the computer continues this game's save, the phone shows your hero again — nothing to press.",
+  "phone.replacing": "This phone was connected to another game. Pairing with the new code moves it to the new game; the previous one stays unchanged.",
+  "phone.join_other": "Join another game",
   "play.cell_unexplored": "This part of the map is not explored yet — come closer.",
   "play.zoom_whole": "Show the whole map",
   "play.zoom_hero": "Back to my hero",
