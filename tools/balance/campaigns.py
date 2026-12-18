@@ -44,7 +44,7 @@ def _play(cid: str, template: str, seed: int, budget: int, companion: str) -> di
     hero = e.d.hero("hero")
     mate = e.d.hero("mate") if "mate" in e.d.pt.heroes else None
     return {"campaign": cid, "template": template, "companion": companion, "seed": seed,
-            "mate_alive": bool(mate and mate.alive), "outcome": r.outcome, "error": r.error,
+            "hero_alive": hero.alive, "mate_alive": bool(mate and mate.alive), "outcome": r.outcome, "error": r.error,
             "scenes": r.scenes, "last_scene": e.d.pt.scene, "hp": hero.hp, "max_hp": hero.max_hp,
             "commands": r.commands, "quests_done": sum(1 for v in r.quests.values() if v == "done")}
 

@@ -176,9 +176,30 @@ class Driver:
         raise Stuck(f"{hid} could not reach {target} in scene {self.pt.scene}")
 
     def gather(self, target: tuple[int, int]) -> None:
-        """Bring every living hero next to ``target`` (used before a transition in group modes)."""
-        for h in self.living():
-            self.goto(h, target, near=True)
+        """Bring every living hero to ``target`` or next to it (used before a transition in group modes; the engine
+        accepts the point itself and one legal step from it). The hero nearest the point steps ONTO it, the others
+        next to it — in a dead-end corridor two heroes both aiming «next to» block each other for good. If someone
+        still cannot get through, the others go first (the reversed order)."""
+        def far(h: str) -> int:
+            c = self.hero(h).pos.cell()
+            return 10 ** 6 if c is None else max(abs(c[0] - target[0]), abs(c[1] - target[1]))
+
+        order = sorted(self.living(), key=far)
+        for attempt in range(2):
+            try:
+                for i, h in enumerate(order):
+                    if i == 0:
+                        try:
+                            self.goto(h, target)
+                            continue
+                        except Stuck:
+                            pass                    # the point itself is taken / blocked: next to it will do
+                    self.goto(h, target, near=True)
+                return
+            except Stuck:
+                if attempt:
+                    raise
+                order.reverse()
 
     # ------------------------------------------------------------------ world actions
     def interact(self, hid: str, obj: str, action: str, *, retries: int = 12) -> bool:

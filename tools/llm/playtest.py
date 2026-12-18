@@ -58,10 +58,11 @@ class Explorer:
         self.used_exits: Counter[tuple[str, str]] = Counter()   # how often each exit was taken (round-robin)
         self.tried_cells: set[tuple[int, int]] = set()
         self.rep = Report()
+        self.me = "hero"        # the hero the explorer decides for; the companion takes over if «hero» falls
 
     # ------------------------------------------------------------------ helpers
     def _dist(self, cell) -> int:
-        here = self.d.hero("hero").pos.cell()
+        here = self.d.hero(self.me).pos.cell()
         if here is None or cell is None:
             return 0
         return max(abs(here[0] - cell[0]), abs(here[1] - cell[1]))
@@ -77,7 +78,7 @@ class Explorer:
     def _object_moves(self) -> list[tuple[int, str, tuple]]:
         out = []
         for o in self._objects():
-            opts = interaction_options(self.d.pt, self.d.ctx, "hero", o.id)
+            opts = interaction_options(self.d.pt, self.d.ctx, self.me, o.id)
             for op in opts:
                 key = (self.d.pt.scene, o.id, op["action"], o.state)
                 if key in self.tried or op["action"] in ("close", "travel"):
@@ -96,7 +97,7 @@ class Explorer:
         if not sc.explored:
             return []
         m = self.d.ctx.map_for(self.d.ctx.scene_def(self.d.pt.scene))
-        here = self.d.hero("hero").pos.cell()
+        here = self.d.hero(self.me).pos.cell()
         dist = self.d._dist_field({here}) if here else {}
         best = None
         for y, row in enumerate(sc.explored):
@@ -131,14 +132,14 @@ class Explorer:
         """What can change a conversation: flags, quests and what the hero carries."""
         pt = self.d.pt
         return repr((sorted(k for k, v in pt.flags.items() if v), sorted((q, v.get("status")) for q, v in pt.quests.items()),
-                     sorted(self.d.hero("hero").inventory)))
+                     sorted(self.d.hero(self.me).inventory)))
 
     def _talk(self, npc: str) -> None:
         self.talked[npc] = self._world()
         d = self.d
         ch = d.pt.characters[npc]
-        d.goto("hero", ch.pos.cell(), near=True)
-        out = d.try_act("hero", {"type": "dialogue_start", "hero": "hero", "npc": npc})
+        d.goto(self.me, ch.pos.cell(), near=True)
+        out = d.try_act(self.me, {"type": "dialogue_start", "hero": self.me, "npc": npc})
         if not out.ok:
             self._note(f"разговор с {npc} не начался: {out.rejection.code}")
             return
@@ -176,8 +177,14 @@ class Explorer:
     def step(self) -> bool:
         d = self.d
         d.settle()
-        if d.over or not d.hero("hero").alive:
+        if d.over:
             return False
+        if not d.hero(self.me).alive:
+            rest = [h for h in d.living()]
+            if not rest:
+                return False
+            self._note(f"{d.hero(self.me).name} пал — дальше ведёт {d.hero(rest[0]).name}")
+            self.me = rest[0]
         if d.pt.combat:
             d.fight_step()
             return True
@@ -201,21 +208,21 @@ class Explorer:
         if kind == "interact":
             oid, action, key = arg
             self.tried.add(key)
-            ok = d.interact("hero", oid, action)
+            ok = d.interact(self.me, oid, action)
             self._note(f"{action} {oid}: {'успех' if ok else 'не вышло'}")
         elif kind == "loot":
             oid = arg[0]
             self.tried.add(("take", oid, d.obj(oid).state))
             o = d.obj(oid)
-            d.goto("hero", (o.x, o.y), near=True)
-            r = d.try_act("hero", {"type": "take_item", "hero": "hero", "object": oid, "item": None})
+            d.goto(self.me, (o.x, o.y), near=True)
+            r = d.try_act(self.me, {"type": "take_item", "hero": self.me, "object": oid, "item": None})
             self._note(f"забирает из {oid}" + ("" if r.ok else f" — отказ {r.rejection.code}"))
         elif kind == "talk":
             self._talk(arg[0])
         elif kind == "explore":
             self.tried_cells.add(arg[0])
             try:
-                d.goto("hero", arg[0], near=True, max_turns=15)
+                d.goto(self.me, arg[0], near=True, max_turns=15)
             except Stuck:
                 self._note(f"не дошёл до {arg[0]}")
         else:
@@ -223,7 +230,7 @@ class Explorer:
             self.used_exits[key] += 1
             before = d.pt.scene
             try:
-                d.travel("hero", tid, cell)
+                d.travel(self.me, tid, cell)
             except AssertionError as e:
                 self._note(f"переход {tid} отклонён: {str(e)[:80]}")
                 return
