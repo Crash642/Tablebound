@@ -181,8 +181,8 @@ def _p_check(count: int, sides: int, fumble: bool, modifier: int, target: int) -
 
 
 def p_check(rs: Ruleset, modifier: int, target: int, attack: bool = False) -> float:
-    return _p_check(rs.dice.count, rs.dice.sides, attack and rs.combat.fumble == "min_roll_fail",
-                    int(modifier), int(target))[0]
+    """Success chance of any check (``attack`` is kept for callers: the double-one rule holds for every check)."""
+    return _p_check(rs.dice.count, rs.dice.sides, rs.combat.fumble == "min_roll_fail", int(modifier), int(target))[0]
 
 
 def p_crit(rs: Ruleset, modifier: int, target: int) -> float:

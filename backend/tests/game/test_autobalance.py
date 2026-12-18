@@ -36,9 +36,9 @@ def _ru(text: str) -> bool:
 def test_exact_dice_and_curve():
     # 2d6 + 3 >= 9  -> sum >= 6: 26/36; double one never matters here (2+3 < 9)
     assert ab.p_check(RS, 3, 9, attack=True) == pytest.approx(26 / 36)
-    # 2d6 + 10 >= 9 always, except the fumble (double one) on attacks
+    # 2d6 + 10 >= 9 always, except the fumble (double one) — on every check, as docs/BALANCE.md says (C-ENG-01)
     assert ab.p_check(RS, 10, 9, attack=True) == pytest.approx(35 / 36)
-    assert ab.p_check(RS, 10, 9) == pytest.approx(1.0)
+    assert ab.p_check(RS, 10, 9) == pytest.approx(35 / 36)
     assert ab.event_curve(RS, 2.0) == pytest.approx(RS.events.p_max)
     assert ab.event_curve(RS, 8.0) < ab.event_curve(RS, 4.0) < ab.event_curve(RS, 2.0)
     assert ab.event_curve(RS, ab.max_impact(RS)) == pytest.approx(RS.events.p_min, rel=1e-6)

@@ -91,12 +91,13 @@ def _resolve_check(tx: "Tx", pc: PendingCheck, faces: list[int], source: str) ->
     total = sum(faces) + pc.modifier
     success = total >= pc.target
     fumble = crit = False
-    if pc.kind == "attack":
-        rules = tx.ctx.ruleset.combat
-        if rules.fumble == "min_roll_fail" and all(f == 1 for f in faces):
-            success, fumble = False, True
-        if success and all(f == pc.dice_sides for f in faces) and rules.crit != "none":
-            crit = True
+    rules = tx.ctx.ruleset.combat
+    # «double one always fails» holds for every check — a lock, a risky answer, a revival — not only an attack
+    # (docs/BALANCE.md, the ruleset notes; audit C-ENG-01); the critical +2 damage stays an attack's
+    if rules.fumble == "min_roll_fail" and all(f == 1 for f in faces):
+        success, fumble = False, True
+    if pc.kind == "attack" and success and all(f == pc.dice_sides for f in faces) and rules.crit != "none":
+        crit = True
     actor = tx.pt.characters.get(pc.hero)
     aud = "gm" if actor is not None and tx.is_secret_char(actor) else "all"
     tx.log("check", aud, check=pc.id, actor=pc.hero, kind=pc.kind, stat=pc.stat, faces=faces,

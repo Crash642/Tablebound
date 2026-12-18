@@ -58,3 +58,26 @@ def test_a_revival_check_is_on_an_ally_not_against_them():
     check = next(e for e in out.logs if e.kind == "check")
     assert check.data["kind"] == "revive" and check.data["on"] == "ann" and "against" not in check.data
     assert check.data["who_names"]["ann"] == pt.characters["ann"].name
+
+
+def test_double_one_fails_every_check_not_only_an_attack(monkeypatch):
+    """Audit C-ENG-01: «two ones always fail» (docs/BALANCE.md) — a lock, an answer, a revival too. Faces [1, 1]
+    with a modifier far above the difficulty: a failure marked as a fumble; [1, 2] with the same modifier succeeds."""
+    from app.game import combat
+    from app.game.engine import Tx
+    from app.game.state import PendingCheck
+    seen: list[bool] = []
+    monkeypatch.setitem(combat.CONTINUATIONS, "probe", lambda tx, pc, success, faces, total: seen.append(success))
+    import dataclasses
+    v = make_version([])
+    pt, ctx = start_game(v, [hero("bob")])
+    rs = ctx.ruleset.model_copy(update={"combat": ctx.ruleset.combat.model_copy(update={"fumble": "min_roll_fail"})})
+    ctx = dataclasses.replace(ctx, ruleset=rs)       # the published campaigns' ruleset (candidate 1) has the rule
+    for faces, expected in (([1, 1], False), ([1, 2], True)):
+        tx = Tx(pt, ctx)
+        pc = PendingCheck(id=f"chk-probe-{faces[1]}", hero="bob", kind="probe", stat="strength", target=7,
+                          modifier=9, dice_count=2, dice_sides=6)
+        assert combat.resolve_check(tx, pc, faces, "test") is expected
+        log = next(e for e in tx.logs if e.kind == "check")
+        assert log.data["fumble"] is (not expected)
+    assert seen == [False, True]
