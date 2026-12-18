@@ -45,12 +45,14 @@ class Report:
 
 
 class Explorer:
-    def __init__(self, version: CampaignVersion, template: str, *, seed: int = 1, companion: str | None = None):
-        """``companion``: a second hero template that travels and fights alongside (a party of two, the no-GM mode);
+    def __init__(self, version: CampaignVersion, template: str, *, seed: int = 1,
+                 companion: str | list[str] | None = None):
+        """``companion``: one or more hero templates that travel and fight alongside (a party, the no-GM mode);
         the explorer still decides only for ``hero``."""
         heroes = [template_hero("hero", template, "Странник")]
-        if companion:
-            heroes.append(template_hero("mate", companion, "Спутник"))
+        mates = [companion] if isinstance(companion, str) else list(companion or [])
+        for i, tpl in enumerate(mates):
+            heroes.append(template_hero("mate" if i == 0 else f"mate{i + 1}", tpl, "Спутник" if i == 0 else f"Спутник {i + 1}"))
         self.d = Driver(version, heroes, mode="no_gm" if companion else "solo", seed=seed, abilities=True)
         self.tried: set[tuple] = set()
         self.talked: dict[str, str] = {}          # npc -> world signature at the last talk (talk again when it changes)
@@ -119,7 +121,8 @@ class Explorer:
 
     def _exit_moves(self) -> list[tuple[int, str, tuple]]:
         out = []
-        for e in _exits(self.d.pt, self.d.ctx, "hero:hero"):
+        # the whole party judges an exit's condition (the one who carries the key opens the way)
+        for e in _exits(self.d.pt, self.d.ctx, f"hero:{self.me}" if len(self.d.living()) == 1 else "party"):
             if not e["condition_met"] or e["x"] is None:
                 continue
             key = (self.d.pt.scene, e["transition"])
@@ -129,10 +132,11 @@ class Explorer:
 
     # ------------------------------------------------------------------ actions
     def _world(self) -> str:
-        """What can change a conversation: flags, quests and what the hero carries."""
+        """What can change a conversation: flags, quests and what the party carries (the whole party: whoever
+        talks — the hero or a companion — the same world must give the same signature, or a talk repeats forever)."""
         pt = self.d.pt
         return repr((sorted(k for k, v in pt.flags.items() if v), sorted((q, v.get("status")) for q, v in pt.quests.items()),
-                     sorted(self.d.hero(self.me).inventory)))
+                     sorted(i for h in pt.heroes for i in self.d.hero(h).inventory)))
 
     def _talk(self, npc: str) -> None:
         self.talked[npc] = self._world()
@@ -197,11 +201,65 @@ class Explorer:
         _, kind, arg = moves[0]
         try:
             self._do(kind, arg)
+            self._follow()
         except Stuck as e:                      # the target is out of reach for now: try something else
-            self._note(f"недостижимо: {str(e)[:80]}")
+            if not self._by_companion(kind, arg):
+                self._note(f"недостижимо: {str(e)[:80]}")
         except AssertionError as e:             # the engine refused (a condition the hero cannot see yet)
             self._note(f"отказ движка: {str(e)[:100]}")
         return True
+
+    def _by_companion(self, kind: str, arg: tuple) -> bool:
+        """The hero cannot reach an object or a person (often because the companion stands on the only cell next
+        to it): the companion, who is there, does it instead, as a player at the table would. True when done."""
+        if kind not in ("interact", "loot", "talk") or not self._others():
+            return False
+        me = self.me
+        for h in self._others():
+            self.me = h
+            try:
+                self._do(kind, arg)
+                self._note(f"это делает {self.d.hero(h).name}")
+                return True
+            except (Stuck, AssertionError):
+                continue
+            finally:
+                self.me = me
+        return False
+
+    # ------------------------------------------------------------------ the companion (party of two)
+    def _others(self) -> list[str]:
+        d = self.d
+        return [h for h in d.living() if h != self.me and d.hero(h).pos.scene == d.pt.scene]
+
+    def _follow(self) -> None:
+        """The companion keeps close (a story point «all heroes in the area» needs it there too) instead of
+        standing in a doorway where it would wall the hero in."""
+        here = self.d.hero(self.me).pos.cell()
+        for h in self._others():
+            c = self.d.hero(h).pos.cell()
+            if here is None or c is None or max(abs(c[0] - here[0]), abs(c[1] - here[1])) <= 1:
+                continue
+            try:
+                self.d.goto(h, here, near=True, max_turns=6)
+            except Stuck:
+                pass
+
+    def _lead(self, cell) -> bool:
+        """The hero is walled in (by the companion in a narrow way): the companion walks there first, then the
+        hero tries again. True when the hero got there."""
+        if not self._others():
+            return False
+        for h in self._others():
+            try:
+                self.d.goto(h, cell, near=True, max_turns=10)
+            except Stuck:
+                pass
+        try:
+            self.d.goto(self.me, cell, near=True, max_turns=15)
+            return True
+        except Stuck:
+            return False
 
     def _do(self, kind: str, arg: tuple) -> None:
         d = self.d
@@ -224,17 +282,30 @@ class Explorer:
             try:
                 d.goto(self.me, arg[0], near=True, max_turns=15)
             except Stuck:
-                self._note(f"не дошёл до {arg[0]}")
+                if not self._lead(arg[0]):
+                    self._note(f"не дошёл до {arg[0]}")
         else:
             tid, cell, key = arg
             self.used_exits[key] += 1
             before = d.pt.scene
+            lead = self._opener(tid)
             try:
-                d.travel(self.me, tid, cell)
+                d.travel(lead, tid, cell)
             except AssertionError as e:
                 self._note(f"переход {tid} отклонён: {str(e)[:80]}")
                 return
             self._note(f"переход {tid}: {before} → {d.pt.scene} (HP {d.hero('hero').hp})")
+
+    def _opener(self, tid: str) -> str:
+        """Who presses the exit: the explorer's hero, or a companion for whom the way is open (it carries the key
+        item, its stats pass) — at a real table the player whose hero holds the armlet steps forward."""
+        from app.game.engine import Tx, condition_ok
+        t = next(x for x in self.d.ctx.version.campaign.transitions if x.id == tid)
+        tx = Tx(self.d.pt, self.d.ctx)
+        for h in [self.me] + [x for x in self.d.living() if x != self.me]:
+            if condition_ok(tx, t.condition, self.d.hero(h)):
+                return h
+        return self.me
 
     def play(self, budget: int = 400) -> Report:
         try:

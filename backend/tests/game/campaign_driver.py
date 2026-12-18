@@ -137,8 +137,9 @@ class Driver:
         sp.occupied = set()
         return sp
 
-    def _dist_field(self, goals: Iterable[tuple[int, int]]) -> dict[tuple[int, int], int]:
+    def _dist_field(self, goals: Iterable[tuple[int, int]], avoid: Iterable[tuple[int, int]] = ()) -> dict[tuple[int, int], int]:
         sp = self._space()
+        sp.blocked_objects |= set(avoid)
         return grid.distances_to(sp, [g for g in goals if sp.static_free(g) and g not in sp.blocked_objects])
 
     def near_cells(self, cell: tuple[int, int]) -> set[tuple[int, int]]:
@@ -170,6 +171,12 @@ class Driver:
             here_d = dist.get(here, 10 ** 6)
             best = min(moves, key=lambda c: (dist.get(c, 10 ** 6), c), default=None)
             if best is None or dist.get(best, 10 ** 6) >= here_d:
+                # the short way runs through a companion who stands still (a corridor): walk around the party
+                mates = {c for h in self.living() if h != hid and (c := self.hero(h).pos.cell()) is not None}
+                dist = self._dist_field(goals, avoid=mates)
+                here_d = dist.get(here, 10 ** 6)
+                best = min(moves, key=lambda c: (dist.get(c, 10 ** 6), c), default=None)
+            if best is None or dist.get(best, 10 ** 6) >= here_d:
                 self.do({"type": "end_turn", "hero": hid})
                 continue
             self.do({"type": "move", "hero": hid, "x": best[0], "y": best[1]})
@@ -185,6 +192,8 @@ class Driver:
             return 10 ** 6 if c is None else max(abs(c[0] - target[0]), abs(c[1] - target[1]))
 
         order = sorted(self.living(), key=far)
+        if self._gather_deep_first(target, order):
+            return
         for attempt in range(2):
             try:
                 for i, h in enumerate(order):
@@ -200,6 +209,30 @@ class Driver:
                 if attempt:
                     raise
                 order.reverse()
+
+    def _gather_deep_first(self, target: tuple[int, int], order: list[str]) -> bool:
+        """A party of three in a one-cell corridor that ends at the exit: whoever comes first must walk to the
+        deepest gathering cell, or the next ones cannot pass. The cells the engine accepts (the point and its legal
+        one-step neighbours) are filled from the one farthest from the party, the nearest hero first. False when
+        that does not work out (the caller falls back to the simple order)."""
+        if len(order) < 3:
+            return False
+        sp = self._space()
+        cells = [c for c in sp.cells_within(target, 1)
+                 if sp.static_free(c) and c not in sp.blocked_objects and grid.at_point(sp, c, target)]
+        start = self.hero(order[0]).pos.cell()
+        if start is None or len(cells) < len(order):
+            return False
+        field = grid.distances_to(sp, [start])
+        cells.sort(key=lambda c: -field.get(c, -1))
+        try:
+            taken = {self.hero(h).pos.cell() for h in order} & set(cells)
+            todo = [h for h in order if self.hero(h).pos.cell() not in cells]     # already standing there: stay
+            for h, c in zip(todo, [c for c in cells if c not in taken]):
+                self.goto(h, c)
+            return True
+        except Stuck:
+            return False
 
     # ------------------------------------------------------------------ world actions
     def interact(self, hid: str, obj: str, action: str, *, retries: int = 12) -> bool:
