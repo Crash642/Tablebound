@@ -147,6 +147,36 @@ def test_map_mask_is_built_by_code_and_sealed():
     assert tasks.seal(pocket, (1, 1)) == ["#####", "#.###", "#####"]       # unreachable floor becomes wall
 
 
+def test_map_reach_does_not_cut_wall_corners():
+    from tools.llm import tasks
+    mask = ["#####",
+            "#.###",
+            "##..#",
+            "#####"]
+    assert tasks._bfs(mask, (1, 1)) == {(1, 1)}                 # (1,1)->(2,2) would cut the corner of two walls
+    open_corner = ["#####", "#..##", "##..#", "#####"]
+    assert (3, 2) in tasks._bfs(open_corner, (1, 1))            # one open orthogonal cell lets the step through
+
+
+def test_orphan_quests_and_encounters_get_a_scene_entry_trigger():
+    plan = {"scenes": [{"id": "a", "role": "start", "chapter": "c1"}, {"id": "b", "role": "encounter", "chapter": "c1"}],
+            "transitions": [{"from": "a", "to": "b", "requires": "quest_done", "value": "t.q.talk"}],
+            "defs": [{"id": "t.enc.rats", "chapter": "c1"}]}
+    defs = [{"id": "t.q.talk", "kind": "quest", "activation": "trigger", "objective": {"type": "dialogue", "target": "t.dlg.x"}},
+            {"id": "t.q.rats", "kind": "quest", "activation": "trigger", "objective": {"type": "defeat", "target": "t.enemy.rat"}},
+            {"id": "t.q.given", "kind": "quest", "activation": "trigger", "objective": {}},
+            {"id": "t.dlg.x", "kind": "dialogue", "options": [{"ops": [{"op": "start_quest", "quest": "t.q.given"}]}]},
+            {"id": "t.enc.rats", "kind": "encounter", "members": [{"ref": "t.enemy.rat", "count": 2}]}]
+    scenes = [{"id": "a", "placements": []}, {"id": "b", "placements": []}]
+    pipeline._spawn_orphan_encounters(defs, scenes, plan)
+    pipeline._give_orphan_quests(defs, scenes, plan)
+    ops = {s["id"]: [t["ops"][0] for t in s.get("triggers", [])] for s in scenes}
+    assert {"op": "start_quest", "quest": "t.q.talk"} in ops["a"]                 # the scene its passage leaves
+    assert {"op": "spawn_encounter", "encounter": "t.enc.rats"} in ops["b"]       # the chapter's encounter scene
+    assert {"op": "start_quest", "quest": "t.q.rats"} in ops["b"]                 # where its target comes from
+    assert not any(o.get("quest") == "t.q.given" for v in ops.values() for o in v)  # a dialogue already gives it
+
+
 def test_map_objects_in_walls_are_settled_on_reachable_floor():
     from tools.llm import tasks
     mask = tasks.build_mask(10, 7, [{"x": 4, "y": 2, "w": 2, "h": 2, "what": "помост"}])

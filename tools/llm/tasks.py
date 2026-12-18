@@ -300,6 +300,8 @@ class SvgIcon(Handler):
 # ------------------------------------------------------------------------------ map geometry
 
 def _bfs(blocked: list[str], start: tuple[int, int]) -> set[tuple[int, int]]:
+    """Floor reachable from `start` by the game's movement rule (app.game.grid): eight neighbours, but a
+    diagonal step may not cut the corner between two blocked orthogonal cells."""
     rows, cols = len(blocked), len(blocked[0])
     seen, dq = {start}, deque([start])
     while dq:
@@ -307,6 +309,8 @@ def _bfs(blocked: list[str], start: tuple[int, int]) -> set[tuple[int, int]]:
         for dx in (-1, 0, 1):
             for dy in (-1, 0, 1):
                 nx, ny = x + dx, y + dy
+                if dx and dy and blocked[y][nx] == "#" and blocked[ny][x] == "#":
+                    continue
                 if (nx, ny) not in seen and 0 <= nx < cols and 0 <= ny < rows and blocked[ny][nx] == ".":
                     seen.add((nx, ny))
                     dq.append((nx, ny))

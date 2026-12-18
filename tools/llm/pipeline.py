@@ -523,7 +523,7 @@ def assemble(q: Queue, cid: str, prefix: str) -> Path:
                                       encoding="utf-8")
     scenes, texts_out = [], {}
     for s in plan["scenes"]:
-        m = result(q, _p(f"h-map-{s['id']}", cid))
+        m = _resettle(result(q, _p(f"h-map-{s['id']}", cid)))
         cells = {o["id"]: o["cell"] for o in m["objects"]}
         hidden = {o["id"] for o in s["objects"] if o.get("hidden")}
         placements = [{"id": o["id"], "ref": o["ref"], "cell": o["cell"], "pinned": True} |
@@ -561,6 +561,8 @@ def assemble(q: Queue, cid: str, prefix: str) -> Path:
         trans.append({"id": f"{t['from']}_to_{t['to']}", "from_scene": t["from"], "from_point": f"to_{t['to']}",
                       "to_scene": t["to"], "to_point": "entry", "condition": cond,
                       "two_way": t.get("two_way", t["to"] != terminal)})
+    _spawn_orphan_encounters(defs, scenes, plan)
+    _give_orphan_quests(defs, scenes, plan)
     party = _party()
     party.update({k: v for k, v in (plan.get("party") or {}).items() if k in ("min_heroes", "max_heroes", "modes")})
     camp = {"id": cid, "name": plan["title"], "description": plan["description"], "premise": plan["premise"],
@@ -571,6 +573,85 @@ def assemble(q: Queue, cid: str, prefix: str) -> Path:
             "quests": [{"quest": d["id"], "assigned_to": "party"} for d in defs if d["kind"] == "quest"]}
     (folder / "campaign.json").write_text(json.dumps(camp, ensure_ascii=False, indent=1), encoding="utf-8")
     return folder
+
+
+def _resettle(m: dict) -> dict:
+    """Maps accepted before the movement rule learnt corners may hide a pocket only a corner-cut reaches:
+    settle points/objects on floor the game can walk to and wall the pockets off (pure geometry, no model)."""
+    from .tasks import seal, settle
+    m = json.loads(json.dumps(m))
+    entry = next(p["cell"] for p in m["points"] if p["kind"] == "entry")
+    settle(m["blocked"], m["points"], m["objects"], m["id"])
+    m["blocked"] = seal(m["blocked"], (entry["x"], entry["y"]))
+    return m
+
+
+def _ops_start(x: Any, qid: str) -> bool:
+    """True if an op anywhere inside `x` (definition, trigger…) starts quest `qid`."""
+    if isinstance(x, dict):
+        if x.get("op") == "start_quest" and x.get("quest") == qid:
+            return True
+        return any(_ops_start(v, qid) for v in x.values())
+    if isinstance(x, list):
+        return any(_ops_start(v, qid) for v in x)
+    return False
+
+
+def _spawn_orphan_encounters(defs: list[dict], scenes: list[dict], plan: dict) -> None:
+    """An encounter nothing spawns never happens, and a «defeat N» quest on its enemies can never be done.
+    It starts when the heroes enter the scene where one of its enemies already stands, else the encounter
+    scene of its chapter."""
+    role = {s["id"]: s["role"] for s in plan["scenes"]}
+    chapter_of = {s["id"]: s.get("chapter") for s in plan["scenes"]}
+    plan_def = {d["id"]: d for d in plan.get("defs", [])}
+    for d in defs:
+        if d["kind"] != "encounter":
+            continue
+        eid = d["id"]
+        spawned = lambda x: json.dumps(x, ensure_ascii=False).count(f'"encounter": "{eid}"') > 0  # noqa: E731
+        if any(spawned(x) for x in defs if x is not d) or any(spawned(sc.get("triggers", [])) for sc in scenes):
+            continue
+        members = {m.get("ref") for m in d.get("members", [])}
+        where = next((sc["id"] for sc in scenes if any(pl["ref"] in members for pl in sc["placements"])), None)
+        if where is None:
+            ch = (plan_def.get(eid) or {}).get("chapter")
+            where = next((sid for sid, r in role.items() if r == "encounter" and chapter_of[sid] == ch), None)
+        if where is None:
+            continue
+        scene = next(sc for sc in scenes if sc["id"] == where)
+        scene.setdefault("triggers", []).append({"id": f"spawn_{eid.rsplit('.', 1)[-1]}"[:64], "source": "scene_enter",
+                                                 "ops": [{"op": "spawn_encounter", "encounter": eid}], "once": True})
+
+
+def _give_orphan_quests(defs: list[dict], scenes: list[dict], plan: dict) -> None:
+    """A quest activated «by a trigger» that nothing starts can never be done, and a passage that needs it is
+    shut for good. The model often describes where a quest is given but forgets the start_quest op; the
+    place is mechanical: the scene a quest_done transition leaves from, else the scene where the target
+    stands, else the first scene of the quest's chapter. The quest is given when the heroes enter it."""
+    encounters = {d["id"]: json.dumps(d, ensure_ascii=False) for d in defs if d["kind"] == "encounter"}
+    chapter_first = {}
+    for s in plan["scenes"]:
+        chapter_first.setdefault(s.get("chapter"), s["id"])
+    plan_def = {d["id"]: d for d in plan.get("defs", [])}
+    for d in defs:
+        if d["kind"] != "quest" or d.get("activation", "trigger") != "trigger":
+            continue
+        qid = d["id"]
+        if any(_ops_start(x, qid) for x in defs if x is not d) or any(_ops_start(sc.get("triggers", []), qid) for sc in scenes):
+            continue
+        target = (d.get("objective") or {}).get("target")
+        where = next((t["from"] for t in plan["transitions"] if t["requires"] == "quest_done" and t["value"] == qid), None)
+        if where is None and target:
+            where = next((sc["id"] for sc in scenes if any(pl["ref"] == target for pl in sc["placements"])), None)
+            if where is None:                         # an enemy that comes with an encounter placed somewhere
+                encs = {e for e, body in encounters.items() if target in body}
+                where = next((sc["id"] for sc in scenes if any(pl["ref"] in encs for pl in sc["placements"])
+                              or any(o.get("encounter") in encs for t in sc.get("triggers", []) for o in t["ops"])), None)
+        if where is None:
+            where = chapter_first.get((plan_def.get(qid) or {}).get("chapter")) or plan["scenes"][0]["id"]
+        scene = next(sc for sc in scenes if sc["id"] == where)
+        scene.setdefault("triggers", []).append({"id": f"give_{qid.rsplit('.', 1)[-1]}"[:64], "source": "scene_enter",
+                                                 "ops": [{"op": "start_quest", "quest": qid}], "once": True})
 
 
 def validate_folder(folder: Path) -> list[dict]:
@@ -729,9 +810,13 @@ def run(cid: str, prefix: str, source: Path, model: str | None, max_repairs: int
         return {"status": "failed", "stage": "planning", "failed": _failed(q, cid)}
     build_jobs(q, cid, prefix, model)
     jobs.work(q, group=cid, idle_exit=2.0)
-    bad = _failed(q, cid)
+    failed = _failed(q, cid)
+    bad = [j for j in failed if "--j-icon-" not in j]     # an icon is decoration: the campaign plays without it
     if bad:
         return {"status": "failed", "stage": "generation", "failed": bad}
+    if failed:
+        print(json.dumps({"warning": "icons failed, the campaign is built without them", "jobs": failed},
+                         ensure_ascii=False), flush=True)
     rnd = 0                                      # resume after the rounds a previous run already finished
     while _done(q, _p(f"l-repair-{rnd}", cid)):
         rnd += 1
