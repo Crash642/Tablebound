@@ -232,3 +232,32 @@ def test_media_credits_need_a_device_token_on_lan(env):
     assert env.pc.get("/api/v2/media/credits").status_code == 200
     env.pc.delete(f"{P}/{pid}/devices/{devs[0][1]}")                     # revoked token: refused again
     assert env.lan.get("/api/v2/media/icon.qa.none", headers=devs[0][0]).status_code == 401
+
+
+def test_a_paired_phone_gets_the_map_picture_of_the_computer(env):
+    """Audit C-SRV-04: a map picture uploaded on the computer (/api/assets/<sha>) is what the phone's board draws;
+    a paired device reads it, an anonymous or revoked one does not."""
+    import io
+
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), (10, 20, 30)).save(buf, "PNG")
+    aid = env.pc.post("/api/assets", files={"file": ("map.png", buf.getvalue(), "image/png")}).json()["id"]
+    pid, devs = env.group("no_gm", heroes=1)
+    assert env.lan.get(f"/api/assets/{aid}").status_code == 401
+    got = env.lan.get(f"/api/assets/{aid}", headers=devs[0][0])
+    assert got.status_code == 200 and got.content == buf.getvalue()
+    env.pc.delete(f"{P}/{pid}/devices/{devs[0][1]}")
+    assert env.lan.get(f"/api/assets/{aid}", headers=devs[0][0]).status_code == 401
+
+
+def test_the_lan_refuses_a_huge_body_before_reading_it(env):
+    """Audit C-SRV-02: an unpaired LAN client cannot make the computer buffer a huge body before the 401 — a body
+    over the LAN limit is answered 413 from its declared length; a normal pairing request still works."""
+    from app.services.lan import LAN_MAX_BODY
+    big = b"x" * (LAN_MAX_BODY + 1)
+    r = env.lan.post("/api/v2/play/pair", content=big, headers={"content-type": "application/json"})
+    assert r.status_code == 413
+    r = env.lan.post("/api/assets", files={"file": ("m.png", big, "image/png")})
+    assert r.status_code == 413
+    assert env.lan.post("/api/v2/play/pair", json={"code": "000000"}).status_code in (400, 401, 403, 404, 409, 422, 429)

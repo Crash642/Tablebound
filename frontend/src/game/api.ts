@@ -98,14 +98,16 @@ const mediaCache = new Map<string, Promise<string | null>>();
 /**
  * Object URL of a local media asset (`/api/v2/media/{id}`), or null when there is no pack / no such
  * asset (the caller shows its placeholder). A paired phone sends its token in the header, so the image is
- * fetched as a blob instead of an <img src> (a token never goes into a URL).
+ * fetched as a blob instead of an <img src> (a token never goes into a URL). A 64-hex id is a map picture uploaded
+ * on the computer (`/api/assets/{sha}`), read the same way (audit C-SRV-04: the phone showed no map background).
  */
 export function mediaObjectUrl(id: string): Promise<string | null> {
   if (!MEDIA_ID.test(id)) return Promise.resolve(null);
   let p = mediaCache.get(id);
   if (!p) {
     const cred = useDeviceToken ? deviceCred() : null;
-    p = fetch(`${V2}/media/${enc(id)}`, { headers: cred ? { Authorization: `Bearer ${cred.token}` } : {} })
+    const url = /^[0-9a-f]{64}$/.test(id) ? `/api/assets/${id}` : `${V2}/media/${enc(id)}`;
+    p = fetch(url, { headers: cred ? { Authorization: `Bearer ${cred.token}` } : {} })
       .then(async (r) => {
         const type = r.headers.get('content-type') ?? '';
         if (!r.ok || !type.startsWith('image/')) return null;

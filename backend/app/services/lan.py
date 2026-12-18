@@ -12,19 +12,51 @@ from __future__ import annotations
 import asyncio
 import os
 import socket
+import time
 from typing import Any
 
 import segno
 import uvicorn
 
 
-def mark_lan(app: Any, on_request: Any = None):
+# What a device on the LAN may send in one request: commands, pairing, answers — small JSON. Uploads and imports are
+# computer-only, so a bigger body is refused before anything reads it (audit C-SRV-02: an unpaired client could make
+# the computer buffer hundreds of MiB before the 401).
+LAN_MAX_BODY = 2 * 1024 * 1024
+
+
+async def _too_large(send: Any) -> None:
+    body = b'{"detail":"Request body too large"}'
+    await send({"type": "http.response.start", "status": 413,
+                "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
+    await send({"type": "http.response.body", "body": body})
+
+
+def mark_lan(app: Any, on_request: Any = None, max_body: int = LAN_MAX_BODY):
     async def lan_app(scope, receive, send):
         if scope["type"] in ("http", "websocket"):
             scope = dict(scope)
             scope["tabletop_lan"] = True
             if on_request is not None:
                 on_request(scope)
+        if scope["type"] == "http":
+            declared = next((v for k, v in scope.get("headers", []) if k == b"content-length"), None)
+            if declared is not None and (not declared.isdigit() or int(declared) > max_body):
+                await _too_large(send)
+                return
+            seen = 0
+
+            async def limited():                  # a chunked body without a length is counted as it comes
+                nonlocal seen
+                msg = await receive()
+                if msg["type"] == "http.request":
+                    seen += len(msg.get("body", b""))
+                    if seen > max_body:
+                        return {"type": "http.disconnect"}
+                return msg
+
+            await app(scope, limited, send)
+            return
         await app(scope, receive, send)
 
     return lan_app
@@ -189,6 +221,8 @@ class LanServer:
         self._switch = asyncio.Lock()  # enable/disable never interleave
         self.last_error: str | None = None
         self.last_contact: dict | None = None   # P7: proof that another device reached the listener
+        self._own: set[str] = set()
+        self._own_at = float("-inf")
 
     @property
     def running(self) -> bool:
@@ -248,10 +282,12 @@ class LanServer:
     def _seen(self, scope: dict) -> None:
         """Remember the last request that came over the LAN: from which device address and to which of our
         addresses (Host header). Never the path or a token."""
-        import time
         client = (scope.get("client") or ("", 0))[0]
         host = next((v.decode("latin-1") for k, v in scope.get("headers", []) if k == b"host"), "")
-        own = set(local_ipv4()) | {"127.0.0.1"}
+        now = time.monotonic()
+        if now - self._own_at > 30:           # the adapters are listed at most every 30 s, not on every request
+            self._own, self._own_at = set(local_ipv4()) | {"127.0.0.1"}, now     # (audit C-SRV-07)
+        own = self._own
         if client and client not in own:
             self.last_contact = {"from": client, "via": host.split(":")[0], "at": time.time()}
 

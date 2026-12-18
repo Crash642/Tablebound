@@ -1,5 +1,5 @@
 """Uploaded map assets on the format-2 store (ported from the M1 feature tests): dedupe by sha256,
-format/size/pixel limits, opaque ids only, LAN never gets files."""
+format/size/pixel limits, opaque ids only; on the LAN only a paired device gets the picture."""
 
 import io
 
@@ -23,7 +23,7 @@ def test_asset_upload_dedupe_and_serve(api, lan_client):
     assert len(api.c.get("/api/assets").json()["assets"]) == 1
     got = api.c.get(f"/api/assets/{r1['id']}")
     assert got.status_code == 200 and got.content == data and got.headers["content-type"] == "image/png"
-    assert lan_client.get(f"/api/assets/{r1['id']}").status_code == 403  # LAN clients never get files
+    assert lan_client.get(f"/api/assets/{r1['id']}").status_code == 401  # an anonymous LAN client gets nothing
 
 
 @pytest.mark.parametrize("name,data,code", [

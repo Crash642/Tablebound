@@ -65,12 +65,12 @@ function initials(name: string): string {
 }
 
 const imgCache = new Map<string, Promise<HTMLImageElement | null>>();
-/** Map image: a media-pack id (`/api/v2/media/{id}`, with the device token on a phone); a legacy
- * content-addressed upload (64 hex) still comes from `/api/assets/{sha}`. Missing → no image, grid only. */
+/** Map image: a media-pack id (`/api/v2/media/{id}`) or a content-addressed upload (64 hex, `/api/assets/{sha}`),
+ * both through mediaObjectUrl (the device token on a phone). Missing → no image, grid only. */
 function loadAsset(id: string): Promise<HTMLImageElement | null> {
   let p = imgCache.get(id);
   if (!p) {
-    const src = /^[0-9a-f]{64}$/.test(id) ? Promise.resolve(`/api/assets/${id}`) : mediaObjectUrl(id);
+    const src = mediaObjectUrl(id);         // with the device token on a phone, for both kinds of id
     p = src.then((url) => url ? new Promise<HTMLImageElement | null>((resolve) => {
       const img = new Image();
       img.onload = () => resolve(img);

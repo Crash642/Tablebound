@@ -242,7 +242,9 @@ def create_app(data_dir: Path | None = None,
 
     @app.get("/api/assets/{asset_id}")
     def asset_get(asset_id: str, request: Request):
-        need_main(request)
+        # a map picture: the computer, and on the LAN a paired device (its phone shows the same map; audit C-SRV-04)
+        if is_lan(request.scope) and play_svc.principal(request) is None:
+            raise HTTPException(401, "Требуется сопряжение устройства")
         if not ASSET_ID.match(asset_id):
             raise HTTPException(404, "Не найдено")
         with sm() as db:
