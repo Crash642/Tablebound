@@ -45,3 +45,40 @@ def test_install_into_temporary_store_is_idempotent(tmp_path):
         close = getattr(store, "close", None)
         if close:
             close()
+
+
+@pytest.mark.parametrize("cid", ["witches", "shadow_kingdom"])
+def test_shipped_media_installs_and_every_voice_speaks_the_current_text(tmp_path, cid):
+    """§11/§12: the map art and the narration voice-over are imported with the campaign; a voice file is bound to
+    the exact text of its point (sha256 in media/voice_index.json) — a changed text without a new recording fails
+    here instead of reading an old sentence to the players."""
+    import hashlib
+    import json
+
+    from app.store.campaigns import voice_coverage
+    from app.store.media import list_media
+
+    b = load_builtin(cid)
+    camp = json.loads((b.path / "campaign.json").read_text(encoding="utf-8"))
+    idx = json.loads((b.path / "media" / "voice_index.json").read_text(encoding="utf-8"))
+    points = [(s["id"], p) for s in camp["scenes"] for p in s.get("narrative", [])]
+    for sid, p in points:
+        if p.get("audio"):
+            rec = idx[p["audio"]]
+            assert rec["text_sha"] == hashlib.sha256(camp["texts"][p["text_id"]].encode()).hexdigest(), (sid, p["id"])
+            assert (b.path / "media" / rec["file"]).read_bytes()[:4] == b"OggS"
+    cov = voice_coverage(camp)
+    assert cov["points"] == len(points) and cov["voiced"] == len(idx) > 0
+    store = open_store(tmp_path / "data", seed=True)
+    try:
+        install_builtin(store)
+        have = {m["id"]: m["kind"] for m in list_media(store)}
+        for sid, p in points:
+            if p.get("audio"):
+                assert have.get(p["audio"]) == "voice"
+        for m in json.loads((b.path / "media" / "asset_manifest.json").read_text(encoding="utf-8"))["assets"]:
+            assert m["id"] in have, m["id"]
+    finally:
+        close = getattr(store, "close", None)
+        if close:
+            close()

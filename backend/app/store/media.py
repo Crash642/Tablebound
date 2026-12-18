@@ -55,7 +55,7 @@ ASSET_ID = r"^[a-z0-9]+(?:[._\-][a-z0-9]+){0,15}$"
 _ID_RE = re.compile(ASSET_ID)
 _SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 KINDS = frozenset({"icon", "sprite", "object", "vfx", "ui", "sfx", "music", "ambience", "tileset", "map",
-                   "portrait", "illustration"})
+                   "portrait", "illustration", "voice"})
 MIME = {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp", "ogg": "audio/ogg", "wav": "audio/wav"}
 ATTRIBUTION_REQUIRED = ("cc-by",)   # prefix: cc-by-3.0, cc-by-4.0, cc-by-sa-*
 

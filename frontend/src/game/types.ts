@@ -114,6 +114,8 @@ export interface PauseView {
   proposal?: string | null;
   text?: string;
   text_id?: string | null;
+  /** narrative: the prepared voice-over (media asset id), if the campaign has one for this point */
+  audio?: string | null;
   by?: string | null;
   to_scene_name?: string | null;
   data?: Record<string, unknown>;

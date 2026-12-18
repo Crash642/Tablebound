@@ -91,8 +91,9 @@ Python and Node.js themselves are required at runtime and are distributed under 
 | `tools/llm/sources/somov_vedmy.txt` | O. M. Somov, «Киевские ведьмы» (1833), text from ru.wikisource.org | Public domain (author died 1833) |
 | Map, token and interface icons (`frontend/src/game/icons.ts`, `frontend/src/app/menu/art.tsx`) | Drawn in code for this project | MIT, as part of Tablebound |
 | Map backgrounds of the built-in campaigns (`backend/content/campaigns/*/media/*.png`) | Tile sets drawn as SVG by a local model (gemma, run offline by `tools/llm/mapart.py`) and laid out by code over each map's own mask; no third-party images or game assets | MIT, as part of Tablebound |
+| Narration voice-over of the built-in campaigns (`backend/content/campaigns/*/media/*.voice.ogg`) | Synthesised offline from the campaigns' own texts with Silero Models TTS v5 (snakers4/silero-models, voice «aidar») by `tools/llm/voice.py`; the model itself is not included | CC BY-NC-SA 4.0 (the Silero model licence): non-commercial use, attribution «Silero Models», share-alike. Imported for local play only (not exported with campaigns) |
 
-No fonts, icon packs, sounds or game rules text from third parties are included. The UI uses system fonts. The menu has an empty slot for a local ambience file (`frontend/public/audio/menu-ambient.ogg`, not in Git); nothing plays without it.
+No fonts, icon packs or game rules text from third parties are included; the only third-party-derived sound is the narration above. The UI uses system fonts. The menu has an empty slot for a local ambience file (`frontend/public/audio/menu-ambient.ogg`, not in Git); nothing plays without it.
 
 ## Reference projects (studied, not included)
 

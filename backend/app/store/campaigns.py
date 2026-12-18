@@ -63,7 +63,15 @@ def public_card(cv: dict, created_at: str) -> dict:
             "modes": party.get("modes", []), "duration": c.get("duration"), "origin": c.get("prep"),
             # D1-07: the party rules the launch form needs BEFORE a lobby exists (public rules, no content)
             "death_modes": list(party.get("death_modes") or ["permadeath", "lenient"]),
-            "kind": c.get("kind"), "setting": c.get("setting"), "published_at": created_at}
+            "kind": c.get("kind"), "setting": c.get("setting"), "published_at": created_at,
+            # §12: the voice-over the campaign ships — the launch form offers «озвучка» only when there is some
+            "voice": voice_coverage(c)}
+
+
+def voice_coverage(c: dict) -> dict:
+    """How many narrative points carry a voice-over file, of all of them (public numbers, no content)."""
+    pts = [p for s in c.get("scenes") or [] for p in s.get("narrative") or []]
+    return {"voiced": sum(1 for p in pts if p.get("audio")), "points": len(pts)}
 
 
 class Campaigns:

@@ -57,8 +57,9 @@ function Param({ title, children, wide, testId }: { title: string; children: Rea
   );
 }
 
-function ParamsModal({ name, launch, initial, min, max, deathModes, allowedModes, controlFixed, busy, err, onBack, onSubmit }: {
+function ParamsModal({ name, launch, initial, min, max, deathModes, allowedModes, controlFixed, voice, busy, err, onBack, onSubmit }: {
   name: string; launch: LaunchMode; initial: Step1Values; min: number; max: number; deathModes: string[]; allowedModes?: string[];
+  voice?: { voiced: number; points: number };
   controlFixed: boolean; busy: boolean; err: string | null; onBack: () => void; onSubmit: (v: Step1Values) => void;
 }) {
   const t = useT();
@@ -126,10 +127,10 @@ function ParamsModal({ name, launch, initial, min, max, deathModes, allowedModes
           {noGm && (
             <Param title={t('lobby.voice')} testId="param-voice">
               <Seg name="voice" value={v.voice} onChange={(x) => set({ voice: x })} options={[
-                { v: 'voice', label: t('lobby.voice.on'), testId: 'lobby-voice-on', disabled: true, title: t('lobby.voice.none') },
+                { v: 'voice', label: t('lobby.voice.on'), testId: 'lobby-voice-on', disabled: !voice?.voiced, title: voice?.voiced ? undefined : t('lobby.voice.none') },
                 { v: 'text', label: t('lobby.voice.text'), testId: 'lobby-voice-text' },
               ]} />
-              <p data-testid="lobby-voice-note">{t('lobby.voice.none')}</p>
+              <p data-testid="lobby-voice-note">{voice?.voiced ? t('lobby.voice.some', { n: voice.voiced, m: voice.points }) : t('lobby.voice.none')}</p>
             </Param>
           )}
           <Param title={t('lobby.field')} testId="param-field" wide={!noGm}>
@@ -203,8 +204,8 @@ export function LobbyStep1({ campaign, version, mode }: { campaign: string; vers
   };
   const deathModes = card.death_modes?.length ? card.death_modes : ['permadeath', 'lenient'] as const;
   return (
-    <ParamsModal name={card.name} launch={mode} min={min} max={max} deathModes={[...deathModes]} allowedModes={modes} controlFixed={false}
-      initial={{ hero_count: min, dice_mode: 'digital', death_mode: deathModes.includes('permadeath') ? 'permadeath' : deathModes[0], display: false, figures: 'virtual', control, voice: 'text' }}
+    <ParamsModal name={card.name} launch={mode} min={min} max={max} deathModes={[...deathModes]} allowedModes={modes} controlFixed={false} voice={card.voice}
+      initial={{ hero_count: min, dice_mode: 'digital', death_mode: deathModes.includes('permadeath') ? 'permadeath' : deathModes[0], display: false, figures: 'virtual', control, voice: card.voice?.voiced ? 'voice' : 'text' }}
       busy={busy} err={err} onBack={back} onSubmit={(v) => void submit(v)} />
   );
 }
@@ -232,8 +233,8 @@ export function LobbyPage({ pid, lb, step, initialErr, refresh }: { pid: string;
     const launch: LaunchMode = (local.launch_mode as LaunchMode | undefined) ?? lb.mode;
     return (
       <ParamsModal name={lb.campaign.name ?? lb.campaign.id} launch={launch === 'gm' || launch === 'free_table' ? launch : lb.mode} min={lb.party.min_heroes} max={lb.party.max_heroes}
-        deathModes={lb.party.death_modes} controlFixed
-        initial={{ ...lb.settings, control: lb.mode === 'solo' ? 'pc' : lb.mode === 'no_gm' ? 'phone' : null, voice: local.voice ?? 'text' }} busy={busy} err={err}
+        deathModes={lb.party.death_modes} controlFixed voice={lb.campaign.voice}
+        initial={{ ...lb.settings, control: lb.mode === 'solo' ? 'pc' : lb.mode === 'no_gm' ? 'phone' : null, voice: local.voice ?? (lb.campaign.voice?.voiced ? 'voice' : 'text') }} busy={busy} err={err}
         onBack={() => navigate('/')} onSubmit={(v) => void submit(v)} />
     );
   }

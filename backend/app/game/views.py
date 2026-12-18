@@ -146,7 +146,7 @@ def _pause_public(pt: Playthrough, ctx: "EngineContext") -> dict[str, Any] | Non
         return None
     out: dict[str, Any] = {"kind": p.kind, "id": p.id, "awaiting": list(p.awaiting)}
     if p.kind == "narrative":          # the narration is public once it is activated
-        out.update(text_id=p.data.get("text_id"), text=p.data.get("text", ""))
+        out.update(text_id=p.data.get("text_id"), text=p.data.get("text", ""), audio=p.data.get("audio"))
     elif p.kind == "transition":
         t = next((t for t in ctx.version.campaign.transitions if t.id == p.id), None)
         dest = None if t is None else (t.from_scene if p.data.get("reverse") else t.to_scene)

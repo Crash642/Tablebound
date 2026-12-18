@@ -233,7 +233,7 @@ function DetailStep({ mode, campaign, version }: { mode: StartMode; campaign: st
                 <div><dt>{t('start.fact.origin')}</dt><dd>{item.origin ? t(`origin.${item.origin}`) : t('start.fact.unknown')}</dd></div>
                 <div><dt>{t('start.fact.published')}</dt><dd>{item.published_at ? new Date(item.published_at).toLocaleDateString() : t('start.fact.unknown')}</dd></div>
                 <div><dt>{t('start.fact.version')}</dt><dd>{item.version}{item.versions && item.versions > 1 ? ` (${t('start.fact.versions', { count: item.versions })})` : ''}</dd></div>
-                {mode !== 'gm' && mode !== 'free_table' && <div><dt>{t('start.fact.voice')}</dt><dd data-testid="detail-voice">{t('start.fact.voice_none')}</dd></div>}
+                {mode !== 'gm' && mode !== 'free_table' && <div><dt>{t('start.fact.voice')}</dt><dd data-testid="detail-voice">{item.voice?.voiced ? t('start.fact.voice_some', { n: item.voice.voiced, m: item.voice.points }) : t('start.fact.voice_none')}</dd></div>}
                 <div><dt>{t('start.fact.progress')}</dt><dd className="tb-cat-tags"><Tags i={item} /></dd></div>
               </dl>
             </div>

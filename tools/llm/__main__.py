@@ -10,6 +10,7 @@
     python -m tools.llm bench …                        # model comparison (tools/llm/bench.py)
     python -m tools.llm adapt …                        # staged literary adaptation (tools/llm/pipeline.py)
     python -m tools.llm mapart submit|compose …        # map backgrounds from model tile sets (tools/llm/mapart.py)
+    python -m tools.llm voice [--campaign …] [--dry]   # narration voice-over, Silero aidar (tools/llm/voice.py)
 """
 
 from __future__ import annotations
@@ -29,6 +30,10 @@ def _print(obj) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["voice"]:            # its own options start with "--" (argparse REMAINDER would refuse them)
+        from . import voice
+        return voice.main(argv[1:])
     ap = argparse.ArgumentParser(prog="python -m tools.llm")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("models")
@@ -56,6 +61,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("rest", nargs=argparse.REMAINDER)
     s = sub.add_parser("mapart")
     s.add_argument("rest", nargs=argparse.REMAINDER)
+    sub.add_parser("voice", help="narration voice-over: --campaign, --force, --dry")   # routed before parsing
     a = ap.parse_args(argv)
     q = jobs.Queue()
 

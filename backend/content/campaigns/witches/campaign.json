@@ -148,7 +148,8 @@
        "w": 3,
        "h": 3
       }
-     ]
+     ],
+     "audio": "wt.fair.market.voice"
     },
     {
      "id": "whisper",
@@ -161,7 +162,8 @@
        "w": 3,
        "h": 3
       }
-     ]
+     ],
+     "audio": "wt.fair.whisper.voice"
     },
     {
      "id": "cow",
@@ -174,7 +176,8 @@
        "w": 3,
        "h": 3
       }
-     ]
+     ],
+     "audio": "wt.fair.cow.voice"
     }
    ],
    "triggers": [
@@ -265,7 +268,8 @@
        "w": 3,
        "h": 3
       }
-     ]
+     ],
+     "audio": "wt.hut.wedding.voice"
     },
     {
      "id": "dog",
@@ -278,7 +282,8 @@
        "w": 3,
        "h": 3
       }
-     ]
+     ],
+     "audio": "wt.hut.dog.voice"
     },
     {
      "id": "chimney",
@@ -291,7 +296,8 @@
        "w": 3,
        "h": 3
       }
-     ]
+     ],
+     "audio": "wt.hut.chimney.voice"
     }
    ]
   },
@@ -342,7 +348,8 @@
        "w": 3,
        "h": 3
       }
-     ]
+     ],
+     "audio": "wt.cellar.smell.voice"
     },
     {
      "id": "chest",
@@ -355,7 +362,8 @@
        "w": 3,
        "h": 3
       }
-     ]
+     ],
+     "audio": "wt.cellar.chest.voice"
     }
    ],
    "triggers": [
@@ -427,7 +435,8 @@
        "w": 3,
        "h": 3
       }
-     ]
+     ],
+     "audio": "wt.forest.circle.voice"
     },
     {
      "id": "leshy",
@@ -440,7 +449,8 @@
        "w": 3,
        "h": 3
       }
-     ]
+     ],
+     "audio": "wt.forest.leshy.voice"
     }
    ],
    "triggers": [
@@ -530,7 +540,8 @@
        "w": 3,
        "h": 3
       }
-     ]
+     ],
+     "audio": "wt.mountain.sabbath.voice"
     },
     {
      "id": "stranger",
@@ -543,7 +554,8 @@
        "w": 3,
        "h": 3
       }
-     ]
+     ],
+     "audio": "wt.mountain.stranger.voice"
     },
     {
      "id": "katrusya",
@@ -556,7 +568,8 @@
        "w": 3,
        "h": 3
       }
-     ]
+     ],
+     "audio": "wt.mountain.katrusya.voice"
     }
    ],
    "triggers": [
@@ -639,7 +652,8 @@
        "w": 3,
        "h": 3
       }
-     ]
+     ],
+     "audio": "wt.yard.dawn.voice"
     },
     {
      "id": "confess",
@@ -652,7 +666,8 @@
        "w": 3,
        "h": 3
       }
-     ]
+     ],
+     "audio": "wt.yard.confess.voice"
     },
     {
      "id": "tracks",
@@ -665,7 +680,8 @@
        "w": 3,
        "h": 3
       }
-     ]
+     ],
+     "audio": "wt.yard.tracks.voice"
     }
    ],
    "triggers": [
@@ -765,7 +781,8 @@
        "w": 3,
        "h": 3
       }
-     ]
+     ],
+     "audio": "wt.mill.pond.voice"
     },
     {
      "id": "master",
@@ -778,7 +795,8 @@
        "w": 3,
        "h": 3
       }
-     ]
+     ],
+     "audio": "wt.mill.master.voice"
     }
    ],
    "triggers": [
@@ -818,7 +836,8 @@
     {
      "id": "dawn",
      "text_id": "wt.epilogue.dawn",
-     "who": "all"
+     "who": "all",
+     "audio": "wt.epilogue.dawn.voice"
     }
    ],
    "outcome": "victory"

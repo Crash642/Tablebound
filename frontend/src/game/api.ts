@@ -336,7 +336,7 @@ export interface Lobby {
   /** D1-06: `handover` = a saved game waits for phones to take its existing heroes */
   status: 'open' | 'started' | 'handover' | string;
   revision: number;
-  campaign: { id: string; version: number; name?: string };
+  campaign: { id: string; version: number; name?: string; voice?: { voiced: number; points: number } };
   settings: LobbySettings;
   party: { min_heroes: number; max_heroes: number; death_modes: string[]; class_limits: Record<string, number>; modes?: string[] };
   classes: LobbyClass[];
