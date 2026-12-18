@@ -132,7 +132,7 @@ test('§11 the Workshop shows the campaign background: scene preview and map edi
   }
 });
 
-test('§11 board render timing at 1920×1080 while zooming (both campaigns)', async ({ page, request }) => {
+test('§11 board render timing at 1920×1080 while zooming (both campaigns)', async ({ page, request, browserName }) => {
   const out: Record<string, unknown> = {};
   await page.setViewportSize({ width: 1920, height: 1080 });
   for (const cid of CAMPS) {
@@ -142,9 +142,9 @@ test('§11 board render timing at 1920×1080 while zooming (both campaigns)', as
     await expect(canvas).toBeVisible();
     await page.waitForTimeout(800);
     await canvas.focus();
-    for (const rate of [1, 6]) {
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+    for (const rate of browserName === 'chromium' ? [1, 6] : [1]) {        // CPU throttling is a Chromium (CDP) feature
+    const cdp = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
+    await cdp?.send('Emulation.setCPUThrottlingRate', { rate });
     const t = await page.evaluate(async () => {
       const frames: number[] = [];
       let last = performance.now();
@@ -166,14 +166,14 @@ test('§11 board render timing at 1920×1080 while zooming (both campaigns)', as
       const q = (p: number) => Math.round(s[Math.min(s.length - 1, Math.floor(p * s.length))] * 10) / 10;
       return { frames: s.length, p50_ms: q(0.5), p95_ms: q(0.95), max_ms: q(1), over_33ms: s.filter((x) => x > 33.4).length, zoom_redraws: zooms };
     });
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-    await cdp.detach();
-    out[`${cid}@cpu${rate}x`] = { ...t, viewport: '1920x1080', dpr: await page.evaluate(() => devicePixelRatio) };
+    await cdp?.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await cdp?.detach();
+    out[`${cid}@${browserName}@cpu${rate}x`] = { ...t, viewport: '1920x1080', dpr: await page.evaluate(() => devicePixelRatio) };
     expect(t.frames).toBeGreaterThan(5);
     expect(t.zoom_redraws, 'the keys really zoom the map').toBeGreaterThan(10);
     }
   }
   out.note = 'rAF frame intervals while zooming 24 steps, 50 ms apart, on the development PC (headless Chromium, vsync 60 Hz). '
     + 'cpu6x = Chromium CPU throttling ×6, a rough stand-in only: the weak target PC itself is NOT TESTED.';
-  writeFileSync(path.join(DIR, 'render.json'), JSON.stringify(out, null, 1));
+  writeFileSync(path.join(DIR, `render-${browserName}.json`), JSON.stringify(out, null, 1));
 });
