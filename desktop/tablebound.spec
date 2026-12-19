@@ -13,9 +13,23 @@ APP_MODULES = collect_submodules("app")
 if "app.api.v2_extra" not in APP_MODULES:  # fail the build, not the exe at first start
     raise SystemExit(f"collect_submodules('app') is incomplete ({len(APP_MODULES)} modules)")
 
+
+
+def content_files(src: Path, dest: str) -> list[tuple[str, str]]:
+    """Every file of a content folder, but no tool caches (.ruff_cache, __pycache__…) a local run may leave there:
+    the installer ships what Git ships."""
+    out = []
+    for f in sorted(src.rglob("*")):
+        rel = f.relative_to(src)
+        if f.is_file() and not any(p.startswith(".") or p == "__pycache__" for p in rel.parts):
+            out.append((str(f), str(Path(dest) / rel.parent)))
+    return out
+
+
 datas = [
     (str(ROOT / "frontend" / "dist"), "frontend/dist"),
-    (str(ROOT / "backend" / "content"), "content"),  # core corpus + built-in campaigns seeded into tablebound2.db
+    # core corpus + built-in campaigns seeded into tablebound2.db
+    *content_files(ROOT / "backend" / "content", "content"),
     # D39: the shipped rulesets (rules.load reads app/game/data/ruleset_*.json beside rules.py; without them the
     # built-in campaigns cannot be published and no ruleset may silently replace them)
     (str(ROOT / "backend" / "app" / "game" / "data"), "app/game/data"),
