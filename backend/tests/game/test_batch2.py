@@ -102,7 +102,9 @@ def test_interaction_ops_granted_once_and_container_access_rules():
                      extra_defs=[LEVER, PILE, CRATE])
     pt, ctx = start_game(v, [hero("ann")])
     pt, _ = ok(pt, ctx, {"type": "interact", "hero": "ann", "object": "lever", "action": "pull"})
-    pt, _ = ok(pt, ctx, {"type": "interact", "hero": "ann", "object": "lever", "action": "pull"})
+    # 0.3.0 rework U11: an action that changes no state is done once per object — the repeat is refused by the
+    # server (not merely granted nothing), so the reward can never come twice and the player is told it is spent
+    rejected(pt, ctx, {"type": "interact", "hero": "ann", "object": "lever", "action": "pull"}, "already_done")
     assert pt.characters["ann"].inventory.count("pot.heal") == 1
     rejected(pt, ctx, {"type": "take_item", "hero": "ann", "object": "pile"}, "closed")
     pt, _ = ok(pt, ctx, {"type": "interact", "hero": "ann", "object": "pile", "action": "search"})

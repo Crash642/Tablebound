@@ -163,7 +163,7 @@ def deal_damage(tx: "Tx", ch: Character, amount: int, source: str | None, cause:
         return 0
     dealt = min(ch.hp, amount)
     ch.hp -= dealt
-    tx.log("damage", _aud(tx, ch), target=ch.id, amount=dealt, source=source, cause=cause, hp=ch.hp)
+    tx.log("damage", _aud(tx, ch), target=ch.id, amount=dealt, source=source, cause=cause, hp=ch.hp, max_hp=ch.max_hp)
     if ch.hp <= 0:
         kill(tx, ch, source)
     return dealt
@@ -174,7 +174,7 @@ def heal(tx: "Tx", ch: Character, amount: int, source: str | None, cause: str) -
         return 0
     healed = min(ch.max_hp - ch.hp, amount)
     ch.hp += healed
-    tx.log("heal", _aud(tx, ch), target=ch.id, amount=healed, source=source, cause=cause, hp=ch.hp)
+    tx.log("heal", _aud(tx, ch), target=ch.id, amount=healed, source=source, cause=cause, hp=ch.hp, max_hp=ch.max_hp)
     return healed
 
 

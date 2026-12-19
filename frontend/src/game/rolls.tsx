@@ -108,12 +108,14 @@ export function consequences(view: GameView, logs: LogEntry[], check: LogEntry, 
   return out;
 }
 
-export function CheckResult({ view, entry, logs, nameOf, compact, animate, onSettled, action, against }: {
+export function CheckResult({ view, entry, logs, nameOf, compact, animate, onSettled, action, against, lines }: {
   view: GameView; entry: LogEntry; logs: LogEntry[]; nameOf: NameOf; compact?: boolean; animate?: boolean; onSettled?: () => void;
   /** the card's one control (next / close), at the end of the title line so the card stays short in a phone dock */
   action?: ReactNode;
   /** someone else's roll against the viewer's hero: told and coloured from the viewer's side (their hit is bad news) */
   against?: boolean;
+  /** the consequences already worked out by the caller (results.tsx beat lines: HP before → after) */
+  lines?: string[];
 }) {
   const t = useT();
   const d = entry.data;
@@ -125,7 +127,7 @@ export function CheckResult({ view, entry, logs, nameOf, compact, animate, onSet
   const verdict = against && d.kind === 'attack' ? (ok ? 'roll.hit_you' : 'roll.missed_you')
     : ok ? (d.crit ? 'roll.crit' : 'roll.success') : (d.fumble ? 'roll.fumble' : 'roll.fail');
   const [settled, setSettled] = useState(!animate);
-  const fx = consequences(view, logs, entry, nameOf, t);
+  const fx = lines ?? consequences(view, logs, entry, nameOf, t);
   const stat = d.stat ? t(`stat.${String(d.stat)}`) : '';
   return (
     <div className={`roll-result ${compact ? 'compact' : ''} ${settled ? (good ? 'ok' : 'err') : 'pending'}`} data-testid="roll-result" data-seq={entry.seq}>

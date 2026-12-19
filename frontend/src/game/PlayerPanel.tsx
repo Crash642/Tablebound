@@ -9,18 +9,19 @@
  * roll, a pause or a conversation needs reading), so choosing a cell never moves the map under the finger.
  * Private data comes only from this client's own view; nothing here reaches the shared field.
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useT } from '../i18n';
 import { Board } from './Board';
 import { useDefs } from './names';
 import {
-  Abilities, CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, Inventory, LogList, OutcomeCard, PausePanel,
+  Abilities, CellActions, ChallengesPanel, charName, CombatOrder, DialoguePanel, ErrorLine, HeroSheet, Inventory, LogList, OutcomeCard, PausePanel,
   QuestList, Statuses, TeamList, TurnBanner, turnState, CLOSES_PANEL,
 } from './panels';
 import { HeroToken } from './Icon';
-import { ActionFeedback, PhysicalRoll, ROLLING_COMMANDS, RollQueue } from './rolls';
+import { PhysicalRoll, ROLLING_COMMANDS } from './rolls';
+import { ResultQueue } from './results';
 import { defIds, myHeroes } from './heroes';
-import type { GameView, LogEntry, MeView } from './types';
+import type { GameView, MeView } from './types';
 import type { GameHandle } from './useGame';
 import './player.css';
 
@@ -123,8 +124,11 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
   const [tab, setTab] = useState<PanelTab>('map');
   const [focusId, setFocusId] = useState<string | null>(null);
   const [rolling, setRolling] = useState(false);
-  const [feedback, setFeedback] = useState<LogEntry[]>([]);
-  const clearFeedback = useCallback(() => setFeedback([]), []);
+  // U19: an action waiting for a narration pause to close (one gesture: walk → storyteller → the action itself)
+  // U05: on a phone the dock is a sheet OVER the personal map; the player may fold it to one line (it opens by itself
+  // when something needs them: a roll, a pause, a conversation, a newly selected cell)
+  const [sheetMin, setSheetMin] = useState(false);
+  const [intent, setIntent] = useState<{ type: string; payload: Record<string, unknown>; scene: string | null; hero: string } | null>(null);
   useVisualViewport(layout === 'phone');
 
   const activeMine = mine.find((m) => m.id === view.turn.active && m.alive) ?? null;
@@ -164,11 +168,8 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
     const from = sel;
     const rolls = ROLLING_COMMANDS.has(type);
     if (rolls) setRolling(true);
-    setFeedback([]);
     try {
       const r = await g.command(type, payload);
-      // no roll in this answer: show what the action did (a roll has its own card)
-      if (r?.status === 'committed' && type !== 'end_turn' && !(r.log ?? []).some((e) => e.kind === 'check' || e.kind === 'check_pending')) setFeedback(r.log ?? []);
       if (r?.status === 'committed' && CLOSES_PANEL.has(type) && !opts?.keepPanel) setSel((cur) => (cur === from ? null : cur));
       if (r?.status === 'committed' && type !== 'move' && tab !== 'map' && rolls) setTab('map');   // the result is on the map screen
       return r;
@@ -176,6 +177,15 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
       if (rolls) setRolling(false);
     }
   };
+  // U19: the deferred action runs once the pause is closed, if this hero still has the turn in the same scene; any
+  // other change (turn passed, scene changed, a check or a talk opened) drops it — the server judges the command anyway
+  useEffect(() => {
+    if (!intent || view.pause || g.busy) return;
+    const stillMine = view.turn.active === intent.hero && view.scene?.id === intent.scene && !view.pending && !view.world?.dialogue && !view.outcome;
+    setIntent(null);
+    if (stillMine) void cmd(intent.type, intent.payload);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intent, view.pause, g.busy, view.turn.active, view.scene?.id]);
   const cls = hero?.class_id ? nameOf(hero.class_id).name : null;
   const pct = hero && hero.max_hp > 0 ? Math.max(0, Math.min(100, (100 * hero.hp) / hero.max_hp)) : 0;
   const tabs: PanelTab[] = ['map', 'items', 'quests', 'journal', 'team'];
@@ -184,12 +194,12 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
   const myPending = !!view.pending && heroIds.includes(view.pending.hero);
   const myPause = !!view.pause && heroIds.some((h) => view.pause!.awaiting.includes(h));
   const myDialogue = !!view.world?.dialogue && heroIds.includes(view.world.dialogue.hero);
-  const rollQueue = <RollQueue view={view} logs={g.logs} heroIds={heroIds} nameOf={nameOf} waiting={rolling && !view.pending} />;
+  // §2/§3.1: one ordered queue of server-confirmed results (hero → enemy turn → …), remounted per playthrough
+  const rollQueue = <ResultQueue key={view.id} view={view} logs={g.logs} heroIds={heroIds} nameOf={nameOf} waiting={rolling && !view.pending} />;
   const interactions = (
     <>
       <ErrorLine err={g.lastError} onClose={g.clearError} />
       {rollQueue}
-      {feedback.length > 0 && <ActionFeedback view={view} entries={feedback} nameOf={nameOf} onDone={clearFeedback} />}
       <PhysicalRoll view={view} heroIds={heroIds} cmd={cmd} />
       {view.pause && <PausePanel view={view} heroIds={heroIds} cmd={cmd} logs={g.logs} host={layout === 'side'} />}
       {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host={layout === 'side'} />}
@@ -198,6 +208,7 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
     </>
   );
   const busyDock = myPending || myPause || myDialogue || !!view.pause || !!view.world?.dialogue;
+  useEffect(() => { if (busyDock || sel) setSheetMin(false); }, [busyDock, sel]);
   // a roll card fits the normal dock: the map keeps its size when a result appears (it never jumps under a finger)
   const dockMode = busyDock ? 'focus' : 'play';
   const blockedOthers = !!view.pause || !!view.pending || !!view.world?.dialogue || !!view.outcome;
@@ -242,15 +253,21 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
               <Board view={view} legal={legal} selected={sel} activeId={view.turn.active} meId={hero?.id} focus={focus}
                 onCell={(x, y) => setSel((cur) => (cur && cur.x === x && cur.y === y ? null : { x, y }))} className="pp-map" />
               <TurnBanner view={view} />
+              <CombatOrder view={view} />
             </div>
-            <section className="pp-dock" data-testid="pp-dock" aria-label={t('hud.dock')}>
+            <section className="pp-dock" data-testid="pp-dock" aria-label={t('hud.dock')} data-sheet={sheetMin && !busyDock ? 'min' : 'open'}>
+              {layout === 'phone' && (
+                <button className="pp-sheet-handle" onClick={() => setSheetMin((v) => !v)} aria-expanded={!(sheetMin && !busyDock)}
+                  aria-label={t(sheetMin ? 'hud.sheet_open' : 'hud.sheet_fold')} data-testid="pp-sheet-handle"><span aria-hidden="true" /></button>
+              )}
               {extra}
               {hero && hero.statuses.length > 0 && <div className="pp-states"><Statuses list={hero.statuses} nameOf={nameOf} /></div>}
               {hero && !hero.alive && !view.outcome && <div className="notice err" data-testid="phone-dead">{view.death_mode === 'lenient' && (hero.revive_left ?? 0) > 0 ? t('phone.dead_revivable', { n: hero.revive_left ?? 0 }) : t('phone.dead')}</div>}
               {interactions}
               {!blockedOthers && (
                 <>
-                  {sel ? <CellActions view={view} hero={activeMine} cell={sel} legal={isLegal} cmd={cmd} canAct={canAct} nameOf={nameOf} onClose={() => setSel(null)} />
+                  {sel ? <CellActions view={view} hero={activeMine} cell={sel} legal={isLegal} cmd={cmd} canAct={canAct} nameOf={nameOf} onClose={() => setSel(null)}
+                    onDefer={(type, payload) => activeMine && setIntent({ type, payload, scene: view.scene?.id ?? null, hero: activeMine.id })} />
                     : <p className="pp-hint" data-testid="cell-actions-empty">{t(myTurn ? (reachable.length ? 'hud.hint_pick' : 'hud.hint_pick_nomove') : 'hud.hint_wait')}</p>}
                   {hero && <Abilities me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} target={target} compact
                     enemiesInSight={view.enemies.some((e) => e.alive && e.pos.scene === view.scene?.id)} />}

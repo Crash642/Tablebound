@@ -305,6 +305,10 @@ class Interaction(Strict):
     consumes_key: bool = False
     to_state: str | None = None
     ops: list[Op] = Field(default_factory=list)
+    # 0.3.0 rework (U06/U15): what the hero reads, finds or notices when the action succeeds / a check fails —
+    # player-facing, shown as the result of the action (an inscription for «read», a find for «search»)
+    text: str = Field(default="", max_length=1200)
+    fail_text: str = Field(default="", max_length=600)
 
 
 class WorldObjectDef(DefBase):
@@ -443,6 +447,10 @@ class QuestDef(DefBase):
     rewards: list[Op] = Field(default_factory=list)
     secret: bool = False                   # hidden personal motive
     optional: bool = True
+    # 0.3.0 rework (U08): the journal — the quest's player-facing description is ``flavor``; ``hint`` says where to
+    # look / what to try next (no spoilers), ``done_text`` what the completion changed
+    hint: str = Field(default="", max_length=400)
+    done_text: str = Field(default="", max_length=600)
 
 
 class DialogueOption(Strict):
@@ -453,6 +461,7 @@ class DialogueOption(Strict):
     ops: list[Op] = Field(default_factory=list)
     fail_ops: list[Op] = Field(default_factory=list)
     next: str | None = None                # node id, None = end
+    fail_next: str | None = None           # U32: node after a failed check (the NPC's reaction); None = the talk ends
 
 
 class DialogueNode(Strict):
@@ -477,6 +486,10 @@ class DialogueDef(DefBase):
             for o in n.options:
                 if o.next is not None and o.next not in ids:
                     raise ValueError(f"option {o.id} points to unknown node {o.next}")
+                if o.fail_next is not None and o.fail_next not in ids:
+                    raise ValueError(f"option {o.id} points to unknown node {o.fail_next}")
+                if o.fail_next is not None and o.check is None:
+                    raise ValueError(f"option {o.id}: fail_next needs a check")
         return self
 
 

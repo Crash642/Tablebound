@@ -114,6 +114,14 @@ def _quest_public(ctx: "EngineContext", qid: str, q: dict[str, Any], gm: bool) -
     d = ctx.catalog.defs.get(qid)
     if d is not None:
         out["name"] = d.name
+        # U08: the journal entry — description, where to look next, what the completion changed; never the id, never
+        # an unrevealed future (hint/done_text are the author's player-facing words for this quest only)
+        out["description"] = d.flavor or None
+        out["optional"] = bool(getattr(d, "optional", True))
+        if q.get("status") == "active" and getattr(d, "hint", ""):
+            out["hint"] = d.hint
+        if q.get("status") == "done" and getattr(d, "done_text", ""):
+            out["done_text"] = d.done_text
         obj = getattr(d, "objective", None)
         if obj is not None:
             ref = obj.target or obj.group
@@ -131,6 +139,18 @@ def _quest_visible(q: dict[str, Any], viewer: str) -> bool:
     if not q.get("secret"):
         return True
     return viewer.startswith("hero:") and q.get("hero") == viewer[5:]
+
+
+def _combat_order(pt: Playthrough, gm: bool) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = [{"id": h, "side": "hero"} for h in pt.heroes if pt.characters[h].alive]
+    for eid in pt.enemy_order:
+        e = pt.characters.get(eid)
+        if e is None or not e.alive or not e.engaged or e.pos.scene != pt.scene:
+            continue
+        if not gm and not _char_visible(pt, e):
+            continue
+        out.append({"id": eid, "side": "enemy"})
+    return out
 
 
 def _scene_name(ctx: "EngineContext", sid: str) -> str | None:
@@ -334,7 +354,10 @@ def public_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] 
         "enemy_control": pt.enemy_control.mode, "round": pt.turn.round,
         "turn": {"side": pt.turn.side, "active": active,
                  "movement_left": pt.turn.movement_left if active != "hidden" else None,
-                 "acted": pt.turn.acted, "end_blocked": _end_blocked(pt)},
+                 "acted": pt.turn.acted, "end_blocked": _end_blocked(pt),
+                 # U18: the fixed order of this round in combat — living heroes, then the engaged enemies this viewer
+                 # can see (a hidden ambusher is never listed for players)
+                 **({"order": _combat_order(pt, gm)} if pt.combat else {})},
         "pause": _pause_public(pt, ctx),
         "pending": pending,
         "scene": scene,

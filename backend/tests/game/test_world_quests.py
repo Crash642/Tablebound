@@ -49,8 +49,10 @@ def test_interacting_twice_with_the_same_object_counts_once():
     q = quest("q.pray", "interact", target="obj.altar", count=2, activation="initial")
     v = make_world([scene(placements=[ALTAR])], extra_defs=[q], quests=[{"quest": "q.pray"}])
     pt, ctx, _ = start(v, mode="solo")
-    for _ in range(3):
-        pt, _ = must(pt, ctx, {"type": "interact", "hero": "ann", "object": "altar", "action": "use"})
+    pt, _ = must(pt, ctx, {"type": "interact", "hero": "ann", "object": "altar", "action": "use"})
+    # 0.3.0 rework U11: the repeats of a spent one-time action are refused by the server (already_done)
+    for _ in range(2):
+        refuse(pt, ctx, {"type": "interact", "hero": "ann", "object": "altar", "action": "use"}, "already_done")
     assert pt.quests["q.pray"]["progress"] == 1 and pt.quests["q.pray"]["status"] == "active"
 
 

@@ -245,3 +245,64 @@
 /* the settings' reduced motion, like the system one (audit C-FTS-01) */
 :root[data-motion='reduce'] .roll-card, :root[data-motion='reduce'] .roll-verdict, :root[data-motion='reduce'] .die.rolling,
 :root[data-motion='reduce'] .act-feedback { animation: none; }
+
+/* 0.3.0 rework §2/§3.1: one card per beat of the ordered result stream (results.tsx) */
+.beat-card { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 14px; border: 2px solid var(--pp-gold, #e8b860);
+  background: var(--pp-card, #1c2926); color: var(--pp-text, #eef3ee); animation: roll-in .22s ease-out; }
+.beat-card.beat-enemy { border-color: #d0604f; background: linear-gradient(180deg, rgba(120, 30, 24, .35), var(--pp-card, #1c2926) 60%); }
+.beat-card.beat-world { border-color: var(--pp-line-strong, #5f7a72); }
+.beat-head { display: flex; align-items: center; gap: 8px; }
+.beat-title { font-size: 16px; min-width: 0; overflow-wrap: anywhere; }
+.beat-action { margin-left: auto; flex: none; }
+.beat-badge { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #d0604f; color: #fff; font-weight: 800; flex: none; }
+.beat-card .roll-result .roll-head { display: none; }
+.beat-lines { margin: 0; }
+.beat-text { margin: 0; padding: 6px 10px; border-left: 3px solid var(--pp-gold, #e8b860); background: rgba(255, 255, 255, .04); font-style: italic;
+  max-height: 30vh; overflow: auto; white-space: pre-wrap; line-height: 1.4; }
+.beat-nothing { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .beat-card { animation: none; } }
+:root[data-motion='reduce'] .beat-card { animation: none; }
+/* U23: the inventory card opens to the whole text */
+.g-item-name { all: unset; cursor: pointer; display: inline; }
+.g-item-name:focus-visible { outline: 2px solid var(--pp-gold, #e8b860); outline-offset: 2px; border-radius: 4px; }
+.g-flavor.full { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; white-space: normal; max-height: none; }
+.quest-card { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.quest-card > p { flex-basis: 100%; margin: 2px 0 0; }
+.quest-desc { line-height: 1.4; }
+.quest-hint { color: var(--pp-gold, #e8b860); }
+.quest-result { color: #9fd9b4; }
+.dialogue-options li { display: flex; flex-direction: column; gap: 2px; }
+.dlg-reason, .dlg-check { padding-left: 6px; }
+
+/* U05 (0.3.0 rework): phone portrait — the dock is a bottom sheet over the personal map, not a block under it.
+   The map keeps the whole height as context; the sheet scrolls inside and can be folded to one line. */
+@media (orientation: portrait) {
+  .pp-phone .pp-main[data-tab='map'], .pp-phone[data-dock='focus'] .pp-main[data-tab='map'] { grid-template-rows: minmax(0, 1fr); position: relative; }
+  .pp-phone .pp-main[data-tab='map'] > .pp-mapbox { grid-row: 1; grid-column: 1; padding-bottom: 6px; }
+  .pp-phone .pp-main[data-tab='map'] > .pp-dock { grid-row: 1; grid-column: 1; align-self: end; z-index: 6; max-height: 58%; margin: 0 4px;
+    border-radius: 18px 18px 0 0; background: rgba(13, 19, 20, .94); border: 1px solid var(--pp-line, #33443f); border-bottom: 0;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, .45); padding-top: 2px; backdrop-filter: blur(6px); }
+  .pp-phone[data-dock='focus'] .pp-main[data-tab='map'] > .pp-dock { max-height: 74%; }
+  .pp-phone .pp-dock[data-sheet='min'] { max-height: 44px; overflow: hidden; }
+  .pp-phone .pp-dock[data-sheet='min'] > :not(.pp-sheet-handle) { display: none; }
+}
+.pp-sheet-handle { all: unset; align-self: center; display: grid; place-items: center; width: 64px; min-height: 26px; cursor: pointer; flex: none; }
+.pp-sheet-handle > span { width: 40px; height: 5px; border-radius: 3px; background: var(--pp-line-strong, #5f7a72); }
+.pp-sheet-handle:focus-visible > span { outline: 2px solid var(--pp-gold, #e8b860); outline-offset: 3px; }
+@media (orientation: landscape) { .pp-sheet-handle { display: none; } }
+
+/* U18: combat order strip over the personal map */
+.combat-order { position: absolute; top: 10px; left: 12px; right: 12px; z-index: 4; display: flex; align-items: center; gap: 8px; pointer-events: none;
+  padding: 4px 8px; border-radius: 12px; background: rgba(12, 16, 17, .86); border: 1px solid #6b2f28; font-size: 12px; overflow-x: auto; }
+.combat-order-head { color: #f0a090; font-weight: 700; white-space: nowrap; }
+.combat-order ol { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.combat-order li { display: grid; grid-template-columns: auto auto; gap: 0 6px; align-items: center; padding: 2px 6px; border-radius: 8px; border: 1px solid transparent; white-space: nowrap; }
+.combat-order li.co-hero { background: rgba(60, 110, 90, .3); }
+.combat-order li.co-enemy { background: rgba(140, 50, 40, .3); }
+.combat-order li.now { border-color: var(--pp-gold, #e8b860); box-shadow: 0 0 0 1px var(--pp-gold, #e8b860) inset; }
+.co-name { grid-column: 1 / -1; font-weight: 600; }
+.co-hp { width: 46px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .15); overflow: hidden; }
+.co-hp > span { display: block; height: 100%; background: #6fcf8f; }
+.co-enemy .co-hp > span { background: #e0705f; }
+.co-num { font-variant-numeric: tabular-nums; opacity: .85; }
+.co-st { grid-column: 1 / -1; opacity: .8; }

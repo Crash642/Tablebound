@@ -48,6 +48,8 @@ export interface ObjAction {
   difficulty: number | null;
   /** the action takes a key: this hero carries a matching one, or not */
   key: 'held' | 'missing' | null;
+  /** U07: what exactly is missing when reason is condition_unmet (server-side, no secrets) */
+  reason_detail?: UnmetReason | null;
   available: boolean;
   reason: string | null;
   /** D24: what the action does (server op hints) and whether its one-time effect is already spent. */
@@ -147,6 +149,9 @@ export interface QuestView {
   name?: string;
   title?: string;
   description?: string;
+  /** U08: where to look next (active quests), what the completion changed (done quests) — the author's words */
+  hint?: string;
+  done_text?: string;
   progress?: unknown;
   count?: number;
   hero?: string;
@@ -158,7 +163,10 @@ export interface LogEntry { seq: number; kind: string; audience?: string; data: 
 /** D23: a saved chronicle line — kept with the playthrough, filtered per viewer by the server. */
 export interface ChronicleEntry extends LogEntry { round: number; scene: string | null }
 
-export interface DialogueOptionView { id: string; text: string; available?: boolean; risky?: boolean; secret?: boolean; reason?: string | null }
+/** U07: why something is closed, from the server's rules (never guessed by the client). */
+export interface UnmetReason { code: string; item?: string | null; stat?: string; value?: number; quest?: string | null }
+export interface DialogueOptionView { id: string; text: string; available?: boolean; risky?: boolean; secret?: boolean; done?: boolean; tried?: boolean;
+  stat?: string; difficulty?: string; reason?: UnmetReason | null }
 /** world.dialogue (app.game.world_systems.world_view_fragments). */
 export interface DialogueView {
   session: string;
@@ -212,7 +220,9 @@ export interface GameView {
   round: number;
   /** acted: a meaningful check was made, the turn is ending; end_blocked: why "end turn" is refused now (P5/P6). */
   turn: { side: 'heroes' | 'enemies'; active: string | null; movement_left: number | null; acted?: boolean;
-    end_blocked?: 'over' | 'not_your_turn' | 'paused' | 'check_pending' | 'dialogue_active' | 'turn_ending' | null };
+    end_blocked?: 'over' | 'not_your_turn' | 'paused' | 'check_pending' | 'dialogue_active' | 'turn_ending' | null;
+    /** U18: the fixed order of this combat round (living heroes, then the engaged enemies this viewer can see) */
+    order?: { id: string; side: 'hero' | 'enemy' }[] };
   pause: PauseView | null;
   pending: Pending | null;
   scene: SceneView | null;

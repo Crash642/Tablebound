@@ -76,7 +76,8 @@ def test_g11_lenient_revive_needs_prepared_condition_and_check():
     # second death: the individual limit is spent
     pt, _ = ok(pt, ctx, {"type": "end_turn", "hero": "ann"})
     pt = kill(pt, ctx, "ann")
-    pt, _ = ok(pt, ctx, {"type": "interact", "hero": "bob", "object": "altar", "action": "use"})
+    # 0.3.0 rework U11: the altar's one-time ops are spent — the server says so instead of a silent no-op
+    rejected(pt, ctx, {"type": "interact", "hero": "bob", "object": "altar", "action": "use"}, "already_done")
     rejected(pt, ctx, {"type": "revive", "hero": "bob", "target": "ann"}, "no_revives_left")
 
 

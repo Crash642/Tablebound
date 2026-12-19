@@ -1413,9 +1413,9 @@ def _select_interaction(tx: Tx, ch: Character, obj: ObjectState, d: WorldObjectD
         raise EngineReject("no_such_action", f"'{action}' is not possible here")
     every = cands
     cands = [(i, it) for i, it in cands if (not it.from_states or obj.state in it.from_states)
-             and (it.to_state is None or it.to_state != obj.state)]
+             and (it.to_state is None or it.to_state != obj.state) and not _spent_once(obj, i, it)]
     if not cands:
-        if any(it.to_state is not None and it.to_state == obj.state for _, it in every):
+        if any((it.to_state is not None and it.to_state == obj.state) or _spent_once(obj, i, it) for i, it in every):
             # P8: the action already did what it does here (a used campfire, an opened door): say so
             raise EngineReject("already_done", f"'{action}' has already been done here")
         raise EngineReject("not_available", f"'{action}' is not possible in the current state")
@@ -1439,6 +1439,21 @@ def _select_interaction(tx: Tx, ch: Character, obj: ObjectState, d: WorldObjectD
         return i, it
     assert reason is not None
     raise EngineReject(*reason)
+
+
+# U11: an action that changes no state of its object is done once per object when it granted something (its ops
+# are spent) or when it is by nature one-time (searching a kennel, forcing a lid): the second try is refused as
+# already_done by the server, whatever the client shows. Reading, talking and travelling stay repeatable (the same
+# text / way again, nothing granted twice); a plain «use»/«pull» without ops stays repeatable — a device that only
+# drives the scene's own triggers (each trigger keeps its own «once»).
+REPEATABLE_ACTIONS = frozenset({"read", "talk", "travel"})
+ONE_TIME_ACTIONS = frozenset({"search", "take", "force", "pick_lock", "unlock", "disarm"})
+
+
+def _spent_once(obj: ObjectState, idx: int, it: Interaction) -> bool:
+    if it.to_state is not None or it.action in REPEATABLE_ACTIONS or idx not in obj.used_ops:
+        return False
+    return bool(it.ops) or it.action in ONE_TIME_ACTIONS
 
 
 def _h_interact(tx: Tx, cmd: InteractCmd) -> None:
@@ -1538,6 +1553,8 @@ def _interaction_success(tx: Tx, ch: Character, obj: ObjectState, d: WorldObject
     if it.ops and idx not in obj.used_ops:      # the ops of one interaction are granted once
         obj.used_ops.append(idx)
         fx.apply_ops(tx, list(it.ops), ch, ch, obj.id, (obj.x, obj.y) if obj.x is not None else None)  # type: ignore[arg-type]
+    elif it.to_state is None and it.action in ONE_TIME_ACTIONS and idx not in obj.used_ops:
+        obj.used_ops.append(idx)                # U11: a search is done once even when it finds nothing
     tx.emit("object_interacted", hero=ch.id, object=obj.id, action=it.action, state=obj.state)
     # D24/D30: tell the table what actually happened — other objects that changed or opened up, or that nothing
     # visible happened (no object ids of hidden things, no flag names)
@@ -1549,7 +1566,9 @@ def _interaction_success(tx: Tx, ch: Character, obj: ObjectState, d: WorldObject
     effects = [e.kind for e in mine if not (e.kind == "heal" and not e.data.get("amount"))]
     tx.log("interaction_result", "all", hero=ch.id, object=obj.id, action=it.action, changed=changed,
            effects=sorted(set(effects)), **({"hp_full": hp_full} if hp_full else {}),
-           nothing_visible=not changed and not effects and obj.state == old and not found and not took and not hp_full)
+           **({"text": it.text} if it.text else {}),
+           nothing_visible=(not changed and not effects and obj.state == old and not found and not took and not hp_full
+                            and not it.text))
 
 
 def _interact_cont(tx: Tx, pc: PendingCheck, success: bool, faces: list[int], total: int) -> None:
@@ -1566,7 +1585,9 @@ def _interact_cont(tx: Tx, pc: PendingCheck, success: bool, faces: list[int], to
         obj.attempts.setdefault(key, [])
         if ch.id not in obj.attempts[key]:
             obj.attempts[key].append(ch.id)
-        tx.log("interact_failed", "all", hero=ch.id, object=obj.id, action=it.action)
+        # U32: the failure says what it means (the author's text), and that another hero / tool / way may still work
+        tx.log("interact_failed", "all", hero=ch.id, object=obj.id, action=it.action,
+               **({"text": it.fail_text} if it.fail_text else {}))
 
 
 def attempt_key(idx: int, tool: str | None) -> str:
@@ -2340,8 +2361,15 @@ def interaction_options(pt: Playthrough, ctx: EngineContext, hero_id: str, obj_i
                     "key": (None if not (grp := _group_for(obj, d, it_shown))
                             else "held" if _held_from_group(tx, ch, grp) else "missing"),
                     "effects": _op_hints(it_shown.ops), "spent": bool(it_shown.ops) and idx in obj.used_ops,
-                    "available": reason is None, "reason": reason})
+                    "available": reason is None, "reason": reason,
+                    # U07: what exactly is missing, in words the player may know (item / stat / known quest / not yet)
+                    **({"reason_detail": _unmet(tx, it_shown.condition, ch)} if reason == "condition_unmet" else {})})
     return out
+
+
+def _unmet(tx: Tx, cond: Condition, ch: Character) -> dict[str, Any] | None:
+    from app.game.dialogue import unmet_reason
+    return unmet_reason(tx, cond, ch)
 
 
 def _op_hints(ops: list[Any]) -> list[dict[str, Any]]:

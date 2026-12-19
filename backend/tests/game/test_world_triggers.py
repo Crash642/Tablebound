@@ -50,8 +50,8 @@ def test_object_scene_enter_turn_round_and_flag_triggers():
     pt, out = must(pt, ctx, {"type": "interact", "hero": "ann", "object": "altar", "action": "use"})
     # 'chain' reacts to the flag set INSIDE on-altar's ops, so it completes (and is logged) first
     assert fired(out) == ["chain", "on-altar"] and pt.flags["chained"]
-    pt, out = must(pt, ctx, {"type": "interact", "hero": "ann", "object": "altar", "action": "use"})
-    assert fired(out) == []                                                       # once
+    # once: the altar's one-time ops are spent, so the server refuses the repeat (0.3.0 rework U11) — nothing fires
+    refuse(pt, ctx, {"type": "interact", "hero": "ann", "object": "altar", "action": "use"}, "already_done")
     pt, out = must(pt, ctx, {"type": "end_turn", "hero": "ann"})
     assert fired(out) == ["turn", "round"]
 

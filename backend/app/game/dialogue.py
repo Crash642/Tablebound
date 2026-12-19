@@ -109,16 +109,65 @@ def _available(tx: "Tx", opt: DialogueOption, hero: Character) -> bool:
     return condition_ok(tx, opt.condition, hero)
 
 
+def unmet_reason(tx: "Tx", cond: Any, hero: Character) -> dict[str, Any] | None:
+    """U07: why a condition is not met, in terms the player may know (server-side, from the rules).
+
+    A required item is named (it is a thing of the world the hero can learn about), a stat names its threshold, a
+    quest is named only when the party already knows it (started and not a secret of someone else); a flag — a
+    hidden state of the world — gives only the neutral «not yet». None = the condition holds."""
+    from app.game.world_ops import condition_ok as _ok
+    if _ok(tx, cond, hero):
+        return None
+
+    def named(ref: str | None) -> str | None:
+        d = tx.ctx.catalog.defs.get(ref or "")
+        return d.name if d is not None else None
+
+    def quest_known(qid: str) -> bool:
+        q = tx.pt.quests.get(qid)
+        return q is not None and (not q.get("secret") or q.get("hero") == hero.id)
+
+    if cond.has_item and not _ok(tx, type(cond)(has_item=cond.has_item), hero):
+        return {"code": "needs_item", "item": named(cond.has_item)}
+    if cond.has_item_in_group and not _ok(tx, type(cond)(has_item_in_group=cond.has_item_in_group), hero):
+        return {"code": "needs_item_kind"}
+    for stat, need in (cond.stat_at_least or {}).items():
+        if not _ok(tx, type(cond)(stat_at_least={stat: need}), hero):
+            return {"code": "needs_stat", "stat": stat, "value": need}
+    if cond.quest_active and not _ok(tx, type(cond)(quest_active=cond.quest_active), hero):
+        return ({"code": "needs_quest_active", "quest": named(cond.quest_active)} if quest_known(cond.quest_active)
+                else {"code": "not_yet"})
+    if cond.quest_done and not _ok(tx, type(cond)(quest_done=cond.quest_done), hero):
+        return ({"code": "needs_quest_done", "quest": named(cond.quest_done)} if quest_known(cond.quest_done)
+                else {"code": "not_yet"})
+    if cond.flag_absent and tx.pt.flags.get(cond.flag_absent, False):
+        return {"code": "no_longer"}       # the moment for this has passed (the world changed)
+    return {"code": "not_yet"}
+
+
 def _render(tx: "Tx", session: dict[str, Any]) -> None:
     d = _ddef(tx, session["dialogue"])
     node = next(n for n in d.nodes if n.id == session["node"])
     hero = tx.pt.characters[session["hero"]]
+
+    def why(o: DialogueOption) -> dict[str, Any] | None:
+        owner = _secret_owner(tx, o)
+        if owner is not None and owner != hero.id:
+            return {"code": "not_yet"}
+        if o.check is not None and _option_tried(tx, session, o, hero):
+            return {"code": "tried"}
+        return unmet_reason(tx, o.condition, hero)
+
     session["render"] = {
         "speaker": node.speaker, "text": node.text,
         "options": [{"id": o.id, "text": o.text,
                      "available": _available(tx, o, hero) and not (o.check is not None and _option_tried(tx, session, o, hero)),
                      "risky": o.check is not None, "done": bool(o.ops) and _option_done(tx, session, o),
                      "tried": o.check is not None and _option_tried(tx, session, o, hero),
+                     # §2.1: before a meaningful check the player sees which stat and how hard (never the target number
+                     # of a hidden roll — the difficulty name is the rule's own public word)
+                     **({"stat": o.check.stat, "difficulty": o.check.difficulty} if o.check is not None else {}),
+                     "reason": why(o),
                      "secret": _secret_owner(tx, o) is not None, "secret_for": _secret_owner(tx, o)}
                     for o in node.options],
     }
@@ -292,6 +341,8 @@ def _check_cont(tx: "Tx", pc: PendingCheck, success: bool, faces: list[int], tot
         if _st(tx)["active"] is session:
             if success:
                 _advance(tx, session, opt.next)
+            elif opt.fail_next is not None:
+                _advance(tx, session, opt.fail_next)     # U32: the NPC reacts to the failure; the talk goes on
             else:
                 _end(tx, session, "check_failed")
 
