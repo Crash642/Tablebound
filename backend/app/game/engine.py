@@ -1098,20 +1098,73 @@ def _spawn_encounter(tx: Tx, scene_id: str, enc: EncounterDef, near: tuple[int, 
     return out
 
 
+def _in_reach(tx: Tx, foes: list[Character]) -> set[str]:
+    """Audit F08: the engaged foes that can still fight — some living hero of this scene can reach or strike them, or
+    they can reach or strike a hero, now or after legal moves (``app.game.reach``: changeable geometry such as doors
+    counts as passable, ranges are the engine's pure distances, no line of sight). A foe walled off for good from a
+    party that has nothing to reach it with is a stand-off, not a fight: it does not hold the party in combat."""
+    from app.game import reach
+    m = tx.map()
+    heroes = [h for h in tx.pt.hero_chars() if h.alive and tx.in_scene(h) and h.pos.cell() is not None]
+    if m.grid is None or not heroes:
+        return {f.id for f in foes}         # no geometry to judge (or nobody to hold): everything is "here"
+    cat = tx.ctx.catalog
+    solid: set[tuple[int, int]] = set()
+    for obj in tx.scene_state().objects.values():
+        d = cat.defs.get(obj.ref)
+        if (obj.kind == "world_object" and not obj.removed and obj.x is not None and obj.y is not None
+                and isinstance(d, WorldObjectDef) and not reach.may_stop_blocking(d, obj.state)):
+            solid.add((obj.x, obj.y))
+    cols, rows, adj = m.grid.cols, m.grid.rows, tx.adjacency()
+    h_cells = reach.flood(cols, rows, m.blocked, adj, [h.pos.cell() for h in heroes],  # type: ignore[misc]
+                          solid.__contains__)
+    unarmed = combat_mod.unarmed(tx).range
+    h_range = max(reach.refs_range(cat, [*_owned(h), *h.abilities], unarmed) for h in heroes)
+    out: set[str] = set()
+    regions: list[set[tuple[int, int]]] = []
+    for f in foes:
+        c = f.pos.cell()
+        if c is None:
+            out.add(f.id)
+            continue
+        if c in h_cells:
+            out.add(f.id)                   # the same walkable area as a hero: melee is always possible
+            continue
+        reg = next((r for r in regions if c in r), None)
+        if reg is None:
+            reg = reach.flood(cols, rows, m.blocked, adj, [c], solid.__contains__)
+            regions.append(reg)
+        if reach.sides_meet(cols, rows, adj, h_cells, h_range, reg, reach.foe_range(cat, f.ref, f.abilities)):
+            out.add(f.id)
+    return out
+
+
 def _refresh_combat(tx: Tx) -> bool:
-    """Engage enemies that are visible; update the combat flag. Returns True if combat just started."""
+    """Engage enemies that are visible; update the combat flag. Returns True if combat just started.
+    Audit F08: combat is on only while an engaged enemy can actually fight (``_in_reach``); a stand-off with foes
+    nobody can ever reach ends it (logged with ``reason: out_of_reach``) and it starts again as soon as a hero or a
+    foe comes within reach (a hero picks up a bow, a party walks into the other area...)."""
     pt = tx.pt
     if pt.scene is None:
         return False
+    spotted = []
     for e in pt.enemies():
         if e.alive and not e.engaged and tx.in_scene(e) and not tx.is_secret_char(e):
             e.engaged = True
             tx.log("enemy_spotted", "all", enemy=e.id, name=e.name)
-    now = any(e.alive and e.engaged and tx.in_scene(e) for e in pt.enemies())
+            spotted.append(e)
+    engaged = [e for e in pt.enemies() if e.alive and e.engaged and tx.in_scene(e)]
+    live = _in_reach(tx, engaged) if engaged else set()
+    for e in spotted:
+        if e.id not in live:
+            tx.log("enemy_out_of_reach", "all", enemy=e.id, name=e.name)
+    now = bool(live)
     started = now and not pt.combat
     if now != pt.combat:
         pt.combat = now
-        tx.log("combat_started" if now else "combat_ended", "all", round=pt.turn.round)
+        extra = {"reason": "out_of_reach", "enemies": [e.id for e in engaged if not tx.is_secret_char(e)]} \
+            if not now and engaged else {}
+        tx.log("combat_started" if now else "combat_ended", "all", round=pt.turn.round, **extra)
         tx.emit("combat_started" if now else "combat_ended")
     return started
 
@@ -1162,7 +1215,7 @@ def _next_actor(tx: Tx, last: str | None, side: str) -> str | None:
                 if e.alive and e.engaged and tx.in_scene(e):
                     pt.turn.side = "enemies"
                     return e.id
-    else:
+    elif pt.combat:                         # F08: a stand-off ended the fight — the remaining foes do not act
         order = pt.enemy_order
         idx = order.index(last) + 1 if last in order else 0
         for eid in order[idx:]:

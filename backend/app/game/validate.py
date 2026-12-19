@@ -109,6 +109,9 @@ BLIND_TEXT = {
     "quest_never_activated": "A required task is never given.",
     "dialogue_node_unreachable": "A part of a conversation is never reached, so its answers cannot be chosen.",
     "analysis_limit": "Part of the campaign could not be fully checked automatically.",
+    # audit F08
+    "enemy_out_of_reach": "An enemy is walled off: no hero can ever reach it and it can never reach a hero.",
+    "enemy_out_of_reach_required": "The target of a required task is walled off: nobody can ever fight it.",
     "ending_needs_party_stats": "Every ending needs a hero with a higher characteristic than an allowed party may "
                                 "have: restrict the party or add another way.",
     "ending_needs_check": "Every way to an ending passes a risky check that a party can fail for good.",
@@ -1663,6 +1666,72 @@ def _diagnose_door(model: _Model, door: _Obj, st: _St, res: _Result, maps) -> tu
 
 # ------------------------------------------------------------------------------ public entry points
 
+# ------------------------------------------------------------------------------ audit F08: enemies out of reach
+
+def _out_of_reach_enemies(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules_mod.Ruleset,
+                          sink: _Sink) -> None:
+    """An enemy (or an encounter) placed where no hero can ever reach striking distance of it and it can never reach
+    a hero (``app.game.reach``, the rule the engine plays by: changeable geometry — doors that open, things that can be
+    carried away — counts as passable; ranges are pure distances, no line of sight; the heroes' longest strike is the
+    longest weapon/offensive ability/offensive consumable the campaign can give them). The engine does not hold a
+    party in such a fight, but the enemy is dead content: WARNING ``enemy_out_of_reach``; an ERROR when it is the
+    target of a required «defeat» task and no placement of it can be reached (the task could never be done)."""
+    from app.game import reach
+    from app.game.catalog import EncounterDef, EnemyDef
+    from app.game.catalog import ClassDef, ConsumableDef, WeaponDef
+    found, _ = referenced_defs(c, maps, catalog)
+    holdable = [r for r in found if isinstance(catalog.defs.get(r), (WeaponDef, ConsumableDef))]
+    for r in found:                                     # abilities a hero can have: its class's
+        d = catalog.defs.get(r)
+        if isinstance(d, ClassDef):
+            holdable += list(d.abilities)
+    hero_range = reach.refs_range(catalog, sorted(set(holdable)), 1)
+    adj = adjacency(rs)
+    required_targets = set()
+    for r in found:
+        q = catalog.defs.get(r)
+        if isinstance(q, QuestDef) and not q.optional and q.objective.type == "defeat" and q.objective.target:
+            required_targets.add(q.objective.target)
+    lost: dict[str, list[tuple[str, str]]] = {}
+    reached: set[str] = set()
+    for s in c.scenes:
+        m = maps.get(map_key(s.map_id, s.map_version))
+        if m is None or m.grid is None:
+            continue
+        eff = effective_placements(s, m)
+        solid = set()
+        for p in eff:
+            d = catalog.defs.get(p.ref)
+            if p.cell is not None and isinstance(d, WorldObjectDef) and not reach.may_stop_blocking(d, p.state):
+                solid.add((p.cell.x, p.cell.y))
+        starts = [(pt.cell.x, pt.cell.y) for pt in m.points if pt.cell is not None]
+        if not starts:
+            continue                                    # no point to arrive at: reported by the structure checks
+        heroes = reach.flood(m.grid.cols, m.grid.rows, m.blocked, adj, starts, solid.__contains__)
+        for p in eff:
+            d = catalog.defs.get(p.ref)
+            if p.cell is None or not isinstance(d, (EnemyDef, EncounterDef)):
+                continue
+            refs = [p.ref] if isinstance(d, EnemyDef) else sorted({mb.ref for mb in d.members})
+            rng = max([reach.foe_range(catalog, r) for r in refs] + [0])
+            cell = (p.cell.x, p.cell.y)
+            foes = reach.flood(m.grid.cols, m.grid.rows, m.blocked, adj, [cell], solid.__contains__)
+            if reach.sides_meet(m.grid.cols, m.grid.rows, adj, heroes, hero_range, foes, rng):
+                reached.update(refs)
+                continue
+            for r in refs:
+                lost.setdefault(r, []).append((s.id, p.id))
+            sink.add("warning", "enemy_out_of_reach",
+                     f"enemy '{p.id}' on scene '{s.name}' is walled off: no hero can ever reach striking distance of "
+                     f"it and it can never reach a hero — the fight never happens (open a way, give a ranged attack "
+                     f"or move it)", s.id, p.id)
+    for r, where in sorted(lost.items()):
+        if r in required_targets and r not in reached:
+            for sid, pid in where:
+                sink.add("error", "enemy_out_of_reach_required",
+                         f"enemy '{pid}' is the target of a required task but nobody can ever fight it", sid, pid)
+
+
 def anonymise(issues: Iterable[Issue], campaign: Campaign | None) -> list[Issue]:
     """Blind form of issues produced elsewhere (fill, publication)."""
     sink = _Sink(campaign, True)
@@ -1707,6 +1776,7 @@ def validate_campaign(campaign: Campaign, maps: dict[str, MapDef], catalog: Cata
             rs = rules_mod.BUILTIN
     runnable = _structure(campaign, maps, catalog, rs, sink, published)
     _dead_dialogue_nodes(campaign, maps, catalog, sink)
+    _out_of_reach_enemies(campaign, maps, catalog, rs, sink)    # F08: per scene, needs no reachability search
     if runnable:
         _reachability(campaign, maps, catalog, rs, sink, max_states)
     else:
