@@ -65,7 +65,7 @@ ITEM_KINDS = ("item", "consumable", "weapon", "gear", "tool")
 
 
 def live_nodes(dd: "DialogueDef") -> list:
-    """Nodes a conversation can reach from its start by the options' `next` links. A node nothing leads to is
+    """Nodes a conversation can reach from its start by the options' `next` / `fail_next` links. A node nothing leads to is
     never shown, so its options can neither give nor set anything (they are not counted as ways forward)."""
     by = {n.id: n for n in dd.nodes}
     seen, todo = set(), [dd.start] if dd.start in by else ([dd.nodes[0].id] if dd.nodes else [])
@@ -74,7 +74,7 @@ def live_nodes(dd: "DialogueDef") -> list:
         if nid in seen or nid not in by:
             continue
         seen.add(nid)
-        todo += [o.next for o in by[nid].options if o.next]
+        todo += [n for o in by[nid].options for n in (o.next, o.fail_next) if n]   # U32: a failed check leads on too
     return [n for n in dd.nodes if n.id in seen]
 MAX_STATES = 20_000
 NOGRID: Cell = (-1, -1)

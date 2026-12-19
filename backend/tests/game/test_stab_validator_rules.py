@@ -120,3 +120,12 @@ def test_d39_missing_ruleset_file_is_an_error_not_other_numbers(monkeypatch, tmp
         rules_mod.load.cache_clear()
     rs = rules_mod.load("candidate-1")
     assert rs.id == "candidate-1" and rs.derived.hp.base == 10       # the shipped file, never builtin (8)
+
+
+def test_live_nodes_follow_a_failed_check():
+    """U32: the node after a failed check is reachable (no false dialogue_node_unreachable)."""
+    from types import SimpleNamespace as N
+    from app.game.validate import live_nodes
+    dd = N(start="a", nodes=[N(id="a", options=[N(next="ok", fail_next="angry")]),
+                             N(id="ok", options=[]), N(id="angry", options=[]), N(id="orphan", options=[])])
+    assert [n.id for n in live_nodes(dd)] == ["a", "ok", "angry"]

@@ -81,7 +81,14 @@
   "wt.forest.rest_mountain": "Короткая передышка: вы перевязываете раны, переводите дух и проверяете оружие.",
   "wt.yard.rest_mill": "Короткая передышка: вы перевязываете раны, переводите дух и проверяете оружие.",
   "wt.yard.rest_mountain": "Короткая передышка: вы перевязываете раны, переводите дух и проверяете оружие.",
-  "wt.fyodor_angry": "Фёдор и слушать не хочет: машет рукой, багровеет и кричит, что ведьме в его доме не место. Спорить с ним сейчас — что ветер ловить."
+  "wt.mountain.salve_smell": "От ладоней всё ещё пахнет ведьминой мазью. Здесь, среди своих, этот запах — лучший пропуск.",
+  "wt.mill.end_deal": "Водяной обнюхивает сонный узелок, причмокивает и утаскивает его вместе с клятвой в чёрную воду. Пузыри идут ещё долго, потом омут затихает — и вода впервые отражает небо.",
+  "wt.mill.end_kin": "Услышав про кума, водяной кряхтит, поднимает жернов одной рукой и уносит узел на дно. Где-то в лесу отзывается филин: леший доволен.",
+  "wt.mill.end_wheel": "Колесо крутится, вода бежит, а водяной, довольно булькая, сматывает узел, как рыбак леску, и уходит с ним под плотину.",
+  "wt.mill.end_trick": "Водяной долго чешет бороду, потом плюёт в омут и забирает узел — слово есть слово. Но взгляд его обещает, что этой мельницы вам лучше больше не видеть.",
+  "wt.mill.end_force": "Узел распущен рукой человека, а не выкуплен у нечисти. Клятва, лишённая силы, уходит обратно к той, что её дала, — и над омутом гаснет последний волчий вой.",
+  "wt.mill.end_saved": "Катруся свободна. Она вернётся в хату молодых — к мужу, который теперь знает о ней всё и всё равно ждёт.",
+  "wt.mill.end_banished": "Клятва разорвана, но Катрусю это уже не вернёт: вы сами сказали, что ей не место в Подгорье. На рассвете её видели на дороге за околицей — одну, с узелком."
  },
  "scenes": [
   {
@@ -92,11 +99,11 @@
    "role": "start",
    "placements": [
     {
-     "id": "fyodor",
-     "ref": "wt.npc.fyodor",
+     "id": "melon_cart",
+     "ref": "wt.obj.melon_cart",
      "cell": {
-      "x": 1,
-      "y": 2
+      "x": 10,
+      "y": 1
      },
      "pinned": true
     },
@@ -104,8 +111,17 @@
      "id": "yavdokha",
      "ref": "wt.npc.yavdokha",
      "cell": {
-      "x": 6,
-      "y": 5
+      "x": 8,
+      "y": 4
+     },
+     "pinned": true
+    },
+    {
+     "id": "fyodor",
+     "ref": "wt.npc.fyodor",
+     "cell": {
+      "x": 11,
+      "y": 3
      },
      "pinned": true
     },
@@ -113,17 +129,8 @@
      "id": "horpyna",
      "ref": "wt.npc.horpyna",
      "cell": {
-      "x": 11,
-      "y": 6
-     },
-     "pinned": true
-    },
-    {
-     "id": "melon_cart",
-     "ref": "wt.obj.melon_cart",
-     "cell": {
-      "x": 5,
-      "y": 2
+      "x": 12,
+      "y": 4
      },
      "pinned": true
     },
@@ -158,8 +165,8 @@
      "who": "any",
      "area": [
       {
-       "x": 5,
-       "y": 4,
+       "x": 7,
+       "y": 3,
        "w": 3,
        "h": 3
       }
@@ -183,15 +190,15 @@
    ],
    "triggers": [
     {
-     "id": "give_domovoi",
+     "id": "give_wedding",
      "source": "scene_enter",
+     "once": true,
      "ops": [
       {
        "op": "start_quest",
-       "quest": "wt.q.domovoi"
+       "quest": "wt.q.wedding"
       }
-     ],
-     "once": true
+     ]
     }
    ]
   },
@@ -203,20 +210,29 @@
    "role": "story",
    "placements": [
     {
-     "id": "katrusya",
-     "ref": "wt.npc.katrusya",
+     "id": "kennel",
+     "ref": "wt.obj.kennel",
      "cell": {
-      "x": 3,
+      "x": 8,
       "y": 1
      },
      "pinned": true
     },
     {
-     "id": "fyodor",
-     "ref": "wt.npc.fyodor",
+     "id": "katrusya",
+     "ref": "wt.npc.katrusya",
      "cell": {
       "x": 6,
-      "y": 5
+      "y": 3
+     },
+     "pinned": true
+    },
+    {
+     "id": "fyodor",
+     "ref": "wt.npc.fyodor_home",
+     "cell": {
+      "x": 9,
+      "y": 2
      },
      "pinned": true
     },
@@ -224,8 +240,8 @@
      "id": "bed",
      "ref": "wt.obj.wedding_bed",
      "cell": {
-      "x": 1,
-      "y": 6
+      "x": 10,
+      "y": 1
      },
      "pinned": true
     },
@@ -233,8 +249,8 @@
      "id": "stove",
      "ref": "wt.obj.stove",
      "cell": {
-      "x": 4,
-      "y": 1
+      "x": 8,
+      "y": 4
      },
      "pinned": true
     },
@@ -242,17 +258,8 @@
      "id": "domovoi",
      "ref": "wt.npc.domovoi",
      "cell": {
-      "x": 5,
-      "y": 3
-     },
-     "pinned": true
-    },
-    {
-     "id": "kennel",
-     "ref": "wt.obj.kennel",
-     "cell": {
-      "x": 9,
-      "y": 1
+      "x": 8,
+      "y": 5
      },
      "pinned": true
     }
@@ -278,7 +285,7 @@
      "who": "any",
      "area": [
       {
-       "x": 8,
+       "x": 7,
        "y": 0,
        "w": 3,
        "h": 3
@@ -289,16 +296,33 @@
     {
      "id": "chimney",
      "text_id": "wt.hut.chimney",
-     "who": "all",
+     "who": "any",
      "area": [
       {
-       "x": 4,
-       "y": 0,
+       "x": 7,
+       "y": 3,
        "w": 3,
        "h": 3
       }
      ],
      "audio": "wt.hut.chimney.voice"
+    }
+   ],
+   "triggers": [
+    {
+     "id": "give_night",
+     "source": "scene_enter",
+     "once": true,
+     "ops": [
+      {
+       "op": "start_quest",
+       "quest": "wt.q.night_secret"
+      },
+      {
+       "op": "start_quest",
+       "quest": "wt.q.domovoi"
+      }
+     ]
     }
    ]
   },
@@ -313,8 +337,8 @@
      "id": "chest",
      "ref": "wt.obj.witch_chest",
      "cell": {
-      "x": 10,
-      "y": 1
+      "x": 3,
+      "y": 3
      },
      "pinned": true
     },
@@ -322,7 +346,7 @@
      "id": "herbs",
      "ref": "wt.obj.herb_shelf",
      "cell": {
-      "x": 4,
+      "x": 5,
       "y": 4
      },
      "pinned": true
@@ -332,7 +356,7 @@
      "ref": "wt.obj.toad_tub",
      "cell": {
       "x": 7,
-      "y": 7
+      "y": 6
      },
      "pinned": true
     }
@@ -358,8 +382,8 @@
      "who": "any",
      "area": [
       {
-       "x": 9,
-       "y": 0,
+       "x": 2,
+       "y": 2,
        "w": 3,
        "h": 3
       }
@@ -368,6 +392,17 @@
     }
    ],
    "triggers": [
+    {
+     "id": "give_salve",
+     "source": "scene_enter",
+     "once": true,
+     "ops": [
+      {
+       "op": "start_quest",
+       "quest": "wt.q.salve"
+      }
+     ]
+    },
     {
      "id": "rest_mountain",
      "source": "scene_enter",
@@ -397,20 +432,20 @@
    "role": "story",
    "placements": [
     {
-     "id": "leshy",
-     "ref": "wt.npc.leshy",
+     "id": "stump",
+     "ref": "wt.obj.offering_stump",
      "cell": {
-      "x": 4,
-      "y": 5
+      "x": 5,
+      "y": 8
      },
      "pinned": true
     },
     {
-     "id": "stump",
-     "ref": "wt.obj.offering_stump",
+     "id": "leshy",
+     "ref": "wt.npc.leshy",
      "cell": {
-      "x": 10,
-      "y": 3
+      "x": 8,
+      "y": 5
      },
      "pinned": true
     },
@@ -418,8 +453,8 @@
      "id": "spring",
      "ref": "wt.obj.forest_spring",
      "cell": {
-      "x": 10,
-      "y": 7
+      "x": 11,
+      "y": 3
      },
      "pinned": true
     }
@@ -445,7 +480,7 @@
      "who": "any",
      "area": [
       {
-       "x": 3,
+       "x": 7,
        "y": 4,
        "w": 3,
        "h": 3
@@ -455,6 +490,17 @@
     }
    ],
    "triggers": [
+    {
+     "id": "give_path",
+     "source": "scene_enter",
+     "once": true,
+     "ops": [
+      {
+       "op": "start_quest",
+       "quest": "wt.q.forest_path"
+      }
+     ]
+    },
     {
      "id": "rest_mountain",
      "source": "scene_enter",
@@ -484,6 +530,15 @@
    "role": "encounter",
    "placements": [
     {
+     "id": "bear",
+     "ref": "wt.npc.black_bear",
+     "cell": {
+      "x": 9,
+      "y": 6
+     },
+     "pinned": true
+    },
+    {
      "id": "dais",
      "ref": "wt.obj.sabbath_dais",
      "cell": {
@@ -493,29 +548,11 @@
      "pinned": true
     },
     {
-     "id": "bear",
-     "ref": "wt.npc.black_bear",
-     "cell": {
-      "x": 10,
-      "y": 4
-     },
-     "pinned": true
-    },
-    {
      "id": "katrusya",
-     "ref": "wt.npc.katrusya",
+     "ref": "wt.npc.katrusya_sabbath",
      "cell": {
-      "x": 16,
-      "y": 5
-     },
-     "pinned": true
-    },
-    {
-     "id": "mother",
-     "ref": "wt.npc.lantsyuzhikha",
-     "cell": {
-      "x": 5,
-      "y": 2
+      "x": 9,
+      "y": 3
      },
      "pinned": true
     },
@@ -525,6 +562,15 @@
      "cell": {
       "x": 6,
       "y": 4
+     },
+     "pinned": true
+    },
+    {
+     "id": "mother",
+     "ref": "wt.npc.lantsyuzhikha",
+     "cell": {
+      "x": 3,
+      "y": 2
      },
      "pinned": true
     }
@@ -550,8 +596,8 @@
      "who": "all",
      "area": [
       {
-       "x": 9,
-       "y": 4,
+       "x": 8,
+       "y": 6,
        "w": 3,
        "h": 3
       }
@@ -564,8 +610,8 @@
      "who": "any",
      "area": [
       {
-       "x": 15,
-       "y": 4,
+       "x": 8,
+       "y": 2,
        "w": 3,
        "h": 3
       }
@@ -585,6 +631,36 @@
        "value": true
       }
      ]
+    },
+    {
+     "id": "give_sabbath",
+     "source": "scene_enter",
+     "once": true,
+     "ops": [
+      {
+       "op": "start_quest",
+       "quest": "wt.q.sabbath"
+      }
+     ]
+    },
+    {
+     "id": "salve_smell",
+     "source": "scene_enter",
+     "once": true,
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "wt_salve_smell",
+       "value": true
+      },
+      {
+       "op": "narrate",
+       "text_id": "wt.mountain.salve_smell"
+      }
+     ],
+     "condition": {
+      "has_item": "wt.obj.flying_salve"
+     }
     }
    ]
   },
@@ -596,38 +672,20 @@
    "role": "story",
    "placements": [
     {
-     "id": "katrusya",
-     "ref": "wt.npc.katrusya",
+     "id": "fyodor",
+     "ref": "wt.npc.fyodor_dawn",
      "cell": {
       "x": 8,
-      "y": 2
-     },
-     "pinned": true
-    },
-    {
-     "id": "fyodor",
-     "ref": "wt.npc.fyodor",
-     "cell": {
-      "x": 2,
-      "y": 5
-     },
-     "pinned": true
-    },
-    {
-     "id": "fence",
-     "ref": "wt.obj.pot_fence",
-     "cell": {
-      "x": 10,
-      "y": 1
-     },
-     "pinned": true
-    },
-    {
-     "id": "tracks",
-     "ref": "wt.obj.wolf_tracks",
-     "cell": {
-      "x": 14,
       "y": 8
+     },
+     "pinned": true
+    },
+    {
+     "id": "katrusya",
+     "ref": "wt.npc.katrusya_dawn",
+     "cell": {
+      "x": 8,
+      "y": 5
      },
      "pinned": true
     },
@@ -636,6 +694,24 @@
      "ref": "wt.obj.yard_well",
      "cell": {
       "x": 7,
+      "y": 6
+     },
+     "pinned": true
+    },
+    {
+     "id": "fence",
+     "ref": "wt.obj.pot_fence",
+     "cell": {
+      "x": 9,
+      "y": 3
+     },
+     "pinned": true
+    },
+    {
+     "id": "tracks",
+     "ref": "wt.obj.wolf_tracks",
+     "cell": {
+      "x": 12,
       "y": 6
      },
      "pinned": true
@@ -663,7 +739,7 @@
      "area": [
       {
        "x": 7,
-       "y": 1,
+       "y": 4,
        "w": 3,
        "h": 3
       }
@@ -676,8 +752,8 @@
      "who": "any",
      "area": [
       {
-       "x": 13,
-       "y": 7,
+       "x": 11,
+       "y": 5,
        "w": 3,
        "h": 3
       }
@@ -686,6 +762,17 @@
     }
    ],
    "triggers": [
+    {
+     "id": "give_dawn",
+     "source": "scene_enter",
+     "once": true,
+     "ops": [
+      {
+       "op": "start_quest",
+       "quest": "wt.q.dawn"
+      }
+     ]
+    },
     {
      "id": "rest_mill",
      "source": "scene_enter",
@@ -734,15 +821,6 @@
    "role": "encounter",
    "placements": [
     {
-     "id": "knot",
-     "ref": "wt.obj.oath_knot",
-     "cell": {
-      "x": 12,
-      "y": 4
-     },
-     "pinned": true
-    },
-    {
      "id": "wolf_mother",
      "ref": "wt.enemy.she_wolf",
      "cell": {
@@ -757,6 +835,15 @@
      "cell": {
       "x": 10,
       "y": 3
+     },
+     "pinned": true
+    },
+    {
+     "id": "knot",
+     "ref": "wt.obj.oath_knot",
+     "cell": {
+      "x": 12,
+      "y": 4
      },
      "pinned": true
     },
@@ -804,13 +891,13 @@
     {
      "id": "give_she_wolf",
      "source": "scene_enter",
+     "once": true,
      "ops": [
       {
        "op": "start_quest",
        "quest": "wt.q.she_wolf"
       }
-     ],
-     "once": true
+     ]
     },
     {
      "id": "fight_marked",
@@ -823,6 +910,111 @@
        "value": true
       }
      ]
+    },
+    {
+     "id": "end_deal",
+     "source": "flag",
+     "once": true,
+     "ops": [
+      {
+       "op": "narrate",
+       "text_id": "wt.mill.end_deal"
+      }
+     ],
+     "condition": {
+      "flag": "wt_end_deal"
+     },
+     "order": -10
+    },
+    {
+     "id": "end_kin",
+     "source": "flag",
+     "once": true,
+     "ops": [
+      {
+       "op": "narrate",
+       "text_id": "wt.mill.end_kin"
+      }
+     ],
+     "condition": {
+      "flag": "wt_end_kin"
+     },
+     "order": -10
+    },
+    {
+     "id": "end_wheel",
+     "source": "flag",
+     "once": true,
+     "ops": [
+      {
+       "op": "narrate",
+       "text_id": "wt.mill.end_wheel"
+      }
+     ],
+     "condition": {
+      "flag": "wt_end_wheel"
+     },
+     "order": -10
+    },
+    {
+     "id": "end_trick",
+     "source": "flag",
+     "once": true,
+     "ops": [
+      {
+       "op": "narrate",
+       "text_id": "wt.mill.end_trick"
+      }
+     ],
+     "condition": {
+      "flag": "wt_end_trick"
+     },
+     "order": -10
+    },
+    {
+     "id": "end_force",
+     "source": "flag",
+     "once": true,
+     "ops": [
+      {
+       "op": "narrate",
+       "text_id": "wt.mill.end_force"
+      }
+     ],
+     "condition": {
+      "flag": "wt_end_force"
+     },
+     "order": -10
+    },
+    {
+     "id": "end_saved",
+     "source": "flag",
+     "once": true,
+     "ops": [
+      {
+       "op": "narrate",
+       "text_id": "wt.mill.end_saved"
+      }
+     ],
+     "condition": {
+      "flag": "wt_oath_broken",
+      "flag_absent": "wt_katrusya_banished"
+     }
+    },
+    {
+     "id": "end_banished",
+     "source": "flag",
+     "once": true,
+     "ops": [
+      {
+       "op": "narrate",
+       "text_id": "wt.mill.end_banished"
+      }
+     ],
+     "condition": {
+      "flag": "wt_oath_broken",
+      "flag_absent": "wt_katrusya_saved"
+     }
     }
    ]
   },
@@ -934,11 +1126,15 @@
  ],
  "quests": [
   {
-   "quest": "wt.q.cow",
+   "quest": "wt.q.oath",
    "assigned_to": "party"
   },
   {
-   "quest": "wt.q.domovoi",
+   "quest": "wt.q.wedding",
+   "assigned_to": "party"
+  },
+  {
+   "quest": "wt.q.cow",
    "assigned_to": "party"
   },
   {
@@ -946,15 +1142,27 @@
    "assigned_to": "party"
   },
   {
+   "quest": "wt.q.domovoi",
+   "assigned_to": "party"
+  },
+  {
+   "quest": "wt.q.salve",
+   "assigned_to": "party"
+  },
+  {
+   "quest": "wt.q.forest_path",
+   "assigned_to": "party"
+  },
+  {
    "quest": "wt.q.sabbath",
    "assigned_to": "party"
   },
   {
-   "quest": "wt.q.she_wolf",
+   "quest": "wt.q.dawn",
    "assigned_to": "party"
   },
   {
-   "quest": "wt.q.oath",
+   "quest": "wt.q.she_wolf",
    "assigned_to": "party"
   }
  ]

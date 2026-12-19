@@ -2,662 +2,259 @@
  "campaign": "witches",
  "definitions": [
   {
-   "id": "wt.obj.horpyna_barn",
-   "version": 1,
-   "name": "Хлев тётки Горпины",
-   "description": "",
-   "flavor": "Старое, пропахшее сеном и навозом строение. В углу жалобно мычит корова, а в тенях что-то шуршит.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
+   "id": "wt.q.oath",
+   "name": "Беда Подгорья",
+   "flavor": "В Подгорье неладно: у вдов сохнут коровы, цепные псы спят средь бела дня, о матери невесты говорят только шёпотом. Кто-то в селе ворожит. Узнай, кто и чем связал Подгорье, и разорви эти путы.",
+   "kind": "quest",
+   "activation": "initial",
+   "objective": {
+    "type": "flag",
+    "flag": "wt_oath_broken"
    },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "world_object",
-   "subtype": "environment",
-   "portable": false,
-   "states": [
-    "default"
-   ],
-   "initial_state": "default",
-   "blocks_movement": {},
-   "interactions": [
+   "rewards": [
     {
-     "action": "use",
-     "condition": {
-      "has_item": "consumable.food.bread",
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
-     "from_states": [],
-     "open_group": null,
-     "check": null,
-     "consumes_key": false,
-     "to_state": null,
-     "ops": [
-      {
-       "op": "set_flag",
-       "flag": "wt_dvorovoy_calmed",
-       "value": true
-      }
-     ]
-    },
-    {
-     "action": "search",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
-     "from_states": [],
-     "open_group": null,
-     "check": {
-      "stat": "perception",
-      "difficulty": "easy",
-      "tool_group": null,
-      "tool_required": false
-     },
-     "consumes_key": false,
-     "to_state": null,
-     "ops": [
-      {
-       "op": "set_flag",
-       "flag": "wt_knows_dvorovoy",
-       "value": true
-      }
-     ]
+     "op": "give_item",
+     "item": "consumable.elixir.fortune_weak",
+     "count": 1
     }
    ],
-   "fill_group": null,
-   "fill_count": 0,
-   "trap": [],
-   "trap_detect": null,
-   "trap_save": null,
-   "campaign_bound": true
+   "optional": false,
+   "hint": "Каждая находка ведёт к следующей: слухи ярмарки — в хату молодых, хата — в подполье, подполье — на Лысую гору. Слушай людей и не пропускай мелочей.",
+   "done_text": "Клятва разорвана. Над омутом светает, и Подгорье впервые за долгое время спит спокойно.",
+   "description": "Главный квест кампании. Завершается флагом wt_oath_broken (любой из пяти способов на мельнице); переход mill→epilogue требует quest_done."
+  },
+  {
+   "id": "wt.q.wedding",
+   "name": "Свадебный гость",
+   "flavor": "Казак Фёдор Блискавка зовёт всю ярмарку на свадьбу с Катрусей, а торговки крестятся ему вслед. Прежде чем садиться за свадебный стол, стоит послушать, о чём шепчется Подгорье.",
+   "kind": "quest",
+   "activation": "trigger",
+   "objective": {
+    "type": "flag",
+    "flag": "wt_wedding"
+   },
+   "rewards": [],
+   "optional": true,
+   "hint": "Фёдор стоит у возов посреди ярмарки. Торговка Явдоха и тётка Горпина знают больше, чем говорят, — расспроси их по дороге.",
+   "done_text": "Вы — дружки на свадьбе. Хата молодых — за восточными воротами ярмарки.",
+   "description": "Ворота fair→hut: флаг wt_wedding из диалога Фёдора."
+  },
+  {
+   "id": "wt.q.cow",
+   "name": "Порча на корове",
+   "flavor": "Корова тётки Горпины сохнет на глазах, а хозяйка клянётся, что это ведьмин сглаз. Может, и так — а может, в хлеву хозяйничает кто-то другой.",
+   "kind": "quest",
+   "activation": "trigger",
+   "objective": {
+    "type": "flag",
+    "flag": "wt_dvorovoy_calmed"
+   },
+   "rewards": [
+    {
+     "op": "set_flag",
+     "flag": "wt_cow_healed",
+     "value": true
+    },
+    {
+     "op": "give_item",
+     "item": "consumable.healing_potion.minor",
+     "count": 1
+    }
+   ],
+   "optional": true,
+   "hint": "Осмотри хлев у восточных ворот. Старики говорят: дворового, если он серчает, задабривают хлебом.",
+   "done_text": "Дворовой принял краюху, корова снова доится. Горпина больше не винит в порче Катрусю — это ещё припомнится."
+  },
+  {
+   "id": "wt.q.night_secret",
+   "name": "Что творится ночью",
+   "flavor": "Фёдор спит как убитый и просыпается разбитым, пёс Серко дремлет средь бела дня, а молодая жена то смеётся, то плачет. В хате молодых что-то нечисто.",
+   "kind": "quest",
+   "activation": "trigger",
+   "objective": {
+    "type": "flag",
+    "flag": "wt_saw_flight"
+   },
+   "rewards": [
+    {
+     "op": "give_item",
+     "item": "consumable.healing_potion.minor",
+     "count": 1
+    }
+   ],
+   "optional": true,
+   "hint": "Осмотри хату: будку Серка у двери, постель, печь. Домовой за печью видит всё, но с пустыми руками к нему не ходят. Катруся тоже может проговориться, если показать ей находку.",
+   "done_text": "Ночью Катруся вылетает в трубу. Лаз в подполье — в дальнем углу хаты, у печи; там Ланцюжиха прячет своё зелье.",
+   "description": "Ворота hut→cellar: флаг wt_saw_flight (печь, домовой или Катруся с узелком)."
+  },
+  {
+   "id": "wt.q.domovoi",
+   "name": "Хозяин за печью",
+   "flavor": "Молодая хозяйка не бросает домовому ни крошки, и старик обиделся. А обиженный домовой и доброму гостю не помощник.",
+   "kind": "quest",
+   "activation": "trigger",
+   "objective": {
+    "type": "flag",
+    "flag": "wt_domovoi_friend"
+   },
+   "rewards": [
+    {
+     "op": "give_item",
+     "item": "consumable.cleanser.holy_oil",
+     "count": 1
+    }
+   ],
+   "optional": true,
+   "hint": "Домовой ворчит в тени за печью. Хлеб с ярмарки или уважительное слово могут его смягчить.",
+   "done_text": "Домовой — ваш друг. Он отдал ключик от ларца Ланцюжихи."
+  },
+  {
+   "id": "wt.q.salve",
+   "name": "Ларец в подполье",
+   "flavor": "В подполье Ланцюжиха хранит мазь, на которой ведьмы летают на Лысую гору. Добудь её — и путь на шабаш открыт.",
+   "kind": "quest",
+   "activation": "trigger",
+   "objective": {
+    "type": "flag",
+    "flag": "wt_salve_found"
+   },
+   "rewards": [],
+   "optional": true,
+   "hint": "Мазь — в кованом ларце. Ключ от него у домового; замок можно вскрыть или сорвать. Не выходит — из подполья есть лаз в ночной лес, к лешему.",
+   "done_text": "Горшочек с мазью у вас. Лаз под стрехой выведет прямо на Лысую гору.",
+   "description": "Не обязателен: вторая дорога на гору — через лес (wt_leshy_path)."
+  },
+  {
+   "id": "wt.q.forest_path",
+   "name": "Тропа лешего",
+   "flavor": "Ночной лес водит по кругу: тропа снова и снова возвращает к одному пню. Без уговора с хозяином леса до горы не дойти.",
+   "kind": "quest",
+   "activation": "trigger",
+   "objective": {
+    "type": "flag",
+    "flag": "wt_leshy_path"
+   },
+   "rewards": [],
+   "optional": true,
+   "hint": "Прочти, что вырезано на пне у тропы, и поговори с лешим. Хлеб, старый обычай или острый ум — у каждого своя цена.",
+   "done_text": "Леший показал тропу. Она выводит к самой вершине Лысой горы."
+  },
+  {
+   "id": "wt.q.sabbath",
+   "name": "Ночь на Лысой горе",
+   "flavor": "Шабаш в разгаре, и где-то среди пляшущих — Катруся. Найди её и уведи с горы, пока нечисть не почуяла чужаков.",
+   "kind": "quest",
+   "activation": "trigger",
+   "objective": {
+    "type": "flag",
+    "flag": "wt_rescued"
+   },
+   "rewards": [
+    {
+     "op": "give_item",
+     "item": "consumable.healing_potion.minor",
+     "count": 1
+    }
+   ],
+   "optional": true,
+   "hint": "Помост и котёл расскажут, что здесь творится. Чёрный медведь сторожит шабаш — обмани его или будь готов к бою. Катруся будет слушать только того, кто видел обряд своими глазами.",
+   "done_text": "Катруся с вами. Тропа за котлом спускается к двору Ланцюжихи."
+  },
+  {
+   "id": "wt.q.dawn",
+   "name": "Рассвет у ворот",
+   "flavor": "Фёдор видел жену на шабаше и схватился за саблю. Если никто не вмешается, к утру во дворе прольётся кровь.",
+   "kind": "quest",
+   "activation": "trigger",
+   "objective": {
+    "type": "flag",
+    "flag": "wt_oath_known"
+   },
+   "rewards": [],
+   "optional": true,
+   "hint": "Уйми Фёдора: напомни ему то, что вы узнали вместе, или просто встань между ними. Потом выслушай Катрусю у колодца.",
+   "done_text": "Клятва завязана узлом из волос Катруси на жернове старой мельницы. Разорвать её можно силой, когда падёт та, что вязала, или выкупить у водяного.",
+   "description": "Ворота yard→mill: флаг wt_oath_known из диалога Катруси (оба ответа решения)."
+  },
+  {
+   "id": "wt.q.she_wolf",
+   "name": "Волчица у омута",
+   "flavor": "У мельницы рыщет волчица с холодными глазами вдовы Ланцюжихи. Пока она жива, узел на жернове не поддастся ни ножу, ни силе.",
+   "kind": "quest",
+   "activation": "trigger",
+   "objective": {
+    "type": "defeat",
+    "target": "wt.enemy.she_wolf"
+   },
+   "rewards": [
+    {
+     "op": "give_item",
+     "group": "group.fill.herbs",
+     "count": 1
+    }
+   ],
+   "optional": true,
+   "hint": "Волчица бросится первой. Устоите — и узел можно будет сорвать. Водяной, хозяин омута, предлагает другой путь, но берёт плату.",
+   "done_text": "Волчица пала. Узел на жернове ослаб."
   },
   {
    "id": "wt.obj.melon_cart",
-   "version": 1,
    "name": "Воз с арбузами и хлебом",
-   "description": "",
-   "flavor": "Тяжелая телега, доверху нагруженная спелыми арбузами, сладкой черешней и свежими караваями. От сладости фруктов в воздухе стоит густой аромат.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
+   "flavor": "Телега, доверху нагруженная арбузами, черешней и свежими караваями. Хозяин дремлет в тени колеса.",
    "kind": "world_object",
    "subtype": "container",
-   "portable": false,
    "states": [
     "closed",
     "open"
    ],
    "initial_state": "closed",
-   "blocks_movement": {},
    "interactions": [
     {
      "action": "open",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
      "from_states": [
       "closed"
      ],
-     "open_group": null,
-     "check": null,
-     "consumes_key": false,
      "to_state": "open",
      "ops": [
       {
        "op": "give_item",
        "item": "consumable.food.bread",
-       "group": null,
        "count": 1
       }
-     ]
-    }
-   ],
-   "fill_group": null,
-   "fill_count": 0,
-   "trap": [],
-   "trap_detect": null,
-   "trap_save": null,
-   "campaign_bound": true
-  },
-  {
-   "id": "wt.obj.wedding_bed",
-   "version": 1,
-   "name": "Супружеское ложе",
-   "description": "",
-   "flavor": "Огромная кровать, застеленная чистым льном. Гора пушистых подушек кажется слишком тяжелой для этой комнаты.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "world_object",
-   "subtype": "environment",
-   "portable": false,
-   "states": [
-    "default"
-   ],
-   "initial_state": "default",
-   "blocks_movement": {},
-   "interactions": [
-    {
-     "action": "search",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
-     "from_states": [],
-     "open_group": null,
-     "check": null,
-     "consumes_key": false,
-     "to_state": null,
-     "ops": [
-      {
-       "op": "give_item",
-       "item": "wt.obj.sleep_bundle",
-       "group": null,
-       "count": 1
-      },
-      {
-       "op": "set_flag",
-       "flag": "wt_bundle_found",
-       "value": true
-      }
-     ]
-    }
-   ],
-   "fill_group": null,
-   "fill_count": 0,
-   "trap": [],
-   "trap_detect": null,
-   "trap_save": null,
-   "campaign_bound": true
-  },
-  {
-   "id": "wt.obj.sleep_bundle",
-   "version": 1,
-   "name": "Сонный узелок",
-   "description": "",
-   "flavor": "Маленький холщовый узелок, от которого исходит едва уловимый, дурманящий аромат сушеных трав.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "world_object",
-   "subtype": "story_object",
-   "portable": true,
-   "states": [
-    "default"
-   ],
-   "initial_state": "default",
-   "blocks_movement": {},
-   "interactions": [
-    {
-     "action": "take",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
-     "from_states": [],
-     "open_group": null,
-     "check": null,
-     "consumes_key": false,
-     "to_state": null,
-     "ops": []
-    }
-   ],
-   "fill_group": null,
-   "fill_count": 0,
-   "trap": [],
-   "trap_detect": null,
-   "trap_save": null,
-   "campaign_bound": true
-  },
-  {
-   "id": "wt.obj.stove",
-   "version": 1,
-   "name": "Большая печь",
-   "description": "",
-   "flavor": "Массивная каменная печь. В её устье вечно тлеют угли, а дым уходит высоко в трубу.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "world_object",
-   "subtype": "environment",
-   "portable": false,
-   "states": [
-    "default"
-   ],
-   "initial_state": "default",
-   "blocks_movement": {},
-   "interactions": [
-    {
-     "action": "search",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
-     "from_states": [],
-     "open_group": null,
-     "check": null,
-     "consumes_key": false,
-     "to_state": null,
-     "ops": [
-      {
-       "op": "set_flag",
-       "flag": "wt_saw_flight",
-       "value": true
-      }
-     ]
-    }
-   ],
-   "fill_group": null,
-   "fill_count": 0,
-   "trap": [],
-   "trap_detect": null,
-   "trap_save": null,
-   "campaign_bound": true
-  },
-  {
-   "id": "wt.obj.kennel",
-   "version": 1,
-   "name": "Собачья будка",
-   "description": "",
-   "flavor": "Небольшое деревянное строение у порога. Пёс Серко лежит внутри, но он не реагирует ни на звук, ни на движение.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "world_object",
-   "subtype": "environment",
-   "portable": false,
-   "states": [
-    "default"
-   ],
-   "initial_state": "default",
-   "blocks_movement": {},
-   "interactions": [
-    {
-     "action": "search",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
-     "from_states": [],
-     "open_group": null,
-     "check": null,
-     "consumes_key": false,
-     "to_state": null,
-     "ops": []
-    }
-   ],
-   "fill_group": null,
-   "fill_count": 0,
-   "trap": [],
-   "trap_detect": null,
-   "trap_save": null,
-   "campaign_bound": true
-  },
-  {
-   "id": "wt.npc.fyodor",
-   "version": 1,
-   "name": "Фёдор Блискавка",
-   "description": "",
-   "flavor": "Лихой казак в новом жупане, от которого пахнет дорогим табаком и удачей. Глаза горят, а рука привычно лежит на эфесе сабли.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "npc",
-   "role": "story",
-   "body": null,
-   "dialogues": [
-    "wt.dlg.fyodor"
-   ],
-   "campaign_bound": true
-  },
-  {
-   "id": "wt.dlg.fyodor",
-   "version": 1,
-   "name": "Слово Фёдора",
-   "description": "",
-   "flavor": "Голос Фёдора звучит громко и уверенно, перекрывая рыночный шум, но в нём слышны и нотки скрытой тревоги.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "dialogue",
-   "universal": false,
-   "start": "start",
-   "nodes": [
-    {
-     "id": "start",
-     "speaker": "Фёдор Блискавка",
-     "text": "Эй, добрые люди! Глядите, сколько золота привез из похода! А ну, не скупитесь, свадьба на весь Киев будет! Приходите на пир!",
-     "options": [
-      {
-       "id": "to_night_troubles",
-       "text": "Поговорить о другом",
-       "condition": {
-        "flag": "wt_wedding"
-       },
-       "ops": [],
-       "next": "night_troubles"
-      },
-      {
-       "id": "to_dawn_confrontation",
-       "text": "Поговорить о другом",
-       "condition": {
-        "flag": "wt_rescued"
-       },
-       "ops": [],
-       "next": "dawn_confrontation"
-      },
-      {
-       "id": "go_wedding",
-       "text": "Принять приглашение и пойти на свадьбу",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "wt_wedding",
-         "value": true
-        }
-       ],
-       "fail_ops": [],
-       "next": "end"
-      }
-     ]
-    },
-    {
-     "id": "night_troubles",
-     "speaker": "Фёдор Блискавка",
-     "text": "Свадьба-то сыграли... но не по себе мне. Ночами в доме тени шевелятся, а Катруся будто не она сама. Поглядите, что за чертовщина творится?",
-     "options": [
-      {
-       "id": "start_investigation",
-       "text": "Попытаться разузнать правду",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": "wt_wedding",
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [
-        {
-         "op": "start_quest",
-         "quest": "wt.q.night_secret"
-        }
-       ],
-       "fail_ops": [],
-       "next": "end"
-      }
-     ]
-    },
-    {
-     "id": "dawn_confrontation",
-     "speaker": "Фёдор Блискавка",
-     "text": "Всё, терпение лопнуло! Ведьма она, я теперь знаю! Не хочу жить с этой нечистью, прогоню её вон из дома!",
-     "options": [
-      {
-       "id": "persuade_fyodor",
-       "text": "Убедить его выслушать жену",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": "wt_rescued",
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": {
-        "stat": "perception",
-        "difficulty": "normal",
-        "tool_group": null,
-        "tool_required": false
-       },
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "wt_fyodor_listens",
-         "value": true
-        }
-       ],
-       "fail_ops": [
-        {
-         "op": "narrate",
-         "text_id": "wt.fyodor_angry"
-        }
-       ],
-       "next": "end"
-      },
-      {
-       "id": "intervene",
-       "text": "Встать между ними, не давая сорваться на крик",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": "wt_rescued",
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "wt_fyodor_listens",
-         "value": true
-        }
-       ],
-       "fail_ops": [],
-       "next": "end"
-      }
-     ]
-    },
-    {
-     "id": "end",
-     "speaker": "",
-     "text": "Разговор окончен.",
-     "options": []
+     ],
+     "text": "Хозяин воза приоткрывает один глаз: «Бери, бери, сегодня Фёдор за всех платит!» — и суёт вам тёплую краюху. Хлеб в Подгорье — лучший подарок: им кланяются и людям, и тем, кто живёт за печью."
     }
    ]
   },
   {
    "id": "wt.npc.yavdokha",
-   "version": 1,
    "name": "Торговка Явдоха",
-   "description": "",
-   "flavor": "Полная женщина с румяными щеками, вечно пересчитывающая медяки. От её прилавка пахнет свежими бубликами и сплетнями.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
+   "flavor": "Полная румяная торговка, вечно пересчитывающая медяки. От её прилавка пахнет бубликами и сплетнями.",
    "kind": "npc",
    "role": "villager",
-   "body": null,
    "dialogues": [
     "wt.dlg.yavdokha"
-   ],
-   "campaign_bound": true
+   ]
   },
   {
    "id": "wt.dlg.yavdokha",
-   "version": 1,
    "name": "Сплетни Явдохи",
-   "description": "",
-   "flavor": "Явдоха наклоняется к вам так близко, что можно почувствовать запах её дыхания и подсознательный страх перед чем-то невидимым.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
+   "flavor": "Явдоха наклоняется так близко, что слышно, как позвякивают монеты у неё за пазухой.",
    "kind": "dialogue",
-   "universal": false,
    "start": "start",
    "nodes": [
     {
      "id": "start",
      "speaker": "Явдоха",
-     "text": "Ой, милок, не ходи ты к Ланцюжихе! Говорят, она на коров дурным глазом глянет — и та молоко перестаёт давать. И девка её, Катруся, вся в мать пошла... не к добру это.",
+     "text": "Ой, не ходил бы ты на ту свадьбу, голубчик! Мать невесты, Ланцюжиха, глянет на корову — и та молоко теряет. И Катруся вся в неё. Фёдор, дурень, золотом ослеплён.",
      "options": [
       {
        "id": "notice_herb",
-       "text": "Присмотреться к ней внимательнее",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
+       "text": "Приглядеться к её корзине",
+       "next": "herb",
        "check": {
         "stat": "perception",
-        "difficulty": "normal",
-        "tool_group": null,
-        "tool_required": false
+        "difficulty": "normal"
        },
        "ops": [
         {
@@ -666,308 +263,221 @@
          "value": true
         }
        ],
-       "fail_ops": [],
-       "next": "end"
+       "fail_next": "herb_fail"
+      },
+      {
+       "id": "ask_who",
+       "text": "Спросить, кто в селе покупает у неё травы",
+       "next": "who",
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_herb_rumor",
+         "value": true
+        }
+       ]
       },
       {
        "id": "just_listen",
-       "text": "Просто кивнуть",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [],
-       "fail_ops": [],
-       "next": "end"
+       "text": "Кивнуть и идти дальше",
+       "next": null
       }
      ]
     },
     {
-     "id": "end",
-     "speaker": "",
-     "text": "Разговор окончен.",
-     "options": []
+     "id": "herb",
+     "speaker": "Явдоха",
+     "text": "Под бубликами — пучки сон-травы, столько хватит усыпить быка. Явдоха поспешно набрасывает сверху рушник: «Это для себя, голубчик, бессонница замучила». Глаза у неё бегают.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Запомнить и отойти",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "herb_fail",
+     "speaker": "Явдоха",
+     "text": "Торговка перехватывает ваш взгляд и захлопывает крышку корзины: «Чего уставился? Бублики покупай или ступай своей дорогой».",
+     "options": [
+      {
+       "id": "ask_who2",
+       "text": "Сменить тему: кто покупает травы?",
+       "next": "who",
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_herb_rumor",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": "leave",
+       "text": "Отойти",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "who",
+     "speaker": "Явдоха",
+     "text": "Травы? Да кто их не берёт... Вчера сама Ланцюжиха приходила — полыни взяла да сон-травы. Небось на свадьбу, гостей усыплять. А больше я ничего не знаю, ничего!",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Поблагодарить",
+       "next": null
+      }
+     ]
     }
    ]
   },
   {
-   "id": "wt.npc.katrusya",
-   "version": 1,
-   "name": "Катруся",
-   "description": "",
-   "flavor": "Красавица с глубокими, печальными глазами. Её движения плавны, но в них чувствуется странное, скрытое напряжение.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
+   "id": "wt.npc.fyodor",
+   "name": "Фёдор Блискавка",
+   "flavor": "Лихой казак в новом жупане, вернувшийся из похода с золотом и песнями. Рука привычно лежит на эфесе сабли.",
    "kind": "npc",
-   "role": "story",
-   "body": null,
+   "role": "quest_giver",
    "dialogues": [
-    "wt.dlg.katrusya"
-   ],
-   "campaign_bound": true
+    "wt.dlg.fyodor"
+   ]
   },
   {
-   "id": "wt.dlg.katrusya",
-   "version": 1,
-   "name": "Слова Катруси",
-   "description": "",
-   "flavor": "Голос Катруси меняется от нежного шепота до резкого, почти нечеловеческого звука.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
+   "id": "wt.dlg.fyodor",
+   "name": "Приглашение Фёдора",
+   "flavor": "Голос Фёдора перекрывает ярмарочный гомон, но под весельем слышна усталость.",
    "kind": "dialogue",
-   "universal": false,
    "start": "start",
    "nodes": [
     {
      "id": "start",
-     "speaker": "Катруся",
-     "text": "Муж мой, ты сегодня совсем хмурый... Неужели я тебе не мила?",
+     "speaker": "Фёдор Блискавка",
+     "text": "Эй, добрые люди! Три года я рубился за Дунаем, а вернулся — к первой красавице Подгорья! Нынче свадьба, и кто со мной выпьет, тот мне брат. Пойдёшь дружкой?",
      "options": [
       {
-       "id": "ask_help_sabbath",
-       "text": "Молить о помощи",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": "wt_sabbath_seen",
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [
-        {
-         "op": "start_quest",
-         "quest": "wt.q.night_secret"
-        },
-        {
-         "op": "set_flag",
-         "flag": "wt_rescued",
-         "value": true
-        }
-       ],
-       "fail_ops": [],
-       "next": "sabbath_help"
+       "id": "ask_bride",
+       "text": "Расспросить о невесте",
+       "next": "bride"
       },
       {
-       "id": "see_fear",
-       "text": "Попытаться прочесть страх в её глазах",
+       "id": "warn",
+       "text": "Предупредить: у Явдохи под бубликами сон-трава, и на невесту она косится",
+       "next": "warned",
        "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": "wt_sabbath_seen",
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": {
-        "stat": "perception",
-        "difficulty": "hard",
-        "tool_group": null,
-        "tool_required": false
+        "flag": "wt_yavdokha_suspect"
        },
        "ops": [
         {
          "op": "set_flag",
-         "flag": "wt_rescued",
-         "value": true
-        }
-       ],
-       "fail_ops": [],
-       "next": "sabbath_help"
-      }
-     ]
-    },
-    {
-     "id": "sabbath_help",
-     "speaker": "Катруся",
-     "text": "Помогите мне... я не выбирала эту долю...",
-     "options": [
-      {
-       "id": "oath_confess",
-       "text": "Попросить её поклясться разорвать клятву",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": "wt_rescued",
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "wt_oath_known",
-         "value": true
-        }
-       ],
-       "fail_ops": [],
-       "next": "end"
-      },
-      {
-       "id": "banish_witch",
-       "text": "Обвинить её и прогнать как ведьму",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": "wt_rescued",
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "wt_katrusya_banished",
+         "flag": "wt_warned_fyodor",
          "value": true
         },
         {
          "op": "set_flag",
-         "flag": "wt_oath_known",
+         "flag": "wt_wedding",
          "value": true
         }
-       ],
-       "fail_ops": [],
-       "next": "end"
+       ]
+      },
+      {
+       "id": "go_wedding",
+       "text": "Согласиться и идти на свадьбу",
+       "next": "invited",
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_wedding",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": "bye",
+       "text": "Пожелать молодым счастья и отойти",
+       "next": null
       }
      ]
     },
     {
-     "id": "end",
-     "speaker": "",
-     "text": "Разговор окончен.",
-     "options": []
+     "id": "bride",
+     "speaker": "Фёдор Блискавка",
+     "text": "Катруся — что зорька над Днепром. А мать её, вдова Ланцюжиха, нелюдима — так это не грех. Торговкам бы только языками чесать. Ну что, идёшь?",
+     "options": [
+      {
+       "id": "back",
+       "text": "Вернуться к разговору",
+       "next": "start"
+      }
+     ]
+    },
+    {
+     "id": "warned",
+     "speaker": "Фёдор Блискавка",
+     "text": "Сон-трава?.. То-то я последние ночи сплю как колода. Ладно, брат, гляди в моей хате в оба — я тебе верю. Хата молодых за восточными воротами.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Идти на свадьбу",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "invited",
+     "speaker": "Фёдор Блискавка",
+     "text": "Вот это по-нашему! Хата молодых — за восточными воротами, иди прямо через ярмарку, не заблудишься.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Идти на свадьбу",
+       "next": null
+      }
+     ]
     }
    ]
   },
   {
    "id": "wt.npc.horpyna",
-   "version": 1,
    "name": "Тётка Горпина",
-   "description": "",
-   "flavor": "Пожилая женщина в поношенном платке, которая постоянно причитает и всплескивает руками.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
+   "flavor": "Пожилая женщина в поношенном платке. Она то причитает, то грозит кулаком в сторону вдовьего двора.",
    "kind": "npc",
    "role": "quest_giver",
-   "body": null,
    "dialogues": [
     "wt.dlg.horpyna"
-   ],
-   "campaign_bound": true
+   ]
   },
   {
    "id": "wt.dlg.horpyna",
-   "version": 1,
    "name": "Жалоба Горпины",
-   "description": "",
-   "flavor": "Горпина тяжело вздыхает, глядя в сторону своего хлева.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
+   "flavor": "Горпина тяжело вздыхает и косится на свой хлев.",
    "kind": "dialogue",
-   "universal": false,
    "start": "start",
    "nodes": [
     {
      "id": "start",
      "speaker": "Горпина",
-     "text": "Ой, беда-то какая! Корова совсем иссохла, не доится! Это ведьма Ланцюжиха порчу наводит, точно говорю!",
+     "text": "Ой, беда! Корова сохнет, молока ни капли! Это Ланцюжиха порчу навела, точно говорю, — и дочка её с ней заодно!",
      "options": [
       {
        "id": "check_stable",
-       "text": "Пойти и осмотреть хлев",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
+       "text": "Обещать заглянуть в хлев",
+       "next": "promise",
        "ops": [
         {
          "op": "start_quest",
          "quest": "wt.q.cow"
         }
-       ],
-       "fail_ops": [],
-       "next": "end"
+       ]
       },
       {
-       "id": "intellect_explanation",
-       "text": "Попробовать объяснить причину",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
+       "id": "ask_night",
+       "text": "Расспросить, что творится в хлеву по ночам",
+       "next": "night",
        "check": {
         "stat": "intellect",
-        "difficulty": "normal",
-        "tool_group": null,
-        "tool_required": false
+        "difficulty": "normal"
        },
        "ops": [
         {
@@ -976,128 +486,461 @@
          "value": true
         }
        ],
-       "fail_ops": [],
-       "next": "end"
+       "fail_next": "night_fail"
+      },
+      {
+       "id": "report",
+       "text": "Сказать, что дворовой принял хлеб и корова успокоилась",
+       "next": "thanks",
+       "condition": {
+        "flag": "wt_dvorovoy_calmed"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_horpyna_grateful",
+         "value": true
+        }
+       ]
       }
      ]
     },
     {
-     "id": "end",
+     "id": "promise",
      "speaker": "Горпина",
-     "text": "Разговор окончен.",
-     "options": []
+     "text": "Загляни, родимый, загляни! Ночью там кто-то топочет, а корова дрожит, как осиновый лист.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Отойти",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "night",
+     "speaker": "Горпина",
+     "text": "Сено раскидано, гриву корове кто-то в косы плетёт, а молоко в подойнике скисает. Бабка моя говорила — так дворовой серчает, когда его хлебом обносят... Неужто не ведьма?",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Отойти",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "night_fail",
+     "speaker": "Горпина",
+     "text": "Горпина только машет руками: «Ведьма, говорю тебе, ведьма! Чего тут расспрашивать!»",
+     "options": [
+      {
+       "id": "check_stable2",
+       "text": "Обещать заглянуть в хлев",
+       "next": "promise",
+       "ops": [
+        {
+         "op": "start_quest",
+         "quest": "wt.q.cow"
+        }
+       ]
+      },
+      {
+       "id": "leave",
+       "text": "Отойти",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "thanks",
+     "speaker": "Горпина",
+     "text": "Доится, голубушка моя, доится! А я-то на Катрусю грешила... Выходит, зря языком мела. Будет кто про неё худое говорить — я первая заступлюсь.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Попрощаться",
+       "next": null
+      }
+     ]
     }
    ]
   },
   {
-   "id": "wt.q.cow",
-   "version": 1,
-   "name": "Порча на корове",
-   "description": "",
-   "flavor": "Нужно выяснить, кто на самом деле мучает скотину и как это прекратить.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "quest",
-   "activation": "trigger",
-   "objective": {
-    "type": "interact",
-    "target": "wt.obj.horpyna_barn",
-    "group": null,
-    "count": 1,
-    "area": null,
-    "flag": null,
-    "instruction": "",
-    "self_confirm": false
-   },
-   "rewards": [
+   "id": "wt.obj.horpyna_barn",
+   "name": "Хлев тётки Горпины",
+   "flavor": "Старое строение, пропахшее сеном. В углу жалобно мычит корова, а в тени под яслями что-то шуршит.",
+   "kind": "world_object",
+   "subtype": "environment",
+   "states": [
+    "default",
+    "searched"
+   ],
+   "initial_state": "default",
+   "interactions": [
     {
-     "op": "set_flag",
-     "flag": "wt_cow_healed",
-     "value": true
+     "action": "search",
+     "from_states": [
+      "default"
+     ],
+     "check": {
+      "stat": "perception",
+      "difficulty": "easy"
+     },
+     "to_state": "searched",
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "wt_knows_dvorovoy",
+       "value": true
+      }
+     ],
+     "text": "В яслях ни соломинки, а у порога натоптано мелкими босыми ступнями — не человечьими и не звериными. Корову не сглазили: на неё обиделся дворовой. Его задабривают хлебом, а не заговорами.",
+     "fail_text": "В хлеву темно и душно, корова мечется — ничего толком не разглядеть."
+    },
+    {
+     "action": "use",
+     "condition": {
+      "has_item": "consumable.food.bread"
+     },
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "wt_dvorovoy_calmed",
+       "value": true
+      }
+     ],
+     "text": "Вы кладёте краюху под ясли и отходите. Шорох стихает, корова перестаёт дрожать и тянется к сену. Где-то под стрехой довольно крякнули."
+    }
+   ]
+  },
+  {
+   "id": "wt.npc.katrusya",
+   "name": "Катруся",
+   "flavor": "Красавица с печальными глазами. Улыбается гостям, а пальцы теребят край вышитого рукава.",
+   "kind": "npc",
+   "role": "story",
+   "dialogues": [
+    "wt.dlg.katrusya"
+   ]
+  },
+  {
+   "id": "wt.dlg.katrusya",
+   "name": "Молодая жена",
+   "flavor": "Катруся говорит тихо и всё оглядывается на печь.",
+   "kind": "dialogue",
+   "start": "start",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Катруся",
+     "text": "Спасибо, что пришли, добрые люди... Вы не смотрите, что я бледная, — это от радости. Свадьба ведь.",
+     "options": [
+      {
+       "id": "ask_pale",
+       "text": "Спросить, отчего она не спит по ночам",
+       "next": "pale"
+      },
+      {
+       "id": "show_bundle",
+       "text": "Показать сонный узелок из-под подушки",
+       "next": "bundle",
+       "condition": {
+        "has_item": "wt.obj.sleep_bundle"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_saw_flight",
+         "value": true
+        },
+        {
+         "op": "set_flag",
+         "flag": "wt_katrusya_trusts",
+         "value": true
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pale",
+     "speaker": "Катруся",
+     "text": "Сплю я, сплю... Мать велела — значит... Нет, ничего. Не спрашивайте меня, ради Бога.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Не настаивать",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "bundle",
+     "speaker": "Катруся",
+     "text": "Это не моё! Мать сунула его под подушку, чтобы Фёдор спал крепко, пока я... В полночь мазь, труба, ветер — я не хочу, а лечу. Если хотите понять — в подполье её ларец. Только не говорите Фёдору, что это я сказала.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Обещать молчать",
+       "next": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wt.npc.fyodor_home",
+   "name": "Фёдор в хате молодых",
+   "flavor": "Тот же лихой казак, только жупан расстёгнут, а под глазами залегли тени.",
+   "kind": "npc",
+   "role": "story",
+   "dialogues": [
+    "wt.dlg.fyodor_home"
+   ]
+  },
+  {
+   "id": "wt.dlg.fyodor_home",
+   "name": "Тревога Фёдора",
+   "flavor": "Фёдор говорит вполголоса, чтобы не услышала жена.",
+   "kind": "dialogue",
+   "start": "start",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Фёдор Блискавка",
+     "text": "Сыграли свадьбу, а на душе неспокойно. Сплю как убитый, встаю разбитым. Серко днём дрыхнет, ночью не лает. Катруся то смеётся, то плачет. Что за чертовщина в моей хате, брат?",
+     "options": [
+      {
+       "id": "remind",
+       "text": "Напомнить про сон-траву Явдохи",
+       "next": "trust",
+       "condition": {
+        "flag": "wt_warned_fyodor"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_fyodor_trusts",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": "show_bundle",
+       "text": "Показать узелок из-под подушки",
+       "next": "bundle",
+       "condition": {
+        "has_item": "wt.obj.sleep_bundle"
+       }
+      },
+      {
+       "id": "promise",
+       "text": "Обещать разобраться",
+       "next": "promise"
+      }
+     ]
+    },
+    {
+     "id": "trust",
+     "speaker": "Фёдор Блискавка",
+     "text": "Думаешь, и меня опоили?.. Ищи, разрешаю, хоть всю хату переверни. Под подушкой глянь — голова на ней будто свинцом налита.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Взяться за дело",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "bundle",
+     "speaker": "Фёдор Блискавка",
+     "text": "Так вот отчего я сплю как колода! Брось эту дрянь в печь — пусть сгорит. Хотя... ты человек бывалый, тебе виднее, на что она сгодится.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Подумать, что с ним делать",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "promise",
+     "speaker": "Фёдор Блискавка",
+     "text": "Разберись, брат. Я за тебя хоть в огонь.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Отойти",
+       "next": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wt.obj.kennel",
+   "name": "Собачья будка",
+   "flavor": "Будка у самого порога. Цепной пёс Серко лежит внутри и не поднимает головы.",
+   "kind": "world_object",
+   "subtype": "environment",
+   "states": [
+    "default",
+    "searched"
+   ],
+   "initial_state": "default",
+   "interactions": [
+    {
+     "action": "search",
+     "from_states": [
+      "default"
+     ],
+     "to_state": "searched",
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "wt_dog_drugged",
+       "value": true
+      }
+     ],
+     "text": "Серко спит так крепко, что не просыпается, даже когда вы тянете его за ухо. От морды пахнет горькой травой, а в соломе — раскрошенный стебелёк сон-травы. Кто-то накормил пса так же, как, видно, поят и хозяина."
+    }
+   ]
+  },
+  {
+   "id": "wt.obj.wedding_bed",
+   "name": "Супружеское ложе",
+   "flavor": "Высокая кровать под вышитым покрывалом. Гора подушек кажется слишком тяжёлой для такой маленькой хаты.",
+   "kind": "world_object",
+   "subtype": "environment",
+   "states": [
+    "default",
+    "searched"
+   ],
+   "initial_state": "default",
+   "interactions": [
+    {
+     "action": "search",
+     "from_states": [
+      "default"
+     ],
+     "to_state": "searched",
+     "ops": [
+      {
+       "op": "give_item",
+       "item": "wt.obj.sleep_bundle",
+       "count": 1
+      },
+      {
+       "op": "set_flag",
+       "flag": "wt_bundle_found",
+       "value": true
+      }
+     ],
+     "text": "Под нижней подушкой — холщовый узелок, туго перетянутый красной ниткой. Внутри сон-трава, мак и щепоть пепла. От него и Фёдор спит как убитый."
+    }
+   ]
+  },
+  {
+   "id": "wt.obj.sleep_bundle",
+   "name": "Сонный узелок",
+   "flavor": "Маленький холщовый узелок с дурманящим запахом сон-травы. Кто положит его под подушку, тот спит, как убитый.",
+   "kind": "world_object",
+   "subtype": "story_object",
+   "states": [
+    "default"
+   ],
+   "initial_state": "default",
+   "interactions": [
+    {
+     "action": "take"
     }
    ],
-   "secret": false,
-   "optional": true
+   "portable": true
+  },
+  {
+   "id": "wt.grp.bundle",
+   "name": "Сонный узелок в руках",
+   "kind": "group",
+   "purpose": "open",
+   "members": [
+    "wt.obj.sleep_bundle"
+   ],
+   "combine": "any",
+   "description": "Печь: «сжечь узелок» доступно тому, кто держит узелок, и забирает его (consumes_key)."
+  },
+  {
+   "id": "wt.obj.stove",
+   "name": "Большая печь",
+   "flavor": "Массивная печь с широким устьем. Угли тлеют, а вокруг трубы — свежая жирная сажа.",
+   "kind": "world_object",
+   "subtype": "environment",
+   "states": [
+    "default",
+    "searched"
+   ],
+   "initial_state": "default",
+   "interactions": [
+    {
+     "action": "search",
+     "from_states": [
+      "default"
+     ],
+     "to_state": "searched",
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "wt_saw_flight",
+       "value": true
+      }
+     ],
+     "text": "На загнетке — смазанный след ладони, жирный и пахнущий полынью. Такой же след на краю трубы, а сажа сбита, будто кто-то протискивался наверх. Люди в трубу не ходят... если не натрутся ведьминой мазью. Рядом с печью — крышка лаза в подполье, на ней тот же след."
+    },
+    {
+     "action": "use",
+     "open_group": "wt.grp.bundle",
+     "consumes_key": true,
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "wt_bundle_burned",
+       "value": true
+      }
+     ],
+     "text": "Узелок вспыхивает зелёным пламенем и шипит, как змея. По хате проходит холодный ветер, и где-то во дворе впервые за много дней лает проснувшийся Серко. Фёдор сегодня будет спать как положено — и видеть ясно."
+    }
+   ]
   },
   {
    "id": "wt.npc.domovoi",
-   "version": 1,
    "name": "Домовой за печью",
-   "description": "",
-   "flavor": "Маленький, косматый дедок, едва заметный в тени печного свода. Он ворчит и щурится, наблюдая за каждым вашим шагом.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
+   "flavor": "Маленький косматый дедок в тени печного свода. Ворчит и щурится на каждый ваш шаг.",
    "kind": "npc",
    "role": "sage",
-   "body": null,
    "dialogues": [
     "wt.dlg.domovoi"
-   ],
-   "campaign_bound": true
+   ]
   },
   {
    "id": "wt.dlg.domovoi",
-   "version": 1,
    "name": "Ворчание домового",
-   "description": "",
    "flavor": "Голос домового сухой и скрипучий, как старые половицы.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
    "kind": "dialogue",
-   "universal": false,
    "start": "start",
    "nodes": [
     {
      "id": "start",
      "speaker": "Домовой",
-     "text": "Чего зрите? Опять хозяйка молодая меня за печью не видит, ни крошки не бросит... Обидно мне, старого!",
+     "text": "Чего глядите? Молодая хозяйка меня за печью не видит, ни крошки не бросит... Обидно старому! Уйду — и хата без хозяина сгниёт.",
      "options": [
       {
        "id": "feed_bread",
-       "text": "Угостить его хлебом",
+       "text": "Угостить его хлебом с ярмарки",
+       "next": "friend",
        "condition": {
-        "has_item": "consumable.food.bread",
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
+        "has_item": "consumable.food.bread"
        },
-       "check": null,
        "ops": [
         {
          "op": "set_flag",
@@ -1109,27 +952,15 @@
          "flag": "wt_saw_flight",
          "value": true
         }
-       ],
-       "fail_ops": [],
-       "next": "friend"
+       ]
       },
       {
        "id": "respect_old",
        "text": "Поклониться и назвать дедушкой",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
+       "next": "friend",
        "check": {
         "stat": "intellect",
-        "difficulty": "normal",
-        "tool_group": null,
-        "tool_required": false
+        "difficulty": "normal"
        },
        "ops": [
         {
@@ -1143,808 +974,1517 @@
          "value": true
         }
        ],
-       "fail_ops": [],
-       "next": "friend"
+       "fail_next": "sulk"
       }
      ]
     },
     {
      "id": "friend",
      "speaker": "Домовой",
-     "text": "Ну, ладно, ладно... Видел я, как она ночью в трубу улетает, словно птица черная. А вот, держи, ключик от ларца, что она прячет.",
+     "text": "Ну, ладно, ладно... Уважили. Видел я, как она в полночь мазью натирается — и в трубу, чёрной птицей. А мазь мать её в подполье держит, в ларце. Вот, держите ключик — я его ещё при старом хозяине припрятал.",
      "options": [
       {
        "id": "take_key",
        "text": "Взять ключ",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
+       "next": null,
        "ops": [
         {
          "op": "give_item",
          "item": "wt.obj.chest_key",
-         "group": null,
          "count": 1
         }
-       ],
-       "fail_ops": [],
-       "next": "end"
+       ]
       }
      ]
     },
     {
-     "id": "end",
-     "speaker": "",
-     "text": "Разговор окончен.",
-     "options": []
+     "id": "sulk",
+     "speaker": "Домовой",
+     "text": "Дедушкой он меня зовёт! А сам с пустыми руками пришёл. Без гостинца и разговора нет.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Отойти",
+       "next": null
+      }
+     ]
     }
    ]
   },
   {
-   "id": "wt.q.domovoi",
-   "version": 1,
-   "name": "Хозяин за печью",
-   "description": "",
-   "flavor": "Домовой обижен на невнимание. Задобрите его, и он станет вашим союзником.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "quest",
-   "activation": "trigger",
-   "objective": {
-    "type": "flag",
-    "target": null,
-    "group": null,
-    "count": 1,
-    "area": null,
-    "flag": "wt_domovoi_friend",
-    "instruction": "",
-    "self_confirm": false
-   },
-   "rewards": [
-    {
-     "op": "give_item",
-     "item": "consumable.cleanser.holy_oil",
-     "group": null,
-     "count": 1
-    }
-   ],
-   "secret": false,
-   "optional": true
-  },
-  {
-   "id": "wt.q.night_secret",
-   "version": 1,
-   "name": "Что творится ночью",
-   "description": "",
-   "flavor": "Тайны дома Блискавок окутаны ночной мглой. Нужно узнать, куда исчезает Катруся.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "quest",
-   "activation": "trigger",
-   "objective": {
-    "type": "flag",
-    "target": null,
-    "group": null,
-    "count": 1,
-    "area": null,
-    "flag": "wt_saw_flight",
-    "instruction": "",
-    "self_confirm": false
-   },
-   "rewards": [
-    {
-     "op": "give_item",
-     "item": "consumable.healing_potion.minor",
-     "group": null,
-     "count": 1
-    }
-   ],
-   "secret": false,
-   "optional": true
-  },
-  {
    "id": "wt.obj.chest_key",
-   "version": 1,
    "name": "Ключик от ларца",
-   "description": "",
-   "flavor": "Маленький, зазубренный ключ, пахнущий полынью и старым железом.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
+   "flavor": "Маленький зазубренный ключ, пахнущий полынью и старым железом.",
    "kind": "world_object",
    "subtype": "key",
-   "portable": true,
    "states": [
     "default"
    ],
    "initial_state": "default",
-   "blocks_movement": {},
    "interactions": [
     {
-     "action": "take",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
-     "from_states": [],
-     "open_group": null,
-     "check": null,
-     "consumes_key": false,
-     "to_state": null,
-     "ops": []
+     "action": "take"
     }
    ],
-   "fill_group": null,
-   "fill_count": 0,
-   "trap": [],
-   "trap_detect": null,
-   "trap_save": null,
-   "campaign_bound": true
-  },
-  {
-   "id": "wt.grp.chest_open",
-   "version": 1,
-   "name": "Замок ведьминого ларца",
-   "description": "",
-   "flavor": "Сложный механизм, требующий особого ключа.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "group",
-   "purpose": "open",
-   "members": [
-    "wt.obj.chest_key"
-   ],
-   "query": null,
-   "combine": "any"
+   "portable": true
   },
   {
    "id": "wt.obj.witch_chest",
-   "version": 1,
    "name": "Ведьмин ларец",
-   "description": "",
-   "flavor": "Тяжелый кованый сундук, от которого исходит едва уловимый холод. Внутри явно что-то спрятано.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
+   "flavor": "Тяжёлый кованый сундук, от которого тянет холодом. Замок покрыт незнакомыми знаками.",
    "kind": "world_object",
    "subtype": "container",
-   "portable": false,
    "states": [
     "locked",
     "closed",
     "open"
    ],
    "initial_state": "locked",
-   "blocks_movement": {
-    "locked": true,
-    "closed": true
-   },
    "interactions": [
     {
      "action": "unlock",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
      "from_states": [
       "locked"
      ],
      "open_group": "wt.grp.chest_open",
-     "check": null,
-     "consumes_key": false,
      "to_state": "closed",
-     "ops": []
+     "text": "Ключик домового входит в скважину как родной. Замок щёлкает, знаки на нём гаснут."
     },
     {
      "action": "pick_lock",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
      "from_states": [
       "locked"
      ],
-     "open_group": null,
      "check": {
       "stat": "dexterity",
-      "difficulty": "normal",
-      "tool_group": null,
-      "tool_required": false
+      "difficulty": "normal"
      },
-     "consumes_key": false,
      "to_state": "closed",
-     "ops": []
+     "text": "Знаки на замке обжигают пальцы, но язычок поддаётся. Крышка свободна.",
+     "fail_text": "Замок огрызается искрой, отмычка соскальзывает. Чужая ворожба бережёт ларец."
     },
     {
      "action": "force",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
      "from_states": [
       "locked"
      ],
-     "open_group": null,
      "check": {
       "stat": "strength",
-      "difficulty": "hard",
-      "tool_group": null,
-      "tool_required": false
+      "difficulty": "hard"
      },
-     "consumes_key": false,
      "to_state": "closed",
-     "ops": []
+     "text": "Петли со скрежетом выходят из дерева. Ларец открыт — грубо, зато надёжно.",
+     "fail_text": "Окованное железо не поддаётся. Ладони саднит, а ларец будто смеётся."
     },
     {
      "action": "open",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
      "from_states": [
       "closed"
      ],
-     "open_group": null,
-     "check": null,
-     "consumes_key": false,
      "to_state": "open",
      "ops": [
       {
        "op": "give_item",
        "item": "wt.obj.flying_salve",
-       "group": null,
        "count": 1
+      },
+      {
+       "op": "set_flag",
+       "flag": "wt_salve_found",
+       "value": true
+      },
+      {
+       "op": "set_flag",
+       "flag": "wt_knot_hint",
+       "value": true
       }
-     ]
+     ],
+     "text": "На дне — глиняный горшочек с переливчатой мазью и береста, исписанная угловатыми буквами: «Мажь под мышками, говори: через трубу — на гору. Клятву держи у воды, на жернове». Горшочек вы забираете с собой."
     }
    ],
-   "fill_group": null,
-   "fill_count": 0,
-   "trap": [],
-   "trap_detect": null,
-   "trap_save": null,
-   "campaign_bound": true
+   "blocks_movement": {
+    "locked": true,
+    "closed": true
+   }
   },
   {
    "id": "wt.obj.flying_salve",
-   "version": 1,
    "name": "Ведьмина мазь",
-   "description": "",
-   "flavor": "Густая, переливчатая субстанция в глиняном горшочке. Если нанести на кожу, мир вокруг станет зыбким.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
+   "flavor": "Густая переливчатая мазь в глиняном горшочке. Пахнет полынью и грозой.",
    "kind": "world_object",
    "subtype": "story_object",
-   "portable": true,
    "states": [
     "default"
    ],
    "initial_state": "default",
-   "blocks_movement": {},
    "interactions": [
     {
-     "action": "take",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
-     "from_states": [],
-     "open_group": null,
-     "check": null,
-     "consumes_key": false,
-     "to_state": null,
-     "ops": []
+     "action": "take"
     }
    ],
-   "fill_group": null,
-   "fill_count": 0,
-   "trap": [],
-   "trap_detect": null,
-   "trap_save": null,
-   "campaign_bound": true
+   "portable": true
   },
   {
    "id": "wt.obj.herb_shelf",
-   "version": 1,
    "name": "Полки с травами",
-   "description": "",
-   "flavor": "Старые деревянные полки, забитые пучками сушеных трав, кореньев и странных костей.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
+   "flavor": "Старые полки, забитые пучками трав, кореньями и подозрительно мелкими костями.",
    "kind": "world_object",
    "subtype": "container",
-   "portable": false,
    "states": [
     "closed",
     "open"
    ],
    "initial_state": "closed",
-   "blocks_movement": {},
    "interactions": [
     {
      "action": "search",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
      "from_states": [
       "closed"
      ],
-     "open_group": null,
-     "check": null,
-     "consumes_key": false,
      "to_state": "open",
      "ops": [
       {
        "op": "give_item",
-       "item": null,
        "group": "group.fill.herbs",
        "count": 2
       }
-     ]
+     ],
+     "text": "Среди дурмана и белены попадаются и добрые травы: зверобой, чабрец, подорожник. Вы забираете то, что лечит, и оставляете то, что губит."
     }
-   ],
-   "fill_group": null,
-   "fill_count": 0,
-   "trap": [],
-   "trap_detect": null,
-   "trap_save": null,
-   "campaign_bound": true
+   ]
   },
   {
    "id": "wt.obj.toad_tub",
-   "version": 1,
    "name": "Кадка с жабами",
-   "description": "",
-   "flavor": "Огромная деревянная кадка, полная мутной воды, в которой постоянно что-то шуршит и хлюпает.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
+   "flavor": "Огромная кадка с мутной водой, в которой что-то хлюпает и шевелится.",
    "kind": "world_object",
    "subtype": "environment",
-   "portable": false,
    "states": [
-    "default"
+    "default",
+    "searched"
    ],
    "initial_state": "default",
-   "blocks_movement": {
-    "default": true
-   },
    "interactions": [
     {
      "action": "search",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
-     "from_states": [],
-     "open_group": null,
+     "from_states": [
+      "default"
+     ],
      "check": {
       "stat": "endurance",
-      "difficulty": "easy",
-      "tool_group": null,
-      "tool_required": false
+      "difficulty": "easy"
      },
-     "consumes_key": false,
-     "to_state": null,
+     "to_state": "searched",
      "ops": [
       {
        "op": "give_item",
        "item": "consumable.cleanser.salts",
-       "group": null,
        "count": 1
       }
-     ]
+     ],
+     "text": "Вы шарите по скользкому дну среди жаб и нащупываете запечатанный воском пузырёк — нюхательную соль, какой приводят в чувство после дурмана.",
+     "fail_text": "Жабы брызжут едким соком, глаза щиплет. Вы отдёргиваете руку ни с чем."
     }
    ],
-   "fill_group": null,
-   "fill_count": 0,
-   "trap": [],
-   "trap_detect": null,
-   "trap_save": null,
-   "campaign_bound": true
+   "blocks_movement": {
+    "default": true,
+    "searched": true
+   }
   },
   {
    "id": "wt.obj.offering_stump",
-   "version": 1,
    "name": "Пень для подношений",
-   "description": "",
-   "flavor": "Широкий, изъеденный временем пень у самой тропы. На нем виднеются крошки хлеба и старые монеты.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
+   "flavor": "Широкий пень у самой тропы. На срезе — крошки хлеба, потемневшие медяки и вырезанные ножом слова.",
    "kind": "world_object",
    "subtype": "environment",
-   "portable": false,
    "states": [
     "default"
    ],
    "initial_state": "default",
-   "blocks_movement": {
-    "default": true
-   },
    "interactions": [
     {
      "action": "read",
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "wt_stump_read",
+       "value": true
+      }
+     ],
+     "text": "На срезе вырезано старым ножом: «Хозяину — хлеб, гостю — тропа. Кто без дара — выверни свитку наизнанку. Кто с топором — не ходи». Под надписью — сухие крошки и позеленевшие медяки: здесь платят лесу не первый век."
+    },
+    {
+     "action": "use",
      "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
+      "has_item": "consumable.food.bread"
      },
-     "from_states": [],
-     "open_group": null,
-     "check": null,
-     "consumes_key": false,
-     "to_state": null,
-     "ops": []
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "wt_stump_offering",
+       "value": true
+      }
+     ],
+     "text": "Вы кладёте краюху на пень. Стоит отвернуться — хлеба уже нет, а где-то в чаще одобрительно ухает филин."
     }
    ],
-   "fill_group": null,
-   "fill_count": 0,
-   "trap": [],
-   "trap_detect": null,
-   "trap_save": null,
-   "campaign_bound": true
+   "blocks_movement": {
+    "default": true
+   }
   },
   {
    "id": "wt.obj.forest_spring",
-   "version": 1,
    "name": "Родник под ивой",
-   "description": "",
-   "flavor": "Чистая, ледяная вода, бьющая из-под корней древней плакучей ивы.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
+   "flavor": "Чистая ледяная вода бьёт из-под корней старой плакучей ивы.",
    "kind": "world_object",
    "subtype": "environment",
-   "portable": false,
    "states": [
     "default"
    ],
    "initial_state": "default",
-   "blocks_movement": {},
    "interactions": [
     {
      "action": "use",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
-     "from_states": [],
-     "open_group": null,
-     "check": null,
-     "consumes_key": false,
-     "to_state": null,
      "ops": [
       {
        "op": "heal",
        "amount": 3,
        "target": "self"
       }
-     ]
+     ],
+     "text": "Вода ломит зубы и смывает усталость. Раны саднят меньше."
     }
-   ],
-   "fill_group": null,
-   "fill_count": 0,
-   "trap": [],
-   "trap_detect": null,
-   "trap_save": null,
-   "campaign_bound": true
+   ]
   },
   {
-   "id": "wt.obj.sabbath_dais",
-   "version": 1,
-   "name": "Семиступенчатый помост",
-   "description": "",
-   "flavor": "Массивное возвышение из черного камня. В свете огней кажется, что лица танцующих внизу — это лишь маски.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "world_object",
-   "subtype": "story_object",
-   "portable": false,
-   "states": [
-    "default"
-   ],
-   "initial_state": "default",
-   "blocks_movement": {
-    "default": true
-   },
-   "interactions": [
+   "id": "wt.npc.leshy",
+   "name": "Леший",
+   "flavor": "Старик в вывороченном тулупе, кожа — как кора, глаза — болотные огни. То он ростом с куст, то выше елей.",
+   "kind": "npc",
+   "role": "sage",
+   "dialogues": [
+    "wt.dlg.leshy"
+   ]
+  },
+  {
+   "id": "wt.dlg.leshy",
+   "name": "Уговор с лешим",
+   "flavor": "Лес замирает. Старик щурится на вас сквозь ветви.",
+   "kind": "dialogue",
+   "start": "start",
+   "nodes": [
     {
-     "action": "read",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
-     "from_states": [],
-     "open_group": null,
-     "check": null,
-     "consumes_key": false,
-     "to_state": null,
-     "ops": [
+     "id": "start",
+     "speaker": "Леший",
+     "text": "Забрёл-таки? В моём лесу без спросу не ходят. Чего ищешь, человече, — дорогу или беду?",
+     "options": [
       {
-       "op": "set_flag",
-       "flag": "wt_sabbath_seen",
-       "value": true
+       "id": "thank_stump",
+       "text": "Сказать, что хлеб на пне — от вас",
+       "next": "friend",
+       "condition": {
+        "flag": "wt_stump_offering"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_leshy_path",
+         "value": true
+        },
+        {
+         "op": "set_flag",
+         "flag": "wt_leshy_friend",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": "offer_bread",
+       "text": "Протянуть хлеб из рук в руки",
+       "next": "friend",
+       "condition": {
+        "has_item": "consumable.food.bread"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_leshy_path",
+         "value": true
+        },
+        {
+         "op": "set_flag",
+         "flag": "wt_leshy_friend",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": "turn_clothes",
+       "text": "Вывернуть свитку наизнанку, как велит надпись на пне",
+       "next": "custom",
+       "condition": {
+        "flag": "wt_stump_read"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_leshy_path",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": "riddle",
+       "text": "Попросить загадку: отгадаю — проведёшь",
+       "next": "friend",
+       "check": {
+        "stat": "intellect",
+        "difficulty": "hard"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_leshy_path",
+         "value": true
+        },
+        {
+         "op": "set_flag",
+         "flag": "wt_leshy_friend",
+         "value": true
+        }
+       ],
+       "fail_next": "riddle_fail"
+      },
+      {
+       "id": "threaten",
+       "text": "Пригрозить топором",
+       "next": "angry",
+       "ops": [
+        {
+         "op": "spawn_encounter",
+         "encounter": "wt.enc.wolves"
+        }
+       ]
       }
      ]
     },
     {
-     "action": "use",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
-     "from_states": [],
-     "open_group": null,
-     "check": null,
-     "consumes_key": false,
-     "to_state": null,
+     "id": "friend",
+     "speaker": "Леший",
+     "text": "Уважил старика! Ступай меж двух елей, по мху, — выйдешь к самой вершине. И водяному на мельнице кланяйся от меня: он мне кум, не откажет.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Поблагодарить и идти",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "custom",
+     "speaker": "Леший",
+     "text": "Хитёр — обычай знаешь. Иди, тропа твоя. Только в друзья ко мне не набивайся.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Идти по тропе",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "riddle_fail",
+     "speaker": "Леший",
+     "text": "«Без окон, без дверей» — а ты про избу! Эх, человече... Серые, проводите гостя до опушки!",
+     "options": [
+      {
+       "id": "fight_wolves",
+       "text": "Отбиваться",
+       "next": null,
+       "ops": [
+        {
+         "op": "spawn_encounter",
+         "encounter": "wt.enc.wolves"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "angry",
+     "speaker": "Леший",
+     "text": "Грубиян! Лес не любит железа и крика. Посмотрим, как ты справишься с зубами!",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Готовиться к бою",
+       "next": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wt.obj.sabbath_dais",
+   "name": "Семиступенчатый помост",
+   "flavor": "Возвышение из чёрного камня. На ступенях выбиты имена, а на верхней — свежая зарубка.",
+   "kind": "world_object",
+   "subtype": "story_object",
+   "states": [
+    "default"
+   ],
+   "initial_state": "default",
+   "interactions": [
+    {
+     "action": "read",
      "ops": [
       {
        "op": "set_flag",
        "flag": "wt_sabbath_seen",
        "value": true
       }
-     ]
+     ],
+     "text": "На ступенях — имена ведьм Подгорья, и среди них, на шестой, «Явдоха». На верхней — закон шабаша: «Кто увидит обряд, тот умрёт от руки родной. Не умрёт — сгорит та, что клялась». Свежая зарубка подписана: «Ланцюжиха за дочь»."
     }
    ],
-   "fill_group": null,
-   "fill_count": 0,
-   "trap": [],
-   "trap_detect": null,
-   "trap_save": null,
-   "campaign_bound": true
+   "blocks_movement": {
+    "default": true
+   }
   },
   {
    "id": "wt.obj.sabbath_cauldron",
-   "version": 1,
    "name": "Котёл шабаша",
-   "description": "",
-   "flavor": "Огромный чугунный котел, в котором бурлит густое, зловонное варево.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
+   "flavor": "Огромный чугунный котёл, в котором бурлит густое зловонное варево.",
    "kind": "world_object",
    "subtype": "environment",
-   "portable": false,
    "states": [
-    "default"
+    "default",
+    "searched"
    ],
    "initial_state": "default",
-   "blocks_movement": {
-    "default": true
-   },
    "interactions": [
     {
      "action": "search",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
-     "from_states": [],
-     "open_group": null,
+     "from_states": [
+      "default"
+     ],
      "check": {
       "stat": "endurance",
-      "difficulty": "normal",
-      "tool_group": null,
-      "tool_required": false
+      "difficulty": "normal"
      },
-     "consumes_key": false,
-     "to_state": null,
+     "to_state": "searched",
      "ops": [
       {
        "op": "give_item",
        "item": "consumable.elixir.fortune_weak",
-       "group": null,
        "count": 1
+      }
+     ],
+     "text": "Сквозь ядовитый пар вы выуживаете со дна черпак с мутным снадобьем. Ведьмы пьют его на удачу — сгодится и вам.",
+     "fail_text": "Пар бьёт в лицо, в горле дерёт. Вы отшатываетесь, кашляя, и черпак уходит на дно."
+    }
+   ],
+   "blocks_movement": {
+    "default": true,
+    "searched": true
+   }
+  },
+  {
+   "id": "wt.npc.black_bear",
+   "name": "Чёрный медведь шабаша",
+   "flavor": "Огромная чёрная тень у помоста. В звериных глазах горит пугающе разумный огонь.",
+   "kind": "npc",
+   "role": "story",
+   "dialogues": [
+    "wt.dlg.black_bear"
+   ]
+  },
+  {
+   "id": "wt.dlg.black_bear",
+   "name": "Рёв у помоста",
+   "flavor": "Воздух дрожит от низкого рыка. Медведь делает шаг вперёд.",
+   "kind": "dialogue",
+   "start": "start",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Чёрный медведь",
+     "text": "Чужак! Чьих будешь? Назови себя, или кости твои пойдут в костёр!",
+     "options": [
+      {
+       "id": "salve_smell",
+       "text": "Подставить ему ладони, пахнущие ведьминой мазью",
+       "next": "fooled",
+       "condition": {
+        "flag": "wt_salve_smell"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_sabbath_seen",
+         "value": true
+        },
+        {
+         "op": "set_flag",
+         "flag": "wt_bear_fooled",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": "claim_guest",
+       "text": "Назваться гостем Ланцюжихи",
+       "next": "fooled",
+       "check": {
+        "stat": "intellect",
+        "difficulty": "hard"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_sabbath_seen",
+         "value": true
+        },
+        {
+         "op": "set_flag",
+         "flag": "wt_bear_fooled",
+         "value": true
+        }
+       ],
+       "fail_ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_sabbath_seen",
+         "value": true
+        },
+        {
+         "op": "set_flag",
+         "flag": "wt_hunt_raised",
+         "value": true
+        },
+        {
+         "op": "spawn_encounter",
+         "encounter": "wt.enc.sabbath_hunt"
+        }
+       ],
+       "fail_next": "exposed"
+      },
+      {
+       "id": "challenge",
+       "text": "Выхватить оружие: шабаш не обманешь — его можно только разогнать",
+       "next": "challenged",
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_sabbath_seen",
+         "value": true
+        },
+        {
+         "op": "set_flag",
+         "flag": "wt_hunt_raised",
+         "value": true
+        },
+        {
+         "op": "spawn_encounter",
+         "encounter": "wt.enc.sabbath_hunt"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fooled",
+     "speaker": "Чёрный медведь",
+     "text": "Свои, значит... Проходи. Да не стой столбом — шабаш не любит тех, кто не пляшет.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Смешаться с толпой",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "challenged",
+     "speaker": "Чёрный медведь",
+     "text": "Медведь поднимается на задние лапы, и рёв его гасит музыку. «Железо на шабаше? Рвите его, сестрицы!»",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Готовиться к бою",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "exposed",
+     "speaker": "Чёрный медведь",
+     "text": "Ланцюжиха гостей не зовёт — она их хоронит! Лови его, сестрицы!",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Готовиться к бою",
+       "next": null
       }
      ]
     }
+   ]
+  },
+  {
+   "id": "wt.npc.katrusya_sabbath",
+   "name": "Катруся на шабаше",
+   "flavor": "Бледная, с распущенными волосами, она кружится в хороводе, но глаза у неё мёртвые от страха.",
+   "kind": "npc",
+   "role": "story",
+   "dialogues": [
+    "wt.dlg.katrusya_sabbath"
+   ]
+  },
+  {
+   "id": "wt.dlg.katrusya_sabbath",
+   "name": "Шёпот в хороводе",
+   "flavor": "Катруся говорит, не переставая кружиться, чтобы никто не заметил.",
+   "kind": "dialogue",
+   "start": "start",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Катруся",
+     "text": "Вы?! Здесь?! Уходите, пока вас не увидели! Если поймают — растерзают, а меня заставят смотреть...",
+     "options": [
+      {
+       "id": "take_hand",
+       "text": "Взять её за руку и увести из хоровода",
+       "next": "escape",
+       "condition": {
+        "flag": "wt_sabbath_seen"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_rescued",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": "see_fear",
+       "text": "Прочесть в её глазах, чего она боится",
+       "next": "fear",
+       "check": {
+        "stat": "perception",
+        "difficulty": "hard"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_rescued",
+         "value": true
+        },
+        {
+         "op": "set_flag",
+         "flag": "wt_knows_fear",
+         "value": true
+        }
+       ],
+       "fail_next": "recoil"
+      }
+     ]
+    },
+    {
+     "id": "escape",
+     "speaker": "Катруся",
+     "text": "Тропа за котлом спускается к материному двору. Скорее, пока медведь не обернулся!",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Уходить",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "fear",
+     "speaker": "Катруся",
+     "text": "Вы видите: она боится не за себя. За того, кто увидит обряд, — и за руку, что поднимется на него. Катруся сжимает ваши пальцы: «Уведите меня. Тропа за котлом».",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Уходить",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "recoil",
+     "speaker": "Катруся",
+     "text": "«Не смотри на меня так!» — она вырывается и исчезает в хороводе. Чтобы она пошла за вами, надо понять, что здесь творится: помост скажет больше любых слов.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Отступить",
+       "next": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wt.npc.lantsyuzhikha",
+   "name": "Вдова Ланцюжиха",
+   "flavor": "Статная женщина с холодным властным взглядом. От неё пахнет полынью и дымом.",
+   "kind": "npc",
+   "role": "story",
+   "dialogues": [
+    "wt.dlg.lantsyuzhikha"
+   ]
+  },
+  {
+   "id": "wt.dlg.lantsyuzhikha",
+   "name": "Слово Ланцюжихи",
+   "flavor": "У котла клубится пар. Ведьма медленно поворачивает голову.",
+   "kind": "dialogue",
+   "start": "start",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Ланцюжиха",
+     "text": "Ты видел то, что не для смертных глаз. Закон шабаша прост: видевший обряд умрёт. Вопрос лишь — от чьей руки.",
+     "options": [
+      {
+       "id": "ask_knot",
+       "text": "Выведать, где хранится клятва",
+       "next": "know_secret",
+       "check": {
+        "stat": "intellect",
+        "difficulty": "hard"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_knot_place",
+         "value": true
+        }
+       ],
+       "fail_next": "laugh"
+      },
+      {
+       "id": "ask_daughter",
+       "text": "Спросить, зачем она губит собственную дочь",
+       "next": "daughter"
+      },
+      {
+       "id": "threaten_her",
+       "text": "Пригрозить ей",
+       "next": "laugh"
+      }
+     ]
+    },
+    {
+     "id": "know_secret",
+     "speaker": "Ланцюжиха",
+     "text": "Умный... слишком умный. Клятва у воды, на старом жернове. Только кто её тронет, пока я жива, — тот сам в омут пойдёт.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Отступить",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "daughter",
+     "speaker": "Ланцюжиха",
+     "text": "Гублю? Я её от костра спасаю. Клятва дана — её не отменить. Разве что водяной возьмёт её на дно... а он задаром ничего не берёт.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Отступить",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "laugh",
+     "speaker": "Ланцюжиха",
+     "text": "Ты грозишь мне? Мне?! Иди, смертный, пока я добрая.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Отступить",
+       "next": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wt.npc.fyodor_dawn",
+   "name": "Фёдор на рассвете",
+   "flavor": "Фёдор стоит у ворот с обнажённой саблей. Лицо серое после бессонной ночи.",
+   "kind": "npc",
+   "role": "story",
+   "dialogues": [
+    "wt.dlg.fyodor_dawn"
+   ]
+  },
+  {
+   "id": "wt.dlg.fyodor_dawn",
+   "name": "Сабля у ворот",
+   "flavor": "Фёдор не опускает сабли, пока вы говорите.",
+   "kind": "dialogue",
+   "start": "start",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Фёдор Блискавка",
+     "text": "Видел я всё. Гору, костры, её — в хороводе. Ведьма она! Отойди, брат: порублю — и делу конец.",
+     "options": [
+      {
+       "id": "remind",
+       "text": "Напомнить: «Ты сказал, что веришь мне. Поверь и сейчас»",
+       "next": "listens",
+       "condition": {
+        "flag": "wt_warned_fyodor"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_fyodor_listens",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": "clear_eyes",
+       "text": "«Ты впервые выспался без сонной травы. Смотри так же ясно и сейчас»",
+       "next": "listens",
+       "condition": {
+        "flag": "wt_bundle_burned"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_fyodor_listens",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": "cow",
+       "text": "«Горпинину корову сушил дворовой, а не Катруся. Горпина сама это скажет»",
+       "next": "listens",
+       "condition": {
+        "flag": "wt_cow_healed"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_fyodor_listens",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": "persuade",
+       "text": "Убедить его сначала выслушать жену",
+       "next": "listens",
+       "check": {
+        "stat": "perception",
+        "difficulty": "normal"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_fyodor_listens",
+         "value": true
+        }
+       ],
+       "fail_next": "angry"
+      },
+      {
+       "id": "intervene",
+       "text": "Молча встать между ним и Катрусей",
+       "next": "wounded",
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_fyodor_listens",
+         "value": true
+        },
+        {
+         "op": "damage",
+         "amount": 2,
+         "target": "self"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "angry",
+     "speaker": "Фёдор Блискавка",
+     "text": "Фёдор отталкивает вас плечом: «Не лезь, сказал! Не твоя жена — не тебе и судить!»",
+     "options": [
+      {
+       "id": "intervene2",
+       "text": "Всё равно встать между ними",
+       "next": "wounded",
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_fyodor_listens",
+         "value": true
+        },
+        {
+         "op": "damage",
+         "amount": 2,
+         "target": "self"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "wounded",
+     "speaker": "Фёдор Блискавка",
+     "text": "Сабля задевает вам плечо — Фёдор отшатывается, будто проснулся. «Брат... я ж тебя... Ладно. Пусть говорит. Но если соврёт — не обессудь».",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Повернуться к Катрусе",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "listens",
+     "speaker": "Фёдор Блискавка",
+     "text": "Фёдор медленно опускает саблю. «Ладно... Пусть скажет. Я послушаю».",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Повернуться к Катрусе",
+       "next": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wt.npc.katrusya_dawn",
+   "name": "Катруся у колодца",
+   "flavor": "Катруся стоит у колодца, обхватив себя руками. Слёзы она даже не вытирает.",
+   "kind": "npc",
+   "role": "story",
+   "dialogues": [
+    "wt.dlg.katrusya_dawn"
+   ]
+  },
+  {
+   "id": "wt.dlg.katrusya_dawn",
+   "name": "Признание у колодца",
+   "flavor": "Голос Катруси срывается, но она смотрит прямо.",
+   "kind": "dialogue",
+   "start": "start",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Катруся",
+     "text": "Не подходите... Он прав, я ведьмина дочь. Только я не выбирала.",
+     "options": [
+      {
+       "id": "ask_oath",
+       "text": "Спросить, что её держит",
+       "next": "oath",
+       "condition": {
+        "flag": "wt_fyodor_listens"
+       }
+      },
+      {
+       "id": "wait",
+       "text": "Подождать, пока Фёдор опустит саблю",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "oath",
+     "speaker": "Катруся",
+     "text": "Мать связала меня клятвой шабаша: кто увидит обряд, умрёт от руки родного. А не умрёт — сгорю я. Фёдор видел... Узел из моих волос — на жернове старой мельницы, у омута. Водяной его стережёт, а мать бродит там волчицей.",
+     "options": [
+      {
+       "id": "help",
+       "text": "Пообещать разорвать узел и спасти её",
+       "next": "promise",
+       "condition": {
+        "flag_absent": "wt_katrusya_banished"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_oath_known",
+         "value": true
+        },
+        {
+         "op": "set_flag",
+         "flag": "wt_katrusya_saved",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": "banish",
+       "text": "Сказать, что ведьминой дочери не место в Подгорье",
+       "next": "banished",
+       "condition": {
+        "flag_absent": "wt_katrusya_saved"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_oath_known",
+         "value": true
+        },
+        {
+         "op": "set_flag",
+         "flag": "wt_katrusya_banished",
+         "value": true
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "promise",
+     "speaker": "Катруся",
+     "text": "Вы... правда? Тогда идите к мельнице, по волчьим следам. И будьте осторожны с водяным: он всегда берёт больше, чем просит.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Идти к мельнице",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "banished",
+     "speaker": "Катруся",
+     "text": "Она долго молчит. «Как скажете. Узел вы всё равно развяжите — иначе Фёдору не жить. А я уйду, как только он будет в безопасности». Фёдор отворачивается.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Идти к мельнице",
+       "next": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wt.obj.pot_fence",
+   "name": "Плетень с горшками",
+   "flavor": "Старый плетень, на кольях которого сушатся глиняные горшки. Один перевёрнут не так, как другие.",
+   "kind": "world_object",
+   "subtype": "environment",
+   "states": [
+    "default",
+    "searched"
    ],
-   "fill_group": null,
-   "fill_count": 0,
-   "trap": [],
-   "trap_detect": null,
-   "trap_save": null,
-   "campaign_bound": true
+   "initial_state": "default",
+   "interactions": [
+    {
+     "action": "search",
+     "from_states": [
+      "default"
+     ],
+     "to_state": "searched",
+     "ops": [
+      {
+       "op": "give_item",
+       "item": "consumable.elixir.keen_weak",
+       "count": 1
+      }
+     ],
+     "text": "В перевёрнутом горшке — пузырёк с прозрачным настоем. Пахнет мятой и холодом: такой пьют, чтобы видеть в темноте зорче."
+    }
+   ]
+  },
+  {
+   "id": "wt.obj.wolf_tracks",
+   "name": "Волчьи следы",
+   "flavor": "Глубокие отпечатки когтей в мокрой земле. Слишком крупные для обычного зверя.",
+   "kind": "world_object",
+   "subtype": "story_object",
+   "states": [
+    "default",
+    "searched"
+   ],
+   "initial_state": "default",
+   "interactions": [
+    {
+     "action": "search",
+     "from_states": [
+      "default"
+     ],
+     "to_state": "searched",
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "wt_knot_place",
+       "value": true
+      }
+     ],
+     "text": "Следы огромной волчицы ведут со двора к старой мельнице. На колючке плетня — клок седой шерсти и алая нить, точно такая, как в косах Катруси."
+    }
+   ]
+  },
+  {
+   "id": "wt.obj.yard_well",
+   "name": "Колодец с журавлём",
+   "flavor": "Старый колодец, дерево почернело от сырости. Вода ледяная и чистая.",
+   "kind": "world_object",
+   "subtype": "environment",
+   "states": [
+    "default"
+   ],
+   "initial_state": "default",
+   "interactions": [
+    {
+     "action": "use",
+     "ops": [
+      {
+       "op": "heal",
+       "amount": 2,
+       "target": "self"
+      }
+     ],
+     "text": "Ледяная вода прогоняет остатки ночного дурмана."
+    }
+   ]
+  },
+  {
+   "id": "wt.obj.oath_knot",
+   "name": "Клятвенный узел",
+   "flavor": "Семь петель из девичьих волос и алой нити, затянутых на старом жернове. От них веет холодом.",
+   "kind": "world_object",
+   "subtype": "story_object",
+   "states": [
+    "default",
+    "unbound"
+   ],
+   "initial_state": "default",
+   "interactions": [
+    {
+     "action": "read",
+     "from_states": [
+      "default"
+     ],
+     "text": "Семь петель, и каждую стягивает слово клятвы. Пока жива та, что вязала, узел не поддастся ни ножу, ни огню. Рвать его силой — значит принять удар клятвы на себя."
+    },
+    {
+     "action": "use",
+     "condition": {
+      "quest_done": "wt.q.she_wolf"
+     },
+     "from_states": [
+      "default"
+     ],
+     "to_state": "unbound",
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "wt_end_force",
+       "value": true
+      },
+      {
+       "op": "set_flag",
+       "flag": "wt_oath_broken",
+       "value": true
+      },
+      {
+       "op": "end_turn"
+      }
+     ],
+     "text": "Петли ослабли со смертью волчицы. Вы распускаете их одну за другой; последняя рвётся с тихим стоном, и алая нить рассыпается пеплом."
+    },
+    {
+     "action": "pull",
+     "from_states": [
+      "default"
+     ],
+     "check": {
+      "stat": "strength",
+      "difficulty": "hard"
+     },
+     "to_state": "unbound",
+     "ops": [
+      {
+       "op": "damage",
+       "amount": 3,
+       "target": "self"
+      },
+      {
+       "op": "set_flag",
+       "flag": "wt_end_force",
+       "value": true
+      },
+      {
+       "op": "set_flag",
+       "flag": "wt_oath_broken",
+       "value": true
+      }
+     ],
+     "text": "Вы наматываете нить на кулак и рвёте. Клятва бьёт в грудь, как обух, но узел лопается. Над омутом проносится женский крик.",
+     "fail_text": "Петли врезаются в ладони, нить звенит, но держит. Клятва сильнее."
+    }
+   ]
+  },
+  {
+   "id": "wt.obj.mill_wheel",
+   "name": "Гнилое мельничное колесо",
+   "flavor": "Огромное колесо замерло в тине. Водяной поглядывает на него с тоской.",
+   "kind": "world_object",
+   "subtype": "mechanism",
+   "states": [
+    "default",
+    "moving"
+   ],
+   "initial_state": "default",
+   "interactions": [
+    {
+     "action": "use",
+     "from_states": [
+      "default"
+     ],
+     "check": {
+      "stat": "strength",
+      "difficulty": "normal"
+     },
+     "to_state": "moving",
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "wt_wheel_turned",
+       "value": true
+      }
+     ],
+     "text": "Вы выбиваете из спиц ил и коряги и наваливаетесь плечом. Колесо скрипит, вздрагивает — и медленно идёт по кругу. Омут оживает, вода снова бежит. На плотине довольно булькают.",
+     "fail_text": "Колесо не сдвигается ни на волос — тина держит его, как клей."
+    }
+   ]
+  },
+  {
+   "id": "wt.npc.vodyanoy",
+   "name": "Водяной с мельничного омута",
+   "flavor": "Зелёный старик с бородой из тины. Сидит на плотине неподвижно, и кажется, что вода — его продолжение.",
+   "kind": "npc",
+   "role": "sage",
+   "dialogues": [
+    "wt.dlg.vodyanoy"
+   ]
+  },
+  {
+   "id": "wt.dlg.vodyanoy",
+   "name": "Торг с водяным",
+   "flavor": "Пахнет сыростью и илом. Старик ждёт, что вы предложите.",
+   "kind": "dialogue",
+   "start": "start",
+   "nodes": [
+    {
+     "id": "start",
+     "speaker": "Водяной",
+     "text": "Узел на моём жернове, значит, и клятва моя. Хочешь, заберу её на дно — и захлебнётся она там, как не было. Только плата нужна. Что дашь?",
+     "options": [
+      {
+       "id": "give_bundle",
+       "text": "Отдать сонный узелок — пусть его сомы спят сладко",
+       "next": "deal",
+       "condition": {
+        "has_item": "wt.obj.sleep_bundle"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_end_deal",
+         "value": true
+        },
+        {
+         "op": "set_flag",
+         "flag": "wt_oath_broken",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": "give_leshy_gift",
+       "text": "Передать поклон от кума-лешего",
+       "next": "kin",
+       "condition": {
+        "flag": "wt_leshy_friend"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_end_kin",
+         "value": true
+        },
+        {
+         "op": "set_flag",
+         "flag": "wt_oath_broken",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": "wheel",
+       "text": "Напомнить, что его колесо снова крутится",
+       "next": "wheel_paid",
+       "condition": {
+        "flag": "wt_wheel_turned"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_end_wheel",
+         "value": true
+        },
+        {
+         "op": "set_flag",
+         "flag": "wt_oath_broken",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": "trick_water",
+       "text": "Предложить ему «то, чего он у себя в омуте не знает»",
+       "next": "trick",
+       "check": {
+        "stat": "intellect",
+        "difficulty": "hard"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wt_end_trick",
+         "value": true
+        },
+        {
+         "op": "set_flag",
+         "flag": "wt_oath_broken",
+         "value": true
+        }
+       ],
+       "fail_ops": [
+        {
+         "op": "damage",
+         "amount": 2,
+         "target": "self"
+        }
+       ],
+       "fail_next": "soaked"
+      },
+      {
+       "id": "refuse",
+       "text": "Отказаться от сделки",
+       "next": "refused"
+      },
+      {
+       "id": "farewell",
+       "text": "Попрощаться с хозяином омута",
+       "next": "farewell",
+       "condition": {
+        "flag": "wt_oath_broken"
+       }
+      }
+     ]
+    },
+    {
+     "id": "farewell",
+     "speaker": "Водяной",
+     "text": "Ступай, человече. Клятва на дне, а дно своё не отдаёт. Мельницу мою не забывай.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Уйти",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "deal",
+     "speaker": "Водяной",
+     "text": "Сон для моих сомов? Хороша плата! Узел пойдёт на дно, к корягам и костям.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Смотреть, как узел уходит под воду",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "kin",
+     "speaker": "Водяной",
+     "text": "Кум кланяется? Ну, для кума не жалко. Забираю твою клятву, человече, даром.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Поблагодарить",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "wheel_paid",
+     "speaker": "Водяной",
+     "text": "Сто лет оно стояло... Уважил. Узел — мой, клятва — на дне.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Поблагодарить",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "trick",
+     "speaker": "Водяной",
+     "text": "Того, чего не знаю? Ах ты... Ну, слово дал — держу. Узел мой.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Уйти, пока он не передумал",
+       "next": null
+      }
+     ]
+    },
+    {
+     "id": "soaked",
+     "speaker": "Водяной",
+     "text": "Водяной хохочет, и волна окатывает вас с головой, швыряя на камни. «Меня перехитрить? В моём-то омуте?» Можно предложить ему что-то другое.",
+     "options": [
+      {
+       "id": "back",
+       "text": "Начать торг заново",
+       "next": "start"
+      }
+     ]
+    },
+    {
+     "id": "refused",
+     "speaker": "Водяной",
+     "text": "Тогда рви сам. Только помни: пока волчица жива, узел не поддастся.",
+     "options": [
+      {
+       "id": "leave",
+       "text": "Уйти",
+       "next": null
+      }
+     ]
+    }
+   ]
   },
   {
    "id": "wt.enemy.forest_wolf",
@@ -2186,924 +2726,6 @@
    "reward_group": null
   },
   {
-   "id": "wt.npc.leshy",
-   "version": 1,
-   "name": "Леший",
-   "description": "",
-   "flavor": "Высокий старик в вывороченном тулупе, чья кожа напоминает кору, а глаза светятся болотным огнем. То он ростом с куст, то возвышается над елями.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "npc",
-   "role": "sage",
-   "body": null,
-   "dialogues": [
-    "wt.dlg.leshy"
-   ],
-   "campaign_bound": true
-  },
-  {
-   "id": "wt.dlg.leshy",
-   "version": 1,
-   "name": "Уговор с лешим",
-   "description": "",
-   "flavor": "Лес вокруг замирает, ожидая твоего слова. Старик прищуривается, разглядывая тебя сквозь ветви.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "dialogue",
-   "universal": false,
-   "start": "start",
-   "nodes": [
-    {
-     "id": "start",
-     "speaker": "Леший",
-     "text": "Забрел-таки? В моих владениях без спроса не гуляют. Что скажешь, путник?",
-     "options": [
-      {
-       "id": "turn_clothes",
-       "text": "Вывернуть одежду наизнанку",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "wt_leshy_path",
-         "value": true
-        }
-       ],
-       "fail_ops": [],
-       "next": "path_shown"
-      },
-      {
-       "id": "offer_bread",
-       "text": "Положить хлеб на пень",
-       "condition": {
-        "has_item": "consumable.food.bread",
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "wt_leshy_path",
-         "value": true
-        },
-        {
-         "op": "set_flag",
-         "flag": "wt_leshy_friend",
-         "value": true
-        }
-       ],
-       "fail_ops": [],
-       "next": "path_shown"
-      },
-      {
-       "id": "riddle",
-       "text": "Попробовать отгадать его загадку",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": {
-        "stat": "intellect",
-        "difficulty": "hard",
-        "tool_group": null,
-        "tool_required": false
-       },
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "wt_leshy_path",
-         "value": true
-        },
-        {
-         "op": "set_flag",
-         "flag": "wt_leshy_friend",
-         "value": true
-        }
-       ],
-       "fail_ops": [
-        {
-         "op": "spawn_encounter",
-         "encounter": "wt.enc.wolves"
-        }
-       ],
-       "next": "path_shown"
-      },
-      {
-       "id": "threaten",
-       "text": "Пригрозить топором",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [
-        {
-         "op": "spawn_encounter",
-         "encounter": "wt.enc.wolves"
-        }
-       ],
-       "fail_ops": [],
-       "next": "angry"
-      }
-     ]
-    },
-    {
-     "id": "path_shown",
-     "speaker": "Леший",
-     "text": "Ха-ха! Ладно, ладно. Иди по тропе, что за камнем прячется, не заплутай только.",
-     "options": [
-      {
-       "id": "exit",
-       "text": "Идти по тропе",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [],
-       "fail_ops": [],
-       "next": null
-      }
-     ]
-    },
-    {
-     "id": "angry",
-     "speaker": "Леший",
-     "text": "Грубиян! Лес не любит железо и крики. Посмотрим, как ты справишься с зубами!",
-     "options": [
-      {
-       "id": "exit",
-       "text": "Бежать",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [],
-       "fail_ops": [],
-       "next": null
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "wt.npc.black_bear",
-   "version": 1,
-   "name": "Чёрный медведь шабаша",
-   "description": "",
-   "flavor": "Огромная черная тень на помосте. В его звериных глазах горит не животный, а пугающе разумный огонь.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "npc",
-   "role": "story",
-   "body": null,
-   "dialogues": [
-    "wt.dlg.black_bear"
-   ],
-   "campaign_bound": true
-  },
-  {
-   "id": "wt.dlg.black_bear",
-   "version": 1,
-   "name": "Рёв на помосте",
-   "description": "",
-   "flavor": "Воздух дрожит от низкого рыка. Медведь делает шаг вперед, преграждая путь.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "dialogue",
-   "universal": false,
-   "start": "start",
-   "nodes": [
-    {
-     "id": "start",
-     "speaker": "Чёрный медведь",
-     "text": "Чужак! Чей ты пришел? Назови себя, или кости твои станут частью этого костра!",
-     "options": [
-      {
-       "id": "claim_guest",
-       "text": "Назваться гостем Ланцюжихи",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": {
-        "stat": "intellect",
-        "difficulty": "hard",
-        "tool_group": null,
-        "tool_required": false
-       },
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "wt_sabbath_seen",
-         "value": true
-        },
-        {
-         "op": "set_flag",
-         "flag": "wt_bear_fooled",
-         "value": true
-        }
-       ],
-       "fail_ops": [
-        {
-         "op": "spawn_encounter",
-         "encounter": "wt.enc.sabbath_hunt"
-        }
-       ],
-       "next": "fooled"
-      },
-      {
-       "id": "silence",
-       "text": "Молчать",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "wt_sabbath_seen",
-         "value": true
-        },
-        {
-         "op": "spawn_encounter",
-         "encounter": "wt.enc.sabbath_hunt"
-        }
-       ],
-       "fail_ops": [],
-       "next": "attacked"
-      }
-     ]
-    },
-    {
-     "id": "fooled",
-     "speaker": "Чёрный медведь",
-     "text": "Хм... Ланцюжиха прислала тебя? Проходи, но не навлекай на себя гнев шабаша.",
-     "options": [
-      {
-       "id": "exit",
-       "text": "Пройти мимо",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [],
-       "fail_ops": [],
-       "next": null
-      }
-     ]
-    },
-    {
-     "id": "attacked",
-     "speaker": "Чёрный медведь",
-     "text": "Твое молчание — вызов! Лови их! Охота началась!",
-     "options": [
-      {
-       "id": "exit",
-       "text": "Сражаться",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [],
-       "fail_ops": [],
-       "next": null
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "wt.npc.lantsyuzhikha",
-   "version": 1,
-   "name": "Вдова Ланцюжиха",
-   "description": "",
-   "flavor": "Статная женщина с холодным, властным взглядом. В её движениях сквозит древняя сила, а от одежды веет запахом полыни и костей.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "npc",
-   "role": "story",
-   "body": null,
-   "dialogues": [
-    "wt.dlg.lantsyuzhikha"
-   ],
-   "campaign_bound": true
-  },
-  {
-   "id": "wt.dlg.lantsyuzhikha",
-   "version": 1,
-   "name": "Слово Ланцюжихи",
-   "description": "",
-   "flavor": "У котла клубится густой пар. Ведьма медленно поворачивает голову в вашу сторону.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "dialogue",
-   "universal": false,
-   "start": "start",
-   "nodes": [
-    {
-     "id": "start",
-     "speaker": "Ланцюжиха",
-     "text": "Ты видел то, что не предназначалось для глаз смертных. Закон шабаша прост: видевший обряд должен умереть.",
-     "options": [
-      {
-       "id": "ask_knot",
-       "text": "Выведать, где хранится клятвенный узел",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": {
-        "stat": "intellect",
-        "difficulty": "hard",
-        "tool_group": null,
-        "tool_required": false
-       },
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "wt_knot_place",
-         "value": true
-        }
-       ],
-       "fail_ops": [],
-       "next": "know_secret"
-      },
-      {
-       "id": "threaten_her",
-       "text": "Пригрозить ей",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [],
-       "fail_ops": [],
-       "next": "laugh"
-      }
-     ]
-    },
-    {
-     "id": "know_secret",
-     "speaker": "Ланцюжиха",
-     "text": "Умный... слишком умный. Ищи его в самом темном углу подполья, если хватит духу.",
-     "options": [
-      {
-       "id": "exit",
-       "text": "Уйти",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [],
-       "fail_ops": [],
-       "next": null
-      }
-     ]
-    },
-    {
-     "id": "laugh",
-     "speaker": "Ланцюжиха",
-     "text": "Ты хочешь угрожать мне? Смертный? Твоя храбрость так же ничтожна, как и твоя жизнь.",
-     "options": [
-      {
-       "id": "exit",
-       "text": "Уйти",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [],
-       "fail_ops": [],
-       "next": null
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "wt.q.sabbath",
-   "version": 1,
-   "name": "Ночь на Лысой горе",
-   "description": "",
-   "flavor": "Среди безумного танца и воплей нечисти тебе нужно найти способ спастись, пока шабаш не поглотил тебя целиком.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "quest",
-   "activation": "trigger",
-   "objective": {
-    "type": "flag",
-    "target": null,
-    "group": null,
-    "count": 1,
-    "area": null,
-    "flag": "wt_rescued",
-    "instruction": "",
-    "self_confirm": false
-   },
-   "rewards": [
-    {
-     "op": "give_item",
-     "item": "consumable.healing_potion.minor",
-     "group": null,
-     "count": 1
-    }
-   ],
-   "secret": false,
-   "optional": true
-  },
-  {
-   "id": "wt.obj.pot_fence",
-   "version": 1,
-   "name": "Плетень с горшками",
-   "description": "",
-   "flavor": "Старый плетень, уставленный глиняными горшками. В тишине двора кажется, что они следят за каждым твоим шагом.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "world_object",
-   "subtype": "environment",
-   "portable": false,
-   "states": [
-    "default"
-   ],
-   "initial_state": "default",
-   "blocks_movement": {},
-   "interactions": [
-    {
-     "action": "search",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
-     "from_states": [],
-     "open_group": null,
-     "check": null,
-     "consumes_key": false,
-     "to_state": null,
-     "ops": [
-      {
-       "op": "give_item",
-       "item": "consumable.elixir.keen_weak",
-       "group": null,
-       "count": 1
-      }
-     ]
-    }
-   ],
-   "fill_group": null,
-   "fill_count": 0,
-   "trap": [],
-   "trap_detect": null,
-   "trap_save": null,
-   "campaign_bound": true
-  },
-  {
-   "id": "wt.obj.wolf_tracks",
-   "version": 1,
-   "name": "Волчьи следы",
-   "description": "",
-   "flavor": "Глубокие отпечатки когтей в мягкой земле. Они ведут прочь от дома, в сторону темной воды.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "world_object",
-   "subtype": "story_object",
-   "portable": false,
-   "states": [
-    "default"
-   ],
-   "initial_state": "default",
-   "blocks_movement": {},
-   "interactions": [
-    {
-     "action": "search",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
-     "from_states": [],
-     "open_group": null,
-     "check": null,
-     "consumes_key": false,
-     "to_state": null,
-     "ops": [
-      {
-       "op": "set_flag",
-       "flag": "wt_knot_place",
-       "value": true
-      }
-     ]
-    }
-   ],
-   "fill_group": null,
-   "fill_count": 0,
-   "trap": [],
-   "trap_detect": null,
-   "trap_save": null,
-   "campaign_bound": true
-  },
-  {
-   "id": "wt.obj.yard_well",
-   "version": 1,
-   "name": "Колодец с журавлём",
-   "description": "",
-   "flavor": "Старый колодец, чьё дерево давно почернело от сырости. Вода в нём кажется ледяной и чистой.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "world_object",
-   "subtype": "environment",
-   "portable": false,
-   "states": [
-    "default"
-   ],
-   "initial_state": "default",
-   "blocks_movement": {},
-   "interactions": [
-    {
-     "action": "use",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
-     "from_states": [],
-     "open_group": null,
-     "check": null,
-     "consumes_key": false,
-     "to_state": null,
-     "ops": [
-      {
-       "op": "heal",
-       "amount": 2,
-       "target": "self"
-      }
-     ]
-    }
-   ],
-   "fill_group": null,
-   "fill_count": 0,
-   "trap": [],
-   "trap_detect": null,
-   "trap_save": null,
-   "campaign_bound": true
-  },
-  {
-   "id": "wt.obj.oath_knot",
-   "version": 1,
-   "name": "Клятвенный узел",
-   "description": "",
-   "flavor": "Странный узел из спутанных волос и алой нити, затянутый на старом жернове. От него веет недобрым.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "world_object",
-   "subtype": "story_object",
-   "portable": false,
-   "states": [
-    "default",
-    "unbound"
-   ],
-   "initial_state": "default",
-   "blocks_movement": {},
-   "interactions": [
-    {
-     "action": "use",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": "wt.q.sabbath"
-     },
-     "from_states": [],
-     "open_group": null,
-     "check": null,
-     "consumes_key": false,
-     "to_state": null,
-     "ops": [
-      {
-       "op": "set_flag",
-       "flag": "wt_oath_broken",
-       "value": true
-      },
-      {
-       "op": "end_turn"
-      }
-     ]
-    },
-    {
-     "action": "use",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
-     "from_states": [],
-     "open_group": null,
-     "check": {
-      "stat": "intellect",
-      "difficulty": "hard",
-      "tool_group": null,
-      "tool_required": false
-     },
-     "consumes_key": false,
-     "to_state": null,
-     "ops": [
-      {
-       "op": "set_flag",
-       "flag": "wt_oath_broken",
-       "value": true
-      }
-     ]
-    }
-   ],
-   "fill_group": null,
-   "fill_count": 0,
-   "trap": [],
-   "trap_detect": null,
-   "trap_save": null,
-   "campaign_bound": true
-  },
-  {
-   "id": "wt.obj.mill_wheel",
-   "version": 1,
-   "name": "Гнилое мельничное колесо",
-   "description": "",
-   "flavor": "Огромное, подгнившее колесо замерло у самого омута. Оно кажется единственной преградой на пути к разгадке.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "world_object",
-   "subtype": "mechanism",
-   "portable": false,
-   "states": [
-    "default",
-    "moving"
-   ],
-   "initial_state": "default",
-   "blocks_movement": {},
-   "interactions": [
-    {
-     "action": "use",
-     "condition": {
-      "has_item": null,
-      "has_item_in_group": null,
-      "stat_at_least": {},
-      "flag": null,
-      "flag_absent": null,
-      "quest_active": null,
-      "quest_done": null
-     },
-     "from_states": [],
-     "open_group": null,
-     "check": null,
-     "consumes_key": false,
-     "to_state": null,
-     "ops": [
-      {
-       "op": "start_quest",
-       "quest": "wt.q.sabbath"
-      }
-     ]
-    }
-   ],
-   "fill_group": null,
-   "fill_count": 0,
-   "trap": [],
-   "trap_detect": null,
-   "trap_save": null,
-   "campaign_bound": true
-  },
-  {
    "id": "wt.enemy.she_wolf",
    "version": 1,
    "name": "Ланцюжиха-волчица",
@@ -3187,11 +2809,11 @@
    "threat": null
   },
   {
-   "id": "wt.npc.vodyanoy",
+   "id": "wt.grp.chest_open",
    "version": 1,
-   "name": "Водяной с мельничного омута",
+   "name": "Замок ведьминого ларца",
    "description": "",
-   "flavor": "Зелёный старик, чья борода больше напоминает переплетение тины и гниющих водорослей. Он неподвижно сидит на плотине, и кажется, что сама вода — это его продолжение.",
+   "flavor": "Сложный механизм, требующий особого ключа.",
    "setting": "fantasy",
    "tags": [],
    "sets": [],
@@ -3205,287 +2827,13 @@
    "origin": "ai",
    "seed": null,
    "family": null,
-   "kind": "npc",
-   "role": "sage",
-   "body": null,
-   "dialogues": [
-    "wt.dlg.vodyanoy"
+   "kind": "group",
+   "purpose": "open",
+   "members": [
+    "wt.obj.chest_key"
    ],
-   "campaign_bound": true
-  },
-  {
-   "id": "wt.dlg.vodyanoy",
-   "version": 1,
-   "name": "Торг с водяным",
-   "description": "",
-   "flavor": "В воздухе пахнет речной сыростью и старым илом. Старик смотрит на вас мутными глазами, ожидая, что вы предложите за разрыв древних уз.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "dialogue",
-   "universal": false,
-   "start": "start",
-   "nodes": [
-    {
-     "id": "start",
-     "speaker": "Водяной",
-     "text": "Мельничное колесо крутит воду, а вода крутит судьбы. Хочешь порвать узел, что стянул горло Катрусе? Плата должна быть достойной, иначе омут заберёт и тебя.",
-     "options": [
-      {
-       "id": "give_bundle",
-       "text": "Отдать сонный узелок его сомам",
-       "condition": {
-        "has_item": "wt.obj.sleep_bundle",
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "wt_oath_broken",
-         "value": true
-        },
-        {
-         "op": "remove_effect",
-         "canonical": "wt.obj.sleep_bundle",
-         "target": "self"
-        }
-       ],
-       "fail_ops": [],
-       "next": "success"
-      },
-      {
-       "id": "give_leshy_gift",
-       "text": "Передать поклон от лешего",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": "wt_leshy_friend",
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "wt_oath_broken",
-         "value": true
-        }
-       ],
-       "fail_ops": [],
-       "next": "success"
-      },
-      {
-       "id": "trick_water",
-       "text": "Попытаться перехитрить хозяина омута",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": {
-        "stat": "intellect",
-        "difficulty": "hard",
-        "tool_group": null,
-        "tool_required": false
-       },
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "wt_oath_broken",
-         "value": true
-        }
-       ],
-       "fail_ops": [
-        {
-         "op": "damage",
-         "amount": 2,
-         "target": "self"
-        }
-       ],
-       "next": "success"
-      },
-      {
-       "id": "refuse",
-       "text": "Отказаться от сделки",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [],
-       "fail_ops": [],
-       "next": "end"
-      }
-     ]
-    },
-    {
-     "id": "success",
-     "speaker": "Водяной",
-     "text": "Твоя плата принята. Узел пойдёт на дно, к костям и тине. Клятва захлебнётся в омуте.",
-     "options": [
-      {
-       "id": "leave",
-       "text": "Уйти",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [
-        {
-         "op": "end_turn"
-        }
-       ],
-       "fail_ops": [],
-       "next": null
-      }
-     ]
-    },
-    {
-     "id": "end",
-     "speaker": "Водяной",
-     "text": "Тогда плыви по течению своей судьбы, пока она не вынесла тебя на берег смерти.",
-     "options": [
-      {
-       "id": "leave",
-       "text": "Уйти",
-       "condition": {
-        "has_item": null,
-        "has_item_in_group": null,
-        "stat_at_least": {},
-        "flag": null,
-        "flag_absent": null,
-        "quest_active": null,
-        "quest_done": null
-       },
-       "check": null,
-       "ops": [
-        {
-         "op": "end_turn"
-        }
-       ],
-       "fail_ops": [],
-       "next": null
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "wt.q.she_wolf",
-   "version": 1,
-   "name": "Волчица у омута",
-   "description": "",
-   "flavor": "У мельничного колеса, в тени гнилых досок, мелькает тень. Зверь охраняет то, что должно быть уничтожено.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "quest",
-   "activation": "trigger",
-   "objective": {
-    "type": "defeat",
-    "target": "wt.enemy.she_wolf",
-    "group": null,
-    "count": 1,
-    "area": null,
-    "flag": null,
-    "instruction": "",
-    "self_confirm": false
-   },
-   "rewards": [
-    {
-     "op": "give_item",
-     "item": null,
-     "group": "group.fill.herbs",
-     "count": 1
-    }
-   ],
-   "secret": false,
-   "optional": true
-  },
-  {
-   "id": "wt.q.oath",
-   "version": 1,
-   "name": "Клятва Катруси",
-   "description": "",
-   "flavor": "Тёмная магия связала жизнь и смерть. Чтобы спасти любимую, нужно разорвать узы, наложенные кагалом.",
-   "setting": "fantasy",
-   "tags": [],
-   "sets": [],
-   "media": {
-    "icon": null,
-    "image": null,
-    "sfx": {},
-    "animation": {}
-   },
-   "status": "supported",
-   "origin": "ai",
-   "seed": null,
-   "family": null,
-   "kind": "quest",
-   "activation": "initial",
-   "objective": {
-    "type": "flag",
-    "target": null,
-    "group": null,
-    "count": 1,
-    "area": null,
-    "flag": "wt_oath_broken",
-    "instruction": "",
-    "self_confirm": false
-   },
-   "rewards": [
-    {
-     "op": "give_item",
-     "item": "wt.obj.flying_salve",
-     "group": null,
-     "count": 1
-    }
-   ],
-   "secret": false,
-   "optional": false
+   "query": null,
+   "combine": "any"
   }
  ]
 }
