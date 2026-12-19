@@ -116,3 +116,27 @@ def test_allow_rule_is_narrow():
     assert "dir=in action=allow" in p and "protocol=TCP" in p and "remoteip=localsubnet" in p
     assert "set allprofiles state off" not in p and "localport=any" not in p
     assert p.count("delete rule") == 1 and 'dir=in program="' in p                 # only OUR program's rules
+
+
+
+def test_c_srv_08_the_rule_names_the_process_that_listens(monkeypatch, tmp_path):
+    """C-SRV-08: from a venv the rule names the base interpreter (the venv's python.exe only launches it); the frozen
+    app and a plain interpreter name themselves."""
+    import sys
+
+    from app.services import firewall
+
+    base, venv = tmp_path / "base" / "python.exe", tmp_path / "venv" / "Scripts" / "python.exe"
+    for f in (base, venv):
+        f.parent.mkdir(parents=True)
+        f.write_bytes(b"")
+    monkeypatch.setattr(sys, "executable", str(venv))
+    monkeypatch.setattr(sys, "_base_executable", str(base), raising=False)
+    monkeypatch.setattr(sys, "prefix", str(tmp_path / "venv"))
+    monkeypatch.setattr(sys, "base_prefix", str(tmp_path / "base"))
+    assert firewall.program() == str(base)
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    assert firewall.program() == str(venv)                  # the frozen app: itself
+    monkeypatch.delattr(sys, "frozen")
+    monkeypatch.setattr(sys, "base_prefix", str(tmp_path / "venv"))
+    assert firewall.program() == str(venv)                  # not a venv: itself

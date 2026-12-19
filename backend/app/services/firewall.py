@@ -39,7 +39,16 @@ _CATEGORY = {"public": "Public", "private": "Private", "domainauthenticated": "D
 
 
 def program() -> str:
-    """The executable the firewall sees for our listener (the frozen app, or python.exe from the repo)."""
+    """The executable the firewall sees for our listener (the frozen app, or python.exe from the repo).
+
+    C-SRV-08: in a venv on Windows ``.venv\\Scripts\\python.exe`` is only a launcher — the socket is opened by the base
+    interpreter it starts, so the rule (and the probe) must name that one. A rule on it allows the base Python as a
+    whole: a developer run only; the installed app is the frozen Tablebound.exe."""
+    if getattr(sys, "frozen", False):
+        return os.path.abspath(sys.executable)
+    base = getattr(sys, "_base_executable", None)
+    if sys.prefix != sys.base_prefix and base and os.path.exists(base):
+        return os.path.abspath(base)
     return os.path.abspath(sys.executable)
 
 
