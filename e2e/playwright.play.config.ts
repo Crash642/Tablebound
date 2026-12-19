@@ -6,7 +6,7 @@ import { runDir } from './run-dir';
 // display. Production build served by the backend (run `npm run build` in frontend/ first). Own port and a
 // fresh throw-away data dir: the real data folder is never touched. Phones are Playwright device EMULATION
 // (viewport/touch/user agent), not real Android/iOS hardware.
-const PORT = 8050;
+const PORT = Number(process.env.E2E_PORT ?? 8050);   // another free port for a parallel run
 const PYTHON = process.env.TABLETOP_PYTHON
   ?? (process.platform === 'win32' ? '..\\backend\\.venv\\Scripts\\python' : '../backend/.venv/bin/python');
 // the regression campaigns (Чёрная башня and others) are test fixtures, installed only for the suites
