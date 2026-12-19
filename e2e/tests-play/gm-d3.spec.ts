@@ -1,5 +1,5 @@
 import { devices, expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { publishCampaign, shot, viewOf } from './helpers';
+import { clickCell, publishCampaign, shot, viewOf } from './helpers';
 
 /**
  * Night task §7 — D3 GM workspace acceptance on the real server and engine: the shipped campaigns «Ведьмы» and
@@ -35,6 +35,15 @@ async function refused(r: Awaited<ReturnType<typeof send>>): Promise<boolean> {
   if (r.status() >= 400) return true;
   return ((await r.json()) as { status?: string }).status === 'rejected';
 }
+
+/** The rejection code of a recorded "rejected" result (null when the command was applied). */
+async function rejection(r: Awaited<ReturnType<typeof send>>): Promise<string | null> {
+  expect(r.status(), await r.text()).toBe(200);
+  const b = (await r.json()) as { status?: string; error?: { code?: string } };
+  return b.status === 'rejected' ? (b.error?.code ?? 'rejected') : null;
+}
+
+const cheb = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
 /** One hero on a paired phone (group modes choose heroes on phones), the GM on this computer. */
 async function seatHero(request: APIRequestContext, pid: string, templates: { id: string }[], name: string): Promise<string> {
@@ -131,9 +140,14 @@ for (const [cid, title] of [['witches', 'Ведьмы'], ['shadow_kingdom', 'Ц�
     await expect(ack).toBeVisible();
     await ack.click();
     await expect.poll(async () => (await view(request, pid)).pause?.id ?? null).not.toBe(pauseId);
-    if (!(await view(request, pid)).pause) {
-      expect(await refused(await send(request, pid, 'ack', { hero: null, accept: true }))).toBe(true);
-    }
+    // C-FTS-09: the late second answer names the pause it answers (as a phone or a double click would), whatever
+    // opened next; the server refuses it and nothing changes: same revision, same open pause (or none)
+    const before = await viewOf(request, pid);
+    const code = await rejection(await send(request, pid, 'ack', { hero: null, accept: true, pause: pauseId }));
+    expect(['stale_pause', 'not_paused']).toContain(code);
+    const after = await viewOf(request, pid);
+    expect(after.revision).toBe(before.revision);
+    expect((after.view as V).pause?.id ?? null).toBe((before.view as V).pause?.id ?? null);
     for (let i = 0; i < 6 && (await view(request, pid)).pause; i++) await send(request, pid, 'ack', { hero: null, accept: true });
     await expect(ws).toHaveAttribute('data-context', 'explore');
     await expect(page.getByTestId('gm-request-count')).toHaveText('0');
@@ -181,6 +195,16 @@ for (const [cid, title] of [['witches', 'Ведьмы'], ['shadow_kingdom', 'Ц�
     await rctx.close();
     await page.getByTestId('gm-right').getByRole('tab', { name: 'Действия' }).click();
 
+    // C-FTS-11: the public table view is open from here on (exploration, the dialogue, the quest change); every
+    // view frame it receives is checked at the end, not only the first load
+    const display = await page.context().newPage();
+    const frames: string[] = [];
+    display.on('websocket', (s) => s.on('framereceived', (f) => frames.push(String(f.payload))));
+    await display.setViewportSize({ width: 1920, height: 1080 });
+    await display.goto(`/table/${pid}`);
+    await expect(display.getByTestId('table-board')).toBeVisible();
+    const gmSeen: V[] = [];       // the GM's views over the same stretch: what the public must never be told
+
     // a dialogue with the nearest prepared NPC: the GM enters the spoken choice, the engine applies it once
     const v1 = await view(request, pid);
     const me = v1.heroes.find((h) => h.id === 'h1')!;
@@ -197,7 +221,14 @@ for (const [cid, title] of [['witches', 'Ведьмы'], ['shadow_kingdom', 'Ц�
     await expect(ws).toHaveAttribute('data-context', 'dialogue');
     await expect(page.getByTestId('dialogue')).toBeVisible();
     await shots(page, `d3-${cid}-04-dialogue`);
+    gmSeen.push(await view(request, pid));
     const d = (await view(request, pid)).world!.dialogue!;
+    // the open dialogue as the table sees it: a private talk is only «busy», secret options never leave the GM
+    await expect.poll(() => frames.some((f) => {
+      const m = JSON.parse(f);
+      return m.type === 'view' && !!(m.view?.world?.dialogue || m.view?.world?.dialogue_busy);
+    })).toBe(true);
+    await shot(display, `d3-${cid}-04b-public-dialogue`);
     const opt = d.options.find((o) => o.available !== false)!;
     await page.getByTestId(`dlg-${opt.id}`).click();
     await expect.poll(async () => {
@@ -222,34 +253,58 @@ for (const [cid, title] of [['witches', 'Ведьмы'], ['shadow_kingdom', 'Ц�
       await expect(page.getByTestId(`quest-fail-${q.id}`)).toHaveCount(0);
     }
 
-    // the public table view: no GM state, no requests, no private hero data
-    const display = await page.context().newPage();
-    const frames: string[] = [];
-    display.on('websocket', (s) => s.on('framereceived', (f) => frames.push(String(f.payload))));
-    await display.setViewportSize({ width: 1920, height: 1080 });
-    await display.goto(`/table/${pid}`);
-    await expect(display.getByTestId('table-board')).toBeVisible();
+    // the public table view: no GM state or tools, no hero's private block, no hidden characters/objects, no
+    // secret quests, no secret dialogue options, no GM-only log lines — in every frame and on the screen
+    gmSeen.push(await view(request, pid));
     await expect(display.getByTestId('gm-screen')).toHaveCount(0);
     const views = frames.map((f) => JSON.parse(f)).filter((m) => m.type === 'view');
-    expect(views.length).toBeGreaterThan(0);
-    for (const m of views) {
-      expect(m.view).not.toHaveProperty('state');
-      expect(m.view).not.toHaveProperty('enemy_control_requested');
-      expect(m.view).not.toHaveProperty('me');
+    expect(views.length).toBeGreaterThan(1);
+    type GmV = V & { enemies: { id: string; name: string; hidden?: boolean }[]; npcs: { id: string; name: string; hidden?: boolean }[];
+      objects?: { id: string; name?: string; hidden?: boolean }[]; quests: { id: string; title?: string; secret?: boolean }[];
+      world?: { dialogue?: { session: string; private?: boolean; options: { id: string; secret?: boolean; text?: string }[] } | null } };
+    const hiddenIds = new Set<string>(), hiddenNames = new Set<string>(), secretQuests = new Set<string>(), secretOpts = new Set<string>();
+    for (const g of gmSeen as GmV[]) {
+      for (const c of [...g.enemies, ...g.npcs, ...(g.objects ?? [])]) if (c.hidden) { hiddenIds.add(c.id); if (c.name) hiddenNames.add(c.name); }
+      for (const q of g.quests) if (q.secret) secretQuests.add(q.id);
+      for (const o of g.world?.dialogue?.options ?? []) if (o.secret) secretOpts.add(`${g.world!.dialogue!.session}:${o.id}`);
     }
+    for (const m of views) {
+      for (const k of ['state', 'enemy_control_requested', 'me', 'remote', 'viewer', 'legal_moves', 'legal_moves_by_hero', 'actions_by_hero', 'my_pending']) {
+        expect(m.view, `public view must not carry «${k}»`).not.toHaveProperty(k);
+      }
+      const v = m.view as GmV & { logs?: { audience?: string }[] };
+      for (const c of [...(v.enemies ?? []), ...(v.npcs ?? []), ...(v.objects ?? [])]) {
+        expect(hiddenIds.has(c.id), `hidden ${c.id} on the public view`).toBe(false);
+        expect(c).not.toHaveProperty('hidden');
+      }
+      for (const q of v.quests ?? []) expect(secretQuests.has(q.id), `secret quest ${q.id} on the public view`).toBe(false);
+      const dl = v.world?.dialogue;
+      if (dl) {
+        expect(dl.private).not.toBe(true);
+        for (const o of dl.options) {
+          expect(secretOpts.has(`${dl.session}:${o.id}`), `secret option ${o.id} on the public view`).toBe(false);
+          expect(o).not.toHaveProperty('secret_for');
+        }
+      }
+      for (const l of v.logs ?? []) expect(['gm', 'private']).not.toContain(l.audience ?? 'all');
+    }
+    const screen = await display.locator('body').innerText();
+    for (const n of hiddenNames) expect(screen).not.toContain(n);
     await shot(display, `d3-${cid}-05-public`);
     await display.close();
   });
 }
 
-test('D3 combat context: one enemy-side switch, a manual order outside the enemy turn is refused, the order strip', async ({ page, request }) => {
+test('D3 combat context: Auto/Manual switch; in its own turn the GM moves and attacks with the enemy by the buttons; refused outside it', async ({ page, request }) => {
+  test.setTimeout(150_000);
   const camp = await publishCampaign(request, 'd3c', { enemy: true, maxHeroes: 1 });
   const lb = await (await request.post('/api/v2/play/lobbies', { data: { campaign_id: camp.id, version: 1, mode: 'gm' } })).json();
   const pid = lb.playthrough_id as string;
-  await seatHero(request, pid, lb.templates, 'Гедда');
+  const token = await seatHero(request, pid, lb.templates, 'Гедда');
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(`/game?playthrough=${pid}`);
   const ws = page.getByTestId('gm-screen');
+  const board = page.getByTestId('board');
   await expect(ws).toHaveAttribute('data-context', 'combat');
   await expect(page.getByTestId('gm-turns').locator('li')).toHaveCount(2);
   await page.getByTestId('gm-enemy-manual').click();
@@ -257,9 +312,82 @@ test('D3 combat context: one enemy-side switch, a manual order outside the enemy
     const v = (await viewOf(request, pid)).view;
     return v.enemy_control === 'manual' || v.enemy_control_requested === 'manual';
   }).toBe(true);
-  const v = (await viewOf(request, pid)).view as { enemies: { id: string }[]; turn: { side: string } };
-  if (v.turn.side === 'heroes') {
-    expect(await refused(await send(request, pid, 'enemy_act', { enemy: v.enemies[0].id, action: 'end' }))).toBe(true);
+
+  type Pos = { x: number; y: number };
+  type CV = V & { enemy_control?: string; enemies: { id: string; pos: Pos; alive: boolean; hp: number }[]; heroes: { id: string; pos: Pos; hp: number; alive: boolean }[];
+    objects?: (Pos & { blocks?: boolean })[]; turn: { side: string; active: string | null }; pending?: { hero?: string } | null; outcome?: unknown };
+  const taken = (v: CV, c: Pos) => [...v.heroes, ...v.enemies].some((x) => x.alive && x.pos.x === c.x && x.pos.y === c.y)
+    || (v.objects ?? []).some((o) => o.x === c.x && o.y === c.y);
+  const commandResult = () => page.waitForResponse((r) => r.url().endsWith('/commands') && r.request().method() === 'POST');
+
+  let refusedOutside = false, moved = false, attacked = false, ended = false;
+  for (let i = 0; i < 30 && !(refusedOutside && ended); i++) {
+    const v = await view(request, pid) as CV;
+    expect(v.outcome ?? null).toBeNull();
+    if (v.pause) { await send(request, pid, 'ack', { hero: null, accept: true }); continue; }
+    if (v.pending) { await send(request, pid, 'roll', { hero: v.pending.hero ?? 'h1' }, token); continue; }
+    const h = v.heroes[0], e = v.enemies[0];
+    if (v.turn.side === 'heroes') {
+      if (v.enemy_control === 'manual' && !refusedOutside) {
+        // an enemy order outside the enemy's turn is refused and changes nothing
+        const before = (await viewOf(request, pid)).revision;
+        expect(await rejection(await send(request, pid, 'enemy_act', { enemy: e.id, action: 'end' }))).toBe('not_your_turn');
+        expect((await viewOf(request, pid)).revision).toBe(before);
+        await expect(page.getByTestId('gm-enemy-turn')).toHaveCount(0);
+        refusedOutside = true;
+      }
+      // the hero closes in but stops two cells away, so the enemy has to step before it can strike
+      const lm = (v.legal_moves_by_hero?.h1 ?? []).map(([x, y]) => ({ x, y }));
+      const best = lm.filter((c) => cheb(c, e.pos) >= 2).sort((p, q) => cheb(p, e.pos) - cheb(q, e.pos))[0];
+      if (best && cheb(best, e.pos) < cheb(h.pos, e.pos) && cheb(h.pos, e.pos) > 2) {
+        expect((await send(request, pid, 'move', { hero: 'h1', x: best.x, y: best.y }, token)).status()).toBe(200);
+      }
+      expect((await send(request, pid, 'end_turn', { hero: 'h1' }, token)).status()).toBe(200);
+      continue;
+    }
+    if (v.enemy_control !== 'manual') { await page.waitForTimeout(300); continue; }   // the automatic turn plays out
+    // the enemy's own turn under manual control, entered by the GM's buttons on the workspace
+    await expect(page.getByTestId('gm-enemy-turn')).toBeVisible();
+    await shots(page, 'd3-combat-manual');
+    let at = e.pos;
+    if (cheb(at, h.pos) > 1) {
+      const steps = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ x: at.x + dx, y: at.y + dy })))
+        .filter((c) => (c.x !== at.x || c.y !== at.y) && c.x >= 0 && c.y >= 0 && c.x < 8 && c.y < 6 && !taken(v, c))
+        .sort((p, q) => cheb(p, h.pos) - cheb(q, h.pos));
+      const step = steps[0];
+      await clickCell(board, step.x, step.y);
+      await expect(page.getByTestId('gm-enemy-move')).toBeEnabled();
+      const res = commandResult();
+      await page.getByTestId('gm-enemy-move').click();
+      const body = await (await res).json() as { status: string; log?: { kind: string }[] };
+      expect(body.status, JSON.stringify(body)).toBe('committed');
+      expect((body.log ?? []).some((l) => l.kind === 'enemy_moved')).toBe(true);
+      await expect.poll(async () => ((await view(request, pid)) as CV).enemies[0].pos).toMatchObject(step);
+      at = step;
+      moved = true;
+    }
+    if (cheb(at, h.pos) <= 1) {
+      await clickCell(board, h.pos.x, h.pos.y);
+      await expect(page.getByTestId('gm-enemy-attack')).toBeEnabled();
+      const res = commandResult();
+      await page.getByTestId('gm-enemy-attack').click();
+      const body = await (await res).json() as { status: string; log?: { kind: string; data?: { attacker?: string; target?: string } }[] };
+      expect(body.status, JSON.stringify(body)).toBe('committed');
+      expect((body.log ?? []).some((l) => l.kind === 'attack' && l.data?.attacker === e.id && l.data?.target === h.id), JSON.stringify(body.log)).toBe(true);
+      attacked = true;
+    }
+    // the turn ends by the button (unless the attack already closed it); still out of reach: the next enemy turn
+    // steps again
+    const still = await view(request, pid) as CV;
+    if (still.turn.side === 'enemies' && !still.pending && !still.pause && await page.getByTestId('gm-enemy-end').isVisible()) {
+      const res = commandResult();
+      await page.getByTestId('gm-enemy-end').click();
+      expect(((await (await res).json()) as { status: string }).status).toBe('committed');
+    }
+    ended = attacked;
+    await expect.poll(async () => ((await view(request, pid)) as CV).turn.side).toBe('heroes');
   }
+  expect({ refusedOutside, moved, attacked, ended }).toEqual({ refusedOutside: true, moved: true, attacked: true, ended: true });
+  await expect.poll(async () => ((await view(request, pid)) as CV).turn.side).toBe('heroes');
   await shots(page, 'd3-combat');
 });
