@@ -239,6 +239,15 @@ export function Abilities({ me, nameOf, cmd, canAct, target, compact, enemiesInS
 
 // ------------------------------------------------------------------ actions for the selected cell
 
+/** A styling hint for an action button (its icon in the personal panel): the command, or the object action's name. */
+function actKind(type: string, payload: Record<string, unknown>): string {
+  if (type === 'interact') return String(payload.action ?? 'interact');
+  if (type === 'take_item') return 'take';
+  if (type === 'dialogue_start') return 'talk';
+  if (type === 'attack') return payload.unarmed ? 'unarmed' : 'attack';
+  return type;
+}
+
 /**
  * What the acting hero can try on the selected cell: move (when the cell is a legal destination), and exactly the
  * actions the server lists for that hero (D17: view.actions_by_hero — interactions, one take per concrete item,
@@ -254,7 +263,7 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onCl
   const { chars, objs } = cellAt(view, cell.x, cell.y);
   const H = hero.id;
   const btn = (key: string, label: string, type: string, payload: Record<string, unknown>, primary = false) => (
-    <button key={key} className={primary ? 'primary' : ''} disabled={!canAct} onClick={() => void cmd(type, payload)} data-testid={`act-${key}`}>{label}</button>
+    <button key={key} className={primary ? 'primary' : ''} disabled={!canAct} onClick={() => void cmd(type, payload)} data-testid={`act-${key}`} data-act={actKind(type, payload)}>{label}</button>
   );
   const items: ReactNode[] = [];
   // moving is the main action only on an empty cell; next to an object or a character their actions come first
@@ -279,12 +288,12 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onCl
     reach?: Reach | null) => reach?.approach && far(a) ? (
     <span key={key} className="act-with-reason">
       <button className={primary ? 'primary' : ''} disabled={!canAct} onClick={() => void approachThen(reach.approach!, type, payload)}
-        data-testid={`act-${key}`} data-approach={reach.approach.join(',')}>{t('play.act.approach')}{label}</button>
+        data-testid={`act-${key}`} data-act={actKind(type, payload)} data-approach={reach.approach.join(',')}>{t('play.act.approach')}{label}</button>
     </span>
   ) : (
     <span key={key} className="act-with-reason">
       <button className={primary ? 'primary' : ''} disabled={!canAct || !a.available} title={why(a) || undefined}
-        onClick={() => void cmd(type, payload)} data-testid={`act-${key}`} data-reason={a.reason ?? ''}>{label}</button>
+        onClick={() => void cmd(type, payload)} data-testid={`act-${key}`} data-act={actKind(type, payload)} data-reason={a.reason ?? ''}>{label}</button>
       {/* a far target with a step towards it says so once, on that step (below), not on every action */}
       {!a.available && a.reason && !TURN_WIDE.has(a.reason) && !(reach?.toward && far(a)) && <span className="muted small act-reason" data-testid={`act-reason-${key}`}>{why(a)}</span>}
     </span>
@@ -293,7 +302,7 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onCl
   const towardBtn = (key: string, reach?: Reach | null) => reach?.toward ? (
     <span key={`toward-${key}`} className="act-with-reason">
       <button disabled={!canAct} onClick={() => void cmd('move', { hero: H, x: reach.toward![0], y: reach.toward![1] })}
-        data-testid={`act-toward-${key}`} data-toward={reach.toward.join(',')}>{t('play.act.toward')}</button>
+        data-testid={`act-toward-${key}`} data-act="move" data-toward={reach.toward.join(',')}>{t('play.act.toward')}</button>
       <span className="muted small act-reason">{t('play.toward_hint')}</span>
     </span>
   ) : null;
@@ -545,7 +554,7 @@ export function OutcomeCard({ view, logs, host }: { view: GameView; logs: LogEnt
   );
 }
 
-function lastNarration(logs: LogEntry[]): string | null {
+export function lastNarration(logs: LogEntry[]): string | null {
   for (let i = logs.length - 1; i >= 0; i--) {
     const d = logs[i].data;
     if ((logs[i].kind === 'narrate' || logs[i].kind === 'narrative') && typeof d.text === 'string') return d.text;

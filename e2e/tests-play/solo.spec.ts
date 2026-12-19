@@ -64,7 +64,9 @@ test('solo PC: lobby, move, open, take, use (turn continues), check ends turn, s
   await expect(page.getByTestId('command-error')).toHaveCount(0);
   await expect(page.getByTestId('end-turn')).toBeEnabled();
   await expect(page.getByTestId('phone-turn')).toContainText(/Ваш ход|Your turn/);
-  await page.getByTestId('ptab-map').click();   // back to the adventure (the personal map)
+  // back to the adventure (the personal map): a rolled/used item already brings it back by itself (D2: no map tab)
+  if (await page.getByTestId('ptab-map').isVisible()) await page.getByTestId('ptab-map').click();
+  await expect(page.getByTestId('pp-dock')).toBeVisible();
 
   // force the nailed crate: a meaningful check — the turn ends exactly once whatever the result
   const before = await viewOf(request, pid);

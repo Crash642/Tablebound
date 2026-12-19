@@ -10,9 +10,11 @@
  * campaign editing, no HP/roll editing and no extra turn here. When heroes were started on this computer (no
  * phones), the GM enters their actions for the players at the table.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useT } from '../i18n';
 import { Board, cellAt } from './Board';
+import { IconSvg } from './Icon';
+import { charGlyph, heroColor, objectIcon, type IconName } from './icons';
 import { useDefs } from './names';
 import { ResultQueue } from './results';
 import { LastCheck, PhysicalRoll } from './rolls';
@@ -21,6 +23,7 @@ import {
 } from './panels';
 import { SessionMenu, useEscapeMenu } from './SessionMenu';
 import { loadTableSettings, patchTableSettings } from './settings';
+import { useCampaignName } from './SoloScreen';
 import type { CharView, GameView, ObjView } from './types';
 import type { GameHandle } from './useGame';
 
@@ -92,6 +95,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const [blackout, setBlackout] = useState(() => loadTableSettings(pid).blackout ?? false);
   const [attackIdx, setAttackIdx] = useState(0);
   const view = g.data?.state ?? null;
+  const campaign = useCampaignName(pid);
   const ctx = view ? gmContext(view) : 'explore';
   const events = useMemo(() => (view ? upcomingEvents(view) : []), [view]);
   const ids = useMemo(() => (view ? [...events.map((e) => e.id), ...view.heroes.flatMap((h) => [h.class_id ?? '', ...h.statuses.map((s) => s.effect)])] : []), [view, events]);
@@ -148,7 +152,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
         <div className="gm-wordmark">TABLE BOUND</div>
         <div className="gm-scene-meta">
           <strong className="g-scene-name" data-testid="gm-scene">{view.scene?.name ?? '—'}</strong>
-          <small className="muted">{t('play.round', { n: view.round })} · {t(`play.dice.${view.dice_mode}`)}</small>
+          <small className="muted">{campaign ? `${campaign} · ` : ''}{t('play.round', { n: view.round })} · {t(`play.dice.${view.dice_mode}`)}</small>
         </div>
         <span className="grow" />
         <span className={`pill gm-mode gm-mode-${ctx}`} data-testid="gm-context">{t(`gm.ctx.${ctx}`)}</span>
@@ -162,11 +166,11 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
       <div className={layout}>
         <aside className="gm-side gm-left" aria-label={t('gm.info')} data-testid="gm-left">
           <div className="gm-side-head">
-            <span className="title">{t('gm.info')}</span>
+            <span className="title">{t('gm.panel.info')}</span>
             <button className="icon quiet" onClick={() => setFold((f) => ({ ...f, left: !f.left }))} aria-expanded={!fold.left}
               aria-label={fold.left ? t('gm.unfold_info') : t('gm.fold_info')} title={fold.left ? t('gm.unfold_info') : t('gm.fold_info')} data-testid="gm-fold-left">{fold.left ? '›' : '‹'}</button>
           </div>
-          {fold.left ? <div className="gm-rail" aria-hidden="true">{t('gm.info')}</div> : <>
+          {fold.left ? <div className="gm-rail" aria-hidden="true">{t('gm.panel.info')}</div> : <>
             <Tabs label={t('gm.info')} value={left} onChange={setLeft} tabs={[
               { key: 'story', label: t('gm.tab.story') }, { key: 'group', label: t('gm.tab.group'), badge: view.enemies.filter((e) => e.alive && e.engaged).length || undefined },
               { key: 'entity', label: t('gm.tab.entity') },
@@ -205,11 +209,11 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
 
         <aside className="gm-side gm-right" aria-label={t('gm.actions')} data-testid="gm-right">
           <div className="gm-side-head">
-            <span className="title">{t('gm.actions')}</span>
+            <span className="title">{t('gm.panel.control')}</span>
             <button className="icon quiet" onClick={() => setFold((f) => ({ ...f, right: !f.right }))} aria-expanded={!fold.right}
               aria-label={fold.right ? t('gm.unfold_actions') : t('gm.fold_actions')} title={fold.right ? t('gm.unfold_actions') : t('gm.fold_actions')} data-testid="gm-fold-right">{fold.right ? '‹' : '›'}</button>
           </div>
-          {fold.right ? <div className="gm-rail" aria-hidden="true">{t('gm.actions')}</div> : <>
+          {fold.right ? <div className="gm-rail" aria-hidden="true">{t('gm.panel.control')}</div> : <>
             <Tabs label={t('gm.actions')} value={right} onChange={setRight} tabs={[
               { key: 'action', label: t('gm.tab.action') }, { key: 'events', label: t('gm.tab.events'), badge: events.length || undefined },
               { key: 'scene', label: t('gm.tab.scene') },
@@ -219,6 +223,10 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
               {/* §2: the same ordered result queue as the players see — every hero's and enemy's result, one at a time */}
               <ResultQueue key={view.id} view={view} logs={g.logs} heroIds={view.heroes.map((h) => h.id)} nameOf={nameOf} waiting={false} />
               {right === 'action' && <>
+                <header className="gm-section-head">
+                  <span className={`pill gm-mode gm-mode-${ctx}`}>{t(`gm.ctx.${ctx}`)}</span>
+                  <h2 className="gm-h2">{ctx === 'explore' ? t('gm.lead_scene') : t(`gm.ctx.${ctx}`)}</h2>
+                </header>
                 {ctx === 'event' && view.pause && <PausePanel view={view} heroIds={[]} gm cmd={cmd} logs={g.logs} host busy={g.busy} />}
                 {ctx === 'event' && !view.pause && view.world?.narrative && <p className="narrative" data-testid="gm-narrative">{view.world.narrative.text}</p>}
                 {ctx === 'dialogue' && <>
@@ -266,6 +274,8 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
                   </section>
                 )}
                 {ctx === 'explore' && !localHero && <p className="muted small">{t('gm.explore_hint')}</p>}
+                {/* D3 «Ведение сцены»: the scene's prepared triggers right with the actions while exploring */}
+                {ctx === 'explore' && !localHero && <div className="gm-kit gm-kit-inline"><TriggerList view={view} g={g} /></div>}
               </>}
               {right === 'events' && (
                 <section className="card-section">
@@ -310,7 +320,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
       )}
       <footer className="gm-bottom" data-testid="gm-bottom">
         <span className="turn-label">{t('gm.turn_order')}</span>
-        <TurnOrder view={view} />
+        <TurnOrder view={view} nameOf={nameOf} />
         <button className={`gm-requests${requests.length ? ' has' : ''}`} aria-pressed={tray === 'requests'} onClick={() => setTray((x) => (x === 'requests' ? null : 'requests'))} data-testid="gm-requests">
           {t('gm.requests')} <span className="count" data-testid="gm-request-count">{requests.length}</span>
         </button>
@@ -342,14 +352,18 @@ function RequestTray({ view, g, localHeroId, nameOf, showPause }: { view: GameVi
   );
 }
 
-function TurnOrder({ view }: { view: GameView }) {
+function TurnOrder({ view, nameOf }: { view: GameView; nameOf: ReturnType<typeof useDefs> }) {
   const t = useT();
   const fighters: CharView[] = [...view.heroes.filter((h) => h.alive), ...(view.combat ? view.enemies.filter((e) => e.alive && e.engaged) : [])];
   return (
     <ol className="gm-turns" data-testid="gm-turns">
       {fighters.map((c) => (
-        <li key={c.id} className={`turn-chip ${c.side}${view.turn.active === c.id ? ' active' : ''}`} aria-current={view.turn.active === c.id ? 'true' : undefined}>
-          {c.name}
+        <li key={c.id} className={`turn-chip turn-card ${c.side}${view.turn.active === c.id ? ' active' : ''}`} aria-current={view.turn.active === c.id ? 'true' : undefined}>
+          <CharAvatar view={view} c={c} />
+          <span className="turn-card-text">
+            <strong>{c.name}</strong>
+            <small>{view.turn.active === c.id ? t('gm.turn_now') : c.side === 'hero' && c.class_id ? nameOf(c.class_id).name : t(`gm.side.${c.side}`)}</small>
+          </span>
         </li>
       ))}
       {view.turn.active === 'hidden' && <li className="turn-chip active">{t('play.turn.hidden')}</li>}
@@ -360,16 +374,27 @@ function TurnOrder({ view }: { view: GameView }) {
 function StoryInfo({ view, nameOf, onPick, onFail, busy }: { view: GameView; nameOf: ReturnType<typeof useDefs>; onPick: (x: number, y: number) => void; onFail: (id: string) => void; busy: boolean }) {
   const t = useT();
   const narrative = view.world?.narrative?.text ?? (view.pause?.text || null);
+  // «Только мастер»: what stands on this scene hidden from the players (names only — the GM view already has them)
+  const onScene = (c: CharView) => c.pos.scene === view.scene?.id && c.pos.x != null;
+  const hidden = [...view.npcs.filter((c) => onScene(c) && c.hidden), ...view.enemies.filter((c) => onScene(c) && c.alive && c.hidden),
+    ...view.objects.filter((o) => o.x != null && !o.removed && o.hidden)].map((x) => x.name);
   return (
     <>
-      {narrative && <section className="card-section"><h4>{t('gm.story_now')}</h4><p className="narrative" data-testid="gm-story-text">{narrative}</p></section>}
-      <section className="card-section">
-        <h4>{t('play.tab.quests')}</h4>
+      <header className="gm-story-head">
+        <span className="gm-subtle">{t('gm.scene_current')}</span>
+        <h2 className="gm-h2">{view.scene?.name ?? '—'}</h2>
+      </header>
+      {narrative && <blockquote className="gm-quote narrative" data-testid="gm-story-text">{narrative}</blockquote>}
+      {hidden.length > 0 && (
+        <div className="gm-private" data-testid="gm-private-note"><b>◈ {t('gm.gm_only')}</b>{t('gm.gm_only_hidden', { list: hidden.join(', ') })}</div>
+      )}
+      <section className="gm-block">
+        <h4 className="gm-label">{t('play.tab.quests')}</h4>
         <QuestList view={view} onFail={onFail} busy={busy} />
       </section>
       <InScene view={view} onPick={onPick} />
-      <section className="card-section" data-testid="gm-party-summary">
-        <h4>{t('gm.tab.group')}</h4>
+      <section className="gm-block" data-testid="gm-party-summary">
+        <h4 className="gm-label">{t('gm.tab.group')}</h4>
         <ul className="mini-list">
           {view.heroes.map((h) => (
             <li key={h.id} className="row">
@@ -387,30 +412,54 @@ function StoryInfo({ view, nameOf, onPick, onFail, busy }: { view: GameView; nam
 function InScene({ view, onPick }: { view: GameView; onPick: (x: number, y: number) => void }) {
   const t = useT();
   const here = (c: CharView) => c.pos.scene === view.scene?.id && c.pos.x != null && c.pos.y != null;
-  const rows: { id: string; name: string; kind: 'npc' | 'enemy' | 'object'; x: number; y: number; hidden?: boolean }[] = [
-    ...view.npcs.filter(here).map((c) => ({ id: c.id, name: c.name, kind: 'npc' as const, x: c.pos.x!, y: c.pos.y!, hidden: c.hidden })),
-    ...view.enemies.filter((c) => here(c) && c.alive).map((c) => ({ id: c.id, name: c.name, kind: 'enemy' as const, x: c.pos.x!, y: c.pos.y!, hidden: c.hidden })),
+  const objLine = (o: ObjView) => [o.subtype ? tOr(t, `play.subtype.${o.subtype}`, t('gm.object')) : t('gm.object'), o.state !== 'default' ? tOr(t, `play.state.${o.state}`, o.state) : ''].filter(Boolean).join(' · ');
+  const rows: { id: string; name: string; kind: 'npc' | 'enemy' | 'object'; x: number; y: number; hidden?: boolean; sub: string; avatar: ReactNode }[] = [
+    ...view.npcs.filter(here).map((c) => ({ id: c.id, name: c.name, kind: 'npc' as const, x: c.pos.x!, y: c.pos.y!, hidden: c.hidden, sub: t('gm.side.npc'), avatar: <CharAvatar view={view} c={c} /> })),
+    ...view.enemies.filter((c) => here(c) && c.alive).map((c) => ({ id: c.id, name: c.name, kind: 'enemy' as const, x: c.pos.x!, y: c.pos.y!, hidden: c.hidden,
+      sub: `${t('gm.side.enemy')} · ${t('play.hp_value', { hp: c.hp, max: c.max_hp })}`, avatar: <CharAvatar view={view} c={c} /> })),
     ...view.objects.filter((o: ObjView) => o.x != null && o.y != null && !o.removed && o.kind === 'world_object')
-      .map((o) => ({ id: o.id, name: o.name, kind: 'object' as const, x: o.x!, y: o.y!, hidden: o.hidden })),
+      .map((o) => ({ id: o.id, name: o.name, kind: 'object' as const, x: o.x!, y: o.y!, hidden: o.hidden, sub: objLine(o), avatar: <ObjAvatar o={o} /> })),
   ];
   if (!rows.length) return null;
   return (
-    <section className="card-section" data-testid="gm-scene-list">
-      <h4>{t('gm.in_scene')}</h4>
+    <section className="gm-block" data-testid="gm-scene-list">
+      <h4 className="gm-label">{t('gm.in_scene')}</h4>
       <ul className="mini-list gm-in-scene">
         {rows.map((r) => (
           <li key={r.id}>
-            <button className="quiet gm-in-scene-row" onClick={() => onPick(r.x, r.y)} data-testid={`gm-in-scene-${r.id}`}>
-              <i className={`gm-dot${r.kind === 'npc' ? ' is-npc' : r.kind === 'enemy' ? ' is-enemy' : ' is-obj'}${r.hidden ? ' is-secret' : ''}`} />
-              <span className="grow">{r.name}</span>
-              {r.hidden && <span className="pill">{t('gm.hidden')}</span>}
-              <span aria-hidden="true">→</span>
+            <button className={`gm-item gm-in-scene-row${r.hidden ? ' is-secret' : ''}`} onClick={() => onPick(r.x, r.y)} data-testid={`gm-in-scene-${r.id}`}>
+              {r.avatar}
+              <span className="grow gm-item-text">
+                <strong>{r.name}</strong>
+                <small>{r.sub}{r.hidden ? ` · ${t('gm.hidden')}` : ''}</small>
+              </span>
+              <span className="gm-arrow" aria-hidden="true">›</span>
             </button>
           </li>
         ))}
       </ul>
     </section>
   );
+}
+
+const AVATAR_BG: Record<string, string> = { hero: '#34596b', enemy: '#684447', npc: '#515e45', obj: '#514938' };
+
+/** The D3 avatar square: the game's own pictogram of the character (the same glyph as its token on the map). */
+function CharAvatar({ view, c }: { view: GameView; c: CharView }) {
+  const kind = c.side === 'hero' ? 'hero' : c.side;
+  const icon: IconName | null = charGlyph(c);
+  const idx = view.heroes.findIndex((h) => h.id === c.id);
+  const bg = kind === 'hero' && idx >= 0 ? heroColor(idx) : AVATAR_BG[kind];
+  return (
+    <span className={`gm-avatar ${kind}`} style={kind === 'hero' ? { background: bg } : undefined} aria-hidden="true">
+      {icon ? <IconSvg name={icon} size={22} cc="#f3efe2" bg={bg} /> : (c.name[0] ?? '?').toUpperCase()}
+    </span>
+  );
+}
+
+function ObjAvatar({ o }: { o: ObjView }) {
+  const { icon, tint } = objectIcon(o);
+  return <span className="gm-avatar obj" aria-hidden="true"><IconSvg name={icon} size={24} cc="#f3efe2" bg={AVATAR_BG.obj} tint={tint} /></span>;
 }
 
 /** «Ведение сцены» (D3, C-FTS-03/04): the scene's prepared triggers in words — what each does, whether it already
@@ -497,14 +546,16 @@ function SelectedInfo({ view, cell, nameOf, onClear }: { view: GameView; cell: {
         <button className="quiet" onClick={onClear} data-testid="gm-clear-selection">{t('gm.clear_selection')}</button>
       </div>
       {chars.map((c) => (
-        <div key={c.id}>
-          <strong>{c.name}</strong> <span className="muted">{t(`gm.side.${c.side}`)} · {t('play.hp_value', { hp: c.hp, max: c.max_hp })}{c.hidden ? ` · ${t('gm.hidden')}` : ''}</span>
+        <div key={c.id} className="gm-selected-entry">
+          <div className="gm-selected-head"><CharAvatar view={view} c={c} /><span className="grow"><strong className="gm-selected-name">{c.name}</strong>
+            <span className="muted small">{t(`gm.side.${c.side}`)} · {t('play.hp_value', { hp: c.hp, max: c.max_hp })}{c.hidden ? ` · ${t('gm.hidden')}` : ''}</span></span></div>
           <Statuses list={c.statuses} nameOf={nameOf} />
         </div>
       ))}
       {objs.map((o) => (
-        <div key={o.id}>
-          <strong>{o.name}</strong> <span className="muted">{o.subtype ? t(`play.subtype.${o.subtype}`) : t('play.loose_item')} · {t(`play.state.${o.state}`)}{o.hidden ? ` · ${t('gm.hidden')}` : ''}</span>
+        <div key={o.id} className="gm-selected-entry">
+          <div className="gm-selected-head">{o.kind === 'world_object' && <ObjAvatar o={o} />}<span className="grow"><strong className="gm-selected-name">{o.name}</strong>
+            <span className="muted small">{o.subtype ? t(`play.subtype.${o.subtype}`) : t('play.loose_item')} · {t(`play.state.${o.state}`)}{o.hidden ? ` · ${t('gm.hidden')}` : ''}</span></span></div>
           {o.contents && o.contents.length > 0 && <div className="muted small">{t('play.contents', { items: o.contents.map((c) => nameOf(c).name).join(', ') })}</div>}
         </div>
       ))}

@@ -1960,5 +1960,18 @@
   "play.legend_fog": "fog — not explored yet",
   "play.legend_wall": "wall — no way through",
   "play.legend_move": "reachable this turn",
-  "play.cell_wall": "A wall or obstacle — you cannot walk here."
+  "play.cell_wall": "A wall or obstacle — you cannot walk here.",
+  "pp.actions": "Available actions",
+  "pp.phase.explore": "Exploration",
+  "pp.phase.combat": "Combat",
+  "pp.phase.dialogue": "Conversation",
+  "pp.scene_text": "The scene's latest narration",
+  "gm.panel.info": "Information",
+  "gm.panel.control": "Control",
+  "gm.scene_current": "Current scene",
+  "gm.lead_scene": "Running the scene",
+  "gm.gm_only": "GM only",
+  "gm.turn_now": "Current turn",
+  "gm.object": "object",
+  "gm.gm_only_hidden": "Hidden from the players: {list}"
 }

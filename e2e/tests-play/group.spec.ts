@@ -137,7 +137,8 @@ test('group without GM: two emulated phones + table display, isolation, reconnec
   const vp = p2.page.viewportSize()!;
   for (const w of [320, 360, 390, 430]) {
     await p2.page.setViewportSize({ width: w, height: 760 });
-    await expect(p2.page.getByTestId('ptab-map')).toBeInViewport();
+    await expect(p2.page.getByTestId('ptab-journal')).toBeInViewport();   // D2: the sections (the bag, the tabs) stay reachable
+    await expect(p2.page.getByTestId('ptab-items')).toBeInViewport();
     await expect(p2.page.getByTestId('phone-turn')).toBeInViewport();
     expect(await p2.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
     expect(await p2.page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1)).toBe(true);   // a HUD, not a page

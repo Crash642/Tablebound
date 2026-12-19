@@ -83,7 +83,8 @@ async function hudFits(p: Page, label: string) {
     expect(g.handle, `${label}: the sheet has a handle to fold/unfold it`).not.toBeNull();
     expect(dock.top - map.top, `${label}: the map above the sheet stays usable`).toBeGreaterThanOrEqual(Math.max(110, map.height * 0.45));
   }
-  expect(end.width, `${label}: end turn is a bar control, not a slab`).toBeLessThan(g.vw * 0.6);
+  // D2 (V5): «end turn» is the panel's wide bottom button — one finger-high row, never a slab eating the map
+  expect(end.height, `${label}: end turn is a bar control, not a slab`).toBeLessThanOrEqual(60);
   expect(end.height, `${label}: end turn is finger-sized`).toBeGreaterThanOrEqual(40);
   const w0 = g.tabs[0].w;
   for (const tb of g.tabs) {

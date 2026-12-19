@@ -1982,5 +1982,18 @@
   "play.legend_fog": "туман — ещё не разведано",
   "play.legend_wall": "стена — не пройти",
   "play.legend_move": "можно дойти в этот ход",
-  "play.cell_wall": "Здесь стена или преграда — сюда не пройти."
+  "play.cell_wall": "Здесь стена или преграда — сюда не пройти.",
+  "pp.actions": "Доступные действия",
+  "pp.phase.explore": "Исследование",
+  "pp.phase.combat": "Бой",
+  "pp.phase.dialogue": "Разговор",
+  "pp.scene_text": "Последний рассказ сцены",
+  "gm.panel.info": "Информация",
+  "gm.panel.control": "Управление",
+  "gm.scene_current": "Текущая сцена",
+  "gm.lead_scene": "Ведение сцены",
+  "gm.gm_only": "Только мастер",
+  "gm.turn_now": "Текущий ход",
+  "gm.object": "объект",
+  "gm.gm_only_hidden": "Скрыто от игроков: {list}"
 }
