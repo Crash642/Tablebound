@@ -2,6 +2,8 @@
 
 Usage: python silero_worker.py <model.pt> <jobs.json>
 jobs.json: {"speaker": "aidar", "rate": 48000, "items": [{"chunks": ["sentence", ...], "out": "<file>.ogg"}, ...]}
+An item may instead carry "ssml": ["<speak>…</speak>", ...] (Silero's own SSML subset: <p>, <s>, <break time>,
+<prosody rate pitch> — U10 A/B variants), and its own "speaker" and "gap" (seconds of silence between chunks).
 Every item is synthesised with stress/ё placement and written as mono OGG Vorbis; one JSON line per item is
 printed ({"out", "seconds", "ok"} or {"out", "error"}). The script reads no other input and starts no process.
 """
@@ -27,10 +29,12 @@ def main() -> int:
     for it in jobs["items"]:
         try:
             parts = []
-            for chunk in it["chunks"]:
-                audio = model.apply_tts(text=chunk, speaker=speaker, sample_rate=rate, put_accent=True, put_yo=True)
+            who, gap = it.get("speaker", speaker), float(it.get("gap", 0.35))
+            calls = [{"ssml_text": x} for x in it["ssml"]] if it.get("ssml") else [{"text": x} for x in it["chunks"]]
+            for kw in calls:
+                audio = model.apply_tts(speaker=who, sample_rate=rate, put_accent=True, put_yo=True, **kw)
                 parts.append(audio.numpy())
-                parts.append(np.zeros(int(rate * 0.35), dtype=np.float32))     # a breath between sentences
+                parts.append(np.zeros(int(rate * gap), dtype=np.float32))     # a breath between sentences
             wave = np.concatenate(parts[:-1]) if parts else np.zeros(1, dtype=np.float32)
             peak = float(np.abs(wave).max() or 1.0)
             wave = (wave / peak * 0.89).astype(np.float32)                       # same level for every line

@@ -207,12 +207,136 @@ def _write_manifest(media: Path, cid: str, idx: dict[str, dict]) -> None:
     mpath.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
+# ------------------------------------------------------------------ U10: A/B pack (listening comparison)
+# Four situations from the shipped campaigns, each read several ways with what Silero v5 really supports: its own
+# stress marks ("+"), punctuation/sentence segmentation, SSML <p>/<s>/<break>/<prosody rate pitch>, the speaker.
+# The source text is kept apart from the markup; the pack is written outside the campaigns and the installer.
+AB_FRAGMENTS: list[dict[str, Any]] = [
+    {"id": "mystic", "situation": "мистический рассказ", "campaign": "witches", "source": ("text", "wt.mountain.sabbath")},
+    {"id": "npc", "situation": "реплика NPC (Ланцюжиха)", "campaign": "witches",
+     "source": ("dialogue", "wt.dlg.lantsyuzhikha", "start"), "female": True},
+    {"id": "check", "situation": "напряжённая проверка", "campaign": "witches",
+     "source": ("dialogue", "wt.dlg.black_bear", "challenged")},
+    {"id": "warning", "situation": "предупреждение", "campaign": "shadow_kingdom", "source": ("text", "sk.accursed.warned"),
+     "stress": {"замок": "зам+ок"}},     # a homograph: here «lock», not «castle»
+]
+SSML_RATE = {"mystic": ("slow", "low"), "npc": ("medium", "medium"), "check": ("fast", "medium"), "warning": ("slow", "low")}
+
+
+def _ab_source(f: dict[str, Any]) -> str:
+    folder = CAMPAIGNS / f["campaign"]
+    src = f["source"]
+    if src[0] == "text":
+        return json.loads((folder / "campaign.json").read_text(encoding="utf-8"))["texts"][src[1]]
+    defs = json.loads((folder / "defs.json").read_text(encoding="utf-8"))["definitions"]
+    d = defs[src[1]] if isinstance(defs, dict) else next(x for x in defs if x.get("id") == src[1])
+    return next(n["text"] for n in d["nodes"] if n["id"] == src[2])
+
+
+def _ssml(sentences: list[str], rate: str | None = None, pitch: str | None = None) -> str:
+    """Sentences as <s>, a longer pause after a dash or an ellipsis, optionally one prosody for the whole line."""
+    def esc(x: str) -> str:
+        return x.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    body = '<break time="550ms"/>'.join(f"<s>{esc(x)}</s>" for x in sentences)
+    body = re.sub(r"\s+—\s+", ' <break time="300ms"/> — ', body).replace("...", '…<break time="400ms"/>')
+    body = f"<p>{body}</p>"
+    if rate or pitch:
+        body = f'<prosody rate="{rate or "medium"}" pitch="{pitch or "medium"}">{body}</prosody>'
+    return f"<speak>{body}</speak>"
+
+
+def ab_items(out: Path) -> list[dict[str, Any]]:
+    items = []
+    for f in AB_FRAGMENTS:
+        text = _ab_source(f)
+        chunks = prepare(f["campaign"], text)
+        stressed = [c for c in chunks]
+        for word, said in (f.get("stress") or {}).items():
+            stressed = [re.sub(rf"(?<![\w+-]){re.escape(word)}(?![\w-])", said, c) for c in stressed]
+        rate, pitch = SSML_RATE[f["id"]]
+        variants = [
+            ("A_shipped", "как сейчас в игре: предложения по одному, пауза 0.35 с", {"chunks": chunks}),
+            ("B_pauses", "SSML <p>/<s>, пауза 0.55 с между предложениями, длиннее после тире и многоточия",
+             {"ssml": [_ssml(stressed)], "gap": 0.5}),
+            ("C_prosody", f"B + <prosody rate={rate} pitch={pitch}> под ситуацию", {"ssml": [_ssml(stressed, rate, pitch)], "gap": 0.5}),
+        ]
+        if f.get("stress"):
+            variants.append(("D_stress", "A + ручное ударение омографа: " + ", ".join(f.get("stress", {}).values()),
+                             {"chunks": stressed}))
+        if f.get("female"):
+            variants.append(("E_voice_kseniya", "B, женский голос kseniya для женского персонажа",
+                             {"ssml": [_ssml(stressed)], "gap": 0.5, "speaker": "kseniya"}))
+        for vid, why, job in variants:
+            items.append({"fragment": f["id"], "situation": f["situation"], "campaign": f["campaign"], "variant": vid,
+                          "why": why, "source_text": text, "speaker": job.get("speaker", SPEAKER),
+                          "markup": job.get("ssml") or job.get("chunks"), "job": dict(job, out=str(out / f["id"] / f"{vid}.ogg"))})
+    return items
+
+
+def ab_pack(out: Path) -> dict[str, Any]:
+    items = ab_items(out)
+    for f in {i["fragment"] for i in items}:
+        (out / f).mkdir(parents=True, exist_ok=True)
+    if not TTS_PY.exists() or not MODEL.exists():
+        return {"error": "the TTS environment or the Silero model is missing"}
+    with tempfile.TemporaryDirectory() as tmp:
+        jobs = Path(tmp) / "jobs.json"
+        jobs.write_text(json.dumps({"speaker": SPEAKER, "rate": RATE, "items": [i["job"] for i in items]},
+                                   ensure_ascii=False), encoding="utf-8")
+        run = subprocess.run([str(TTS_PY), "-X", "utf8", str(WORKER), str(MODEL), str(jobs)],
+                             capture_output=True, text=True, encoding="utf-8", timeout=3600)
+    done = {}
+    for line in run.stdout.splitlines():
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            continue
+        if "out" in rec:
+            done[str(Path(rec["out"]))] = rec
+    rows = []
+    for i in items:
+        rec = done.get(str(Path(i["job"]["out"]))) or {"error": "no answer from the worker"}
+        rows.append({k: v for k, v in i.items() if k != "job"} | {"file": f'{i["fragment"]}/{i["variant"]}.ogg',
+                                                                   "seconds": rec.get("seconds"), "error": rec.get("error")})
+    pack = {"model": "Silero TTS v5 ru (v5_6_ru.pt)", "license": LICENSE, "default": "A_shipped",
+            "default_status": "предварительно: никто не слушал; выбор ждёт владельца", "items": rows}
+    (out / "pack.json").write_text(json.dumps(pack, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out / "index.html").write_text(_ab_html(pack), encoding="utf-8")
+    return {"items": len(rows), "errors": [r for r in rows if r["error"]], "worker_rc": run.returncode, "out": out.name}
+
+
+def _ab_html(pack: dict[str, Any]) -> str:
+    import html
+    parts = ['<!doctype html><meta charset="utf-8"><title>Tablebound — сравнение озвучки</title>',
+             '<style>body{font:15px system-ui;max-width:900px;margin:24px auto;padding:0 12px}'
+             'section{border:1px solid #ccc;border-radius:8px;padding:10px 14px;margin:14px 0}'
+             'pre{white-space:pre-wrap;background:#f6f6f6;padding:6px;font-size:12px}</style>',
+             f"<h1>Сравнение вариантов озвучки</h1><p>{html.escape(pack['model'])}. По умолчанию: "
+             f"<b>{pack['default']}</b> — {html.escape(pack['default_status'])}.</p>"]
+    by: dict[str, list[dict]] = {}
+    for r in pack["items"]:
+        by.setdefault(r["fragment"], []).append(r)
+    for fid, rows in by.items():
+        parts.append(f"<section><h2>{html.escape(rows[0]['situation'])}</h2><p>{html.escape(rows[0]['source_text'])}</p>")
+        for r in rows:
+            parts.append(f"<h3>{r['variant']} — {html.escape(r['why'])}</h3>"
+                         + (f'<audio controls preload="none" src="{r["file"]}"></audio>' if not r["error"] else f"<p>ошибка: {html.escape(r['error'])}</p>")
+                         + f"<details><summary>разметка</summary><pre>{html.escape(json.dumps(r['markup'], ensure_ascii=False, indent=1))}</pre></details>")
+        parts.append("</section>")
+    return "".join(parts)
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="python -m tools.llm voice")
     ap.add_argument("--campaign", default="witches,shadow_kingdom")
     ap.add_argument("--force", action="store_true", help="voice every point again")
     ap.add_argument("--dry", action="store_true", help="show what would be voiced, write nothing")
+    ap.add_argument("--ab", metavar="DIR", help="U10: write the A/B listening pack to DIR instead (campaigns untouched)")
     a = ap.parse_args(argv)
+    if a.ab:
+        rep = ab_pack(Path(a.ab))
+        print(json.dumps(rep, ensure_ascii=False, indent=1))
+        return 1 if rep.get("error") or rep.get("errors") else 0
     rc = 0
     for cid in [c for c in a.campaign.split(",") if c]:
         rep = voice_campaign(cid, force=a.force, dry=a.dry)

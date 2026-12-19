@@ -236,3 +236,21 @@ def test_svg_repeated_attribute_keeps_the_first_and_still_checks_safety():
     _, probs = svg.check(f'<svg xmlns="{svg.SVG_NS}" viewBox="0 0 8 8">{frag}</svg>', view_box="0 0 8 8")
     assert [p["code"] for p in probs if p["code"] == "svg_parse"] == []
     assert any("onload" in p["message"] for p in probs)          # the allow-list still refuses the handler
+
+
+def test_voice_ab_variants_keep_the_source_and_use_only_silero_markup(tmp_path):
+    """U10: every A/B variant reads the real campaign text (kept apart from the markup), with Silero's own stress
+    marks and SSML subset only; the pack never writes into the campaigns."""
+    import re
+    from tools.llm import voice
+    items = voice.ab_items(tmp_path)
+    frags = {i["fragment"] for i in items}
+    assert frags == {"mystic", "npc", "check", "warning"}
+    for i in items:
+        assert i["source_text"] and str(tmp_path) in i["job"]["out"]
+        for m in i["markup"]:
+            tags = set(re.findall(r"</?([a-z]+)", m))
+            assert tags <= {"speak", "p", "s", "break", "prosody"}, tags
+    warn = {i["variant"]: i for i in items if i["fragment"] == "warning"}
+    assert any("зам+ок" in m for m in warn["D_stress"]["markup"]) and not any("зам+ок" in m for m in warn["A_shipped"]["markup"])
+    assert {i["speaker"] for i in items if i["fragment"] == "npc"} == {"aidar", "kseniya"}
