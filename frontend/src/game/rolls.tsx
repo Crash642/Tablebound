@@ -92,7 +92,7 @@ export function checkTitle(view: GameView, d: Record<string, unknown>, t: T, nam
 
 /** Log kinds that are the consequence of a check (shown on its card); everything else belongs to the journal. */
 const CONSEQUENCE = new Set(['damage', 'heal', 'death', 'item_taken', 'interaction_result', 'interact_failed', 'revived', 'revive_failed',
-  'effect_applied', 'status_applied', 'trap_triggered', 'item_delivered', 'quest_progress', 'quest_done', 'quest_failed', 'dialogue_ended']);
+  'effect_applied', 'status_applied', 'trap_triggered', 'item_delivered', 'item_removed', 'quest_progress', 'quest_done', 'quest_failed', 'dialogue_ended']);
 const BOUNDARY = new Set(['check', 'check_pending', 'turn_started', 'round_started', 'end_turn', 'scene_entered']);
 
 export function consequences(view: GameView, logs: LogEntry[], check: LogEntry, nameOf: NameOf, t: T): string[] {

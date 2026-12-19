@@ -38,7 +38,7 @@ const START = new Set(['interact_attempt', 'ability', 'item_used', 'revive_attem
 /** Consequences: attached to the current beat. */
 const CONSEQ = new Set(['damage', 'heal', 'death', 'item_gained', 'interaction_result', 'interact_failed', 'revived', 'revive_failed',
   'buff_applied', 'debuff_applied', 'status_resisted', 'status_ended', 'trap_triggered', 'trap_found', 'trap_save', 'quest_started',
-  'quest_progress', 'quest_done', 'quest_failed', 'quest_rewarded', 'item_delivered', 'event', 'event_save', 'narrate',
+  'quest_progress', 'quest_done', 'quest_failed', 'quest_rewarded', 'item_delivered', 'item_removed', 'event', 'event_save', 'narrate',
   'enemy_moved', 'item_used_up', 'outcome', 'interacted', 'encounter_spawned', 'enemy_spotted', 'world_refused', 'dialogue_already_done']);
 
 const actorOf = (e: LogEntry): string | null => {
@@ -109,7 +109,7 @@ export function buildBeats(logs: LogEntry[], since: number, enemyIds: (id: strin
 export function isMinor(b: Beat): boolean {
   if (b.check || b.kind === 'enemy_turn' || b.kind === 'attack') return false;
   const big = new Set(['damage', 'heal', 'death', 'item_gained', 'quest_started', 'quest_progress', 'quest_done', 'quest_failed',
-    'quest_rewarded', 'event', 'narrate', 'trap_triggered', 'revived', 'revive_failed', 'item_delivered', 'outcome', 'encounter_spawned']);
+    'quest_rewarded', 'event', 'narrate', 'trap_triggered', 'revived', 'revive_failed', 'item_delivered', 'item_removed', 'outcome', 'encounter_spawned']);
   // a take names its item itself (`item_gained` with `told`): that gain is not a reward of its own
   if (b.entries.some((e) => big.has(e.kind) && !(e.kind === 'item_gained' && e.data.told))) return false;
   if (b.entries.some((e) => (e.kind === 'interaction_result' || e.kind === 'interact_failed') && typeof e.data.text === 'string' && e.data.text)) return false;

@@ -12,6 +12,8 @@ import {
 } from '../../api/types';
 import { useT } from '../../i18n';
 import { useLibraryIndex } from '../libraryIndex';
+import { showToast } from '../ui';
+import { givesItem, newNodeId, newOptionId, withCheck, withCondition, withGive } from './dialogue';
 
 /** A state's player-facing word (`play.state.<s>`), with the author's own name when it differs. */
 function stateLabel(t: (k: string) => string, s: string): string {
@@ -176,6 +178,7 @@ export function OpsEditor({ value, onChange, testId }: { value: unknown; onChang
               {f.k === 'ref' && <RefSelect kinds={f.kinds ?? []} value={o[f.name]} optional={f.optional} onChange={(x) => setAt(i, { ...o, [f.name]: x })} label={t(`opf.${f.name}`)} />}
               {f.k === 'text' && <input value={String(o[f.name] ?? '')} onChange={(e) => setAt(i, { ...o, [f.name]: e.target.value })} aria-label={t(`opf.${f.name}`)} />}
               {f.k === 'bool' && <input type="checkbox" checked={o[f.name] !== false} onChange={(e) => setAt(i, { ...o, [f.name]: e.target.checked })} aria-label={t(`opf.${f.name}`)} />}
+              {f.k === 'choice' && <EnumSelect list={f.choices ?? []} value={o[f.name] ?? f.choices?.[0]} labelOf={(v) => t(`opf.${f.name}.${v}`)} onChange={(x) => setAt(i, { ...o, [f.name]: x ?? f.choices?.[0] })} label={t(`opf.${f.name}`)} />}
             </label>
           ))}
           <button className="chip-x" aria-label={t('common.remove')} onClick={() => { rk.drop('ops', i); onChange(ops.filter((_, j) => j !== i) as Op[]); }}>×</button>
@@ -228,7 +231,7 @@ export function CheckEditor({ value, onChange, optional }: { value: unknown; onC
       <label className="inline"><span>{t('field.difficulty')}</span><EnumSelect list="difficulty" value={c.difficulty} onChange={(v) => onChange({ ...c, difficulty: (v ?? 'normal') as CheckSpec['difficulty'] })} /></label>
       <label className="inline"><span>{t('field.tool_group')}</span><RefSelect kinds={['group']} purpose="tool" value={c.tool_group} optional onChange={(v) => onChange({ ...c, tool_group: v })} /></label>
       <Toggle value={c.tool_required} label={t('field.tool_required')} onChange={(v) => onChange({ ...c, tool_required: v })} />
-      {optional && <button className="chip-x" aria-label={t('common.remove')} onClick={() => onChange(null)}>×</button>}
+      {optional && <button className="chip-x" aria-label={t('common.remove')} onClick={() => onChange(null)} data-testid="check-remove">×</button>}
     </div>
   );
 }
@@ -473,24 +476,42 @@ export function DialogueEditor({ def, set }: { def: Rec; set: (name: string, v: 
           </div>
           <textarea value={n.text} maxLength={1200} aria-label={t('field.text')} onChange={(e) => setNode(i, { ...n, text: e.target.value })} />
           {(n.options ?? []).map((o, k) => (
-            <div key={rk.keys(`options:${nkeys[i]}`, (n.options ?? []).length)[k]} className="sub-card">
+            <div key={rk.keys(`options:${nkeys[i]}`, (n.options ?? []).length)[k]} className="sub-card" data-testid="dlg-option">
               <div className="row">
-                <input value={o.id} aria-label={t('field.option_id')} className="short" onChange={(e) => setOpt(i, k, { ...o, id: e.target.value })} />
+                <input value={o.id} aria-label={t('field.option_id')} className="short" data-testid="dlg-option-id" onChange={(e) => setOpt(i, k, { ...o, id: e.target.value })} />
                 <input className="grow" value={o.text} maxLength={300} aria-label={t('field.text')} onChange={(e) => setOpt(i, k, { ...o, text: e.target.value })} />
                 <label className="inline"><span>{t('field.next')}</span><EnumSelect list={ids} optional value={o.next} onChange={(v) => setOpt(i, k, { ...o, next: v })} /></label>
                 <button className="chip-x" aria-label={t('common.remove')} onClick={() => { rk.drop(`options:${nkeys[i]}`, k); setNode(i, { ...n, options: (n.options ?? []).filter((_, j) => j !== k) }); }}>×</button>
               </div>
-              <CheckEditor value={o.check} optional onChange={(v) => setOpt(i, k, { ...o, check: v })} />
-              <ConditionEditor value={o.condition} onChange={(v) => setOpt(i, k, { ...o, condition: v })} />
+              <CheckEditor value={o.check} optional onChange={(v) => {
+                const r = withCheck(o, v);
+                // the server refuses «after a failed check» without a check: it goes with the check, and the author is told
+                if (r.clearedFailNext) showToast(t('ws.dialogue.fail_next_cleared', { id: o.id }));
+                setOpt(i, k, r.option);
+              }} />
+              {o.check && (
+                <label className="inline" data-testid={`opt-fail-next-${o.id}`}>
+                  <span>{t('field.fail_next')}</span>
+                  <EnumSelect list={ids} optional value={o.fail_next} onChange={(v) => setOpt(i, k, { ...o, fail_next: v })} label={t('field.fail_next')} testId={`fail-next-${o.id}`} />
+                </label>
+              )}
+              <ConditionEditor value={o.condition} onChange={(v) => setOpt(i, k, withCondition(o, v))} />
+              {o.condition?.has_item && (
+                <label className="toggle" data-testid={`opt-give-${o.id}`}>
+                  <input type="checkbox" checked={givesItem(o)} onChange={(e) => setOpt(i, k, withGive(o, e.target.checked))} data-testid={`give-${o.id}`} />
+                  {' '}{t('ws.dialogue.give')}
+                  <span className="caption"> — {t(givesItem(o) ? 'ws.dialogue.give_on' : 'ws.dialogue.give_off')}</span>
+                </label>
+              )}
               <div className="muted">{t('field.ops')}</div>
               <OpsEditor value={o.ops} onChange={(v) => setOpt(i, k, { ...o, ops: v })} />
               {o.check && <><div className="muted">{t('field.fail_ops')}</div><OpsEditor value={o.fail_ops} onChange={(v) => setOpt(i, k, { ...o, fail_ops: v })} /></>}
             </div>
           ))}
-          <button className="link" onClick={() => setNode(i, { ...n, options: [...(n.options ?? []), { id: `o${(n.options ?? []).length + 1}`, text: '', next: null, ops: [] }] })}>{t('ws.add_option')}</button>
+          <button className="link" data-testid={`add-option-${n.id}`} onClick={() => setNode(i, { ...n, options: [...(n.options ?? []), { id: newOptionId(n.options), text: '', next: null, ops: [] }] })}>{t('ws.add_option')}</button>
         </div>
       ))}
-      <button className="link" onClick={() => set('nodes', [...nodes, { id: `n${nodes.length + 1}`, speaker: '', text: '', options: [] }])}>{t('ws.add_node')}</button>
+      <button className="link" onClick={() => set('nodes', [...nodes, { id: newNodeId(nodes), speaker: '', text: '', options: [] }])}>{t('ws.add_node')}</button>
     </div>
   );
 }

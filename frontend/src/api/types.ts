@@ -49,6 +49,8 @@ export type Op =
   | { op: 'apply_effect'; effect: string; target?: Target }
   | { op: 'remove_effect'; canonical: string; target?: Target }
   | { op: 'give_item'; item?: string | null; group?: string | null; count?: number }
+  /** F03: take an item away (a hand-over): from the acting hero (default) or the party; atomic, refused if missing */
+  | { op: 'remove_item'; item: string; count?: number; from?: 'actor' | 'party' }
   | { op: 'spawn_encounter'; encounter: string }
   | { op: 'set_flag'; flag: string; value?: boolean }
   | { op: 'start_quest'; quest: string }
@@ -57,7 +59,7 @@ export type Op =
   | { op: 'atmosphere'; asset: string }
   | { op: 'end_turn' };
 export type OpName = Op['op'];
-export const OP_NAMES: OpName[] = ['damage', 'heal', 'apply_effect', 'remove_effect', 'give_item', 'spawn_encounter',
+export const OP_NAMES: OpName[] = ['damage', 'heal', 'apply_effect', 'remove_effect', 'give_item', 'remove_item', 'spawn_encounter',
   'set_flag', 'start_quest', 'narrate', 'reveal_area', 'atmosphere', 'end_turn'];
 
 export interface Condition {
@@ -155,6 +157,8 @@ export interface DialogueOption {
   ops?: Op[];
   fail_ops?: Op[];
   next?: string | null;
+  /** U32/F11: the node after a failed check (only with a check) */
+  fail_next?: string | null;
 }
 export interface DialogueNode { id: string; speaker: string; text: string; options?: DialogueOption[] }
 

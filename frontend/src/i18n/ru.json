@@ -1816,5 +1816,15 @@
   "gm.turn_now": "Текущий ход",
   "gm.object": "объект",
   "gm.gm_only_hidden": "Скрыто от игроков: {list}",
-  "hud.results_waiting": "Есть непрочитанные результаты: {n}"
+  "hud.results_waiting": "Есть непрочитанные результаты: {n}",
+  "field.fail_next": "После провала",
+  "ws.dialogue.fail_next_cleared": "Ответ {id}: проверка снята — переход «после провала» сброшен (без проверки он невозможен).",
+  "ws.dialogue.give": "Отдать предмет (забрать у героя)",
+  "ws.dialogue.give_on": "при выборе ответа предмет переходит собеседнику",
+  "ws.dialogue.give_off": "только показать: предмет остаётся у героя",
+  "op.remove_item": "Забрать предмет",
+  "opf.from": "у кого",
+  "opf.from.actor": "у героя",
+  "opf.from.party": "у отряда",
+  "log.item_removed": "Отдано: {item} ({hero})"
 }

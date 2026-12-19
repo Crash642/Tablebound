@@ -1794,5 +1794,15 @@
   "gm.turn_now": "Current turn",
   "gm.object": "object",
   "gm.gm_only_hidden": "Hidden from the players: {list}",
-  "hud.results_waiting": "Unread results: {n}"
+  "hud.results_waiting": "Unread results: {n}",
+  "field.fail_next": "After a failure",
+  "ws.dialogue.fail_next_cleared": "Option {id}: the check was removed — the «after a failure» node is cleared (it needs a check).",
+  "ws.dialogue.give": "Give the item (take it from the hero)",
+  "ws.dialogue.give_on": "choosing this answer hands the item over",
+  "ws.dialogue.give_off": "only show it: the hero keeps the item",
+  "op.remove_item": "Take item",
+  "opf.from": "from",
+  "opf.from.actor": "the hero",
+  "opf.from.party": "the party",
+  "log.item_removed": "Handed over: {item} ({hero})"
 }

@@ -247,12 +247,13 @@ export function blankDefinition(kind: Kind, attackName: string): Definition {
 }
 
 /** Fields of an op by its name: which inputs the op editor shows. */
-export const OP_FIELDS: Record<string, { name: string; k: 'int' | 'target' | 'ref' | 'text' | 'bool'; kinds?: Kind[]; purpose?: string; optional?: boolean; min?: number; max?: number }[]> = {
+export const OP_FIELDS: Record<string, { name: string; k: 'int' | 'target' | 'ref' | 'text' | 'bool' | 'choice'; kinds?: Kind[]; purpose?: string; optional?: boolean; min?: number; max?: number; choices?: readonly string[] }[]> = {
   damage: [{ name: 'amount', k: 'int', min: 0, max: 50 }, { name: 'target', k: 'target' }],
   heal: [{ name: 'amount', k: 'int', min: 0, max: 50 }, { name: 'target', k: 'target' }],
   apply_effect: [{ name: 'effect', k: 'ref', kinds: ['effect'] }, { name: 'target', k: 'target' }],
   remove_effect: [{ name: 'canonical', k: 'text' }, { name: 'target', k: 'target' }],
   give_item: [{ name: 'item', k: 'ref', kinds: ITEM_KINDS, optional: true }, { name: 'group', k: 'ref', kinds: ['group'], optional: true }, { name: 'count', k: 'int', min: 1, max: 20 }],
+  remove_item: [{ name: 'item', k: 'ref', kinds: ITEM_KINDS }, { name: 'count', k: 'int', min: 1, max: 20 }, { name: 'from', k: 'choice', choices: ['actor', 'party'] }],
   spawn_encounter: [{ name: 'encounter', k: 'ref', kinds: ['encounter'] }],
   set_flag: [{ name: 'flag', k: 'text' }, { name: 'value', k: 'bool' }],
   start_quest: [{ name: 'quest', k: 'ref', kinds: ['quest'] }],
@@ -269,6 +270,7 @@ export function blankOp(op: string): Record<string, unknown> {
     case 'apply_effect': return { op, effect: '', target: 'enemy' };
     case 'remove_effect': return { op, canonical: '', target: 'self' };
     case 'give_item': return { op, item: null, group: null, count: 1 };
+    case 'remove_item': return { op, item: '', count: 1, from: 'actor' };
     case 'set_flag': return { op, flag: '', value: true };
     case 'spawn_encounter': return { op, encounter: '' };
     case 'start_quest': return { op, quest: '' };

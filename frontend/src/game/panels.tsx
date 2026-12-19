@@ -762,6 +762,11 @@ export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: stri
     case 'revived': return t('log.revived', { who: n(d.target) });
     case 'revive_failed': return t('log.revive_failed', { who: n(d.target) });
     case 'item_delivered': return t('log.item_delivered', { hero: n(d.hero), item: item(d.item, d.item_name) });
+    // F03: an item handed over (remove_item) — the inverse of item_gained
+    case 'item_removed': {
+      const count = Number(d.count ?? 1);
+      return t('log.item_removed', { hero: n(d.hero ?? d.actor ?? d.character), item: `${item(d.item, d.item_name)}${count > 1 ? ` ×${count}` : ''}` });
+    }
     case 'quest_progress': return t('log.quest_progress', { name: quest(d.quest), n: Number(d.progress ?? 0), of: Number(d.count ?? 0) });
     case 'quest_failed': return t('log.quest_failed', { name: quest(d.quest) });
     case 'quest_rewarded': return t('log.quest_rewarded', { name: quest(d.quest) });
