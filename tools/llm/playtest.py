@@ -1,7 +1,10 @@
 """A generic explorer that plays a published campaign on the REAL engine until it ends.
 
-It knows nothing about the campaign's design: it reads only what a player could learn from the engine (objects and
-their available actions, conversations, open exits, quests) and tries the most promising thing nearest to the hero:
+It knows nothing about the campaign's design, but it is NOT a player-observable agent (audit GPT-02 / C-ENG-06): it
+reads the raw state — objects and NPCs under the fog, enemies that slipped out of sight, dialogue definitions (which
+answer leads on, which needs an item) and world flags. Its results are «omniscient»; the player-observable agent and
+the balance matrix live in tools/balance/agent.py and tools/balance/matrix.py. It tries the most promising thing
+nearest to the hero:
 take loose items, open/unlock/read/search/use objects, take container contents, talk to every NPC (choosing options
 that start quests or pass checks first), fight what attacks, and leave through exits it has not used yet.
 Every command goes through the reducer (campaign_driver.Driver); nothing is edited by hand.
@@ -64,7 +67,8 @@ class Explorer:
         self.chosen: set[tuple[str, str, str]] = set()  # (dialogue, node, option) ever chosen
         self.used_exits: Counter[tuple[str, str]] = Counter()   # how often each exit was taken (round-robin)
         self.failed_gathers: Counter[str] = Counter()   # a party that could not gather at an exit, by transition
-        self.tried_cells: set[tuple[int, int]] = set()
+        # GPT-01: cells already walked to, per scene — the same (x, y) on another map is another place
+        self.tried_cells: set[tuple[str, tuple[int, int]]] = set()
         self.rep = Report()
         self.me = "hero"        # the hero the explorer decides for; the companion takes over if «hero» falls
 
@@ -110,7 +114,7 @@ class Explorer:
         best = None
         for y, row in enumerate(sc.explored):
             for x, seen in enumerate(row):
-                if seen == "0" and not m.is_blocked(x, y) and (x, y) in dist and (x, y) not in self.tried_cells:
+                if seen == "0" and not m.is_blocked(x, y) and (x, y) in dist and (self.d.pt.scene, (x, y)) not in self.tried_cells:
                     if best is None or dist[(x, y)] < best[0]:
                         best = (dist[(x, y)], (x, y))
         return [(800 + best[0], "explore", (best[1],))] if best else []
@@ -303,7 +307,7 @@ class Explorer:
         elif kind == "talk":
             self._talk(arg[0])
         elif kind == "explore":
-            self.tried_cells.add(arg[0])
+            self.tried_cells.add((self.d.pt.scene, arg[0]))
             try:
                 d.goto(self.me, arg[0], near=True, max_turns=15)
             except Stuck:

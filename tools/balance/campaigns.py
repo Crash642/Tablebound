@@ -1,7 +1,11 @@
-"""Hero balance on the shipped campaigns: every ready-made hero plays every shipped story campaign alone on the
-REAL engine (the generic explorer of tools/llm/playtest.py: it reads only what a player could learn and sends
-every command through the reducer), over several seeds. Solo is the hardest supported party; ``--companion``
-measures a hero in a party of two (the companion fights and travels, the explorer decides for the hero).
+"""LEGACY hero balance on the shipped campaigns with the old explorer of tools/llm/playtest.py. That explorer is
+OMNISCIENT (it reads objects and enemies under the fog, dialogue definitions and flags — audit GPT-02/C-ENG-06) and
+heals only with two potion families (C-ENG-09); its tables are kept for comparison with earlier reports only. The
+balance matrix with the player-observable agent is tools/balance/matrix.py.
+
+Every ready-made hero plays every shipped story campaign alone on the REAL engine (every command through the
+reducer), over several seeds. ``--companion`` measures a hero in a party of two (the companion fights and travels,
+the explorer decides for the hero).
 
     python tools/balance/campaigns.py [--seeds 3] [--heroes id,id] [--campaigns id,id] [--out file.json]
 

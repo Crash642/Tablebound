@@ -132,10 +132,13 @@ class Driver:
 
     # ------------------------------------------------------------------ movement
     def _space(self) -> grid.Space:
+        """What blocks a walk, as ``legal_moves`` sees it, minus the heroes (they step aside; a corridor full of
+        companions is handled by the callers). Visible NPCs and enemies stay obstacles: a field that walked through
+        a pinned NPC promised a way ``legal_moves`` never offers, and the hero was reported «unreachable»."""
         tx = Tx(self.pt, self.ctx)
         sp = tx.space(None, include_hidden=False)
         assert sp is not None, "no grid on this scene"
-        sp.occupied = set()
+        sp.occupied -= {c for h in self.pt.heroes if (c := self.pt.characters[h].pos.cell()) is not None}
         return sp
 
     def _dist_field(self, goals: Iterable[tuple[int, int]], avoid: Iterable[tuple[int, int]] = ()) -> dict[tuple[int, int], int]:
