@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { navigate } from '../app/router';
 import { describeError } from '../app/ui';
 import { useT } from '../i18n';
+import { useFullscreen } from '../app/fullscreen';
 import { play } from './api';
 
 export function useEscapeMenu(): [boolean, (v: boolean) => void] {
@@ -61,6 +62,7 @@ export function SessionMenu({ pid, revision, onClose, children, correction }: { 
             <a className="button" href="/settings?tab=projector" target="tb-settings" rel="noopener" data-testid="session-calibrate">{t('session.calibrate')}</a>
             {correction != null && <p className="muted small" data-testid="session-correction" data-on={correction ? '1' : '0'}>
               {t(correction ? 'session.correction_on' : 'session.correction_off')}</p>}
+            <FullscreenItem />
             {children}
           </div>
         ) : (
@@ -75,4 +77,12 @@ export function SessionMenu({ pid, revision, onClose, children, correction }: { 
       </div>
     </div>
   );
+}
+
+/** U03: the game's own way to enter/leave full screen (F11 works too). */
+function FullscreenItem() {
+  const t = useT();
+  const fs = useFullscreen();
+  if (!fs.available) return null;
+  return <button onClick={fs.toggle} aria-pressed={fs.on} data-testid="session-fullscreen">{t(fs.on ? 'menu.fullscreen_off' : 'menu.fullscreen_on')}</button>;
 }

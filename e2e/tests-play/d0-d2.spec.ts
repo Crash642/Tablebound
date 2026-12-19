@@ -67,6 +67,38 @@ test('D0: empty menu is honest; three window sizes; RU/EN; reduced motion keeps 
   expect(anim).toBe('none');
 });
 
+test('D0 U29/U03/U30: the aurora visibly moves; full screen on and off (button, Esc); the layout follows the window', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/');
+  await expect(page.getByTestId('main-menu')).toBeVisible();
+  // the aurora drifts: its band moves by a visible amount within a few seconds (not a sub-pixel shimmer)
+  const band = page.locator('.tb-aurora.a1');
+  const x0 = (await band.boundingBox())!.x;
+  await page.waitForTimeout(3000);
+  const x1 = (await band.boundingBox())!.x;
+  expect(Math.abs(x1 - x0), 'aurora moved').toBeGreaterThan(4);
+  // the layout is not pinned to the first window size: maximizing re-flows the columns (U30)
+  const col = page.locator('.tb-menu-col');
+  const before = (await col.boundingBox())!;
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expect.poll(async () => (await col.boundingBox())!.x).toBeGreaterThan(before.x + 200);
+  const nav = (await page.getByTestId('menu-exit').boundingBox())!;
+  expect(nav.x + nav.width).toBeLessThanOrEqual(1920);
+  expect(nav.y + nav.height).toBeLessThanOrEqual(1080);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect.poll(async () => Math.round((await col.boundingBox())!.x)).toBe(Math.round(before.x));
+  // full screen: an explicit control, Esc returns to the window
+  const fs = page.getByTestId('menu-fullscreen');
+  await expect(fs).toBeVisible();
+  await fs.click();
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+  await expect(fs).toHaveAttribute('aria-pressed', 'true');
+  await snap(page, 'd0-fullscreen');
+  await page.keyboard.press('Escape');
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
+  await expect(fs).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('D1: modes (AI locked), catalog filters, content card, params, back/close, Escape', async ({ page, request }) => {
   const camp = await publishCampaign(request, 'dflow');
   await page.setViewportSize({ width: 1440, height: 900 });

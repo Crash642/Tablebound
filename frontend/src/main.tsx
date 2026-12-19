@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './app/app.css';
+import { installFullscreenKey } from './app/fullscreen';
 import { MainMenu } from './app/MainMenu';
 import { useRoute } from './app/router';
 import { StartGame } from './app/StartGame';
@@ -42,6 +43,7 @@ function Root() {
 
 // The computer's language (G0.1). /display does not wait for it: the table shows no text.
 void loadLanguage();
+installFullscreenKey();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

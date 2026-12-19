@@ -23,19 +23,23 @@
 .tb-sky { position: fixed; inset: 0; z-index: 0; background: radial-gradient(120% 90% at 30% 0%, #0f3340 0%, #08202a 45%, #050f14 100%); overflow: hidden; }
 .tb-stars { position: absolute; inset: 0; width: 100%; height: 100%; fill: #dff6ff; opacity: .8; }
 .tb-stars .tw { animation: tb-twinkle 5s ease-in-out infinite; }
-.tb-aurora { position: absolute; left: -10%; width: 120%; height: 62%; top: -4%; filter: blur(18px); mix-blend-mode: screen; will-change: transform, opacity; }
-.tb-aurora.a1 { animation: tb-drift1 26s ease-in-out infinite alternate; }
-.tb-aurora.a2 { animation: tb-drift2 34s ease-in-out infinite alternate; top: -10%; }
-.tb-aurora.a3 { animation: tb-drift3 40s ease-in-out infinite alternate; top: 6%; opacity: .8; }
+.tb-aurora { position: absolute; left: -20%; width: 140%; height: 62%; top: -4%; filter: blur(18px); mix-blend-mode: screen; will-change: transform, opacity; }
+/* U29: the aurora visibly breathes and drifts (transform/opacity only: cheap on a weak GPU; still with reduced motion) */
+.tb-aurora { transform-origin: 50% 0; }
+.tb-aurora.a1 { animation: tb-drift1 18s ease-in-out infinite alternate; }
+.tb-aurora.a2 { animation: tb-drift2 23s ease-in-out infinite alternate; top: -10%; }
+.tb-aurora.a3 { animation: tb-drift3 29s ease-in-out infinite alternate; top: 6%; opacity: .8; }
 .tb-ridges { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 28%; }
 @keyframes tb-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
-@keyframes tb-drift1 { 0% { transform: translateX(-3%) skewX(-4deg); opacity: .75; } 50% { opacity: 1; } 100% { transform: translateX(4%) skewX(5deg); opacity: .8; } }
-@keyframes tb-drift2 { 0% { transform: translateX(3%) scaleY(.92); opacity: .6; } 100% { transform: translateX(-4%) scaleY(1.08); opacity: .95; } }
-@keyframes tb-drift3 { 0% { transform: translateX(-2%) skewX(3deg); opacity: .5; } 100% { transform: translateX(3%) skewX(-3deg); opacity: .85; } }
+@keyframes tb-drift1 { 0% { transform: translateX(-9%) skewX(-9deg) scaleY(.85); opacity: .55; } 35% { opacity: 1; } 65% { transform: translateX(2%) skewX(4deg) scaleY(1.18); opacity: .7; } 100% { transform: translateX(9%) skewX(9deg) scaleY(.95); opacity: .95; } }
+@keyframes tb-drift2 { 0% { transform: translateX(8%) scaleY(.8) skewX(6deg); opacity: .35; } 50% { transform: translateX(-2%) scaleY(1.2) skewX(-3deg); opacity: .95; } 100% { transform: translateX(-9%) scaleY(.95) skewX(-8deg); opacity: .6; } }
+@keyframes tb-drift3 { 0% { transform: translateX(-6%) skewX(7deg) scaleY(1.1); opacity: .3; } 50% { opacity: .9; } 100% { transform: translateX(7%) skewX(-7deg) scaleY(.85); opacity: .5; } }
 
 /* ---- logo & layout ---- */
 .tb-logo { display: flex; align-items: center; gap: 14px; color: #bfeee6; }
 .tb-logo-mark { flex: none; filter: drop-shadow(0 0 10px rgba(134, 234, 214, .35)); }
+.tb-fs-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--tb-line); background: rgba(6, 22, 28, .45); color: var(--tb-text); font: inherit; font-size: 14px; cursor: pointer; backdrop-filter: blur(4px); }
+.tb-fs-btn:hover, .tb-fs-btn:focus-visible { border-color: var(--tb-line-strong); background: rgba(16, 48, 56, .6); }
 .tb-logo-text { font-size: clamp(26px, 3vw, 40px); font-weight: 800; letter-spacing: .14em; color: #d9f3ef; text-shadow: 0 0 24px rgba(134, 234, 214, .25); }
 .tb-menu-grid { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(16px, 3vw, 56px); align-items: center; }
 .tb-scene-col { display: flex; align-items: center; justify-content: center; min-width: 0; }

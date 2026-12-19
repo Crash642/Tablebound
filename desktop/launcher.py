@@ -173,6 +173,7 @@ def main() -> int:
     log.info("backend on %s after %.2fs", backend.url, report["t_backend_ready_s"])
 
     projectors: list = []
+    state = {"fullscreen": False}
 
     class Api:  # exposed to the page as window.pywebview.api (G0 will call it from the menu)
         def screens(self) -> list[dict]:
@@ -186,6 +187,17 @@ def main() -> int:
                                       fullscreen=True, background_color="#000000")
             projectors.append(w)
             return w
+
+        def toggle_fullscreen(self) -> bool:
+            """U03: the main window enters/leaves full screen (not «maximize»); pywebview restores the window's own
+            position and size on leaving. Returns the new state for the page's button."""
+            main_win.toggle_fullscreen()
+            state["fullscreen"] = not state["fullscreen"]
+            log.info("fullscreen %s", state["fullscreen"])
+            return state["fullscreen"]
+
+        def is_fullscreen(self) -> bool:
+            return state["fullscreen"]
 
         def quit(self) -> bool:
             """Main menu "Exit": close the main window -> on_main_closed closes projectors -> webview.start returns

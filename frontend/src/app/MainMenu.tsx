@@ -6,10 +6,11 @@
  * игру», «Мастерская», «Настройки», exit. Preparation and settings open as modals over this screen (D1):
  * `modal` is rendered on top and the menu behind it is inert.
  */
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { v2, type LaunchItem, type SaveSummary } from '../api/v2';
 import { getLanguage, useT } from '../i18n';
 import { useLibraryIndex } from '../workshop/libraryIndex';
+import { exitFullscreen, useFullscreen } from './fullscreen';
 import { AuroraSky, CampaignArt, CampScene, HeroBadge, LogoMark } from './menu/art';
 import { Modal } from './menu/Modal';
 import { useMenuAudio } from './menu/useMenuAudio';
@@ -56,6 +57,14 @@ export function MainMenu({ modal }: { modal?: ReactNode }) {
   };
   const exitHint = route.query.get('exit') === 'hint';
   const overlay = modal ?? (showSaves ? <SavesModal list={list} catalog={catalog.data} /> : null);
+  const fs = useFullscreen();
+  // U03: Esc on the bare menu leaves full screen (a modal keeps Esc for closing itself)
+  useEffect(() => {
+    if (overlay || !fs.on) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') void exitFullscreen(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [overlay, fs.on]);
 
   return (
     <div className="tb-menu" data-testid="main-menu" data-menu-audio={audio}>
@@ -64,6 +73,13 @@ export function MainMenu({ modal }: { modal?: ReactNode }) {
         <header className="tb-logo">
           <LogoMark />
           <span id="menu-title" className="tb-logo-text">{t('menu.logo')}</span>
+          {fs.available && (
+            <button type="button" className="tb-fs-btn" onClick={fs.toggle} aria-pressed={fs.on} data-testid="menu-fullscreen"
+              title={t(fs.on ? 'menu.fullscreen_off_hint' : 'menu.fullscreen_on_hint')}>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d={fs.on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              <span>{t(fs.on ? 'menu.fullscreen_off' : 'menu.fullscreen_on')}</span>
+            </button>
+          )}
         </header>
         <div className="tb-menu-grid">
           <div className="tb-scene-col"><CampScene label={t('menu.scene_label')} /></div>
