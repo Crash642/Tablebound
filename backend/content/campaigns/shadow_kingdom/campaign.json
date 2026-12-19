@@ -571,7 +571,8 @@
       },
       {
        "op": "narrate",
-       "text_id": "sk.passages.rest_ambush"
+       "text_id": "sk.passages.rest_ambush",
+       "audio": "sk.say.passages.rest-ambush.voice"
       }
      ]
     }
@@ -834,7 +835,8 @@
       },
       {
        "op": "narrate",
-       "text_id": "sk.hall.rest_accursed"
+       "text_id": "sk.hall.rest_accursed",
+       "audio": "sk.say.hall.rest-accursed.voice"
       }
      ]
     },
@@ -853,7 +855,8 @@
       },
       {
        "op": "narrate",
-       "text_id": "sk.hall.rest_ambush"
+       "text_id": "sk.hall.rest_ambush",
+       "audio": "sk.say.hall.rest-ambush.voice"
       }
      ]
     }
@@ -966,7 +969,8 @@
      "ops": [
       {
        "op": "narrate",
-       "text_id": "sk.accursed.warned"
+       "text_id": "sk.accursed.warned",
+       "audio": "sk.say.accursed.warned.voice"
       }
      ],
      "condition": {
@@ -988,7 +992,8 @@
       },
       {
        "op": "narrate",
-       "text_id": "sk.accursed.rest_council"
+       "text_id": "sk.accursed.rest_council",
+       "audio": "sk.say.accursed.rest-council.voice"
       }
      ]
     }
@@ -1088,7 +1093,8 @@
      "ops": [
       {
        "op": "narrate",
-       "text_id": "sk.council.doubted"
+       "text_id": "sk.council.doubted",
+       "audio": "sk.say.council.doubted.voice"
       },
       {
        "op": "spawn_encounter",
@@ -1106,7 +1112,8 @@
      "ops": [
       {
        "op": "narrate",
-       "text_id": "sk.council.end_word"
+       "text_id": "sk.council.end_word",
+       "audio": "sk.say.council.end-word.voice"
       }
      ],
      "condition": {
@@ -1121,7 +1128,8 @@
      "ops": [
       {
        "op": "narrate",
-       "text_id": "sk.council.end_steel"
+       "text_id": "sk.council.end_steel",
+       "audio": "sk.say.council.end-steel.voice"
       },
       {
        "op": "set_flag",
@@ -1141,7 +1149,8 @@
      "ops": [
       {
        "op": "narrate",
-       "text_id": "sk.council.tu_saved"
+       "text_id": "sk.council.tu_saved",
+       "audio": "sk.say.council.tu-saved.voice"
       }
      ],
      "condition": {
@@ -1156,7 +1165,8 @@
      "ops": [
       {
        "op": "narrate",
-       "text_id": "sk.council.tu_slept"
+       "text_id": "sk.council.tu_slept",
+       "audio": "sk.say.council.tu-slept.voice"
       }
      ],
      "condition": {
@@ -1179,7 +1189,8 @@
       },
       {
        "op": "narrate",
-       "text_id": "sk.council.rest_accursed"
+       "text_id": "sk.council.rest_accursed",
+       "audio": "sk.say.council.rest-accursed.voice"
       }
      ]
     }

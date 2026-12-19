@@ -282,7 +282,8 @@
        "text": "Кивнуть и идти дальше",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.yavdokha.start.voice"
     },
     {
      "id": "herb",
@@ -294,7 +295,8 @@
        "text": "Запомнить и отойти",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.yavdokha.herb.voice"
     },
     {
      "id": "herb_fail",
@@ -318,7 +320,8 @@
        "text": "Отойти",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.yavdokha.herb-fail.voice"
     },
     {
      "id": "who",
@@ -330,7 +333,8 @@
        "text": "Поблагодарить",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.yavdokha.who.voice"
     }
    ]
   },
@@ -398,7 +402,8 @@
        "text": "Пожелать молодым счастья и отойти",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.fyodor.start.voice"
     },
     {
      "id": "bride",
@@ -410,7 +415,8 @@
        "text": "Вернуться к разговору",
        "next": "start"
       }
-     ]
+     ],
+     "audio": "wt.dlg.fyodor.bride.voice"
     },
     {
      "id": "warned",
@@ -422,7 +428,8 @@
        "text": "Идти на свадьбу",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.fyodor.warned.voice"
     },
     {
      "id": "invited",
@@ -434,7 +441,8 @@
        "text": "Идти на свадьбу",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.fyodor.invited.voice"
     }
    ]
   },
@@ -503,7 +511,8 @@
         }
        ]
       }
-     ]
+     ],
+     "audio": "wt.dlg.horpyna.start.voice"
     },
     {
      "id": "promise",
@@ -515,7 +524,8 @@
        "text": "Отойти",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.horpyna.promise.voice"
     },
     {
      "id": "night",
@@ -527,7 +537,8 @@
        "text": "Отойти",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.horpyna.night.voice"
     },
     {
      "id": "night_fail",
@@ -550,7 +561,8 @@
        "text": "Отойти",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.horpyna.night-fail.voice"
     },
     {
      "id": "thanks",
@@ -562,7 +574,8 @@
        "text": "Попрощаться",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.horpyna.thanks.voice"
     }
    ]
   },
@@ -661,7 +674,8 @@
         }
        ]
       }
-     ]
+     ],
+     "audio": "wt.dlg.katrusya.start.voice"
     },
     {
      "id": "pale",
@@ -673,7 +687,8 @@
        "text": "Не настаивать",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.katrusya.pale.voice"
     },
     {
      "id": "bundle",
@@ -685,7 +700,8 @@
        "text": "Обещать молчать",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.katrusya.bundle.voice"
     }
    ]
   },
@@ -739,7 +755,8 @@
        "text": "Обещать разобраться",
        "next": "promise"
       }
-     ]
+     ],
+     "audio": "wt.dlg.fyodor-home.start.voice"
     },
     {
      "id": "trust",
@@ -751,7 +768,8 @@
        "text": "Взяться за дело",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.fyodor-home.trust.voice"
     },
     {
      "id": "bundle",
@@ -763,7 +781,8 @@
        "text": "Подумать, что с ним делать",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.fyodor-home.bundle.voice"
     },
     {
      "id": "promise",
@@ -775,7 +794,8 @@
        "text": "Отойти",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.fyodor-home.promise.voice"
     }
    ]
   },
@@ -976,7 +996,8 @@
        ],
        "fail_next": "sulk"
       }
-     ]
+     ],
+     "audio": "wt.dlg.domovoi.start.voice"
     },
     {
      "id": "friend",
@@ -995,7 +1016,8 @@
         }
        ]
       }
-     ]
+     ],
+     "audio": "wt.dlg.domovoi.friend.voice"
     },
     {
      "id": "sulk",
@@ -1007,7 +1029,8 @@
        "text": "Отойти",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.domovoi.sulk.voice"
     }
    ]
   },
@@ -1366,7 +1389,8 @@
         }
        ]
       }
-     ]
+     ],
+     "audio": "wt.dlg.leshy.start.voice"
     },
     {
      "id": "friend",
@@ -1378,7 +1402,8 @@
        "text": "Поблагодарить и идти",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.leshy.friend.voice"
     },
     {
      "id": "custom",
@@ -1390,7 +1415,8 @@
        "text": "Идти по тропе",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.leshy.custom.voice"
     },
     {
      "id": "riddle_fail",
@@ -1408,7 +1434,8 @@
         }
        ]
       }
-     ]
+     ],
+     "audio": "wt.dlg.leshy.riddle-fail.voice"
     },
     {
      "id": "angry",
@@ -1420,7 +1447,8 @@
        "text": "Готовиться к бою",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.leshy.angry.voice"
     }
    ]
   },
@@ -1590,7 +1618,8 @@
         }
        ]
       }
-     ]
+     ],
+     "audio": "wt.dlg.black-bear.start.voice"
     },
     {
      "id": "fooled",
@@ -1602,7 +1631,8 @@
        "text": "Смешаться с толпой",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.black-bear.fooled.voice"
     },
     {
      "id": "challenged",
@@ -1614,7 +1644,8 @@
        "text": "Готовиться к бою",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.black-bear.challenged.voice"
     },
     {
      "id": "exposed",
@@ -1626,7 +1657,8 @@
        "text": "Готовиться к бою",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.black-bear.exposed.voice"
     }
    ]
   },
@@ -1689,7 +1721,8 @@
        ],
        "fail_next": "recoil"
       }
-     ]
+     ],
+     "audio": "wt.dlg.katrusya-sabbath.start.voice"
     },
     {
      "id": "escape",
@@ -1701,7 +1734,8 @@
        "text": "Уходить",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.katrusya-sabbath.escape.voice"
     },
     {
      "id": "fear",
@@ -1713,7 +1747,8 @@
        "text": "Уходить",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.katrusya-sabbath.fear.voice"
     },
     {
      "id": "recoil",
@@ -1725,7 +1760,8 @@
        "text": "Отступить",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.katrusya-sabbath.recoil.voice"
     }
    ]
   },
@@ -1778,7 +1814,8 @@
        "text": "Пригрозить ей",
        "next": "laugh"
       }
-     ]
+     ],
+     "audio": "wt.dlg.lantsyuzhikha.start.voice"
     },
     {
      "id": "know_secret",
@@ -1790,7 +1827,8 @@
        "text": "Отступить",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.lantsyuzhikha.know-secret.voice"
     },
     {
      "id": "daughter",
@@ -1802,7 +1840,8 @@
        "text": "Отступить",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.lantsyuzhikha.daughter.voice"
     },
     {
      "id": "laugh",
@@ -1814,7 +1853,8 @@
        "text": "Отступить",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.lantsyuzhikha.laugh.voice"
     }
    ]
   },
@@ -1919,7 +1959,8 @@
         }
        ]
       }
-     ]
+     ],
+     "audio": "wt.dlg.fyodor-dawn.start.voice"
     },
     {
      "id": "angry",
@@ -1943,7 +1984,8 @@
         }
        ]
       }
-     ]
+     ],
+     "audio": "wt.dlg.fyodor-dawn.angry.voice"
     },
     {
      "id": "wounded",
@@ -1955,7 +1997,8 @@
        "text": "Повернуться к Катрусе",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.fyodor-dawn.wounded.voice"
     },
     {
      "id": "listens",
@@ -1967,7 +2010,8 @@
        "text": "Повернуться к Катрусе",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.fyodor-dawn.listens.voice"
     }
    ]
   },
@@ -2006,7 +2050,8 @@
        "text": "Подождать, пока Фёдор опустит саблю",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.katrusya-dawn.start.voice"
     },
     {
      "id": "oath",
@@ -2053,7 +2098,8 @@
         }
        ]
       }
-     ]
+     ],
+     "audio": "wt.dlg.katrusya-dawn.oath.voice"
     },
     {
      "id": "promise",
@@ -2065,7 +2111,8 @@
        "text": "Идти к мельнице",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.katrusya-dawn.promise.voice"
     },
     {
      "id": "banished",
@@ -2077,7 +2124,8 @@
        "text": "Идти к мельнице",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.katrusya-dawn.banished.voice"
     }
    ]
   },
@@ -2398,7 +2446,8 @@
         "flag": "wt_oath_broken"
        }
       }
-     ]
+     ],
+     "audio": "wt.dlg.vodyanoy.start.voice"
     },
     {
      "id": "farewell",
@@ -2410,7 +2459,8 @@
        "text": "Уйти",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.vodyanoy.farewell.voice"
     },
     {
      "id": "deal",
@@ -2422,7 +2472,8 @@
        "text": "Смотреть, как узел уходит под воду",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.vodyanoy.deal.voice"
     },
     {
      "id": "kin",
@@ -2434,7 +2485,8 @@
        "text": "Поблагодарить",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.vodyanoy.kin.voice"
     },
     {
      "id": "wheel_paid",
@@ -2446,7 +2498,8 @@
        "text": "Поблагодарить",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.vodyanoy.wheel-paid.voice"
     },
     {
      "id": "trick",
@@ -2458,7 +2511,8 @@
        "text": "Уйти, пока он не передумал",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.vodyanoy.trick.voice"
     },
     {
      "id": "soaked",
@@ -2470,7 +2524,8 @@
        "text": "Начать торг заново",
        "next": "start"
       }
-     ]
+     ],
+     "audio": "wt.dlg.vodyanoy.soaked.voice"
     },
     {
      "id": "refused",
@@ -2482,7 +2537,8 @@
        "text": "Уйти",
        "next": null
       }
-     ]
+     ],
+     "audio": "wt.dlg.vodyanoy.refused.voice"
     }
    ]
   },

@@ -261,7 +261,8 @@
        "text": "Отмахнуться и пройти мимо",
        "next": "ignored"
       }
-     ]
+     ],
+     "audio": "sk.dlg.herald.start.voice"
     },
     {
      "id": "details",
@@ -273,7 +274,8 @@
        "text": "Запомнить и отойти",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.herald.details.voice"
     },
     {
      "id": "truth",
@@ -285,7 +287,8 @@
        "text": "Обещать молчать",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.herald.truth.voice"
     },
     {
      "id": "clams",
@@ -297,7 +300,8 @@
        "text": "Отойти",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.herald.clams.voice"
     },
     {
      "id": "ignored",
@@ -309,7 +313,8 @@
        "text": "Идти дальше",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.herald.ignored.voice"
     }
    ],
    "universal": false
@@ -422,7 +427,8 @@
        ],
        "fail_next": "test_fail"
       }
-     ]
+     ],
+     "audio": "sk.dlg.brule.start.voice"
     },
     {
      "id": "why",
@@ -434,7 +440,8 @@
        "text": "Вернуться к приглашению",
        "next": "start"
       }
-     ]
+     ],
+     "audio": "sk.dlg.brule.why.voice"
     },
     {
      "id": "accepted",
@@ -446,7 +453,8 @@
        "text": "Кивнуть",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.brule.accepted.voice"
     },
     {
      "id": "tested",
@@ -458,7 +466,8 @@
        "text": "Кивнуть",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.brule.tested.voice"
     },
     {
      "id": "test_fail",
@@ -477,7 +486,8 @@
         }
        ]
       }
-     ]
+     ],
+     "audio": "sk.dlg.brule.test-fail.voice"
     }
    ],
    "universal": false
@@ -539,7 +549,8 @@
        ],
        "fail_next": "proof_fail"
       }
-     ]
+     ],
+     "audio": "sk.dlg.kanu.start.voice"
     },
     {
      "id": "armlet",
@@ -581,7 +592,8 @@
         }
        ]
       }
-     ]
+     ],
+     "audio": "sk.dlg.kanu.armlet.voice"
     },
     {
      "id": "gem_taken",
@@ -593,7 +605,8 @@
        "text": "Спрятать камень",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.kanu.gem-taken.voice"
     },
     {
      "id": "picts_ready",
@@ -605,7 +618,8 @@
        "text": "Поблагодарить",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.kanu.picts-ready.voice"
     },
     {
      "id": "proof",
@@ -617,7 +631,8 @@
        "text": "Вернуться к разговору",
        "next": "start"
       }
-     ]
+     ],
+     "audio": "sk.dlg.kanu.proof.voice"
     },
     {
      "id": "proof_fail",
@@ -629,7 +644,8 @@
        "text": "Вернуться к разговору",
        "next": "start"
       }
-     ]
+     ],
+     "audio": "sk.dlg.kanu.proof-fail.voice"
     }
    ],
    "universal": false
@@ -679,7 +695,8 @@
        ],
        "fail_next": "word_fail"
       }
-     ]
+     ],
+     "audio": "sk.dlg.pict-chief.start.voice"
     },
     {
      "id": "brule",
@@ -691,7 +708,8 @@
        "text": "Поблагодарить",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.pict-chief.brule.voice"
     },
     {
      "id": "word",
@@ -703,7 +721,8 @@
        "text": "Запомнить слово",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.pict-chief.word.voice"
     },
     {
      "id": "word_fail",
@@ -715,7 +734,8 @@
        "text": "Отойти",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.pict-chief.word-fail.voice"
     }
    ],
    "universal": false
@@ -863,7 +883,8 @@
        "text": "Сказать, что вас прислал Ка-ну",
        "next": "plain"
       }
-     ]
+     ],
+     "audio": "sk.dlg.kull.start.voice"
     },
     {
      "id": "plain",
@@ -875,7 +896,8 @@
        "text": "Отступить",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.kull.plain.voice"
     },
     {
      "id": "trusted",
@@ -926,7 +948,8 @@
         }
        ]
       }
-     ]
+     ],
+     "audio": "sk.dlg.kull.trusted.voice"
     },
     {
      "id": "told",
@@ -938,7 +961,8 @@
        "text": "Поклониться",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.kull.told.voice"
     },
     {
      "id": "shown",
@@ -950,7 +974,8 @@
        "text": "Поклониться",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.kull.shown.voice"
     },
     {
      "id": "held",
@@ -962,7 +987,8 @@
        "text": "Поклониться",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.kull.held.voice"
     }
    ],
    "universal": false
@@ -1010,7 +1036,8 @@
        "text": "Спросить, что дальше",
        "next": "plan"
       }
-     ]
+     ],
+     "audio": "sk.dlg.brule-study.start.voice"
     },
     {
      "id": "password",
@@ -1029,7 +1056,8 @@
         }
        ]
       }
-     ]
+     ],
+     "audio": "sk.dlg.brule-study.password.voice"
     },
     {
      "id": "plan",
@@ -1041,7 +1069,8 @@
        "text": "Кивнуть",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.brule-study.plan.voice"
     }
    ],
    "universal": false
@@ -1522,7 +1551,8 @@
        "text": "Отступить в тень",
        "next": "gone"
       }
-     ]
+     ],
+     "audio": "sk.dlg.eallal.start.voice"
     },
     {
      "id": "vision",
@@ -1558,7 +1588,8 @@
        "text": "Посмотреть, куда он указывает",
        "next": "pointing"
       }
-     ]
+     ],
+     "audio": "sk.dlg.eallal.vision.voice"
     },
     {
      "id": "vision_ok",
@@ -1570,7 +1601,8 @@
        "text": "Поклониться королю",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.eallal.vision-ok.voice"
     },
     {
      "id": "vision_fail",
@@ -1582,7 +1614,8 @@
        "text": "Прийти в себя",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.eallal.vision-fail.voice"
     },
     {
      "id": "pointing",
@@ -1594,7 +1627,8 @@
        "text": "Отступить",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.eallal.pointing.voice"
     },
     {
      "id": "gone",
@@ -1606,7 +1640,8 @@
        "text": "Идти дальше",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.eallal.gone.voice"
     }
    ],
    "universal": false
@@ -1726,7 +1761,8 @@
         }
        ]
       }
-     ]
+     ],
+     "audio": "sk.dlg.tu.start.voice"
     },
     {
      "id": "witness",
@@ -1738,7 +1774,8 @@
        "text": "Помочь ему подняться",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.tu.witness.voice"
     },
     {
      "id": "left",
@@ -1750,7 +1787,8 @@
        "text": "Уйти",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.tu.left.voice"
     }
    ],
    "universal": false
@@ -1907,7 +1945,8 @@
        ],
        "fail_next": "doubt"
       }
-     ]
+     ],
+     "audio": "sk.dlg.kull-hall.start.voice"
     },
     {
      "id": "doubt",
@@ -1931,7 +1970,8 @@
         }
        ]
       }
-     ]
+     ],
+     "audio": "sk.dlg.kull-hall.doubt.voice"
     },
     {
      "id": "called",
@@ -1943,7 +1983,8 @@
        "text": "Встать за плечом короля",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.kull-hall.called.voice"
     },
     {
      "id": "called_doubt",
@@ -1955,7 +1996,8 @@
        "text": "Встать за плечом короля",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.kull-hall.called-doubt.voice"
     }
    ],
    "universal": false
@@ -2038,7 +2080,8 @@
        "text": "Не втягивать гвардию",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.captain.start.voice"
     },
     {
      "id": "ally",
@@ -2050,7 +2093,8 @@
        "text": "Кивнуть",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.captain.ally.voice"
     },
     {
      "id": "cold",
@@ -2062,7 +2106,8 @@
        "text": "Отойти",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.captain.cold.voice"
     }
    ],
    "universal": false
@@ -2112,7 +2157,8 @@
        "text": "Вежливо откланяться",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.courtier.start.voice"
     },
     {
      "id": "wing",
@@ -2124,7 +2170,8 @@
        "text": "Поблагодарить",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.courtier.wing.voice"
     },
     {
      "id": "fan",
@@ -2136,7 +2183,8 @@
        "text": "Отойти",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.courtier.fan.voice"
     }
    ],
    "universal": false
@@ -2360,7 +2408,8 @@
         }
        ]
       }
-     ]
+     ],
+     "audio": "sk.dlg.false-king.start.voice"
     },
     {
      "id": "unmasked",
@@ -2372,7 +2421,8 @@
        "text": "Смотреть, как падает маска",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.false-king.unmasked.voice"
     },
     {
      "id": "steel",
@@ -2384,7 +2434,8 @@
        "text": "К бою",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.false-king.steel.voice"
     }
    ],
    "universal": false
@@ -2417,7 +2468,8 @@
        "text": "Спросить, как доказать это залу",
        "next": "how"
       }
-     ]
+     ],
+     "audio": "sk.dlg.kanu-council.start.voice"
     },
     {
      "id": "how",
@@ -2429,7 +2481,8 @@
        "text": "Кивнуть",
        "next": null
       }
-     ]
+     ],
+     "audio": "sk.dlg.kanu-council.how.voice"
     }
    ],
    "universal": false

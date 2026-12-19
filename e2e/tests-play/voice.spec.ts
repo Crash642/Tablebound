@@ -124,3 +124,66 @@ test('§12 a muted voice stays silent even when the view comes before the sound 
   await page.waitForTimeout(500);
   expect((await voiceLog(page)).filter((e) => e.ev === 'play')).toHaveLength(0);
 });
+
+/** U20: at every new play the line before it has already been paused (one speech channel, never two voices). */
+function oneVoiceAtATime(log: { src: string; ev: string }[]): boolean {
+  let speaking: string | null = null;
+  for (const e of log) {
+    if (e.ev === 'play') {
+      if (speaking && speaking !== e.src) return false;
+      speaking = e.src;
+    } else if (e.ev === 'pause' && speaking && e.src === speaking) speaking = null;
+  }
+  return true;
+}
+
+async function cmd(request: import('@playwright/test').APIRequestContext, pid: string, type: string, payload: Record<string, unknown>) {
+  const { revision } = await viewOf(request, pid);
+  return request.post(`${P}/${pid}/commands`, { data: { command_id: `v-${type}-${Date.now()}-${Math.random().toString(36).slice(2)}`, type, expected_revision: revision, payload } });
+}
+
+test('U10/U20 a solo game speaks the NPC line of a dialogue, one line at a time, and the next node replaces it', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  await recordAudio(page);
+  const pid = await soloWitches(request);
+  await page.addInitScript(([key]) => localStorage.setItem(key, JSON.stringify({ voice: 'voice' })), [`tb.v2.table.${pid}`]);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(`/game?playthrough=${pid}`);
+  type V = { pause: { awaiting: string[] } | null; heroes: { id: string; pos: { x: number; y: number } }[]; npcs: { id: string; pos: { x: number; y: number; scene?: string } }[];
+    legal_moves_by_hero?: Record<string, [number, number][]>; legal_moves?: [number, number][]; turn: { active: string };
+    world?: { dialogue?: { session: string; step: number | string; audio?: string; text?: string; options: { id: string; available?: boolean }[] } | null } };
+  const v = async () => (await viewOf(request, pid)).view as V;
+  // through the opening narrations, then next to the nearest NPC of the fair
+  for (let i = 0; i < 8 && (await v()).pause; i++) await cmd(request, pid, 'ack', { hero: 'h1', accept: true });
+  const v1 = await v();
+  const me = v1.heroes[0];
+  const far = (n: { pos: { x: number; y: number } }) => Math.max(Math.abs(n.pos.x - me.pos.x), Math.abs(n.pos.y - me.pos.y));
+  const npc = [...v1.npcs].sort((a, b) => far(a) - far(b))[0];
+  for (let i = 0; i < 40; i++) {
+    const w = await v();
+    if (w.pause) { await cmd(request, pid, 'ack', { hero: 'h1', accept: true }); continue; }
+    const h = w.heroes[0];
+    const d = (a: number, b: number) => Math.max(Math.abs(a - npc.pos.x), Math.abs(b - npc.pos.y));
+    if (d(h.pos.x, h.pos.y) <= 1) break;
+    const moves = (w.legal_moves_by_hero?.h1 ?? w.legal_moves ?? []).filter(([a, b]) => d(a, b) < d(h.pos.x, h.pos.y));
+    if (w.turn.active === 'h1' && moves.length) {
+      const best = moves.sort((p, q) => d(p[0], p[1]) - d(q[0], q[1]))[0];
+      await cmd(request, pid, 'move', { hero: 'h1', x: best[0], y: best[1] });
+    } else await cmd(request, pid, 'end_turn', { hero: 'h1' });
+  }
+  for (let i = 0; i < 6 && (await v()).pause; i++) await cmd(request, pid, 'ack', { hero: 'h1', accept: true });
+  const started = await cmd(request, pid, 'dialogue_start', { hero: 'h1', npc: npc.id });
+  expect((await started.json()).status, await started.text()).toBe('committed');
+  const d0 = (await v()).world!.dialogue!;
+  expect(d0.audio, 'every node of a shipped dialogue is voiced').toMatch(/^wt\.dlg\..+\.voice$/);
+  await expect(page.getByTestId('dialogue')).toContainText(d0.text!.slice(0, 20));                  // the text stays on screen
+  await expect.poll(async () => (await voiceLog(page)).filter((e) => e.ev === 'play').some((e) => e.src.includes(d0.audio!))).toBe(true);
+  // an answer moves the talk on: the old line stops before the next one starts; never two at once
+  const opt = d0.options.find((o) => o.available !== false)!;
+  expect((await (await cmd(request, pid, 'dialogue_choose', { session: d0.session, step: Number(d0.step), option: opt.id })).json()).status).toBe('committed');
+  await expect.poll(async () => (await voiceLog(page)).some((e) => e.ev === 'pause' && e.src.includes(d0.audio!))).toBe(true);
+  const d1 = (await v()).world?.dialogue;
+  if (d1?.audio) await expect.poll(async () => (await voiceLog(page)).filter((e) => e.ev === 'play').some((e) => e.src.includes(d1.audio!))).toBe(true);
+  expect(oneVoiceAtATime(await voiceLog(page))).toBe(true);
+  expect((await voiceLog(page)).filter((e) => e.ev === 'play' && e.src.includes(d0.audio!))).toHaveLength(1);   // spoken once
+});

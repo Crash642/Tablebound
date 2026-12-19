@@ -100,7 +100,19 @@ def test_shipped_media_installs_and_every_voice_speaks_the_current_text(tmp_path
             assert rec["text_sha"] == hashlib.sha256(camp["texts"][p["text_id"]].encode()).hexdigest(), (sid, p["id"])
             assert (b.path / "media" / rec["file"]).read_bytes()[:4] == b"OggS"
     cov = voice_coverage(camp)
-    assert cov["points"] == len(points) and cov["voiced"] == len(idx) > 0
+    voiced_points = {p["audio"] for _, p in points if p.get("audio")}
+    assert cov["points"] == len(points) and cov["voiced"] == len(voiced_points) > 0
+    # U10: the dialogue lines and the triggers' narration of a game without a GM — same rule, each bound file speaks
+    # exactly the text it is bound to, and nothing in the index is left unbound
+    defs = json.loads((b.path / "defs.json").read_text(encoding="utf-8"))["definitions"]
+    spoken = {n["audio"]: n["text"] for d in defs if d.get("kind") == "dialogue" for n in d["nodes"] if n.get("audio")}
+    spoken |= {o["audio"]: camp["texts"][o["text_id"]] for s in camp["scenes"] for t in s.get("triggers", [])
+               for o in t["ops"] if o.get("op") == "narrate" and o.get("audio")}
+    assert spoken and all(n.get("audio") for d in defs if d.get("kind") == "dialogue" for n in d["nodes"])
+    for aid, text in spoken.items():
+        assert idx[aid]["text_sha"] == hashlib.sha256(text.encode()).hexdigest(), aid
+        assert (b.path / "media" / idx[aid]["file"]).read_bytes()[:4] == b"OggS"
+    assert set(idx) == voiced_points | set(spoken)
     store = open_store(tmp_path / "data", seed=True)
     try:
         install_builtin(store)
@@ -108,6 +120,8 @@ def test_shipped_media_installs_and_every_voice_speaks_the_current_text(tmp_path
         for sid, p in points:
             if p.get("audio"):
                 assert have.get(p["audio"]) == "voice"
+        for aid in spoken:
+            assert have.get(aid) == "voice", aid
         for m in json.loads((b.path / "media" / "asset_manifest.json").read_text(encoding="utf-8"))["assets"]:
             assert m["id"] in have, m["id"]
     finally:

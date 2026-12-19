@@ -177,6 +177,8 @@ export interface DialogueView {
   awaiting_check: boolean;
   speaker?: string | null;
   text?: string | null;
+  /** U10: the NPC line's voice-over (games without a GM, on the computer) */
+  audio?: string | null;
   options: DialogueOptionView[];
 }
 

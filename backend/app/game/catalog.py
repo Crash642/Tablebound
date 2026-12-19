@@ -134,6 +134,7 @@ class OpStartQuest(Strict):
 class OpNarrate(Strict):
     op: Literal["narrate"]
     text_id: str = Field(pattern=r"^[a-z0-9_.\-]{1,96}$")   # campaign text table key
+    audio: str | None = Field(default=None, pattern=ASSET_ID)   # U10: its voice-over (games without a GM only)
 
 
 class OpRevealArea(Strict):
@@ -469,6 +470,7 @@ class DialogueNode(Strict):
     speaker: str = Field(max_length=60)
     text: str = Field(min_length=1, max_length=1200)
     options: list[DialogueOption] = Field(default_factory=list)
+    audio: str | None = Field(default=None, pattern=ASSET_ID)   # U10: the line spoken (games without a GM only)
 
 
 class DialogueDef(DefBase):

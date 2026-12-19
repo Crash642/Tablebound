@@ -20,7 +20,7 @@ import { HandoverLobby, LobbyPage, LobbyStep1, type LaunchMode } from './Lobby';
 import { loadTableSettings } from './settings';
 import { SoloScreen } from './SoloScreen';
 import { useGame } from './useGame';
-import { useNarrationVoice } from './useNarrationVoice';
+import { useNarrationVoice, useSpeechLine } from './useNarrationVoice';
 import './game.css';
 
 const LAUNCH: LaunchMode[] = ['gm', 'no_gm', 'free_table'];   // «on this computer» is chosen in the party options
@@ -166,9 +166,10 @@ function LivePlaythrough({ pid, step, err }: { pid: string; step: 1 | 2; err: st
   const g = useGame(pid);
   const view = g.data?.state;
   // §12: the voice-over plays on the computer of a game without a GM, when the lobby chose «озвучка»
-  const pause = view?.pause?.kind === 'narrative' ? view.pause : null;
+  // U10: the narration, the NPC's line of a dialogue and a trigger's narration share the one speech channel
+  const line = useSpeechLine(view, g.logs);
   const liveMode = g.data?.mode || view?.mode;
-  useNarrationVoice(pause ? `${pause.id}:${pause.text_id ?? ''}` : null, pause?.audio,
+  useNarrationVoice(line.key, line.audio,
     (liveMode === 'solo' || liveMode === 'no_gm') && loadTableSettings(pid).voice === 'voice');
   useEffect(() => {
     if (view && !view.started) void g.refreshLobby();

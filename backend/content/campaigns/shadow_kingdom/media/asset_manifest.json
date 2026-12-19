@@ -408,6 +408,1384 @@
    ]
   },
   {
+   "id": "sk.dlg.brule-study.password.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.brule-study.password.voice.ogg",
+   "bytes": 123356,
+   "sha256": "aade435a2ad9d3cbf6bd53d069cdfb1c1f288f6c40dbcc5f91336c17acfe00dc",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 14.28,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.brule-study.plan.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.brule-study.plan.voice.ogg",
+   "bytes": 38006,
+   "sha256": "624c5cf4d148cd3dbc1ff66222ec764dfa2362af04142e050ca4f9f53e6ab9cc",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 4.22,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.brule-study.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.brule-study.start.voice.ogg",
+   "bytes": 27873,
+   "sha256": "04b2b2670281e20e04d86705d355e80ad345bba10ff40249066bc0bd3d5fd16a",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 2.98,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.brule.accepted.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.brule.accepted.voice.ogg",
+   "bytes": 63116,
+   "sha256": "6c9505c8bfd65e66bee54466c582d754428b9135f1f8e155324fcfa2051163a1",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 7.44,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.brule.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.brule.start.voice.ogg",
+   "bytes": 71620,
+   "sha256": "0dd5e54cc39c26caa9dd192733b3cbad54fe215efedb8c7794334414bdb581ee",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 8.5,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.brule.test-fail.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.brule.test-fail.voice.ogg",
+   "bytes": 72857,
+   "sha256": "45fc3c4e19bcd17d40d69de90a0f16319a0ecaa43576f09151dddc0e6366e77d",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 8.71,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.brule.tested.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.brule.tested.voice.ogg",
+   "bytes": 104375,
+   "sha256": "7e99577898d2a77a01f44ddb4f641f8701f3d2991806dfa5ef7fa43b2105ce05",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 12.1,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.brule.why.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.brule.why.voice.ogg",
+   "bytes": 61313,
+   "sha256": "21a31208211a3d8e9528a74d8306f03ee14644dbac4344fc1b08e459a680ce82",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 7.08,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.captain.ally.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.captain.ally.voice.ogg",
+   "bytes": 86830,
+   "sha256": "a4c6dff34ed3adc9aaf9e117b99e9fe8cd65871d6c6a31ef3787a0f880f879fb",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 9.88,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.captain.cold.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.captain.cold.voice.ogg",
+   "bytes": 57438,
+   "sha256": "e7005644ecd4092167605b1e80e4bde32d7857d1d73b1ac3764bf0a616392d31",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 6.09,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.captain.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.captain.start.voice.ogg",
+   "bytes": 72809,
+   "sha256": "1497d1f8b5be6ebb1a68f6246f344e9229b6ecb2ee36d9c83c6e6c01f48ee1f3",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 8.32,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.courtier.fan.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.courtier.fan.voice.ogg",
+   "bytes": 63054,
+   "sha256": "51f267f77994da4908a7a922e4957ff1cf04e50aca236d93baeb7a7d5130c5d8",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 7.0,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.courtier.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.courtier.start.voice.ogg",
+   "bytes": 77435,
+   "sha256": "caac495f3599a10329a90471d7cb2d380302aaf930a6e768dd3f30ae511d764b",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 8.82,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.courtier.wing.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.courtier.wing.voice.ogg",
+   "bytes": 127957,
+   "sha256": "3465c325cdca64abdb7bf206eaa934fc96b9f8252cead67d45a6aec02852b379",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 14.68,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.eallal.gone.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.eallal.gone.voice.ogg",
+   "bytes": 29054,
+   "sha256": "5e66a63479bc641d40469b766b1e2efd7440759a2d36bdd88e9cdbbaf5e0ee35",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 2.83,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.eallal.pointing.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.eallal.pointing.voice.ogg",
+   "bytes": 86879,
+   "sha256": "fecc05036eb631d8066ef2d6cb900bddb97b2d4d23295e8fa6342ad8e7ec2d4d",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 9.49,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.eallal.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.eallal.start.voice.ogg",
+   "bytes": 45164,
+   "sha256": "929f41848adff9db60065b0eec9ea1813cd36d460ea8c4fce5e09704d38519da",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 4.89,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.eallal.vision-fail.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.eallal.vision-fail.voice.ogg",
+   "bytes": 106009,
+   "sha256": "e76f4b8d8e2e6e171d47cce3a2154d388434ea113b093fef6c20678b49047d3d",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 11.8,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.eallal.vision-ok.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.eallal.vision-ok.voice.ogg",
+   "bytes": 122342,
+   "sha256": "04dfb9174f9b47c145e7297e9a9d8d7d4d268da4387829bacc00f261e0973d64",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 13.28,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.eallal.vision.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.eallal.vision.voice.ogg",
+   "bytes": 66341,
+   "sha256": "944dd12fd9419524a4b63d279bbc2b160bdc6c9c4637dd9a60d10bcc77bdad12",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 7.19,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.false-king.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.false-king.start.voice.ogg",
+   "bytes": 53547,
+   "sha256": "4a3382f667e3c23fe6238434f02d7a4bd198dfaab442251fd6d18e676a78da48",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 6.14,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.false-king.steel.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.false-king.steel.voice.ogg",
+   "bytes": 54872,
+   "sha256": "c750fb4c422c3438202eb50499e1e066942e6495ff036dca576d4f99f6fdb1f9",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 6.0,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.false-king.unmasked.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.false-king.unmasked.voice.ogg",
+   "bytes": 80532,
+   "sha256": "d844ab5dbf78f0009001219ed6d9229906b4d126eed5a69900de966f6c76d668",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 8.82,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.herald.clams.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.herald.clams.voice.ogg",
+   "bytes": 89013,
+   "sha256": "807847cb9cc4608f45da74e4c1e27195cc28c5876f725540885d4c0cd2a190f0",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 10.76,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.herald.details.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.herald.details.voice.ogg",
+   "bytes": 138151,
+   "sha256": "d6ead56253a8420585f072cfc320e4830707adbc3c127127ad8925ec760106c9",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 15.65,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.herald.ignored.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.herald.ignored.voice.ogg",
+   "bytes": 91399,
+   "sha256": "7eef7dba0d4f30a2f70d8cb43a72c843d79720866402f9510a3ec09ea92745d2",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 10.34,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.herald.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.herald.start.voice.ogg",
+   "bytes": 85770,
+   "sha256": "71edef5cf534de6ff9662443e3e4982fa09dce062a8c058c68b91863e062640b",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 10.1,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.herald.truth.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.herald.truth.voice.ogg",
+   "bytes": 127011,
+   "sha256": "754666066ae414676e14e06cf3ba2738812458745ddd34c7e299b9a9957e685a",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 14.66,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.kanu-council.how.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.kanu-council.how.voice.ogg",
+   "bytes": 122316,
+   "sha256": "bb689e76009606f119c667356016d7e6c70d90f501688630b395a04deddfc9ad",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 13.8,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.kanu-council.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.kanu-council.start.voice.ogg",
+   "bytes": 62140,
+   "sha256": "b06879957d4dc0712da017ac886776938d028e08e50795bd193d4519b943fe36",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 6.74,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.kanu.armlet.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.kanu.armlet.voice.ogg",
+   "bytes": 105245,
+   "sha256": "becef3e20c2943d32c7b1d5db103f2f777630b85d775894ce09e918c73345094",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 11.94,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.kanu.gem-taken.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.kanu.gem-taken.voice.ogg",
+   "bytes": 109740,
+   "sha256": "8fdbbe90ab47fe9d161f2b52b14c7744b825278eb6732be3794f64290a5b3282",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 12.39,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.kanu.picts-ready.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.kanu.picts-ready.voice.ogg",
+   "bytes": 91042,
+   "sha256": "3966ef4867952b4d5cde96af45ef568656c7d16032ab56338ae831ff06ddc4fd",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 10.28,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.kanu.proof-fail.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.kanu.proof-fail.voice.ogg",
+   "bytes": 84203,
+   "sha256": "ab3b2b9ef3d0b747d69defd34f332892112765f56106f240c421f7289d44fe4b",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 9.53,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.kanu.proof.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.kanu.proof.voice.ogg",
+   "bytes": 133890,
+   "sha256": "aa633ba7f83cb0ffe691b5e3b1e2bde96ce6166bd57e950e679ca6aa0ac09673",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 15.15,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.kanu.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.kanu.start.voice.ogg",
+   "bytes": 113819,
+   "sha256": "cb0eebd2e353d490eda742f3539f9af019e420ff8cbec973c4f8b038ad2e21b2",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 13.06,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.kull-hall.called-doubt.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.kull-hall.called-doubt.voice.ogg",
+   "bytes": 52699,
+   "sha256": "de441da7f899b8c4a836cd9c3b5ce35bebf82deacfa38a02b9416b3c3aed1078",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 6.09,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.kull-hall.called.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.kull-hall.called.voice.ogg",
+   "bytes": 46282,
+   "sha256": "7743f4d137736151902685b0ec7dc0fd393b3176f5e0499dbb7b1370de1da4d1",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 5.41,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.kull-hall.doubt.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.kull-hall.doubt.voice.ogg",
+   "bytes": 62945,
+   "sha256": "b1684e860f7ddaf0f8d52bf19f762f42ca02113110081efea89aed6c5a0b0abb",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 6.99,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.kull-hall.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.kull-hall.start.voice.ogg",
+   "bytes": 68103,
+   "sha256": "1e440bf34a548157a30cc65fc0a8a7bbae805f6e570a4387ebbd7ddd789f7a0f",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 7.8,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.kull.held.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.kull.held.voice.ogg",
+   "bytes": 55504,
+   "sha256": "4a8c3c95487348d92652865b8841daea463b4a2fede5fbede058bef8bec6572e",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 6.31,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.kull.plain.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.kull.plain.voice.ogg",
+   "bytes": 39277,
+   "sha256": "296b9877ae250a8cc1dd08159353af618b1ff9b245811e9ee8ad7fbe5d82e41f",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 4.38,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.kull.shown.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.kull.shown.voice.ogg",
+   "bytes": 99886,
+   "sha256": "69fed3ee531cff985f1ff079d9adf6b7193099a25ca10829505df38ff55ed349",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 11.91,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.kull.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.kull.start.voice.ogg",
+   "bytes": 36257,
+   "sha256": "d7b5edfde307713aaab69b1f8a724ad923b174904373d8f49ac4a39da2a5a9ba",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 3.95,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.kull.told.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.kull.told.voice.ogg",
+   "bytes": 87569,
+   "sha256": "54ae381687bf4f2acb2bd8682467231d29d2e1f1f7cff645be503a204402abd7",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 10.5,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.kull.trusted.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.kull.trusted.voice.ogg",
+   "bytes": 73286,
+   "sha256": "bafe4cc4866ce198e0ac70f522103d1551a0e6da8355d6de0aa4753ead7c02a2",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 8.26,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.pict-chief.brule.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.pict-chief.brule.voice.ogg",
+   "bytes": 90895,
+   "sha256": "ed99c9e885c01e1223415c637f199b04a5cae37d6cdd3681376afd09fb9837ab",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 10.46,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.pict-chief.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.pict-chief.start.voice.ogg",
+   "bytes": 83210,
+   "sha256": "190a173d14d5d366cba6112e3b76909bfd94220ebad8e09b053c61d7eeab20a6",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 9.14,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.pict-chief.word-fail.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.pict-chief.word-fail.voice.ogg",
+   "bytes": 39836,
+   "sha256": "0e01f454c6d3e56dbef2060a394cddcc21918310600bffbbce2784d11d2d52ea",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 4.0,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.pict-chief.word.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.pict-chief.word.voice.ogg",
+   "bytes": 92745,
+   "sha256": "45dbea773810b6191de115c38a977977b5769d1131db6ff6697bebf799facfa2",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 10.84,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.tu.left.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.tu.left.voice.ogg",
+   "bytes": 86387,
+   "sha256": "156afdd53189fd17b9d67a51efb040283fe8c7ff71b186fa6c5a3b75dda3120e",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 9.53,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.tu.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.tu.start.voice.ogg",
+   "bytes": 29382,
+   "sha256": "8108ceb78e894967c85023155969dbb37956aa73ce8eb62c44ec5c88c1815858",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 3.6,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.dlg.tu.witness.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.dlg.tu.witness.voice.ogg",
+   "bytes": 97252,
+   "sha256": "8519299f902d5f2b8c7752dff7e252b07e8df213ab21ff52d29d58e413f8f503",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 11.76,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
    "id": "sk.epilogue.seal.voice",
    "status": "selected",
    "kind": "voice",
@@ -657,6 +2035,292 @@
     "aidar"
    ],
    "duration_s": 12.29,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.say.accursed.rest-council.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.say.accursed.rest-council.voice.ogg",
+   "bytes": 55552,
+   "sha256": "796112c6a383ff0e5ea6044a719967143eaf6633a6fbd69d9e6cf3cec7aee6d0",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 5.65,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.say.accursed.warned.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.say.accursed.warned.voice.ogg",
+   "bytes": 94773,
+   "sha256": "1bbb37dd0adeb5d29b0aed097f79b4a46c860d90df592079fa40f73c812ed7eb",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 10.29,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.say.council.doubted.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.say.council.doubted.voice.ogg",
+   "bytes": 107042,
+   "sha256": "33e85908d1034db94f894bd45284e74561f56ecc4ae78a8d4975722ad8994bca",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 11.95,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.say.council.end-steel.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.say.council.end-steel.voice.ogg",
+   "bytes": 129846,
+   "sha256": "c510b56b16321e6d9e972c7f62cda7752ac5d40637ac0f0b577ccb1b3cec43b5",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 14.45,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.say.council.end-word.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.say.council.end-word.voice.ogg",
+   "bytes": 119696,
+   "sha256": "d0e16392972422463320d8fcb0442ddacfa7b862a4f8f4707bd5c4c0476e02c7",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 13.28,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.say.council.rest-accursed.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.say.council.rest-accursed.voice.ogg",
+   "bytes": 55552,
+   "sha256": "c402700082947ee7fc4d40b45c799cf9815dda758820bdebd82eedd14ffcef63",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 5.65,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.say.council.tu-saved.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.say.council.tu-saved.voice.ogg",
+   "bytes": 98639,
+   "sha256": "9c0861703c9fcef7deaf5afed48c932569831a2634a86e08f96f2b46bf051578",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 10.79,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.say.council.tu-slept.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.say.council.tu-slept.voice.ogg",
+   "bytes": 84551,
+   "sha256": "f25b107a9b79ccc0d75574595b3b8a085b136b05e41c0834aee89904b6ab439f",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 9.19,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.say.hall.rest-accursed.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.say.hall.rest-accursed.voice.ogg",
+   "bytes": 55552,
+   "sha256": "ea67b3bba0ac4f679d4f2fef6a58a63aa8599df3077700e6829f3b8ba0906370",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 5.65,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.say.hall.rest-ambush.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.say.hall.rest-ambush.voice.ogg",
+   "bytes": 55552,
+   "sha256": "c0b503b3a8942035201139d05d5960a76c2c49d3df450a4a0112417d39f05099",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 5.65,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "sk.say.passages.rest-ambush.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "sk.say.passages.rest-ambush.voice.ogg",
+   "bytes": 55552,
+   "sha256": "6317604c6296e0cf7f2f52451fd1ea694a79c05740c0704aaf3cbaaf8608508d",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "shadow_kingdom",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 5.65,
    "source": {
     "tool": "tools/llm/voice.py",
     "title": "Silero TTS v5 ru"

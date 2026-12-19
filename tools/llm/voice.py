@@ -90,6 +90,34 @@ def points(campaign: dict) -> list[tuple[dict, dict]]:
     return [(s, p) for s in campaign.get("scenes", []) for p in s.get("narrative", [])]
 
 
+def _aid(*parts: str) -> str:
+    return ".".join(parts).replace("_", "-").lower() + ".voice"
+
+
+def lines(cid: str, campaign: dict, defs: list[dict]) -> dict[str, tuple[list[dict], str]]:
+    """U10: what else is spoken in a game without a GM — every node of the campaign's dialogues (the NPC's line)
+    and every ``narrate`` op of a scene trigger. asset id → (the dicts that get ``audio``, the exact text)."""
+    pre = PREFIX.get(cid, cid)
+    out: dict[str, tuple[list[dict], str]] = {}
+    for d in defs:
+        if d.get("kind") != "dialogue":
+            continue
+        tail = d["id"][len(pre) + 1:] if d["id"].startswith(pre + ".") else d["id"]
+        for n in d.get("nodes", []):
+            if n.get("text", "").strip():
+                out[_aid(pre, tail, n["id"])] = ([n], n["text"])
+    texts = campaign.get("texts", {})
+    for s in campaign.get("scenes", []):
+        for t in s.get("triggers", []):
+            for o in t.get("ops", []):
+                text = texts.get(o.get("text_id", ""), "").strip() if o.get("op") == "narrate" else ""
+                if text:
+                    tid = o["text_id"][len(pre) + 1:] if o["text_id"].startswith(pre + ".") else o["text_id"]
+                    aid = _aid(pre, "say", tid)
+                    out.setdefault(aid, ([], text))[0].append(o)
+    return out
+
+
 def check(cid: str) -> list[str]:
     """Problems of the campaign's voice-over: a point bound to a file that speaks another text, or is missing."""
     folder = CAMPAIGNS / cid
@@ -120,18 +148,24 @@ def voice_campaign(cid: str, *, force: bool = False, dry: bool = False) -> dict[
     idx_path = media / INDEX
     idx: dict[str, dict] = json.loads(idx_path.read_text(encoding="utf-8")) if idx_path.exists() else {}
     texts = camp.get("texts", {})
+    dpath = folder / "defs.json"
+    draw = dpath.read_text(encoding="utf-8") if dpath.exists() else ""
+    ddoc = json.loads(draw) if draw else {"definitions": []}
+    defs = ddoc["definitions"] if isinstance(ddoc["definitions"], list) else list(ddoc["definitions"].values())
     todo, plan = [], {}
     for s, p in points(camp):
         text = texts.get(p["text_id"], "").strip()
         if not text:
             continue
-        aid = asset_id(cid, s["id"], p["id"])
-        plan[aid] = (s, p, text)
+        plan[asset_id(cid, s["id"], p["id"])] = ([p], text)
+    plan.update(lines(cid, camp, defs))
+    for aid, (_, text) in plan.items():
         rec = idx.get(aid)
         fresh = rec and rec["text_sha"] == text_sha(text) and (media / rec["file"]).exists() and not force
         if not fresh:
             todo.append({"aid": aid, "chunks": prepare(cid, text), "out": str(media / f"{aid}.ogg")})
-    report: dict[str, Any] = {"campaign": cid, "points": len(points(camp)), "to_voice": len(todo)}
+    report: dict[str, Any] = {"campaign": cid, "points": len(points(camp)), "lines": len(plan) - len(points(camp)),
+                              "to_voice": len(todo)}
     if dry:
         report["sample"] = todo[:3]
         return report
@@ -161,32 +195,42 @@ def voice_campaign(cid: str, *, force: bool = False, dry: bool = False) -> dict[
         for t in todo:
             rec = done.get(Path(t["out"]).name)
             if rec and rec.get("ok"):
-                _, _, text = plan[t["aid"]]
+                _, text = plan[t["aid"]]
                 idx[t["aid"]] = {"file": Path(t["out"]).name, "text_sha": text_sha(text), "speaker": SPEAKER,
                                  "seconds": rec["seconds"], "read_as": t["chunks"]}
     # bind the points, drop index entries of points that no longer exist
     idx = {k: v for k, v in idx.items() if k in plan}
     changed = False
-    for aid, (s, p, text) in plan.items():
+    for aid, (targets, text) in plan.items():
         want = aid if aid in idx and idx[aid]["text_sha"] == text_sha(text) else None
-        if p.get("audio") != want:
-            if want is None:
-                p.pop("audio", None)
-            else:
-                p["audio"] = want
-            changed = True
+        for p in targets:
+            if p.get("audio") != want:
+                if want is None:
+                    p.pop("audio", None)
+                else:
+                    p["audio"] = want
+                changed = True
     if changed:
-        cpath.write_text(json.dumps(camp, ensure_ascii=False, indent=1) + ("\n" if raw.endswith("\n") else ""),
-                         encoding="utf-8")
+        _dump(cpath, camp, raw)
+        if draw:
+            _dump(dpath, ddoc, draw)
     for f in media.glob("*.voice.ogg"):
         if f.stem not in idx:
             f.unlink()
     idx_path.write_text(json.dumps(dict(sorted(idx.items())), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     _write_manifest(media, cid, idx)
     voiced = sum(1 for _, p in points(camp) if p.get("audio"))
+    report["lines_voiced"] = sum(1 for aid in plan if aid in idx) - voiced
     report.update(voiced=voiced, seconds=round(sum(v["seconds"] for v in idx.values()), 1),
                   bytes=sum((media / v["file"]).stat().st_size for v in idx.values()))
     return report
+
+
+def _dump(path: Path, doc: dict, raw: str) -> None:
+    """Write a content file back the way it was: one-space indent, its own line ending, its trailing newline."""
+    eol = "\r\n" if "\r\n" in raw else "\n"
+    text = json.dumps(doc, ensure_ascii=False, indent=1).replace("\n", eol) + (eol if raw.endswith("\n") else "")
+    path.write_bytes(text.encode("utf-8"))
 
 
 def _write_manifest(media: Path, cid: str, idx: dict[str, dict]) -> None:

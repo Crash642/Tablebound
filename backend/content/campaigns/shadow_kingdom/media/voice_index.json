@@ -62,6 +62,588 @@
    "Кто же тот, кто стоит прямо перед вами, если истинный король там, на возвышении?"
   ]
  },
+ "sk.dlg.brule-study.password.voice": {
+  "file": "sk.dlg.brule-study.password.voice.ogg",
+  "text_sha": "66ce1181fe70bd37df8953dc7a4364a2c779b18bd09763d49b8b195cc2125454",
+  "speaker": "aidar",
+  "seconds": 14.28,
+  "read_as": [
+   "Ка нама каа ладжерама.",
+   "Змей этих слов не выговорит — язык у него раздвоен.",
+   "Скажи их у резной панели — откроется ход.",
+   "И клянись: если одного из нас подменят, другой убьёт его, не дрогнув."
+  ]
+ },
+ "sk.dlg.brule-study.plan.voice": {
+  "file": "sk.dlg.brule-study.plan.voice.ogg",
+  "text_sha": "73b33b119330a0afb412827b9b55072fadb336945a2a507ff05c13cc6ed63d11",
+  "speaker": "aidar",
+  "seconds": 4.22,
+  "read_as": [
+   "Сперва король.",
+   "Без его доверия я тебе пароля не дам."
+  ]
+ },
+ "sk.dlg.brule-study.start.voice": {
+  "file": "sk.dlg.brule-study.start.voice.ogg",
+  "text_sha": "8f6870fd906aa174ed34dc3436b99a465b4d33717c7be548b4e058c657926438",
+  "speaker": "aidar",
+  "seconds": 2.98,
+  "read_as": [
+   "Король тебе поверил?",
+   "Тогда слушай."
+  ]
+ },
+ "sk.dlg.brule.accepted.voice": {
+  "file": "sk.dlg.brule.accepted.voice.ogg",
+  "text_sha": "e3d29892d3d0ca6ac4dd11f9d89305d1902d41dde26645a93f357f6605c742ea",
+  "speaker": "aidar",
+  "seconds": 7.44,
+  "read_as": [
+   "Хорошо.",
+   "Сады — за западными воротами.",
+   "Не опаздывай: в полночь Ка-н+у отсылает лишних."
+  ]
+ },
+ "sk.dlg.brule.start.voice": {
+  "file": "sk.dlg.brule.start.voice.ogg",
+  "text_sha": "068a015e01eb1a258bd94a1323921c4fb121e35aa8564618d072680c2b93997b",
+  "speaker": "aidar",
+  "seconds": 8.5,
+  "read_as": [
+   "Ка-н+у зовёт на пир.",
+   "Сегодня, в полночь, в сады посольства.",
+   "Стражу не брать, языком не трепать.",
+   "Придёшь?"
+  ]
+ },
+ "sk.dlg.brule.test-fail.voice": {
+  "file": "sk.dlg.brule.test-fail.voice.ogg",
+  "text_sha": "22e22fb59ea47bf7239b9e66efe7746c01115e8fd22176047324edc2f84f47bf",
+  "speaker": "aidar",
+  "seconds": 8.71,
+  "read_as": [
+   "Бр+ул скалится: Не веришь?",
+   "Твоё дело.",
+   "Но приглашение второй раз не повторяют.",
+   "Он всё же ждёт ответа."
+  ]
+ },
+ "sk.dlg.brule.tested.voice": {
+  "file": "sk.dlg.brule.tested.voice.ogg",
+  "text_sha": "3032c8911bf4b19f57d26d19402e2c4987bd548d5f37238662005c2a8cec6d0e",
+  "speaker": "aidar",
+  "seconds": 12.1,
+  "read_as": [
+   "Вы замечаете у него на поясе посольскую бирку и шрам-знак рода Ка-н+у.",
+   "Бр+ул хмыкает: Глазастый.",
+   "Такие нам и нужны.",
+   "Сады — за западными воротами."
+  ]
+ },
+ "sk.dlg.brule.why.voice": {
+  "file": "sk.dlg.brule.why.voice.ogg",
+  "text_sha": "02e6f1f504e828e3456bcc3efa5537ab08d3ce09b56382dc18f4f4e60d78063d",
+  "speaker": "aidar",
+  "seconds": 7.08,
+  "read_as": [
+   "Потому что вы чужие.",
+   "Своих во дворце давно купили — или съели.",
+   "Ка-н+у сам объяснит."
+  ]
+ },
+ "sk.dlg.captain.ally.voice": {
+  "file": "sk.dlg.captain.ally.voice.ogg",
+  "text_sha": "765d95a9f56444b1ad701b9d96728d1b28023bb78b69e114bb04e234874e4636",
+  "speaker": "aidar",
+  "seconds": 9.88,
+  "read_as": [
+   "Капитан бледнеет, потом лицо его каменеет.",
+   "Тогда мои люди пойдут за вами.",
+   "Скажите слово — и мы ударим по тому, на кого укажете."
+  ]
+ },
+ "sk.dlg.captain.cold.voice": {
+  "file": "sk.dlg.captain.cold.voice.ogg",
+  "text_sha": "ba4ae138101ef06c0545b58038fb32664e2f150d03a92573be4290a0f0a8fa48",
+  "speaker": "aidar",
+  "seconds": 6.09,
+  "read_as": [
+   "Браслет можно и украсть, — отрезает капитан.",
+   "Он не верит, но и мешать не станет."
+  ]
+ },
+ "sk.dlg.captain.start.voice": {
+  "file": "sk.dlg.captain.start.voice.ogg",
+  "text_sha": "d9c8579477bd2407394233270636ed4e846e96de9a4a5da81a44f06eddd3af76",
+  "speaker": "aidar",
+  "seconds": 8.32,
+  "read_as": [
+   "Смена караула прошла странно.",
+   "Я не отдавал приказа менять посты, а люди уже на местах.",
+   "И не узнают меня."
+  ]
+ },
+ "sk.dlg.courtier.fan.voice": {
+  "file": "sk.dlg.courtier.fan.voice.ogg",
+  "text_sha": "f20d7b4f775a86bc7b498bcc3da1a88de8df6083b6bc7b230c173dda4ddea397",
+  "speaker": "aidar",
+  "seconds": 7.0,
+  "read_as": [
+   "Валзена смеётся слишком громко: Ах, я болтаю глупости!",
+   "— и упархивает к другим гостям."
+  ]
+ },
+ "sk.dlg.courtier.start.voice": {
+  "file": "sk.dlg.courtier.start.voice.ogg",
+  "text_sha": "438e42886af75fdb35d885dfbbc4823246d8b6ef110f20c22e17956b7660f1e8",
+  "speaker": "aidar",
+  "seconds": 8.82,
+  "read_as": [
+   "Вы тоже заметили?",
+   "Советники третью ночь не смыкают глаз, только шепчутся.",
+   "А из старого крыла тянет болотной тиной..."
+  ]
+ },
+ "sk.dlg.courtier.wing.voice": {
+  "file": "sk.dlg.courtier.wing.voice.ogg",
+  "text_sha": "2477a69dd1991af1c50380c030964c128c74d0f5e8a373b24e40af4dc324881c",
+  "speaker": "aidar",
+  "seconds": 14.68,
+  "read_as": [
+   "Там Проклятая комната.",
+   "Бабушка говорила — её строили для царя Эалл+ала: помост, а под ним провал.",
+   "Король всходит — и больше не выходит.",
+   "Она закрывает рот веером: Это сказки, конечно."
+  ]
+ },
+ "sk.dlg.eallal.gone.voice": {
+  "file": "sk.dlg.eallal.gone.voice.ogg",
+  "text_sha": "84f8ec632bc330a950fc310207ec26ddb0dc5291d5243e63e00bf9476c7cc958",
+  "speaker": "aidar",
+  "seconds": 2.83,
+  "read_as": [
+   "Призрак бесшумно растворяется в воздухе."
+  ]
+ },
+ "sk.dlg.eallal.pointing.voice": {
+  "file": "sk.dlg.eallal.pointing.voice.ogg",
+  "text_sha": "989821f1bc61ba496aa7d8b4c143fc0bb8ae86ef7258c8e1f622b83684a7954a",
+  "speaker": "aidar",
+  "seconds": 9.49,
+  "read_as": [
+   "Призрак указывает на запад — туда, где старое крыло, — и медленно качает головой, будто предостерегая.",
+   "Больше он ничего не может сказать."
+  ]
+ },
+ "sk.dlg.eallal.start.voice": {
+  "file": "sk.dlg.eallal.start.voice.ogg",
+  "text_sha": "28ec4bca75ed12797ef88cbb434fadfda8f3222bc99656154497d21b6aadbfbd",
+  "speaker": "aidar",
+  "seconds": 4.89,
+  "read_as": [
+   "Призрак смотрит сквозь вас.",
+   "Губы его шевелятся, но звука нет."
+  ]
+ },
+ "sk.dlg.eallal.vision-fail.voice": {
+  "file": "sk.dlg.eallal.vision-fail.voice.ogg",
+  "text_sha": "ba62d603e7846e69f22840cf15786858817a6a440dc5ecaa8c5b12d528e0c36c",
+  "speaker": "aidar",
+  "seconds": 11.8,
+  "read_as": [
+   "Видение обрушивается холодом, в висках стучит чужая боль.",
+   "Вы успеваете разглядеть только помост и сброшенные лица.",
+   "Призрак указывает на запад, в старое крыло."
+  ]
+ },
+ "sk.dlg.eallal.vision-ok.voice": {
+  "file": "sk.dlg.eallal.vision-ok.voice.ogg",
+  "text_sha": "f881acec1d1f74bb133ac1158d02391e8538209a788f820cafa47798add8066b",
+  "speaker": "aidar",
+  "seconds": 13.28,
+  "read_as": [
+   "Перед глазами вспыхивает: Проклятая комната, помост, король поднимается по ступеням — и плиты под ним уходят вниз, а советники сбрасывают лица.",
+   "Не всходи на помост, — шепчет мёртвый король."
+  ]
+ },
+ "sk.dlg.eallal.vision.voice": {
+  "file": "sk.dlg.eallal.vision.voice.ogg",
+  "text_sha": "7d4742b4edc9dd538183054253f8ced6e0f48a78439f01568c331c3bcc19a3be",
+  "speaker": "aidar",
+  "seconds": 7.19,
+  "read_as": [
+   "Лицо призрака искажается, словно он кричит сквозь толщу воды.",
+   "Он тянет к вам прозрачную руку."
+  ]
+ },
+ "sk.dlg.false-king.start.voice": {
+  "file": "sk.dlg.false-king.start.voice.ogg",
+  "text_sha": "808962654a57a2a06c71e3b30fdaf06e437884ad8f409ff19ec01a906cd963f0",
+  "speaker": "aidar",
+  "seconds": 6.14,
+  "read_as": [
+   "Кто впустил этих чужаков?",
+   "Стража!",
+   "Схватить их — они убили советника Ту!"
+  ]
+ },
+ "sk.dlg.false-king.steel.voice": {
+  "file": "sk.dlg.false-king.steel.voice.ogg",
+  "text_sha": "6a17eaa56fbb9ec66a0abf67722d62473c3948e802dc508d29451460118595ea",
+  "speaker": "aidar",
+  "seconds": 6.0,
+  "read_as": [
+   "Двойник вскакивает, выхватывая меч, и мантия падает с его плеч.",
+   "Взять их!"
+  ]
+ },
+ "sk.dlg.false-king.unmasked.voice": {
+  "file": "sk.dlg.false-king.unmasked.voice.ogg",
+  "text_sha": "0e4a8082c8c9171b97c9bf48fd094102cea4c7cc90c45abfdaf2d9b707bee20d",
+  "speaker": "aidar",
+  "seconds": 8.82,
+  "read_as": [
+   "Лицо на помосте плывёт, как воск над огнём, и из-под королевских черт проступает змеиная морда.",
+   "Зал взрывается криком."
+  ]
+ },
+ "sk.dlg.herald.clams.voice": {
+  "file": "sk.dlg.herald.clams.voice.ogg",
+  "text_sha": "e3e6d570bc7fdf0d49c9eb1a24047c683dc28e46fd89f81e00e90a7779d8bbf2",
+  "speaker": "aidar",
+  "seconds": 10.76,
+  "read_as": [
+   "Глашатай натягивает улыбку: Боюсь?",
+   "Я?",
+   "Праздник же!",
+   "Да здравствует король К+улл!",
+   "— и громко трубит, отгораживаясь от вас толпой."
+  ]
+ },
+ "sk.dlg.herald.details.voice": {
+  "file": "sk.dlg.herald.details.voice.ogg",
+  "text_sha": "cc4477d0506b7cf84fa9050bd81086407150b04724be686d539a79c34d4a7801",
+  "speaker": "aidar",
+  "seconds": 15.65,
+  "read_as": [
+   "Приказ, говорят, отдал советник Ту — сам, ночью, без печати.",
+   "Восемнадцать Красных Убийц ушли с поста и не вернулись в казармы.",
+   "А новые стоят у дверей и не моргают.",
+   "Я трижды мимо прошёл — ни один не моргнул!"
+  ]
+ },
+ "sk.dlg.herald.ignored.voice": {
+  "file": "sk.dlg.herald.ignored.voice.ogg",
+  "text_sha": "a16b933d416fbdf24e542bd680da704ff1674cf600a816bf634ab52a6790a8c2",
+  "speaker": "aidar",
+  "seconds": 10.34,
+  "read_as": [
+   "Глашатай хватает вас за рукав, но тут же отпускает: Ну и ступайте.",
+   "Никто не слушает — а потом поздно будет.",
+   "Толпа уносит его прочь."
+  ]
+ },
+ "sk.dlg.herald.start.voice": {
+  "file": "sk.dlg.herald.start.voice.ogg",
+  "text_sha": "0e7e105dc3643266ae4483c12aa1b569396a5c18219c35c4828b8a8f7fb8ede0",
+  "speaker": "aidar",
+  "seconds": 10.1,
+  "read_as": [
+   "Слыхали?",
+   "Ночью у покоев короля стражу меняли трижды!",
+   "Будто кто-то боится собственной тени.",
+   "Только тсс — я вам ничего не говорил."
+  ]
+ },
+ "sk.dlg.herald.truth.voice": {
+  "file": "sk.dlg.herald.truth.voice.ogg",
+  "text_sha": "c0aa743d0ffedd7b7e0181d65695a0817e25523f67d452960f2f96ea12d06a6a",
+  "speaker": "aidar",
+  "seconds": 14.66,
+  "read_as": [
+   "Он сглатывает: Я ночью трубу забыл в старом крыле.",
+   "Слышал — за стеной шаги, будто по ходам кто-то ходит.",
+   "Из королевского кабинета туда, говорят, есть дверь за резной панелью.",
+   "Только никому!"
+  ]
+ },
+ "sk.dlg.kanu-council.how.voice": {
+  "file": "sk.dlg.kanu-council.how.voice.ogg",
+  "text_sha": "98c01f319dc0420107996521039a959af01d8d171b7ba8d0597089b42dd25db0",
+  "speaker": "aidar",
+  "seconds": 13.8,
+  "read_as": [
+   "Свет храмового камня, живой свидетель, мои воины за дверью — или древнее слово, которое змей не выговорит.",
+   "Слово стоит чего-то, только если гвардия на вашей стороне.",
+   "Иначе остаётся сталь."
+  ]
+ },
+ "sk.dlg.kanu-council.start.voice": {
+  "file": "sk.dlg.kanu-council.start.voice.ogg",
+  "text_sha": "a3a5413a27387f35e7034cd4c9a07188c333b2a3660101452d293716559b90c9",
+  "speaker": "aidar",
+  "seconds": 6.74,
+  "read_as": [
+   "Не смотрите на меня — смотрите на помост.",
+   "Кто сидит там, тот не моргнул с тех пор, как я вошёл."
+  ]
+ },
+ "sk.dlg.kanu.armlet.voice": {
+  "file": "sk.dlg.kanu.armlet.voice.ogg",
+  "text_sha": "687daa62e9ccef41b1640691a1e4b88f3e1049a7a05c8da75a8914e62e0b8d15",
+  "speaker": "aidar",
+  "seconds": 11.94,
+  "read_as": [
+   "Браслет с крылатым драконом — К+улл подарил его мне в знак дружбы и узнает его где угодно.",
+   "Покажите — и он вас выслушает.",
+   "А теперь решайте, что взять в дорогу ещё."
+  ]
+ },
+ "sk.dlg.kanu.gem-taken.voice": {
+  "file": "sk.dlg.kanu.gem-taken.voice.ogg",
+  "text_sha": "2d99a9674d73b852481769ee498ab25718588044e9128d1acdde5459046392f5",
+  "speaker": "aidar",
+  "seconds": 12.39,
+  "read_as": [
+   "Камень я украл из Храма Змея — за него меня убьют, если найдут.",
+   "Берегите его: свет его жжёт тех, кто носит чужое лицо.",
+   "Только мои воины теперь останутся за стенами."
+  ]
+ },
+ "sk.dlg.kanu.picts-ready.voice": {
+  "file": "sk.dlg.kanu.picts-ready.voice.ogg",
+  "text_sha": "45a399f730406d5888eb7610c238e596a3430be30d63c91bd68992ba0760c2a2",
+  "speaker": "aidar",
+  "seconds": 10.28,
+  "read_as": [
+   "Разумно: камень в чужих руках заметят быстрее, чем меня.",
+   "Когда соберётся совет, мои люди будут у дверей.",
+   "Подайте знак — и пикты войдут."
+  ]
+ },
+ "sk.dlg.kanu.proof-fail.voice": {
+  "file": "sk.dlg.kanu.proof-fail.voice.ogg",
+  "text_sha": "28062e02fda332c2a92759e26a8e9969f5a9e2b6c70007481fa85a0341c9d19e",
+  "speaker": "aidar",
+  "seconds": 9.53,
+  "read_as": [
+   "Ка-н+у хохочет и подливает вина: Доказательства!",
+   "Молодость...",
+   "Больше он об этом не говорит — но знак для короля всё ещё готов дать."
+  ]
+ },
+ "sk.dlg.kanu.proof.voice": {
+  "file": "sk.dlg.kanu.proof.voice.ogg",
+  "text_sha": "3a7c7fd7ca3602100902d6739180c7dae4a6ba51409e68e1a5855cd1e23c1e57",
+  "speaker": "aidar",
+  "seconds": 15.15,
+  "read_as": [
+   "Вы видите: старик не пьян — он считает, сколько гостей ещё в саду.",
+   "Доказательства?",
+   "Восемнадцать Красных Убийц исчезли этой ночью, а те, что стоят у кабинета К+улла, не моргают.",
+   "Посмотрите сами."
+  ]
+ },
+ "sk.dlg.kanu.start.voice": {
+  "file": "sk.dlg.kanu.start.voice.ogg",
+  "text_sha": "28c35052d12aee3205b850a6727a30a0e45e675a50ed110e0ab4a38b0e84cf1f",
+  "speaker": "aidar",
+  "seconds": 13.06,
+  "read_as": [
+   "Вино сегодня чудесное, не находите?",
+   "Не расслабляйтесь.",
+   "Королю грозит смерть от тех, о ком в Вал+узии принято молчать.",
+   "Змеиный народ вернулся, и он носит лица придворных."
+  ]
+ },
+ "sk.dlg.kull-hall.called-doubt.voice": {
+  "file": "sk.dlg.kull-hall.called-doubt.voice.ogg",
+  "text_sha": "ffbed1f838608301f2296a19da747749e0dfbe88bc69af2473bba76993340885",
+  "speaker": "aidar",
+  "seconds": 6.09,
+  "read_as": [
+   "Хорошо.",
+   "Но если ты ошибся — ответишь.",
+   "К+улл поднимается: Совет!"
+  ]
+ },
+ "sk.dlg.kull-hall.called.voice": {
+  "file": "sk.dlg.kull-hall.called.voice.ogg",
+  "text_sha": "4b0beb24799713bf4c3c377b30a63fb109c5261bada457c4a6df45f4e537f4d3",
+  "speaker": "aidar",
+  "seconds": 5.41,
+  "read_as": [
+   "Да будет так.",
+   "Совет!",
+   "Посмотрим, чьи маски треснут первыми."
+  ]
+ },
+ "sk.dlg.kull-hall.doubt.voice": {
+  "file": "sk.dlg.kull-hall.doubt.voice.ogg",
+  "text_sha": "4af061a1015a72aa5108de16c3dd107d738963390174527c6cd732ac385cce7b",
+  "speaker": "aidar",
+  "seconds": 6.99,
+  "read_as": [
+   "Один мёртвый змей — не заговор, — хмурится король.",
+   "— Ты просишь меня обвинить весь совет на слово чужака?"
+  ]
+ },
+ "sk.dlg.kull-hall.start.voice": {
+  "file": "sk.dlg.kull-hall.start.voice.ogg",
+  "text_sha": "2eb18cf4ce0564d66303d4c817d0faa7af444994b9e0831e3290da2b01d2d7f3",
+  "speaker": "aidar",
+  "seconds": 7.8,
+  "read_as": [
+   "Змей в облике Ту мёртв — Бр+ул рассказал.",
+   "Но советники улыбаются как ни в чём не бывало.",
+   "Что дальше?"
+  ]
+ },
+ "sk.dlg.kull.held.voice": {
+  "file": "sk.dlg.kull.held.voice.ogg",
+  "text_sha": "9d801b2391b4910817640b42c3baee5282d4148154022cd6a717af92e350fd3d",
+  "speaker": "aidar",
+  "seconds": 6.31,
+  "read_as": [
+   "Начеку?",
+   "Я всегда начеку.",
+   "Принесите мне правду, а не страхи старого пикта."
+  ]
+ },
+ "sk.dlg.kull.plain.voice": {
+  "file": "sk.dlg.kull.plain.voice.ogg",
+  "text_sha": "2c8946e255390f05e43330930bbbdd6dcfcdeed1701a4ee7c90409f6bcf1988a",
+  "speaker": "aidar",
+  "seconds": 4.38,
+  "read_as": [
+   "Ка-н+у присылает многих.",
+   "Мне нужен знак, а не слова."
+  ]
+ },
+ "sk.dlg.kull.shown.voice": {
+  "file": "sk.dlg.kull.shown.voice.ogg",
+  "text_sha": "3b607ea678662b66e125456fb3bcdf608eace082d2099aa5cb30b945cfbaeb80",
+  "speaker": "aidar",
+  "seconds": 11.91,
+  "read_as": [
+   "Король долго смотрит в щель.",
+   "Не моргают...",
+   "Восемнадцать моих лучших людей.",
+   "Голос его становится тихим и страшным.",
+   "Найдите тех, кто это сделал."
+  ]
+ },
+ "sk.dlg.kull.start.voice": {
+  "file": "sk.dlg.kull.start.voice.ogg",
+  "text_sha": "aa33c5ffd80c9dcaaff8ff5aee9dc377f060c91e8bd2b80bbd0a1b133422dfa0",
+  "speaker": "aidar",
+  "seconds": 3.95,
+  "read_as": [
+   "Кто посмел войти без зова?",
+   "Говорите — и быстро."
+  ]
+ },
+ "sk.dlg.kull.told.voice": {
+  "file": "sk.dlg.kull.told.voice.ogg",
+  "text_sha": "e1dc4352a8488c04bc7cc46ece52cdf798338b78f5161008fcc57763f22f6e5d",
+  "speaker": "aidar",
+  "seconds": 10.5,
+  "read_as": [
+   "Змеиный народ...",
+   "Я думал, это сказки для детей.",
+   "Ладно.",
+   "Я верю браслету — и вам.",
+   "Ищите, а я буду ждать в тронном зале."
+  ]
+ },
+ "sk.dlg.kull.trusted.voice": {
+  "file": "sk.dlg.kull.trusted.voice.ogg",
+  "text_sha": "29f287a1b2ae4b5ee2272c2d3f5dac28f37b036c117942701d48af10364319cc",
+  "speaker": "aidar",
+  "seconds": 8.26,
+  "read_as": [
+   "К+улл смотрит на браслет, и рука его отпускает меч.",
+   "Этот знак я подарил тому, кому верю.",
+   "Что же мне грозит?"
+  ]
+ },
+ "sk.dlg.pict-chief.brule.voice": {
+  "file": "sk.dlg.pict-chief.brule.voice.ogg",
+  "text_sha": "4f96842a0073aec82d9aabddd7e85b8fb32795d34bcb417fb03ed854a7a831ed",
+  "speaker": "aidar",
+  "seconds": 10.46,
+  "read_as": [
+   "Бр+ул убил больше змей, чем ты видел.",
+   "Ка-н+у доверил ему древнее слово — то, которого змей не выговорит.",
+   "Спроси его, когда будешь рядом с королём."
+  ]
+ },
+ "sk.dlg.pict-chief.start.voice": {
+  "file": "sk.dlg.pict-chief.start.voice.ogg",
+  "text_sha": "1df26bdee8aac21f3a89ab859554e48a88f5cbb6de0e7c0f51d3b55334881424",
+  "speaker": "aidar",
+  "seconds": 9.14,
+  "read_as": [
+   "Наши предки резали валузийцев, а потомки не забудут вражды.",
+   "Но если пикт дал слово — он держит его, даже если мир рухнет."
+  ]
+ },
+ "sk.dlg.pict-chief.word-fail.voice": {
+  "file": "sk.dlg.pict-chief.word-fail.voice.ogg",
+  "text_sha": "e0ea2f2769c92060966f425b8b1d5810caf748a5f4b1098e6c7e14e398bf9cc6",
+  "speaker": "aidar",
+  "seconds": 4.0,
+  "read_as": [
+   "Слово не для пира, — обрывает вождь и отворачивается к огню."
+  ]
+ },
+ "sk.dlg.pict-chief.word.voice": {
+  "file": "sk.dlg.pict-chief.word.voice.ogg",
+  "text_sha": "3da4ae2b4747235175f068b5f01b76a8170188fa2702542bd178de16f036b979",
+  "speaker": "aidar",
+  "seconds": 10.84,
+  "read_as": [
+   "Вождь долго молчит, потом шепчет: Ка нама каа ладжерама.",
+   "— Скажи его там, где не знаешь, кто перед тобой.",
+   "Человек повторит.",
+   "Змей — нет."
+  ]
+ },
+ "sk.dlg.tu.left.voice": {
+  "file": "sk.dlg.tu.left.voice.ogg",
+  "text_sha": "3e4d5b0838140454e132df82930352a5b6283369a3218dae872741bc96a37338",
+  "speaker": "aidar",
+  "seconds": 9.53,
+  "read_as": [
+   "Советник продолжает тяжело дышать во сне.",
+   "Вы прикрываете дверь: если змеи вернутся, они найдут его спящим — и, может быть, не тронут."
+  ]
+ },
+ "sk.dlg.tu.start.voice": {
+  "file": "sk.dlg.tu.start.voice.ogg",
+  "text_sha": "3fb3f7a65bb384d5963ee5e609723e77798f896d58072a08fdda4be05480e296",
+  "speaker": "aidar",
+  "seconds": 3.6,
+  "read_as": [
+   "М-м...",
+   "Слишком темно...",
+   "слишком душно..."
+  ]
+ },
+ "sk.dlg.tu.witness.voice": {
+  "file": "sk.dlg.tu.witness.voice.ogg",
+  "text_sha": "1051c4c55519779f087c2f255351acc2591b14a3f4bc0c8f7493d968a759b783",
+  "speaker": "aidar",
+  "seconds": 11.76,
+  "read_as": [
+   "О боги...",
+   "Я видел — во сне ли?",
+   "— себя самого в совете.",
+   "Только у того, второго, была чешуя на шее!",
+   "Я пойду с вами к королю и скажу это перед всеми."
+  ]
+ },
  "sk.epilogue.seal.voice": {
   "file": "sk.epilogue.seal.voice.ogg",
   "text_sha": "2788eb895e02f18805414ef6fb32c82ed88d6c2f260602f134dffde730025774",
@@ -161,6 +743,113 @@
   "read_as": [
    "У подножия лестницы в полумраке застыли восемнадцать тел в алых одеждах.",
    "Это элитные Красные Убийцы, те самые стражи, что еще мгновение назад бодро стояли на посту у дверей."
+  ]
+ },
+ "sk.say.accursed.rest-council.voice": {
+  "file": "sk.say.accursed.rest-council.voice.ogg",
+  "text_sha": "3495d27f2c1badeb7b338cdb70663a8147d70270174929cf3891f975092f62b0",
+  "speaker": "aidar",
+  "seconds": 5.65,
+  "read_as": [
+   "Короткая передышка: вы перевязываете раны, переводите дух и проверяете оружие."
+  ]
+ },
+ "sk.say.accursed.warned.voice": {
+  "file": "sk.say.accursed.warned.voice.ogg",
+  "text_sha": "c03cf69384951178133d4d3f2f0ab0405b414bb4d4f27d717afb49f1e9edfeaf",
+  "speaker": "aidar",
+  "seconds": 10.29,
+  "read_as": [
+   "Вы помните: помост — замок ловушки.",
+   "Вы останавливаете короля у первой ступени, и советники, поняв, что их раскусили, сбрасывают лица."
+  ]
+ },
+ "sk.say.council.doubted.voice": {
+  "file": "sk.say.council.doubted.voice.ogg",
+  "text_sha": "0d0630c87f918dbac65c82284e5ea7b1526723ba01d16dbb40bc665d51e65505",
+  "speaker": "aidar",
+  "seconds": 11.95,
+  "read_as": [
+   "Король не поверил вам до конца — и гвардия это почувствовала.",
+   "Двое Красных Убийц заступают дорогу с обнажёнными мечами: для них вы всё ещё чужаки, поднявшие руку на совет."
+  ]
+ },
+ "sk.say.council.end-steel.voice": {
+  "file": "sk.say.council.end-steel.voice.ogg",
+  "text_sha": "4566776bb513cc223f4c4e2c543d78d078336d94362218419005cdc4ccbb35b9",
+  "speaker": "aidar",
+  "seconds": 14.45,
+  "read_as": [
+   "Двойник падает, и его лицо стекает, как воск.",
+   "Зал молчит: многие видели только, как чужаки подняли оружие на короля.",
+   "К+улл встаёт рядом с вами — и этого достаточно, чтобы никто не посмел заговорить."
+  ]
+ },
+ "sk.say.council.end-word.voice": {
+  "file": "sk.say.council.end-word.voice.ogg",
+  "text_sha": "3b8cd3df6af0ae50b2cc0e573aaa34ddefe8a9d2ce114e9fdc0b68bcd4036b26",
+  "speaker": "aidar",
+  "seconds": 13.28,
+  "read_as": [
+   "Маска сползает с двойника на глазах у всего двора.",
+   "Свидетелей слишком много, чтобы змей мог спорить.",
+   "Его рубят у подножия помоста, и К+улл молча смотрит на тело того, кто носил его лицо."
+  ]
+ },
+ "sk.say.council.rest-accursed.voice": {
+  "file": "sk.say.council.rest-accursed.voice.ogg",
+  "text_sha": "3495d27f2c1badeb7b338cdb70663a8147d70270174929cf3891f975092f62b0",
+  "speaker": "aidar",
+  "seconds": 5.65,
+  "read_as": [
+   "Короткая передышка: вы перевязываете раны, переводите дух и проверяете оружие."
+  ]
+ },
+ "sk.say.council.tu-saved.voice": {
+  "file": "sk.say.council.tu-saved.voice.ogg",
+  "text_sha": "9e163c89c2097cecc9b16b32ab0a28ceffbe5b0955798f66157304d2e6785618",
+  "speaker": "aidar",
+  "seconds": 10.79,
+  "read_as": [
+   "Ту выходит вперёд, бледный, но живой, и громко называет имена советников, которых не видел в совете уже много ночей.",
+   "Охота на змей начнётся с этого списка."
+  ]
+ },
+ "sk.say.council.tu-slept.voice": {
+  "file": "sk.say.council.tu-slept.voice.ogg",
+  "text_sha": "47e9c27576ab5a5df4dcd97606c60aa4121253df3f8a533d6f5c8dd8d6dd6f63",
+  "speaker": "aidar",
+  "seconds": 9.19,
+  "read_as": [
+   "Настоящий Ту проспал эту ночь и проснётся утром, ничего не зная.",
+   "Кто из совета был змеем, придётся выяснять долго и без свидетеля."
+  ]
+ },
+ "sk.say.hall.rest-accursed.voice": {
+  "file": "sk.say.hall.rest-accursed.voice.ogg",
+  "text_sha": "3495d27f2c1badeb7b338cdb70663a8147d70270174929cf3891f975092f62b0",
+  "speaker": "aidar",
+  "seconds": 5.65,
+  "read_as": [
+   "Короткая передышка: вы перевязываете раны, переводите дух и проверяете оружие."
+  ]
+ },
+ "sk.say.hall.rest-ambush.voice": {
+  "file": "sk.say.hall.rest-ambush.voice.ogg",
+  "text_sha": "3495d27f2c1badeb7b338cdb70663a8147d70270174929cf3891f975092f62b0",
+  "speaker": "aidar",
+  "seconds": 5.65,
+  "read_as": [
+   "Короткая передышка: вы перевязываете раны, переводите дух и проверяете оружие."
+  ]
+ },
+ "sk.say.passages.rest-ambush.voice": {
+  "file": "sk.say.passages.rest-ambush.voice.ogg",
+  "text_sha": "3495d27f2c1badeb7b338cdb70663a8147d70270174929cf3891f975092f62b0",
+  "speaker": "aidar",
+  "seconds": 5.65,
+  "read_as": [
+   "Короткая передышка: вы перевязываете раны, переводите дух и проверяете оружие."
   ]
  },
  "sk.street.envoy.voice": {

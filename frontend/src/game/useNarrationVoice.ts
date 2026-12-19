@@ -12,8 +12,9 @@
  * fade), never on top of it; a late play() of a line that is no longer wanted is cancelled by its token; a missing file
  * or a refused autoplay never blocks anything (nothing waits for `ended`).
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { imageSrc } from './api';
+import type { GameView, LogEntry } from './types';
 
 interface VoiceAudio { master?: number; voice?: number; muted?: boolean }
 
@@ -67,6 +68,36 @@ function fadeOut(a: HTMLAudioElement, done?: () => void): void {
     else finish();
   };
   requestAnimationFrame(step);
+}
+
+/** U10/U20: the ONE line the computer should speak now, in this order: an open narrative pause, the current NPC
+ * line of a dialogue, the newest trigger narration (``narrate`` log with audio) that arrived after the page opened.
+ * A trigger narration is spoken once: when a pause or a dialogue takes the channel it is dropped, never resumed. */
+export function useSpeechLine(view: GameView | null | undefined, logs: LogEntry[]): { key: string | null; audio: string | null } {
+  const seen = useRef<number | null>(null);
+  const [say, setSay] = useState<{ seq: number; audio: string } | null>(null);
+  const pause = view?.pause?.kind === 'narrative' ? view.pause : null;
+  const dlg = view?.world?.dialogue ?? null;
+  const top = logs.reduce((m, e) => Math.max(m, e.seq), 0);
+  useEffect(() => {
+    if (seen.current === null) { seen.current = top; return; }        // history at load is never read aloud
+    const fresh = logs.filter((e) => e.seq > (seen.current ?? 0) && e.kind === 'narrate' && typeof e.data.audio === 'string');
+    seen.current = Math.max(seen.current, top);
+    const last = fresh[fresh.length - 1];
+    if (last && !(pause || dlg?.audio)) setSay({ seq: last.seq, audio: last.data.audio as string });   // the channel is busy: drop it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [top]);
+  // a pause or a voiced dialogue taking the channel drops a pending trigger narration (adjusted during render)
+  const busy = !!pause || !!dlg?.audio;
+  const [wasBusy, setWasBusy] = useState(busy);
+  if (busy !== wasBusy) {
+    setWasBusy(busy);
+    if (busy && say) setSay(null);
+  }
+  if (pause) return { key: `pause:${pause.id}:${pause.text_id ?? ''}`, audio: pause.audio ?? null };
+  if (dlg?.audio) return { key: `dlg:${dlg.session}:${dlg.step}`, audio: dlg.audio };
+  if (say) return { key: `say:${say.seq}`, audio: say.audio };
+  return { key: null, audio: null };
 }
 
 /** `key` names the open narration (changes when another point opens); `audio` its asset id or null. */

@@ -254,6 +254,1462 @@
    ]
   },
   {
+   "id": "wt.dlg.black-bear.challenged.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.black-bear.challenged.voice.ogg",
+   "bytes": 73730,
+   "sha256": "97ade3862cb197c20723d440c4052dc1ddb022385900f72bcd4c068ca600f574",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 8.49,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.black-bear.exposed.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.black-bear.exposed.voice.ogg",
+   "bytes": 49456,
+   "sha256": "884575c483caa95610a7d564df8efd82637980e8c807443789fe70669629d361",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 5.44,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.black-bear.fooled.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.black-bear.fooled.voice.ogg",
+   "bytes": 57075,
+   "sha256": "7d2436918bccf294867a9201ec67fc579442868ae7d3d5bedef62c2f8c02523c",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 6.64,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.black-bear.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.black-bear.start.voice.ogg",
+   "bytes": 51054,
+   "sha256": "9e3f65a00a5a187f7903b47886953abd60627586dad477bde6a14875c1b0bcc4",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 5.89,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.domovoi.friend.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.domovoi.friend.voice.ogg",
+   "bytes": 133213,
+   "sha256": "389c2fbd3e10611cfa8ddfa005eaeee374ed3d15714bea9f3c9f79bbc0bfa2c5",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 15.78,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.domovoi.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.domovoi.start.voice.ogg",
+   "bytes": 88286,
+   "sha256": "6291bfe682aac47afb4fe02686674c9e091d8ffa0e9a192b81d0741b8601ffa4",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 10.3,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.domovoi.sulk.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.domovoi.sulk.voice.ogg",
+   "bytes": 63361,
+   "sha256": "a407c08d561ad11b83b9f5a8b0c01fbc8e01a00771b2e0334d57991568810c67",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 7.21,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.fyodor-dawn.angry.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.fyodor-dawn.angry.voice.ogg",
+   "bytes": 57499,
+   "sha256": "54a238eefd78e998f0afc911b4060c3a6469d71efe9ecf34bf3226fa7b6468d0",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 6.33,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.fyodor-dawn.listens.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.fyodor-dawn.listens.voice.ogg",
+   "bytes": 52971,
+   "sha256": "71f4715a859fd02265c68423904535b38d74050760a2d602663a2239892d241d",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 6.41,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.fyodor-dawn.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.fyodor-dawn.start.voice.ogg",
+   "bytes": 71304,
+   "sha256": "5e8666d1ff4350f28a8c88e8d433f1d3a6af695e01c85a8889fb9735f1feff5b",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 8.62,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.fyodor-dawn.wounded.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.fyodor-dawn.wounded.voice.ogg",
+   "bytes": 93710,
+   "sha256": "c96804a3f01de2e997cd11163d10eae1c9f2a73477640ec6f576660106f85b60",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 11.72,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.fyodor-home.bundle.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.fyodor-home.bundle.voice.ogg",
+   "bytes": 87586,
+   "sha256": "99fc3046375e62a8571618fdd1152372ad36c76120a18ce0916125f83cb50374",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 10.03,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.fyodor-home.promise.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.fyodor-home.promise.voice.ogg",
+   "bytes": 29870,
+   "sha256": "d61f59abc01c0bd9e187671875e5754d8c366dc9ef1c835f69bef3773a59e354",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 3.26,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.fyodor-home.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.fyodor-home.start.voice.ogg",
+   "bytes": 119063,
+   "sha256": "8144db77ac7db22442b8ef0ad6d2935889f53a98953251666f8db64264934dfc",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 14.11,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.fyodor-home.trust.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.fyodor-home.trust.voice.ogg",
+   "bytes": 79509,
+   "sha256": "7bdd149c585ad2350b784c31fe745028bb044613768a946974910dfbdd9ccf50",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 9.06,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.fyodor.bride.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.fyodor.bride.voice.ogg",
+   "bytes": 96595,
+   "sha256": "bb60beb7e9265ea9892b7024ee9f0d49927eb53c40e064bfa5270e2d8d6ac62b",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 11.24,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.fyodor.invited.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.fyodor.invited.voice.ogg",
+   "bytes": 67747,
+   "sha256": "49530dcf050eab061b28748e13e4a0bce3ee2944b50d036c7d0f29d395e6a7db",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 7.38,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.fyodor.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.fyodor.start.voice.ogg",
+   "bytes": 104707,
+   "sha256": "bc625603373d8c439f3787b1b52abe95f3392a7fab317cc9e5979fd74d6160c5",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 12.15,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.fyodor.warned.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.fyodor.warned.voice.ogg",
+   "bytes": 94867,
+   "sha256": "cceab4552e8a2151ff3ca0550eeb49e0d5a9877a286ef0b564ad3ea703d659f2",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 11.2,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.horpyna.night-fail.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.horpyna.night-fail.voice.ogg",
+   "bytes": 54077,
+   "sha256": "d3bc256bdbf50d0f62a6e2394e203f7ca81df6275d5624da481f26409504483a",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 5.97,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.horpyna.night.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.horpyna.night.voice.ogg",
+   "bytes": 111243,
+   "sha256": "569992719b6483a688df93ee8b5ae5c5502ad97bd6fb294a9bb66651a51eda79",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 12.4,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.horpyna.promise.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.horpyna.promise.voice.ogg",
+   "bytes": 62248,
+   "sha256": "42741da37f88e87df370edb4f79279d04c00ab708cdcd12b1b2ec47d84b83fa7",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 6.71,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.horpyna.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.horpyna.start.voice.ogg",
+   "bytes": 76948,
+   "sha256": "a4f4aeaa1a6ed936c37d2fced4fe2730da25ce6bb5c4c516ebcc7ce1485bd39b",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 8.82,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.horpyna.thanks.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.horpyna.thanks.voice.ogg",
+   "bytes": 98861,
+   "sha256": "b630106c32165e9d189e8db357126b7568717ebdadb70c41031fbac4349dcd23",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 11.6,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.katrusya-dawn.banished.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.katrusya-dawn.banished.voice.ogg",
+   "bytes": 105071,
+   "sha256": "3c053b260e031ddd967c5bf98af475d5c98e00650964bfa2275d676c0d4700b4",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 12.49,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.katrusya-dawn.oath.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.katrusya-dawn.oath.voice.ogg",
+   "bytes": 147322,
+   "sha256": "2ab93f495154505f804a890e4d4789629b4971e9b65b26f572d388ca4891c164",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 17.35,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.katrusya-dawn.promise.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.katrusya-dawn.promise.voice.ogg",
+   "bytes": 81651,
+   "sha256": "bb6ae1f104ce4a2e57b102f90f6ffe979ddf9979c4ca3ad1d45b66aab5ce8488",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 9.53,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.katrusya-dawn.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.katrusya-dawn.start.voice.ogg",
+   "bytes": 46993,
+   "sha256": "913142385e78469e3335a802c86e1bca2ec692795d70872d125ff5f0e62153ce",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 5.49,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.katrusya-sabbath.escape.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.katrusya-sabbath.escape.voice.ogg",
+   "bytes": 55008,
+   "sha256": "b9b1a5ef905a003fcf00d3c86b136009c68c5470c5482be2b81f460cddf5803a",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 5.88,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.katrusya-sabbath.fear.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.katrusya-sabbath.fear.voice.ogg",
+   "bytes": 106707,
+   "sha256": "eec26b7b31e9dfdc0bf249371ea4751d73b1c869af617cd6d8d8ac5694e53427",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 12.41,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.katrusya-sabbath.recoil.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.katrusya-sabbath.recoil.voice.ogg",
+   "bytes": 97813,
+   "sha256": "644c1888f5ab9d1644dc1b4b644ef4750edc1fafce8897ab321f2212526fc4fd",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 11.1,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.katrusya-sabbath.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.katrusya-sabbath.start.voice.ogg",
+   "bytes": 69374,
+   "sha256": "ae15f143288977a93bf8b2eb7ed2a0ad9783cbd5dfcc237a0f62ff9b6eaabb18",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 8.21,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.katrusya.bundle.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.katrusya.bundle.voice.ogg",
+   "bytes": 137164,
+   "sha256": "de2a9cd2d82ab5ec69b0f8a44a4fdb880d8551c5607cc924001984857fe9eec3",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 16.15,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.katrusya.pale.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.katrusya.pale.voice.ogg",
+   "bytes": 62334,
+   "sha256": "fd9615646417c76c73a34d0b5d5a97ec45e108c82ea36dcf0683a20738c52c3d",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 7.45,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.katrusya.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.katrusya.start.voice.ogg",
+   "bytes": 64579,
+   "sha256": "37d28a2175d7df9a152cf3b4aa92d769494e3fc54585a2586aeeaaed33c4596c",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 7.42,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.lantsyuzhikha.daughter.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.lantsyuzhikha.daughter.voice.ogg",
+   "bytes": 87076,
+   "sha256": "3c9fa37cf96b2b91baea2069f8fe61d3033e729a46f93e8ec7b2816adc65b60b",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 10.6,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.lantsyuzhikha.know-secret.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.lantsyuzhikha.know-secret.voice.ogg",
+   "bytes": 81092,
+   "sha256": "9c87f9cfbedffffb5e52dac7b6b8a082c0ac19974b632ecb9034fe95a0f36ed8",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 9.78,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.lantsyuzhikha.laugh.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.lantsyuzhikha.laugh.voice.ogg",
+   "bytes": 40994,
+   "sha256": "1e1c53325eb4f5945d8ea5a07eef5c265ef7da8af8dbb6988c6c4af6880b86c7",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 4.84,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.lantsyuzhikha.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.lantsyuzhikha.start.voice.ogg",
+   "bytes": 77126,
+   "sha256": "3d0e84274b54ec7d8cbbbb1e81aefd871bbe774cb551ce8cec1d624817c60cda",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 8.81,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.leshy.angry.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.leshy.angry.voice.ogg",
+   "bytes": 56050,
+   "sha256": "08478b95487c58974df21c7b32e377d8d3c683b8863c9dae0dfb5982db9dc8af",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 6.45,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.leshy.custom.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.leshy.custom.voice.ogg",
+   "bytes": 56092,
+   "sha256": "1912b0f3e115a5335e9cd06ca986c42c49bd5e57fbe2f1647f31a84ce3e02756",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 6.41,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.leshy.friend.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.leshy.friend.voice.ogg",
+   "bytes": 91004,
+   "sha256": "acf2f8df6e1573909572ddc6600618adb68e2d5a1bd0baa54dd4d65f73085e96",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 10.41,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.leshy.riddle-fail.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.leshy.riddle-fail.voice.ogg",
+   "bytes": 61551,
+   "sha256": "7a19e1e9da11b70c7646903f4e51e30751dbef614744fd039321ad4214af3892",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 7.05,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.leshy.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.leshy.start.voice.ogg",
+   "bytes": 61542,
+   "sha256": "117946a6519b41b2272388fb52419337f6d1ef5ab3af012b6972dc18ed139711",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 7.12,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.vodyanoy.deal.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.vodyanoy.deal.voice.ogg",
+   "bytes": 55518,
+   "sha256": "823de22dc115a555b31ca82bd2660b1020b2648e1dacc3ae5d3d9018a379f2e4",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 6.35,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.vodyanoy.farewell.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.vodyanoy.farewell.voice.ogg",
+   "bytes": 59384,
+   "sha256": "500f26f4f5b590b0e5b829625874b1e3ab1f9eab21cbc35df552ecbec41d8096",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 6.86,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.vodyanoy.kin.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.vodyanoy.kin.voice.ogg",
+   "bytes": 56700,
+   "sha256": "cd620d1618b6022471d0668afb05a605b005f0a1772df7195bbfdf21c63ab90a",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 6.56,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.vodyanoy.refused.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.vodyanoy.refused.voice.ogg",
+   "bytes": 49966,
+   "sha256": "361ae13580c7d36b5b0fb103a8937468bec5e5129cbfce00b7f79dbb7b616a60",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 5.56,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.vodyanoy.soaked.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.vodyanoy.soaked.voice.ogg",
+   "bytes": 92608,
+   "sha256": "08c0d022af5e8570c4ac697ead951d1eb76f899ff891daeaceeeb033d706a06f",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 10.94,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.vodyanoy.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.vodyanoy.start.voice.ogg",
+   "bytes": 92091,
+   "sha256": "e28d89dfa385e06bf0f4c47640183d33135d540d95c262c9526307a98c27fe83",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 10.85,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.vodyanoy.trick.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.vodyanoy.trick.voice.ogg",
+   "bytes": 47990,
+   "sha256": "3190b9def04529ffc2ed27cead4b8bdbf6224db97bb3e437c077ae52d16d729c",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 6.16,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.vodyanoy.wheel-paid.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.vodyanoy.wheel-paid.voice.ogg",
+   "bytes": 45450,
+   "sha256": "2a044e99057f474bd4d98baf15c66b5d9b0837449acc88a7320bc3021059e820",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 5.42,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.yavdokha.herb-fail.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.yavdokha.herb-fail.voice.ogg",
+   "bytes": 80815,
+   "sha256": "b78a627c52430ba6a1dac58e56c1b5ec975a1869ab24de01d0ad834ffd8af809",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 8.89,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.yavdokha.herb.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.yavdokha.herb.voice.ogg",
+   "bytes": 116954,
+   "sha256": "1e51ab896dc237a520b0b6db717dc8833495e8a4ae8b0a8716b97e2f4d3557a6",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 13.18,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.yavdokha.start.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.yavdokha.start.voice.ogg",
+   "bytes": 105595,
+   "sha256": "c6e42278c245dbf73514541ed968fa3f9fd688320308c66e040ce89411aa2631",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 12.53,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.dlg.yavdokha.who.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.dlg.yavdokha.who.voice.ogg",
+   "bytes": 107360,
+   "sha256": "fa9d943a22b5fb4f89039896f5020eb8c9a85084815e42948879a4fb63f50096",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 12.85,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
    "id": "wt.epilogue.dawn.voice",
    "status": "selected",
    "kind": "voice",
@@ -607,6 +2063,318 @@
     "aidar"
    ],
    "duration_s": 16.51,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.say.cellar.rest-mountain.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.say.cellar.rest-mountain.voice.ogg",
+   "bytes": 55552,
+   "sha256": "de30142a29c396b0fe54c1bd11ddf16ccd713596ccec19e1b89da8fb92aae528",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 5.65,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.say.forest.rest-mountain.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.say.forest.rest-mountain.voice.ogg",
+   "bytes": 55552,
+   "sha256": "f20a948940d9f750b5a24d322bf677f042720b568caf2e5f5f74621e37e1e308",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 5.65,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.say.mill.end-banished.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.say.mill.end-banished.voice.ogg",
+   "bytes": 99161,
+   "sha256": "6a15e60af11a94aa3722bc44ed5cea0e522a5362c95e6fbb85a739f503a72232",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 10.94,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.say.mill.end-deal.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.say.mill.end-deal.voice.ogg",
+   "bytes": 110489,
+   "sha256": "c8e0d5e0da9d2f8279435c3eda15602c87f6901a8cc8ecf81e7a66e515365820",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 12.28,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.say.mill.end-force.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.say.mill.end-force.voice.ogg",
+   "bytes": 102172,
+   "sha256": "777124ee9cb813bf2cca997ed7303599966dc059da0b6181c0768f3147084185",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 11.26,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.say.mill.end-kin.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.say.mill.end-kin.voice.ogg",
+   "bytes": 90134,
+   "sha256": "5be4235162c1e211edbbca078f0d25a23029a559eae120544a3030cd9ff6746f",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 10.04,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.say.mill.end-saved.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.say.mill.end-saved.voice.ogg",
+   "bytes": 67350,
+   "sha256": "d4a3851a1c26beacbfd01a16b90bb611735684e089aa068da5f3f26e82f40be1",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 7.38,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.say.mill.end-trick.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.say.mill.end-trick.voice.ogg",
+   "bytes": 93755,
+   "sha256": "cb6062d9eb61165be72a9ce1701302799554bb4210cae5167021fb6daa8aa589",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 10.4,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.say.mill.end-wheel.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.say.mill.end-wheel.voice.ogg",
+   "bytes": 75942,
+   "sha256": "9ca651542f8d14191f1d6b53015936c103222cf7db6cae2a45f2ca6299a1a503",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 8.05,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.say.mountain.salve-smell.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.say.mountain.salve-smell.voice.ogg",
+   "bytes": 63579,
+   "sha256": "af3809765bf2a868f71b62cb06d6d714a40f0da5ed83cf7868024e90fa567cf8",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 6.84,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.say.yard.rest-mill.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.say.yard.rest-mill.voice.ogg",
+   "bytes": 55552,
+   "sha256": "39dcda53aa84224cc24a0197a34da94a0b7442f5ed53a1717cbf8a36b04f6bfe",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 5.65,
+   "source": {
+    "tool": "tools/llm/voice.py",
+    "title": "Silero TTS v5 ru"
+   },
+   "transformations": [
+    "stress marks for names",
+    "peak level 0.89",
+    "pause 0.35 s between sentences"
+   ]
+  },
+  {
+   "id": "wt.say.yard.rest-mountain.voice",
+   "status": "selected",
+   "kind": "voice",
+   "file": "wt.say.yard.rest-mountain.voice.ogg",
+   "bytes": 55552,
+   "sha256": "84aa1852e9b5fa35c691afbe24f5412a59e6f6763f1bd30eda98edb79171210f",
+   "license": "cc-by-nc-sa-4.0",
+   "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
+   "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
+   "tags": [
+    "witches",
+    "narration",
+    "aidar"
+   ],
+   "duration_s": 5.65,
    "source": {
     "tool": "tools/llm/voice.py",
     "title": "Silero TTS v5 ru"

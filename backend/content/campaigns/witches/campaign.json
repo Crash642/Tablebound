@@ -418,7 +418,8 @@
       },
       {
        "op": "narrate",
-       "text_id": "wt.cellar.rest_mountain"
+       "text_id": "wt.cellar.rest_mountain",
+       "audio": "wt.say.cellar.rest-mountain.voice"
       }
      ]
     }
@@ -516,7 +517,8 @@
       },
       {
        "op": "narrate",
-       "text_id": "wt.forest.rest_mountain"
+       "text_id": "wt.forest.rest_mountain",
+       "audio": "wt.say.forest.rest-mountain.voice"
       }
      ]
     }
@@ -655,7 +657,8 @@
       },
       {
        "op": "narrate",
-       "text_id": "wt.mountain.salve_smell"
+       "text_id": "wt.mountain.salve_smell",
+       "audio": "wt.say.mountain.salve-smell.voice"
       }
      ],
      "condition": {
@@ -788,7 +791,8 @@
       },
       {
        "op": "narrate",
-       "text_id": "wt.yard.rest_mill"
+       "text_id": "wt.yard.rest_mill",
+       "audio": "wt.say.yard.rest-mill.voice"
       }
      ]
     },
@@ -807,7 +811,8 @@
       },
       {
        "op": "narrate",
-       "text_id": "wt.yard.rest_mountain"
+       "text_id": "wt.yard.rest_mountain",
+       "audio": "wt.say.yard.rest-mountain.voice"
       }
      ]
     }
@@ -918,7 +923,8 @@
      "ops": [
       {
        "op": "narrate",
-       "text_id": "wt.mill.end_deal"
+       "text_id": "wt.mill.end_deal",
+       "audio": "wt.say.mill.end-deal.voice"
       }
      ],
      "condition": {
@@ -933,7 +939,8 @@
      "ops": [
       {
        "op": "narrate",
-       "text_id": "wt.mill.end_kin"
+       "text_id": "wt.mill.end_kin",
+       "audio": "wt.say.mill.end-kin.voice"
       }
      ],
      "condition": {
@@ -948,7 +955,8 @@
      "ops": [
       {
        "op": "narrate",
-       "text_id": "wt.mill.end_wheel"
+       "text_id": "wt.mill.end_wheel",
+       "audio": "wt.say.mill.end-wheel.voice"
       }
      ],
      "condition": {
@@ -963,7 +971,8 @@
      "ops": [
       {
        "op": "narrate",
-       "text_id": "wt.mill.end_trick"
+       "text_id": "wt.mill.end_trick",
+       "audio": "wt.say.mill.end-trick.voice"
       }
      ],
      "condition": {
@@ -978,7 +987,8 @@
      "ops": [
       {
        "op": "narrate",
-       "text_id": "wt.mill.end_force"
+       "text_id": "wt.mill.end_force",
+       "audio": "wt.say.mill.end-force.voice"
       }
      ],
      "condition": {
@@ -993,7 +1003,8 @@
      "ops": [
       {
        "op": "narrate",
-       "text_id": "wt.mill.end_saved"
+       "text_id": "wt.mill.end_saved",
+       "audio": "wt.say.mill.end-saved.voice"
       }
      ],
      "condition": {
@@ -1008,7 +1019,8 @@
      "ops": [
       {
        "op": "narrate",
-       "text_id": "wt.mill.end_banished"
+       "text_id": "wt.mill.end_banished",
+       "audio": "wt.say.mill.end-banished.voice"
       }
      ],
      "condition": {

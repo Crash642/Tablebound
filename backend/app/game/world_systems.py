@@ -57,6 +57,8 @@ def world_view_fragments(state: Playthrough, role: Literal["public", "hero", "gm
             out["dialogue"] = {"session": s["id"], "step": s["step"], "npc": s["npc"], "hero": s["hero"],
                                "private": s["private"], "awaiting_check": s["awaiting_check"],
                                "speaker": r.get("speaker"), "text": r.get("text"),
+                               # U10: the line's voice-over; a private talk never reaches a shared screen at all
+                               **({"audio": r["audio"]} if r.get("audio") else {}),
                                "options": [dict(o) for o in opts]}
         else:   # another hero's private conversation: only the fact that it is going on (blocks the table)
             out["dialogue_busy"] = {"hero": s["hero"], "npc": s["npc"], "private": True}

@@ -159,7 +159,7 @@ def _render(tx: "Tx", session: dict[str, Any]) -> None:
         return unmet_reason(tx, o.condition, hero)
 
     session["render"] = {
-        "speaker": node.speaker, "text": node.text,
+        "speaker": node.speaker, "text": node.text, "audio": node.audio,
         "options": [{"id": o.id, "text": o.text,
                      "available": _available(tx, o, hero) and not (o.check is not None and _option_tried(tx, session, o, hero)),
                      "risky": o.check is not None, "done": bool(o.ops) and _option_done(tx, session, o),
