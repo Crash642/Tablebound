@@ -140,6 +140,107 @@ def report(q: Queue) -> None:
             (out / f"{job['id']}.json").write_text(res.read_text(encoding="utf-8"), encoding="utf-8")
 
 
+POLISH_SCHEMA = {
+    "type": "object", "required": ["findings"],
+    "properties": {"findings": {"type": "array", "maxItems": 40, "items": {
+        "type": "object", "required": ["id", "kind", "quote", "problem", "suggestion"],
+        "properties": {
+            "id": {"type": "string", "description": "номер текста в квадратных скобках, например T12"},
+            "kind": {"enum": ["typo", "grammar", "unclear_goal", "inconsistent", "tts_stress", "style", "empty_result"]},
+            "quote": {"type": "string", "description": "дословный фрагмент исходного текста (5–80 символов)"},
+            "problem": {"type": "string"},
+            "suggestion": {"type": "string", "description": "исправленный фрагмент, которым заменить quote"}}}}},
+}
+
+POLISH_SYSTEM = """Ты литературный редактор русскоязычной настольной ролевой игры. Тебе дают тексты, которые видит и
+слышит игрок (их озвучивает синтезатор речи). Найди только настоящие проблемы:
+- typo / grammar: опечатки, согласование, пунктуация, канцелярит;
+- unclear_goal: игрок не поймёт, что делать или что изменилось (подсказка задания, результат действия);
+- inconsistent: противоречие с каноном или с другим текстом из списка (имена, факты, кто где);
+- tts_stress: слово, где синтезатор вероятно ошибётся в ударении или омографе (замок, мука, атлас, орган…);
+  в suggestion поставь знак + перед ударной гласной (зам+ок);
+- style: текст выбивается из тона (современный сленг, англицизмы, казённость);
+- empty_result: результат действия пустой или ничего не сообщает.
+Не переписывай удачные тексты, не придумывай новых механик, не трогай имена собственные без причины.
+quote — дословная подстрока исходного текста. Если проблем нет, верни пустой список."""
+
+
+def _texts(cid: str) -> list[tuple[str, str, str]]:
+    """(label, json path, text) of every player-facing sentence of a campaign, in file order."""
+    out: list[tuple[str, str, str]] = []
+    skip = {"id", "ref", "icon", "image", "audio", "asset", "map_id", "kind", "type", "status", "ruleset"}
+
+    def walk(x, path: str, src: str) -> None:
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if k not in skip:
+                    walk(v, f"{path}/{k}", src)
+        elif isinstance(x, list):
+            for i, v in enumerate(x):
+                walk(v, f"{path}/{i}", src)
+        elif isinstance(x, str) and len(x) >= 12 and " " in x:
+            out.append((f"T{len(out) + 1}", f"{src}:{path}", x))
+
+    for src in ("campaign", "defs"):
+        walk(json.loads((CAMPAIGNS / cid / f"{src}.json").read_text(encoding="utf-8")), "", src)
+    return out
+
+
+def polish(cid: str, budget: int = 6500) -> dict:
+    from . import client
+
+    texts = _texts(cid)
+    batches, cur, size = [], [], 0
+    for t in texts:
+        if cur and size + len(t[2]) > budget:
+            batches.append(cur)
+            cur, size = [], 0
+        cur.append(t)
+        size += len(t[2]) + 12
+    if cur:
+        batches.append(cur)
+    by_id = {t[0]: t for t in texts}
+    canon = _canon(cid)
+    found, log = [], []
+    for i, batch in enumerate(batches, 1):
+        listing = "\n".join(f"[{lab}] {text}" for lab, _, text in batch)
+        user = f"Канон кампании:\n{canon}\n\nТексты ({i}/{len(batches)}):\n{listing}"
+        data, ans = None, None
+        for attempt in range(3):           # a truncated or broken answer is asked again (another seed)
+            ans = client.chat([{"role": "system", "content": POLISH_SYSTEM}, {"role": "user", "content": user}],
+                              schema=POLISH_SCHEMA, temperature=0.3, max_tokens=8000, timeout=1500, seed=17 + attempt)
+            try:
+                data = client.parse_json(ans.content) or {}
+                break
+            except ValueError:
+                print(f"{cid} batch {i}: unreadable answer (attempt {attempt + 1})", flush=True)
+        if data is None:
+            log.append({"batch": i, "texts": len(batch), "failed": True})
+            continue
+        log.append({"batch": i, "texts": len(batch), "seconds": round(getattr(ans, "seconds", 0) or 0, 1)})
+        for f in data.get("findings", []):
+            t = by_id.get(f.get("id", ""))
+            f["path"] = t[1] if t else None
+            f["text"] = t[2] if t else None
+            f["grounded"] = bool(t and f.get("quote") and f["quote"] in t[2])     # a mechanical check, not a verdict
+            found.append(f)
+        print(f"{cid} batch {i}/{len(batches)}: {len(data.get('findings', []))} findings", flush=True)
+    return {"campaign": cid, "texts": len(texts), "batches": log, "findings": found}
+
+
+def polish_report(results: list[dict]) -> None:
+    out = ROOT / "test-results" / "rework" / "llm"
+    out.mkdir(parents=True, exist_ok=True)
+    for r in results:
+        (out / f"polish-{r['campaign']}.json").write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
+        lines = [f"# Редактура «{r['campaign']}»: {len(r['findings'])} замечаний на {r['texts']} текстов", ""]
+        for f in r["findings"]:
+            mark = "" if f["grounded"] else " — ЦИТАТА НЕ НАЙДЕНА"
+            lines += [f"- **{f['kind']}** `{f['path']}`{mark}", f"  - было: «{f['quote']}»",
+                      f"  - стало: «{f['suggestion']}»", f"  - почему: {f['problem']}"]
+        (out / f"polish-{r['campaign']}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def main(argv: list[str]) -> None:
     q = Queue()
     cmd = argv[0] if argv else "report"
@@ -147,6 +248,9 @@ def main(argv: list[str]) -> None:
         print("\n".join(submit_plans(q)))
     elif cmd == "report":
         report(q)
+    elif cmd == "polish":
+        for c in argv[1:] or ["witches", "shadow_kingdom"]:
+            polish_report([polish(c)])
     else:
         raise SystemExit(__doc__)
 
