@@ -542,7 +542,8 @@
       },
       {
        "op": "narrate",
-       "text_id": "wt.forest.revive"
+       "text_id": "wt.forest.revive",
+       "audio": "wt.say.forest.revive.voice"
       }
      ]
     }
@@ -862,7 +863,8 @@
       },
       {
        "op": "narrate",
-       "text_id": "wt.yard.revive"
+       "text_id": "wt.yard.revive",
+       "audio": "wt.say.yard.revive.voice"
       }
      ]
     }

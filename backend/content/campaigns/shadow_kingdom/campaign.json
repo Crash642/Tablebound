@@ -596,7 +596,8 @@
       },
       {
        "op": "narrate",
-       "text_id": "sk.passages.revive"
+       "text_id": "sk.passages.revive",
+       "audio": "sk.say.passages.revive.voice"
       }
      ]
     }
@@ -905,7 +906,8 @@
       },
       {
        "op": "narrate",
-       "text_id": "sk.hall.revive"
+       "text_id": "sk.hall.revive",
+       "audio": "sk.say.hall.revive.voice"
       }
      ]
     }
