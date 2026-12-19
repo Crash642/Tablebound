@@ -11,7 +11,8 @@ import { v2, type LaunchItem, type SaveSummary } from '../api/v2';
 import { getLanguage, useT } from '../i18n';
 import { useLibraryIndex } from '../workshop/libraryIndex';
 import { exitFullscreen, useFullscreen } from './fullscreen';
-import { AuroraSky, CampaignArt, CampScene, HeroBadge, LogoMark } from './menu/art';
+import { CampaignArt, HeroIcon, LogoMark } from './menu/art';
+import { NightScene } from './menu/scene';
 import { Modal } from './menu/Modal';
 import { useMenuAudio } from './menu/useMenuAudio';
 import { linkTo, navigate, useRoute } from './router';
@@ -28,7 +29,10 @@ export function formatWhen(iso: string | undefined): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return new Intl.DateTimeFormat(getLanguage() === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(d);
+  // "17 December 2026, 01:30": the date, a comma and the time, as the D0 reference writes them (no Russian year mark)
+  const locale = getLanguage() === 'en' ? 'en-GB' : 'ru-RU';
+  const date = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(d).replace(/\s?\u0433\.$/, '');
+  return `${date}, ${new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(d)}`;
 }
 
 export function continueSave(s: SaveSummary) {
@@ -66,55 +70,68 @@ export function MainMenu({ modal }: { modal?: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [overlay, fs.on]);
 
+  const empty = saves.data !== undefined && !last;
+  const [brandA, brandB] = splitLogo(t('menu.logo'));
+
   return (
-    <div className="tb-menu" data-testid="main-menu" data-menu-audio={audio}>
-      <AuroraSky />
+    <div className={`tb-menu${empty ? ' tb-menu-empty' : ''}`} data-testid="main-menu" data-menu-audio={audio}>
+      <NightScene />
       <div className="tb-menu-frame" inert={overlay ? true : undefined}>
-        <header className="tb-logo">
-          <LogoMark />
-          <span id="menu-title" className="tb-logo-text">{t('menu.logo')}</span>
+        <section className="tb-scenery" aria-label={t('menu.scene_label')}>
+          <header className="tb-logo">
+            <LogoMark />
+            <span id="menu-title" className="tb-logo-text">{brandA}{brandB && <> <strong>{brandB}</strong></>}</span>
+          </header>
           {fs.available && (
             <button type="button" className="tb-fs-btn" onClick={fs.toggle} aria-pressed={fs.on} data-testid="menu-fullscreen"
               title={t(fs.on ? 'menu.fullscreen_off_hint' : 'menu.fullscreen_on_hint')}>
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d={fs.on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={fs.on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
               <span>{t(fs.on ? 'menu.fullscreen_off' : 'menu.fullscreen_on')}</span>
             </button>
           )}
-        </header>
-        <div className="tb-menu-grid">
-          <div className="tb-scene-col"><CampScene label={t('menu.scene_label')} /></div>
-          <main className="tb-menu-col" aria-labelledby="menu-title">
-            {saves.data === undefined && !saves.error && <div className="tb-card tb-save-card tb-skeleton" aria-busy="true">{t('common.loading')}</div>}
+        </section>
+        <main className="tb-menu-side" aria-labelledby="menu-title">
+          <div className="tb-menu-col">
+            {saves.data === undefined && !saves.error && <div className="tb-save-card tb-skeleton" aria-busy="true">{t('common.loading')}</div>}
             {last && <LastSave s={last} item={catalog.data?.find((i) => i.campaign_id === last.campaign_id)} more={list.length > 1} />}
-            {saves.data !== undefined && !last && (
-              <section className="tb-card tb-empty" data-testid="saves-empty">
-                <h2>{t('menu.empty.title')}</h2>
+            {empty && (
+              <section className="tb-empty" data-testid="saves-empty">
+                <h1>{t('menu.empty.title')}</h1>
                 <p>{t('menu.empty.text')}</p>
               </section>
             )}
             {saves.error !== undefined && !isMissing(saves.error) && <p className="tb-warn" role="alert">{t('menu.saves_unreadable')}</p>}
             <nav className="tb-menu-nav" aria-label={t('menu.nav')}>
-              <a className={`tb-tile${last ? '' : ' primary'}`} href="/start" onClick={linkTo('/start')} data-testid="menu-start">
-                <TileIcon kind="start" /><span><strong>{t('menu.start')}</strong><small>{t('menu.start.hint')}</small></span>
-              </a>
-              <a className="tb-tile" href="/workshop" onClick={linkTo('/workshop')} data-testid="menu-workshop">
-                <TileIcon kind="workshop" /><span><strong>{t('menu.workshop')}</strong><small>{t('menu.workshop.hint')}</small></span>
-              </a>
-              <a className="tb-tile small" href="/settings" onClick={linkTo('/settings')} data-testid="menu-settings">
-                <TileIcon kind="settings" /><strong>{t('menu.settings')}</strong>
-              </a>
-              <button type="button" className="tb-tile small" onClick={exit} data-testid="menu-exit">
-                <TileIcon kind="exit" /><strong>{t('menu.exit')}</strong>
-              </button>
+              <div className="tb-actions">
+                <a className={`tb-tile${empty ? ' primary' : ''}`} href="/start" onClick={linkTo('/start')} data-testid="menu-start">
+                  <span className="tb-tile-icon"><Glyph kind="start" /></span><span><strong>{t('menu.start')}</strong><small>{t('menu.start.hint')}</small></span>
+                </a>
+                <a className="tb-tile" href="/workshop" onClick={linkTo('/workshop')} data-testid="menu-workshop">
+                  <span className="tb-tile-icon"><Glyph kind="workshop" /></span><span><strong>{t('menu.workshop')}</strong><small>{t('menu.workshop.hint')}</small></span>
+                </a>
+              </div>
+              <div className="tb-utility">
+                <a className="tb-util" href="/settings" onClick={linkTo('/settings')} data-testid="menu-settings">
+                  <Glyph kind="settings" />{t('menu.settings')}
+                </a>
+                <button type="button" className="tb-util" onClick={exit} data-testid="menu-exit">
+                  <Glyph kind="exit" />{t('menu.exit')}
+                </button>
+              </div>
             </nav>
             {exitHint && <p className="tb-hint" role="status">{t('menu.exit_hint')}</p>}
-            <p className="tb-hint">{t('home.offline')}</p>
-          </main>
-        </div>
+          </div>
+        </main>
       </div>
       {overlay}
     </div>
   );
+}
+
+/** «TABLE BOUND» → «TABLE» and the accented «BOUND», as in the reference logo. */
+function splitLogo(text: string): [string, string] {
+  const at = text.lastIndexOf(' ');
+  return at > 0 ? [text.slice(0, at), text.slice(at + 1)] : [text, ''];
 }
 
 function heroLine(h: NonNullable<SaveSummary['heroes']>[number], className: (id: string) => string | undefined) {
@@ -128,31 +145,38 @@ function LastSave({ s, item, more }: { s: SaveSummary; item?: LaunchItem; more: 
   const when = formatWhen(s.saved_at);
   const heroes = (s.heroes ?? []).map((h) => ({ ...heroLine(h, (id) => idx.byId(id)?.name), alive: h.alive !== false }));
   return (
-    <section className="tb-card tb-save-card" data-testid="last-save" aria-label={t('menu.last_save')}>
+    <section className="tb-save-card" data-testid="last-save" aria-label={t('menu.last_save')}>
       <div className="tb-save-info">
-        <h2 className="tb-save-title">{s.campaign_name}</h2>
+        <h2 className="tb-save-title" title={s.campaign_name}>{s.campaign_name}</h2>
         {heroes.length > 0 && (
           <ul className="tb-heroes" aria-label={t('menu.heroes')}>
             {heroes.map((h, i) => (
               <li key={i} className={h.alive ? '' : 'fallen'}>
-                <HeroBadge seed={`${h.name}${h.cls ?? ''}`} />
-                <span className="tb-hero-name">{h.name}</span>
-                {h.cls && <span className="tb-hero-class">{h.cls}</span>}
+                <HeroIcon index={i} />
+                <span className="tb-hero-details">
+                  <strong className="tb-hero-name">{h.name}</strong>
+                  {h.cls && <span className="tb-hero-class">{h.cls}</span>}
+                </span>
               </li>
             ))}
           </ul>
         )}
-        <div className="tb-save-when"><span>{t('menu.last_save')}</span><strong data-testid="last-save-when">{when}</strong></div>
+        <div className="tb-save-when">
+          <Glyph kind="clock" />
+          <div><span>{t('menu.last_save')}</span><strong data-testid="last-save-when">{when}</strong></div>
+        </div>
         {item?.premise && <p className="tb-save-premise">{item.premise}</p>}
         <SaveProgress s={s} />
       </div>
       <div className="tb-save-side">
         <CampaignArt id={s.campaign_id ?? s.campaign_name} name={s.campaign_name} className="tb-cover tb-save-art" />
-        <button className="tb-btn primary big" autoFocus onClick={() => continueSave(s)} data-testid="continue">{t(s.progress?.outcome ? 'menu.view_ending' : 'menu.continue')}</button>
-        <button className="tb-btn big ghost" onClick={() => navigate('/?saves=all')} data-testid="other-saves" disabled={!more}
+        <button className="tb-btn primary tb-save-btn" autoFocus onClick={() => continueSave(s)} data-testid="continue">
+          <Glyph kind="play" />{t(s.progress?.outcome ? 'menu.view_ending' : 'menu.continue')}
+        </button>
+        <button className="tb-btn tb-save-btn tb-save-secondary" onClick={() => navigate('/?saves=all')} data-testid="other-saves" disabled={!more}
           title={more ? undefined : t('menu.no_other_saves')}>
           {t('menu.other_saves_btn')}
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <Glyph kind="chevron" />
         </button>
       </div>
     </section>
@@ -196,14 +220,18 @@ function SavesModal({ list, catalog }: { list: SaveSummary[]; catalog?: LaunchIt
   );
 }
 
-function TileIcon({ kind }: { kind: 'start' | 'workshop' | 'settings' | 'exit' }) {
-  const p = { stroke: 'currentColor', strokeWidth: 2, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+/** Line icons of the D0 reference (compass, workshop, settings, exit, play, chevron, clock). */
+function Glyph({ kind }: { kind: 'start' | 'workshop' | 'settings' | 'exit' | 'play' | 'chevron' | 'clock' }) {
+  const p = { stroke: 'currentColor', strokeWidth: 1.7, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
-    <svg className="tb-tile-icon" viewBox="0 0 32 32" aria-hidden="true">
-      {kind === 'start' && <><path {...p} d="M6 26 16 6l10 20Z" /><path {...p} d="M12 26l4-8 4 8" /></>}
-      {kind === 'workshop' && <><path {...p} d="M7 25 19 13" /><path {...p} d="M18 6a6 6 0 0 0 8 8l-4 4-8-8Z" /><path {...p} d="M5 27l3-1-2-2Z" /></>}
-      {kind === 'settings' && <><circle {...p} cx="16" cy="16" r="4" /><path {...p} d="M16 4v4M16 24v4M4 16h4M24 16h4M7.5 7.5l2.8 2.8M21.7 21.7l2.8 2.8M7.5 24.5l2.8-2.8M21.7 10.3l2.8-2.8" /></>}
-      {kind === 'exit' && <><path {...p} d="M13 6H7v20h6" /><path {...p} d="M17 11l5 5-5 5M22 16H11" /></>}
+    <svg className={`tb-glyph tb-glyph-${kind}`} viewBox="0 0 24 24" aria-hidden="true">
+      {kind === 'start' && <g {...p}><circle cx="12" cy="12" r="9" /><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z" /><path d="M12 3v2m0 14v2m9-9h-2M5 12H3" /></g>}
+      {kind === 'workshop' && <g {...p}><path d="m14.5 6 4.5 4.5M3 21l8-8m-4 3 3 3M12 3l9 9-3 3-9-9 3-3Z" /><path d="M4 6h3M5.5 4.5v3M17 19h4m-2-2v4" /></g>}
+      {kind === 'settings' && <g {...p}><path d="m9.6 3-.7 2.4-2 .9-2.2-1-2 3.4 1.8 1.7v2.3l-1.8 1.7 2 3.4 2.2-1 2 .9.7 2.3h4.1l.7-2.3 2-.9 2.2 1 2-3.4-1.8-1.7v-2.3l1.8-1.7-2-3.4-2.2 1-2-.9-.7-2.4H9.6Z" /><circle cx="11.65" cy="11.5" r="3.2" /></g>}
+      {kind === 'exit' && <path {...p} strokeWidth={1.8} d="M10 4H4v16h6m4-4 4-4-4-4m4 4H9" />}
+      {kind === 'play' && <path d="M8 5.5 19 12 8 18.5Z" fill="currentColor" />}
+      {kind === 'chevron' && <path {...p} strokeWidth={1.9} d="m9 5 7 7-7 7" />}
+      {kind === 'clock' && <g {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></g>}
     </svg>
   );
 }

@@ -49,7 +49,7 @@ export function StartGame() {
 const toMenu = () => navigate('/');
 
 function ModeIcon({ m }: { m: IconKind }) {
-  const p = { stroke: 'currentColor', strokeWidth: 2, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  const p = { stroke: 'currentColor', strokeWidth: 3.2, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
     <svg className="tb-mode-icon" viewBox="0 0 48 48" aria-hidden="true">
       {m === 'campaign' && <><path {...p} d="M10 8h22a6 6 0 0 1 6 6v26H16a6 6 0 0 1-6-6Z" /><path {...p} d="M10 34a6 6 0 0 1 6-6h22" /><path {...p} d="M18 15h12M18 21h8" /></>}
