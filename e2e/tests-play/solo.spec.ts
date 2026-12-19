@@ -166,7 +166,9 @@ test('solo PC: physical dice — invalid face refused in the UI, valid faces res
   await expect(card.getByTestId('roll-dice').locator('svg')).toHaveCount(n);
   const total = n + pend.modifier;
   await expect(card.getByTestId('roll-total')).toHaveText(String(total));
-  await expect(card.getByTestId('last-check-result')).toHaveText(total >= pend.target ? /Успех|Success/ : /Провал|Failure/);
+  // two or more ones fail any check whatever the total (the ruleset's double-one rule, audit C-ENG-01)
+  const verdict = n >= 2 ? /Полный провал|Fumble/ : total >= pend.target ? /Успех|Success/ : /Провал|Failure/;
+  await expect(card.getByTestId('last-check-result')).toHaveText(verdict);
   const after = await viewOf(request, pid);
   expect(after.view.pending).toBeNull();
   expect(after.revision).toBeGreaterThan(rev);
