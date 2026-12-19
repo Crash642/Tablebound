@@ -370,6 +370,42 @@ class Playthroughs:
             r = self._row(db, pid)
             return self.info(r), json.loads(r.state_json)
 
+    def log_window(self, pid: str, after_seq: int, upto_seq: int, max_rows: int = 512) -> tuple[list[dict], bool]:
+        """F09: the committed log entries of this playthrough with ``after_seq < seq <= upto_seq``, in seq order
+        (unfiltered — the caller applies the audience). Read from the command registry (each committed command
+        stores its whole log; seqs are contiguous across commits). Walks the newest commits first and stops at the
+        one holding ``after_seq + 1``, so after a resume (which rewinds the counter) only the current timeline is
+        read. ``complete`` is False when the kept registry tail no longer reaches back that far."""
+        if upto_seq <= after_seq:
+            return [], True
+        got: dict[int, dict] = {}
+        complete = False
+        seen = 0
+        with self.store.sm() as db:
+            q = (select(PlaythroughCommandRow.result_json).where(PlaythroughCommandRow.playthrough_id == pid)
+                 .order_by(PlaythroughCommandRow.revision.desc(), text("rowid DESC")))
+            for raw in db.scalars(q):
+                seen += 1
+                if seen > max_rows:
+                    break
+                try:
+                    res = json.loads(raw)
+                except ValueError:
+                    continue
+                if res.get("status") != "committed":
+                    continue
+                seqs = [e.get("seq") for e in res.get("log") or [] if isinstance(e, dict) and isinstance(e.get("seq"), int)]
+                if not seqs or min(seqs) > upto_seq:
+                    continue          # a commit newer than the rendered state (or one without entries)
+                for e in res["log"]:
+                    s = e.get("seq") if isinstance(e, dict) else None
+                    if isinstance(s, int) and after_seq < s <= upto_seq and s not in got:
+                        got[s] = e
+                if min(seqs) <= after_seq + 1:
+                    complete = True
+                    break
+        return [got[s] for s in sorted(got)], complete
+
     def version_of(self, pid: str) -> dict:
         with self.store.sm() as db:
             r = self._row(db, pid)

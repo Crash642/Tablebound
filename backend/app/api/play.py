@@ -486,6 +486,7 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
         if (info["test"] and p.kind != "pc") or (p.kind == "gm_remote" and info["mode"] != "gm"):
             await websocket.close(code=4403)
             return
+        since = msg.get("log_since")      # F09: a reconnecting client's last log seq (optional)
         conn = PConn(who=p, pid=pid, loop=asyncio.get_running_loop())
         svc.hub.attach(conn)
         if not await asyncio.to_thread(svc.pairing.is_active, p.device_id):   # revoked meanwhile
@@ -499,16 +500,14 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
             lv = await asyncio.to_thread(svc._lobby_view_or_none, pid, p, svc.hub.connected(pid))
             if lv is not None:
                 conn.push({"type": "lobby", "lobby": lv})
-            await resync()
+            await resync(since if isinstance(since, int) and not isinstance(since, bool) else None)
 
-        async def resync() -> None:
+        async def resync(since_seq: int | None = None) -> None:
+            # F09: the hub renders, adds the log this socket has not had and moves its cursor under one lock
             try:
-                snap = await asyncio.to_thread(svc.hub.snapshot_for, conn)
+                await asyncio.to_thread(svc.hub.resync, conn, since_seq)
             except StoreError as e:
                 conn.push({"type": "error", "error": e.body()["error"]})
-                return
-            conn.last_revision = max(conn.last_revision, snap["revision"])
-            conn.push(snap)
 
         async def sender() -> None:
             while True:

@@ -9,7 +9,8 @@ Connection
      same, so a reconnecting phone gets its own seat back with the current pending check).
 Server -> client
   {"type": "hello", "protocol": "play-1", "role", "playthrough_id", "device_id", "seat_id"}
-  {"type": "view", "revision", "status", "view", "log"}     # view = gm_view | public_view | hero_view (+ remote)
+  {"type": "view", "revision", "status", "view", "log", "log_seq"[, "log_reset"][, "log_gap"]}
+                                                            # view = gm_view | public_view | hero_view (+ remote)
   {"type": "lobby", "lobby"}                                # lobby view as this principal may see it
   {"type": "result", "result"}                              # answer to a WS command (same shape as REST)
   {"type": "error", "error": {"code", "message", "params"}}
@@ -17,6 +18,15 @@ Server -> client
 Client -> server
   {"type": "command", "command": {"command_id", "type", "expected_revision", "payload"}}
   {"type": "resync"}   {"type": "ping"}
+Log delivery (audit F09): every connection keeps a monotonic log cursor — the last log seq it was given.
+Each ``view`` carries EVERY log entry this viewer may read with ``cursor < seq <= log_seq`` (the rendered state's
+counter), read from the command registry and filtered by the same audience rule as before; the cursor then moves
+to ``log_seq``. So whatever the order in which commits and pushes interleave, a socket gets each visible entry once,
+in seq order, never ahead of the state it comes with. The first view of a connection starts the cursor at the
+current state (log empty, as before) unless the auth message carries ``"log_since": <last seq the client holds>``
+— then the entries after it are delivered first (a reconnect loses nothing the registry still keeps; ``log_gap``
+says when it no longer reaches back that far). ``log_reset`` marks a counter that went back (a resumed save): the
+client's older entries belong to the abandoned timeline.
 Revocation closes the socket with 4401. Pings, resyncs and idle never write to the database; views are sent
 only when the revision moved past what this connection already has (or on resync / reconnect).
 A light watcher reads only the revision column (1.5 s) so commands sent through other routes
@@ -134,6 +144,8 @@ class PConn:
     loop: asyncio.AbstractEventLoop
     queue: asyncio.Queue = field(default_factory=asyncio.Queue)
     last_revision: int = -1
+    log_cursor: int | None = None         # F09: the last log seq given to this socket (None: not started yet)
+    lock: threading.Lock = field(default_factory=threading.Lock)   # check + render + enqueue, one push at a time
 
     def push(self, msg: dict) -> None:
         try:
@@ -180,27 +192,64 @@ class PlayHub:
             c.push({"type": "_close", "code": code})
 
     # ------------------------------------------------------------------ push (any thread)
-    def snapshot_for(self, c: PConn, log: list[dict] | None = None) -> dict:
+    def _logged(self, c: PConn, info: dict, state: dict, msg: dict, legacy: list[dict] | None,
+                windows: dict[int, tuple[list[dict], bool]]) -> dict:
+        """The view message for this socket with its log: the visible entries after its cursor up to the state's
+        counter (the cursor moves). A state without a counter (a test reducer) keeps the committing command's log."""
+        upto = state.get("log_seq") if isinstance(state, dict) else None
+        if not isinstance(upto, int):
+            return dict(msg, log=visible_log(legacy or [], audience_of(c.who, info, state)))
+        extra: dict[str, Any] = {}
+        cur = c.log_cursor
+        if cur is None:
+            cur = upto
+        elif cur > upto:                  # the counter went back (a resumed save): start again from the state
+            cur = upto
+            extra["log_reset"] = True
+        if cur not in windows:
+            windows[cur] = self.plays.log_window(c.pid, cur, upto)
+        entries, complete = windows[cur]
+        if not complete:
+            extra["log_gap"] = True
+        c.log_cursor = upto
+        return dict(msg, log=visible_log(entries, audience_of(c.who, info, state)), log_seq=upto, **extra)
+
+    def resync(self, c: PConn, since: int | None = None) -> dict | None:
+        """The connection's current view (connect, ``resync``, the revision watcher): the state with the log the
+        socket has not had yet. ``since``: on connect, the last seq the client already holds (a reconnect)."""
         info, state = self.plays.load(c.pid)
         version = self.plays.version_of(c.pid)
-        return render(self.plays, c.who, info, state, version, log)
+        with c.lock:
+            if info["revision"] < c.last_revision:
+                return None               # a newer state was pushed meanwhile: an older one never follows it
+            if since is not None and c.log_cursor is None and since >= 0:
+                c.log_cursor = since
+            msg = self._logged(c, info, state, render(self.plays, c.who, info, state, version), None, {})
+            c.last_revision = max(c.last_revision, info["revision"])
+            c.push(msg)
+        return msg
 
     def publish(self, pid: str, log: list[dict] | None = None, force: bool = False) -> None:
+        """Push the current state to every socket of this playthrough that does not have it yet (``force``: to
+        all). ``log`` is only used for a state without a log counter (test reducers); the engine's log is read from
+        the registry per socket (F09), so a push that comes late or is skipped never loses entries."""
         conns = self.conns(pid)
         if not conns:
             return
         info, state = self.plays.load(pid)
         version = self.plays.version_of(pid)
         cache: dict[Any, dict] = {}
+        windows: dict[int, tuple[list[dict], bool]] = {}
         for c in conns:
-            if not force and info["revision"] <= c.last_revision:
-                continue
-            key = (c.who.kind, c.who.lan, c.who.device_id if c.who.kind != "pc" else None)
-            msg = cache.get(key)
-            if msg is None:
-                msg = cache[key] = render(self.plays, c.who, info, state, version, log)
-            c.last_revision = info["revision"]
-            c.push(msg)
+            with c.lock:
+                if info["revision"] < c.last_revision or (not force and info["revision"] == c.last_revision):
+                    continue      # never an older state after a newer one (concurrent pushes)
+                key = (c.who.kind, c.who.lan, c.who.device_id if c.who.kind != "pc" else None)
+                view = cache.get(key)
+                if view is None:
+                    view = cache[key] = render(self.plays, c.who, info, state, version)
+                c.last_revision = max(c.last_revision, info["revision"])
+                c.push(self._logged(c, info, state, view, log, windows))
 
     def publish_all(self) -> None:
         """The computer's shared settings changed (display, language): every open game view is sent again."""
