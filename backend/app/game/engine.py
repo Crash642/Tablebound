@@ -39,6 +39,7 @@ from app.game import combat as combat_mod
 from app.game import effects as fx
 from app.game import enemy_ai
 from app.game import grid
+from app.game import visibility
 from app.game.catalog import (
     AbilityDef, Catalog, ClassDef, Condition, ConsumableDef, Definition, EncounterDef, EnemyDef, GearDef,
     HeroTemplateDef, Interaction, NpcDef, ToolDef, WeaponDef, WorldObjectDef, ability_context,
@@ -468,26 +469,15 @@ class Tx:
         return self.ctx.ruleset.combat.adjacent
 
     # -- visibility ------------------------------------------------------------------
+    # the one policy lives in app.game.visibility (audit F05): views, offered actions and command checks agree
     def explored(self, x: int, y: int, scene_id: str | None = None) -> bool:
-        ss = self.pt.scenes.get(scene_id or self.pt.scene or "")
-        if ss is None:
-            return False
-        if not ss.explored:
-            return True   # no-grid scene
-        return ss.explored[y][x] == "1"
+        return visibility.cell_explored(self.pt, scene_id or self.pt.scene or "", x, y)
 
     def is_secret_char(self, ch: Character) -> bool:
-        if ch.side == "hero":
-            return False
-        if ch.hidden:
-            return True
-        c = ch.pos.cell()
-        return c is not None and not self.explored(c[0], c[1], ch.pos.scene)
+        return visibility.character_secret(self.pt, ch)
 
     def is_secret_obj(self, obj: ObjectState) -> bool:
-        if obj.hidden or obj.removed:
-            return True
-        return obj.x is not None and obj.y is not None and not self.explored(obj.x, obj.y)
+        return visibility.object_secret(self.pt, obj)
 
     # -- geometry --------------------------------------------------------------------
     def space(self, mover: str | None, include_hidden: bool = True) -> grid.Space | None:
@@ -498,8 +488,8 @@ class Tx:
         for obj in self.scene_state().objects.values():
             if obj.removed or obj.x is None or obj.y is None or obj.kind != "world_object":
                 continue
-            if not include_hidden and obj.hidden:
-                continue
+            if not include_hidden and self.is_secret_obj(obj):
+                continue        # F05: an object a player cannot see (hidden or under the fog) is bumped into
             d = self.ctx.catalog.defs.get(obj.ref)
             if isinstance(d, WorldObjectDef):
                 if d.blocks_movement.get(obj.state, False):
@@ -1461,7 +1451,7 @@ def _fire_trap(tx: Tx, ch: Character, trap: ObjectState) -> None:
 
 def _scene_object(tx: Tx, obj_id: str, ch: Character) -> ObjectState:
     obj = tx.scene_state().objects.get(obj_id)
-    if obj is None or obj.removed or obj.hidden:
+    if obj is None or tx.is_secret_obj(obj):       # F05: an unseen object is refused like a missing one
         raise EngineReject("unknown_object", "no such object here")
     if obj.x is not None and tx.distance(ch.pos.cell(), (obj.x, obj.y)) > 1:  # type: ignore[arg-type]
         raise EngineReject("too_far", "the object is not adjacent")
@@ -1568,7 +1558,7 @@ def _visible_situation(tx: Tx, ch: Character, skip: str) -> dict[str, tuple[str,
     sc = tx.pt.scenes.get(tx.pt.scene or "")
     out: dict[str, tuple[str, frozenset[str]]] = {}
     for oid, o in (sc.objects.items() if sc else ()):
-        if oid == skip or o.hidden or o.removed or o.kind == "loose":
+        if oid == skip or tx.is_secret_obj(o) or o.kind == "loose":
             continue
         od = tx.ctx.catalog.defs.get(o.ref)
         if not isinstance(od, WorldObjectDef):
@@ -2453,8 +2443,9 @@ def interaction_options(pt: Playthrough, ctx: EngineContext, hero_id: str, obj_i
     sc = pt.scenes.get(pt.scene or "")
     obj = sc.objects.get(obj_id) if sc else None
     d = ctx.catalog.defs.get(obj.ref) if obj else None
-    if obj is None or obj.hidden or obj.removed or not isinstance(d, WorldObjectDef) or hero_id not in pt.characters:
-        return []
+    if (obj is None or visibility.object_secret(pt, obj) or not isinstance(d, WorldObjectDef)
+            or hero_id not in pt.characters):
+        return []      # F05: nothing is offered for an object the hero cannot see
     tx = Tx(pt, ctx)   # read-only use
     ch = pt.characters[hero_id]
     out: list[dict[str, Any]] = []
@@ -2582,8 +2573,8 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
         return reach(lambda m: tx.distance(m, cell) <= rng)
 
     for oid, obj in sc.objects.items():
-        if obj.hidden or obj.removed:
-            continue
+        if tx.is_secret_obj(obj):
+            continue        # F05: the same visibility as the view's objects (hidden, removed or under the fog)
         cell = (obj.x, obj.y) if obj.x is not None else None
         entry: dict[str, Any] = {"interactions": [], "take": []}
         d = ctx.catalog.defs.get(obj.ref)
@@ -2635,7 +2626,6 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
     # exits: a hero travels from the exit area (hero_at_point); one the hero sees but stands away from gets the
     # same «go there» destinations as a too-far object
     if sp is not None and block is None:
-        from app.game.views import _explored
         m = tx.map()
         for t in ctx.version.campaign.transitions:
             if t.from_scene == pt.scene:
@@ -2645,7 +2635,7 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
             else:
                 continue
             c = _point_cell(m, pid)
-            if c is None or not _explored(pt, pt.scene, *c) or hero_at_point(tx, ch, c):
+            if c is None or not visibility.cell_explored(pt, pt.scene, *c) or hero_at_point(tx, ch, c):
                 continue
             if r := reach(lambda cell, c=c: grid.at_point(sp, cell, c)):
                 out["exits"][t.id] = r

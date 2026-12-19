@@ -31,6 +31,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Iterable
 
 from app.game import effects as fx
+from app.game import visibility as vis
 from app.game.state import Character, LogEntry, ObjectState, Playthrough
 
 if TYPE_CHECKING:
@@ -51,24 +52,15 @@ def visible_logs(logs: Iterable[LogEntry], viewer: str) -> list[dict[str, Any]]:
 
 
 def _explored(pt: Playthrough, scene: str | None, x: int | None, y: int | None) -> bool:
-    if scene is None or x is None or y is None:
-        return True
-    ss = pt.scenes.get(scene)
-    if ss is None or not ss.explored:
-        return True
-    return ss.explored[y][x] == "1"
+    return vis.cell_explored(pt, scene, x, y)
 
 
 def _char_visible(pt: Playthrough, ch: Character) -> bool:
-    if ch.pos.scene != pt.scene:
-        return False
-    if ch.side == "hero":
-        return True
-    return not ch.hidden and _explored(pt, ch.pos.scene, ch.pos.x, ch.pos.y)
+    return vis.character_visible(pt, ch)
 
 
 def _obj_visible(pt: Playthrough, o: ObjectState) -> bool:
-    return not o.hidden and not o.removed and _explored(pt, pt.scene, o.x, o.y)
+    return vis.object_visible(pt, o)
 
 
 def _statuses(ch: Character) -> list[dict[str, Any]]:

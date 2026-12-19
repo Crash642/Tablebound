@@ -93,6 +93,10 @@ def test_g02_voluntary_end_turn_is_single():
 
 def test_g02_movement_rules():
     pt, ctx = two_heroes()
+    # F05: the locked door (6,2) is still under the fog — a move onto it is not refused for a reason that shows it
+    assert rejected(pt, ctx, {"type": "move", "hero": "ann", "x": 6, "y": 2}).rejection.code != "object_blocks"
+    pt = pt.model_copy(deep=True)            # the heroes have seen the doorway (D26 explains VISIBLE destinations)
+    pt.scenes["s1"].explored = [r[:6] + "1" + r[7:] if y == 2 else r for y, r in enumerate(pt.scenes["s1"].explored)]
     rejected(pt, ctx, {"type": "move", "hero": "ann", "x": 7, "y": 2}, "unreachable")   # locked door blocks the way
     rejected(pt, ctx, {"type": "move", "hero": "ann", "x": 6, "y": 2}, "object_blocks")  # D26: onto the locked door
     rejected(pt, ctx, {"type": "move", "hero": "ann", "x": 1, "y": 1}, "occupied")   # bob stands there
