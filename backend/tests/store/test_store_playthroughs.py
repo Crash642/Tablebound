@@ -230,3 +230,36 @@ def test_q20_registry_keeps_a_bounded_tail_and_a_late_duplicate_never_reapplies(
         plays.apply(p, first, GM)                                       # trimmed + old revision: never applied twice
     assert plays.load(p)[1]["counter"] == 40
     assert plays.apply(p, recent, GM)["replayed"]                       # still in the tail
+
+
+
+def test_c_srv_05_refusals_at_one_revision_are_bounded_and_a_payload_is_capped(plays, monkeypatch):
+    """C-SRV-05: a phone spamming refused commands while the revision stands still (a pause, a finished game) keeps
+    at most REJECTED_TAIL registry rows; the newest refusal is still answered from the registry; an oversized
+    payload is refused before it reaches the store."""
+    import app.store.playthroughs as mod
+    from app.store.db import PlaythroughCommandRow
+    from pydantic import ValidationError
+    from sqlalchemy import func, select
+
+    monkeypatch.setattr(mod, "REJECTED_TAIL", 5)
+    p = new(plays)["id"]
+    plays.apply(p, cmd("inc", 0, by=1), GM)
+    for _ in range(40):
+        assert plays.apply(p, cmd("nope", 1), GM)["status"] == "rejected"
+    last = cmd("nope", 1, cid="cmd-last-refusal")
+    plays.apply(p, last, GM)
+    with plays.store.sm() as db:
+        rows = db.scalar(select(func.count()).select_from(PlaythroughCommandRow)
+                         .where(PlaythroughCommandRow.playthrough_id == p))
+    assert rows == 1 + 5                                                # the commit + the newest five refusals
+    assert plays.apply(p, last, GM)["replayed"]
+    plays.save_and_finish(p)
+    for _ in range(20):                                                 # a finished game refuses everything
+        assert plays.apply(p, cmd("inc", 1, by=1), GM)["error"]["code"] == "playthrough_finished"
+    with plays.store.sm() as db:
+        rows = db.scalar(select(func.count()).select_from(PlaythroughCommandRow)
+                         .where(PlaythroughCommandRow.playthrough_id == p))
+    assert rows <= 1 + 5
+    with pytest.raises(ValidationError):
+        cmd("inc", 1, blob="x" * (mod.PAYLOAD_MAX_BYTES + 1))

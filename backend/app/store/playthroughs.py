@@ -25,8 +25,8 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import func, select
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.store.db import (
@@ -63,6 +63,11 @@ EDITOR_TEST_PREFIXES = ("__test__.", "~test~")
 # committed command every COMMAND_PRUNE_EVERY revisions (inside the same transaction) and at save.
 COMMAND_TAIL = 256
 COMMAND_PRUNE_EVERY = 64
+# C-SRV-05: refusals do not move the revision, so the tail above never trims them. At most REJECTED_TAIL refusals
+# are kept per revision (the newest); an older trimmed refusal sent again is simply judged again on the same state.
+# A command's payload is bounded too (the reducer parses it under the store lock).
+REJECTED_TAIL = 64
+PAYLOAD_MAX_BYTES = 64 * 1024
 
 
 class PlayCommand(BaseModel):
@@ -71,6 +76,13 @@ class PlayCommand(BaseModel):
     type: str = Field(min_length=1, max_length=64)
     expected_revision: int = Field(ge=0)
     payload: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("payload")
+    @classmethod
+    def _bounded(cls, v: dict[str, Any]) -> dict[str, Any]:
+        if len(json.dumps(v, ensure_ascii=False, default=str).encode()) > PAYLOAD_MAX_BYTES:
+            raise ValueError(f"payload is larger than {PAYLOAD_MAX_BYTES} bytes")
+        return v
 
 
 @dataclass
@@ -407,7 +419,7 @@ class Playthroughs:
             if r.status != "active":
                 result = {"command_id": cmd.command_id, "status": "rejected", "revision": r.revision,
                           "error": {"code": "playthrough_finished", "message": "Прохождение завершено"}}
-                self._record(db, pid, cmd, h, actor, r.revision, result)
+                self._record_rejection(db, pid, cmd, h, actor, r.revision, result)
                 db.commit()
                 return result
             ctx = PlayCtx(playthrough_id=pid, command_id=cmd.command_id,
@@ -418,7 +430,7 @@ class Playthroughs:
                 code, msg = out.rejected or ("rejected", "")
                 result = {"command_id": cmd.command_id, "status": "rejected", "revision": r.revision,
                           "error": {"code": code, "message": msg}}
-                self._record(db, pid, cmd, h, actor, r.revision, result)
+                self._record_rejection(db, pid, cmd, h, actor, r.revision, result)
                 db.commit()
                 return result
             r.revision += 1
@@ -440,6 +452,20 @@ class Playthroughs:
         for c in old:
             db.delete(c)
         return len(old)
+
+    @classmethod
+    def _record_rejection(cls, db: Session, pid: str, cmd: PlayCommand, h: str, actor: Actor, rev: int,
+                          result: dict) -> None:
+        """C-SRV-05: record a refusal, keeping only the newest REJECTED_TAIL refusals of this revision."""
+        cls._record(db, pid, cmd, h, actor, rev, result)
+        db.flush()
+        rows = db.scalars(select(PlaythroughCommandRow).where(
+            PlaythroughCommandRow.playthrough_id == pid, PlaythroughCommandRow.revision == rev,
+            PlaythroughCommandRow.result_json.like('%"status": "rejected"%'))
+            .order_by(text("rowid DESC"))).all()        # insertion order (SQLite): the newest first
+        for old in rows[REJECTED_TAIL:]:
+            if old.command_id != cmd.command_id:
+                db.delete(old)
 
     @staticmethod
     def _record(db: Session, pid: str, cmd: PlayCommand, h: str, actor: Actor, rev: int, result: dict) -> None:
