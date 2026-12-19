@@ -112,7 +112,10 @@ def allowed_classes(version: dict) -> list[dict]:
         d = defs.get(cid) or {}
         if d.get("kind") == "class" and d.get("status", "supported") == "supported":
             out.append({"id": cid, "name": d.get("name", cid), "limit": party["class_limits"].get(cid),
-                        "stat_mods": dict(d.get("stat_mods") or {})})   # D13: the form shows each class minimum
+                        "stat_mods": dict(d.get("stat_mods") or {}),    # D13: the form shows each class minimum
+                        # U04: the class card — the player-facing text and how the class fights (never the reference)
+                        "flavor": d.get("flavor", ""), "weapon_categories": list(d.get("weapon_categories") or []),
+                        "hp_bonus": int(d.get("hp_bonus") or 0)})
     return out
 
 

@@ -199,6 +199,39 @@ button.big { min-height: 48px; font-size: 17px; width: 100%; }
 .host-tools:hover, .host-tools:focus-visible { opacity: 1; }
 .host-tools.waiting { opacity: 1; border-color: #f5c542; box-shadow: 0 0 0 3px rgba(245, 197, 66, 0.25); }
 @media (prefers-reduced-motion: reduce) { .host-tools { transition: none; } }
+/* U04: the hero is picked from cards (class glyph, role, numbers), then named */
+.hero-pick h3, .hero-picked h3 { margin: 0; }
+.hero-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 8px; }
+.hero-card { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035); text-align: left; color: inherit; font: inherit; }
+.hero-card.off { opacity: 0.6; }
+.hero-card.picked { border-color: rgba(208, 166, 64, 0.55); }
+.hero-card-custom { cursor: pointer; border-style: dashed; justify-content: center; min-height: 96px; }
+.hero-card-custom:hover, .hero-card-custom:focus-visible { border-color: rgba(208, 166, 64, 0.7); }
+.hero-card-head { display: flex; align-items: center; gap: 10px; }
+.hero-card-head > span:not(.hero-glyph) { display: flex; flex-direction: column; min-width: 0; }
+.hero-glyph { flex: 0 0 auto; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: #1d2633; border: 1px solid rgba(208, 166, 64, 0.45); color: #f3e2b3; font-size: 22px; font-weight: 700; }
+.hero-role { color: var(--fg, #e8edf3); }
+.hero-card-actions { justify-content: space-between; align-items: center; margin-top: auto; padding-top: 4px; }
+.hero-card-actions button.link { background: none; border: 0; padding: 4px 0; color: var(--accent, #9cc7ff); text-decoration: underline; cursor: pointer; }
+.hero-more { display: flex; flex-direction: column; gap: 4px; }
+.hero-more p { margin: 0; }
+.hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 8px; margin: 2px 0; }
+.hero-stats div { display: flex; justify-content: space-between; gap: 4px; font-size: 13px; }
+.hero-stats dt { color: var(--muted, #9aa6b5); }
+.hero-stats dd { margin: 0; font-weight: 700; }
+.ok-text { color: var(--ok, #7fd18b); }
+.hero-picked { align-items: center; gap: 8px; }
+.class-pick { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.class-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+.class-card { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.class-card > span:last-child { display: flex; flex-direction: column; }
+.class-card.on { border-color: rgba(208, 166, 64, 0.8); background: rgba(208, 166, 64, 0.08); }
+.class-card.off { opacity: 0.55; cursor: not-allowed; }
+.class-card input { position: absolute; opacity: 0; pointer-events: none; }
+.class-card:focus-within { outline: 2px solid var(--accent, #9cc7ff); outline-offset: 1px; }
+@media (max-width: 520px) { .hero-cards, .class-cards { grid-template-columns: 1fr; } }
 .template-card { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, 0.03); }
 .template-card p { margin: 0; }
 .fit-chip { align-self: flex-start; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }

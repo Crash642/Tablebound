@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildBeats, concernsMe, isMinor } from '../src/game/results';
-import type { LogEntry } from '../src/game/types';
+import { beatLines, buildBeats, concernsMe, isMinor, silent } from '../src/game/results';
+import type { GameView, LogEntry } from '../src/game/types';
 
 // 0.3.0 rework U18: «I attacked and lost HP» — the stream must read as two actions in order, each with its own cause.
 const L = (seq: number, kind: string, data: Record<string, unknown> = {}): LogEntry => ({ seq, kind, data });
@@ -47,5 +47,32 @@ describe('result beats', () => {
     expect(isMinor(read[0])).toBe(false);
     const eq = buildBeats([L(1, 'equipped', { hero: 'ann', item: 'x' })], 0, enemy);
     expect(isMinor(eq[0])).toBe(true);
+  });
+
+  it('taking a seen item is a short reaction; a reward found by a search is a result card', () => {
+    const take = buildBeats([L(1, 'item_taken', { hero: 'ann', item: 'pot' }), L(2, 'item_gained', { hero: 'ann', item: 'pot', told: true })], 0, enemy);
+    expect(isMinor(take[0])).toBe(true);
+    const found = buildBeats([L(1, 'interact_attempt', { hero: 'ann', action: 'search' }),
+      L(2, 'item_gained', { hero: 'ann', item: 'bone' })], 0, enemy);
+    expect(isMinor(found[0])).toBe(false);
+  });
+
+  it('a beat with nothing to tell is not announced; «nothing new» after a search is', () => {
+    const view = { heroes: [], enemies: [], npcs: [], names: {} } as unknown as GameView;
+    const nameOf = (id: string) => ({ name: id });
+    const t = (k: string) => k;
+    const quiet = buildBeats([L(1, 'moved', { hero: 'ann' }), L(2, 'enemy_moved_hidden', {}), L(3, 'status_ended', { character: 'ann' })], 0, enemy);
+    // a world beat whose only entry has no line of its own
+    const empty = { ...quiet[0], entries: [] };
+    expect(silent(view, empty, nameOf as never, t as never)).toBe(true);
+    const search = buildBeats([L(1, 'interact_attempt', { hero: 'ann', action: 'search' }),
+      L(2, 'interaction_result', { hero: 'ann', nothing_visible: true })], 0, enemy);
+    expect(silent(view, search[0], nameOf as never, t as never)).toBe(false);
+    // a key lying on the ground, picked up by its «take» interaction, names the key
+    const key = buildBeats([L(1, 'interacted', { hero: 'ann', object: 'k', action: 'take' }),
+      L(2, 'item_gained', { hero: 'ann', item: 'key.rusty', told: true }),
+      L(3, 'interaction_result', { hero: 'ann', object: 'k', nothing_visible: false })], 0, enemy);
+    expect(silent(view, key[0], nameOf as never, t as never)).toBe(false);
+    expect(beatLines(view, key[0], nameOf as never, t as never).lines).toEqual(['log.item_gained']);
   });
 });

@@ -35,7 +35,7 @@ export function Die({ value, sides = 6, size = 46, tone = 'plain', rolling = fal
 }
 
 /** Reduced motion: the computer's own setting (data-motion on <html>, see i18n applyMotion) or the system one. */
-const reduced = () => typeof window !== 'undefined' && (document.documentElement.dataset.motion === 'reduce'
+export const reduced = () => typeof window !== 'undefined' && (document.documentElement.dataset.motion === 'reduce'
   || document.documentElement.dataset.dice === 'still'
   || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
@@ -166,48 +166,6 @@ export function CheckResult({ view, entry, logs, nameOf, compact, animate, onSet
 /** Commands that may roll: while one is on its way the card says «rolling…» (no fake result). */
 export const ROLLING_COMMANDS = new Set(['attack', 'interact', 'use_ability', 'use_item', 'revive', 'dialogue_choose', 'roll']);
 
-export function RollQueue({ view, logs, heroIds, nameOf, waiting }: { view: GameView; logs: LogEntry[]; heroIds: string[]; nameOf: NameOf; waiting: boolean }) {
-  const t = useT();
-  // results that arrive while this screen is open; the history before it is in the journal
-  const start = useRef<number>(logs.reduce((m, e) => Math.max(m, e.seq), 0));
-  const [done, setDone] = useState<Set<number>>(() => new Set());
-  const [animated, setAnimated] = useState<Set<number>>(() => new Set());
-  const queue = useMemo(() => {
-    const mine: LogEntry[] = [], aboutMine: LogEntry[] = [];
-    for (const e of logs) {
-      if (e.kind !== 'check' || e.seq <= start.current || done.has(e.seq)) continue;
-      const actor = String(e.data.actor ?? '');
-      if (heroIds.includes(actor)) mine.push(e);
-      else if (typeof e.data.against === 'string' && heroIds.includes(e.data.against)) aboutMine.push(e);
-      else if (typeof e.data.on === 'string' && heroIds.includes(e.data.on)) aboutMine.push(e);   // an ally's roll on my hero
-    }
-    return [...mine, ...aboutMine];
-  }, [logs, heroIds, done]);
-  const cur = queue[0] ?? null;
-  const ownCur = !!cur && heroIds.includes(String(cur.data.actor ?? ''));
-  const hostile = !!cur && !ownCur && typeof cur.data.against === 'string';
-  if (!cur) {
-    return waiting ? (
-      <section className="roll-card waiting" data-testid="roll-waiting" role="status" aria-live="polite">
-        <span className="dice-row"><Die value={null} rolling /><Die value={null} rolling /></span>
-        <span>{t('roll.waiting')}</span>
-      </section>
-    ) : null;
-  }
-  const animate = ownCur && cur.data.source !== 'physical' && !animated.has(cur.seq) && !reduced();
-  const next = () => setDone((s) => new Set(s).add(cur.seq));
-  return (
-    <section className={`roll-card ${ownCur ? 'own' : 'other'}`} data-testid="roll-card" data-own={ownCur ? '1' : '0'} aria-live="polite"
-      onClick={() => animate && setAnimated((s) => new Set(s).add(cur.seq))}>
-      <CheckResult key={cur.seq} view={view} entry={cur} logs={logs} nameOf={nameOf} compact={!ownCur} against={hostile} animate={animate}
-        onSettled={() => setAnimated((s) => (s.has(cur.seq) ? s : new Set(s).add(cur.seq)))}
-        action={<button className="roll-next primary" onClick={(e) => { e.stopPropagation(); next(); }} data-testid="roll-next">
-          {queue.length > 1 ? t('roll.next', { n: queue.length - 1 }) : t('roll.ok')}
-        </button>} />
-    </section>
-  );
-}
-
 // ------------------------------------------------------------------ physical dice
 
 /** «Roll N dice»: the hero's owner taps the face of each real die (no keyboard), confirms once; the server applies
@@ -283,35 +241,4 @@ export function LastCheck({ view, logs, nameOf }: { view: GameView; logs: LogEnt
   );
 }
 
-// ------------------------------------------------------------------ what an action without a roll did
 
-const QUIET = new Set(['moved', 'turn_started', 'end_turn', 'round_started', 'started', 'check_pending', 'narrative',
-  'scene_entered', 'transition_proposed', 'dialogue_started', 'dialogue_choice', 'enemy_spotted', 'combat_started']);
-
-/** Night task §2: the visible result of the player's own action that needed no roll (an item taken, a door unlocked,
- * a potion drunk, equipment changed): one short card from the server's own log lines, gone after a few seconds or
- * with the next action. A check's result has its roll card instead. */
-export function ActionFeedback({ view, entries, nameOf, onDone }: { view: GameView; entries: LogEntry[]; nameOf: NameOf; onDone: () => void }) {
-  const t = useT();
-  const lines = useMemo(() => {
-    const out: string[] = [];
-    for (const e of entries) {
-      if (QUIET.has(e.kind)) continue;
-      const l = logLine(view, e, nameOf, t);
-      if (l && !out.includes(l)) out.push(l);
-    }
-    return out;
-  }, [entries, view, nameOf, t]);
-  useEffect(() => {
-    if (!lines.length) return;
-    const id = window.setTimeout(onDone, 6000);
-    return () => window.clearTimeout(id);
-  }, [lines, onDone]);
-  if (!lines.length) return null;
-  return (
-    <section className="act-feedback" data-testid="action-feedback" role="status" aria-live="polite" onClick={onDone}>
-      <span className="act-feedback-mark" aria-hidden="true">✓</span>
-      <ul>{lines.map((l) => <li key={l}>{l}</li>)}</ul>
-    </section>
-  );
-}

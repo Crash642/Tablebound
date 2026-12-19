@@ -51,6 +51,7 @@ test('§12 the catalog and the lobby offer the voice-over of «Ведьмы»', 
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/');
   await page.getByTestId('menu-start').click();
+  await page.getByTestId('mode-campaign').click();   // 0.3.0: a campaign first, then with/without a GM
   await page.getByTestId('mode-no_gm').click();
   await page.getByTestId('catalog-list').locator('li', { hasText: w.name }).getByTestId('catalog-choose').click();
   await expect(page.getByTestId('detail-voice')).toContainText(`${w.voice!.voiced} из ${w.voice!.points}`);

@@ -5,7 +5,8 @@
  * - Every game command goes through `sendCommand`: one uuid `command_id` per user intent,
  *   `expected_revision` from the last view; a network failure is retried with the SAME command_id
  *   (the server answers the stored result, never a second effect); a 409 refreshes the view and the
- *   command is re-sent once with the SAME command_id and the new revision (the server re-validates).
+ *   command is NOT re-sent: the user acted on a table that has changed, so they see the new state and decide again
+ *   (audit C-FTS-14: the revision guards the intent, not only the legality).
  * - A paired phone authenticates with its device token (Authorization: Bearer); the token never goes
  *   into a URL. The computer (loopback) needs no token.
  * - Endpoints that this backend build does not have raise ApiError{missing:true}; screens say so.
@@ -169,13 +170,12 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /**
  * Send one game command. `revision()` returns the revision of the view the user acted on.
  * Network failures retry with the same command_id (idempotent); a 409 refreshes the view
- * (`onFresh`) and re-sends once with the same command_id and the new revision.
+ * (`onFresh`) and returns the `stale_revision` error — never a silent re-send on the new revision (C-FTS-14).
  */
 export async function sendCommand(pid: string, type: string, payload: Record<string, unknown>, revision: () => number,
   onFresh?: (s: StateResponse) => void, commandId = newCommandId()): Promise<CommandOutcome> {
-  let rev = revision();
+  const rev = revision();
   let fresh: StateResponse | null = null;
-  let staleRetried = false;
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
       const result = await call<CommandResult>('POST', `${PLAY}/${enc(pid)}/commands`,
@@ -190,12 +190,7 @@ export async function sendCommand(pid: string, type: string, payload: Record<str
           fresh = null;
         }
         if (fresh) onFresh?.(fresh);
-        const params = (err.body as { error?: { params?: { revision?: number } } })?.error?.params ?? {};
-        const newRev = fresh?.revision ?? params.revision;
-        if (staleRetried || typeof newRev !== 'number') return { result: null, fresh, error: err };
-        staleRetried = true;
-        rev = newRev;
-        continue;
+        return { result: null, fresh, error: err };
       }
       if (err.code === 'offline' || err.status >= 502) {
         await sleep(300 * (attempt + 1));
@@ -318,7 +313,11 @@ export interface LobbySeat {
   hero: LobbyHero | null;
   ready: boolean;
 }
-export interface LobbyClass { id: string; name: string; limit?: number | null; stat_mods?: Record<string, number> }
+export interface LobbyClass {
+  id: string; name: string; limit?: number | null; stat_mods?: Record<string, number>;
+  /** U04: the class card */
+  flavor?: string; weapon_categories?: ('melee' | 'ranged' | 'magic')[]; hp_bonus?: number;
+}
 /** A ready-made hero the seat may pick (server order: the recommended ones first). */
 export interface LobbyTemplate {
   id: string; name: string; class_id: string; base_stats: Record<string, number>;

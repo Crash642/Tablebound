@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { clickCell, publishCampaign, SHOTS, viewOf, shownPixel } from './helpers';
+import { clickCell, publishCampaign, SHOTS, viewOf, shownPixel, pickHero } from './helpers';
 
 /**
  * D0 (main menu), D1 (preparation as modals over the menu, the shared settings) and D2 (the solo 75/25 screen with
@@ -75,10 +75,15 @@ test('D1: modes (AI locked), catalog filters, content card, params, back/close, 
   await expect(page.getByTestId('main-menu')).toBeAttached();   // the modal opens OVER the menu
   await expect(page.getByTestId('mode-ai_dynamic')).toBeDisabled();
   await snap(page, 'd1-mode');
-  await page.keyboard.press('Escape');
+  // 0.3.0 (owner's decision): the first choice is the kind of game; with/without a GM is asked inside a campaign
+  await expect(page.getByTestId('mode-campaign')).toBeVisible();
+  await expect(page.getByTestId('mode-free_table')).toBeVisible();
   await expect(page.getByTestId('mode-no_gm')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('mode-campaign')).toHaveCount(0);
   await page.goto('/');
   await page.getByTestId('menu-start').click();
+  await page.getByTestId('mode-campaign').click();   // 0.3.0: a campaign first, then with/without a GM
   await page.getByTestId('mode-no_gm').click();
 
   // real filters over the real catalog
@@ -113,6 +118,33 @@ test('D1: modes (AI locked), catalog filters, content card, params, back/close, 
   await page.getByTestId('lobby-back-settings').click();
   await expect(page.getByTestId('lobby-step1')).toBeVisible();
   await expect(page.getByTestId('lobby-figures-physical')).toBeChecked();
+});
+
+test('D1 free table: no game master and no phone required — the heroes are led from this computer', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByTestId('menu-start').click();
+  await page.getByTestId('mode-free_table').click();
+  await expect(page.getByTestId('start-catalog')).toContainText('Придорожный тракт');
+  await page.getByTestId('catalog-list').locator('li', { hasText: 'Придорожный тракт' }).getByTestId('catalog-choose').click();
+  await page.getByTestId('detail-prepare').click();
+  await expect(page.getByTestId('lobby-step1')).toBeVisible();
+  // no GM by default; this computer leads the heroes; a GM and phones stay optional
+  await expect(page.getByTestId('lobby-gm-none')).toBeChecked();
+  await expect(page.getByTestId('lobby-gm-with')).toBeEnabled();
+  await expect(page.getByTestId('devices-pc')).toBeChecked();
+  await expect(page.getByTestId('devices-phones')).toBeEnabled();
+  await snap(page, 'd1-free-table-params');
+  await page.getByTestId('lobby-gm-with').check();
+  await expect(page.getByTestId('param-control')).toHaveCount(0);
+  await page.getByTestId('lobby-gm-none').check();
+  await expect(page.getByTestId('devices-pc')).toBeChecked();
+  await page.getByTestId('lobby-count').fill('1');
+  await page.getByTestId('lobby-next').click();
+  // the seats are filled on this computer: no QR, no pairing code
+  await expect(page.getByTestId('lobby-step2')).toBeVisible();
+  await expect(page.getByTestId('solo-h1-pick')).toBeVisible();
+  await expect(page.locator('[data-testid="lobby-invite"], [data-testid="lobby-pairing"]')).toHaveCount(0);
 });
 
 test('D1-07: the form offers only the death rules the campaign allows; nothing is created by a refusal', async ({ page, request }) => {
@@ -165,8 +197,8 @@ test('D2 solo: 75/25, clean public field, physical-figure highlights expire with
   await page.getByTestId('lobby-count').fill('1');
   await page.getByTestId('lobby-figures-physical').check();
   await page.getByTestId('lobby-next').click();
+  await pickHero(page, 'solo-h1', { index: 1 });
   await page.getByTestId('solo-h1-name').fill('Ирма');
-  await page.getByTestId('solo-h1-template').selectOption({ index: 1 });
   await page.getByTestId('solo-h1-ready').click();
   await page.getByTestId('lobby-start').click();
   await expect(page.getByTestId('solo-screen')).toBeVisible();

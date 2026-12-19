@@ -1,5 +1,5 @@
 import { devices, expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
-import { publishCampaign, shot, tapCell, viewOf } from './helpers';
+import { publishCampaign, shot, tapCell, viewOf, pickHero } from './helpers';
 
 /**
  * The phone screen is a game HUD, not a long page. One emulated phone (Playwright device emulation — NOT a real
@@ -30,8 +30,8 @@ async function phoneGame(browser: Browser, pc: Page, request: APIRequestContext,
   await p.getByTestId('phone-pair-submit').click();
   await expect(p.getByTestId('phone-lobby')).toBeVisible();
   await p.getByTestId('phone-claim-h1').click();
+  await pickHero(p, 'phone-hero', 'hero_template.berserker.raging');   // move 4, melee: the approach + attack below needs it
   await p.getByTestId('phone-hero-name').fill('Ария');
-  await p.getByTestId('phone-hero-template').selectOption('hero_template.berserker.raging');   // move 4, melee: the approach + attack below needs it
   await p.getByTestId('phone-hero-ready').click();
   await expect(p.getByTestId('phone-ready')).toBeVisible();
   await pc.getByTestId('lobby-start').click();
@@ -63,7 +63,7 @@ async function hudFits(p: Page, label: string) {
       vw: window.innerWidth, vh: window.innerHeight,
       scrollH: document.documentElement.scrollHeight, scrollW: document.documentElement.scrollWidth,
       map: box('[data-testid="board"]'), dock: box('[data-testid="pp-dock"]'), nav: box('.pp-nav'),
-      end: box('[data-testid="end-turn"]'), state: box('[data-testid="phone-turn"]'), tabs,
+      end: box('[data-testid="end-turn"]'), state: box('[data-testid="phone-turn"]'), tabs, handle: box('.pp-sheet-handle'),
     };
   });
   expect(g.scrollH, `${label}: the page itself does not scroll`).toBeLessThanOrEqual(g.vh + 1);
@@ -77,7 +77,12 @@ async function hudFits(p: Page, label: string) {
   const map = g.map as Box, dock = g.dock as Box, end = g.end as Box, nav = g.nav as Box;
   expect(map.height, `${label}: the map keeps a usable size`).toBeGreaterThanOrEqual(110);
   if (dock.left >= map.right - 1) expect(dock.left, `${label}: dock beside the map`).toBeGreaterThanOrEqual(map.right - 1);
-  else expect(dock.top, `${label}: the dock does not cover the map`).toBeGreaterThanOrEqual(map.bottom - 1);
+  else {
+    // 0.3.0 rework U05/§3.2: in portrait the dock is a sheet OVER the lower part of the personal map (no page scroll
+    // between the map and its actions); the map above the folded sheet stays the main working area
+    expect(g.handle, `${label}: the sheet has a handle to fold/unfold it`).not.toBeNull();
+    expect(dock.top - map.top, `${label}: the map above the sheet stays usable`).toBeGreaterThanOrEqual(Math.max(110, map.height * 0.45));
+  }
   expect(end.width, `${label}: end turn is a bar control, not a slab`).toBeLessThan(g.vw * 0.6);
   expect(end.height, `${label}: end turn is finger-sized`).toBeGreaterThanOrEqual(40);
   const w0 = g.tabs[0].w;
@@ -140,7 +145,7 @@ test('roll card: own attack first, then the enemy attack from the same answer; e
   await expect(attack).toContainText(/Подойти|Approach/);
   await attack.click();
 
-  const card = p.getByTestId('roll-card');
+  const card = p.getByTestId('beat-card');
   await expect(card).toBeVisible();
   await expect(card).toHaveAttribute('data-own', '1');
   await expect(card.getByTestId('roll-title')).toContainText(/Атак|Attack/);
@@ -154,7 +159,7 @@ test('roll card: own attack first, then the enemy attack from the same answer; e
   await card.getByTestId('roll-next').click();
 
   // the thug (adjacent now) answered in the same server reply: its attack on this hero comes next
-  const enemyCard = p.getByTestId('roll-card');
+  const enemyCard = p.getByTestId('beat-card');
   await expect(enemyCard).toBeVisible();
   await expect(enemyCard).toHaveAttribute('data-own', '0');
   expect(Number(await enemyCard.getByTestId('roll-result').getAttribute('data-seq'))).toBeGreaterThan(ownSeq);
@@ -167,11 +172,11 @@ test('roll card: own attack first, then the enemy attack from the same answer; e
   await expect(enemyCard).toBeInViewport({ ratio: 1 });
   await shot(p, 'hud-roll-02-enemy');
   await enemyCard.getByTestId('roll-next').click();
-  await expect(p.getByTestId('roll-card')).toHaveCount(0);
+  await expect(p.getByTestId('beat-card')).toHaveCount(0);
 
   await p.reload();
   await expect(p.getByTestId('phone-hero')).toBeVisible();
-  await expect(p.getByTestId('roll-card')).toHaveCount(0);       // the journal keeps old results, the HUD does not replay them
+  await expect(p.getByTestId('beat-card')).toHaveCount(0);       // the journal keeps old results, the HUD does not replay them
   await p.getByTestId('ptab-journal').click();
   await expect(p.getByTestId('log')).toContainText(/атак|attack/i);
   await ctx.close();
@@ -184,8 +189,8 @@ test('PC solo: map + the same personal panel at the side fit 1280×720, 1440×90
   await page.getByTestId('devices-pc').check();
   await page.getByTestId('lobby-count').fill('1');
   await page.getByTestId('lobby-next').click();
+  await pickHero(page, 'solo-h1', { index: 1 });
   await page.getByTestId('solo-h1-name').fill('Ирма');
-  await page.getByTestId('solo-h1-template').selectOption({ index: 1 });
   await page.getByTestId('solo-h1-ready').click();
   await page.getByTestId('lobby-start').click();
   await expect(page.getByTestId('solo-screen')).toBeVisible();

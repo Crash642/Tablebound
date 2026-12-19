@@ -117,3 +117,15 @@ export async function shownPixel(board: Locator, cx: number, cy: number): Promis
   const i = (y * png.width + x) * 4;
   return [png.data[i], png.data[i + 1], png.data[i + 2]];
 }
+
+/** 0.3.0 rework U04: a hero is picked from cards (no dropdown), then named on the next step. `which` is a template id,
+ * `{ index }` (the n-th ready-made hero in server order, the old <select> order) or 'custom'. */
+export async function pickHero(scope: import('@playwright/test').Page, prefix: string, which: string | { index: number }): Promise<void> {
+  if (typeof which === 'string') {
+    await scope.getByTestId(`${prefix}-pick-${which}`).click();
+  } else {
+    const cards = scope.locator(`[data-testid^="${prefix}-pick-"][data-testid$="-card"]`);
+    await cards.nth(which.index).locator('button.primary').click();
+  }
+  await scope.getByTestId(`${prefix}-name`).waitFor();
+}

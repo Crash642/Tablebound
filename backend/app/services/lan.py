@@ -225,6 +225,13 @@ def qr_svg(url: str) -> str:
     return svg.replace("<svg ", f'<svg shape-rendering="crispEdges" viewBox="0 0 {side * 8} {side * 8}" ', 1)
 
 
+# GPT-04: stopping the LAN listener is bounded. Open phone sockets are told to close and get GRACEFUL_S to finish;
+# past STOP_S the listener is torn down by force. The state says «stopping» until the port is really released, so a
+# new «enable» never meets a half-stopped server on the same port.
+GRACEFUL_S = 2.0
+STOP_S = 6.0
+
+
 class LanServer:
     def __init__(self, app: Any, host: str, port: int, firewall: Any = None):
         self.app, self.host, self.port = app, host, port
@@ -236,6 +243,7 @@ class LanServer:
         self.last_contact: dict | None = None   # P7: proof that another device reached the listener
         self._own: set[str] = set()
         self._own_at = float("-inf")
+        self.stopping = False
 
     @property
     def running(self) -> bool:
@@ -266,7 +274,8 @@ class LanServer:
                 self.last_error = str(e)
                 raise
             config = uvicorn.Config(mark_lan(self.app, self._seen), host=self.host, port=self.port, lifespan="off",
-                                    log_level="warning", ws="websockets-sansio")
+                                    log_level="warning", ws="websockets-sansio",
+                                    timeout_graceful_shutdown=GRACEFUL_S)
             config.load()
             server = uvicorn.Server(config)
             server.lifespan = config.lifespan_class(config)
@@ -284,13 +293,30 @@ class LanServer:
     async def stop(self) -> None:
         async with self._switch:
             server, task = self._server, self._task
-            self._server = self._task = None
             if server is None:
                 return
+            self.stopping = True
             server.should_exit = True
-            if task is not None:
-                await task
-            await server.shutdown()
+            try:
+                await asyncio.wait_for(self._finish(server, task), timeout=STOP_S)
+            except (TimeoutError, asyncio.TimeoutError):
+                server.force_exit = True
+                if task is not None and not task.done():
+                    task.cancel()
+                for srv in server.servers:   # the port is released whatever the open sockets do
+                    srv.close()
+                for t in list(server.server_state.tasks):
+                    t.cancel()
+                self.last_error = None
+            finally:
+                self._server = self._task = None
+                self.stopping = False
+
+    @staticmethod
+    async def _finish(server: uvicorn.Server, task: asyncio.Task | None) -> None:
+        if task is not None:
+            await task
+        await server.shutdown()
 
     def _seen(self, scope: dict) -> None:
         """Remember the last request that came over the LAN: from which device address and to which of our
@@ -350,7 +376,7 @@ class LanServer:
             contact = dict(self.last_contact, seconds_ago=int(time.time() - self.last_contact["at"]))
             contact.pop("at", None)
         ifaces = {f["address"]: f for f in (local_interfaces() if all_ifaces else [])}
-        return {"enabled": self.running, "port": self.port, "addresses": addrs,
+        return {"enabled": self.running and not self.stopping, "stopping": self.stopping, "port": self.port, "addresses": addrs,
                 "interfaces": [{"address": a, "name": ifaces.get(a, {}).get("name", ""),
                                 "kind": ifaces.get(a, {}).get("kind", "other"),
                                 "recommended": i == 0} for i, a in enumerate(addrs)],

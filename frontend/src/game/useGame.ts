@@ -48,6 +48,7 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
   const [live, setLive] = useState<LiveStatus>('connecting');
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
   const [lastError, setLastError] = useState<{ code: string; message: string } | null>(null);
   const revRef = useRef(-1);
   const pidRef = useRef(pid);
@@ -133,6 +134,10 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
   const command = useCallback(async (type: string, payload: Record<string, unknown> = {}) => {
     const id = pidRef.current;
     if (!id) return null;
+    // one command in flight per screen (C-FTS-15): a double click or a second button pressed before the answer is
+    // dropped instead of racing the first with the same revision; `busy` stays true until the last answer
+    if (inFlight.current) return null;
+    inFlight.current = true;
     setBusy(true);
     setLastError(null);
     try {
@@ -147,6 +152,7 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
       if (r.revision > revRef.current) await refresh();
       return r;
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }, [accept, addLogs, refresh]);

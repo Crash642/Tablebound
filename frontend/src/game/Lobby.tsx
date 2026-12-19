@@ -24,12 +24,15 @@ import { loadTableSettings, patchTableSettings } from './settings';
 export type LaunchMode = 'gm' | 'no_gm' | 'solo' | 'free_table';
 type Control = 'pc' | 'phone';
 
-export function serverMode(m: LaunchMode, control?: Control): 'gm' | 'no_gm' | 'solo' {
-  if (m === 'free_table' || m === 'gm') return 'gm';
+/** The server's mode of a launch. A free table needs neither a GM nor phones (owner's decision, 0.3.0 rework U27):
+ * with a GM it is the GM mode, without one the heroes are led from this computer (solo) or from phones (no_gm). */
+export function serverMode(m: LaunchMode, control?: Control, gm?: boolean): 'gm' | 'no_gm' | 'solo' {
+  if (m === 'gm') return 'gm';
+  if (m === 'free_table') return gm ? 'gm' : control === 'phone' ? 'no_gm' : 'solo';
   return control === 'pc' ? 'solo' : control === 'phone' ? 'no_gm' : m;
 }
 
-interface Step1Values extends LobbySettings { control: Control | null; voice: 'voice' | 'text' }
+interface Step1Values extends LobbySettings { control: Control | null; voice: 'voice' | 'text'; gm?: boolean }
 
 /** A segmented choice made of real radio inputs (keyboard, screen readers and `check()` keep working). */
 function Seg<V extends string>({ name, value, options, onChange }: {
@@ -65,7 +68,9 @@ function ParamsModal({ name, launch, initial, min, max, deathModes, allowedModes
   const t = useT();
   const [v, setV] = useState<Step1Values>(initial);
   const set = (p: Partial<Step1Values>) => setV((o) => ({ ...o, ...p }));
-  const noGm = launch === 'no_gm' || launch === 'solo';
+  const free = launch === 'free_table';
+  const noGm = launch === 'no_gm' || launch === 'solo' || (free && !v.gm);
+  const withGm = launch === 'gm' || (free && !!v.gm);
   const allows = (m: string) => !allowedModes || allowedModes.includes(m);
   const count = (n: number) => set({ hero_count: Math.max(min, Math.min(max, n || min)) });
   const formId = 'lobby-params';
@@ -95,8 +100,21 @@ function ParamsModal({ name, launch, initial, min, max, deathModes, allowedModes
                 onChange={(e) => count(Number(e.target.value))} data-testid="lobby-count" />
               <button type="button" className="tb-icon-btn" onClick={() => count(v.hero_count + 1)} disabled={v.hero_count >= max} aria-label={t('lobby.count_more')}>+</button>
             </div>
-            <p>{t('lobby.heroes_hint', { min, max })}{launch === 'gm' || launch === 'free_table' ? ` ${t('lobby.gm_not_slot')}` : ''}</p>
+            <p>{t('lobby.heroes_hint', { min, max })}{withGm ? ` ${t('lobby.gm_not_slot')}` : ''}</p>
           </Param>
+          {free && (
+            <Param title={t('lobby.gm')} testId="param-gm">
+              {controlFixed
+                ? <p data-testid="lobby-gm-fixed">{t(v.gm ? 'lobby.gm.with' : 'lobby.gm.none')}</p>
+                : (
+                  <Seg name="gm" value={v.gm ? 'with' : 'none'} onChange={(g) => set({ gm: g === 'with', control: g === 'with' ? null : (v.control ?? (allows('solo') ? 'pc' : 'phone')) })} options={[
+                    { v: 'none', label: t('lobby.gm.none'), testId: 'lobby-gm-none', disabled: !allows('solo') && !allows('no_gm') },
+                    { v: 'with', label: t('lobby.gm.with'), testId: 'lobby-gm-with', disabled: !allows('gm') },
+                  ]} />
+                )}
+              <p>{t(v.gm ? 'lobby.gm.with_hint' : 'lobby.gm.none_hint')}</p>
+            </Param>
+          )}
           {noGm && (
             <Param title={t('lobby.control')} testId="param-control">
               {controlFixed
@@ -185,7 +203,8 @@ export function LobbyStep1({ campaign, version, mode }: { campaign: string; vers
   }
   const min = card.players?.min ?? 1, max = card.players?.max ?? 1;
   const modes = card.modes;
-  const noGm = mode === 'no_gm' || mode === 'solo';
+  // a free table starts without a GM (owner's decision): nobody is required to lead it
+  const noGm = mode === 'no_gm' || mode === 'solo' || mode === 'free_table';
   // without a GM the default is this computer (no phone needed) when the campaign allows it
   const control: Control | null = !noGm ? null : mode === 'solo' ? 'pc' : (!modes || modes.includes('solo') ? 'pc' : 'phone');
   const submit = async (v: Step1Values) => {
@@ -193,7 +212,7 @@ export function LobbyStep1({ campaign, version, mode }: { campaign: string; vers
     setErr(null);
     try {
       // one request: the server checks the choice against the campaign first, a refusal leaves nothing behind
-      const lb = await lobbyApi.create(campaign, card.version, serverMode(mode, v.control ?? undefined), settingsOf(v));
+      const lb = await lobbyApi.create(campaign, card.version, serverMode(mode, v.control ?? undefined, v.gm), settingsOf(v));
       patchTableSettings(lb.playthrough_id, localOf(v, mode));
       navigate(`/game?playthrough=${encodeURIComponent(lb.playthrough_id)}`, true);
     } catch (e) {
@@ -205,7 +224,7 @@ export function LobbyStep1({ campaign, version, mode }: { campaign: string; vers
   const deathModes = card.death_modes?.length ? card.death_modes : ['permadeath', 'lenient'] as const;
   return (
     <ParamsModal name={card.name} launch={mode} min={min} max={max} deathModes={[...deathModes]} allowedModes={modes} controlFixed={false} voice={card.voice}
-      initial={{ hero_count: min, dice_mode: 'digital', death_mode: deathModes.includes('permadeath') ? 'permadeath' : deathModes[0], display: false, figures: 'virtual', control, voice: card.voice?.voiced ? 'voice' : 'text' }}
+      initial={{ hero_count: min, dice_mode: 'digital', death_mode: deathModes.includes('permadeath') ? 'permadeath' : deathModes[0], display: false, figures: 'virtual', control, voice: card.voice?.voiced ? 'voice' : 'text', gm: false }}
       busy={busy} err={err} onBack={back} onSubmit={(v) => void submit(v)} />
   );
 }
@@ -234,7 +253,7 @@ export function LobbyPage({ pid, lb, step, initialErr, refresh }: { pid: string;
     return (
       <ParamsModal name={lb.campaign.name ?? lb.campaign.id} launch={launch === 'gm' || launch === 'free_table' ? launch : lb.mode} min={lb.party.min_heroes} max={lb.party.max_heroes}
         deathModes={lb.party.death_modes} controlFixed voice={lb.campaign.voice}
-        initial={{ ...lb.settings, control: lb.mode === 'solo' ? 'pc' : lb.mode === 'no_gm' ? 'phone' : null, voice: local.voice ?? (lb.campaign.voice?.voiced ? 'voice' : 'text') }} busy={busy} err={err}
+        initial={{ ...lb.settings, control: lb.mode === 'solo' ? 'pc' : lb.mode === 'no_gm' ? 'phone' : null, gm: lb.mode === 'gm', voice: local.voice ?? (lb.campaign.voice?.voiced ? 'voice' : 'text') }} busy={busy} err={err}
         onBack={() => navigate('/')} onSubmit={(v) => void submit(v)} />
     );
   }

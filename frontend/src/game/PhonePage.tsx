@@ -6,7 +6,7 @@
  * minimal GM remote (prepared events/triggers, acknowledgements, enemy side switch) — only the commands the
  * server allows that role. The device token is kept in localStorage and sent as a header / first WS message.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ApiError } from '../api/http';
 import { describeError } from '../app/ui';
 import { useT } from '../i18n';
@@ -38,6 +38,9 @@ export function PhonePage() {
   const [dropped, setDropped] = useState(false);
   // a new QR / code was opened on a phone that still holds the token of another game
   const [replacing, setReplacing] = useState(false);
+  // GPT-03: every new invitation / pairing / unpairing starts a new generation; an answer that comes back for an older
+  // one (the old token's «who am I», a slow pairing) is dropped and never shows the old game or clears the new token
+  const gen = useRef(0);
 
   useEffect(() => {
     document.body.classList.add('phone-body');
@@ -48,6 +51,7 @@ export function PhonePage() {
     const fromHash = () => {
       const m = /pair=([^&]+)/.exec(location.hash);
       if (!m) return false;
+      gen.current += 1;
       setCode(decodeURIComponent(m[1]));
       history.replaceState(null, '', location.pathname); // the code never stays in the address bar
       setReplacing(deviceCred() != null);
@@ -62,19 +66,22 @@ export function PhonePage() {
     return () => window.removeEventListener('hashchange', fromHash);
   }, []);
 
-  async function check() {
-    if (!deviceCred()) {
+  async function check(my = gen.current) {
+    const cred = deviceCred();
+    if (!cred) {
       setState('pair');
       return;
     }
     try {
       const r = await lobbyApi.me();
+      if (my !== gen.current) return;
       if (!r.device_id) throw Object.assign(new Error('no device'), { status: 401 });
       setMe(r);
       setState('ok');
     } catch (e) {
+      if (my !== gen.current) return;
       if ((e as ApiError).status === 401 || (e as ApiError).status === 403) {
-        setDeviceCred(null);
+        if (deviceCred()?.token === cred.token) setDeviceCred(null);
         setDropped(true);
         setState('pair');
       } else {
@@ -85,16 +92,18 @@ export function PhonePage() {
   }
 
   const pair = async () => {
+    const my = ++gen.current;
     setBusy(true);
     setErr(null);
     try {
       const nm = name.trim() || t('phone.default_name');
       localStorage.setItem('tb.v2.device.name', nm);
       const r = await lobbyApi.pair(code.trim(), nm);
+      if (my !== gen.current) return;
       setDeviceCred({ device_id: r.device_id, token: r.token, name: nm });
-      await check();
+      await check(my);
     } catch (e) {
-      setErr(describeError(e));
+      if (my === gen.current) setErr(describeError(e));
     } finally {
       setBusy(false);
     }
@@ -125,12 +134,14 @@ export function PhonePage() {
     );
   }
   return <PhoneSession me={me} onUnpaired={() => {
+    gen.current += 1;
     setDeviceCred(null);
     setDropped(true);
     setMe(null);
     setState('pair');
   }} onJoinOther={() => {
     // the old game is closed: pair with a new code; the old token is replaced only when that pairing succeeds
+    gen.current += 1;
     setReplacing(true);
     setDropped(false);
     setCode('');

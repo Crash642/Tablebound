@@ -1,5 +1,5 @@
 import { devices, expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { publishCampaign, shot, tapCell, viewOf } from './helpers';
+import { publishCampaign, shot, tapCell, viewOf, pickHero } from './helpers';
 
 /**
  * No-GM group (U09/U10, V5 basics): the PC hosts, two INDEPENDENT browser contexts emulate two phones
@@ -68,8 +68,8 @@ async function joinAndReady(p: Page, code: string, seat: string, heroName: strin
   await p.getByTestId('phone-pair-submit').click();
   await expect(p.getByTestId('phone-lobby')).toBeVisible();
   await p.getByTestId(`phone-claim-${seat}`).click();
+  await pickHero(p, 'phone-hero', { index: templateIndex });
   await p.getByTestId('phone-hero-name').fill(heroName);
-  await p.getByTestId('phone-hero-template').selectOption({ index: templateIndex });
   await p.getByTestId('phone-hero-ready').click();
   await expect(p.getByTestId('phone-ready')).toBeVisible();
 }

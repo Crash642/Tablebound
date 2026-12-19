@@ -1,6 +1,8 @@
 /**
  * `/start` — the launch path as modals over the main menu (D1, approved TABLEBOUND_D1_modal_flow_FINAL):
- *   mode (без мастера / с мастером / свободный стол / AI visible but locked)
+ *   kind of game (0.3.0 rework, owner's decision U31/U27): «Кампания» (a prepared story) or «Свободный стол» (your own
+ *   story on prepared maps; no GM and no phones required), the AI adventure visible but locked
+ *   → for a campaign: with a GM / without a GM
  *   → catalog of compatible published content (search, heroes, origin, playthrough state, sort — only fields the
  *     backend really has) → the content card (picture, description, facts) → «Подготовить игру» opens the party
  *     parameters (`/game?campaign=…`, Lobby step 1). Drafts never appear: only published versions.
@@ -15,7 +17,10 @@ import { navigate, useRoute } from './router';
 import { LoadState, useLoad } from './ui';
 
 const MODES = ['gm', 'no_gm', 'free_table', 'ai_dynamic'] as const;
-const MENU_MODES = ['no_gm', 'gm', 'free_table', 'ai_dynamic'] as const;
+/** the first choice; a campaign then asks with or without a GM */
+const KINDS = ['campaign', 'free_table', 'ai_dynamic'] as const;
+const CAMPAIGN_MODES = ['no_gm', 'gm'] as const;
+type IconKind = 'campaign' | (typeof MODES)[number];
 export type StartMode = (typeof MODES)[number];
 
 export function fits(item: LaunchItem, mode: StartMode): boolean {
@@ -34,7 +39,8 @@ export function StartGame() {
   const campaign = q.get('campaign');
   const version = Number(q.get('version')) || null;
   let modal;
-  if (!mode || mode === 'ai_dynamic') modal = <ModeStep />;
+  if (raw === 'campaign') modal = <CampaignModeStep />;
+  else if (!mode || mode === 'ai_dynamic') modal = <ModeStep />;
   else if (campaign) modal = <DetailStep mode={mode} campaign={campaign} version={version} />;
   else modal = <CatalogStep mode={mode} />;
   return <MainMenu modal={modal} />;
@@ -42,10 +48,11 @@ export function StartGame() {
 
 const toMenu = () => navigate('/');
 
-function ModeIcon({ m }: { m: (typeof MENU_MODES)[number] }) {
+function ModeIcon({ m }: { m: IconKind }) {
   const p = { stroke: 'currentColor', strokeWidth: 2, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
     <svg className="tb-mode-icon" viewBox="0 0 48 48" aria-hidden="true">
+      {m === 'campaign' && <><path {...p} d="M10 8h22a6 6 0 0 1 6 6v26H16a6 6 0 0 1-6-6Z" /><path {...p} d="M10 34a6 6 0 0 1 6-6h22" /><path {...p} d="M18 15h12M18 21h8" /></>}
       {m === 'no_gm' && <><circle {...p} cx="17" cy="16" r="6" /><circle {...p} cx="33" cy="18" r="5" /><path {...p} d="M6 38c1-8 6-12 11-12s10 4 11 12M27 36c1-6 3-9 6-9 4 0 7 3 8 9" /></>}
       {m === 'gm' && <><path {...p} d="M14 10h20v24H14Z" /><path {...p} d="M19 16h10M19 22h10M19 28h6" /><path {...p} d="M34 30l6 6M10 38l6-6" /></>}
       {m === 'free_table' && <><path {...p} d="M6 14l12-4 12 4 12-4v24l-12 4-12-4-12 4Z" /><path {...p} d="M18 10v24M30 14v24" /></>}
@@ -54,28 +61,47 @@ function ModeIcon({ m }: { m: (typeof MENU_MODES)[number] }) {
   );
 }
 
+function ModeCards({ list, first }: { list: readonly IconKind[]; first: IconKind }) {
+  const t = useT();
+  return (
+    <div className="tb-modes" role="list">
+      {list.map((m) => (
+        <button key={m} role="listitem" className="tb-mode mode-card" disabled={m === 'ai_dynamic'} data-autofocus={m === first ? true : undefined}
+          onClick={() => navigate(`/start?mode=${m}`)} data-testid={`mode-${m}`} aria-describedby={`mode-${m}-hint`}>
+          <ModeIcon m={m} />
+          <span>
+            <strong>{t(`start.mode.${m}`)}</strong>
+            <span className="tb-mode-text" id={`mode-${m}-hint`}>{t(`start.mode.${m}.hint`)}</span>
+            {m === 'ai_dynamic' && (
+              <span className="tb-lock">
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
+                {t('start.locked')}
+              </span>
+            )}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function ModeStep() {
   const t = useT();
   return (
-    <Modal title={t('start.choose_mode')} onClose={toMenu} testId="start-modes">
-      <div className="tb-modes" role="list">
-        {MENU_MODES.map((m) => (
-          <button key={m} role="listitem" className="tb-mode mode-card" disabled={m === 'ai_dynamic'} data-autofocus={m === 'no_gm' ? true : undefined}
-            onClick={() => navigate(`/start?mode=${m}`)} data-testid={`mode-${m}`} aria-describedby={`mode-${m}-hint`}>
-            <ModeIcon m={m} />
-            <span>
-              <strong>{t(`start.mode.${m}`)}</strong>
-              <span className="tb-mode-text" id={`mode-${m}-hint`}>{t(`start.mode.${m}.hint`)}</span>
-              {m === 'ai_dynamic' && (
-                <span className="tb-lock">
-                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
-                  {t('start.locked')}
-                </span>
-              )}
-            </span>
-          </button>
-        ))}
-      </div>
+    <Modal title={t('start.choose_kind')} onClose={toMenu} testId="start-modes">
+      <ModeCards list={KINDS} first="campaign" />
+    </Modal>
+  );
+}
+
+/** Inside «Кампания»: the same story with a live GM or without one. */
+function CampaignModeStep() {
+  const t = useT();
+  return (
+    <Modal title={t('start.choose_mode')} onClose={toMenu} testId="start-campaign-modes"
+      back={{ label: t('start.back.kinds'), onClick: () => navigate('/start'), testId: 'start-back' }}
+      crumbs={<b>{t('start.mode.campaign')}</b>}>
+      <ModeCards list={CAMPAIGN_MODES} first="no_gm" />
     </Modal>
   );
 }
@@ -84,7 +110,7 @@ type Sort = 'new' | 'name' | 'heroes';
 type Progress = 'all' | 'new' | 'in_progress' | 'done';
 
 function modeName(t: ReturnType<typeof useT>, mode: StartMode) {
-  return t(`start.mode.${mode}`);
+  return mode === 'free_table' ? t('start.mode.free_table') : `${t('start.mode.campaign')} / ${t(`start.mode.${mode}`)}`;
 }
 
 function CatalogStep({ mode }: { mode: StartMode }) {
@@ -100,7 +126,7 @@ function CatalogStep({ mode }: { mode: StartMode }) {
   const origins = [...new Set(compatible.map((i) => i.origin).filter(Boolean))] as string[];
   return (
     <Modal title={t(mode === 'free_table' ? 'start.catalog.free_table' : 'start.catalog.title')} onClose={toMenu} testId="start-catalog"
-      back={{ label: t('start.back.modes'), onClick: () => navigate('/start'), testId: 'start-back' }}
+      back={{ label: t(mode === 'free_table' ? 'start.back.kinds' : 'start.back.modes'), onClick: () => navigate(mode === 'free_table' ? '/start' : '/start?mode=campaign'), testId: 'start-back' }}
       crumbs={<><b>{modeName(t, mode)}</b> / {t('start.crumb.catalog')}</>}>
       <div className="tb-filters" role="search">
         <label>{t('start.filter.search')}

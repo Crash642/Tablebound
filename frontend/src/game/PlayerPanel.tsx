@@ -201,10 +201,10 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
       <ErrorLine err={g.lastError} onClose={g.clearError} />
       {rollQueue}
       <PhysicalRoll view={view} heroIds={heroIds} cmd={cmd} />
-      {view.pause && <PausePanel view={view} heroIds={heroIds} cmd={cmd} logs={g.logs} host={layout === 'side'} />}
+      {view.pause && <PausePanel view={view} heroIds={heroIds} cmd={cmd} logs={g.logs} host={layout === 'side'} busy={g.busy} />}
       {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host={layout === 'side'} />}
-      <DialoguePanel view={view} cmd={cmd} />
-      <ChallengesPanel view={view} heroIds={heroIds} cmd={cmd} />
+      <DialoguePanel view={view} cmd={cmd} busy={g.busy} />
+      <ChallengesPanel view={view} heroIds={heroIds} cmd={cmd} busy={g.busy} />
     </>
   );
   const busyDock = myPending || myPause || myDialogue || !!view.pause || !!view.world?.dialogue;
@@ -253,7 +253,7 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
               <Board view={view} legal={legal} selected={sel} activeId={view.turn.active} meId={hero?.id} focus={focus}
                 onCell={(x, y) => setSel((cur) => (cur && cur.x === x && cur.y === y ? null : { x, y }))} className="pp-map" />
               <TurnBanner view={view} />
-              <CombatOrder view={view} />
+              <CombatOrder view={view} nameOf={nameOf} />
             </div>
             <section className="pp-dock" data-testid="pp-dock" aria-label={t('hud.dock')} data-sheet={sheetMin && !busyDock ? 'min' : 'open'}>
               {layout === 'phone' && (

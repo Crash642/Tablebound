@@ -1,5 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test';
-import { publishCampaign, shot, tapCell, viewOf } from '../tests-play/helpers';
+import { publishCampaign, shot, tapCell, viewOf, pickHero } from '../tests-play/helpers';
 
 /**
  * P0-LAN (software part): the phone opens the REAL private address the lobby shows (the QR link), never
@@ -54,8 +54,8 @@ test('phone joins and plays through the real LAN address from the QR link', asyn
   await phone.getByTestId('phone-pair-submit').click();
   await expect(phone.getByTestId('phone-lobby')).toBeVisible();
   await phone.getByTestId('phone-claim-h1').click();
+  await pickHero(phone, 'phone-hero', { index: 1 });
   await phone.getByTestId('phone-hero-name').fill('Ария');
-  await phone.getByTestId('phone-hero-template').selectOption({ index: 1 });
   await phone.getByTestId('phone-hero-ready').click();
   await expect(phone.getByTestId('phone-ready')).toBeVisible();
   await expect(pc.getByTestId('seat-ready-h1')).toHaveText(/готов|ready/);
@@ -128,8 +128,8 @@ async function openPhoneLobby(pc: Page, campId: string) {
 async function seatAndStart(pc: Page, phone: Page, hero: string) {
   await expect(phone.getByTestId('phone-lobby')).toBeVisible();
   await phone.getByTestId('phone-claim-h1').click();
+  await pickHero(phone, 'phone-hero', { index: 1 });
   await phone.getByTestId('phone-hero-name').fill(hero);
-  await phone.getByTestId('phone-hero-template').selectOption({ index: 1 });
   await phone.getByTestId('phone-hero-ready').click();
   await expect(pc.getByTestId('seat-ready-h1')).toHaveText(/готов|ready/);
   await pc.getByTestId('lobby-start').click();

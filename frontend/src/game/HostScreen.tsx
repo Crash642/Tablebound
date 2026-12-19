@@ -54,7 +54,7 @@ export function HostScreen({ pid, g }: { pid: string; g: GameHandle }) {
           <button onClick={() => setMenu(true)} data-testid="open-menu">{t('session.menu')}</button>
         </TurnBar>
         <PlacementCard view={view} pid={pid} />
-        {view.pause && <PausePanel view={view} heroIds={[]} cmd={cmd} logs={g.logs} host />}
+        {view.pause && <PausePanel view={view} heroIds={[]} cmd={cmd} logs={g.logs} host busy={g.busy} />}
         {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host />}
         <ErrorLine err={g.lastError} onClose={g.clearError} />
         {/* the computer enters the dice of a hero whose phone was revoked (audit C-SRV-01) */}

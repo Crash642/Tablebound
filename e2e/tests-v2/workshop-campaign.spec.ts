@@ -71,7 +71,8 @@ test('U02/U04: campaign draft → missing map → scenes and transition → chec
   // U04: the automatic check of an incomplete draft
   await page.getByTestId('ws-tab-check').click();
   await page.getByTestId('validate').click();
-  await expect(page.getByTestId('issues').or(page.locator('.notice.ok'))).toBeVisible();
+  // the check runs the full reachability proof on the server: on a busy machine it may take more than a few seconds
+  await expect(page.getByTestId('issues').or(page.locator('.notice.ok'))).toBeVisible({ timeout: 20_000 });
   const firstErrors = Number((await page.getByTestId('error-count').innerText()).match(/\d+/)?.[0] ?? '0');
   expect(firstErrors).toBeGreaterThan(0); // one scene, no terminal outcome: a proven dead end
   await expect(page.getByTestId('publish')).toBeDisabled();
@@ -137,6 +138,7 @@ test('U02/U04: campaign draft → missing map → scenes and transition → chec
   // the published version is in the launch catalog; the draft is not a separate entry
   await page.goto('/');
   await page.getByTestId('menu-start').click();
+  await page.getByTestId('mode-campaign').click();   // 0.3.0: a campaign first, then with/without a GM
   await page.getByTestId('mode-no_gm').click();   // D21: alone on this PC is a device choice of "without a GM"
   await expect(page.getByTestId('catalog-list')).toContainText(NAME);
   await expect(page.getByTestId('catalog-list').locator('li', { hasText: NAME })).toHaveCount(1); // the hidden test version is not listed

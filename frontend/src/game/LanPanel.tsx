@@ -14,6 +14,8 @@ import { useT } from '../i18n';
 
 export interface LanStatus {
   enabled: boolean;
+  /** GPT-04: phones are being disconnected and the port is not released yet */
+  stopping?: boolean;
   port: number;
   addresses: string[];
   urls: string[];
@@ -49,8 +51,9 @@ export function LanPanel({ onChange, testPrefix = 'lan', children, helpOpen }: {
     const id = window.setInterval(() => { void load(); }, 4000);
     return () => window.clearInterval(id);
   }, [st?.enabled, load]);
+  const [stopping, setStopping] = useState(false);
   const toggle = async (on: boolean) => {
-    setBusy(true); setErr(null);
+    setBusy(true); setErr(null); setStopping(!on);
     try {
       const next = await api.post<LanStatus>('/api/lan', { enabled: on });
       setSt(next);
@@ -58,7 +61,7 @@ export function LanPanel({ onChange, testPrefix = 'lan', children, helpOpen }: {
     } catch (e) {
       setErr(describeError(e));
       void load();
-    } finally { setBusy(false); }
+    } finally { setBusy(false); setStopping(false); }
   };
   const allowFirewall = async () => {
     setBusy(true); setErr(null); setFwMsg(null);
@@ -77,7 +80,7 @@ export function LanPanel({ onChange, testPrefix = 'lan', children, helpOpen }: {
     <div className="card-section lan-panel" data-testid={`${testPrefix}-panel`} data-enabled={st.enabled}>
       <div className="row">
         <span className="grow"><strong>{t('lan.title')}</strong>{' '}
-          <span className={`pill ${st.enabled ? 'ok' : ''}`} data-testid={`${testPrefix}-state`}>{st.enabled ? t('lan.on') : t('lan.off')}</span></span>
+          <span className={`pill ${st.enabled ? 'ok' : ''}`} data-testid={`${testPrefix}-state`}>{stopping || st.stopping ? t('lan.stopping') : st.enabled ? t('lan.on') : t('lan.off')}</span></span>
         <button className={st.enabled ? '' : 'primary'} disabled={busy} onClick={() => void toggle(!st.enabled)} data-testid={`${testPrefix}-toggle`}>
           {st.enabled ? t('lan.turn_off') : t('lan.turn_on')}
         </button>

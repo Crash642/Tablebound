@@ -58,6 +58,7 @@ test('U07: last save card with quick continue, other saves, mode → catalog', a
 
   await page.goto('/start');
   await expect(page.getByTestId('mode-ai_dynamic')).toBeDisabled();
+  await page.getByTestId('mode-campaign').click();   // 0.3.0: a campaign first, then with/without a GM
   await page.getByTestId('mode-no_gm').click();
   await expect(page.getByTestId('catalog-list')).toContainText(`Поход ${stamp}-1`);
   await expect(page.getByTestId('catalog-list')).not.toContainText('Сцена'); // public card only

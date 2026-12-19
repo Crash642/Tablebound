@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { clickCell, POTION, publishCampaign, shot, viewOf } from './helpers';
+import { clickCell, POTION, publishCampaign, shot, viewOf, pickHero } from './helpers';
 
 /**
  * Solo on the PC (U09 solo part, G02, V2 basics, U11 basics) through the real UI, the real play API and the
@@ -11,6 +11,7 @@ test('solo PC: lobby, move, open, take, use (turn continues), check ends turn, s
   const camp = await publishCampaign(request, 'solo');
   await page.goto('/');
   await page.getByTestId('menu-start').click();
+  await page.getByTestId('mode-campaign').click();   // 0.3.0: a campaign first, then with/without a GM
   await page.getByTestId('mode-no_gm').click();   // D21: alone on this PC is a device choice of "without a GM"
   await page.getByTestId('catalog-list').locator('li', { hasText: camp.name }).getByTestId('catalog-choose').click();
   await expect(page.getByTestId('campaign-detail')).toContainText(camp.name);   // D1: the content card
@@ -26,8 +27,8 @@ test('solo PC: lobby, move, open, take, use (turn continues), check ends turn, s
 
   // lobby step 2: the computer fills the seat itself
   await expect(page.getByTestId('lobby-step2')).toBeVisible();
+  await pickHero(page, 'solo-h1', { index: 1 });
   await page.getByTestId('solo-h1-name').fill('Ирма');
-  await page.getByTestId('solo-h1-template').selectOption({ index: 1 });
   await shot(page, 'solo-02-lobby-step2');
   await page.getByTestId('solo-h1-ready').click();
   await expect(page.getByTestId('seat-ready-h1')).toHaveText(/готов|ready/);
@@ -75,7 +76,7 @@ test('solo PC: lobby, move, open, take, use (turn continues), check ends turn, s
   await expect.poll(async () => (await viewOf(request, pid)).view.round as number).toBe((before.view.round as number) + 1);
   // night task §2: the roll card shows the real dice, the total against the number to reach and the verdict, UNDER
   // the personal map, and names what was checked; the map neither moves nor changes size
-  const card = page.getByTestId('roll-card');
+  const card = page.getByTestId('beat-card');
   await expect(card).toBeVisible();
   await expect(card).toHaveAttribute('data-own', '1');
   await expect(card.getByTestId('roll-title')).toContainText(/ящик|crate/i);
@@ -124,8 +125,8 @@ test('solo PC: physical dice — invalid face refused in the UI, valid faces res
   await page.getByTestId('devices-pc').check();                 // «on this computer»: the solo game
   await page.getByTestId('lobby-dice-physical').check();
   await page.getByTestId('lobby-next').click();
+  await pickHero(page, 'solo-h1', { index: 1 });
   await page.getByTestId('solo-h1-name').fill('Борн');
-  await page.getByTestId('solo-h1-template').selectOption({ index: 1 });
   await page.getByTestId('solo-h1-ready').click();
   await page.getByTestId('lobby-start').click();
   await expect(page.getByTestId('solo-screen')).toBeVisible();
@@ -161,7 +162,7 @@ test('solo PC: physical dice — invalid face refused in the UI, valid faces res
   await expect(page.getByTestId('pending-check')).toHaveCount(0);
   // the result of the player's own dice is shown like a digital one: faces 1…1 + the hero's modifier = the total,
   // against the number to reach, and the verdict that follows from exactly those numbers
-  const card = page.getByTestId('roll-card');
+  const card = page.getByTestId('beat-card');
   await expect(card).toBeVisible();
   await expect(card.getByTestId('roll-dice').locator('svg')).toHaveCount(n);
   const total = n + pend.modifier;
@@ -179,6 +180,7 @@ test('solo PC with two heroes: both hero cards, per-hero legal moves, the second
   const camp = await publishCampaign(request, 'solo2');
   await page.goto('/');
   await page.getByTestId('menu-start').click();
+  await page.getByTestId('mode-campaign').click();   // 0.3.0: a campaign first, then with/without a GM
   await page.getByTestId('mode-no_gm').click();   // D21: alone on this PC is a device choice of "without a GM"
   await page.getByTestId('catalog-list').locator('li', { hasText: camp.name }).getByTestId('catalog-choose').click();
   await expect(page.getByTestId('campaign-detail')).toContainText(camp.name);   // D1: the content card
@@ -189,8 +191,8 @@ test('solo PC with two heroes: both hero cards, per-hero legal moves, the second
   await page.getByTestId('lobby-next').click();
   await expect(page.getByTestId('lobby-step2')).toBeVisible();
   for (const [seat, name, idx] of [['h1', 'Ирма', 1], ['h2', 'Борн', 2]] as const) {
+    await pickHero(page, `solo-${seat}`, { index: idx });
     await page.getByTestId(`solo-${seat}-name`).fill(name);
-    await page.getByTestId(`solo-${seat}-template`).selectOption({ index: idx });
     await page.getByTestId(`solo-${seat}-ready`).click();
     await expect(page.getByTestId(`seat-ready-${seat}`)).toHaveText(/готов|ready/);
   }

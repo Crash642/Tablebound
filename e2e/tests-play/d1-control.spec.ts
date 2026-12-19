@@ -1,7 +1,7 @@
 import { devices, expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { publishCampaign, SHOTS, viewOf } from './helpers';
+import { publishCampaign, SHOTS, viewOf, pickHero } from './helpers';
 
 /**
  * D1-06: a saved solo game continues with phones and back, through the real UI, API and engine. Only the control
@@ -24,8 +24,8 @@ test('D1-06: continue a saved solo game with a phone, then back on this computer
   await page.getByTestId('devices-pc').check();
   await page.getByTestId('lobby-count').fill('1');
   await page.getByTestId('lobby-next').click();
+  await pickHero(page, 'solo-h1', { index: 1 });
   await page.getByTestId('solo-h1-name').fill('Ирма');
-  await page.getByTestId('solo-h1-template').selectOption({ index: 1 });
   await page.getByTestId('solo-h1-ready').click();
   await page.getByTestId('lobby-start').click();
   await expect(page.getByTestId('solo-screen')).toBeVisible();
@@ -86,8 +86,8 @@ test('D1-06: changed mind after «continue with phones» — the window closed, 
   await page.getByTestId('devices-pc').check();
   await page.getByTestId('lobby-count').fill('1');
   await page.getByTestId('lobby-next').click();
+  await pickHero(page, 'solo-h1', { index: 1 });
   await page.getByTestId('solo-h1-name').fill('Ирма');
-  await page.getByTestId('solo-h1-template').selectOption({ index: 1 });
   await page.getByTestId('solo-h1-ready').click();
   await page.getByTestId('lobby-start').click();
   await expect(page.getByTestId('solo-screen')).toBeVisible();

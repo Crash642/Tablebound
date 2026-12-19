@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
-import { clickCell, publishCampaign, shot, viewOf } from './helpers';
+import { clickCell, publishCampaign, shot, viewOf, pickHero } from './helpers';
 
 /**
  * Night task §5: the built-in campaign «Чёрная башня» through the real interface of a solo PC, the way a player does
@@ -74,6 +74,7 @@ test('«Чёрная башня»: the yard chapter through the interface — ke
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await page.getByTestId('menu-start').click();
+  await page.getByTestId('mode-campaign').click();   // 0.3.0: a campaign first, then with/without a GM
   await page.getByTestId('mode-no_gm').click();
   await page.getByTestId('catalog-list').locator('li', { hasText: 'Чёрная башня' }).getByTestId('catalog-choose').click();
   await expect(page.getByTestId('campaign-detail')).toContainText('Чёрная башня');
@@ -82,15 +83,24 @@ test('«Чёрная башня»: the yard chapter through the interface — ke
   await page.getByTestId('lobby-count').fill('1');
   await page.getByTestId('lobby-dice-digital').check();
   await page.getByTestId('lobby-next').click();
+  // U04: the heroes are cards (recommended first, nothing picked by default), each with its class, role and its
+  // numbers at the start; the name comes on the next step
+  await expect(page.getByTestId('solo-h1-pick')).toBeVisible();
+  await expect(page.getByTestId('solo-h1-name')).toHaveCount(0);
+  const cards = page.locator('[data-testid^="solo-h1-pick-"][data-testid$="-card"]');
+  await expect(cards.first()).toHaveAttribute('data-testid', 'solo-h1-pick-hero_template.warrior.veteran-card');
+  const warrior = page.getByTestId('solo-h1-pick-hero_template.warrior.veteran-card');
+  await expect(warrior).toContainText('Справится в одиночку');
+  await expect(warrior).toContainText(/Здоровье \d+ · защита \d+ · шагов за ход \d+/);
+  await expect(page.getByTestId('solo-h1-pick-hero_template.healer.field_medic-card')).toContainText('Лучше в отряде');
+  await page.getByTestId('solo-h1-pick-hero_template.warrior.veteran-more').click();   // details: the six stats and kit
+  await expect(warrior.locator('.hero-stats div')).toHaveCount(6);
+  await page.getByTestId('solo-h1-pick-hero_template.healer.field_medic').click();
+  await expect(page.getByTestId('solo-h1-template-card')).toContainText('Лучше в отряде');
+  await page.getByTestId('solo-h1-change').click();                                     // back to the cards, nothing taken
+  await pickHero(page, 'solo-h1', 'hero_template.warrior.veteran');
+  await expect(page.getByTestId('solo-h1-template-card')).toContainText('Справится в одиночку');
   await page.getByTestId('solo-h1-name').fill('Тарн');
-  // the recommended heroes come first; the default is the one for a first game, with its numbers at the start
-  await expect(page.getByTestId('solo-h1-template')).toHaveValue('hero_template.warrior.veteran');
-  const card = page.getByTestId('solo-h1-template-card');
-  await expect(card).toContainText('Справится в одиночку');
-  await expect(card).toContainText(/Здоровье \d+ · защита \d+ · шагов за ход \d+/);
-  await page.getByTestId('solo-h1-template').selectOption('hero_template.healer.field_medic');
-  await expect(card).toContainText('Лучше в отряде');
-  await page.getByTestId('solo-h1-template').selectOption('hero_template.warrior.veteran');
   await page.getByTestId('solo-h1-ready').click();
   await page.getByTestId('lobby-start').click();
 
@@ -144,14 +154,15 @@ test('the end of an adventure: its narration closes after the game is over, the 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await page.getByTestId('menu-start').click();
+  await page.getByTestId('mode-campaign').click();   // 0.3.0: a campaign first, then with/without a GM
   await page.getByTestId('mode-no_gm').click();
   await page.getByTestId('catalog-list').locator('li', { hasText: camp.name }).getByTestId('catalog-choose').click();
   await page.getByTestId('detail-prepare').click();
   await page.getByTestId('devices-pc').check();
   await page.getByTestId('lobby-count').fill('1');
   await page.getByTestId('lobby-next').click();
+  await pickHero(page, 'solo-h1', { index: 1 });
   await page.getByTestId('solo-h1-name').fill('Ирма');
-  await page.getByTestId('solo-h1-template').selectOption({ index: 1 });
   await page.getByTestId('solo-h1-ready').click();
   await page.getByTestId('lobby-start').click();
   await expect(page.getByTestId('solo-screen')).toBeVisible();

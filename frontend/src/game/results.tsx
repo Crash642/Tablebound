@@ -14,7 +14,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '../i18n';
 import { charName, logLine, type NameOf } from './panels';
-import { CheckResult, Die } from './rolls';
+import { CheckResult, Die, reduced } from './rolls';
 import type { GameView, LogEntry } from './types';
 
 type T = ReturnType<typeof useT>;
@@ -109,9 +109,9 @@ export function isMinor(b: Beat): boolean {
   if (b.check || b.kind === 'enemy_turn' || b.kind === 'attack') return false;
   const big = new Set(['damage', 'heal', 'death', 'item_gained', 'quest_started', 'quest_progress', 'quest_done', 'quest_failed',
     'quest_rewarded', 'event', 'narrate', 'trap_triggered', 'revived', 'revive_failed', 'item_delivered', 'outcome', 'encounter_spawned']);
-  if (b.entries.some((e) => big.has(e.kind))) return false;
+  // a take names its item itself (`item_gained` with `told`): that gain is not a reward of its own
+  if (b.entries.some((e) => big.has(e.kind) && !(e.kind === 'item_gained' && e.data.told))) return false;
   if (b.entries.some((e) => (e.kind === 'interaction_result' || e.kind === 'interact_failed') && typeof e.data.text === 'string' && e.data.text)) return false;
-  if (b.entries.some((e) => e.kind === 'item_taken')) return false;
   return true;
 }
 
@@ -146,7 +146,9 @@ export function beatLines(view: GameView, b: Beat, nameOf: NameOf, t: T): { line
       if (e.kind === 'narrate') continue;
       if (e.kind === 'interaction_result' && e.data.nothing_visible) continue;
     }
-    const l = logLine(view, e, nameOf, t);
+    // a portable object picked up by its «take» interaction: the item is named here (no `item_taken` line tells it)
+    const told = e.kind === 'item_gained' && e.data.told && !b.entries.some((x) => x.kind === 'item_taken');
+    const l = logLine(view, told ? { ...e, data: { ...e.data, told: false } } : e, nameOf, t);
     if (l && !lines.includes(l)) lines.push(l);
   }
   return { lines, texts };
@@ -161,25 +163,39 @@ function beatTitle(view: GameView, b: Beat, t: T): string {
   return a;
 }
 
-export function BeatCard({ view, beat, nameOf, action, logs }: { view: GameView; beat: Beat; nameOf: NameOf; action: React.ReactNode; logs: LogEntry[] }) {
+export function BeatCard({ view, beat, nameOf, action, logs, heroIds = [] }: { view: GameView; beat: Beat; nameOf: NameOf; action: React.ReactNode; logs: LogEntry[]; heroIds?: string[] }) {
   const t = useT();
+  // the viewer's own digital roll is thrown on the card once (reduced motion: shown still); the result is the same
+  const [settled, setSettled] = useState(false);
+  const own = !!beat.check && heroIds.includes(String(beat.check.data.actor ?? ''));
+  const animate = own && beat.check?.data.source !== 'physical' && !settled && !reduced();
   const { lines, texts } = beatLines(view, beat, nameOf, t);
   const enemy = beat.side === 'enemy';
   const nothing = !beat.check && lines.length === 0 && texts.length === 0;
   return (
-    <section className={`beat-card beat-${beat.side} beat-${beat.kind}`} data-testid="beat-card" data-beat={beat.id} data-side={beat.side} aria-live="polite">
+    <section className={`beat-card beat-${beat.side} beat-${beat.kind}`} data-testid="beat-card" data-beat={beat.id} data-side={beat.side}
+      data-own={beat.actor && heroIds.includes(beat.actor) ? '1' : '0'} aria-live="polite">
       <div className="beat-head">
         {enemy && <span className="beat-badge" aria-hidden="true">!</span>}
         <strong className="beat-title" data-testid="beat-title">{beatTitle(view, beat, t)}</strong>
         <span className="beat-action">{action}</span>
       </div>
-      {beat.check && <CheckResult view={view} entry={beat.check} logs={logs} nameOf={nameOf} compact lines={lines}
-        against={enemy} />}
+      {beat.check && <CheckResult view={view} entry={beat.check} logs={logs} nameOf={nameOf} compact={!own} lines={lines}
+        against={enemy} animate={animate} onSettled={() => setSettled(true)} />}
       {!beat.check && lines.length > 0 && <ul className="roll-fx beat-lines" data-testid="beat-lines">{lines.map((l) => <li key={l}>{l}</li>)}</ul>}
       {texts.map((x, i) => <blockquote key={i} className="beat-text" data-testid="beat-text">{x}</blockquote>)}
       {nothing && <p className="muted beat-nothing" data-testid="beat-nothing">{t('result.nothing')}</p>}
     </section>
   );
+}
+
+/** A beat with nothing to tell: a minor one without lines that is not an answer to the player's own search/read
+ * (where «nothing new» IS the result). A step that only revealed a cell is not announced. */
+export function silent(view: GameView, b: Beat, nameOf: NameOf, t: T): boolean {
+  if (!isMinor(b)) return false;
+  if (b.entries.some((e) => e.kind === 'interaction_result' || e.kind === 'interact_failed')) return false;
+  const { lines, texts } = beatLines(view, b, nameOf, t);
+  return lines.length === 0 && texts.length === 0;
 }
 
 /** The ordered queue of results for the player's own device (phone or solo PC). */
@@ -189,15 +205,18 @@ export function ResultQueue({ view, logs, heroIds, nameOf, waiting }: { view: Ga
   const [done, setDone] = useState<Set<number>>(() => new Set());
   const enemies = useMemo(() => new Set(view.enemies.map((e) => e.id)), [view.enemies]);
   const beats = useMemo(() => buildBeats(logs, start.current, (id) => enemies.has(id) || id.startsWith('enc')), [logs, enemies]);
-  const shown = useMemo(() => beats.filter((b) => !done.has(b.id) && concernsMe(b, heroIds)), [beats, done, heroIds]);
+  const shown = useMemo(() => beats.filter((b) => !done.has(b.id) && concernsMe(b, heroIds) && !silent(view, b, nameOf, t)),
+    [beats, done, heroIds, view, nameOf, t]);
   const cur = shown[0] ?? null;
+  const curId = cur?.id ?? null;
   const minor = !!cur && isMinor(cur);
-  // a minor reaction disappears by itself (and with the next action); a real result waits for «Понятно»
+  // a minor reaction disappears by itself (and with the next action); a real result waits for «Понятно». Keyed by the
+  // beat's id: a new view rebuilds the beat objects, which must not restart the timer (the reaction would never go)
   useEffect(() => {
-    if (!cur || !minor) return;
-    const id = window.setTimeout(() => setDone((s) => new Set(s).add(cur.id)), 3500);
+    if (curId == null || !minor) return;
+    const id = window.setTimeout(() => setDone((s) => new Set(s).add(curId)), 3500);
     return () => window.clearTimeout(id);
-  }, [cur, minor]);
+  }, [curId, minor]);
   if (!cur) {
     return waiting ? (
       <section className="roll-card waiting" data-testid="roll-waiting" role="status" aria-live="polite">
@@ -217,7 +236,7 @@ export function ResultQueue({ view, logs, heroIds, nameOf, waiting }: { view: Ga
     );
   }
   return (
-    <BeatCard view={view} beat={cur} nameOf={nameOf} logs={logs}
+    <BeatCard key={cur.id} view={view} beat={cur} nameOf={nameOf} logs={logs} heroIds={heroIds}
       action={<button className="roll-next primary" onClick={next} data-testid="roll-next">
         {shown.length > 1 ? t('roll.next', { n: shown.length - 1 }) : t('roll.ok')}
       </button>} />

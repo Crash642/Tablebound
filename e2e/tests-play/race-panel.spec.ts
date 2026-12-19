@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { clickCell, publishCampaign, viewOf } from './helpers';
+import { clickCell, publishCampaign, viewOf, pickHero } from './helpers';
 
 /**
  * Root cause of the intermittent «physical dice» failure (audit-2 follow-up): a committed move closes the cell
@@ -14,8 +14,8 @@ test('a late answer to a move never closes the panel of a cell picked after it',
   await page.getByTestId('devices-pc').check();                 // «on this computer»: the solo game
   await page.getByTestId('lobby-dice-physical').check();
   await page.getByTestId('lobby-next').click();
+  await pickHero(page, 'solo-h1', { index: 1 });
   await page.getByTestId('solo-h1-name').fill('Гонка');
-  await page.getByTestId('solo-h1-template').selectOption({ index: 1 });
   await page.getByTestId('solo-h1-ready').click();
   await page.getByTestId('lobby-start').click();
   await expect(page.getByTestId('solo-screen')).toBeVisible();

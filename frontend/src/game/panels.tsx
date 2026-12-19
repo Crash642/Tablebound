@@ -414,7 +414,7 @@ export function turnState(view: GameView, heroId: string | null | undefined, bus
 
 /** P5: a turn change is announced (in a solo game the same hero acts again in the next round — visibly). */
 /** U18: in combat — who fights, in which fixed order, whose turn it is now, everyone's visible HP and states. */
-export function CombatOrder({ view }: { view: GameView }) {
+export function CombatOrder({ view, nameOf }: { view: GameView; nameOf: NameOf }) {
   const t = useT();
   const order = view.turn.order;
   if (!view.combat || !order?.length || view.outcome) return null;
@@ -433,7 +433,7 @@ export function CombatOrder({ view }: { view: GameView }) {
               <span className="co-name">{now && <span aria-hidden="true">▶ </span>}{c.name}</span>
               <span className="co-hp" aria-label={t('play.hp_value', { hp: c.hp, max: c.max_hp })}><span style={{ width: `${pct}%` }} /></span>
               <span className="co-num">{c.hp}/{c.max_hp}</span>
-              {c.statuses.length > 0 && <span className="co-st" title={c.statuses.map((s) => s.name ?? s.effect).join(', ')}>✦{c.statuses.length}</span>}
+              {c.statuses.length > 0 && <span className="co-st" title={c.statuses.map((s) => nameOf(s.effect).name).join(', ')}>✦{c.statuses.length}</span>}
             </li>
           );
         })}
@@ -476,7 +476,7 @@ export function ackBinding(p: { id: string; kind: string; proposal?: string | nu
  * React calls it on mount only and never steals the focus back on a re-render. */
 const focusQuietly = (el: HTMLButtonElement | null) => el?.focus({ preventScroll: true });
 
-export function PausePanel({ view, heroIds, gm, cmd, logs, host }: { view: GameView; heroIds: string[]; gm?: boolean; cmd: Cmd; logs: LogEntry[]; host?: boolean }) {
+export function PausePanel({ view, heroIds, gm, cmd, logs, host, busy }: { view: GameView; heroIds: string[]; gm?: boolean; cmd: Cmd; logs: LogEntry[]; host?: boolean; busy?: boolean }) {
   const t = useT();
   const p = view.pause;
   if (!p) return null;
@@ -485,10 +485,12 @@ export function PausePanel({ view, heroIds, gm, cmd, logs, host }: { view: GameV
   const canAck = gm ? p.awaiting.includes('gm') : (mine as string[]).length > 0;
   // playtest: «waiting for…» and «don't wait» only concern other people — never the viewer's own heroes (solo)
   const others = p.awaiting.filter((a) => (gm ? a !== 'gm' : !heroIds.includes(a)));
-  const ack = (accept: boolean) => {
+  // several own heroes (solo) answer one after another: each answer moves the revision, so parallel answers would
+  // collide (C-FTS-15)
+  const ack = async (accept: boolean) => {
     const bind = ackBinding(p);
-    if (gm) void cmd('ack', { accept, ...bind });
-    else for (const h of mine as string[]) void cmd('ack', { hero: h, accept, ...bind });
+    if (gm) await cmd('ack', { accept, ...bind });
+    else for (const h of mine as string[]) await cmd('ack', { hero: h, accept, ...bind });
   };
   return (
     <section className={`pause-panel pause-${p.kind}`} data-testid="pause-panel" role="dialog" aria-label={t(`play.pause.${p.kind}`)}>
@@ -502,9 +504,9 @@ export function PausePanel({ view, heroIds, gm, cmd, logs, host }: { view: GameV
       {text ? <p className="narrative" data-testid="narrative-text">{text}</p> : p.kind !== 'transition' && <p className="muted">{t('play.pause.no_text')}</p>}
       {others.length > 0 && <div className="muted" data-testid="pause-awaiting">{t('play.pause.awaiting', { who: others.map((a) => (a === 'gm' ? t('play.gm') : charName(view, a))).join(', ') })}</div>}
       <div className="row">
-        {canAck && <button className="primary" onClick={() => ack(true)} data-testid="pause-ack" ref={focusQuietly}>{p.kind === 'transition' ? t('play.pause.accept') : t('play.pause.continue')}</button>}
-        {canAck && p.kind === 'transition' && <button onClick={() => ack(false)} data-testid="pause-decline">{t('play.pause.decline')}</button>}
-        {host && p.kind === 'narrative' && others.length > 0 && <button onClick={() => void cmd('narrative_skip_wait', {})} data-testid="pause-skip">{t('play.pause.skip_wait')}</button>}
+        {canAck && <button className="primary" disabled={busy} onClick={() => void ack(true)} data-testid="pause-ack" ref={focusQuietly}>{p.kind === 'transition' ? t('play.pause.accept') : t('play.pause.continue')}</button>}
+        {canAck && p.kind === 'transition' && <button disabled={busy} onClick={() => void ack(false)} data-testid="pause-decline">{t('play.pause.decline')}</button>}
+        {host && p.kind === 'narrative' && others.length > 0 && <button disabled={busy} onClick={() => void cmd('narrative_skip_wait', {})} data-testid="pause-skip">{t('play.pause.skip_wait')}</button>}
       </div>
     </section>
   );
@@ -562,7 +564,7 @@ export function reasonText(t: (k: string, p?: Record<string, string | number>) =
   return s === key ? t('reason.not_yet') : s;
 }
 
-export function DialoguePanel({ view, cmd }: { view: GameView; cmd: Cmd }) {
+export function DialoguePanel({ view, cmd, busy }: { view: GameView; cmd: Cmd; busy?: boolean }) {
   const t = useT();
   const d = view.world?.dialogue;
   if (!d) return null;
@@ -576,7 +578,7 @@ export function DialoguePanel({ view, cmd }: { view: GameView; cmd: Cmd }) {
       <ol className="dialogue-options">
         {d.options.map((o) => (
           <li key={o.id} className={o.available === false ? 'closed' : ''}>
-            <button disabled={o.available === false || d.awaiting_check} onClick={() => void cmd('dialogue_choose', { session: d.session, step, option: o.id })} data-testid={`dlg-${o.id}`}>
+            <button disabled={busy || o.available === false || d.awaiting_check} onClick={() => void cmd('dialogue_choose', { session: d.session, step, option: o.id })} data-testid={`dlg-${o.id}`}>
               {o.text}{o.risky && <span className="pill">{t('play.dialogue.risky')}</span>}{o.secret && <span className="pill">{t('play.dialogue.secret')}</span>}
               {o.done && <span className="pill ok">{t('play.dialogue.done')}</span>}
             </button>
@@ -587,7 +589,7 @@ export function DialoguePanel({ view, cmd }: { view: GameView; cmd: Cmd }) {
           </li>
         ))}
       </ol>
-      <button disabled={d.awaiting_check} onClick={() => void cmd('dialogue_leave', { session: d.session })} data-testid="dlg-leave">{t('play.dialogue.leave')}</button>
+      <button disabled={busy || d.awaiting_check} onClick={() => void cmd('dialogue_leave', { session: d.session })} data-testid="dlg-leave">{t('play.dialogue.leave')}</button>
     </section>
   );
 }
@@ -595,7 +597,7 @@ export function DialoguePanel({ view, cmd }: { view: GameView; cmd: Cmd }) {
 // ------------------------------------------------------------------ physical challenges (world.challenges)
 
 /** Hero devices: vote as a judge (or self-confirm), or decline as the performer. GM: vote/close. */
-export function ChallengesPanel({ view, heroIds, gm, cmd }: { view: GameView; heroIds: string[]; gm?: boolean; cmd: Cmd }) {
+export function ChallengesPanel({ view, heroIds, gm, cmd, busy }: { view: GameView; heroIds: string[]; gm?: boolean; cmd: Cmd; busy?: boolean }) {
   const t = useT();
   const list = (view.world?.challenges ?? []).filter((c) => c.status === 'open');
   if (!list.length) return null;
@@ -612,11 +614,11 @@ export function ChallengesPanel({ view, heroIds, gm, cmd }: { view: GameView; he
             <div className="muted small">{t('play.challenge.performer', { name: charName(view, c.performer) })}</div>
             <div className="act-buttons">
               {(voter || gmJudge) && <>
-                <button className="primary" onClick={() => void cmd('challenge_vote', { challenge: c.id, verdict: true, ...(gmJudge ? {} : { judge: voter }) })} data-testid={`challenge-yes-${c.id}`}>{t('play.challenge.yes')}</button>
-                <button onClick={() => void cmd('challenge_vote', { challenge: c.id, verdict: false, ...(gmJudge ? {} : { judge: voter }) })} data-testid={`challenge-no-${c.id}`}>{t('play.challenge.no')}</button>
+                <button className="primary" disabled={busy} onClick={() => void cmd('challenge_vote', { challenge: c.id, verdict: true, ...(gmJudge ? {} : { judge: voter }) })} data-testid={`challenge-yes-${c.id}`}>{t('play.challenge.yes')}</button>
+                <button disabled={busy} onClick={() => void cmd('challenge_vote', { challenge: c.id, verdict: false, ...(gmJudge ? {} : { judge: voter }) })} data-testid={`challenge-no-${c.id}`}>{t('play.challenge.no')}</button>
               </>}
-              {!gm && heroIds.includes(c.performer) && <button onClick={() => void cmd('challenge_refuse', { challenge: c.id })} data-testid={`challenge-refuse-${c.id}`}>{t('play.challenge.refuse')}</button>}
-              {gm && <button onClick={() => void cmd('challenge_close', { challenge: c.id })} data-testid={`challenge-close-${c.id}`}>{t('play.challenge.close')}</button>}
+              {!gm && heroIds.includes(c.performer) && <button disabled={busy} onClick={() => void cmd('challenge_refuse', { challenge: c.id })} data-testid={`challenge-refuse-${c.id}`}>{t('play.challenge.refuse')}</button>}
+              {gm && <button disabled={busy} onClick={() => void cmd('challenge_close', { challenge: c.id })} data-testid={`challenge-close-${c.id}`}>{t('play.challenge.close')}</button>}
             </div>
           </div>
         );

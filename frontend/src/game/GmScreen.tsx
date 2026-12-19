@@ -210,11 +210,11 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
             <div className="gm-side-body">
               <ErrorLine err={g.lastError} onClose={g.clearError} />
               {right === 'action' && <>
-                {ctx === 'event' && view.pause && <PausePanel view={view} heroIds={[]} gm cmd={cmd} logs={g.logs} host />}
+                {ctx === 'event' && view.pause && <PausePanel view={view} heroIds={[]} gm cmd={cmd} logs={g.logs} host busy={g.busy} />}
                 {ctx === 'event' && !view.pause && view.world?.narrative && <p className="narrative" data-testid="gm-narrative">{view.world.narrative.text}</p>}
                 {ctx === 'dialogue' && <>
                   <p className="muted small" data-testid="gm-dialogue-hint">{t('gm.dialogue_hint')}</p>
-                  <DialoguePanel view={view} cmd={cmd} />
+                  <DialoguePanel view={view} cmd={cmd} busy={g.busy} />
                 </>}
                 {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host />}
                 <section className="card-section" data-testid="gm-enemy-control">
@@ -321,9 +321,9 @@ function RequestTray({ view, g, localHeroId, nameOf, showPause }: { view: GameVi
   return (
     <div className="gm-tray-body" data-testid="gm-queue">
       {none && <p className="muted">{t('gm.queue_empty')}</p>}
-      {view.pause && (showPause ? <PausePanel view={view} heroIds={[]} gm cmd={cmd} logs={g.logs} host /> : <p className="muted">{t('gm.pause_in_actions')}</p>)}
+      {view.pause && (showPause ? <PausePanel view={view} heroIds={[]} gm cmd={cmd} logs={g.logs} host busy={g.busy} /> : <p className="muted">{t('gm.pause_in_actions')}</p>)}
       {view.pending && <PhysicalRoll view={view} heroIds={localHeroId ? [localHeroId] : []} cmd={cmd} />}
-      <ChallengesPanel view={view} heroIds={[]} gm cmd={cmd} />
+      <ChallengesPanel view={view} heroIds={[]} gm cmd={cmd} busy={g.busy} />
       {view.enemy_control_requested && view.enemy_control_requested !== view.enemy_control && (
         <p className="muted">{t('gm.enemy_requested', { mode: t(`play.enemy.${view.enemy_control_requested}`) })}</p>
       )}
