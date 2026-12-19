@@ -1,7 +1,7 @@
 /**
- * «Проверка и публикация»: the mandatory automatic check (ERROR / WARNING / checked items) with
- * click-through to the scene or entity, local publication (disabled while errors exist or the
- * draft changed since the check), optional debug/test launch. Manual playtest is never required.
+ * «Проверка и публикация» (D4 v3): the mandatory automatic check (errors / warnings, each with «Открыть» leading to
+ * the tab and scene it is about), the optional debug launch of the CURRENT draft as a hidden test version, local
+ * publication behind an in-app confirmation (never the browser's confirm) and the campaign export.
  */
 import { useState } from 'react';
 import { STATS, type Issue } from '../../api/types';
@@ -10,10 +10,34 @@ import { ApiError } from '../../api/http';
 import { navigate } from '../../app/router';
 import { describeError, isMissing, LoadState, NotAvailable, useLoad } from '../../app/ui';
 import { useT } from '../../i18n';
-import { IssueList } from '../content/IssueList';
 import { Stats } from '../forms/fields';
 import { useLibraryIndex } from '../libraryIndex';
-import { useWorkspace } from './CampaignWorkspace';
+import { Dialog, Pill, showToast } from '../ui';
+import { useWorkspace, type Tab } from './CampaignWorkspace';
+import { SceneChooser } from './parts';
+
+/** Where an issue leads: the tab and scene of the thing it names (a transition, a placement, a point, a trigger…). */
+export function issueTarget(c: ReturnType<typeof useWorkspace>['c'], i: Issue, isEntity: (id: string) => boolean): { tab: Tab; scene?: string | null; entity?: string } | null {
+  const scenes = c.scenes ?? [];
+  const ref = i.ref ?? (typeof i.params?.ref === 'string' ? i.params.ref : null);
+  if (ref) {
+    const tr = (c.transitions ?? []).find((x) => x.id === ref);
+    if (tr) return { tab: 'scenes', scene: tr.from_scene };
+    const sp = scenes.find((s) => (s.narrative ?? []).some((x) => x.id === ref));
+    if (sp) return { tab: 'points', scene: sp.id };
+    const pl = scenes.find((s) => (s.placements ?? []).some((p) => p.id === ref));
+    if (pl) return { tab: 'links', scene: pl.id };
+    const st = scenes.find((s) => (s.triggers ?? []).some((x) => x.id === ref));
+    if (st) return { tab: 'links', scene: st.id };
+    if ((c.quests ?? []).some((q) => q.quest === ref)) return { tab: 'story' };
+    if (scenes.some((s) => s.id === ref)) return { tab: 'scenes', scene: ref };
+    if (isEntity(ref)) return { tab: 'links', entity: ref };
+  }
+  if (i.scene) return { tab: 'scenes', scene: i.scene };
+  if (/name|party|premise|setting|duration/.test(i.code)) return { tab: 'params' };
+  if (/transition|start|terminal|reach|dead/.test(i.code)) return { tab: 'scenes' };
+  return null;
+}
 
 export function CheckTab() {
   const t = useT();
@@ -23,10 +47,10 @@ export function CheckTab() {
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
-  const [published, setPublished] = useState<{ version: number } | null>(null);
+  const [confirm, setConfirm] = useState(false);
   const [testState, setTestState] = useState<unknown>(null);
   const [testIssues, setTestIssues] = useState<Issue[] | null>(null);
-  const versions = useLoad((s) => v2.campaigns.versions(ws.id).catch((e) => { if (isMissing(e)) return []; throw e; }).then((x) => (s.aborted ? [] : x)), `versions-${ws.id}-${published?.version ?? 0}`);
+  const versions = useLoad((s) => v2.campaigns.versions(ws.id).catch((e) => { if (isMissing(e)) return []; throw e; }).then((x) => (s.aborted ? [] : x)), `versions-${ws.id}-${ws.published ?? 0}`);
 
   const snapshot = JSON.stringify(ws.c);
   const stale = !report || checkedAt !== snapshot || ws.dirty;
@@ -39,7 +63,7 @@ export function CheckTab() {
     try {
       if (ws.dirty && !(await ws.save())) return;
       setReport(await v2.campaigns.validate(ws.id));
-      setCheckedAt(snapshot);
+      setCheckedAt(JSON.stringify(ws.c));
     } catch (e) {
       setErr(e);
     } finally {
@@ -47,11 +71,13 @@ export function CheckTab() {
     }
   };
   const publish = async () => {
+    setConfirm(false);
     setBusy(true);
     setErr(null);
     try {
       const r = await v2.campaigns.publish(ws.id);
-      setPublished({ version: r.version });
+      ws.setPublished(r.version);
+      showToast(t('d4.camp.published_toast', { v: r.version }));
     } catch (e) {
       // a refused publication brings its issues: show them instead of a bare error
       const issues = e instanceof ApiError ? ((e.body as { error?: { params?: { issues?: Issue[] } } })?.error?.params?.issues) : undefined;
@@ -67,7 +93,7 @@ export function CheckTab() {
     try {
       if (ws.dirty && !(await ws.save())) return;
       // the CURRENT DRAFT becomes a hidden test version (never in the catalog), started with the test heroes
-      const r = await v2.playthroughs.testFromDraft({ campaign_id: ws.id, heroes, ...(ws.scene ? { scene: ws.scene } : {}) });
+      const r = await v2.playthroughs.testFromDraft({ campaign_id: ws.id, heroes, ...(ws.scene ? { scene: ws.scene.id } : {}) });
       if (r.start && r.start.status !== 'committed') {
         const e = (r.start.error ?? {}) as { code?: string; message?: string; params?: Record<string, string | number> };
         setTestState(new ApiError(422, e.code ?? 'start_rejected', e.message ?? '', e.params ?? {}, false, r.start));
@@ -81,66 +107,92 @@ export function CheckTab() {
     }
   };
   const open = (i: Issue) => {
-    const scenes = ws.c.scenes ?? [];
-    if (i.ref) {
-      const tr = (ws.c.transitions ?? []).find((x) => x.id === i.ref);
-      if (tr) return ws.openTab('scenes', tr.from_scene);
-      const sc = scenes.find((s) => (s.placements ?? []).some((p) => p.id === i.ref));
-      if (sc) return ws.openTab('points', sc.id);
-      const sp = scenes.find((s) => (s.narrative ?? []).some((x) => x.id === i.ref));
-      if (sp) return ws.openTab('points', sp.id);
-      const st = scenes.find((s) => (s.triggers ?? []).some((x) => x.id === i.ref));
-      if (st) return ws.openTab('links', st.id);
-      if (idx.byId(i.ref)) return navigate(`/workshop/content/${encodeURIComponent(i.ref)}`); // draft is saved before checking
-    }
-    if (i.scene) ws.openTab('scenes', i.scene);
+    const to = issueTarget(ws.c, i, (id) => !!idx.byId(id));
+    if (!to) return;
+    if (to.entity) return navigate(`/workshop/content/${encodeURIComponent(to.entity)}`);   // the draft is saved before checking
+    ws.openTab(to.tab, to.scene);
   };
 
   return (
-    <div className="col">
-      <section className="card-section">
-        <div className="row">
-          <h3 className="grow">{t('campaign.check')}</h3>
-          <button className="primary" disabled={busy} onClick={check} data-testid="validate">{t('campaign.run_check')}</button>
-        </div>
-        <p className="muted">{t('campaign.check_hint')}</p>
-        {err !== null && (isMissing(err) ? <NotAvailable error={err} /> : <div className="notice err" role="alert" data-testid="check-error">{describeError(err)}</div>)}
+    <div className="split">
+      <div className="card stack" data-testid="check-card">
+        <h2>{t('d4.camp.check_title')}</h2>
+        <button className="primary" disabled={busy} onClick={check} data-testid="validate">{t('d4.camp.run_check')}</button>
+        {err !== null && (isMissing(err) ? <NotAvailable error={err} /> : <div className="notice error" role="alert" data-testid="check-error">{describeError(err)}</div>)}
         {report && (
-          <>
-            <div className="row">
-              <span className={`pill ${errors ? 'offline' : 'ok'}`} data-testid="error-count">{t('campaign.errors', { count: errors })}</span>
-              <span className={`pill ${warnings ? 'warn' : ''}`}>{t('campaign.warnings', { count: warnings })}</span>
-              {stale && <span className="warn-text">{t('campaign.check_stale')}</span>}
-            </div>
-            <IssueList issues={report.issues} onOpen={open} />
-          </>
+          <div className={`notice${errors ? ' error' : warnings ? '' : ''}`} data-testid="check-summary">
+            <b><span data-testid="error-count">{t('campaign.errors', { count: errors })}</span> · {t('campaign.warnings', { count: warnings })}</b>
+            <div>{errors ? t('campaign.publish_blocked') : stale ? t('campaign.check_stale') : t('d4.camp.check_passed')}</div>
+          </div>
         )}
-      </section>
-      <section className="card-section">
-        <h3>{t('campaign.publish')}</h3>
-        <p className="muted">{t('campaign.publish_hint')}</p>
-        <div className="row">
-          <button className="primary" disabled={busy || stale || errors > 0} onClick={publish} data-testid="publish"
-            title={errors > 0 ? t('campaign.publish_blocked') : stale ? t('campaign.check_first') : ''}>{t('campaign.publish_btn')}</button>
-          {errors > 0 && <span className="warn-text">{t('campaign.publish_blocked')}</span>}
-          {!errors && warnings > 0 && !stale && <span className="warn-text">{t('campaign.publish_with_warnings')}</span>}
+        {report && <IssueRows issues={report.issues} onOpen={open} />}
+        {!report && <p className="caption">{t('campaign.check_hint')}</p>}
+      </div>
+      <div className="stack sticky">
+        <div className="card stack" data-testid="debug-card">
+          <h3>{t('d4.camp.debug_title')}</h3>
+          <p className="caption">{t('campaign.test_hint')}</p>
+          {(ws.c.scenes ?? []).length > 0 && <SceneChooser testId="debug-scene" />}
+          <TestHeroes onLaunch={(h) => void test(h)} />
+          {testState !== null && (isMissing(testState) ? <NotAvailable error={testState} /> : <div className="notice error" role="alert" data-testid="test-error">{describeError(testState)}</div>)}
+          {testIssues && <IssueRows issues={testIssues} onOpen={open} />}
         </div>
-        {published && <div className="notice ok" role="status" data-testid="published">{t('campaign.published', { v: published.version })}</div>}
-        <LoadState value={versions}>
-          {(list) => list.length > 0 ? (
-            <ul className="mini-list" data-testid="versions">
-              {list.map((v) => <li key={v.version}>v{v.version}{v.created_at ? ` · ${new Date(v.created_at).toLocaleString()}` : ''}</li>)}
-            </ul>
-          ) : null}
-        </LoadState>
-      </section>
-      <section className="card-section">
-        <h3>{t('campaign.test')}</h3>
-        <p className="muted">{t('campaign.test_hint')}</p>
-        <TestHeroes onLaunch={(h) => void test(h)} />
-        {testState !== null && (isMissing(testState) ? <NotAvailable error={testState} /> : <div className="notice err" role="alert" data-testid="test-error">{describeError(testState)}</div>)}
-        {testIssues && <IssueList issues={testIssues} onOpen={open} />}
-      </section>
+        <div className="card stack" data-testid="publish-card">
+          <h3>{t('campaign.publish')}</h3>
+          <p>{ws.published ? t('d4.camp.last_snapshot', { v: ws.published }) : t('d4.camp.snapshot_after_check')}</p>
+          <button className="primary" disabled={busy || stale || errors > 0} onClick={() => setConfirm(true)} data-testid="publish"
+            title={errors > 0 ? t('campaign.publish_blocked') : stale ? t('campaign.check_first') : ''}>{t('d4.camp.publish_btn')}</button>
+          {stale && !errors && <span className="caption">{t('campaign.check_first')}</span>}
+          {!errors && warnings > 0 && !stale && <span className="caption warn-text">{t('campaign.publish_with_warnings')}</span>}
+          {ws.published && <div className="notice" role="status" data-testid="published">{t('campaign.published', { v: ws.published })}</div>}
+          <a className="button btnlink" href={v2.campaigns.exportUrl(ws.id)} download data-testid="campaign-export">{t('campaign.export')}</a>
+          <LoadState value={versions}>
+            {(list) => list.length > 0 ? (
+              <div className="mini-list" data-testid="versions">
+                {list.map((v) => <span key={v.version} className="caption">v{v.version}{v.created_at ? ` · ${new Date(v.created_at).toLocaleString()}` : ''}</span>)}
+              </div>
+            ) : null}
+          </LoadState>
+        </div>
+      </div>
+      {confirm && (
+        <Dialog title={t('d4.camp.publish_confirm_title')} onClose={() => setConfirm(false)} testId="publish-confirm">
+          <div className="stack">
+            <p>{t('d4.camp.publish_confirm_text', { name: ws.c.name, v: (ws.published ?? 0) + 1 })}</p>
+            {warnings > 0 && <div className="notice warning">{t('campaign.publish_with_warnings')}</div>}
+            <div className="row" style={{ justifyContent: 'flex-end' }}>
+              <button onClick={() => setConfirm(false)} data-testid="publish-cancel">{t('common.cancel')}</button>
+              <button className="primary" onClick={() => void publish()} data-testid="publish-confirm-ok" autoFocus>{t('d4.camp.publish_btn')}</button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+    </div>
+  );
+}
+
+function IssueRows({ issues, onOpen }: { issues: Issue[]; onOpen: (i: Issue) => void }) {
+  const t = useT();
+  const ws = useWorkspace();
+  const idx = useLibraryIndex();
+  const shown = issues.filter((i) => i.level !== 'ok');
+  if (!shown.length) return null;
+  return (
+    <div className="stack" style={{ gap: 8 }} data-testid="issues">
+      {shown.map((i, k) => {
+        const to = issueTarget(ws.c, i, (id) => !!idx.byId(id));
+        const sc = to?.scene ? (ws.c.scenes ?? []).find((s) => s.id === to.scene)?.name : null;
+        return (
+          <div key={k} className="list-row" data-testid="issue" data-level={i.level}>
+            <Pill tone={i.level === 'error' ? 'bad' : 'warn'}>{t(i.level === 'error' ? 'd4.camp.level.error' : 'd4.camp.level.warning')}</Pill>
+            <div className="grow">
+              <div>{i.text || i.message}</div>
+              {(sc || to) && <div className="caption">{to ? t(`d4.camp.tab.${to.tab}`) : ''}{sc ? ` · ${sc}` : ''}</div>}
+            </div>
+            <button className="small" disabled={!to} onClick={() => onOpen(i)} data-testid="issue-open">{t('d4.camp.open')}</button>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -161,7 +213,7 @@ function TestHeroes({ onLaunch }: { onLaunch: (heroes: Record<string, unknown>[]
   const [heroes, setHeroes] = useState<TestHero[]>([]);
   const list: TestHero[] = heroes.length ? heroes : options.length ? [{ pick: options[0].v, name: t('campaign.test_hero_name', { n: 1 }), stats: {} }] : [];
   const setAt = (i: number, h: TestHero) => setHeroes(list.map((x, j) => (j === i ? h : x)));
-  if (!options.length) return <div className="notice warn" data-testid="test-needs-party">{t('campaign.test_needs_party')}</div>;
+  if (!options.length) return <div className="notice warning" data-testid="test-needs-party">{t('campaign.test_needs_party')}</div>;
   const launch = () => onLaunch(list.map((h, i) => {
     const [k, id] = [h.pick.slice(0, 3), h.pick.slice(4)];
     if (k === 'tpl') return { id: `t${i + 1}`, name: h.name, template_id: id };
@@ -171,29 +223,29 @@ function TestHeroes({ onLaunch }: { onLaunch: (heroes: Record<string, unknown>[]
       : { id: `t${i + 1}`, name: h.name, class_id: id };
   }));
   return (
-    <div className="col" data-testid="test-heroes">
-      {list.map((h, i) => (
-        <div key={i} className="card-section">
-          <div className="row wrap">
-            <input value={h.name} maxLength={40} aria-label={t('campaign.test_hero_name_label')} onChange={(e) => setAt(i, { ...h, name: e.target.value })} data-testid={`test-hero-name-${i}`} />
-            <select value={h.pick} onChange={(e) => setAt(i, { ...h, pick: e.target.value })} aria-label={t('campaign.test_hero_pick')} data-testid={`test-hero-pick-${i}`}>
-              {options.map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
-            </select>
-            {list.length > 1 && <button className="small" onClick={() => setHeroes(list.filter((_, j) => j !== i))}>{t('common.remove')}</button>}
-          </div>
-          {h.pick.startsWith('cls:') && (
-            <>
-              <p className="muted small">{t('campaign.test_stats_hint')}</p>
-              <Stats value={h.stats} all min={-3} max={10} onChange={(v) => setAt(i, { ...h, stats: v as Record<string, number> })} />
-            </>
-          )}
+    <>
+      <details className="stack" data-testid="test-heroes">
+        <summary className="caption">{t('d4.camp.test_heroes', { names: list.map((h) => h.name).join(', ') })}</summary>
+        <div className="stack" style={{ marginTop: 8 }}>
+          {list.map((h, i) => (
+            <div key={i} className="stack" style={{ gap: 6 }}>
+              <input value={h.name} maxLength={40} aria-label={t('campaign.test_hero_name_label')} onChange={(e) => setAt(i, { ...h, name: e.target.value })} data-testid={`test-hero-name-${i}`} />
+              <select value={h.pick} onChange={(e) => setAt(i, { ...h, pick: e.target.value })} aria-label={t('campaign.test_hero_pick')} data-testid={`test-hero-pick-${i}`}>
+                {options.map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
+              </select>
+              {list.length > 1 && <button className="small" onClick={() => setHeroes(list.filter((_, j) => j !== i))}>{t('common.remove')}</button>}
+              {h.pick.startsWith('cls:') && (
+                <details>
+                  <summary className="caption">{t('campaign.test_stats_hint')}</summary>
+                  <Stats value={h.stats} all min={-3} max={10} onChange={(v) => setAt(i, { ...h, stats: v as Record<string, number> })} />
+                </details>
+              )}
+            </div>
+          ))}
+          {list.length < max && <button className="small" onClick={() => setHeroes([...list, { pick: options[0].v, name: t('campaign.test_hero_name', { n: list.length + 1 }), stats: {} }])} data-testid="test-hero-add">+ {t('campaign.test_hero_add')}</button>}
         </div>
-      ))}
-      <div className="row">
-        {list.length < max && <button onClick={() => setHeroes([...list, { pick: options[0].v, name: t('campaign.test_hero_name', { n: list.length + 1 }), stats: {} }])} data-testid="test-hero-add">{t('campaign.test_hero_add')}</button>}
-        <span className="grow" />
-        <button className="primary" disabled={list.some((h) => !h.name.trim())} onClick={launch} data-testid="test-launch">{t('campaign.test_btn')}</button>
-      </div>
-    </div>
+      </details>
+      <button disabled={list.some((h) => !h.name.trim())} onClick={launch} data-testid="test-launch">{t('d4.camp.debug_run')}</button>
+    </>
   );
 }

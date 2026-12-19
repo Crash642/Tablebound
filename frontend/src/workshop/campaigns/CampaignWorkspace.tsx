@@ -1,8 +1,9 @@
 /**
- * One campaign workspace (§5.2): tabs Параметры / Сцены и переходы / Сюжет, задания, диалоги /
- * События и наполнение / Проверка и публикация. The author returns to any part without a wizard.
- * Maps first; a missing map or entity is created in the ordinary editor and the author comes back
- * to the same draft: the draft is saved before leaving, and a session copy guards unsaved edits.
+ * One campaign's editor (D4 v3): «‹ Назад» to the catalogue, the name with the draft / published state, «Сохранить
+ * черновик» always top right, and six tabs — Настройки / Карты и переходы / Сюжет / Связи / Точки и наполнение /
+ * Проверка и публикация (`?tab=`). `?scene_map=<scene>` opens the scene instance editor (./SceneMapEditor), fitted
+ * to the window. A missing map or entity is created in the ordinary editor and the author comes back to the same
+ * draft: an unsaved draft is kept as a session copy of the same revision and restored on return.
  */
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Campaign, Kind, MapDef, Scene } from '../../api/types';
@@ -10,11 +11,13 @@ import { v2 } from '../../api/v2';
 import { navigate, setQuery, useRoute } from '../../app/router';
 import { describeError, isMissing, NotAvailable } from '../../app/ui';
 import { useT } from '../../i18n';
-import { localId } from '../ids';
 import { leaveSaved, useWork } from '../session';
+import { EditorTop, Pill, showToast } from '../ui';
 import { CheckTab } from './CheckTab';
 import { PointsTab } from './EventsTab';
+import { applyBinding, triggersWithoutOps, withSceneFromMap } from './model';
 import { ParamsForm } from './ParamsForm';
+import { SceneMapEditor } from './SceneMapEditor';
 import { ScenesTab } from './ScenesTab';
 import { LinksTab, StoryTab } from './StoryTab';
 
@@ -25,17 +28,25 @@ export interface Workspace {
   c: Campaign;
   id: string;
   dirty: boolean;
+  /** Latest published version, null for a never published draft. */
+  published: number | null;
+  setPublished: (v: number) => void;
   update: (fn: (c: Campaign) => Campaign) => void;
+  /** Put a whole draft back (the instance editor's «back without saving»). */
+  restore: (c: Campaign, dirty: boolean) => void;
   save: () => Promise<boolean>;
   maps: Record<string, MapDef>;
   mapOf: (s: Scene) => MapDef | undefined;
-  scene: string | null;
+  /** The selected scene (`?scene=`, else the first one). */
+  scene: Scene | undefined;
   selectScene: (id: string | null) => void;
   openTab: (t: Tab, scene?: string | null) => void;
+  /** Open the instance editor of a scene, optionally with a tool armed or a story point selected. */
+  openSceneMap: (scene: string, o?: { tool?: string; point?: string }) => void;
   createMap: () => Promise<void>;
-  createEntity: (kind: Kind, bind: string) => Promise<void>;
+  /** Create a missing library entity and come back; `kind` null offers everything that stands on a cell. */
+  createEntity: (kind: Kind | null, bind: string) => Promise<void>;
   addSceneFromMap: (mapId: string) => Promise<void>;
-  notify: (kind: 'ok' | 'err', text: string) => void;
 }
 
 const Ctx = createContext<Workspace | null>(null);
@@ -50,27 +61,27 @@ export function CampaignWorkspace({ id }: { id: string }) {
   const route = useRoute();
   const asked = route.query.get('tab') === 'events' ? 'points' : route.query.get('tab') ?? '';   // old links
   const tab: Tab = (TABS as readonly string[]).includes(asked) ? (asked as Tab) : 'params';
+  const sceneMap = route.query.get('scene_map');
   const [c, setC] = useState<Campaign | null>(null);
   const [rev, setRev] = useState<number | undefined>(undefined);
   const [dirty, setDirty] = useState(false);
   const [loadErr, setLoadErr] = useState<unknown>(null);
   const [maps, setMaps] = useState<Record<string, MapDef>>({});
-  const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [restored, setRestored] = useState(false);
-  const scene = route.query.get('scene');
+  const [published, setPublished] = useState<number | null>(null);
   const cRef = useRef<Campaign | null>(null);
   const revRef = useRef<number | undefined>(undefined);
+  const savedRef = useRef<Campaign | null>(null);
   useLayoutEffect(() => {
     cRef.current = c;
     revRef.current = rev;
   });
 
-  const notify = useCallback((kind: 'ok' | 'err', text: string) => setMsg({ kind, text }), []);
-
   // load the stored draft; an unsaved session copy of the same revision wins (nothing is lost)
   useEffect(() => {
     v2.campaigns.get(id).then((r) => {
       let data = r.campaign;
+      savedRef.current = r.campaign;
       const raw = sessionStorage.getItem(backupKey(id));
       if (raw) {
         try {
@@ -87,6 +98,7 @@ export function CampaignWorkspace({ id }: { id: string }) {
       setC(data);
       setRev(r.rev);
     }, setLoadErr);
+    v2.campaigns.versions(id).then((list) => setPublished(list.reduce<number | null>((m, v) => Math.max(m ?? 0, v.version), null)), () => {});
   }, [id]);
 
   // load the map snapshot of every scene (pinned id@version)
@@ -109,58 +121,62 @@ export function CampaignWorkspace({ id }: { id: string }) {
     setDirty(true);
   }, [id]);
 
+  const restore = useCallback((next: Campaign, wasDirty: boolean) => {
+    setC(next);
+    setDirty(wasDirty);
+    if (wasDirty) sessionStorage.setItem(backupKey(id), JSON.stringify({ rev: revRef.current, data: next }));
+    else sessionStorage.removeItem(backupKey(id));
+  }, [id]);
+
   const save = useCallback(async (): Promise<boolean> => {
     const cur = cRef.current;
     if (!cur) return false;
+    const empty = triggersWithoutOps(cur);
+    if (empty.length) {
+      showToast(t('d4.camp.trigger_needs_op', { list: empty.map((x) => `${(cur.scenes ?? []).find((s) => s.id === x.scene)?.name ?? x.scene}: ${x.id}`).join(', ') }), 'err');
+      return false;
+    }
     try {
       const r = await v2.campaigns.update(id, cur, revRef.current);
       setRev(r?.rev);
       revRef.current = r?.rev;
+      savedRef.current = cur;
       setDirty(false);
       setRestored(false);
       sessionStorage.removeItem(backupKey(id));
-      setMsg({ kind: 'ok', text: t('campaign.saved') });
+      showToast(t('campaign.saved'));
       return true;
     } catch (e) {
-      setMsg({ kind: 'err', text: t('campaign.save_failed', { reason: describeError(e) }) });
+      showToast(t('campaign.save_failed', { reason: describeError(e) }), 'err');
       return false;
     }
   }, [id, t]);
-
-  const here = (extra: Record<string, string>) => {
-    const u = new URL(location.href);
-    for (const [k, v] of Object.entries(extra)) u.searchParams.set(k, v);
-    return u.pathname + u.search;
-  };
 
   const addSceneFromMap = useCallback(async (mapId: string) => {
     try {
       const m = await v2.maps.get(mapId);
       const v = m.version ?? 1;
       setMaps((x) => ({ ...x, [mapKey(mapId, v)]: m }));
-      let newScene = '';
-      update((cur) => {
-        const sid = localId('scene', (cur.scenes ?? []).map((s) => s.id));
-        newScene = sid;
-        const first = (cur.scenes ?? []).length === 0;
-        const entry = (m.points ?? []).find((p) => p.kind === 'entry');
-        return {
-          ...cur,
-          scenes: [...(cur.scenes ?? []), { id: sid, map_id: mapId, map_version: v, name: m.name, role: first ? 'start' : 'free', placements: [], narrative: [], triggers: [], atmosphere: [] }],
-          start_scene: first ? sid : cur.start_scene,
-          start_point: first && entry ? entry.id : cur.start_point,
-        };
-      });
-      if (newScene) setQuery('scene', newScene);
+      const cur = cRef.current;
+      if (!cur) return;
+      const { campaign, sceneId } = withSceneFromMap(cur, { ...m, id: m.id || mapId, version: v });
+      update(() => campaign);
+      setQuery('scene', sceneId);
+      const n = (m.story_points ?? []).length;
+      showToast(n ? t('d4.camp.map_added_points', { name: m.name, count: n }) : t('d4.camp.map_added', { name: m.name }));
     } catch (e) {
-      setMsg({ kind: 'err', text: describeError(e) });
+      showToast(describeError(e), 'err');
     }
-  }, [update]);
+  }, [update, t]);
+
+  useWork(c ? { title: c.name, what: t('ws.what.campaign'), href: `/workshop/campaigns/${encodeURIComponent(id)}`, dirty } : null,
+    save, () => {
+      sessionStorage.removeItem(backupKey(id));
+      if (savedRef.current) setC(savedRef.current);
+      setDirty(false);
+    });
 
   // coming back from the map editor / content card: attach what was just created
-  useWork(c ? { title: c.name, what: t('ws.what.campaign'), href: `/workshop/campaigns/${encodeURIComponent(id)}`, dirty } : null,
-    save, () => { sessionStorage.removeItem(backupKey(id)); setDirty(false); });
-
   const handled = useRef<string | null>(null);
   useEffect(() => {
     if (!c) return;
@@ -173,64 +189,82 @@ export function CampaignWorkspace({ id }: { id: string }) {
     if (createdMap) void addSceneFromMap(createdMap);
     if (created && bind) {
       const [what, target] = bind.split(':');
-      update((cur) => applyBinding(cur, what, target, created));
-      setMsg({ kind: 'ok', text: t('campaign.bound_created') });
-    }
+      const s = (c.scenes ?? []).find((x) => x.id === target);
+      update((cur) => applyBinding(cur, what, target, created, s ? maps[mapKey(s.map_id, s.map_version)] : undefined));
+      showToast(t('campaign.bound_created'));
+    }   // a `created` without `bind` belongs to the instance editor's picker: it reads it on mount (chosen, not placed)
     const u = new URL(location.href);
     ['created_map', 'created', 'bind'].forEach((k) => u.searchParams.delete(k));
     navigate(u.pathname + u.search, true);
-  }, [c, route.query, addSceneFromMap, update, t]);
+  }, [c, route.query, addSceneFromMap, update, t, maps]);
 
-  if (loadErr) return isMissing(loadErr) ? <NotAvailable error={loadErr} /> : <div className="notice err" role="alert">{describeError(loadErr)}</div>;
-  if (!c) return <p className="muted">{t('common.loading')}</p>;
+  if (loadErr) return isMissing(loadErr) ? <NotAvailable error={loadErr} /> : <div className="notice error" role="alert">{describeError(loadErr)}</div>;
+  if (!c) return <p className="caption">{t('common.loading')}</p>;
 
+  const scenes = c.scenes ?? [];
+  const here = (extra: Record<string, string | null>) => {
+    const u = new URL(location.href);
+    for (const [k, v] of Object.entries(extra)) {
+      if (v === null) u.searchParams.delete(k);
+      else u.searchParams.set(k, v);
+    }
+    return u.pathname + u.search;
+  };
   const ws: Workspace = {
-    c, id, dirty, update, save, maps,
+    c, id, dirty, published, setPublished, update, restore, save, maps,
     mapOf: (s) => maps[mapKey(s.map_id, s.map_version)],
-    scene,
+    scene: scenes.find((s) => s.id === route.query.get('scene')) ?? scenes[0],
     selectScene: (sid) => setQuery('scene', sid),
     openTab: (tb, sid) => {
-      const u = new URL(location.href);
-      u.searchParams.set('tab', tb);
-      if (sid !== undefined) {
-        if (sid) u.searchParams.set('scene', sid);
-        else u.searchParams.delete('scene');
-      }
-      navigate(u.pathname + u.search, true);
+      const extra: Record<string, string | null> = { tab: tb, scene_map: null, tool: null, point: null, from: null };
+      if (sid !== undefined) extra.scene = sid;
+      navigate(here(extra), true);
     },
+    openSceneMap: (sid, o = {}) => navigate(here({ scene_map: sid, scene: sid, from: tab, tool: o.tool ?? null, point: o.point ?? null })),
     createMap: async () => {
       if (dirty && !(await save())) return;
-      leaveSaved(`/workshop/maps/new?return=${encodeURIComponent(here({ tab: 'scenes' }))}`);
+      leaveSaved(`/workshop/maps/new?return=${encodeURIComponent(here({ tab: 'scenes', scene_map: null }))}`);
     },
     createEntity: async (kind, bind) => {
       if (dirty && !(await save())) return;
       const back = new URL(here({}), location.origin);
-      back.searchParams.set('bind', bind);
-      leaveSaved(`/workshop/content/new?kind=${kind}&return=${encodeURIComponent(back.pathname + back.search)}`);
+      if (bind) back.searchParams.set('bind', bind);
+      leaveSaved(`/workshop/content/new?${kind ? `kind=${kind}` : 'only=placeable'}&return=${encodeURIComponent(back.pathname + back.search)}`);
     },
     addSceneFromMap,
-    notify,
   };
+
+  if (sceneMap) {
+    const s = scenes.find((x) => x.id === sceneMap);
+    return (
+      <Ctx.Provider value={ws}>
+        {s ? <SceneMapEditor key={s.id} s={s} /> : <div className="page"><div className="notice error" role="alert">{t('d4.scene.missing', { id: sceneMap })}</div></div>}
+      </Ctx.Provider>
+    );
+  }
 
   return (
     <Ctx.Provider value={ws}>
-      <div className="workspace" data-testid="campaign-workspace">
-        <header className="ws-head">
-          <h2 className="grow">{c.name}</h2>
-          <span className={`pill ${dirty ? 'warn' : 'ok'}`} data-testid="draft-state">{dirty ? t('ws.unsaved') : t('campaign.draft_saved')}</span>
-          <button className="primary" disabled={!dirty} onClick={() => void save()} data-testid="campaign-save">{t('campaign.save_draft')}</button>
-          <a className="button" href={v2.campaigns.exportUrl(id)} download data-testid="campaign-export">{t('campaign.export')}</a>
-        </header>
-        <nav className="ws-tabs" role="tablist">
-          {TABS.map((x, i) => (
-            <button key={x} role="tab" aria-selected={tab === x} className={tab === x ? 'on' : ''} onClick={() => setQuery('tab', x)} data-testid={`ws-tab-${x}`}>
-              {i + 1}. {t(`campaign.tab.${x}`)}
+      <div className="page" data-testid="campaign-workspace">
+        <EditorTop onBack={() => navigate('/workshop/campaigns')} title={c.name || t('ws.untitled')}
+          sub={(
+            <div className="row wrap" style={{ marginTop: 5, gap: 8 }}>
+              {published ? <Pill testId="publish-state">{t('d4.camp.published_snapshot', { v: published })}</Pill> : <Pill tone="warn" testId="publish-state">{t('d4.camp.draft')}</Pill>}
+              <span className="caption">{t('d4.scenes_n', { count: scenes.length })}{published ? ` · v${published}` : ''}</span>
+            </div>
+          )}>
+          <span className={`caption${dirty ? ' warn-text' : ''}`} data-testid="draft-state">{dirty ? t('ws.unsaved') : t('campaign.draft_saved')}</span>
+          <button className="primary" disabled={!dirty} onClick={() => void save()} data-testid="campaign-save">{t('d4.camp.save_draft')}</button>
+        </EditorTop>
+        <div className="editor-tabs" role="tablist">
+          {TABS.map((x) => (
+            <button key={x} role="tab" aria-selected={tab === x} className={tab === x ? 'active' : ''} onClick={() => setQuery('tab', x)} data-testid={`ws-tab-${x}`}>
+              {t(`d4.camp.tab.${x}`)}
             </button>
           ))}
-        </nav>
-        {restored && <div className="notice warn" role="status">{t('campaign.restored')}</div>}
-        {msg && <div className={`notice ${msg.kind}`} role="status" onClick={() => setMsg(null)} data-testid="ws-msg">{msg.text}</div>}
-        <div className="ws-body" role="tabpanel">
+        </div>
+        {restored && <div className="notice warning" role="status" style={{ marginBottom: 12 }} data-testid="draft-restored">{t('campaign.restored')}</div>}
+        <div role="tabpanel">
           {tab === 'params' && <ParamsForm c={c} full set={(p) => update((x) => ({ ...x, ...p }))} />}
           {tab === 'scenes' && <ScenesTab />}
           {tab === 'story' && <StoryTab />}
@@ -241,27 +275,4 @@ export function CampaignWorkspace({ id }: { id: string }) {
       </div>
     </Ctx.Provider>
   );
-}
-
-/** Attach a freshly created library entity where the author asked for it. */
-function applyBinding(c: Campaign, what: string, target: string | undefined, ref: string): Campaign {
-  const scenes = c.scenes ?? [];
-  const onScene = (fn: (s: Scene) => Scene) => ({ ...c, scenes: scenes.map((s) => (s.id === target ? fn(s) : s)) });
-  switch (what) {
-    case 'quest':
-      return { ...c, quests: [...(c.quests ?? []), { quest: ref, assigned_to: 'party', hero_slot: null, scene: target || null }] };
-    case 'placement':
-      return onScene((s) => ({ ...s, placements: [...(s.placements ?? []), { id: localId('p', (s.placements ?? []).map((p) => p.id)), ref, cell: null, pinned: true, hidden: false, contents: [] }] }));
-    case 'event':
-      if (target === 'global' || !target) {
-        const g = c.global_events ?? { id: 'global', events: [], groups: [], size: 0, frequency: 'round' as const };
-        return { ...c, global_events: { ...g, events: [...(g.events ?? []), ref] } };
-      }
-      return onScene((s) => {
-        const p = s.event_pool ?? { id: `${s.id}_pool`, events: [], groups: [], size: 0, frequency: 'round' as const };
-        return { ...s, event_pool: { ...p, events: [...(p.events ?? []), ref] } };
-      });
-    default:
-      return c;
-  }
 }

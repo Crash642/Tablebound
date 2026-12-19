@@ -10,11 +10,11 @@ export function IssueList({ issues, onOpen }: { issues: ValidationReport['issues
     <ul className="issues" data-testid="issues">
       {[...issues].sort((a, b) => order[a.level] - order[b.level]).map((i, n) => (
         <li key={n} className={`issue ${i.level}`}>
-          <span className={`pill ${i.level === 'error' ? 'offline' : i.level === 'warning' ? 'warn' : 'ok'}`}>{t(`issue.${i.level}`)}</span>
+          <span className={`pill ${i.level === 'error' ? 'bad' : i.level === 'warning' ? 'warn' : ''}`}>{t(`issue.${i.level}`)}</span>{' '}
           {onOpen && (i.scene || i.ref)
-            ? <button className="link" onClick={() => onOpen(i)} data-testid="issue-open">{i.text || i.message}</button>
+            ? <button type="button" className="link" onClick={() => onOpen(i)} data-testid="issue-open">{i.text || i.message}</button>
             : <span>{i.text || i.message}</span>}
-          <span className="muted"> {i.code}{i.scene ? ` · ${i.scene}` : ''}{i.ref ? ` · ${i.ref}` : ''}</span>
+          {i.scene && <span className="caption"> · {i.scene}</span>}
         </li>
       ))}
     </ul>

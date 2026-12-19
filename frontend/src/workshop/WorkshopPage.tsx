@@ -1,8 +1,9 @@
 /**
- * `/workshop/...` — the Workshop (D4 v3): a sidebar with the three sections only (Кампании / Карты и сцены /
- * Игровой контент), the «Текущая работа» box with the way back from nested editors, and large import /
- * export buttons. Content categories live in the catalogue itself, never in the sidebar. Leaving an
- * editor with unsaved changes asks inside the app: save, discard or stay.
+ * `/workshop/...` — the Workshop, laid out as the approved D4 v3 reference: a header (TABLE BOUND · Мастерская,
+ * the draft state and «В главное меню» always top right), a sidebar with ONLY the three sections, the
+ * «Текущая работа» card with the way back from a nested editor, and export / import at the bottom of the
+ * sidebar. Content categories live in the catalogue window itself, never in the sidebar. Leaving an editor
+ * with unsaved changes asks inside the app: save and go back, go back without saving, or stay.
  */
 import { useEffect, useState } from 'react';
 import { v2 } from '../api/v2';
@@ -11,6 +12,7 @@ import { LoadState, useLoad } from '../app/ui';
 import { useT } from '../i18n';
 import { ImportPanel } from './ImportPanel';
 import { answerLeave, titleOf, useWorkshopSession } from './session';
+import { Dialog, Toast } from './ui';
 import './workshop.css';
 import { CampaignsSection } from './campaigns/CampaignsSection';
 import { ContentSection } from './content/ContentSection';
@@ -26,98 +28,96 @@ export function WorkshopPage() {
   const section = route.parts[1] as Section | undefined;
   const [transfer, setTransfer] = useState<'import' | 'export' | null>(null);
   const [reload, setReload] = useState(0);
+  const { work } = useWorkshopSession();
   useEffect(() => {
     if (!section || !SECTIONS.includes(section)) navigate('/workshop/campaigns', true);
   }, [section]);
   if (!section || !SECTIONS.includes(section)) return null;
+  // the map editor and the scene editor fit the window: the page itself never scrolls in two axes (U01)
+  const fit = (section === 'maps' && !!route.parts[2]) || (section === 'campaigns' && !!route.parts[2] && !!route.query.get('scene_map'));
   return (
-    <div className="ws" data-testid="workshop">
-      <header className="ws-top">
-        <a className="ws-brand" href="/" onClick={linkTo('/')} title={t('menu.to_menu')}>TABLE BOUND</a>
-        <span className="ws-top-sep" aria-hidden="true" />
-        <h1 className="ws-top-title">{t('menu.workshop')}</h1>
-        <span className="grow" />
-        <a className="ws-top-link" href="/" onClick={linkTo('/')} data-testid="ws-to-menu">{t('menu.to_menu')}</a>
+    <div className="wsx" data-testid="workshop">
+      <header className="header">
+        <a className="brand" href="/" onClick={linkTo('/')} title={t('menu.to_menu')}>TABLE BOUND</a>
+        <div className="bar" />
+        <div className="appname">{t('menu.workshop')}</div>
+        <div className="head-right">
+          <span className="caption hide-small" data-testid="ws-save-status">
+            {work ? (work.dirty ? t('d4.status.dirty') : t('d4.status.saved')) : t('d4.status.local')}
+          </span>
+          <a className="menu-link" href="/" onClick={linkTo('/')} data-testid="ws-to-menu">{t('menu.to_menu')}</a>
+        </div>
       </header>
-      <aside className="ws-side" aria-label={t('menu.workshop')}>
-        <nav className="ws-nav">
+      <aside className="sidebar" aria-label={t('menu.workshop')}>
+        <nav className="stack" style={{ gap: 5 }}>
           {SECTIONS.map((s) => (
-            <a key={s} href={`/workshop/${s}`} onClick={linkTo(`/workshop/${s}`)} className={`ws-nav-item${s === section ? ' on' : ''}`}
+            <a key={s} href={`/workshop/${s}`} onClick={linkTo(`/workshop/${s}`)} className={`navbtn${s === section ? ' active' : ''}`}
               aria-current={s === section ? 'page' : undefined} data-testid={`ws-section-${s}`}>
-              <span className="ws-nav-icon" aria-hidden="true">{ICON[s]}</span>{t(`ws.section.${s}`)}
+              <span className="sideglyph" aria-hidden="true">{ICON[s]}</span><span>{t(`ws.section.${s}`)}</span>
             </a>
           ))}
         </nav>
         <WorkBox />
-        <span className="grow" />
-        <div className="ws-transfer">
-          <button className="ws-big" onClick={() => setTransfer('export')} data-testid="ws-export">↓ {t('ws.export_data')}</button>
-          <button className="ws-big" onClick={() => setTransfer('import')} data-testid="ws-import">↑ {t('ws.import_data')}</button>
+        <div className="sidefoot">
+          <span className="caption">{t('d4.transfer_caption')}</span>
+          <button className="block" onClick={() => setTransfer('export')} data-testid="ws-export">↓ {t('ws.export_data')}</button>
+          <button className="block import-btn" onClick={() => setTransfer('import')} data-testid="ws-import">↑ {t('ws.import_data')}</button>
         </div>
       </aside>
-      <main className="ws-main" key={reload}>
+      <main className={`main${fit ? ' fit' : ''}`} key={reload} data-testid="ws-main">
         {section === 'campaigns' && <CampaignsSection />}
         {section === 'maps' && <MapsSection />}
         {section === 'content' && <ContentSection />}
       </main>
       {transfer && <TransferDialog mode={transfer} onClose={(changed) => { setTransfer(null); if (changed) setReload((n) => n + 1); }} />}
       <LeaveDialog />
+      <Toast />
     </div>
   );
 }
 
-/** «Текущая работа»: the open editor, and the draft a nested editor returns to. */
+/** «Текущая работа»: the open editor, its state, and the way back (to the parent draft or to the catalogue). */
 function WorkBox() {
   const t = useT();
   const route = useRoute();
   const { work } = useWorkshopSession();
   const ret = route.query.get('return');
-  if (!work && !ret) return null;
-  const section = route.parts[1];
-  const back = `/workshop/${section}`;
+  if (!work && !ret && !route.parts[2]) return null;
+  const back = ret ?? `/workshop/${route.parts[1]}`;
   return (
-    <section className="ws-work" aria-label={t('ws.current_work')} data-testid="ws-work">
-      <div className="ws-work-label">{t('ws.current_work')}</div>
-      {work && <div className="ws-work-title" data-testid="ws-work-title">{work.title || t('ws.untitled')}</div>}
-      {work && <div className="ws-work-state">{work.what} · {work.dirty ? t('ws.changes_in_draft') : t('ws.state_saved')}</div>}
-      {ret && (
-        <a className="ws-work-link" href={ret} onClick={linkTo(ret)} data-testid="ws-work-return">
-          ‹ {t('ws.return_to', { name: titleOf(ret) ?? t('ws.the_draft') })}
-        </a>
-      )}
-      {!ret && route.parts[2] && <a className="ws-work-link" href={back} onClick={linkTo(back)} data-testid="ws-work-catalog">‹ {t('ws.to_catalog')}</a>}
-    </section>
+    <div className="card" style={{ padding: 12 }} data-testid="ws-work">
+      <div className="caption">{t('ws.current_work')}</div>
+      <b data-testid="ws-work-title">{work?.title || t('ws.untitled')}</b>
+      <p className="tiny muted" style={{ marginTop: 5 }}>{work ? `${work.what} · ${work.dirty ? t('ws.changes_in_draft') : t('ws.state_saved')}` : ''}</p>
+      <a className="btnlink small" style={{ marginTop: 6, minHeight: 30, fontSize: 12, justifyContent: 'flex-start' }} href={back} onClick={linkTo(back)}
+        data-testid={ret ? 'ws-work-return' : 'ws-work-catalog'}>
+        ‹ {ret ? t('ws.return_to', { name: titleOf(ret) ?? t('ws.the_draft') }) : t('ws.to_catalog')}
+      </a>
+    </div>
   );
 }
 
-/** The in-app «unsaved changes» question (no native confirm). */
+/** The in-app «unsaved changes» question (no native confirm), as in the reference. */
 function LeaveDialog() {
   const t = useT();
   const { pending } = useWorkshopSession();
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (!pending) return;
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && void answerLeave('stay');
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [pending]);
   if (!pending) return null;
   const answer = async (c: 'save' | 'discard' | 'stay') => {
     setBusy(true);
     try { await answerLeave(c); } finally { setBusy(false); }
   };
   return (
-    <div className="ws-modal-back" role="presentation">
-      <div className="ws-modal" role="alertdialog" aria-modal="true" aria-labelledby="ws-leave-title" data-testid="leave-dialog">
-        <h2 id="ws-leave-title">{t('ws.leave.title')}</h2>
+    <Dialog title={t('ws.leave.title')} onClose={() => void answer('stay')} testId="leave-dialog">
+      <div className="stack">
         <p>{t('ws.leave.text', { name: pending.title || t('ws.untitled') })}</p>
-        <div className="row ws-modal-actions">
-          <button className="primary" disabled={busy} onClick={() => void answer('save')} data-testid="leave-save" autoFocus>{t('ws.leave.save')}</button>
-          <button disabled={busy} onClick={() => void answer('discard')} data-testid="leave-discard">{t('ws.leave.discard')}</button>
-          <button className="ghost" disabled={busy} onClick={() => void answer('stay')} data-testid="leave-stay">{t('ws.leave.stay')}</button>
+        <div className="row" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
+          <button disabled={busy} onClick={() => void answer('stay')} data-testid="leave-stay">{t('ws.leave.stay')}</button>
+          <button className="primary" disabled={busy} onClick={() => void answer('discard')} data-testid="leave-discard">{t('d4.leave.discard')}</button>
         </div>
+        <button className="primary block" disabled={busy} onClick={() => void answer('save')} data-testid="leave-save" autoFocus>{t('d4.leave.save')}</button>
       </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -126,15 +126,9 @@ function TransferDialog({ mode, onClose }: { mode: 'import' | 'export'; onClose:
   const t = useT();
   const [changed, setChanged] = useState(false);
   return (
-    <div className="ws-modal-back" role="presentation" onClick={(e) => e.target === e.currentTarget && onClose(changed)}>
-      <div className="ws-modal wide" role="dialog" aria-modal="true" aria-labelledby="ws-transfer-title" data-testid={`transfer-${mode}`}>
-        <div className="row">
-          <h2 id="ws-transfer-title" className="grow">{mode === 'import' ? t('ws.import_data') : t('ws.export_data')}</h2>
-          <button className="ghost" onClick={() => onClose(changed)} aria-label={t('common.close')} data-testid="transfer-close">✕</button>
-        </div>
-        {mode === 'import' ? <ImportPanel onDone={() => setChanged(true)} /> : <ExportList />}
-      </div>
-    </div>
+    <Dialog title={mode === 'import' ? t('ws.import_data') : t('ws.export_data')} onClose={() => onClose(changed)} testId={`transfer-${mode}`} wide>
+      {mode === 'import' ? <ImportPanel onDone={() => setChanged(true)} /> : <ExportList />}
+    </Dialog>
   );
 }
 
@@ -142,24 +136,19 @@ function ExportList() {
   const t = useT();
   const campaigns = useLoad((s) => v2.campaigns.list(s), 'export-campaigns');
   const maps = useLoad((s) => v2.maps.list(s), 'export-maps');
+  const row = (key: string, name: string, href: string) => (
+    <div key={key} className="list-row"><span className="name grow">{name}</span><a className="btnlink small" href={href} download data-testid="export-one">{t('ws.export_one')}</a></div>
+  );
   return (
-    <div className="ws-export">
-      <p className="muted">{t('ws.export_hint')}</p>
+    <div className="stack">
+      <p className="caption">{t('ws.export_hint')}</p>
       <h3>{t('ws.section.campaigns')}</h3>
       <LoadState value={campaigns} testId="export-campaigns">
-        {(list) => (
-          <ul className="ws-export-list">
-            {list.map((c) => <li key={c.id}><span className="grow">{c.name}</span><a className="button" href={v2.campaigns.exportUrl(c.id)} download>{t('ws.export_one')}</a></li>)}
-          </ul>
-        )}
+        {(list) => <div className="stack" style={{ gap: 6 }}>{list.map((c) => row(c.id, c.name, v2.campaigns.exportUrl(c.id)))}</div>}
       </LoadState>
       <h3>{t('ws.section.maps')}</h3>
       <LoadState value={maps} testId="export-maps">
-        {(list) => (
-          <ul className="ws-export-list">
-            {list.map((m) => <li key={m.id}><span className="grow">{m.name}</span><a className="button" href={v2.mapExportUrl(m.id)} download>{t('ws.export_one')}</a></li>)}
-          </ul>
-        )}
+        {(list) => <div className="stack" style={{ gap: 6 }}>{list.map((m) => row(m.id, m.name, v2.mapExportUrl(m.id)))}</div>}
       </LoadState>
     </div>
   );

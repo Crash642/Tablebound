@@ -50,14 +50,24 @@ export interface StoredDefinition extends LibraryItem { superseded?: boolean; de
 export interface StoredMap extends MapSummary { map: MapDef; missing_refs?: string[]; superseded?: boolean }
 export interface StoredCampaign extends CampaignSummary { campaign: Campaign; rev?: number; missing_refs?: string[]; missing_maps?: string[] }
 
-export interface MapSummary { id: string; version?: number; name: string; image?: string | null; grid?: { cols: number; rows: number } | null; created_at?: string; tags?: string[] }
-export interface CampaignSummary { id: string; name: string; updated_at?: string; created_at?: string; prep?: string; rev?: number; latest_version?: number | null }
+export interface MapSummary {
+  id: string; version?: number; name: string; image?: string | null; grid?: { cols: number; rows: number } | null; created_at?: string; tags?: string[];
+  setting?: string; description?: string; objects?: number; free_cells?: number | null; story_points?: number;
+}
+export interface CampaignSummary {
+  id: string; name: string; updated_at?: string; created_at?: string; prep?: string; rev?: number; latest_version?: number | null;
+  /** catalogue card (D4 v3 tile) */
+  description?: string; premise?: string; setting?: string; duration?: string; kind?: string;
+  players?: { min: number; max: number }; scenes?: number; tags?: string[]; cover?: string | null;
+}
 
 /** One «Случайное наполнение» request: N members of a library group, optionally inside a zone. */
 export interface FillRequest { group: string; count: number; region?: string | null }
 export interface FillProblem { code: string; message: string; group: string }
-export interface MapFillResult { map: MapDef; placed: string[]; problems: FillProblem[] }
-export interface SceneFillResult { campaign: Campaign; issues: Issue[]; log: string[]; changed: string[] }
+/** D4-S05: a refusal returns the map exactly as sent (ok=false); allow_partial is the explicit «place what fits». */
+export interface MapFillResult { ok: boolean; map: MapDef; placed: string[]; problems: FillProblem[]; requested: number; placeable: number; reroll_seed: number | null }
+export interface SceneFillResult { ok: boolean; campaign: Campaign; issues: Issue[]; log: string[]; changed: string[]; placed: string[]; requested: number; placeable: number; reroll_seed: number | null }
+export interface FillOptions { clear?: boolean; allowPartial?: boolean; keepGenerated?: boolean }
 
 export interface ValidationReport { issues: Issue[]; ok?: boolean; errors?: number; warnings?: number }
 
@@ -250,8 +260,8 @@ export const v2 = {
     update: (id: string, m: MapDef, expectedVersion: number | undefined) => api.put<StoredMap>(`${V2}/maps/${enc(id)}`, { map: m, expected_version: expectedVersion }),
     remove: (id: string) => api.del<unknown>(`${V2}/maps/${enc(id)}`),
     /** Random filling of the unsaved map (nothing is stored). `clear` only drops unpinned generated objects. */
-    fill: (m: MapDef, seed: number, requests: FillRequest[], clear = false) =>
-      api.post<MapFillResult>(`${V2}/maps/fill`, { map: m, seed, requests, clear_only: clear }),
+    fill: (m: MapDef, seed: number, requests: FillRequest[], o: FillOptions = {}) =>
+      api.post<MapFillResult>(`${V2}/maps/fill`, { map: m, seed, requests, clear_only: !!o.clear, allow_partial: !!o.allowPartial, keep_generated: !!o.keepGenerated }),
   },
 
   // --- campaigns ------------------------------------------------------------------------
@@ -266,8 +276,8 @@ export const v2 = {
     remove: (id: string) => api.del<unknown>(`${V2}/campaigns/${enc(id)}`),
     validate: (id: string) => api.post<ValidationReport>(`${V2}/campaigns/${enc(id)}/validate`),
     /** Regenerate the unpinned layer of one scene of the unsaved draft (keys first; nothing is stored). */
-    fillScene: (id: string, scene: string, draft: Campaign, seed: number, requests: FillRequest[], clear = false) =>
-      api.post<SceneFillResult>(`${V2}/campaigns/${enc(id)}/scenes/${enc(scene)}/fill`, { campaign: draft, seed, requests, clear_only: clear }),
+    fillScene: (id: string, scene: string, draft: Campaign, seed: number, requests: FillRequest[], o: FillOptions = {}) =>
+      api.post<SceneFillResult>(`${V2}/campaigns/${enc(id)}/scenes/${enc(scene)}/fill`, { campaign: draft, seed, requests, clear_only: !!o.clear, allow_partial: !!o.allowPartial, keep_generated: !!o.keepGenerated }),
     publish: (id: string) => api.post<{ campaign_id: string; version: number; content_hash?: string; issues?: Issue[] }>(`${V2}/campaigns/${enc(id)}/publish`),
     async versions(id: string): Promise<{ version: number; created_at?: string; content_hash?: string }[]> {
       return unwrap(await api.get(`${V2}/campaigns/${enc(id)}/versions`), 'versions');

@@ -204,7 +204,10 @@ export interface MapDef {
   tags?: string[];
   setting?: string;
   atmosphere?: string[];
+  /** optional story points of a library map (copied into a scene when the map joins a campaign) */
+  story_points?: MapStoryPoint[];
 }
+export interface MapStoryPoint { id: string; name?: string; text: string; area: Rect[]; who?: 'any' | 'n' | 'all'; n?: number; repeat?: boolean; audio?: string | null }
 
 export interface NarrativePoint { id: string; name?: string; area?: Rect[]; who?: 'any' | 'n' | 'all'; n?: number; text_id: string; audio?: string | null; repeat?: boolean }
 export const TRIGGER_SOURCES = ['area', 'object', 'scene_enter', 'turn', 'round', 'flag', 'quest', 'dialogue'] as const;

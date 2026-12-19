@@ -134,7 +134,7 @@ function withDraft(def: Definition, req: Rec): Rec {
 function RequestForm({ kind, req, setReq }: { kind: Kind; req: Rec; setReq: (r: Rec) => void }) {
   const t = useT();
   return (
-    <div className="ab-form" data-testid="ab-request">
+    <div className="grid" data-testid="ab-request">
       {(REQUEST[kind] ?? []).map((f) => {
         const id = `ab-${f.key.replace(/\./g, '-')}`;
         const v = getAt(req, f.key);
@@ -173,7 +173,7 @@ function RequestForm({ kind, req, setReq }: { kind: Kind; req: Rec; setReq: (r: 
           </label>
         );
       })}
-      {kind === 'event' && <p className="muted">{t('ab.event_ops_hint')}</p>}
+      {kind === 'event' && <p className="caption field full">{t('ab.event_ops_hint')}</p>}
     </div>
   );
 }
@@ -197,14 +197,68 @@ function altLabel(t: ReturnType<typeof useT>, alt: Rec): string {
   }).join(', ');
 }
 
+/** Proposed / corrected values as the reference's value cards (label + big number), never raw JSON. */
+function flatten(v: unknown, path: string[] = []): { path: string[]; value: string | number | boolean }[] {
+  if (v === null || v === undefined) return [];
+  if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return [{ path, value: v }];
+  if (Array.isArray(v)) {
+    if (v.every((x) => typeof x !== 'object')) return [{ path, value: v.join(', ') }];
+    return v.flatMap((x, i) => flatten(x, [...path, String(i)]));
+  }
+  return Object.entries(v as Rec).flatMap(([k, x]) => flatten(x, [...path, k]));
+}
+
+function valueLabel(t: ReturnType<typeof useT>, path: string[]): string {
+  const named = path.filter((p) => !/^\d+$/.test(p));
+  const last = named[named.length - 1] ?? '';
+  const one = (k: string) => {
+    for (const key of [`stat.${k}`, `field.${k}`, `ab.req.${k}`, `d4.bal.${k}`]) {
+      const v = t(key);
+      if (v !== key) return v;
+    }
+    return k.replaceAll('_', ' ');
+  };
+  const parent = named.length > 1 ? named[named.length - 2] : '';
+  return parent && !['body', 'stats', 'effect', 'properties'].includes(parent) ? `${one(parent)} · ${one(last)}` : one(last);
+}
+
+function valueText(t: ReturnType<typeof useT>, path: string[], v: string | number | boolean): string {
+  if (typeof v === 'boolean') return v ? t('d4.bal.yes') : t('d4.bal.no');
+  if (typeof v === 'number') return String(v);
+  const last = path.filter((p) => !/^\d+$/.test(p)).pop() ?? '';
+  for (const key of [`enum.${last}.${v}`, `enum.enemy_role.${v}`, `enum.behaviour_profile.${v}`, `enum.stat.${v}`, `enum.weapon_category.${v}`, `enum.gear_slot.${v}`, `enum.effect_mode.${v}`, `enum.polarity.${v}`]) {
+    const x = t(key);
+    if (x !== key) return x;
+  }
+  return v;
+}
+
+function ValueCards({ values, testId }: { values: Rec; testId?: string }) {
+  const t = useT();
+  const cells = flatten(values).filter((c) => c.path[c.path.length - 1] !== 'name' && c.path[0] !== 'weights' && !c.path.includes('weights'));
+  if (!cells.length) return null;
+  return (
+    <div className="grid" data-testid={testId}>
+      {cells.map((c) => (
+        <div key={c.path.join('.')} className="card">
+          <span className="caption">{valueLabel(t, c.path)}</span>
+          <div style={{ fontSize: 22 }} className="num">{valueText(t, c.path, c.value)}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Propose({ def, onApply }: { def: Definition; onApply: (values: Rec) => void }) {
   const t = useT();
   const [req, setReq] = useState<Rec>(() => initialRequest(def));
   const [res, setRes] = useState<AutobalanceProposal | null>(null);
   const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const [applied, setApplied] = useState(false);
   const run = async (r: Rec = req) => {
     setBusy(true);
+    setApplied(false);
     try {
       setRes(await v2.autobalance.propose(def.kind, withDraft(def, r)));
       setErr(null);
@@ -215,42 +269,37 @@ function Propose({ def, onApply }: { def: Definition; onApply: (values: Rec) => 
     }
   };
   return (
-    <div className="col">
+    <div className="stack">
       <RequestForm kind={def.kind} req={req} setReq={setReq} />
-      <div className="row">
-        <button onClick={() => void run()} disabled={busy} data-testid="ab-propose">{t('ab.propose')}</button>
-        <span className="muted">{t('ab.propose_hint')}</span>
+      <div className="row wrap">
+        <button type="button" onClick={() => void run()} disabled={busy} data-testid="ab-propose">{t('ab.propose')}</button>
+        <span className="caption grow">{t('ab.propose_hint')}</span>
       </div>
-      {err != null && (isMissing(err) ? <NotAvailable error={err} /> : <div className="notice err" role="alert">{describeError(err)}</div>)}
+      {err != null && (isMissing(err) ? <NotAvailable error={err} /> : <div className="notice error" role="alert">{describeError(err)}</div>)}
       {res && (
-        <div className={`notice ${res.ok ? 'ok' : 'warn'}`} data-testid="ab-proposal">
-          <strong>{res.ok ? t('ab.proposal_ok') : t('ab.proposal_refused', { reason: res.refusal_text ?? res.refusal_code ?? '' })}</strong>
-          {res.explanation.length > 0 && <ul>{res.explanation.map((x, i) => <li key={i}>{x}</li>)}</ul>}
-          {res.ok && <ValuesPreview values={res.values} />}
+        <div className={`stack ${res.ok ? 'ok' : 'warn'}`} data-testid="ab-proposal">
+          <div className={`notice${res.ok ? '' : ' warning'}`}>
+            <b>{res.ok ? t('ab.proposal_ok') : t('ab.proposal_refused', { reason: res.refusal_text ?? res.refusal_code ?? '' })}</b>
+            {res.explanation.length > 0 && <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>{res.explanation.map((x, i) => <li key={i}>{x}</li>)}</ul>}
+          </div>
+          {res.ok && <ValueCards values={res.values} testId="ab-values" />}
           {res.alternatives.length > 0 && (
             <div className="row wrap">
-              <span className="muted">{t('ab.alternatives')}</span>
+              <span className="caption">{t('ab.alternatives')}</span>
               {res.alternatives.map((a, i) => (
-                <button key={i} className="small" data-testid="ab-alternative" onClick={() => { const r = applyAlternative(req, a); setReq(r); void run(r); }}>{altLabel(t, a)}</button>
+                <button key={i} type="button" className="small" data-testid="ab-alternative" onClick={() => { const r = applyAlternative(req, a); setReq(r); void run(r); }}>{altLabel(t, a)}</button>
               ))}
             </div>
           )}
+          <p className="caption">{t('d4.bal.apply_note')}</p>
           {res.ok && Object.keys(res.values).length > 0 && (
-            <button className="primary" onClick={() => onApply(res.values)} data-testid="apply-balance">{t('ws.balance.apply')}</button>
+            <button type="button" className="primary" disabled={applied} onClick={() => { onApply(res.values); setApplied(true); }} data-testid="apply-balance">
+              {applied ? t('d4.bal.applied') : t('d4.bal.apply')}
+            </button>
           )}
         </div>
       )}
     </div>
-  );
-}
-
-function ValuesPreview({ values }: { values: Rec }) {
-  const t = useT();
-  return (
-    <details className="ab-values">
-      <summary>{t('ab.values')}</summary>
-      <pre>{JSON.stringify(values, null, 2)}</pre>
-    </details>
   );
 }
 
@@ -268,33 +317,37 @@ function Assessment({ def, onApply }: { def: Definition; onApply: (values: Rec) 
     return () => { live = false; window.clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  if (err != null) return isMissing(err) ? <NotAvailable error={err} /> : <div className="notice err">{describeError(err)}</div>;
-  if (!res) return <p className="muted">{t('common.loading')}</p>;
-  const tone = res.verdict === 'ok' ? 'ok' : res.verdict === 'out_of_range' || res.verdict === 'refused' ? 'err' : 'warn';
+  if (err != null) return isMissing(err) ? <NotAvailable error={err} /> : <div className="notice error">{describeError(err)}</div>;
+  if (!res) return <p className="caption">{t('common.loading')}</p>;
+  const tone = res.verdict === 'ok' ? '' : res.verdict === 'out_of_range' || res.verdict === 'refused' ? ' error' : ' warning';
   return (
-    <div className={`notice ${tone}`} data-testid="autobalance">
+    <div className={`notice${tone} stack`} style={{ gap: 6 }} data-testid="autobalance">
       <div className="row wrap">
-        <strong data-testid="ab-verdict" data-verdict={res.verdict}>{t(`ab.verdict.${res.verdict}`)}</strong>
+        <b data-testid="ab-verdict" data-verdict={res.verdict}>{t(`ab.verdict.${res.verdict}`)}</b>
         {res.threat != null && <span>{t('ws.balance.threat', { value: res.threat })}</span>}
         {res.impact != null && <span>{t('ab.impact', { value: res.impact })}</span>}
       </div>
-      {res.explanation.length > 0 && <ul>{res.explanation.map((x, i) => <li key={i}>{x}</li>)}</ul>}
+      {res.explanation.length > 0 && <ul style={{ margin: 0, paddingLeft: 18 }}>{res.explanation.map((x, i) => <li key={i}>{x}</li>)}</ul>}
       {res.issues.length > 0 && <IssueList issues={res.issues} />}
       {res.proposal && Object.keys(res.proposal).length > 0 && res.verdict !== 'ok' && (
-        <button onClick={() => onApply(res.proposal!)} data-testid="ab-apply-fix">{t('ab.apply_fix', { values: JSON.stringify(res.proposal) })}</button>
+        <>
+          <ValueCards values={res.proposal} />
+          <button type="button" className="primary" onClick={() => onApply(res.proposal!)} data-testid="ab-apply-fix">{t('d4.bal.apply_fix')}</button>
+        </>
       )}
     </div>
   );
 }
 
-/** Balance block: request → proposal (open by default while creating) and the live assessment. */
+/** Balance block: what it is, request → proposal (open by default while creating) and the live assessment. */
 export function BalancePanel({ def, onApply, proposeOpen }: { def: Definition; onApply: (values: Rec) => void; proposeOpen: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(proposeOpen);
-  if (!AUTOBALANCE_KINDS.includes(def.kind)) return <p className="muted">{t('ab.not_applicable')}</p>;
+  if (!AUTOBALANCE_KINDS.includes(def.kind)) return <p className="caption">{t('ab.not_applicable')}</p>;
   return (
-    <div className="col" data-testid="balance-panel">
-      {open ? <Propose def={def} onApply={onApply} /> : <button onClick={() => setOpen(true)} data-testid="ab-open">{t('ab.open_propose')}</button>}
+    <div className="stack" data-testid="balance-panel">
+      <div className="explainbox">{t(`d4.bal.lead.${def.kind}`)}</div>
+      {open ? <Propose def={def} onApply={onApply} /> : <button type="button" onClick={() => setOpen(true)} data-testid="ab-open">{t('ab.open_propose')}</button>}
       <h4>{t('ab.assessment')}</h4>
       <Assessment def={def} onApply={onApply} />
     </div>

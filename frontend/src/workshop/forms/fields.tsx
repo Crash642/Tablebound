@@ -8,10 +8,17 @@ import { ENUMS, OP_FIELDS, blankOp, type EnumName, type FieldSpec } from '../../
 import {
   BEHAVIOUR_ACTIONS, OP_NAMES, STATS,
   type Attack, type Behaviour, type CharacterBody, type CheckSpec, type Condition, type DialogueNode, type DialogueOption,
-  type EffectBody, type EncounterMember, type GroupQuery, type Interaction, type Kind, type Media, type Objective, type Op,
+  type EffectBody, type EncounterMember, type GroupQuery, type Interaction, type Kind, type Objective, type Op,
 } from '../../api/types';
 import { useT } from '../../i18n';
 import { useLibraryIndex } from '../libraryIndex';
+
+/** A state's player-facing word (`play.state.<s>`), with the author's own name when it differs. */
+function stateLabel(t: (k: string) => string, s: string): string {
+  const key = `play.state.${s}`;
+  const v = t(key);
+  return v === key || v === s ? s : `${v} (${s})`;
+}
 
 type Rec = Record<string, unknown>;
 type SetFn = (v: unknown) => void;
@@ -32,10 +39,10 @@ export function NumberField({ value, min, max, step, onChange, id, label, testId
   );
 }
 
-export function EnumSelect({ list, value, onChange, optional, id, label, testId }: { list: EnumName | readonly string[]; value: unknown; onChange: (v: string | null) => void; optional?: boolean; id?: string; label?: string; testId?: string }) {
+export function EnumSelect({ list, value, onChange, optional, id, label, testId, labelOf }: { list: EnumName | readonly string[]; value: unknown; onChange: (v: string | null) => void; optional?: boolean; id?: string; label?: string; testId?: string; labelOf?: (v: string) => string }) {
   const t = useT();
   const values = typeof list === 'string' ? ENUMS[list] : list;
-  const optLabel = (v: string) => (typeof list === 'string' ? t(`enum.${list}.${v}`) : v); // plain lists (states, node ids) show the value
+  const optLabel = (v: string) => (typeof list === 'string' ? t(`enum.${list}.${v}`) : labelOf ? labelOf(v) : v); // plain lists (states, node ids) show the value
   return (
     <select id={id} value={typeof value === 'string' ? value : ''} aria-label={label} data-testid={testId}
       onChange={(e) => onChange(e.target.value === '' ? null : e.target.value)}>
@@ -285,10 +292,10 @@ export function StatesEditor({ def, set }: { def: Rec; set: (name: string, v: un
         if (!next.includes(String(def.initial_state))) set('initial_state', next[0]);
         set('blocks_movement', Object.fromEntries(Object.entries(blocks).filter(([k]) => next.includes(k))));
       }} />
-      <label className="inline"><span>{t('field.initial_state')}</span><EnumSelect list={states} value={def.initial_state} onChange={(v) => set('initial_state', v ?? states[0])} /></label>
+      <label className="inline"><span>{t('field.initial_state')}</span><EnumSelect list={states} labelOf={(x) => stateLabel(t, x)} value={def.initial_state} onChange={(v) => set('initial_state', v ?? states[0])} /></label>
       <div className="row">
         {states.map((s) => (
-          <Toggle key={s} value={blocks[s]} label={t('ws.blocks_in_state', { state: s })} onChange={(v) => set('blocks_movement', { ...blocks, [s]: v })} />
+          <Toggle key={s} value={blocks[s]} label={t('ws.blocks_in_state', { state: stateLabel(t, s) })} onChange={(v) => set('blocks_movement', { ...blocks, [s]: v })} />
         ))}
       </div>
     </div>
@@ -305,7 +312,7 @@ export function InteractionsEditor({ value, onChange, states }: { value: unknown
         <div key={i} className="sub-card">
           <div className="row">
             <label className="inline"><span>{t('field.action')}</span><EnumSelect list="interaction_action" value={it.action} onChange={(v) => setAt(i, { ...it, action: (v ?? 'open') as Interaction['action'] })} /></label>
-            <label className="inline"><span>{t('field.to_state')}</span><EnumSelect list={states} optional value={it.to_state} onChange={(v) => setAt(i, { ...it, to_state: v })} /></label>
+            <label className="inline"><span>{t('field.to_state')}</span><EnumSelect list={states} labelOf={(x) => stateLabel(t, x)} optional value={it.to_state} onChange={(v) => setAt(i, { ...it, to_state: v })} /></label>
             <label className="inline"><span>{t('field.open_group')}</span><RefSelect kinds={['group']} purpose="open" value={it.open_group} optional onChange={(v) => setAt(i, { ...it, open_group: v })} /></label>
             <Toggle value={it.consumes_key} label={t('field.consumes_key')} onChange={(v) => setAt(i, { ...it, consumes_key: v })} />
             <button className="chip-x" aria-label={t('common.remove')} onClick={() => onChange(list.filter((_, j) => j !== i))}>×</button>
@@ -313,7 +320,7 @@ export function InteractionsEditor({ value, onChange, states }: { value: unknown
           <div className="row">
             <span className="muted">{t('field.from_states')}</span>
             {states.map((st) => (
-              <Toggle key={st} value={(it.from_states ?? []).includes(st)} label={st}
+              <Toggle key={st} value={(it.from_states ?? []).includes(st)} label={stateLabel(t, st)}
                 onChange={(on) => setAt(i, { ...it, from_states: on ? [...(it.from_states ?? []), st] : (it.from_states ?? []).filter((x) => x !== st) })} />
             ))}
             {!(it.from_states ?? []).length && <span className="muted">{t('ws.any_state')}</span>}
@@ -321,6 +328,14 @@ export function InteractionsEditor({ value, onChange, states }: { value: unknown
           <CheckEditor value={it.check} optional onChange={(v) => setAt(i, { ...it, check: v })} />
           <ConditionEditor value={it.condition} onChange={(v) => setAt(i, { ...it, condition: v })} />
           <OpsEditor value={it.ops} onChange={(v) => setAt(i, { ...it, ops: v })} />
+          <label className="inline full"><span>{t('d4.interaction.text')}</span>
+            <textarea maxLength={1200} value={String((it as unknown as Rec).text ?? '')} onChange={(e) => setAt(i, { ...it, text: e.target.value } as Interaction)} />
+          </label>
+          {it.check && (
+            <label className="inline full"><span>{t('d4.interaction.fail_text')}</span>
+              <textarea maxLength={600} value={String((it as unknown as Rec).fail_text ?? '')} onChange={(e) => setAt(i, { ...it, fail_text: e.target.value } as Interaction)} />
+            </label>
+          )}
         </div>
       ))}
       <button className="link" onClick={() => onChange([...list, { action: 'open', condition: {}, from_states: [], check: null, consumes_key: false, to_state: null, ops: [] }])} data-testid="add-interaction">{t('ws.add_interaction')}</button>
@@ -463,16 +478,10 @@ export function QueryEditor({ value, onChange }: { value: unknown; onChange: (v:
   );
 }
 
-export function MediaEditor({ value, onChange }: { value: unknown; onChange: (v: Media) => void }) {
+/** Media are attached in the content card's «Медиа и состояния» section (upload / local pack, per slot), never as raw ids. */
+function MediaNote() {
   const t = useT();
-  const m = (value ?? {}) as Media;
-  const set = (k: 'icon' | 'image', v: string) => onChange({ ...m, [k]: v.trim() || null });
-  return (
-    <div className="row">
-      <label className="inline"><span>{t('field.icon')}</span><input value={m.icon ?? ''} pattern="^[a-z0-9][a-z0-9_.\-]{0,95}$" placeholder={t('ws.asset_id')} onChange={(e) => set('icon', e.target.value)} /></label>
-      <label className="inline"><span>{t('field.image')}</span><input value={m.image ?? ''} pattern="^[a-z0-9][a-z0-9_.\-]{0,95}$" placeholder={t('ws.asset_id')} onChange={(e) => set('image', e.target.value)} /></label>
-    </div>
-  );
+  return <span className="caption">{t('d4.media.elsewhere')}</span>;
 }
 
 // ------------------------------------------------------------------ dispatcher
@@ -522,6 +531,6 @@ export function FieldEditor({ spec, def, set }: { spec: FieldSpec; def: Rec; set
     case 'objective': return <ObjectiveEditor value={v} onChange={on} />;
     case 'strList': return <StrList value={v} onChange={on} max={spec.max} testId={testId} label={t(`field.${spec.name}`)} />;
     case 'query': return <QueryEditor value={v} onChange={on} />;
-    case 'media': return <MediaEditor value={v} onChange={on} />;
+    case 'media': return <MediaNote />;
   }
 }
