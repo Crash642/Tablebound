@@ -14,9 +14,10 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { imageSrc } from './api';
+import { loadSoundSettings, playsHere, type AudioOutput, type SoundWindow } from './sfx';
 import type { GameView, LogEntry } from './types';
 
-interface VoiceAudio { master?: number; voice?: number; muted?: boolean }
+interface VoiceAudio { master?: number; voice?: number; muted?: boolean; output?: AudioOutput }
 
 const EVENT = 'tb-audio-settings';
 const GESTURES = ['pointerdown', 'touchend', 'click', 'keydown'] as const;
@@ -101,7 +102,7 @@ export function useSpeechLine(view: GameView | null | undefined, logs: LogEntry[
 }
 
 /** `key` names the open narration (changes when another point opens); `audio` its asset id or null. */
-export function useNarrationVoice(key: string | null, audio: string | null | undefined, enabled: boolean): void {
+export function useNarrationVoice(key: string | null, audio: string | null | undefined, enabled: boolean, where: SoundWindow = 'game'): void {
   const settings = useRef<VoiceAudio>({});
   const current = useRef<HTMLAudioElement | null>(null);
   // the first narration waits for the computer's sound settings: a view arriving before them must not speak at the
@@ -110,9 +111,7 @@ export function useNarrationVoice(key: string | null, audio: string | null | und
 
   useEffect(() => {
     const ctl = new AbortController();
-    loaded.current = fetch('/api/settings', { signal: ctl.signal }).then(async (r) => {
-      if (r.ok) settings.current = { ...((await r.json()) as { audio?: VoiceAudio }).audio ?? {}, ...settings.current };
-    }).catch(() => undefined);
+    loaded.current = loadSoundSettings(ctl.signal).then((s) => { settings.current = { ...s, ...settings.current }; }).catch(() => undefined);
     const onChange = (e: Event) => {
       settings.current = { ...settings.current, ...(e as CustomEvent<VoiceAudio>).detail };
       if (current.current) current.current.volume = voiceVolume(settings.current);
@@ -143,6 +142,7 @@ export function useNarrationVoice(key: string | null, audio: string | null | und
       if (done || token !== speechToken) return;   // a newer line was asked for meanwhile: this one is stale
       const v = voiceVolume(settings.current);
       if (v === 0) return;                         // muted: nothing plays, the text stays
+      if (!playsHere(where, settings.current.output)) return;   // C-FTS-05: the other window plays the sound
       a.volume = v;
       speaking = a;
       a.play().catch(() => {
@@ -166,5 +166,5 @@ export function useNarrationVoice(key: string | null, audio: string | null | und
         a.src = '';
       }
     };
-  }, [key, audio, enabled]);
+  }, [key, audio, enabled, where]);
 }

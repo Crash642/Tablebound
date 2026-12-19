@@ -227,4 +227,25 @@ test('§8 «Эффекты»: a confirmed find sounds once after a gesture, at m
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('tb-audio-settings', { detail: { muted: true } })));
   await findPotion(pid2);
   await expect.poll(sfx).toBe('item:silent');
+
+  // C-FTS-05: «Устройство вывода: окно проектора» — the table window plays the effect, the game window stays quiet
+  const saved = await (await request.get('/api/settings')).json();
+  expect((await request.put('/api/settings', { data: { ...saved, hardware: { ...saved.hardware, audio_output: 'projector_window' } } })).status()).toBe(200);
+  try {
+    const pid3 = await game();
+    await page.goto(`/game?playthrough=${pid3}`);
+    await expect(page.getByTestId('board')).toBeVisible();
+    await page.getByTestId('board').click({ position: { x: 5, y: 5 } });
+    const table = await page.context().newPage();
+    await table.goto(`/table/${pid3}`);
+    await expect(table.getByTestId('table-board')).toBeVisible();
+    await table.getByTestId('table-board').click({ position: { x: 5, y: 5 } });
+    await findPotion(pid3);
+    await expect.poll(() => table.evaluate(() => document.documentElement.dataset.lastSfx ?? '')).toBe('item:played');
+    await page.waitForTimeout(600);
+    expect(await sfx(), 'the game window plays nothing').toBe('');
+    await table.close();
+  } finally {
+    await request.put('/api/settings', { data: saved });
+  }
 });

@@ -199,7 +199,11 @@ function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' |
             <label className="toggle"><input type="checkbox" checked={s.audio.muted} onChange={(e) => void put(audioInput({ ...s.audio, muted: e.target.checked }))} data-testid="audio-muted" /> {t('settings.audio.muted_on')}</label>
           </Row>
           <Row label={t('settings.audio.output')} hint={t('settings.audio.output_hint')} htmlFor="set-out">
-            <select id="set-out" value={s.hardware.audio_output} onChange={(e) => void put({ ...s, hardware: { ...s.hardware, audio_output: e.target.value as AppSettings['hardware']['audio_output'] } })} data-testid="audio-output">
+            <select id="set-out" value={s.hardware.audio_output} onChange={(e) => {
+              const out = e.target.value as AppSettings['hardware']['audio_output'];
+              void put({ ...s, hardware: { ...s.hardware, audio_output: out } });
+              window.dispatchEvent(new CustomEvent('tb-audio-settings', { detail: { output: out } }));   // open game windows follow live
+            }} data-testid="audio-output">
               <option value="game_window">{t('settings.audio.output.game_window')}</option>
               <option value="projector_window">{t('settings.audio.output.projector_window')}</option>
             </select>

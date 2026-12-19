@@ -10,7 +10,10 @@ import { useT } from '../i18n';
 import { Board } from './Board';
 import { ProjectorTable } from './CalibratedTable';
 import { FieldEvent, gridHiddenFor, HighlightMarks, isPhysical, useEventEffects, useFigureHighlights, useTableSettings } from './PublicField';
+import { useGameSfx } from './sfx';
+import { loadTableSettings } from './settings';
 import { useGame } from './useGame';
+import { useNarrationVoice, useSpeechLine } from './useNarrationVoice';
 import './game.css';
 
 export function TablePage({ pid }: { pid: string }) {
@@ -23,6 +26,11 @@ export function TablePage({ pid }: { pid: string }) {
   const figures = useFigureHighlights(view, view?.display?.figure_highlight_s ?? 10);
   const fx = useEventEffects(view);
   const lit = [...figures, ...fx];
+  // C-FTS-05: with Settings → «Устройство вывода: окно проектора» the game's voice and effects play here, not in the game window
+  const line = useSpeechLine(view, g.logs);
+  const mode = g.data?.mode || view?.mode;
+  useNarrationVoice(line.key, line.audio, (mode === 'solo' || mode === 'no_gm') && loadTableSettings(pid).voice === 'voice', 'table');
+  useGameSfx(g.logs, true, 'table');
 
   useEffect(() => {
     document.body.classList.add('display-body');

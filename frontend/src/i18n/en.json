@@ -751,7 +751,7 @@
   "settings.audio.muted": "Mute",
   "settings.audio.muted_on": "mute all sound",
   "settings.audio.output": "Output",
-  "settings.audio.output_hint": "Which window plays the sound.",
+  "settings.audio.output_hint": "The game's voice and effects play in exactly one window: the game window or the table (projector) window — open it for sound.",
   "settings.audio.output.game_window": "game window on this computer",
   "settings.audio.output.projector_window": "projector window",
   "settings.saved": "Settings saved.",

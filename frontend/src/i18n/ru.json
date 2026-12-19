@@ -761,7 +761,7 @@
   "settings.audio.muted": "Без звука",
   "settings.audio.muted_on": "выключить весь звук",
   "settings.audio.output": "Устройство вывода",
-  "settings.audio.output_hint": "Через какое окно играет звук.",
+  "settings.audio.output_hint": "Озвучка и звуки игры звучат ровно в одном окне: в окне игры или в окне общего стола (проектора) — его нужно открыть.",
   "settings.audio.output.game_window": "окно игры на этом компьютере",
   "settings.audio.output.projector_window": "окно проектора",
   "settings.saved": "Настройки сохранены.",

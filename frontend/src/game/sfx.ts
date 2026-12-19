@@ -8,7 +8,21 @@
 import { useEffect, useRef } from 'react';
 import type { LogEntry } from './types';
 
-interface SfxAudio { master?: number; sfx?: number; muted?: boolean }
+interface SfxAudio { master?: number; sfx?: number; muted?: boolean; output?: AudioOutput }
+
+/** Settings → Audio → «Устройство вывода»: the game's sound (voice and effects) plays in exactly one window. */
+export type AudioOutput = 'game_window' | 'projector_window';
+export type SoundWindow = 'game' | 'table';
+export function playsHere(where: SoundWindow, output: AudioOutput | undefined): boolean {
+  return where === 'table' ? output === 'projector_window' : output !== 'projector_window';
+}
+/** The saved settings as the audio hooks keep them: the audio block plus the output window. */
+export async function loadSoundSettings(signal: AbortSignal): Promise<SfxAudio & { voice?: number }> {
+  const r = await fetch('/api/settings', { signal });
+  if (!r.ok) return {};
+  const s = (await r.json()) as { audio?: SfxAudio & { voice?: number }; hardware?: { audio_output?: AudioOutput } };
+  return { ...(s.audio ?? {}), output: s.hardware?.audio_output };
+}
 
 export type Sfx = 'roll' | 'success' | 'fail' | 'hit' | 'heal' | 'item' | 'quest' | 'quest_fail' | 'death' | 'trap' | 'victory' | 'defeat' | 'scene';
 
@@ -26,7 +40,7 @@ export function sfxFor(e: LogEntry): Sfx | null {
     case 'check': return d.crit ? 'success' : d.fumble ? 'fail' : d.success ? 'roll' : 'fail';
     case 'damage': return 'hit';
     case 'heal': return 'heal';
-    case 'item_gained': return 'item';
+    case 'item_gained': case 'item_taken': return 'item';   // item_taken: the public line a shared window sees
     case 'quest_done': case 'quest_rewarded': return 'quest';
     case 'quest_failed': return 'quest_fail';
     case 'death': return 'death';
@@ -103,14 +117,12 @@ export function playSfx(kind: Sfx, volume: number): boolean {
 }
 
 /** The effects of new log lines on this screen, at master × sfx; nothing for the history present at load. */
-export function useGameSfx(logs: LogEntry[], enabled: boolean): void {
+export function useGameSfx(logs: LogEntry[], enabled: boolean, where: SoundWindow = 'game'): void {
   const settings = useRef<SfxAudio>({});
   const seen = useRef<number | null>(null);
   useEffect(() => {
     const ctl = new AbortController();
-    void fetch('/api/settings', { signal: ctl.signal }).then(async (r) => {
-      if (r.ok) settings.current = { ...((await r.json()) as { audio?: SfxAudio }).audio ?? {}, ...settings.current };
-    }).catch(() => undefined);
+    void loadSoundSettings(ctl.signal).then((s) => { settings.current = { ...s, ...settings.current }; }).catch(() => undefined);
     const onChange = (e: Event) => { settings.current = { ...settings.current, ...(e as CustomEvent<SfxAudio>).detail }; };
     // a browser starts audio only after a user gesture: the first one unlocks the context (never earlier)
     const unlock = () => { void audio()?.resume().catch(() => undefined); };
@@ -127,7 +139,7 @@ export function useGameSfx(logs: LogEntry[], enabled: boolean): void {
     if (seen.current === null) { seen.current = top; return; }
     const fresh = logs.filter((e) => e.seq > (seen.current ?? 0));
     seen.current = Math.max(seen.current, top);
-    if (!enabled) return;
+    if (!enabled || !playsHere(where, settings.current.output)) return;
     const kinds = [...new Set(fresh.map(sfxFor).filter((k): k is Sfx => k !== null))].slice(0, 3);
     const v = sfxVolume(settings.current);
     kinds.forEach((k, i) => window.setTimeout(() => {
