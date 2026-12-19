@@ -21,6 +21,7 @@ import { loadTableSettings } from './settings';
 import { SoloScreen } from './SoloScreen';
 import { useGame } from './useGame';
 import { useNarrationVoice, useSpeechLine } from './useNarrationVoice';
+import { useGameSfx } from './sfx';
 import './game.css';
 
 const LAUNCH: LaunchMode[] = ['gm', 'no_gm', 'free_table'];   // «on this computer» is chosen in the party options
@@ -171,6 +172,7 @@ function LivePlaythrough({ pid, step, err }: { pid: string; step: 1 | 2; err: st
   const liveMode = g.data?.mode || view?.mode;
   useNarrationVoice(line.key, line.audio,
     (liveMode === 'solo' || liveMode === 'no_gm') && loadTableSettings(pid).voice === 'voice');
+  useGameSfx(g.logs, true);     // §8: short synthesised effects of confirmed results, at master × «Эффекты»
   useEffect(() => {
     if (view && !view.started) void g.refreshLobby();
     // the lobby arrives by WS too; a fetch covers a slow socket

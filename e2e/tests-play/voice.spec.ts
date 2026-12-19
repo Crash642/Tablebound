@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { viewOf } from './helpers';
+import { publishCampaign, viewOf } from './helpers';
 
 /**
  * Night task §12 — the narration voice-over of a shipped campaign, on the real server: the catalog and the lobby
@@ -186,4 +186,45 @@ test('U10/U20 a solo game speaks the NPC line of a dialogue, one line at a time,
   if (d1?.audio) await expect.poll(async () => (await voiceLog(page)).filter((e) => e.ev === 'play').some((e) => e.src.includes(d1.audio!))).toBe(true);
   expect(oneVoiceAtATime(await voiceLog(page))).toBe(true);
   expect((await voiceLog(page)).filter((e) => e.ev === 'play' && e.src.includes(d0.audio!))).toHaveLength(1);   // spoken once
+});
+
+test('§8 «Эффекты»: a confirmed find sounds once after a gesture, at master × effects; muted plays nothing', async ({ page, request }) => {
+  const camp = await publishCampaign(request, 'sfx', { maxHeroes: 1 });
+  const cat = await (await request.get('/api/v2/catalog')).json() as { campaign_id: string; version: number }[];
+  const ver = cat.find((c) => c.campaign_id === camp.id)!.version;
+  const game = async () => {
+    const lb = await (await request.post(`${P}/lobbies`, { data: { campaign_id: camp.id, version: ver, mode: 'solo',
+      settings: { hero_count: 1, dice_mode: 'digital', death_mode: 'permadeath', display: false, figures: 'virtual' } } })).json();
+    const pid = lb.playthrough_id as string;
+    await request.post(`${P}/${pid}/seats/h1/claim`);
+    await request.put(`${P}/${pid}/seats/h1/hero`, { data: { template_id: 'hero_template.berserker.raging', name: 'Ирма' } });
+    await request.post(`${P}/${pid}/seats/h1/ready`, { data: { ready: true } });
+    expect((await request.post(`${P}/${pid}/start`)).status()).toBe(200);
+    return pid;
+  };
+  const findPotion = async (pid: string) => {
+    expect((await (await cmd(request, pid, 'move', { hero: 'h1', x: 1, y: 0 })).json()).status).toBe('committed');
+    for (const action of ['open', 'search']) await cmd(request, pid, 'interact', { hero: 'h1', object: 'chest1', action });
+    const r = await (await cmd(request, pid, 'take_item', { hero: 'h1', object: 'chest1' })).json();
+    expect(r.status, JSON.stringify(r)).toBe('committed');
+  };
+  const sfx = () => page.evaluate(() => document.documentElement.dataset.lastSfx ?? '');
+
+  const pid = await game();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(`/game?playthrough=${pid}`);
+  await expect(page.getByTestId('board')).toBeVisible();
+  expect(await sfx(), 'the history at load stays silent').toBe('');
+  await page.getByTestId('board').click({ position: { x: 5, y: 5 } });           // a gesture unlocks the browser's audio
+  await findPotion(pid);
+  await expect.poll(sfx).toBe('item:played');
+
+  // muted (Settings publishes the change live): the same kind of find makes no sound
+  const pid2 = await game();
+  await page.goto(`/game?playthrough=${pid2}`);
+  await expect(page.getByTestId('board')).toBeVisible();
+  await page.getByTestId('board').click({ position: { x: 5, y: 5 } });
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('tb-audio-settings', { detail: { muted: true } })));
+  await findPotion(pid2);
+  await expect.poll(sfx).toBe('item:silent');
 });
