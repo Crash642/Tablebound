@@ -6,7 +6,7 @@ import { clickCell, publishCampaign, shot, SHOTS, viewOf, shownPixel, pickHero }
 /**
  * D0 (main menu), D1 (preparation as modals over the menu, the shared settings) and D2 (the solo 75/25 screen with
  * the clean public field and the physical-figure highlights) through the real UI, the real API and the real engine.
- * The file name sorts first in tests-play, so the empty-saves state is checked on the run's fresh data folder.
+ * The empty-menu check lives in a0-empty-menu.spec.ts, which sorts first and so sees the run's fresh data folder.
  */
 const DIR = resolve(SHOTS, '..', 'd0d2');
 mkdirSync(DIR, { recursive: true });
@@ -39,33 +39,6 @@ async function settings(request: APIRequestContext, patch: (s: Record<string, an
   const r = await request.put('/api/settings', { data: s });
   expect(r.status(), await r.text()).toBe(200);
 }
-
-test('D0: empty menu is honest; three window sizes; RU/EN; reduced motion keeps it still', async ({ page, request }) => {
-  const saves = await request.get('/api/v2/saves');
-  test.skip(saves.ok() && ((await saves.json()).saves ?? []).length > 0, 'the run data folder already has saves');
-  for (const [w, h] of [[1280, 720], [1440, 900], [1920, 1080]] as const) {
-    await page.setViewportSize({ width: w, height: h });
-    await page.goto('/');
-    await expect(page.getByTestId('main-menu')).toBeVisible();
-    await expect(page.getByTestId('saves-empty')).toBeVisible();
-    await expect(page.getByTestId('continue')).toHaveCount(0);
-    for (const id of ['menu-start', 'menu-workshop', 'menu-settings', 'menu-exit']) await expect(page.getByTestId(id)).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await snap(page, `d0-empty-${w}x${h}-ru`);
-  }
-  await settings(request, (s) => { s.language = 'en'; });
-  try {
-    await page.goto('/');
-    await expect(page.getByTestId('menu-start')).not.toContainText(/[А-Яа-я]/);
-    await snap(page, 'd0-empty-1920x1080-en');
-  } finally {
-    await settings(request, (s) => { s.language = 'ru'; });
-  }
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
-  const anim = await page.locator('.tb-aurora').first().evaluate((e) => getComputedStyle(e).animationName);
-  expect(anim).toBe('none');
-});
 
 test('D0 U29/U03/U30: the aurora visibly moves; full screen on and off (button, Esc); the layout follows the window', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
