@@ -33,6 +33,7 @@ REFS: dict[tuple[str, str], tuple[str, ...]] = {
     ("OpApplyEffect", "effect"): ("effect",),
     ("OpGiveItem", "item"): ITEMISH,
     ("OpGiveItem", "group"): ("group",),
+    ("OpRemoveItem", "item"): ITEMISH,
     ("OpSpawnEncounter", "encounter"): ("encounter",),
     ("OpStartQuest", "quest"): ("quest",),
     ("Condition", "has_item"): ITEMISH,

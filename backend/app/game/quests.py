@@ -25,7 +25,9 @@ executed commands (no polling, no recount on reconnect/replay):
 
 Each distinct progress key counts once; ``count`` reached -> ``done`` and the rewards run exactly once
 (``rewarded``) through ``world_ops.safe_apply``. Other end states: ``abandoned`` (command
-``quest_abandon``, only optional quests), ``failed`` (GM ``gm_quest_fail`` or a failed challenge).
+``quest_abandon``, only optional quests), ``failed`` (GM ``gm_quest_fail`` or a failed challenge). F01: neither is
+allowed when it would leave no reachable ending (``ending_blocker``; refusal ``quest_required_for_ending``; a failed
+challenge of such a quest opens a new try instead).
 
 State: ``Playthrough.quests[qid] = {status, progress, count, objective, secret, hero, optional, rewarded}``
 (the shape ``views.py`` filters: a secret entry is shown only to its hero and the GM). Inactive quests
@@ -42,13 +44,14 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import Field
 
-from app.game.catalog import GroupDef, QuestDef
+from app.game.catalog import Condition, DialogueDef, EventDef, GroupDef, QuestDef, WorldObjectDef
 from app.game.engine import Cmd
 from app.game.state import Character, EngineReject
 from app.game.world_ops import is_gm, living_heroes, require_gm, require_turn, safe_apply, wstate
 
 if TYPE_CHECKING:
-    from app.game.engine import Hooks, Tx
+    from app.game.engine import EngineContext, Hooks, Tx
+    from app.game.state import Playthrough
 
 END_STATES = ("done", "failed", "abandoned")
 
@@ -340,9 +343,145 @@ def _h_abandon(tx: "Tx", cmd: QuestAbandonCmd) -> None:
         raise EngineReject("not_active", "that quest is not active")
     if not q.get("optional", True):
         raise EngineReject("not_optional", "this quest cannot be skipped")
+    if ending_blocker(tx.pt, tx.ctx, cmd.quest) is not None:
+        raise EngineReject("quest_required_for_ending", "without this quest no ending of the story can be reached")
     q["status"] = "abandoned"
     tx.log("quest_abandoned", audience(q), quest=cmd.quest)
     tx.emit("quest_updated", quest=cmd.quest, status="abandoned", hero=q.get("hero"))
+
+
+# ------------------------------------------------------------------ F01: a failure must leave a reachable ending
+#
+# A quest may be failed (GM ``gm_quest_fail``, a failed real-world challenge) or dropped (``quest_abandon``) only if
+# some ending stays reachable afterwards. The engine judges it from the pinned campaign version and the current
+# state, with a conservative static rule (the full validator search works on a modelled party from the start,
+# not on a live save):
+#   * a quest that is failed/abandoned (or would be) is BLOCKED; so is an unfinished quest whose objective is a
+#     DEAD flag or a blocked quest (chains);
+#   * a flag is DEAD when it is false now and every op that could set it is dead: a quest reward of a blocked quest,
+#     or an op whose condition is dead (needs a blocked quest done/active, a dead flag, or the absence of a flag that
+#     is set and nothing clears). Flags no op ever sets stay as they are;
+#   * an ending (terminal scene: role terminal or an outcome — victory, defeat or neutral) is reachable when a walk
+#     over the transitions whose conditions are not dead leads from the current scene to it. Items, stats, checks and
+#     fights count as possible (the GM is not overruled on an undecided fact).
+# The failure is refused (``quest_required_for_ending``) only when an ending is reachable now and would not be after
+# it. A campaign that authors an alternative or a defeat ending for that failure (a transition that does not need
+# the quest, or one gated by a flag the failure path still sets) keeps the failure allowed.
+
+def _flag_index(ctx: "EngineContext") -> tuple[dict[str, list[tuple[Condition, str | None]]], set[str]]:
+    """flag -> [(condition, reward-of-quest or None)] for every op that sets it true; flags some op sets false."""
+    v = ctx.version
+    setters: dict[str, list[tuple[Condition, str | None]]] = {}
+    cleared: set[str] = set()
+    empty = Condition()
+
+    def add(ops: Any, cond: Condition, reward_of: str | None = None) -> None:
+        for op in ops:
+            if getattr(op, "op", None) == "set_flag":
+                if op.value:
+                    setters.setdefault(op.flag, []).append((cond, reward_of))
+                else:
+                    cleared.add(op.flag)
+
+    for sc in v.campaign.scenes:
+        for t in sc.triggers:
+            add(t.ops, t.condition)
+    for d in ctx.catalog.defs.values():
+        if isinstance(d, WorldObjectDef):
+            for it in d.interactions:
+                add(it.ops, it.condition)
+        elif isinstance(d, DialogueDef):
+            for n in d.nodes:
+                for o in n.options:
+                    add(o.ops, o.condition)
+                    add(o.fail_ops, o.condition)
+        elif isinstance(d, QuestDef):
+            add(d.rewards, empty, d.id)
+        elif isinstance(d, EventDef):
+            add(d.ops, empty)
+    return setters, cleared
+
+
+def _ending_reachable(pt: "Playthrough", ctx: "EngineContext", lost: set[str]) -> bool:
+    camp = ctx.version.campaign
+    terminal = {sc.id for sc in camp.scenes if sc.role == "terminal" or sc.outcome is not None}
+    setters, cleared = _flag_index(ctx)
+    status = {qid: q.get("status") for qid, q in pt.quests.items()}
+    blocked = {qid for qid, st in status.items() if st in ("failed", "abandoned")} | set(lost)
+    dead: set[str] = set()
+
+    def cond_dead(c: Condition) -> bool:
+        if c.quest_done and status.get(c.quest_done) != "done" and c.quest_done in blocked:
+            return True
+        if c.quest_active and c.quest_active in blocked:
+            return True
+        if c.flag and c.flag in dead:
+            return True
+        return bool(c.flag_absent and pt.flags.get(c.flag_absent) and c.flag_absent not in cleared)
+
+    grew = True
+    while grew:
+        grew = False
+        for qid, d in ctx.catalog.defs.items():
+            if not isinstance(d, QuestDef) or qid in blocked or status.get(qid) == "done":
+                continue
+            o = d.objective
+            if (o.type == "flag" and o.flag in dead) or (o.type == "quest" and o.target in blocked):
+                blocked.add(qid)
+                grew = True
+        for flag, srcs in setters.items():
+            if flag in dead or pt.flags.get(flag):
+                continue
+            if all((rq is not None and rq in blocked and status.get(rq) != "done") or cond_dead(c) for c, rq in srcs):
+                dead.add(flag)
+                grew = True
+    start = pt.scene or camp.start_scene
+    if start is None:
+        return True
+    seen, todo = {start}, [start]
+    while todo:
+        cur = todo.pop()
+        if cur in terminal:
+            return True
+        for t in camp.transitions:
+            if cond_dead(t.condition):
+                continue
+            for a, b in ((t.from_scene, t.to_scene), (t.to_scene, t.from_scene) if t.two_way else (None, None)):
+                if a == cur and b is not None and b not in seen:
+                    seen.add(b)
+                    todo.append(b)
+    return False
+
+
+def ending_blocker(pt: "Playthrough", ctx: "EngineContext", qid: str) -> str | None:
+    """``quest_required_for_ending`` when losing ``qid`` (failed or abandoned) leaves no reachable ending, else None."""
+    camp = ctx.version.campaign
+    if pt.outcome is not None or not any(sc.role == "terminal" or sc.outcome is not None for sc in camp.scenes):
+        return None
+    if not _ending_reachable(pt, ctx, set()):
+        return None              # nothing to protect any more: this loss does not change it
+    return None if _ending_reachable(pt, ctx, {qid}) else "quest_required_for_ending"
+
+
+def gm_fail_status(pt: "Playthrough", ctx: "EngineContext", qid: str) -> dict[str, Any]:
+    """For the GM's quest list: may the GM fail it now, and if not, why (``not_active`` /
+    ``quest_required_for_ending``)."""
+    q = pt.quests.get(qid)
+    if q is None or q.get("status") != "active":
+        return {"allowed": False, "reason": "not_active"}
+    reason = ending_blocker(pt, ctx, qid)
+    return {"allowed": reason is None, "reason": reason}
+
+
+def abandon_status(pt: "Playthrough", ctx: "EngineContext", qid: str) -> dict[str, Any]:
+    """May the party drop it now (``not_active`` / ``not_optional`` / ``quest_required_for_ending``)."""
+    q = pt.quests.get(qid)
+    if q is None or q.get("status") != "active":
+        return {"allowed": False, "reason": "not_active"}
+    if not q.get("optional", True):
+        return {"allowed": False, "reason": "not_optional"}
+    reason = ending_blocker(pt, ctx, qid)
+    return {"allowed": reason is None, "reason": reason}
 
 
 class GmQuestFailCmd(Cmd):
@@ -362,6 +501,9 @@ def _h_gm_fail(tx: "Tx", cmd: GmQuestFailCmd) -> None:
     q = tx.pt.quests.get(cmd.quest)
     if q is None or q["status"] != "active":
         raise EngineReject("not_active", "that quest is not active")
+    if ending_blocker(tx.pt, tx.ctx, cmd.quest) is not None:
+        # F01: the server refuses, whatever the client asked or confirmed
+        raise EngineReject("quest_required_for_ending", "failing this quest would leave the story without an ending")
     fail(tx, cmd.quest, "gm")
 
 

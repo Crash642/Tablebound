@@ -1477,6 +1477,10 @@ def _select_interaction(tx: Tx, ch: Character, obj: ObjectState, d: WorldObjectD
         if not _condition_ok(tx, it.condition, ch):
             reason = reason or ("condition_unmet", "a requirement is not met")
             continue
+        if it.ops and i not in obj.used_ops and fx.plan_removals(tx, list(it.ops), ch)[1] is not None:
+            # F03: the action hands something over (remove_item) that the hero does not carry: like a has_item
+            reason = reason or ("condition_unmet", "a requirement is not met")
+            continue
         grp = _group_for(obj, d, it)
         if grp and not _held_from_group(tx, ch, grp):
             reason = reason or ("needs_key", "you need a matching key")

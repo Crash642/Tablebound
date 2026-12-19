@@ -11,7 +11,9 @@
     ``check``     — a risky option: a meaningful check of the session hero (needs that hero's turn,
                     ends the turn exactly once like every meaningful check). Success -> ``ops`` and
                     ``next``; failure -> ``fail_ops`` and the session ends;
-    ``ops``       — consequences, run through ``world_ops.safe_apply``.
+    ``ops``       — consequences, run through ``world_ops.safe_apply``. An answer whose ops hand something over
+                    (``remove_item``, F03) is available only while the items are carried (closed answer
+                    ``needs_item``, like a missing ``has_item``); all removals of the answer are taken together.
 * First valid choice wins: a choice carries ``session`` + ``step``; the step advances with every accepted
   choice, so an older/second choice (another phone, the GM, a retry) is refused as ``stale_choice``
   and only one result is ever applied.
@@ -145,6 +147,20 @@ def unmet_reason(tx: "Tx", cond: Any, hero: Character) -> dict[str, Any] | None:
     return {"code": "not_yet"}
 
 
+def _removal_unmet(tx: "Tx", session: dict[str, Any], opt: DialogueOption, hero: Character) -> dict[str, Any] | None:
+    """F03: an answer that hands something over (``remove_item``) is open only while the speaking hero (or the party,
+    ``from: party``) carries all of it — the same closed answer as a missing ``has_item``. An answer whose one-time
+    consequences already happened takes nothing again, so it needs nothing."""
+    from app.game.effects import plan_removals
+    if not any(getattr(op, "op", None) == "remove_item" for op in opt.ops) or _option_done(tx, session, opt):
+        return None
+    _, missing = plan_removals(tx, list(opt.ops), hero)
+    if missing is None:
+        return None
+    d = tx.ctx.catalog.defs.get(missing.split(":", 1)[1])
+    return {"code": "needs_item", "item": d.name if d is not None else None}
+
+
 def _render(tx: "Tx", session: dict[str, Any]) -> None:
     d = _ddef(tx, session["dialogue"])
     node = next(n for n in d.nodes if n.id == session["node"])
@@ -156,12 +172,13 @@ def _render(tx: "Tx", session: dict[str, Any]) -> None:
             return {"code": "not_yet"}
         if o.check is not None and _option_tried(tx, session, o, hero):
             return {"code": "tried"}
-        return unmet_reason(tx, o.condition, hero)
+        return unmet_reason(tx, o.condition, hero) or _removal_unmet(tx, session, o, hero)
 
     session["render"] = {
         "speaker": node.speaker, "text": node.text, "audio": node.audio,
         "options": [{"id": o.id, "text": o.text,
-                     "available": _available(tx, o, hero) and not (o.check is not None and _option_tried(tx, session, o, hero)),
+                     "available": _available(tx, o, hero) and not (o.check is not None and _option_tried(tx, session, o, hero))
+                     and _removal_unmet(tx, session, o, hero) is None,
                      "risky": o.check is not None, "done": bool(o.ops) and _option_done(tx, session, o),
                      "tried": o.check is not None and _option_tried(tx, session, o, hero),
                      # §2.1: before a meaningful check the player sees which stat and how hard (never the target number
@@ -263,7 +280,7 @@ def _h_choose(tx: "Tx", cmd: DialogueChooseCmd) -> None:
     hero = tx.pt.characters[session["hero"]]
     if not hero.alive:
         raise EngineReject("dead", "the hero cannot answer")
-    if not _available(tx, opt, hero):
+    if not _available(tx, opt, hero) or _removal_unmet(tx, session, opt, hero) is not None:
         raise EngineReject("option_unavailable", "that answer is not available")
     if opt.check is not None and _option_tried(tx, session, opt, hero):
         raise EngineReject("already_tried", "this hero already tried that with this character")

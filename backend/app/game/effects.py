@@ -32,8 +32,8 @@ from typing import TYPE_CHECKING, Any
 
 from app.game.catalog import (
     ClassDef, EffectDef, EffectDef_, EncounterDef, GearDef, OpApplyEffect, OpAtmosphere, OpDamage, OpEndTurn,
-    OpGiveItem, OpHeal, OpNarrate, OpRemoveEffect, OpRevealArea, OpSetFlag, OpSpawnEncounter, OpStartQuest,
-    WeaponDef,
+    OpGiveItem, OpHeal, OpNarrate, OpRemoveEffect, OpRemoveItem, OpRevealArea, OpSetFlag, OpSpawnEncounter,
+    OpStartQuest, WeaponDef,
 )
 from app.game.rules import STATS
 from app.game.state import Character, EngineReject, StatusInst
@@ -306,6 +306,63 @@ def end_of_turn(tx: "Tx", ch: Character) -> None:
 
 # ------------------------------------------------------------------ ops
 
+def removal_actor(tx: "Tx", source: Character | None) -> Character | None:
+    """F03: the hero an op list acts for — the same receiver rule as ``give_item`` (the source hero, else the hero
+    whose turn it is)."""
+    return source if source is not None and source.side == "hero" else tx.active_hero()
+
+
+def _held_count(ch: Character, item: str) -> int:
+    return ch.inventory.count(item) + sum(1 for v in ch.equipped.values() if v == item)
+
+
+def plan_removals(tx: "Tx", ops: list[Any], source: Character | None) -> tuple[list[tuple[Character, str, int]], str | None]:
+    """F03: who gives up what for ALL the ``remove_item`` ops of one op list, checked together before anything runs.
+
+    Returns (plan, None) — plan = [(hero, item, n)] — or ([], "missing_item:<item>") when the removals cannot all be
+    covered (then the list must apply nothing). "actor": only the acting hero's own items (inventory and equipped);
+    "party": the actor first, then the other living heroes in party order, combined."""
+    removes = [op for op in ops if isinstance(op, OpRemoveItem)]
+    if not removes:
+        return [], None
+    actor = removal_actor(tx, source)
+    left: dict[str, dict[str, int]] = {}      # hero id -> item -> copies still available to this list
+
+    def avail(ch: Character, item: str) -> int:
+        return left.setdefault(ch.id, {}).setdefault(item, _held_count(ch, item))
+
+    plan: list[tuple[Character, str, int]] = []
+    for op in removes:
+        if actor is None:
+            return [], f"missing_item:{op.item}"
+        givers = [actor]
+        if op.from_ == "party":
+            givers += [h for h in tx.pt.hero_chars() if h.alive and h.id != actor.id]
+        need = op.count
+        for ch in givers:
+            n = min(need, avail(ch, op.item))
+            if n:
+                left[ch.id][op.item] -= n
+                plan.append((ch, op.item, n))
+                need -= n
+            if need == 0:
+                break
+        if need:
+            return [], f"missing_item:{op.item}"
+    return plan, None
+
+
+def remove_items(tx: "Tx", hero: Character, item: str, n: int, origin: str) -> None:
+    """Take ``n`` copies of ``item`` from ``hero`` (carried copies first, then an equipped one) and tell the table."""
+    for _ in range(n):
+        if item in hero.inventory:
+            hero.inventory.remove(item)
+        else:
+            slot = next(k for k, v in hero.equipped.items() if v == item)
+            hero.equipped[slot] = None
+    tx.log("item_removed", "all", hero=hero.id, item=item, count=n, origin=origin)
+    tx.emit("item_removed", hero=hero.id, item=item, count=n, origin=origin)
+
 def _targets(tx: "Tx", target_kind: str, source: Character | None, primary: Character | None) -> list[Character]:
     if target_kind == "self":
         return [source] if source else []
@@ -318,7 +375,14 @@ def _targets(tx: "Tx", target_kind: str, source: Character | None, primary: Char
 
 def apply_ops(tx: "Tx", ops: list[Any], source: Character | None, primary: Character | None,
               origin: str, cell: tuple[int, int] | None = None) -> None:
-    """Execute typed ops in order. Unsupported ops/targets reject the whole command (never a fake success)."""
+    """Execute typed ops in order. Unsupported ops/targets reject the whole command (never a fake success).
+
+    F03: every ``remove_item`` of the list is checked first; when they cannot all be covered nothing runs and the
+    command is refused (world systems preflight the same check and skip the list instead)."""
+    removals, missing = plan_removals(tx, ops, source)
+    if missing is not None:
+        raise EngineReject("missing_item", "the items to hand over are not carried")
+    pending_removals = iter(removals)
     for op in ops:
         handler = tx.ctx.hooks.op_handlers.get(op.op)
         if handler is not None:
@@ -350,6 +414,12 @@ def apply_ops(tx: "Tx", ops: list[Any], source: Character | None, primary: Chara
                 if item is None:
                     raise EngineReject("bad_reference", "give_item without item or group")
                 tx.give_item(receiver, item, origin)
+        elif isinstance(op, OpRemoveItem):
+            need = op.count
+            while need > 0:
+                hero, item, n = next(pending_removals)
+                remove_items(tx, hero, item, n, origin)
+                need -= n
         elif isinstance(op, OpSpawnEncounter):
             enc = tx.ctx.catalog.get(op.encounter)
             if not isinstance(enc, EncounterDef):

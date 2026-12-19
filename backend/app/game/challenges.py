@@ -12,7 +12,8 @@ Judges (fixed when the challenge opens):
     ``getattr(..., False)``); otherwise the challenge/quest is not assigned at all.
 Outcomes, each applied exactly once (``applied``):
   passed  -> one progress step of the quest (its reward then runs once in quests.py);
-  failed  -> the quest fails (no extra penalty op exists in the contract);
+  failed  -> the quest fails (no extra penalty op exists in the contract) — unless failing it would leave no
+             reachable ending (F01, quests.ending_blocker): then a new challenge opens for the same performer;
   neutral -> tie, closed without votes, or nothing decided: no effect;
   refused -> the performer voluntarily declines: neutral, never a penalty.
 Commands:
@@ -104,7 +105,13 @@ def _resolve(tx: "Tx", c: dict[str, Any], outcome: str) -> None:
     if outcome == "passed":
         quests.progress(tx, c["quest"], f"challenge:{c['id']}", c["performer"])
     elif outcome == "failed" and tx.pt.quests.get(c["quest"], {}).get("status") == "active":
-        quests.fail(tx, c["quest"], "challenge")
+        d = tx.ctx.catalog.defs.get(c["quest"])
+        if quests.ending_blocker(tx.pt, tx.ctx, c["quest"]) is not None and isinstance(d, QuestDef):
+            # F01: the story cannot go on without this quest — the failed try is spent, a new one opens
+            tx.log("quest_fail_refused", "gm", quest=c["quest"], reason="quest_required_for_ending")
+            open_challenge(tx, c["quest"], d, c["performer"])
+        else:
+            quests.fail(tx, c["quest"], "challenge")
     tx.emit("challenge_resolved", challenge=c["id"], quest=c["quest"], outcome=outcome)
 
 

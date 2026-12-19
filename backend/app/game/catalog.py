@@ -115,6 +115,19 @@ class OpGiveItem(Strict):
     count: int = Field(default=1, ge=1, le=20)
 
 
+class OpRemoveItem(Strict):
+    # F03: takes items away — the typed «hand over / give away» (a «show» is only a ``has_item`` condition).
+    # ``from``: "actor" — the hero whose dialogue answer / interaction / trigger ran the op (owner check);
+    # "party" — the actor first, then the other living heroes in party order, combined to reach ``count``.
+    # Atomic: an op list whose removals cannot all be covered applies NOTHING (dialogue answers and interactions
+    # are unavailable, a world system skips the whole list with a GM log, any other path refuses the command).
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, populate_by_name=True, serialize_by_alias=True)
+    op: Literal["remove_item"]
+    item: Ref
+    count: int = Field(default=1, ge=1, le=20)
+    from_: Literal["actor", "party"] = Field(default="actor", alias="from")
+
+
 class OpSpawnEncounter(Strict):
     op: Literal["spawn_encounter"]
     encounter: Ref
@@ -151,7 +164,7 @@ class OpEndTurn(Strict):
     op: Literal["end_turn"]        # explicit interrupt (trap, event); never implied
 
 
-Op = Annotated[Union[OpDamage, OpHeal, OpApplyEffect, OpRemoveEffect, OpGiveItem, OpSpawnEncounter,
+Op = Annotated[Union[OpDamage, OpHeal, OpApplyEffect, OpRemoveEffect, OpGiveItem, OpRemoveItem, OpSpawnEncounter,
                      OpSetFlag, OpStartQuest, OpNarrate, OpRevealArea, OpAtmosphere, OpEndTurn],
                Field(discriminator="op")]
 

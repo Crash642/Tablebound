@@ -275,6 +275,8 @@ def _ops_value(ops: list, rs: Ruleset, catalog: Catalog | None, issues: list[Iss
             benefit += CLEANSE_VALUE
         elif k == "give_item":
             benefit += 1.0 * o.get("count", 1)
+        elif k == "remove_item":
+            harm += 1.0 * o.get("count", 1)
         elif k == "end_turn":
             harm += CONTROL_TURN_VALUE["stun"]
     return benefit, harm
@@ -797,7 +799,7 @@ def event_impact(ops: list, catalog: Catalog | None, issues: list[Issue] | None 
                 total += e.potency * e.duration_turns / 2 * m
         elif k == "remove_effect":
             total += 0.5 * m
-        elif k == "give_item":
+        elif k in ("give_item", "remove_item"):
             total += 0.5 * o.get("count", 1)
         elif k == "spawn_encounter":
             d = catalog.defs.get(o["encounter"]) if catalog is not None else None
@@ -820,7 +822,7 @@ def event_impact(ops: list, catalog: Catalog | None, issues: list[Issue] | None 
 
 
 def _harmful(o: dict, catalog: Catalog | None) -> bool:
-    if o["op"] in ("damage", "spawn_encounter", "end_turn"):
+    if o["op"] in ("damage", "spawn_encounter", "end_turn", "remove_item"):
         return True
     if o["op"] == "apply_effect":
         e = _effect_of(o["effect"], catalog)

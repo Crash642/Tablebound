@@ -219,10 +219,10 @@
       {
        "op": "give_item",
        "item": "consumable.food.bread",
-       "count": 1
+       "count": 2
       }
      ],
-     "text": "Хозяин воза приоткрывает один глаз: «Бери, бери, сегодня Фёдор за всех платит!» — и суёт вам тёплую краюху. Хлеб в Подгорье — лучший подарок: им кланяются и людям, и тем, кто живёт за печью."
+     "text": "Хозяин воза приоткрывает один глаз: «Бери, бери, сегодня Фёдор за всех платит!» — и суёт вам пару тёплых краюх. Хлеб в Подгорье — лучший подарок: им кланяются и людям, и тем, кто живёт за печью."
     }
    ]
   },
@@ -621,6 +621,12 @@
        "op": "set_flag",
        "flag": "wt_dvorovoy_calmed",
        "value": true
+      },
+      {
+       "op": "remove_item",
+       "item": "consumable.food.bread",
+       "count": 1,
+       "from": "actor"
       }
      ],
      "text": "Вы кладёте краюху под ясли и отходите. Шорох стихает, корова перестаёт дрожать и тянется к сену. Где-то под стрехой довольно крякнули."
@@ -959,7 +965,8 @@
        "text": "Угостить его хлебом с ярмарки",
        "next": "friend",
        "condition": {
-        "has_item": "consumable.food.bread"
+        "has_item": "consumable.food.bread",
+        "flag_absent": "wt_domovoi_friend"
        },
        "ops": [
         {
@@ -971,6 +978,12 @@
          "op": "set_flag",
          "flag": "wt_saw_flight",
          "value": true
+        },
+        {
+         "op": "remove_item",
+         "item": "consumable.food.bread",
+         "count": 1,
+         "from": "actor"
         }
        ]
       },
@@ -994,7 +1007,10 @@
          "value": true
         }
        ],
-       "fail_next": "sulk"
+       "fail_next": "sulk",
+       "condition": {
+        "flag_absent": "wt_domovoi_friend"
+       }
       }
      ],
      "audio": "wt.dlg.domovoi.start.voice"
@@ -1246,6 +1262,12 @@
        "op": "set_flag",
        "flag": "wt_stump_offering",
        "value": true
+      },
+      {
+       "op": "remove_item",
+       "item": "consumable.food.bread",
+       "count": 1,
+       "from": "actor"
       }
      ],
      "text": "Вы кладёте краюху на пень. Стоит отвернуться — хлеба уже нет, а где-то в чаще одобрительно ухает филин."
@@ -1306,7 +1328,8 @@
        "text": "Сказать, что хлеб на пне — от вас",
        "next": "friend",
        "condition": {
-        "flag": "wt_stump_offering"
+        "flag": "wt_stump_offering",
+        "flag_absent": "wt_leshy_friend"
        },
        "ops": [
         {
@@ -1326,7 +1349,8 @@
        "text": "Протянуть хлеб из рук в руки",
        "next": "friend",
        "condition": {
-        "has_item": "consumable.food.bread"
+        "has_item": "consumable.food.bread",
+        "flag_absent": "wt_leshy_friend"
        },
        "ops": [
         {
@@ -1338,6 +1362,12 @@
          "op": "set_flag",
          "flag": "wt_leshy_friend",
          "value": true
+        },
+        {
+         "op": "remove_item",
+         "item": "consumable.food.bread",
+         "count": 1,
+         "from": "actor"
         }
        ]
       },
@@ -1346,7 +1376,8 @@
        "text": "Вывернуть свитку наизнанку, как велит надпись на пне",
        "next": "custom",
        "condition": {
-        "flag": "wt_stump_read"
+        "flag": "wt_stump_read",
+        "flag_absent": "wt_leshy_path"
        },
        "ops": [
         {
@@ -1376,7 +1407,10 @@
          "value": true
         }
        ],
-       "fail_next": "riddle_fail"
+       "fail_next": "riddle_fail",
+       "condition": {
+        "flag_absent": "wt_leshy_friend"
+       }
       },
       {
        "id": "threaten",
@@ -2233,7 +2267,8 @@
     {
      "action": "use",
      "condition": {
-      "quest_done": "wt.q.she_wolf"
+      "quest_done": "wt.q.she_wolf",
+      "flag_absent": "wt_oath_broken"
      },
      "from_states": [
       "default"
@@ -2284,7 +2319,10 @@
       }
      ],
      "text": "Вы наматываете нить на кулак и рвёте. Клятва бьёт в грудь, как обух, но узел лопается. Над омутом проносится женский крик.",
-     "fail_text": "Петли врезаются в ладони, нить звенит, но держит. Клятва сильнее."
+     "fail_text": "Петли врезаются в ладони, нить звенит, но держит. Клятва сильнее.",
+     "condition": {
+      "flag_absent": "wt_oath_broken"
+     }
     }
    ]
   },
@@ -2349,7 +2387,8 @@
        "text": "Отдать сонный узелок — пусть его сомы спят сладко",
        "next": "deal",
        "condition": {
-        "has_item": "wt.obj.sleep_bundle"
+        "has_item": "wt.obj.sleep_bundle",
+        "flag_absent": "wt_oath_broken"
        },
        "ops": [
         {
@@ -2361,6 +2400,12 @@
          "op": "set_flag",
          "flag": "wt_oath_broken",
          "value": true
+        },
+        {
+         "op": "remove_item",
+         "item": "wt.obj.sleep_bundle",
+         "count": 1,
+         "from": "actor"
         }
        ]
       },
@@ -2369,7 +2414,8 @@
        "text": "Передать поклон от кума-лешего",
        "next": "kin",
        "condition": {
-        "flag": "wt_leshy_friend"
+        "flag": "wt_leshy_friend",
+        "flag_absent": "wt_oath_broken"
        },
        "ops": [
         {
@@ -2389,7 +2435,8 @@
        "text": "Напомнить, что его колесо снова крутится",
        "next": "wheel_paid",
        "condition": {
-        "flag": "wt_wheel_turned"
+        "flag": "wt_wheel_turned",
+        "flag_absent": "wt_oath_broken"
        },
        "ops": [
         {
@@ -2431,12 +2478,18 @@
          "target": "self"
         }
        ],
-       "fail_next": "soaked"
+       "fail_next": "soaked",
+       "condition": {
+        "flag_absent": "wt_oath_broken"
+       }
       },
       {
        "id": "refuse",
        "text": "Отказаться от сделки",
-       "next": "refused"
+       "next": "refused",
+       "condition": {
+        "flag_absent": "wt_oath_broken"
+       }
       },
       {
        "id": "farewell",

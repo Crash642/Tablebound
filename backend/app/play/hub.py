@@ -102,7 +102,7 @@ def _trigger_info(t: dict, scene: dict, camp: dict, defs: dict, state: dict) -> 
             item["name"] = _name(defs, o.get("quest"))
         elif k == "spawn_encounter":
             item["name"] = _name(defs, o.get("encounter"))
-        elif k in ("give_item", "apply_effect", "remove_effect"):
+        elif k in ("give_item", "remove_item", "apply_effect", "remove_effect"):
             item["name"] = _name(defs, o.get("item") or o.get("effect"))
         elif k == "narrate":
             item["text"] = ((camp.get("texts") or {}).get(o.get("text_id")) or "")[:160] or None

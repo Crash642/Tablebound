@@ -459,6 +459,8 @@ def _structure(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules
     for r in sorted(missing):
         sink.add("error", "ref_missing", f"definition '{r}' is referenced but does not exist in the library", None, r)
     _gift_checks(c, found, catalog, sink)
+    _removal_checks(c, maps, found, catalog, sink)
+    _ending_exclusivity(c, maps, catalog, sink)
     used, _ = referenced_defs(c, maps, catalog, expand_groups=False)
     for r in sorted(used):
         d = catalog.defs[r]
@@ -622,6 +624,174 @@ def _area_checks(area, m: MapDef | None, sink: _Sink, sid: str, ref: str) -> Non
         sink.add("error", "area_in_wall", f"'{ref}': its area covers only blocked cells", sid, ref)
 
 
+def _obtainable_items(c: Campaign, maps: dict[str, MapDef], found: set[str], catalog: Catalog) -> set[str]:
+    """Every item a hero of this campaign can ever come to hold: gifts (give_item, also from groups), pick-ups and
+    container contents on its scenes (with fill groups), the lobby's starting kits, loot and encounter rewards."""
+    out: set[str] = set()
+
+    def members(gid: str | None) -> list[str]:
+        return catalog.group_members(gid) if gid and isinstance(catalog.defs.get(gid), GroupDef) else []
+
+    sources: list[Any] = [c.model_dump(mode="json")] + [catalog.defs[r].model_dump(mode="json") for r in sorted(found)
+                                                         if r in catalog.defs]
+    for data in sources:
+        items: list[str] = []
+        groups: list[str] = []
+        _find_ops(data, "give_item", "item", items)
+        _find_ops(data, "give_item", "group", groups)
+        out.update(items)
+        for g in groups:
+            out.update(members(g))
+    for s in c.scenes:
+        for p in effective_placements(s, maps.get(map_key(s.map_id, s.map_version))):
+            d = catalog.defs.get(p.ref)
+            if d is None:
+                continue
+            if d.kind in ITEM_KINDS or getattr(d, "portable", False):
+                out.add(p.ref)
+            out.update(p.contents)
+            if isinstance(d, WorldObjectDef) and d.fill_group:
+                out.update(members(d.fill_group))
+    classes, templates = party_defs(c, catalog)
+    for r in [*classes, *templates]:
+        d = catalog.defs.get(r)
+        out.update(getattr(d, "starting_items", []) or [])
+        out.update(getattr(d, "items", []) or [])
+        out.update(getattr(d, "equipped", []) or [])
+    for r in sorted(found):
+        d = catalog.defs.get(r)
+        out.update(members(getattr(d, "loot_group", None)))
+        out.update(members(getattr(d, "reward_group", None)))
+    return out
+
+
+def _removal_checks(c: Campaign, maps: dict[str, MapDef], found: set[str], catalog: Catalog, sink: _Sink) -> None:
+    """F03: a ``remove_item`` (hand over) of something the campaign never lets a hero hold can never be offered."""
+    sources: list[tuple[str | None, Any]] = [(None, c.model_dump(mode="json"))]
+    sources += [(r, catalog.defs[r].model_dump(mode="json")) for r in sorted(found) if r in catalog.defs]
+    wanted = [(ref, item) for ref, data in sources for item in _found_items(data, "remove_item")]
+    if not wanted:
+        return
+    have = _obtainable_items(c, maps, found, catalog)
+    for ref, item in sorted(set(wanted), key=lambda x: (x[0] or "", x[1])):
+        d = catalog.defs.get(item)
+        if d is None or item in have:
+            continue
+        sink.add("error", "remove_item_never_obtainable",
+                 f"'{ref or c.name}' takes '{d.name}' ({item}) from a hero, but nothing in the campaign ever gives "
+                 "it: the answer or action can never be offered", None, ref or item)
+
+
+def _found_items(data: Any, op: str) -> list[str]:
+    out: list[str] = []
+    _find_ops(data, op, "item", out)
+    return out
+
+
+def _sets(ops) -> set[str]:
+    return {op.flag for op in ops if op.op == "set_flag" and op.value}
+
+
+def _ending_exclusivity(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, sink: _Sink) -> None:
+    """F02: one playthrough reaches one resolution. An ENDING FLAG is the flag a required quest waits for, or one a
+    transition into a terminal scene needs (also through the quest it names). Every CHOICE that can set it — a
+    dialogue answer or an object action on the campaign's scenes, or (one level up) the choices that start the quest
+    / set the flag a trigger setting it waits for — must be closed by each other such choice: its condition's
+    ``flag_absent`` names a flag the other choice sets (or both are actions of one object whose states exclude each
+    other) — unless taking it afterwards changes nothing more (same flags, no quest, no fight). Otherwise, after one
+    resolution the others stay open and a second ending fires in the same run."""
+    if c.kind != "story":
+        return
+    terminal = {s.id for s in c.scenes if s.role == "terminal" or s.outcome is not None}
+    quests = {b.quest: catalog.defs.get(b.quest) for b in c.quests}
+    ending: set[str] = set()
+    named: set[str] = set()
+    for qid, d in quests.items():
+        if isinstance(d, QuestDef) and not d.optional:
+            named.add(qid)
+    for t in c.transitions:
+        if t.to_scene in terminal or (t.two_way and t.from_scene in terminal):
+            if t.condition.flag:
+                ending.add(t.condition.flag)
+            if t.condition.quest_done:
+                named.add(t.condition.quest_done)
+    for qid in named:
+        d = quests.get(qid) or catalog.defs.get(qid)
+        if isinstance(d, QuestDef) and d.objective.type == "flag" and d.objective.flag:
+            ending.add(d.objective.flag)
+    if not ending:
+        return
+    # choices: (label, condition, ops, object key, interaction) on the campaign's scenes
+    choices: list[tuple[str, Condition, list, tuple | None, Any]] = []
+    seen_dlg: set[str] = set()
+    triggers: list[tuple[str, Any]] = []
+    for s in c.scenes:
+        for p in effective_placements(s, maps.get(map_key(s.map_id, s.map_version))):
+            d = catalog.defs.get(p.ref)
+            if isinstance(d, WorldObjectDef):
+                for i, it in enumerate(d.interactions):
+                    choices.append((f"{p.id}:{it.action}", it.condition, list(it.ops), (s.id, p.id), it))
+            elif isinstance(d, NpcDef):
+                for dl in d.dialogues:
+                    dd = catalog.defs.get(dl)
+                    if not isinstance(dd, DialogueDef) or dl in seen_dlg:
+                        continue
+                    seen_dlg.add(dl)
+                    for n in live_nodes(dd):
+                        for o in n.options:
+                            choices.append((f"{dl}:{o.id}", o.condition, list(o.ops), None, None))
+                            if o.fail_ops:
+                                choices.append((f"{dl}:{o.id}:fail", o.condition, list(o.fail_ops), None, None))
+        for t in s.triggers:
+            triggers.append((f"{s.id}:{t.id}", t))
+
+    def setting(flag: str) -> list[tuple[str, Condition, list, tuple | None, Any]]:
+        out = [ch for ch in choices if flag in _sets(ch[2])]
+        for _, t in triggers:
+            if flag not in _sets(t.ops):
+                continue
+            if t.condition.quest_done:        # the choices that start the quest whose completion fires it
+                out += [ch for ch in choices if any(op.op == "start_quest" and op.quest == t.condition.quest_done
+                                                    for op in ch[2])]
+            elif t.source == "flag" and t.condition.flag:
+                out += [ch for ch in choices if t.condition.flag in _sets(ch[2])]
+        uniq: dict[str, tuple] = {}
+        for ch in out:
+            uniq.setdefault(ch[0], ch)
+        return list(uniq.values())
+
+    def closed_by(a, b) -> bool:
+        """Choice ``a`` is no longer open once ``b`` was taken."""
+        if a[1].flag_absent and a[1].flag_absent in _sets(b[2]):
+            return True
+        if a[3] is not None and a[3] == b[3]:
+            ia, ib = a[4], b[4]
+            if ia.from_states and ib.to_state and ib.to_state not in ia.from_states:
+                return True
+        return False
+
+    def outcome(ch) -> set:
+        return ({("f", f) for f in _sets(ch[2])} | {("q", op.quest) for op in ch[2] if op.op == "start_quest"}
+                | {("e", op.encounter) for op in ch[2] if op.op == "spawn_encounter"})
+
+    def adds(a, b) -> bool:
+        """Taking ``a`` after ``b`` changes the story again (another ending flag, quest or fight) — two ways to learn
+        the same thing that set the same flags are harmless."""
+        return bool(outcome(a) - outcome(b))
+
+    for flag in sorted(ending):
+        srcs = setting(flag)
+        if len(srcs) < 2:
+            continue
+        open_after = sorted({a[0] for a in srcs for b in srcs if a[0] != b[0] and not closed_by(a, b) and adds(a, b)})
+        if open_after:
+            sink.add("warning", "ending_choices_not_exclusive",
+                     f"the ending flag '{flag}' is set by choices that do not exclude each other "
+                     f"({', '.join(open_after)}): after one resolution the others stay open and a second ending can "
+                     "fire in the same playthrough — give each a flag_absent of a flag every other one sets",
+                     None, flag)
+
+
 def _cond_refs(cond: Condition, catalog: Catalog, sink: _Sink, sid: str | None, ref: str) -> None:
     for g in (cond.has_item_in_group,):
         if g and isinstance(catalog.defs.get(g), GroupDef) and not catalog.group_members(g):
@@ -779,20 +949,22 @@ class _Model:
         for sid, sm in self.scenes.items():
             for p in (sm.m.points if sm.m else []):
                 self.points[(sid, p.id)] = _cell(p) if sm.grid else NOGRID
-        # negative readers
-        self.neg_flags: set[str] = set()
-        self.neg_quests: set[str] = set()
-        for cond in self._all_conditions():
-            if cond.flag_absent:
-                self.neg_flags.add(cond.flag_absent)
-            if cond.quest_active:
-                self.neg_quests.add(cond.quest_active)
         self.quests: dict[str, tuple[Any, QuestDef]] = {}
         for b in c.quests:
             d = catalog.defs.get(b.quest)
             if isinstance(d, QuestDef):
                 self.quests[b.quest] = (b, d)
+        # negative readers
+        self.neg_flags: set[str] = set()
+        self.neg_quests: set[str] = set()
+        for cond in self._all_conditions():
+            if cond.quest_active:
+                self.neg_quests.add(cond.quest_active)
+        self.neg_flags = self._negative_flags()
         self.reveal_used: set[str] = set()
+        # F03: hand-over choices (remove_item) met by their condition somewhere / also carrying what they take
+        self.rm_cond: set[str] = set()
+        self.rm_ok: set[str] = set()
         self._classify_hidden()
 
     # -- hidden placements -----------------------------------------------------------------
@@ -908,6 +1080,86 @@ class _Model:
                                 for op in n.options:
                                     yield op.condition
 
+    def _sources(self) -> list[tuple[Condition, list, str | None]]:
+        """(condition, ops, to_state key) of everything on the campaign's scenes that runs ops: triggers, object
+        actions, NPC answers (with their fail ops), quest rewards; transitions as ops-less readers."""
+        out: list[tuple[Condition, list, str | None]] = [(t.condition, [], "@transition") for t in self.c.transitions]
+        for sm in self.scenes.values():
+            out += [(t.condition, list(t.ops), None) for t in sm.s.triggers]
+            for o in sm.objs:
+                its = getattr(o.d, "interactions", [])
+                for it in its:
+                    # a state change matters when it can open the way, the contents or another action of the object
+                    opens = it.to_state is not None and (
+                        any(getattr(o.d, "blocks_movement", {}).values()) or o.container
+                        or any(it.to_state in x.from_states for x in its))
+                    out.append((it.condition, list(it.ops), f"{o.sid}:{o.pid}:{it.to_state}" if opens else None))
+                if isinstance(o.d, NpcDef):
+                    for dl in o.d.dialogues:
+                        dd = self.cat.defs.get(dl)
+                        if isinstance(dd, DialogueDef):
+                            for n in live_nodes(dd):
+                                for op in n.options:
+                                    out.append((op.condition, list(op.ops), None))
+                                    if op.fail_ops:
+                                        out.append((op.condition, list(op.fail_ops), None))
+        out += [(Condition(), list(q.rewards), None) for _, q in self.quests.values()]
+        return out
+
+    def _negative_flags(self) -> set[str]:
+        """Flags whose setting can CLOSE something worth having (a ``flag_absent`` reader): the search branches on
+        the ops that set them. A reader whose gains every setter of its flag already gives is redundant — closing it
+        loses nothing (e.g. a second way to befriend the same spirit, or a hand-over that only spends an item) — so
+        it does not make the flag negative (fewer branches, same reachability). Gains count only RELEVANT flags:
+        those a transition, a quest objective or (transitively) something with a real gain reads; a flag read only
+        by a narration trigger changes no route."""
+        srcs = self._sources()
+        relevant: set[str] = {f for t in self.c.transitions for f in (t.condition.flag, t.condition.flag_absent) if f}
+        relevant |= {q.objective.flag for _, q in self.quests.values() if q.objective.flag}
+
+        def hard(cond_ops) -> bool:
+            _, ops, state = cond_ops
+            return bool(state) or any(op.op in ("give_item", "start_quest", "spawn_encounter", "reveal_area")
+                                      or (op.op == "set_flag" and (not op.value or op.flag in relevant)) for op in ops)
+        grew = True
+        while grew:
+            grew = False
+            for src in srcs:
+                if hard(src):
+                    for f in (src[0].flag, src[0].flag_absent):
+                        if f and f not in relevant:
+                            relevant.add(f)
+                            grew = True
+
+        def gains(src) -> set | None:
+            cond, ops, state = src
+            if state == "@transition" or any(op.op == "set_flag" and not op.value for op in ops):
+                return None                       # never redundant
+            g: set = {("s", state)} if state else set()
+            for op in ops:
+                if op.op == "set_flag" and op.flag in relevant:
+                    g.add(("f", op.flag))
+                elif op.op == "give_item":
+                    g.add(("i", op.item or op.group, op.count))
+                elif op.op == "start_quest":
+                    g.add(("q", op.quest))
+                elif op.op == "spawn_encounter":
+                    g.add(("e", op.encounter))
+                elif op.op == "reveal_area":
+                    g.add(("a", op.area))
+            return g
+
+        neg: set[str] = set()
+        for src in srcs:
+            f = src[0].flag_absent
+            if not f or f in neg:
+                continue
+            mine = gains(src)
+            setters = [x for x in srcs if any(op.op == "set_flag" and op.value and op.flag == f for op in x[1])]
+            if mine is None or any(not mine <= (gains(x) or set()) for x in setters) or not setters:
+                neg.add(f)
+        return neg
+
     def members(self, gid: str) -> list[str]:
         if gid not in self._groups:
             g = self.cat.defs.get(gid)
@@ -981,6 +1233,10 @@ class _Model:
             return []
         if not self.cond(it.condition, w):
             return []
+        if it.ops:
+            i = o.d.interactions.index(it)
+            if ("i", o.sid, o.pid, i) not in w.taken and not self.removable(f"{o.pid}:{it.action}", it.ops, w):
+                return []
         if it.check is not None and it.check.tool_required and it.check.tool_group:
             if not any(w.inv.get(m, 0) > 0 for m in self.members(it.check.tool_group)):
                 return []
@@ -1047,7 +1303,24 @@ class _Model:
 
     # -- ops ---------------------------------------------------------------------------
     def nonmono(self, ops) -> bool:
-        return any(op.op == "set_flag" and (not op.value or op.flag in self.neg_flags) for op in ops)
+        # F03: handing an item over loses it — a choice to explore, never a free monotone gain
+        return any((op.op == "set_flag" and (not op.value or op.flag in self.neg_flags)) or op.op == "remove_item"
+                   for op in ops)
+
+    def removable(self, label: str, ops, w: _W) -> bool:
+        """F03 (engine: effects.plan_removals): every remove_item of the list is covered by what the party holds
+        (the search keeps one party inventory: who carries what is not modelled)."""
+        need: dict[str, int] = {}
+        for op in ops:
+            if op.op == "remove_item":
+                need[op.item] = need.get(op.item, 0) + op.count
+        if not need:
+            return True
+        self.rm_cond.add(label)
+        if any(w.inv.get(k, 0) < v for k, v in need.items()):
+            return False
+        self.rm_ok.add(label)
+        return True
 
     def apply_ops(self, ops, w: _W, sid: str | None = None) -> None:
         for op in ops:
@@ -1056,7 +1329,13 @@ class _Model:
                 if f in self.reveal_used:
                     w.flags.add(f)
                 continue
-            if op.op == "give_item":
+            if op.op == "remove_item":
+                left = w.inv.get(op.item, 0) - op.count
+                if left > 0:
+                    w.inv[op.item] = left
+                else:
+                    w.inv.pop(op.item, None)
+            elif op.op == "give_item":
                 if op.item:
                     w.inv[op.item] = w.inv.get(op.item, 0) + op.count
                 elif op.group and self.unk("group gift resolved at publication"):
@@ -1173,6 +1452,8 @@ class _Model:
                                     key = ("d", sid, o.pid, dl, n.id, op.id)
                                     if key in w.taken or not op.ops or not self.cond(op.condition, w):
                                         continue
+                                    if not self.removable(f"{dl}:{op.id}", op.ops, w):
+                                        continue
                                     if op.check is not None and self.checks_fail:
                                         continue
                                     if self.nonmono(op.ops):
@@ -1184,6 +1465,8 @@ class _Model:
                 for t in sorted(sm.s.triggers, key=lambda t: (t.order, t.id)):
                     key = ("t", sid, t.id)
                     if key in w.taken or not self._trigger_source(t, sm, region, w) or not self.cond(t.condition, w):
+                        continue
+                    if not self.removable(f"{sid}:{t.id}", t.ops, w):
                         continue
                     if self.nonmono(t.ops):
                         branches.append(("ops", key, tuple(t.ops)))
@@ -1483,6 +1766,7 @@ def _reachability(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: ru
     rp = _search(pess, start, max_states, story)
     exact = not pess.unknown
     ro = rp
+    opt = pess
     if not exact:
         opt = _Model(c, maps, catalog, rs, opt=True)
         ro = _search(opt, start, max_states, story)
@@ -1609,6 +1893,12 @@ def _reachability(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: ru
         else:
             sink.add(lvl, "quest_unreachable", f"quest '{q.name}': its target cannot be reached after it is given",
                      b.scene, qid)
+    # F03: a hand-over choice the party reaches but never while carrying what it takes
+    if not limit:
+        for label in sorted((pess.rm_cond | opt.rm_cond) - pess.rm_ok - opt.rm_ok):
+            sink.add("warning", "remove_item_without_item",
+                     f"'{label}' takes an item from the hero, but whenever it can be chosen nobody carries it: "
+                     "it can never be used", None, label)
     if not limit and exact:
         sink.add("ok", "dependency_search", f"dependency search complete: {rp.states} states, no undecided facts")
 

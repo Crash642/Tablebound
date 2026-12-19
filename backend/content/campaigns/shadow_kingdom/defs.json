@@ -2318,7 +2318,8 @@
        "text": "Поднять храмовый камень и осветить его лицо",
        "next": "unmasked",
        "condition": {
-        "has_item": "sk.obj.serpent_gem"
+        "has_item": "sk.obj.serpent_gem",
+        "flag_absent": "sk_king_confronted"
        },
        "ops": [
         {
@@ -2329,6 +2330,11 @@
         {
          "op": "set_flag",
          "flag": "sk_throne_saved",
+         "value": true
+        },
+        {
+         "op": "set_flag",
+         "flag": "sk_king_confronted",
          "value": true
         }
        ]
@@ -2338,7 +2344,8 @@
        "text": "«Ту жив! Пусть он скажет, кто сидит перед нами»",
        "next": "unmasked",
        "condition": {
-        "flag": "sk_tu_witness"
+        "flag": "sk_tu_witness",
+        "flag_absent": "sk_king_confronted"
        },
        "ops": [
         {
@@ -2349,6 +2356,11 @@
         {
          "op": "set_flag",
          "flag": "sk_throne_saved",
+         "value": true
+        },
+        {
+         "op": "set_flag",
+         "flag": "sk_king_confronted",
          "value": true
         }
        ]
@@ -2358,7 +2370,8 @@
        "text": "Подать знак людям Ка-ну у дверей",
        "next": "unmasked",
        "condition": {
-        "flag": "sk_picts_ready"
+        "flag": "sk_picts_ready",
+        "flag_absent": "sk_king_confronted"
        },
        "ops": [
         {
@@ -2369,6 +2382,11 @@
         {
          "op": "set_flag",
          "flag": "sk_throne_saved",
+         "value": true
+        },
+        {
+         "op": "set_flag",
+         "flag": "sk_king_confronted",
          "value": true
         }
        ]
@@ -2378,7 +2396,8 @@
        "text": "Потребовать при страже: «Повтори, король: ка нама каа ладжерама»",
        "next": "unmasked",
        "condition": {
-        "flag": "sk_captain_ally"
+        "flag": "sk_captain_ally",
+        "flag_absent": "sk_king_confronted"
        },
        "ops": [
         {
@@ -2389,6 +2408,11 @@
         {
          "op": "set_flag",
          "flag": "sk_throne_saved",
+         "value": true
+        },
+        {
+         "op": "set_flag",
+         "flag": "sk_king_confronted",
          "value": true
         }
        ]
@@ -2405,8 +2429,24 @@
         {
          "op": "spawn_encounter",
          "encounter": "sk.enc.false_king"
+        },
+        {
+         "op": "set_flag",
+         "flag": "sk_king_confronted",
+         "value": true
         }
-       ]
+       ],
+       "condition": {
+        "flag_absent": "sk_king_confronted"
+       }
+      },
+      {
+       "id": "decided",
+       "text": "Отойти — здесь всё уже решено",
+       "condition": {
+        "flag": "sk_king_confronted"
+       },
+       "ops": []
       }
      ],
      "audio": "sk.dlg.false-king.start.voice"

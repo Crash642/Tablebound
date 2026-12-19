@@ -4,7 +4,8 @@ Everything here works on the engine transaction ``Tx`` and the core op machinery
 (``effects.apply_ops``); nothing bypasses the reducer.
 
 * ``preflight(tx, ops, ...)`` — checks that a list of prepared ops can run *here and now*
-  (supported targets, pinned definitions, a receiving hero for items, a known area, enough
+  (supported targets, pinned definitions, a receiving hero for items, the items every ``remove_item`` takes
+  (F03: all of them, together — otherwise the WHOLE list is skipped), a known area, enough
   legal free cells for a spawn within the world-spawn limit). A world system never lets a
   prepared effect reject the player's command half-way: it refuses the whole effect with a
   GM-only log entry instead (``safe_apply``).
@@ -21,7 +22,7 @@ from app.game import effects as fx
 from app.game import grid
 from app.game.catalog import (
     Condition, EffectDef, EncounterDef, EnemyDef, GroupDef, NpcDef, OpApplyEffect, OpDamage, OpEndTurn, OpGiveItem,
-    OpHeal, OpRemoveEffect, OpRevealArea, OpSpawnEncounter, OpStartQuest, QuestDef,
+    OpHeal, OpRemoveEffect, OpRemoveItem, OpRevealArea, OpSpawnEncounter, OpStartQuest, QuestDef,
 )
 from app.game.state import Character, EngineReject
 
@@ -121,6 +122,15 @@ def preflight(tx: "Tx", ops: list[Any], source: Character | None, primary: Chara
     """Return a refusal reason if the ops cannot run now; None when every op is executable."""
     cat = tx.ctx.catalog.defs
     spawned = 0
+    # F03: the removals of the whole list are checked together (owner, quantity); a shortfall refuses everything
+    for op in ops:
+        if isinstance(op, OpRemoveItem):
+            d = cat.get(op.item)
+            if d is None or not _givable(d):
+                return f"unknown_item:{op.item}"
+    _, missing = fx.plan_removals(tx, ops, source)
+    if missing is not None:
+        return missing
     for op in ops:
         if isinstance(op, (OpDamage, OpHeal, OpApplyEffect, OpRemoveEffect)):
             if op.target not in SUPPORTED_TARGETS:

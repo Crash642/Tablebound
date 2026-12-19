@@ -214,6 +214,30 @@ def _exits(pt: Playthrough, ctx: "EngineContext", viewer: str) -> list[dict[str,
     return out
 
 
+def _per_hero_exits(pt: Playthrough, ctx: "EngineContext", view: dict[str, Any], mine: list[str]) -> None:
+    """A device controlling several heroes gets the view of the first one; an exit's condition (an item, a stat) is
+    judged per hero: ``condition_met_by`` = {hero id: bool} for every hero this device controls, by the same rule the
+    engine applies when that hero travels (``condition_met`` stays for compatibility)."""
+    from app.game.engine import Tx, condition_ok
+    tx = Tx(pt, ctx)   # read-only use
+    trans = {t.id: t for t in ctx.version.campaign.transitions}
+    for e in view.get("exits", []):
+        t = trans.get(e.get("transition"))
+        if t is not None:
+            e["condition_met_by"] = {h: condition_ok(tx, t.condition, pt.characters[h]) for h in mine}
+
+
+def _quest_controls(pt: Playthrough, ctx: "EngineContext", view: dict[str, Any], gm: bool) -> None:
+    """F01: whether a quest may be dropped (``abandon``) / failed by the GM (``gm_fail``, GM view only) right now and
+    why not — {allowed, reason}; reason ``quest_required_for_ending`` when no ending would be reachable without it.
+    The server refuses the command by the same rule; the client only shows it."""
+    from app.game import quests as quests_mod
+    for q in view.get("quests", []):
+        q["abandon"] = quests_mod.abandon_status(pt, ctx, q["id"])
+        if gm:
+            q["gm_fail"] = quests_mod.gm_fail_status(pt, ctx, q["id"])
+
+
 def _end_blocked(pt: Playthrough) -> str | None:
     """P5/P6: why the active hero cannot press "end turn" right now (None = it can), from the same state the
     engine checks — the client never guesses: a pause, a check waiting for dice, an open conversation (it is
@@ -409,6 +433,8 @@ def hero_view(pt: Playthrough, ctx: "EngineContext", hero_id: str, logs: Iterabl
     # D17: the server's action set for every hero this device controls (the UI never guesses actions)
     view["actions_by_hero"] = {h: hero_actions(pt, ctx, h) for h in mine}
     view["abilities_by_hero"] = {h: ability_options(pt, ctx, h) for h in mine}
+    _per_hero_exits(pt, ctx, view, mine)
+    _quest_controls(pt, ctx, view, gm=False)
     for o in view["objects"]:
         o["actions"] = interaction_options(pt, ctx, hero_id, o["id"])
     view["world"] = _world(pt, "hero", hero_id)
@@ -435,5 +461,6 @@ def gm_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] = ()
     view["world"] = _world(pt, "gm")
     from app.game.engine import hero_actions
     view["actions_by_hero"] = {h: hero_actions(pt, ctx, h) for h in pt.heroes}     # D17: what each hero may do now
+    _quest_controls(pt, ctx, view, gm=True)
     view["names"] = _names(ctx, view)
     return view

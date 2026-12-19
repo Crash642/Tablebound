@@ -34,7 +34,7 @@ def impact(ops: list[dict], records: dict) -> float:
                 total += e["potency"] * e["duration_turns"] / 2 * m
         elif k == "remove_effect":
             total += 0.5 * m
-        elif k == "give_item":
+        elif k in ("give_item", "remove_item"):
             total += 0.5 * op.get("count", 1)
         elif k == "spawn_encounter":
             total += SPAWN_COST[records[op["encounter"]]["difficulty"]]
@@ -60,7 +60,7 @@ SAVES = {
 SAVE_RU = {"perception": "восприятие", "endurance": "выносливость", "luck": "удача", "dexterity": "ловкость"}
 DIFF_RU = {"easy": "лёгкая", "normal": "обычная", "hard": "сложная"}
 
-HARMFUL_OPS = {"damage", "spawn_encounter", "end_turn"}
+HARMFUL_OPS = {"damage", "spawn_encounter", "end_turn", "remove_item"}
 
 
 def harmful(op: dict, records: dict) -> bool:
