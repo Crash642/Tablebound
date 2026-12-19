@@ -49,6 +49,17 @@ backups (ADR-0004), projection calibration, packaging (ADR-0010).
   Control immunity after a control ends and a cap on control duration prevent chain locks.
 - Death: permadeath by default; lenient mode (chosen before start) allows N revive attempts per hero via a prepared condition +
   check. Disconnect never kills or reassigns a hero.
+  Audit F07 (2026-12-19): the prepared condition is a flag set by an authored event — `revive_ready.<hero>`,
+  `revive_ready.scene.<scene>` (only on that scene) or `revive_ready`; the shipped campaigns set the scene flag once on
+  entering a sacred/safe place (a `scene_enter` trigger conditioned on `death_mode.lenient`, which the engine sets at the
+  start of a lenient game). A living ally next to the body rolls the ruleset check; the flag and one attempt are spent
+  together whatever the roll. In lenient mode the fallen with attempts left travel with the party, so the body reaches
+  the authorised place. Owner decision: when no hero is left alive — solo or group — the game ends in defeat; a lone hero
+  is never revived. Views carry `revive: {available, possible, reason, attempts_left}` on every hero.
+- Stand-off (audit F08): combat holds the party only while an engaged enemy can fight — some hero can reach it or strike it,
+  or it can reach or strike a hero, counting doors and other changeable blockers as passable and ranges as pure distances
+  (`app/game/reach.py`); a walled-off enemy ends combat with `reason: out_of_reach`. The publish validator warns
+  (`enemy_out_of_reach`) and refuses a required «defeat» target nobody can fight (`enemy_out_of_reach_required`).
 
 ## 4. Storage
 

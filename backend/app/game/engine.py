@@ -873,6 +873,8 @@ def _h_start(tx: Tx, cmd: StartCmd) -> None:
         pt.characters[ch.id] = ch
         pt.heroes.append(ch.id)
     pt.started = True
+    if pt.death_mode == "lenient":
+        pt.flags[LENIENT_FLAG] = True   # F07: authored revival events read it (no revival hints in permadeath)
     tx.log("started", "all", heroes=list(pt.heroes), dice_mode=pt.dice_mode, death_mode=pt.death_mode, mode=pt.mode)
     _enter_scene(tx, start_scene, camp.start_point if start_scene == (camp.start_scene or camp.scenes[0].id) else None)
     pt.turn.round = 1
@@ -1004,6 +1006,9 @@ def _enter_scene(tx: Tx, scene_id: str, point_id: str | None) -> None:
                 raise EngineReject("bad_map", "the map has no free cell")
             cell = free[0]
     living = [h for h in pt.hero_chars() if h.alive]
+    # F07: in lenient mode the party carries its fallen (those with revive attempts left) to the next place, so a
+    # revive authorised there can be tried; a body never blocks a cell
+    bodies = [h for h in pt.hero_chars() if _carried(pt, h)]
     if cell is not None:
         sp = tx.space(None)
         assert sp is not None
@@ -1013,8 +1018,13 @@ def _enter_scene(tx: Tx, scene_id: str, point_id: str | None) -> None:
         for h, c in zip(living, spots):
             h.pos = Pos(scene=scene_id, x=c[0], y=c[1])
             sp.occupied.add(c)
+        if bodies:
+            near_spots = grid.free_cells_near(sp, cell, len(bodies)) or [spots[0] if spots else cell]
+            for i, h in enumerate(bodies):
+                c = near_spots[min(i, len(near_spots) - 1)]
+                h.pos = Pos(scene=scene_id, x=c[0], y=c[1])
     else:
-        for h in living:
+        for h in living + bodies:
             h.pos = Pos(scene=scene_id)
     for h in living:
         tx.explore_around(h)
@@ -2022,6 +2032,65 @@ def _h_roll(tx: Tx, cmd: RollCmd) -> None:
 
 # ====================================================================== death & revive
 
+# Lenient death (owner decisions v11 §18.3, audit F07). Permadeath is the default. In lenient mode each hero has the
+# ruleset's number of revive attempts; a revive needs (1) an AUTHORISED revival prepared by the campaign — a flag set
+# by an authored event: ``revive_ready.<hero>`` (this hero, anywhere), ``revive_ready.scene.<scene>`` (anyone, only on
+# that scene: the shipped campaigns set it on entering a sacred/safe place) or ``revive_ready`` (anyone, anywhere);
+# (2) a living ally standing next to the body on their turn and (3) a successful check of the ruleset's stat and
+# difficulty (digital or physical dice). Death alone never revives; the authorisation and one attempt are spent
+# together, atomically, whatever the roll — a retry, a reconnect or a return to the place gives no extra roll.
+# The fallen with attempts left are carried with the party on every scene change (``_enter_scene``) so the body can
+# reach the authorised place. Owner decision: when no hero is left alive — solo or group — the game ends in defeat;
+# a revive needs a living ally, so a lone hero is never revived.
+LENIENT_FLAG = "death_mode.lenient"     # set at the start of a lenient playthrough: authored events may read it
+
+
+def _revive_flag(pt: Playthrough, target: str) -> str | None:
+    for f in (f"revive_ready.{target}", f"revive_ready.scene.{pt.scene}", "revive_ready"):
+        if pt.flags.get(f):
+            return f
+    return None
+
+
+def _carried(pt: Playthrough, h: Character) -> bool:
+    """A fallen hero whose body travels with the party: lenient mode and attempts left."""
+    return h.side == "hero" and not h.alive and pt.death_mode == "lenient" and h.revive_left > 0
+
+
+def revive_status(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str, Any]:
+    """The party-level truth about reviving ``hero_id`` (shown on every hero of the views as ``revive``):
+    ``available`` — an authorised attempt waits here now; a living ally next to the body may try it on their turn
+    (the per-ally action in ``hero_actions`` adds the turn and the distance); ``possible`` — a revive can still ever
+    happen for this hero in this playthrough; ``reason`` — why not available: alive | permadeath | game_over |
+    no_revives_left | no_ally (a one-hero party: nobody can ever revive it) | not_here | revive_unavailable
+    (no authorised revival on this scene yet); ``attempts_left``."""
+    h = pt.characters.get(hero_id)
+    left = h.revive_left if h is not None else 0
+    allies = [x for x in pt.hero_chars() if x.id != hero_id]
+    can_ever = (pt.death_mode == "lenient" and left > 0 and bool(allies) and pt.outcome is None
+                and (h is None or h.alive or any(x.alive for x in allies)))
+    reason: str | None
+    if h is None or h.alive:
+        reason = "alive"
+    elif pt.death_mode != "lenient":
+        reason = "permadeath"
+    elif pt.outcome is not None:
+        reason = "game_over"
+    elif left <= 0:
+        reason = "no_revives_left"
+    elif not any(x.alive for x in allies):
+        reason = "no_ally"
+    elif h.pos.scene != pt.scene:
+        reason = "not_here"
+    elif _revive_flag(pt, hero_id) is None:
+        reason = "revive_unavailable"
+    else:
+        reason = None
+    if reason == "alive" and pt.death_mode == "lenient" and not allies:
+        reason = "no_ally"
+    return {"available": reason is None, "possible": can_ever, "reason": reason, "attempts_left": left}
+
+
 def _h_revive(tx: Tx, cmd: ReviveCmd) -> None:
     ch = _require_turn(tx, cmd.hero)
     pt = tx.pt
@@ -2038,8 +2107,8 @@ def _h_revive(tx: Tx, cmd: ReviveCmd) -> None:
         raise EngineReject("too_far", "the fallen hero is not here")
     if tx.distance(ch.pos.cell(), t.pos.cell()) > 1:
         raise EngineReject("too_far", "stand next to the fallen hero")
-    flag = f"revive_ready.{t.id}" if pt.flags.get(f"revive_ready.{t.id}") else "revive_ready"
-    if not pt.flags.get(flag):
+    flag = _revive_flag(pt, t.id)
+    if flag is None:
         raise EngineReject("revive_unavailable", "no prepared revival is available here")
     pt.flags[flag] = False          # the prepared condition is used up
     t.revive_left -= 1              # one attempt is spent whatever the result
@@ -2554,14 +2623,12 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
                 acts.append({"type": "talk", "available": r is None, "reason": r,
                              **(approach(cell) if r == "too_far" else {})})
         elif c.side == "hero" and not c.alive and pt.death_mode == "lenient":
-            r = block
-            if r is None and c.revive_left <= 0:
-                r = "no_revives_left"
-            elif r is None and not near(cell):
+            # F07: the one rule of ``revive_status`` (the same checks as the command), then this ally's turn/distance
+            r = block or revive_status(pt, ctx, cid)["reason"]
+            if r is None and not near(cell):
                 r = "too_far"
-            elif r is None and not (pt.flags.get(f"revive_ready.{cid}") or pt.flags.get("revive_ready")):
-                r = "revive_unavailable"
-            acts.append({"type": "revive", "available": r is None, "reason": r})
+            acts.append({"type": "revive", "available": r is None, "reason": r,
+                         **(approach(cell) if r == "too_far" else {})})
         if acts:
             out["characters"][cid] = acts
 

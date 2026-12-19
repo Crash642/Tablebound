@@ -93,6 +93,13 @@ def _char_public(ch: Character) -> dict[str, Any]:
                 "by_pc": ch.controller == "pc"} if ch.side == "hero" else {})}
 
 
+def _hero_public(pt: Playthrough, ctx: "EngineContext", hero_id: str) -> dict[str, Any]:
+    """A hero card plus ``revive`` (audit F07): {available, possible, reason, attempts_left} from the engine's one
+    rule (``engine.revive_status``) — the UI offers a revive only when the server says it can happen."""
+    from app.game.engine import revive_status
+    return {**_char_public(pt.characters[hero_id]), "revive": revive_status(pt, ctx, hero_id)}
+
+
 def _obj_public(ctx: "EngineContext", o: ObjectState) -> dict[str, Any]:
     d = ctx.catalog.defs.get(o.ref)
     out: dict[str, Any] = {"id": o.id, "ref": o.ref, "name": d.name if d else o.ref, "kind": o.kind,
@@ -362,7 +369,7 @@ def public_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] 
         "pause": _pause_public(pt, ctx),
         "pending": pending,
         "scene": scene,
-        "heroes": [_char_public(pt.characters[h]) for h in pt.heroes],
+        "heroes": [_hero_public(pt, ctx, h) for h in pt.heroes],
         "enemies": [_char_public(c) for c in chars if c.side == "enemy"],
         "npcs": [_char_public(c) for c in chars if c.side == "npc"],
         "objects": objects,
@@ -387,7 +394,7 @@ def hero_view(pt: Playthrough, ctx: "EngineContext", hero_id: str, logs: Iterabl
     ch = pt.characters[hero_id]
     view["viewer"] = hero_id
     view["me"] = {
-        **_char_public(ch),
+        **_hero_public(pt, ctx, hero_id),
         "inventory": list(ch.inventory),
         "abilities": list(ch.abilities),
         "ability_options": ability_options(pt, ctx, hero_id),     # D15: context/usable/reason from the server

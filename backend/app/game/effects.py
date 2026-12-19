@@ -183,7 +183,9 @@ def kill(tx: "Tx", ch: Character, source: str | None) -> None:
     ch.hp = 0
     ch.temp_buff = None
     ch.debuffs = {}
-    final = ch.side != "hero" or tx.pt.death_mode == "permadeath" or ch.revive_left <= 0
+    # owner decision (F07): with no hero left alive the game ends — a lenient attempt can no longer be used
+    final = (ch.side != "hero" or tx.pt.death_mode == "permadeath" or ch.revive_left <= 0
+             or not any(h.alive for h in tx.pt.hero_chars()))
     tx.log("death", _aud(tx, ch), target=ch.id, side=ch.side, source=source, permanent=final)
     tx.emit("character_died", character=ch.id, source=source)
 
