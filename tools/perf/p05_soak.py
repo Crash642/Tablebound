@@ -21,6 +21,11 @@ after a clean server shutdown), server-side ESTABLISHED sockets vs client-side o
 log seq uniqueness / contiguity (server registry, REST results, every socket), inventory reconciled against the
 log, quest rewards at most once, server log tracebacks.
 
+WS log delivery (audit F09) is counted per socket, apart from duplicates: LOST = a server log entry this socket's
+audience may read, with seq after the socket's first view and up to its last view's ``log_seq``, that never
+arrived on it; LOST ACROSS RECONNECTS = the same over all sockets one phone/screen opened in a row (a reconnect
+sends ``log_since`` = the last seq it holds, as a client that wants no hole does).
+
 The client reads the authoritative state for path-finding (and the checks) from the SQLite file with short
 read-only connections (the same read p01/p04 do in-process); it never writes it.
 
@@ -290,7 +295,8 @@ class DbReader:
 class Ws:
     """One client socket; a thread receives and timestamps every message."""
 
-    def __init__(self, url: str, name: str, kind: str, auth: dict, hero: str | None = None) -> None:
+    def __init__(self, url: str, name: str, kind: str, auth: dict, hero: str | None = None,
+                 log_since: int | None = None) -> None:
         self.name, self.kind, self.hero = name, kind, hero
         self.cond = threading.Condition()
         self.msgs = 0
@@ -304,6 +310,7 @@ class Ws:
         self.hello: dict | None = None
         self.log_seen: dict[int, str] = {}
         self.dup_log = 0
+        self.marks: list[tuple[int, int | None]] = []     # (revision, log_seq) of every view, in arrival order
         self.same_rev_views = 0
         self.closed: dict | None = None
         self.t_open = time.perf_counter()
@@ -311,7 +318,7 @@ class Ws:
         self.pongs = 0
         self.errors: list[dict] = []
         self.ws = ws_connect(url, open_timeout=10, close_timeout=3, max_size=None, ping_interval=20)
-        self.ws.send(json.dumps({"type": "auth", **auth}))
+        self.ws.send(json.dumps({"type": "auth", **auth, **({"log_since": log_since} if log_since is not None else {})}))
         self.t = threading.Thread(target=self._run, daemon=True)
         self.t.start()
 
@@ -344,6 +351,7 @@ class Ws:
                             self.rev_ts.setdefault(rev, ts)
                         self.last_view = m
                         self.last_status = m.get("status")
+                        self.marks.append((rev, m.get("log_seq")))
                         for e in m.get("log") or []:
                             key = json.dumps(e, sort_keys=True, ensure_ascii=False)
                             s = e.get("seq")
@@ -538,8 +546,11 @@ class Soak:
         return rep
 
     # ------------------------------------------------------------------ sockets
-    def open_ws(self, run, name: str, *, lan: bool, auth: dict, kind: str, hero: str | None = None) -> Ws:
-        w = Ws(self.ws_url(lan, run.pid), name, kind, auth, hero)
+    def open_ws(self, run, name: str, *, lan: bool, auth: dict, kind: str, hero: str | None = None,
+                after: Ws | None = None) -> Ws:
+        """``after``: the socket this one replaces — its last log seq is sent as ``log_since`` (F09)."""
+        since = next((ls for _, ls in reversed(after.marks) if ls is not None), None) if after is not None else None
+        w = Ws(self.ws_url(lan, run.pid), name, kind, auth, hero, log_since=since)
         run.sockets[name] = w
         run.notes["ws_opened"] += 1
         return w
@@ -566,7 +577,7 @@ class Soak:
         hero = run.phones[name].seat if name in run.phones else None
         t1 = time.perf_counter()
         tok = run.phones[name].token if name in run.phones else run.remote.token
-        w = self.open_ws(run, name, lan=True, auth={"token": tok}, kind=old.kind, hero=hero)
+        w = self.open_ws(run, name, lan=True, auth={"token": tok}, kind=old.kind, hero=hero, after=old)
         ok = w.wait_first_view(10)
         rev, _, _ = self.db.play(run.pid)
         self.reconnect_ms.append((time.perf_counter() - t1) * 1000)
@@ -625,13 +636,14 @@ class Soak:
         if status2 != "active":
             self.resume_bad.append({"problem": f"status after resume {status2}"})
         self.resumes["resumed"] += 1
-        for name, old in list(run.sockets.items()):
+        for name, old in list(run.sockets.items()):          # (the caller keeps the closed ones in run.old_ws)
             if name in run.phones:
-                self.open_ws(run, name, lan=True, auth={"token": run.phones[name].token}, kind="hero", hero=name)
+                self.open_ws(run, name, lan=True, auth={"token": run.phones[name].token}, kind="hero", hero=name,
+                             after=old)
             elif name == "remote":
-                self.open_ws(run, name, lan=True, auth={"token": run.remote.token}, kind="remote")
+                self.open_ws(run, name, lan=True, auth={"token": run.remote.token}, kind="remote", after=old)
             else:
-                self.open_ws(run, name, lan=False, auth={"token": None, "as": name}, kind=old.kind)
+                self.open_ws(run, name, lan=False, auth={"token": None, "as": name}, kind=old.kind, after=old)
         for name, w in run.sockets.items():
             if not w.wait_first_view(10) or w.last_view["revision"] != rev2:
                 self.resume_bad.append({"problem": f"{name}: no current view after resume"})
@@ -741,6 +753,53 @@ class Soak:
                 if w.kind == "display" and aud != "all":
                     self.integrity["ws_log_privacy"].append({"socket": w.name, "seq": s, "audience": aud})
 
+    def _viewers(self, run, w: Ws) -> list[str]:
+        """The audience a socket's views are filtered for (app.store.playthroughs.audience_for, as the soak plays):
+        a phone its hero, the computer the GM in a GM game (else the shared table), display and GM remote the table."""
+        if w.kind == "hero":
+            return [f"hero:{w.hero}"]
+        if w.kind == "gm":
+            return ["gm"]
+        return ["public"]
+
+    def _lost(self, run, socks: list[Ws]) -> tuple[list[int], int]:
+        """(lost seqs, expected count) over these sockets of one seat taken together: visible server entries after
+        the first view's counter and up to the last view's counter that none of them delivered."""
+        from app.game.engine import log_visible_any
+        marks = [ls for w in socks for _, ls in w.marks if ls is not None]
+        first = next((ls for _, ls in socks[0].marks if ls is not None), None) if socks else None
+        if first is None or not marks:
+            return [], 0
+        last = marks[-1]
+        viewers = self._viewers(run, socks[0])
+        want = [s for s, e in run.server_logs.items() if first < s <= last
+                and log_visible_any(e.get("audience", "all"), viewers)]
+        seen = set().union(*(w.log_seen for w in socks))
+        return sorted(s for s in want if s not in seen), len(want)
+
+    def check_lost(self, run) -> None:
+        """F09: entries never delivered, per socket and across a seat's reconnects — counted apart from duplicates."""
+        chains: dict[str, list[Ws]] = defaultdict(list)
+        for w in run.old_ws + list(run.sockets.values()):
+            chains[w.name].append(w)
+            lost, n = self._lost(run, [w])
+            self.checked["ws_log_expected_per_socket"] += n
+            self.checked["ws_log_lost_per_socket"] += len(lost)
+            if not any(ls is not None for _, ls in w.marks) and w.marks:
+                self.checked["ws_sockets_without_log_seq"] += 1
+            if lost:
+                self.integrity["ws_log_entry_lost"].append({"pid": run.pid[:8], "socket": w.name, "n": len(lost),
+                                                            "first": lost[:5]})
+        for name, socks in chains.items():
+            socks.sort(key=lambda w: w.t_open)
+            lost, n = self._lost(run, socks)
+            self.checked["ws_log_expected_across_reconnects"] += n
+            self.checked["ws_log_lost_across_reconnects"] += len(lost)
+            if lost:
+                self.integrity["ws_log_entry_lost_across_reconnects"].append(
+                    {"pid": run.pid[:8], "socket": name, "sockets": len(socks), "n": len(lost), "first": lost[:5]})
+        self.checked["ws_log_duplicates"] += sum(w.dup_log for socks in chains.values() for w in socks)
+
     def teardown(self, run) -> dict:
         """Everybody leaves: phones close their sockets and connections, then the computer. The server must show the
         devices offline and keep no ESTABLISHED socket."""
@@ -748,6 +807,7 @@ class Soak:
         if run.pid:
             for w in run.old_ws + list(run.sockets.values()):
                 self.check_socket_logs(run, w)
+            self.check_lost(run)
         for name, w in run.sockets.items():
             if name not in ("pc", "display"):
                 w.close()
@@ -804,6 +864,11 @@ def make_driver(soak: Soak, run, version):
             self.committed = 0
             self.gm_flip = 0
             self.reload()
+            for (raw,) in soak.db.q("SELECT result_json FROM playthrough_commands WHERE playthrough_id=?", run.pid):
+                res = json.loads(raw)
+                if res.get("status") == "committed":       # the lobby's start: its log reaches the sockets too
+                    for e in res.get("log") or []:
+                        run.server_logs.setdefault(e.get("seq"), e)
 
         def reload(self) -> None:
             self.rev, self.status, sj = soak.db.play(run.pid)
@@ -1036,6 +1101,12 @@ def write_md(path: Path, rep: dict) -> None:
     L.append("\n## Integrity\n")
     L.append(f"- looked at: {rep['integrity_checked']}")
     L.append(f"- problems: {rep['integrity_counts'] or 'none'}")
+    ck = rep["integrity_checked"]
+    L.append(f"- WS log (F09): per socket {ck.get('ws_log_lost_per_socket', 0)} lost of "
+             f"{ck.get('ws_log_expected_per_socket', 0)} expected; across reconnects "
+             f"{ck.get('ws_log_lost_across_reconnects', 0)} lost of {ck.get('ws_log_expected_across_reconnects', 0)}; "
+             f"duplicates {ck.get('ws_log_duplicates', 0)}; sockets whose views had no log_seq "
+             f"{ck.get('ws_sockets_without_log_seq', 0)}")
     L.append(f"- probe problems: {len(rep['probe_problems'])}; reconnect problems: {len(rep['reconnect_problems'])}; "
              f"resume problems: {len(rep['resume_problems'])}")
     L.append(f"- server log: {rep['server_log']['tracebacks']} tracebacks, {rep['server_log']['error_lines']} ERROR lines; "
