@@ -113,6 +113,13 @@ class MapDef(Strict):
 
     @model_validator(mode="after")
     def _mask(self) -> "MapDef":
+        # audit F12: id uniqueness does not depend on the grid — a no-grid map with two points/regions/objects/story
+        # points of one id is as ambiguous for transitions, triggers and placements as a grid map
+        if len({sp.id for sp in self.story_points}) != len(self.story_points):
+            raise ValueError("duplicate story point ids in map")
+        ids = [p.id for p in self.points] + [r.id for r in self.regions] + [o.id for o in self.objects]
+        if len(ids) != len(set(ids)):
+            raise ValueError("duplicate local ids in map")
         if self.grid is None:
             if self.blocked:
                 raise ValueError("a no-grid map has no mask")
@@ -127,11 +134,6 @@ class MapDef(Strict):
         for sp in self.story_points:
             if any(r.x + r.w > self.grid.cols or r.y + r.h > self.grid.rows for r in sp.area):
                 raise ValueError("story point area outside the grid")
-        if len({sp.id for sp in self.story_points}) != len(self.story_points):
-            raise ValueError("duplicate story point ids in map")
-        ids = [p.id for p in self.points] + [r.id for r in self.regions] + [o.id for o in self.objects]
-        if len(ids) != len(set(ids)):
-            raise ValueError("duplicate local ids in map")
         return self
 
     def is_blocked(self, x: int, y: int) -> bool:
