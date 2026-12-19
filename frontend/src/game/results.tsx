@@ -205,8 +205,12 @@ export function ResultQueue({ view, logs, heroIds, nameOf, waiting }: { view: Ga
   const [done, setDone] = useState<Set<number>>(() => new Set());
   const enemies = useMemo(() => new Set(view.enemies.map((e) => e.id)), [view.enemies]);
   const beats = useMemo(() => buildBeats(logs, start.current, (id) => enemies.has(id) || id.startsWith('enc')), [logs, enemies]);
-  const shown = useMemo(() => beats.filter((b) => !done.has(b.id) && concernsMe(b, heroIds) && !silent(view, b, nameOf, t)),
-    [beats, done, heroIds, view, nameOf, t]);
+  // a minor reaction gives way to the next result at once (the player already acted again): only the newest minor one
+  // and every real result (they wait for «Понятно») stay in the queue
+  const shown = useMemo(() => {
+    const open = beats.filter((b) => !done.has(b.id) && concernsMe(b, heroIds) && !silent(view, b, nameOf, t));
+    return open.filter((b, i) => i === open.length - 1 || !isMinor(b));
+  }, [beats, done, heroIds, view, nameOf, t]);
   const cur = shown[0] ?? null;
   const curId = cur?.id ?? null;
   const minor = !!cur && isMinor(cur);
