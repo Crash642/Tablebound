@@ -130,7 +130,7 @@ test('phone HUD: a tap picks the cell under the finger at touch-down even if the
   await tapCell(board, 1, 0);                        // waits for the fitted geometry
   await expect(p.getByTestId('cell-actions')).toBeVisible();
   await p.getByTestId('cell-close').click();
-  const canvas = board.locator('canvas');
+  const canvas = board.locator('canvas[role="application"]');
   const z = Number(await board.getAttribute('data-z')), ox = Number(await board.getAttribute('data-ox')), oy = Number(await board.getAttribute('data-oy'));
   const bb = (await canvas.boundingBox())!;
   await p.mouse.move(bb.x + ox + 2.5 * 48 * z, bb.y + oy + 1.5 * 48 * z);   // cell (2,1) → «3:2»

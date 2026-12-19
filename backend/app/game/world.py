@@ -159,6 +159,8 @@ class Scene(Strict):
     triggers: list[Trigger] = Field(default_factory=list)
     event_pool: EventPool | None = None
     atmosphere: list[str] = Field(default_factory=list)
+    # 0.3.0 rework §8: a light, purely cosmetic effect drawn over the map (public; no rule reads it)
+    ambience: list[Literal["mist", "smoke", "embers", "dust", "wind", "rain", "snow"]] = Field(default_factory=list, max_length=2)
     outcome: Literal["victory", "defeat", "neutral"] | None = None   # terminal scene outcome
 
 

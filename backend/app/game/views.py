@@ -325,7 +325,8 @@ def public_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] 
         ss = pt.scenes[pt.scene]
         scene = {"id": sd.id, "name": sd.name, "map": m.id, "image": m.image,
                  "grid": m.grid.model_dump(mode="json") if m.grid else None,
-                 "explored": list(ss.explored), "atmosphere": ss.atmosphere, "terrain": _terrain(m, ss.explored, gm)}
+                 "explored": list(ss.explored), "atmosphere": ss.atmosphere, "terrain": _terrain(m, ss.explored, gm),
+                 "ambience": list(sd.ambience)}
     chars = [c for c in pt.characters.values() if c.pos.scene == pt.scene and (gm or _char_visible(pt, c))]
     active = pt.turn.active
     if active and not gm and active in pt.characters and not _char_visible(pt, pt.characters[active]):

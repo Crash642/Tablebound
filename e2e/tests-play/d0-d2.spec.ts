@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { clickCell, publishCampaign, SHOTS, viewOf, shownPixel, pickHero } from './helpers';
+import { clickCell, publishCampaign, shot, SHOTS, viewOf, shownPixel, pickHero } from './helpers';
 
 /**
  * D0 (main menu), D1 (preparation as modals over the menu, the shared settings) and D2 (the solo 75/25 screen with
@@ -23,7 +23,7 @@ async function fogCell(request: APIRequestContext, pid: string): Promise<{ x: nu
 /** Board cell (fractional) -> canvas pixel through the board's own transform (data-z/ox/oy, CSS px). */
 async function cellOnCanvas(board: Locator, cx: number, cy: number): Promise<boolean> {
   const [z, ox, oy] = await Promise.all(['data-z', 'data-ox', 'data-oy'].map(async (a) => Number(await board.getAttribute(a))));
-  const box = (await board.locator('canvas').boundingBox())!;
+  const box = (await board.locator('canvas[role="application"]').boundingBox())!;
   const px = ox + cx * 48 * z, py = oy + cy * 48 * z;
   return px >= 2 && py >= 2 && px < box.width - 60 && py < box.height - 2;
 }
@@ -317,4 +317,50 @@ test('D2 solo: 75/25, clean public field, physical-figure highlights expire with
     await snap(page, `d2-solo-${w}x${h}`);
   }
   await settings(request, (s) => { s.gameplay.figure_highlight_s = 10; s.gameplay.grid_contrast = 75; });
+});
+
+// §8: the scene's light atmosphere — drawn over the map at a steady frame rate, takes no click, changes no geometry,
+// and is gone with reduced motion; a scene without it draws nothing extra
+test('§8 atmosphere: mist and embers over the map move, take no click, keep the geometry; reduced motion stops them', async ({ browser, request }) => {
+  const camp = await publishCampaign(request, 'atmo', { ambience: ['mist', 'embers'], maxHeroes: 1 });
+  const cat = await (await request.get('/api/v2/catalog')).json() as { campaign_id: string; version: number }[];
+  const ver = cat.find((c) => c.campaign_id === camp.id)!.version;
+  const P = '/api/v2/play';
+  const lb = await (await request.post(`${P}/lobbies`, { data: { campaign_id: camp.id, version: ver, mode: 'solo',
+    settings: { hero_count: 1, dice_mode: 'digital', death_mode: 'permadeath', display: false, figures: 'virtual' } } })).json();
+  const pid = lb.playthrough_id as string;
+  expect((await request.post(`${P}/${pid}/seats/h1/claim`)).status()).toBe(200);
+  expect((await request.put(`${P}/${pid}/seats/h1/hero`, { data: { template_id: 'hero_template.berserker.raging', name: 'Ирма' } })).status()).toBe(200);
+  expect((await request.post(`${P}/${pid}/seats/h1/ready`, { data: { ready: true } })).status()).toBe(200);
+  expect((await request.post(`${P}/${pid}/start`)).status()).toBe(200);
+  expect(((await viewOf(request, pid)).view as { scene: { ambience?: string[] } }).scene.ambience).toEqual(['mist', 'embers']);
+
+  for (const reduce of [false, true] as const) {
+    const ctx = await browser.newContext({ reducedMotion: reduce ? 'reduce' : 'no-preference', viewport: { width: 1280, height: 720 } });
+    const page = await ctx.newPage();
+    await page.goto(`/game?playthrough=${pid}`);
+    const atmo = page.getByTestId('board-atmo');
+    await expect(atmo).toHaveAttribute('data-kinds', 'mist,embers');
+    await expect(atmo).toHaveCSS('pointer-events', 'none');
+    const frames = async () => Number(await atmo.getAttribute('data-frames') ?? '0');
+    if (reduce) {
+      await page.waitForTimeout(1200);
+      expect(await frames(), 'reduced motion: not a single frame').toBe(0);
+    } else {
+      const f0 = await frames();
+      await page.waitForTimeout(2000);
+      const fps = (await frames() - f0) / 2;
+      expect(fps, 'a steady light frame rate (capped near 30)').toBeGreaterThan(15);
+      expect(fps).toBeLessThan(40);
+      // the layer covers exactly the map canvas and the map still takes a click
+      const [a, b] = await Promise.all([atmo.boundingBox(), page.getByTestId('board-canvas').boundingBox()]);
+      expect(Math.abs(a!.width - b!.width) + Math.abs(a!.height - b!.height)).toBeLessThan(2);
+      const v = (await viewOf(request, pid)).view as { legal_moves_by_hero?: Record<string, [number, number][]> };
+      const [x, y] = v.legal_moves_by_hero!.h1[0];
+      await clickCell(page.getByTestId('board'), x, y);
+      await expect(page.getByTestId('act-move')).toBeVisible();
+      await shot(page, 'atmo-mist-embers-1280');
+    }
+    await ctx.close();
+  }
 });

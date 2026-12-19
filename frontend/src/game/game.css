@@ -2,6 +2,8 @@
 
 .g-loading { padding: 24px; }
 .board { position: relative; flex: 1; min-height: 200px; min-width: 0; overflow: hidden; background: #14161b; border-radius: 6px; }
+/* §8: the scene atmosphere sits on the map, takes no click and adds no layout */
+.atmo-layer { position: absolute; left: 0; top: 0; pointer-events: none; mix-blend-mode: screen; }
 .board canvas:focus-visible { outline: 2px solid var(--accent, #7fb2ff); outline-offset: -2px; }
 .board-empty, .board-nogrid { display: grid; place-items: center; padding: 24px; text-align: center; }
 .board-zoom { position: absolute; right: 6px; bottom: 6px; display: flex; flex-direction: column; gap: 4px; }

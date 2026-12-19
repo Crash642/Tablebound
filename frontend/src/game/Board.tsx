@@ -7,6 +7,7 @@
  * +/- zoom, 0 fit). Media: the scene image is drawn when the asset endpoint serves it; otherwise a
  * plain grid. Objects/tokens are letters and shapes per kind — placeholders, never fake art.
  */
+import { AtmosphereLayer } from './Atmosphere';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BoardFx } from './BoardFx';
 import { useT } from '../i18n';
@@ -621,6 +622,8 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
         onKeyDown={onKey}
       />
       <BoardFx view={view} z={view2.z} ox={view2.x} oy={view2.y} cell={CELL} />
+      {/* §8: the scene's light atmosphere; the projector's warped output (onDrawn) keeps the plain field */}
+      {!onDrawn && <AtmosphereLayer kinds={view.scene.ambience ?? []} w={size.w} h={size.h} testId={`${testId}-atmo`} />}
       {!publicMode && !gmFog && (
         <ul className="board-legend" data-testid="board-legend" aria-label={t('play.legend')}>
           <li><span className="lg lg-fog" aria-hidden="true" />{t('play.legend_fog')}</li>

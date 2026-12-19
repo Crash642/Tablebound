@@ -22,7 +22,7 @@ export const ENEMY = 'enemy.bandit.thug';
  * a 8×6 hall, a chest with a minor healing potion next to the start, a nailed crate (forcing it is a
  * meaningful check), optionally a bandit further away for the GM tests.
  */
-export async function publishCampaign(request: APIRequestContext, tag: string, opts: { enemy?: boolean; maxHeroes?: number; deathModes?: string[]; narrative?: boolean; ending?: boolean } = {}): Promise<{ id: string; name: string }> {
+export async function publishCampaign(request: APIRequestContext, tag: string, opts: { enemy?: boolean; maxHeroes?: number; deathModes?: string[]; narrative?: boolean; ending?: boolean; ambience?: string[] } = {}): Promise<{ id: string; name: string }> {
   const stamp = `${tag}${Date.now() % 1000000}`;
   const mapId = `play.map.${stamp}`, cid = `play.camp.${stamp}`, name = `Зал испытаний ${stamp}`;
   const map = await request.post('/api/v2/maps', { data: { map: {
@@ -43,6 +43,7 @@ export async function publishCampaign(request: APIRequestContext, tag: string, o
       ...(opts.deathModes ? { death_modes: opts.deathModes } : {}),
       hero_templates: ['hero_template.berserker.raging', 'hero_template.guardian.bulwark', 'hero_template.envoy.skald'] },
     scenes: [{ id: 's1', map_id: mapId, map_version: 1, name: 'Зал', role: 'start', placements,
+      ...(opts.ambience ? { ambience: opts.ambience } : {}),
       // D2-08: two author narrations (big events) on cells near the start
       ...(opts.narrative ? { narrative: [{ id: 'n1', area: [{ x: 0, y: 2, w: 1, h: 1 }], text_id: 'n1.text' },
         { id: 'n2', area: [{ x: 2, y: 3, w: 1, h: 1 }], text_id: 'n2.text' }] } : {}) },
@@ -67,7 +68,7 @@ export async function publishCampaign(request: APIRequestContext, tag: string, o
 async function boardFitted(board: Locator) {
   await expect(board).toHaveAttribute('data-z', /\d/);
   const geo = () => board.evaluate((b) => {
-    const c = b.querySelector('canvas')!;
+    const c = b.querySelector('canvas[role="application"]')!;
     const r = c.getBoundingClientRect();
     const fitted = Math.abs(c.width / devicePixelRatio - r.width) < 1.5 && Math.abs(c.height / devicePixelRatio - r.height) < 1.5;
     return fitted ? [b.getAttribute('data-z'), b.getAttribute('data-ox'), b.getAttribute('data-oy'), r.width, r.height].join('|') : '';
@@ -82,7 +83,7 @@ export async function clickCell(board: Locator, x: number, y: number) {
   const z = Number(await board.getAttribute('data-z'));
   const ox = Number(await board.getAttribute('data-ox'));
   const oy = Number(await board.getAttribute('data-oy'));
-  await board.locator('canvas').click({ position: { x: ox + (x + 0.5) * 48 * z, y: oy + (y + 0.5) * 48 * z } });
+  await board.locator('canvas[role="application"]').click({ position: { x: ox + (x + 0.5) * 48 * z, y: oy + (y + 0.5) * 48 * z } });
 }
 
 export async function tapCell(board: Locator, x: number, y: number) {
@@ -90,7 +91,7 @@ export async function tapCell(board: Locator, x: number, y: number) {
   const z = Number(await board.getAttribute('data-z'));
   const ox = Number(await board.getAttribute('data-ox'));
   const oy = Number(await board.getAttribute('data-oy'));
-  await board.locator('canvas').tap({ position: { x: ox + (x + 0.5) * 48 * z, y: oy + (y + 0.5) * 48 * z } });
+  await board.locator('canvas[role="application"]').tap({ position: { x: ox + (x + 0.5) * 48 * z, y: oy + (y + 0.5) * 48 * z } });
 }
 
 /** The live view of a principal through the play API (computer = loopback, phone = bearer token). */
@@ -108,7 +109,7 @@ export async function viewOf(request: APIRequestContext, pid: string, token?: st
  */
 export async function shownPixel(board: Locator, cx: number, cy: number): Promise<number[]> {
   const [z, ox, oy] = await Promise.all(['data-z', 'data-ox', 'data-oy'].map(async (a) => Number(await board.getAttribute(a))));
-  const canvas = board.locator('canvas');
+  const canvas = board.locator('canvas[role="application"]');
   // the board's own picture: a narration card lying over the table is not part of what is measured
   const style = '[data-testid="table-event"], [data-testid="field-event"], [data-testid="board-fx"] { visibility: hidden !important; }';
   const png = PNG.sync.read(await canvas.screenshot({ animations: 'disabled', caret: 'hide', scale: 'css', style }));

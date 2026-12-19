@@ -423,6 +423,9 @@
       }
      ]
     }
+   ],
+   "ambience": [
+    "dust"
    ]
   },
   {
@@ -522,6 +525,9 @@
       }
      ]
     }
+   ],
+   "ambience": [
+    "mist"
    ]
   },
   {
@@ -665,6 +671,10 @@
       "has_item": "wt.obj.flying_salve"
      }
     }
+   ],
+   "ambience": [
+    "smoke",
+    "embers"
    ]
   },
   {
@@ -816,6 +826,9 @@
       }
      ]
     }
+   ],
+   "ambience": [
+    "mist"
    ]
   },
   {
@@ -1028,6 +1041,9 @@
       "flag_absent": "wt_katrusya_saved"
      }
     }
+   ],
+   "ambience": [
+    "mist"
    ]
   },
   {
