@@ -163,6 +163,11 @@ export class UiPlayer {
 
   /** Click `button` and return the server's answer to the command the page sends for it. */
   private async commit(button: Locator, type: string): Promise<Done> {
+    // A disabled button is the page refusing the move itself (e.g. an exit whose condition only another hero
+    // meets): that is the refusal the oracle gets, with the reason the page shows — nothing is sent
+    if (await button.isDisabled({ timeout: 5_000 }).catch(() => false)) {
+      return { ok: false, code: (await button.getAttribute('data-reason')) ?? 'disabled', sent: {} };
+    }
     const resp = this.page.waitForResponse((r) => r.url().includes(`/play/${this.pid}/commands`) && r.request().method() === 'POST'
       && (r.request().postDataJSON() as { type?: string } | null)?.type === type, { timeout: 20_000 });
     await button.click({ timeout: 10_000 });

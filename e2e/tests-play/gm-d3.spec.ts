@@ -245,17 +245,34 @@ for (const [cid, title] of [['witches', 'Ведьмы'], ['shadow_kingdom', 'Ц�
       await send(request, pid, 'dialogue_choose', { session: w.session, step: Number(w.step), option: w.options.find((o) => o.available !== false)!.id }, token);
     }
     for (let i = 0; i < 6 && (await view(request, pid)).pause; i++) await send(request, pid, 'ack', { hero: null, accept: true });
-    const q = (await view(request, pid)).quests.find((x) => (x.status ?? 'active') === 'active' && !x.secret);
+    // F01 (audit): a quest the only ending needs can never be failed into a story without an ending — no button,
+    // the reason shown, and the server refuses the command itself with nothing changed
+    type GmQ = { id: string; status?: string; secret?: boolean; gm_fail?: { allowed: boolean; reason: string | null } };
+    const gq = (await view(request, pid)).quests as unknown as GmQ[];
+    const active = gq.filter((x) => (x.status ?? 'active') === 'active' && !x.secret);
+    const required = active.filter((x) => x.gm_fail?.allowed === false && x.gm_fail.reason === 'quest_required_for_ending');
+    expect(required.length, 'the campaign\'s main quest is active and protected').toBeGreaterThan(0);
+    await page.getByTestId('gm-left').getByRole('tab', { name: 'Сюжет' }).click();
+    for (const r of required) {
+      await expect(page.getByTestId(`quest-fail-${r.id}`)).toHaveCount(0);
+      await expect(page.getByTestId(`quest-fail-blocked-${r.id}`)).toBeVisible();
+      const rev = (await view(request, pid)).revision;
+      expect(await rejection(await send(request, pid, 'gm_quest_fail', { quest: r.id }))).toBe('quest_required_for_ending');
+      const after = await view(request, pid);
+      expect(after.revision).toBe(rev);
+      expect((after.quests as unknown as GmQ[]).find((x) => x.id === r.id)?.status ?? 'active').toBe('active');
+    }
+    // a quest the server allows to fail: asked once more naming it, then recorded once
+    const q = active.find((x) => x.gm_fail?.allowed === true);
     if (q) {
-      await page.getByTestId('gm-left').getByRole('tab', { name: 'Сюжет' }).click();
       await page.getByTestId(`quest-fail-${q.id}`).click();
-      // F01: asked once more, naming the quest
       const qName = (await page.getByTestId(`quest-${q.id}`).locator('strong').first().textContent())!.trim();
       await expect(page.getByTestId(`quest-fail-ask-${q.id}`)).toContainText(qName);
       await page.getByTestId(`quest-fail-confirm-${q.id}`).click();
       await expect.poll(async () => (await view(request, pid)).quests.find((x) => x.id === q.id)?.status).toBe('failed');
       await expect(page.getByTestId(`quest-fail-${q.id}`)).toHaveCount(0);
     }
+    test.info().annotations.push({ type: 'gm-fail', description: `protected: ${required.map((r) => r.id).join(', ')}; failed: ${q?.id ?? 'none allowed at this point'}` });
 
     // the public table view: no GM state or tools, no hero's private block, no hidden characters/objects, no
     // secret quests, no secret dialogue options, no GM-only log lines — in every frame and on the screen
