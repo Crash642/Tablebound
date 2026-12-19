@@ -217,7 +217,7 @@ def polish(cid: str, budget: int = 6500) -> dict:
         if data is None:
             log.append({"batch": i, "texts": len(batch), "failed": True})
             continue
-        log.append({"batch": i, "texts": len(batch), "seconds": round(getattr(ans, "seconds", 0) or 0, 1)})
+        log.append({"batch": i, "texts": len(batch), "seconds": round(ans.wall_s, 1)})   # client.Answer measures wall_s
         for f in data.get("findings", []):
             t = by_id.get(f.get("id", ""))
             f["path"] = t[1] if t else None

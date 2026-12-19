@@ -254,3 +254,18 @@ def test_voice_ab_variants_keep_the_source_and_use_only_silero_markup(tmp_path):
     warn = {i["variant"]: i for i in items if i["fragment"] == "warning"}
     assert any("зам+ок" in m for m in warn["D_stress"]["markup"]) and not any("зам+ок" in m for m in warn["A_shipped"]["markup"])
     assert {i["speaker"] for i in items if i["fragment"] == "npc"} == {"aidar", "kseniya"}
+
+
+def test_f13_editor_pass_records_the_measured_request_time(monkeypatch):
+    """Audit F13: the editor pass logged `seconds` from an attribute the client never sets, so every batch said 0;
+    the client measures `wall_s`, and that is what the report must carry."""
+    from tools.llm import client, rework
+
+    def chat(*_a, **_k):
+        ans = client.Answer(content='{"findings": []}')
+        ans.wall_s = 12.34
+        return ans
+
+    monkeypatch.setattr(client, "chat", chat)
+    out = rework.polish("witches", budget=10**9)       # one batch
+    assert [b["seconds"] for b in out["batches"]] == [12.3]
