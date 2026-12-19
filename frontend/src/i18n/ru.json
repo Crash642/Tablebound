@@ -1892,5 +1892,10 @@
   "hud.sheet_open": "Развернуть панель",
   "hud.sheet_fold": "Свернуть панель",
   "play.combat_order": "Очередь боя",
-  "play.combat_round": "Бой · раунд {n}"
+  "play.combat_round": "Бой · раунд {n}",
+  "play.legend": "Обозначения карты",
+  "play.legend_fog": "туман — ещё не разведано",
+  "play.legend_wall": "стена — не пройти",
+  "play.legend_move": "можно дойти в этот ход",
+  "play.cell_wall": "Здесь стена или преграда — сюда не пройти."
 }

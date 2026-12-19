@@ -387,7 +387,8 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onCl
     <section className="cell-actions" data-testid="cell-actions">
       <h4 className="cell-head">{t('play.cell', { x: cell.x + 1, y: cell.y + 1 })}
         {onClose && <button className="ghost cell-close" onClick={onClose} aria-label={t('play.dismiss')} data-testid="cell-close">×</button>}</h4>
-      {items.length ? items : <p className="muted" data-testid="cell-nothing">{t(view.scene?.explored?.length && view.scene.explored[cell.y]?.[cell.x] !== '1' ? 'play.cell_unexplored' : 'play.nothing_here')}</p>}
+      {items.length ? items : <p className="muted" data-testid="cell-nothing">{t(view.scene?.explored?.length && view.scene.explored[cell.y]?.[cell.x] !== '1' ? 'play.cell_unexplored'
+        : view.scene?.terrain?.walls?.[cell.y]?.[cell.x] === '#' ? 'play.cell_wall' : 'play.nothing_here')}</p>}
     </section>
   );
 }

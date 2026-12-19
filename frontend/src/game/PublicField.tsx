@@ -43,7 +43,7 @@ export function useTableSettings(pid: string): [TableSettings, (p: Partial<Table
 
 function heroCells(view: GameView): Highlight[] {
   return view.heroes.filter((h) => h.alive !== false && h.pos.scene === view.scene?.id && h.pos.x != null && h.pos.y != null)
-    .map((h) => ({ x: h.pos.x as number, y: h.pos.y as number, until: 0, kind: 'place' as const }));
+    .map((h) => ({ x: h.pos.x as number, y: h.pos.y as number, until: 0, kind: 'place' as const, hero: h.id }));
 }
 
 /** D2: physical or drawn figures — the lobby's choice, carried by every view (same on every screen and browser). */
@@ -54,7 +54,9 @@ export function isPhysical(view: GameView | null | undefined): boolean {
 /**
  * Highlights driven by real, server-confirmed view changes only (never by a click or an intention). Returns the
  * active list; each entry disappears after `seconds` by itself — nothing in the game waits for it. Drawn (virtual)
- * figures get only the destination of an accepted move; physical ones also the start and the placement cells.
+ * figures get NO marks at all (the token itself moves — 0.3.0 rework U12); physical ones get the start, the
+ * destination and the placement cells, and a new move of a hero replaces every older mark of that hero (fast moves
+ * never leave a trail of stale marks).
  * A new entry onto a map (another scene, A→B→A, a resume, an app restart: `view.table.entry`) drops EVERY old
  * mark at once, so a figure is never placed on a cell of the previous map; «repeat placement» (`place_seq`) works
  * before and after the timer and changes nothing in the game.
@@ -72,24 +74,27 @@ export function useFigureHighlights(view: GameView | null, seconds: number): Hig
       setList([]);
       return;
     }
-    if (!p || p.scene?.id !== view.scene.id || p.table?.entry !== view.table?.entry) {
-      // a new entry onto a map: nothing of the previous one stays; physical figures are placed again
+    if (!p || p.scene?.id !== view.scene.id || p.table?.entry !== view.table?.entry || isPhysical(p) !== physical) {
+      // a new entry onto a map (or the figures mode changed): nothing of the previous one stays; physical figures are
+      // placed again
       setList(physical ? stamp(heroCells(view)) : []);
       return;
     }
+    if (!physical) return;                 // U12: drawn tokens move themselves — no placement marks
     const fresh: Highlight[] = [];
     if (physical && (p.table?.place_seq ?? 0) !== (view.table?.place_seq ?? 0)) fresh.push(...heroCells(view));
     for (const h of view.heroes) {
       const o = p.heroes.find((x) => x.id === h.id);
       if (o && h.pos.x != null && h.pos.y != null && h.pos.scene === view.scene.id && (o.pos.x !== h.pos.x || o.pos.y !== h.pos.y)) {
         // the start cell matters only for a figure a person has to lift; a drawn token shows it moving itself
-        if (physical && o.pos.x != null && o.pos.y != null && o.pos.scene === view.scene.id) fresh.push({ x: o.pos.x, y: o.pos.y, until: 0, kind: 'from' });
-        fresh.push({ x: h.pos.x, y: h.pos.y, until: 0, kind: 'to' });
+        if (o.pos.x != null && o.pos.y != null && o.pos.scene === view.scene.id) fresh.push({ x: o.pos.x, y: o.pos.y, until: 0, kind: 'from', hero: h.id });
+        fresh.push({ x: h.pos.x, y: h.pos.y, until: 0, kind: 'to', hero: h.id });
       }
     }
     if (!fresh.length) return;
     const add = stamp(fresh);
-    setList((cur) => [...cur.filter((h) => h.until > Date.now() && !add.some((i) => i.x === h.x && i.y === h.y)), ...add]);
+    const movedNow = new Set(add.map((i) => i.hero).filter(Boolean));
+    setList((cur) => [...cur.filter((h) => h.until > Date.now() && !(h.hero && movedNow.has(h.hero)) && !add.some((i) => i.x === h.x && i.y === h.y)), ...add]);
     // only real view changes drive this
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);

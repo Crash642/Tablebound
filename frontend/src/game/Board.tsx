@@ -16,7 +16,8 @@ import { terrainImage } from './mapArt';
 import type { CharView, GameView, ObjView } from './types';
 
 /** to/from/place: physical figures (D2); damage/heal/magic: a confirmed event on that cell (D2-08) */
-export interface Highlight { x: number; y: number; until: number; kind?: 'to' | 'from' | 'place' | 'damage' | 'heal' | 'magic' }
+/** `hero`: whose figure the mark is for (a new move of that hero replaces all its older marks — U12) */
+export interface Highlight { x: number; y: number; until: number; kind?: 'to' | 'from' | 'place' | 'damage' | 'heal' | 'magic'; hero?: string }
 
 export interface BoardProps {
   view: GameView;
@@ -46,6 +47,12 @@ export interface BoardProps {
   /** called after every redraw with the canvas (the calibrated projector warps it onto the output) */
   onDrawn?: (c: HTMLCanvasElement) => void;
 }
+
+// U16: the personal map tells unexplored (fog: cool slate with faint dots) from a known wall (warm hatching); the
+// shared field keeps its closed black fog and never marks walls
+const PERSONAL_FOG = '#111a26';
+const WALL_HATCH = 'rgba(214, 160, 96, 0.55)';
+const WALL_TINT = 'rgba(70, 44, 20, 0.45)';
 
 const COLORS = {
   bg: '#14161b', cell: '#2a2f3a', cellLine: '#3b4150', fog: '#07080a',
@@ -375,8 +382,22 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     } else if (fogged) {
       // D2: unexplored cells are fully closed on EVERY map (public field and personal map): no art shows through.
       // Night task §3: the edge falls as a soft shade onto the explored side (nothing of the hidden side is drawn).
-      g.fillStyle = COLORS.fog;
+      g.fillStyle = publicMode ? COLORS.fog : PERSONAL_FOG;
       g.fill();
+      if (!publicMode) {
+        // U16: faint dots = «not explored yet» (a pattern of the fog itself, nothing of the hidden map)
+        g.fillStyle = 'rgba(150, 175, 210, 0.16)';
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            if (explored(x, y)) continue;
+            for (const [px, py] of [[0.3, 0.3], [0.7, 0.55], [0.4, 0.8]] as const) {
+              g.beginPath();
+              g.arc((x + px) * CELL, (y + py) * CELL, CELL * 0.035, 0, Math.PI * 2);
+              g.fill();
+            }
+          }
+        }
+      }
       const edge = CELL * 0.22;
       for (let y = 0; y < rows; y++) {
         for (let x = 0; x < cols; x++) {
@@ -394,6 +415,32 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
           }
         }
       }
+    }
+    // U16: a known wall on the personal map — warm tint + hatching (only explored walls are in the view)
+    const walls = view.scene?.terrain?.walls;
+    if (!publicMode && walls) {
+      g.save();
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          if (walls[y]?.[x] !== '#' || !explored(x, y)) continue;
+          g.fillStyle = WALL_TINT;
+          g.fillRect(x * CELL, y * CELL, CELL, CELL);
+          g.beginPath();
+          g.rect(x * CELL, y * CELL, CELL, CELL);
+          g.clip();
+          g.strokeStyle = WALL_HATCH;
+          g.lineWidth = 2;
+          g.beginPath();
+          for (let k = -CELL; k < CELL; k += CELL / 4) {
+            g.moveTo(x * CELL + k, y * CELL + CELL);
+            g.lineTo(x * CELL + k + CELL, y * CELL);
+          }
+          g.stroke();
+          g.restore();
+          g.save();
+        }
+      }
+      g.restore();
     }
     if (!gridHidden) {
       line(gs.darkW, gs.dark);
@@ -555,6 +602,13 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
         onKeyDown={onKey}
       />
       <BoardFx view={view} z={view2.z} ox={view2.x} oy={view2.y} cell={CELL} />
+      {!publicMode && !gmFog && (
+        <ul className="board-legend" data-testid="board-legend" aria-label={t('play.legend')}>
+          <li><span className="lg lg-fog" aria-hidden="true" />{t('play.legend_fog')}</li>
+          <li><span className="lg lg-wall" aria-hidden="true" />{t('play.legend_wall')}</li>
+          {legalSet.size > 0 && <li><span className="lg lg-move" aria-hidden="true" />{t('play.legend_move')}</li>}
+        </ul>
+      )}
       {!publicMode && (
         <div className="board-zoom">
           <button type="button" onClick={() => zoomAt(1.25, size.w / 2, size.h / 2)} aria-label={t('play.zoom_in')}>+</button>

@@ -237,3 +237,12 @@ button.big { min-height: 48px; font-size: 17px; width: 100%; }
 :root[data-motion='reduce'] .host-tools { transition: none; }
 :root[data-motion='reduce'] .tb-banner { animation: tb-banner-fade 3.5s linear forwards; }
 :root[data-motion='reduce'] .board-fx-mark, :root[data-motion='reduce'] .board-fx-mark.is-down { animation: board-fx-fade 1.2s linear forwards; }
+
+/* U16: the personal map legend — fog (not explored) / known wall / reachable this turn */
+.board-legend { position: absolute; left: 6px; bottom: 6px; z-index: 3; display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; padding: 4px 8px; list-style: none;
+  border-radius: 10px; background: rgba(10, 13, 16, .78); color: #dfe6ea; font-size: 11px; pointer-events: none; max-width: calc(100% - 60px); }
+.board-legend li { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.board-legend .lg { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+.lg-fog { background: radial-gradient(circle at 30% 30%, rgba(150,175,210,.5) 1px, transparent 1.5px), #111a26; border: 1px solid #2a3a4f; }
+.lg-wall { background: repeating-linear-gradient(135deg, rgba(214,160,96,.8) 0 2px, rgba(70,44,20,.9) 2px 4px); }
+.lg-move { background: rgba(120, 205, 255, 0.35); border: 1px solid rgba(170, 228, 255, 0.9); }

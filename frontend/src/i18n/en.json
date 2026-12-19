@@ -1870,5 +1870,10 @@
   "hud.sheet_open": "Open the panel",
   "hud.sheet_fold": "Fold the panel",
   "play.combat_order": "Combat order",
-  "play.combat_round": "Combat · round {n}"
+  "play.combat_round": "Combat · round {n}",
+  "play.legend": "Map legend",
+  "play.legend_fog": "fog — not explored yet",
+  "play.legend_wall": "wall — no way through",
+  "play.legend_move": "reachable this turn",
+  "play.cell_wall": "A wall or obstacle — you cannot walk here."
 }
