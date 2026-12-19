@@ -284,7 +284,8 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
         </div>
       )}
       {tab === 'map' && hero && hero.statuses.length > 0 && <div className="pp-states"><Statuses list={hero.statuses} nameOf={nameOf} /></div>}
-      {tab === 'map' && view.scene && <h2 className="pp-where" data-testid="pp-where">{view.scene.name}</h2>}
+      {/* the scene is the page's one h1: shown over the map, kept for screen readers on the other tabs */}
+      {view.scene && <h1 className={tab === 'map' ? 'pp-where' : 'g-sr'} data-testid="pp-where">{view.scene.name}</h1>}
 
       <div className="pp-main" data-tab={tab}>
         {tab === 'map' ? (
