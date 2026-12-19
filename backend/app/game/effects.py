@@ -219,7 +219,8 @@ def apply_effect(tx: "Tx", target: Character, ref: str, source: str | None) -> b
             return False
         duration = min(duration, tx.ctx.ruleset.statuses.max_control_turns)
     inst = StatusInst(ref=ref, canonical=e.canonical, polarity=e.polarity, mode=e.mode,  # type: ignore[arg-type]
-                      potency=e.potency, remaining=duration, control=e.control, source=source)
+                      potency=e.potency, remaining=duration, control=e.control, source=source,
+                      fresh=e.mode == "periodic" and tx.pt.turn.active == target.id)
     if e.polarity == "buff":
         old = target.temp_buff
         target.temp_buff = inst
@@ -283,10 +284,15 @@ def start_of_turn(tx: "Tx", ch: Character) -> None:
 def end_of_turn(tx: "Tx", ch: Character) -> None:
     for canon in sorted(ch.debuffs):
         s = ch.debuffs[canon]
+        if s.fresh:                       # C-ENG-04: taken this very turn — counting starts with its first tick
+            s.fresh = False
+            continue
         s.remaining -= 1
         if s.remaining <= 0:
             _remove(tx, ch, canon, "expired")
-    if ch.temp_buff is not None:
+    if ch.temp_buff is not None and ch.temp_buff.fresh:
+        ch.temp_buff.fresh = False
+    elif ch.temp_buff is not None:
         ch.temp_buff.remaining -= 1
         if ch.temp_buff.remaining <= 0:
             remove_status(tx, ch, ch.temp_buff.canonical, "expired")

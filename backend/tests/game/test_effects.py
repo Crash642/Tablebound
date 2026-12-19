@@ -151,14 +151,30 @@ def test_g07_periodic_ticks_at_start_of_own_turn_and_rejections_never_tick():
     hp = pt.characters["ann"].hp
     rejected(pt, ctx, {"type": "end_turn", "hero": "bob"}, "not_your_turn")
     assert pt.characters["ann"].hp == hp
-    pt, out = ok(pt, ctx, {"type": "end_turn", "hero": "ann"})          # ann's turn ends: no tick
-    assert pt.characters["ann"].hp == hp and pt.characters["ann"].debuffs["poison"].remaining == 2
+    dur = pt.characters["ann"].debuffs["poison"].remaining
+    pt, out = ok(pt, ctx, {"type": "end_turn", "hero": "ann"})          # ann's turn ends: no tick, and (C-ENG-04)
+    assert pt.characters["ann"].hp == hp and pt.characters["ann"].debuffs["poison"].remaining == dur   # not counted
     pt, out = ok(pt, ctx, {"type": "end_turn", "hero": "bob"})          # ann's turn starts: tick once
     assert pt.characters["ann"].hp == hp - 1
     assert [e.data["cause"] for e in out.logs if e.kind == "damage"] == ["fx.poison"]
-    for h in ("ann", "bob", "ann", "bob"):
-        pt, _ = ok(pt, ctx, {"type": "end_turn", "hero": h})
-    assert "poison" not in pt.characters["ann"].debuffs and pt.characters["ann"].hp == hp - 2
+    for _ in range(dur - 1):
+        for h in ("ann", "bob"):
+            pt, _ = ok(pt, ctx, {"type": "end_turn", "hero": h})
+    pt, _ = ok(pt, ctx, {"type": "end_turn", "hero": "ann"})
+    # C-ENG-04: an effect of N turns taken in the owner's own turn ticks exactly N times, then ends
+    assert "poison" not in pt.characters["ann"].debuffs and pt.characters["ann"].hp == hp - dur
+
+
+def test_c_eng_04_effect_taken_in_another_turn_also_ticks_its_full_duration():
+    pt, ctx = start_game(make_version(), [hero("ann"), hero("bob")])
+    pt, _ = ok(pt, ctx, {"type": "end_turn", "hero": "ann"})            # now it is bob's turn
+    pt, _, _ = with_effect(pt, ctx, "ann", "fx.poison")
+    hp, dur = pt.characters["ann"].hp, pt.characters["ann"].debuffs["poison"].remaining
+    assert not pt.characters["ann"].debuffs["poison"].fresh
+    for _ in range(dur):
+        for h in ("bob", "ann"):
+            pt, _ = ok(pt, ctx, {"type": "end_turn", "hero": h})
+    assert "poison" not in pt.characters["ann"].debuffs and pt.characters["ann"].hp == hp - dur
 
 
 def test_g07_gear_resist_blocks_canonical():
