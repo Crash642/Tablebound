@@ -120,3 +120,16 @@ def test_editor_test_playthrough_has_drawn_figures_and_no_table_control(env):
     pid = r.json()["id"]
     assert r.json()["view"]["table"]["figures"] == "virtual"
     assert env.pc.post(f"{P}/{pid}/table", json={"action": "place_ready"}).status_code == 403
+
+
+def test_voice_choice_is_the_games_own_setting(env):
+    """C-FTS-07: «озвучка / только текст» is stored with the game and reaches every screen (a new browser, the
+    table window), not only the browser that made the lobby; unset = no override (the campaign default)."""
+    pid, devs = env.group("no_gm", heroes=1, voice="text")
+    env.start(pid)
+    assert env.pc.get(f"{P}/{pid}/view").json()["view"]["table"]["voice"] == "text"
+    h1 = devs[0][0]
+    assert env.lan.get(f"{P}/{pid}/view", headers=h1).json()["view"]["table"]["voice"] == "text"
+    pid2, _ = env.group("no_gm", heroes=1)
+    env.start(pid2)
+    assert "voice" not in env.pc.get(f"{P}/{pid2}/view").json()["view"]["table"]

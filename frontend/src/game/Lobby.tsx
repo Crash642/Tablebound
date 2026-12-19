@@ -173,7 +173,7 @@ function localOf(v: Step1Values, launch?: LaunchMode) {
 }
 
 function settingsOf(v: Step1Values): LobbySettings {
-  return { hero_count: v.hero_count, dice_mode: v.dice_mode, death_mode: v.death_mode, display: v.display, figures: v.figures };
+  return { hero_count: v.hero_count, dice_mode: v.dice_mode, death_mode: v.death_mode, display: v.display, figures: v.figures, voice: v.voice };
 }
 
 /** Step 1 before the playthrough exists: values from the public card; «Далее» creates the lobby. */
@@ -253,7 +253,7 @@ export function LobbyPage({ pid, lb, step, initialErr, refresh }: { pid: string;
     return (
       <ParamsModal name={lb.campaign.name ?? lb.campaign.id} launch={launch === 'gm' || launch === 'free_table' ? launch : lb.mode} min={lb.party.min_heroes} max={lb.party.max_heroes}
         deathModes={lb.party.death_modes} controlFixed voice={lb.campaign.voice}
-        initial={{ ...lb.settings, control: lb.mode === 'solo' ? 'pc' : lb.mode === 'no_gm' ? 'phone' : null, gm: lb.mode === 'gm', voice: local.voice ?? (lb.campaign.voice?.voiced ? 'voice' : 'text') }} busy={busy} err={err}
+        initial={{ ...lb.settings, control: lb.mode === 'solo' ? 'pc' : lb.mode === 'no_gm' ? 'phone' : null, gm: lb.mode === 'gm', voice: lb.settings.voice ?? local.voice ?? (lb.campaign.voice?.voiced ? 'voice' : 'text') }} busy={busy} err={err}
         onBack={() => navigate('/')} onSubmit={(v) => void submit(v)} />
     );
   }

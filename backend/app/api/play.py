@@ -4,7 +4,7 @@ tests and the playthrough WebSocket (ADR-0013). Mounted by main.py next to /api/
 REST under /api/v2/play (errors: {"error": {"code", "message", "params"}}):
   computer only (loopback, no token)
     POST   /lobbies                       {campaign_id, version, mode: gm|no_gm|solo}   -> 201 lobby
-    PUT    /{pid}/lobby/settings          {hero_count, dice_mode, death_mode, display, figures, expected_revision?}
+    PUT    /{pid}/lobby/settings          {hero_count, dice_mode, death_mode, display, figures, voice?, expected_revision?}
     POST   /{pid}/invitations             {role: hero|gm_remote} -> {code, role, expires_at, urls, qr_svg, lan_enabled}
     GET    /{pid}/devices                 DELETE /{pid}/devices/{device_id} (revoke; its sockets close 4401)
     POST   /{pid}/start                   -> lobby (engine start issued once)
@@ -64,6 +64,7 @@ class SettingsIn(BaseModel):
     death_mode: str = "permadeath"
     display: bool = False
     figures: str = "virtual"
+    voice: str | None = None            # C-FTS-07: «озвучка / только текст» of this game (validated by the lobby)
     expected_revision: int | None = Field(default=None, ge=0)
 
 

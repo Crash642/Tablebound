@@ -171,7 +171,7 @@ function LivePlaythrough({ pid, step, err }: { pid: string; step: 1 | 2; err: st
   const line = useSpeechLine(view, g.logs);
   const liveMode = g.data?.mode || view?.mode;
   useNarrationVoice(line.key, line.audio,
-    (liveMode === 'solo' || liveMode === 'no_gm') && loadTableSettings(pid).voice === 'voice');
+    (liveMode === 'solo' || liveMode === 'no_gm') && (view?.table?.voice ?? loadTableSettings(pid).voice) === 'voice');   // C-FTS-07: the game's choice
   useGameSfx(g.logs, true);     // §8: short synthesised effects of confirmed results, at master × «Эффекты»
   useEffect(() => {
     if (view && !view.started) void g.refreshLobby();

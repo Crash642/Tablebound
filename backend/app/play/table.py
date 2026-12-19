@@ -73,19 +73,26 @@ def board_for(plays: Any) -> TableBoard:
         return b
 
 
-def figures_of(plays: Any, pid: str) -> str:
-    """The lobby's figures setting; a playthrough without a lobby (editor test) uses drawn figures."""
+def _lobby_settings(plays: Any, pid: str) -> dict:
     from app.play.db import LobbyRow
     try:
         with plays.store.sm() as db:
             r = db.get(LobbyRow, pid)
-            if r is None:
-                return "virtual"
-            f = json.loads(r.settings_json).get("figures")
-            return f if f in ("virtual", "physical") else "virtual"
+            return json.loads(r.settings_json) if r is not None else {}
     except Exception:          # a table hint never blocks a game view
-        return "virtual"
+        return {}
+
+
+def figures_of(plays: Any, pid: str) -> str:
+    """The lobby's figures setting; a playthrough without a lobby (editor test) uses drawn figures."""
+    f = _lobby_settings(plays, pid).get("figures")
+    return f if f in ("virtual", "physical") else "virtual"
 
 
 def table_block(plays: Any, pid: str, state: dict) -> dict:
-    return board_for(plays).block(pid, state.get("scene"), figures_of(plays, pid))
+    s = _lobby_settings(plays, pid)
+    f = s.get("figures") if s.get("figures") in ("virtual", "physical") else "virtual"
+    out = board_for(plays).block(pid, state.get("scene"), f)
+    if s.get("voice") in ("voice", "text"):
+        out = dict(out, voice=s["voice"])      # C-FTS-07: the game's own «озвучка / только текст»
+    return out

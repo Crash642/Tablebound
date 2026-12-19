@@ -44,6 +44,9 @@ class LobbySettings(BaseModel):
     death_mode: Literal["permadeath", "lenient"] = "permadeath"
     display: bool = False
     figures: Literal["virtual", "physical"] = "virtual"
+    # C-FTS-07: «озвучка / только текст» belongs to the game (every screen and a resumed save follow it), not to one
+    # browser; None = the campaign's default (voice when it has a voice-over)
+    voice: Literal["voice", "text"] | None = None
 
 
 class HeroDraft(BaseModel):

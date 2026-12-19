@@ -329,7 +329,7 @@ export interface LobbyTemplate {
   /** the hero as the game will make it */
   start: { hp: number; defense: number; movement: number; damage: number; range: number; weapon: string | null; abilities: string[] };
 }
-export interface LobbySettings { hero_count: number; dice_mode: 'digital' | 'physical'; death_mode: 'permadeath' | 'lenient'; display: boolean; figures: 'virtual' | 'physical' }
+export interface LobbySettings { hero_count: number; dice_mode: 'digital' | 'physical'; death_mode: 'permadeath' | 'lenient'; display: boolean; figures: 'virtual' | 'physical'; voice?: 'voice' | 'text' | null }
 
 export interface Lobby {
   playthrough_id: string;

@@ -29,7 +29,7 @@ export function TablePage({ pid }: { pid: string }) {
   // C-FTS-05: with Settings → «Устройство вывода: окно проектора» the game's voice and effects play here, not in the game window
   const line = useSpeechLine(view, g.logs);
   const mode = g.data?.mode || view?.mode;
-  useNarrationVoice(line.key, line.audio, (mode === 'solo' || mode === 'no_gm') && loadTableSettings(pid).voice === 'voice', 'table');
+  useNarrationVoice(line.key, line.audio, (mode === 'solo' || mode === 'no_gm') && (view?.table?.voice ?? loadTableSettings(pid).voice) === 'voice', 'table');
   useGameSfx(g.logs, true, 'table');
 
   useEffect(() => {
