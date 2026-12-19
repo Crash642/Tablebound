@@ -10,12 +10,15 @@
 import { useSyncExternalStore } from 'react';
 import en from './en.json';
 import ru from './ru.json';
+// the Workshop's own texts (0.3.0 D4 rework) live in their own files, merged into the same flat catalogs
+import wsEn from './workshop.en.json';
+import wsRu from './workshop.ru.json';
 
 export type Lang = 'ru' | 'en';
 type Entry = string | Partial<Record<Intl.LDMLPluralRule, string>>;
 type Catalog = Record<string, Entry>;
 
-export const CATALOGS: Record<Lang, Catalog> = { ru, en };
+export const CATALOGS: Record<Lang, Catalog> = { ru: { ...ru, ...wsRu }, en: { ...en, ...wsEn } };
 
 let lang: Lang = 'ru';
 const listeners = new Set<() => void>();
