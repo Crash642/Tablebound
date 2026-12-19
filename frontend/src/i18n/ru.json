@@ -1826,5 +1826,9 @@
   "opf.from": "у кого",
   "opf.from.actor": "у героя",
   "opf.from.party": "у отряда",
-  "log.item_removed": "Отдано: {item} ({hero})"
+  "log.item_removed": "Отдано: {item} ({hero})",
+  "gm.quest_fail_ask": "Провалить задание «{name}»? Это может закрыть часть развязок.",
+  "gm.quest_fail_blocked": "Провалить нельзя: {reason}",
+  "gm.quest_fail_reason.unknown": "сервер не разрешает провал этого задания сейчас",
+  "phone.dead_revive_closed": "Ваш герой пал. Воскрешение сейчас недоступно: {reason} (осталось попыток: {n})."
 }

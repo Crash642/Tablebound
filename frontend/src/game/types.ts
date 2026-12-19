@@ -29,6 +29,8 @@ export interface CharView {
   statuses: Status[];
   equipped?: Record<string, string | null>;
   revive_left?: number;
+  /** F07: whether this fallen hero can be revived now (server-decided), why not, and how many attempts are left */
+  revive?: ReviveState | null;
   // GM view only
   hidden?: boolean;
   engaged?: boolean;
@@ -127,6 +129,9 @@ export interface PauseView {
   data?: Record<string, unknown>;
 }
 
+/** F07: the server's verdict on reviving a fallen hero. */
+export interface ReviveState { available: boolean; reason: string | null; attempts_left: number }
+
 export interface ExitView {
   transition: string;
   point: string;
@@ -134,6 +139,8 @@ export interface ExitView {
   y: number | null;
   to_scene_name: string | null;
   condition_met: boolean;
+  /** per hero of this device: whether the exit's condition holds for that hero (fallback: condition_met) */
+  condition_met_by?: Record<string, boolean>;
   to_scene?: string;
   /** D37: living heroes standing at / away from this exit (every one must be near and agree) */
   party_near?: string[];
@@ -154,6 +161,8 @@ export interface QuestView {
   /** U08: where to look next (active quests), what the completion changed (done quests) — the author's words */
   hint?: string;
   done_text?: string;
+  /** F01 (GM view): whether the GM may fail this quest now, and why not (failing it would leave no reachable ending) */
+  gm_fail?: { allowed: boolean; reason: string | null } | null;
   progress?: unknown;
   count?: number;
   hero?: string;

@@ -15,7 +15,7 @@ import { useT } from '../i18n';
 import { Board } from './Board';
 import { useDefs } from './names';
 import {
-  Abilities, CellActions, ChallengesPanel, charName, CombatOrder, DialoguePanel, ErrorLine, HeroSheet, Inventory, lastNarration, LogList, OutcomeCard, PausePanel,
+  Abilities, CellActions, ChallengesPanel, charName, CombatOrder, deadNotice, DialoguePanel, ErrorLine, HeroSheet, Inventory, lastNarration, LogList, OutcomeCard, PausePanel,
   QuestList, Statuses, TeamList, TurnBanner, turnState, CLOSES_PANEL,
 } from './panels';
 import { HeroToken } from './Icon';
@@ -309,7 +309,11 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
               {blockedOthers && hud.sub && <p className="pp-context-top pp-context-solo"><span className="pp-state-sub" data-testid="phone-turn-sub">{hud.sub}</span></p>}
               {sceneText && <p className="pp-scene-copy" data-testid="pp-scene-text" title={t('pp.scene_text')}>{sceneText}</p>}
               {extra}
-              {hero && !hero.alive && !view.outcome && <div className="notice err" data-testid="phone-dead">{view.death_mode === 'lenient' && (hero.revive_left ?? 0) > 0 ? t('phone.dead_revivable', { n: hero.revive_left ?? 0 }) : t('phone.dead')}</div>}
+              {hero && !hero.alive && !view.outcome && (() => {
+                // F07: «can be revived» only when the server says a revive is possible now; otherwise why not
+                const d = deadNotice(hero, view.death_mode, t);
+                return <div className="notice err" data-testid="phone-dead" data-revivable={d.revivable ? '1' : '0'} data-reason={d.reason ?? ''}>{d.text}</div>;
+              })()}
               {interactions}
               {!blockedOthers && (
                 <section className="pp-context" aria-label={t('pp.actions')}>

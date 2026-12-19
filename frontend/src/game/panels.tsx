@@ -10,7 +10,7 @@ import { play } from './api';
 import { cellAt } from './Board';
 import { DefIcon } from './Icon';
 import type { DefInfo } from './names';
-import type { CharView, ExitView, GameView, LogEntry, MeView, ObjView, Reach, UnmetReason } from './types';
+import type { CharView, ExitView, GameView, LogEntry, MeView, ObjView, QuestView, Reach, ReviveState, UnmetReason } from './types';
 import { STAT_KEYS } from './types';
 
 /** keepPanel: a step of a two-command action (go there, then do it) — the cell panel stays on the target */
@@ -85,7 +85,7 @@ export function HeroSheet({ me, nameOf, compact }: { me: MeView | CharView; name
         </>
       )}
       <Statuses list={me.statuses} nameOf={nameOf} />
-      {me.revive_left !== undefined && me.revive_left > 0 && <div className="muted">{t('play.revive_left', { n: me.revive_left })}</div>}
+      {(me.revive?.attempts_left ?? me.revive_left ?? 0) > 0 && <div className="muted">{t('play.revive_left', { n: me.revive?.attempts_left ?? me.revive_left ?? 0 })}</div>}
     </section>
   );
 }
@@ -346,7 +346,7 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onCl
   const exitAvail = (e: ExitView) => {
     // another hero still away: walking up alone would not let the party leave — no «approach → go» that the
     // server then refuses after the steps are spent
-    const reason = !e.condition_met ? 'condition_unmet'
+    const reason = !exitOpenFor(e, H) ? 'condition_unmet'
       : (e.party_far ?? []).some((h) => h !== H) ? 'party_not_gathered'
         : e.party_near && !e.party_near.includes(H) ? 'too_far' : null;
     return { available: reason === null, reason };
@@ -354,7 +354,7 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onCl
   for (const e of exits) {
     items.push(
       <div key={`exit-${e.transition}`} className="act-group" data-testid={`exit-${e.transition}`}>
-        <div><strong>{t('play.exit')}</strong> <span className="muted">{e.to_scene_name ?? t('play.exit_unknown')}{e.condition_met ? '' : ` · ${t('play.exit_closed')}`}</span></div>
+        <div><strong>{t('play.exit')}</strong> <span className="muted">{e.to_scene_name ?? t('play.exit_unknown')}{exitOpenFor(e, H) ? '' : ` · ${t('play.exit_closed')}`}</span></div>
         {(e.party_near ?? []).length + (e.party_far ?? []).length > 1 && (
           // D37: everyone must gather here and agree — show who is here and who is still away (a lone hero needs no roll call)
           <div className="muted small" data-testid={`exit-party-${e.transition}`}>
@@ -648,8 +648,34 @@ export function ChallengesPanel({ view, heroIds, gm, cmd, busy }: { view: GameVi
 
 // ------------------------------------------------------------------ quests / team / log
 
+/** Whether an exit is open for this hero: the server's per-hero verdict when it sends one (a device controlling
+ * several heroes), else the exit's single condition. */
+export function exitOpenFor(e: ExitView, heroId: string): boolean {
+  return e.condition_met_by?.[heroId] ?? e.condition_met;
+}
+
+/** F01: whether the GM may fail the quest (the server's verdict; an older server sends none: allowed). */
+export function gmFailState(q: QuestView): { allowed: boolean; reason: string | null } {
+  return q.gm_fail ?? { allowed: true, reason: null };
+}
+
+/** F07: what a fallen hero's player reads — from the server's revive verdict when it sends one, else the old counter. */
+export function deadNotice(hero: CharView, deathMode: string | undefined, t: (k: string, p?: Record<string, string | number>) => string): { text: string; revivable: boolean; reason: string | null } {
+  const rv: ReviveState | null | undefined = hero.revive;
+  if (rv) {
+    if (rv.available) return { text: t('phone.dead_revivable', { n: rv.attempts_left }), revivable: true, reason: null };
+    const why = rv.reason ? tOr(t, `revive.reason.${rv.reason}`, errorText({ code: `play.${rv.reason}`, message: rv.reason })) : '';
+    return { text: rv.attempts_left > 0 && why ? t('phone.dead_revive_closed', { reason: why, n: rv.attempts_left }) : t('phone.dead'), revivable: false, reason: rv.reason };
+  }
+  return deathMode === 'lenient' && (hero.revive_left ?? 0) > 0
+    ? { text: t('phone.dead_revivable', { n: hero.revive_left ?? 0 }), revivable: true, reason: null }
+    : { text: t('phone.dead'), revivable: false, reason: null };
+}
+
 export function QuestList({ view, me, onFail, busy }: { view: GameView; me?: string | null; onFail?: (id: string) => void; busy?: boolean }) {
   const t = useT();
+  // F01: failing a quest is asked once more, naming it (it may change which endings remain)
+  const [confirm, setConfirm] = useState<string | null>(null);
   if (!view.quests.length) return <p className="muted" data-testid="quests-empty">{t('play.quests_empty')}</p>;
   return (
     <ul className="quests" data-testid="quests">
@@ -676,9 +702,27 @@ export function QuestList({ view, me, onFail, busy }: { view: GameView; me?: str
           {q.hint && <p className="quest-hint" data-testid={`quest-hint-${q.id}`}>{t('play.quest.hint', { hint: q.hint })}</p>}
           {q.done_text && <p className="quest-result" data-testid={`quest-result-${q.id}`}>{t('play.quest.result', { text: q.done_text })}</p>}
           {/* D3/C-FTS-03: the GM may fail an active quest from the desktop (gm_quest_fail; the server decides) */}
-          {onFail && (q.status ?? 'active') === 'active' && (
-            <button className="quiet small" disabled={busy} onClick={() => onFail(q.id)} data-testid={`quest-fail-${q.id}`}>{t('gm.quest_fail')}</button>
-          )}
+          {onFail && (q.status ?? 'active') === 'active' && (() => {
+            const st = gmFailState(q);
+            const name = q.name ?? q.title ?? t('play.quest.unnamed');
+            if (!st.allowed) {
+              return (
+                <p className="muted small quest-fail-blocked" data-testid={`quest-fail-blocked-${q.id}`}>
+                  {t('gm.quest_fail_blocked', { reason: st.reason ? tOr(t, `gm.quest_fail_reason.${st.reason}`, errorText({ code: `play.${st.reason}`, message: st.reason })) : t('gm.quest_fail_reason.unknown') })}
+                </p>
+              );
+            }
+            if (confirm === q.id) {
+              return (
+                <div className="quest-fail-confirm row wrap" role="group" data-testid={`quest-fail-ask-${q.id}`}>
+                  <span>{t('gm.quest_fail_ask', { name })}</span>
+                  <button className="danger small" disabled={busy} onClick={() => { setConfirm(null); onFail(q.id); }} data-testid={`quest-fail-confirm-${q.id}`}>{t('gm.quest_fail')}</button>
+                  <button className="quiet small" onClick={() => setConfirm(null)} data-testid={`quest-fail-cancel-${q.id}`}>{t('common.cancel')}</button>
+                </div>
+              );
+            }
+            return <button className="quiet small" disabled={busy} onClick={() => setConfirm(q.id)} data-testid={`quest-fail-${q.id}`}>{t('gm.quest_fail')}</button>;
+          })()}
         </li>
       ))}
     </ul>

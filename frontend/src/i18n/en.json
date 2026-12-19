@@ -1804,5 +1804,9 @@
   "opf.from": "from",
   "opf.from.actor": "the hero",
   "opf.from.party": "the party",
-  "log.item_removed": "Handed over: {item} ({hero})"
+  "log.item_removed": "Handed over: {item} ({hero})",
+  "gm.quest_fail_ask": "Fail the quest «{name}»? Some endings may close.",
+  "gm.quest_fail_blocked": "Cannot be failed: {reason}",
+  "gm.quest_fail_reason.unknown": "the server does not allow failing this quest now",
+  "phone.dead_revive_closed": "Your hero has fallen. A revival is not possible now: {reason} ({n} attempts left)."
 }

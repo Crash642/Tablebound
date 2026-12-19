@@ -249,6 +249,10 @@ for (const [cid, title] of [['witches', 'Ведьмы'], ['shadow_kingdom', 'Ц�
     if (q) {
       await page.getByTestId('gm-left').getByRole('tab', { name: 'Сюжет' }).click();
       await page.getByTestId(`quest-fail-${q.id}`).click();
+      // F01: asked once more, naming the quest
+      const qName = (await page.getByTestId(`quest-${q.id}`).locator('strong').first().textContent())!.trim();
+      await expect(page.getByTestId(`quest-fail-ask-${q.id}`)).toContainText(qName);
+      await page.getByTestId(`quest-fail-confirm-${q.id}`).click();
       await expect.poll(async () => (await view(request, pid)).quests.find((x) => x.id === q.id)?.status).toBe('failed');
       await expect(page.getByTestId(`quest-fail-${q.id}`)).toHaveCount(0);
     }
