@@ -140,7 +140,15 @@ test('map editor v3: tools, picker placement, zone, story point, atomic seeded f
   {
     expect(a!.length).toBe(2);
     await page.getByTestId('fill-clear').click();
+    // F06: clearing lists the generated object it takes away first (and stays undoable)
+    await expect(page.getByTestId('loss-dialog').getByTestId('loss-objects').locator('li')).toHaveCount(1);
+    await page.getByTestId('loss-confirm').click();
     await expect(page.getByTestId('object-list').locator('button')).toHaveCount(1);   // the manual one stays
+    await page.getByTestId('map-undo').click();
+    await expect(page.getByTestId('object-list').locator('button')).toHaveCount(2);
+    await page.getByTestId('fill-clear').click();
+    await page.getByTestId('loss-confirm').click();
+    await expect(page.getByTestId('object-list').locator('button')).toHaveCount(1);
   }
 
   // fits the window at other sizes too

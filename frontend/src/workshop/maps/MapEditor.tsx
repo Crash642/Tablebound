@@ -5,7 +5,7 @@
  * map is attached to a campaign; afterwards the template and the scenes are independent.
  * A new template created from the placement step comes back selected but NOT placed.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Cell, Grid, MapDef, MapStoryPoint, Placement, Region } from '../../api/types';
 import { api } from '../../api/http';
 import { v2 } from '../../api/v2';
@@ -14,10 +14,14 @@ import { describeError, isMissing, NotAvailable } from '../../app/ui';
 import { imageSrc } from '../../game/api';
 import { useT } from '../../i18n';
 import { localId, newId } from '../ids';
+import {
+  applyGrid, applyGridOff, gridOffImpact, isEmpty, isUndoKey, parseTags, popUndo, pushUndo, removedObjects, resizeImpact, resizeMask, unplacedStory,
+  type Impact, type UndoEntry,
+} from './destructive';
 import { useLibraryIndex } from '../libraryIndex';
 import { leaveSaved, useWork } from '../session';
 import { SETTINGS } from '../campaigns/ParamsForm';
-import { EditorTop, Field, Pill, showToast, tOr } from '../ui';
+import { Dialog, EditorTop, Field, Pill, showToast, tOr } from '../ui';
 import {
   cellsToRects, coord, FillDialog, GENERATED, glyphOfItem, inRect, isBlocked, Legend, MapBoard, MapStatus, PlacementPicker,
   rectCells, sameCell, StoryPointCard, ToolHelp, ZONE_KINDS, ZONE_PREFERS, zoneOf, type ZoneKind,
@@ -34,16 +38,6 @@ const draftKey = (id: string | null) => `tb.ws.mapdraft:${id ?? 'new'}`;
 export function blankMap(name = ''): MapDef {
   return { id: '', name, description: '', image: null, grid: { cols: 12, rows: 8, cell_px: 64, origin_x_px: 0, origin_y_px: 0 },
     blocked: Array.from({ length: 8 }, () => '.'.repeat(12)), points: [], regions: [], objects: [], tags: [], setting: 'fantasy', atmosphere: [] };
-}
-
-/** Keep the mask rows x cols when the grid size changes (existing cells are preserved). */
-export function resizeMask(mask: string[] | undefined, cols: number, rows: number): string[] {
-  const out: string[] = [];
-  for (let y = 0; y < rows; y++) {
-    const r = mask?.[y] ?? '';
-    out.push((r.slice(0, cols) + '.'.repeat(Math.max(0, cols - r.length))).slice(0, cols));
-  }
-  return out;
 }
 
 export function setCell(mask: string[], x: number, y: number, blocked: boolean): string[] {
@@ -117,11 +111,59 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
     setDirty(true);
   }, []);
 
+  // F06: every operation that can lose author content is undoable (a stack of whole-map snapshots) and, when it would
+  // take something away, asks first with the concrete list of what goes
+  const [undo, setUndo] = useState<UndoEntry[]>([]);
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const undoRef = useRef(undo);
+  const mapRef = useRef(map);
+  useEffect(() => { undoRef.current = undo; mapRef.current = map; });
+  /** apply `fn` with an undo snapshot of the map as it is now */
+  const commit = useCallback((label: string, fn: (m: MapDef) => MapDef) => {
+    const cur = mapRef.current;
+    if (!cur) return;
+    const next = pushUndo(undoRef.current, label, cur);
+    undoRef.current = next;
+    setUndo(next);
+    update(fn);
+    showToast(t('d4.map.undo_hint', { what: label }));
+  }, [update, t]);
+  /** like commit, but first lists what `impact` takes away (nothing to lose: applied at once) */
+  const guarded = useCallback((label: string, impact: Impact, fn: (m: MapDef) => MapDef, alt?: Ask['alt']) => {
+    if (isEmpty(impact)) { update(fn); return; }
+    setAsk({ title: label, impact, confirm: () => commit(label, fn), alt });
+  }, [update, commit]);
+  const undoLast = useCallback(() => {
+    const p = popUndo(undoRef.current);
+    if (!p) return;
+    undoRef.current = p.rest;
+    setUndo(p.rest);
+    setMap(p.entry.map);
+    setDirty(true);
+    showToast(t('d4.map.undone', { what: p.entry.label }));
+  }, [t]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!isUndoKey(e) || !undoRef.current.length) return;
+      e.preventDefault();
+      undoLast();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [undoLast]);
+
   const save = async (andReturn: boolean): Promise<boolean> => {
     if (!map) return false;
     if (!map.name.trim()) {
       setTab('details');
       showToast(t('d4.map.name_required'), 'err');
+      return false;
+    }
+    const unplaced = unplacedStory(map);
+    if (unplaced.length) {
+      setTab('layout');
+      setChecks(unplaced.map((sp) => ({ level: 'error' as const, text: t('d4.map.check.story_unplaced', { name: sp.name || sp.id }) })));
+      showToast(t('d4.map.story_unplaced_save'), 'err');
       return false;
     }
     setBusy(true);
@@ -197,7 +239,7 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
         update((m) => ({ ...m, objects: [...(m.objects ?? []), { id: localId('obj', idsOf(m)), ref: asset, cell: c, pinned: true } as Placement] }));
         break;
       case 'erase':
-        update((m) => ({ ...m, objects: (m.objects ?? []).filter((o) => !sameCell(o.cell, c)), points: (m.points ?? []).filter((p) => !sameCell(p.cell, c)) }));
+        if (occupied || point) commit(t('d4.map.op.erase', { cell: coord(c) }), (m) => ({ ...m, objects: (m.objects ?? []).filter((o) => !sameCell(o.cell, c)), points: (m.points ?? []).filter((p) => !sameCell(p.cell, c)) }));
         break;
       case 'narration': {
         if (brush) break;
@@ -226,6 +268,7 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
       if (!(map.points ?? []).some((p) => p.kind === 'exit')) out.push({ level: 'warning', text: t('d4.map.st.no_exit') });
     }
     story.filter((s) => !s.text.trim()).forEach((s) => out.push({ level: 'warning', text: t('d4.map.check.story_empty', { name: s.name || s.id }) }));
+    unplacedStory(map).forEach((s) => out.push({ level: 'error', text: t('d4.map.check.story_unplaced', { name: s.name || s.id }) }));
     objects.filter((o) => !idx.byId(o.ref) && idx.items).forEach((o) => out.push({ level: 'error', text: t('d4.map.check.missing_ref', { id: o.ref }) }));
     setChecks(out);
     if (!out.length) showToast(t('d4.map.check.ok'));
@@ -242,6 +285,9 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
   return (
     <div className="page" data-testid="map-editor">
       <EditorTop onBack={back} title={map.name || t('d4.map.new')} sub={t(returnTo ? 'd4.map.sub_for_campaign' : 'd4.map.sub')}>
+        <button onClick={undoLast} disabled={!undo.length} data-testid="map-undo" title={undo.length ? t('d4.map.undo_title', { what: undo[undo.length - 1].label }) : t('d4.map.undo_none')}>
+          ↶ {t('d4.map.undo')}
+        </button>
         <button onClick={check} data-testid="map-check">{t('d4.map.check')}</button>
         {id && !dirty && <a className="button" href={v2.mapExportUrl(id)} download data-testid="map-export">{t('ws.map.export')}</a>}
         {returnTo
@@ -258,7 +304,7 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
           <ul>{checks.map((c, i) => <li key={i}>{c.text}</li>)}</ul>
         </div>
       )}
-      {tab === 'details' && <div className="fitbody scroll"><Details map={map} update={update} /></div>}
+      {tab === 'details' && <div className="fitbody scroll"><Details map={map} update={update} commit={commit} guarded={guarded} /></div>}
       {tab === 'layout' && (
         <div className="fitbody">
           <div className="mapgrid-layout fill">
@@ -277,8 +323,11 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
               <button className="small" disabled={!g} data-testid="fill-clear" onClick={async () => {
                 try {
                   const r = await v2.maps.fill(map, 1, [], { clear: true });
-                  update(() => ({ ...r.map, version: map.version }));
-                  showToast(t('ws.map.fill.cleared'));
+                  const after = { ...r.map, version: map.version };
+                  const gone = removedObjects(map, after);
+                  if (!gone.length) { showToast(t('ws.map.fill.cleared')); return; }
+                  setAsk({ title: t('d4.map.op.fill_clear'), impact: { points: [], objects: gone, regions: [], story: [], blocked: 0 },
+                    confirm: () => commit(t('d4.map.op.fill_clear'), () => after) });
                 } catch (e) { showToast(describeError(e), 'err'); }
               }}>{t('ws.map.tool.clear')}</button>
               <p className="caption">{t('d4.map.kept_hint')}</p>
@@ -338,7 +387,7 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
                     onClick={() => update((m) => ({ ...m, objects: (m.objects ?? []).map((o) => (o.id === obj.id ? { ...o, pinned: !o.pinned } : o)) }))}>
                     {obj.pinned ? t('d4.map.unpin') : t('d4.map.pin')}
                   </button>
-                  <button className="small danger" data-testid="object-delete" onClick={() => update((m) => ({ ...m, objects: (m.objects ?? []).filter((o) => o.id !== obj.id) }))}>{t('d4.map.remove_object')}</button>
+                  <button className="small danger" data-testid="object-delete" onClick={() => commit(t('d4.map.op.object_delete', { name: objItem?.name ?? obj.ref }), (m) => ({ ...m, objects: (m.objects ?? []).filter((o) => o.id !== obj.id) }))}>{t('d4.map.remove_object')}</button>
                 </div>
               )}
               {!obj && selected && g && tool === 'select' && !sp && (
@@ -347,19 +396,24 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
                     ? t(`d4.map.cell_${(map.points ?? []).find((p) => sameCell(p.cell, selected))!.kind}`) : t('d4.map.cell_free')}
                 </div>
               )}
+              {sp && sp.area.length === 0 && (
+                <div className="notice warning" data-testid="sp-unplaced-note">{g ? t('d4.map.sp.unplaced_grid') : t('d4.map.sp.unplaced_nogrid')}</div>
+              )}
               {sp && (
                 <StoryPointCard title={t('d4.map.tool.narration')} maxW={g?.cols ?? 1} maxH={g?.rows ?? 1}
                   value={{ name: sp.name ?? '', text: sp.text ?? '', who: sp.who ?? 'any', n: sp.n ?? 1, repeat: !!sp.repeat, area: sp.area ?? [], audio: sp.audio ?? null }}
                   onChange={(p) => setStory(sp.id, p)} onMove={() => setTool('move')}
-                  onDelete={() => { update((m) => ({ ...m, story_points: (m.story_points ?? []).filter((s) => s.id !== sp.id) })); setStoryId(null); }} />
+                  onDelete={() => { commit(t('d4.map.op.story_delete', { name: sp.name || t('d4.map.sp.untitled') }), (m) => ({ ...m, story_points: (m.story_points ?? []).filter((s) => s.id !== sp.id) })); setStoryId(null); }} />
               )}
               {story.length > 0 && (
                 <div className="stack" style={{ gap: 5 }}>
                   <h3>{t('d4.map.all_story', { n: story.length })}</h3>
                   <div className="mini-list" data-testid="story-list">
                     {story.map((s) => (
-                      <button key={s.id} className={storyId === s.id ? 'active' : ''} onClick={() => { setStoryId(s.id); setSelected(s.area[0] ? { x: s.area[0].x, y: s.area[0].y } : null); }}>
-                        <span>❧ {s.name || t('d4.map.sp.untitled')}</span>{s.area[0] && <span className="caption">{coord(s.area[0])}</span>}
+                      <button key={s.id} className={storyId === s.id ? 'active' : ''} data-testid={`story-item-${s.id}`} data-unplaced={s.area.length ? '0' : '1'}
+                        onClick={() => { setStoryId(s.id); setSelected(s.area[0] ? { x: s.area[0].x, y: s.area[0].y } : null); if (!s.area.length && g) setTool('move'); }}>
+                        <span>❧ {s.name || t('d4.map.sp.untitled')}</span>
+                        {s.area[0] ? <span className="caption">{coord(s.area[0])}</span> : <span className="caption warn">{t('d4.map.sp.unplaced')}</span>}
                       </button>
                     ))}
                   </div>
@@ -381,6 +435,7 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
           </div>
         </div>
       )}
+      {ask && <LossDialog ask={ask} onClose={() => setAsk(null)} nameOf={(ref) => idx.byId(ref)?.name ?? ref} />}
       {picker && (
         <PlacementPicker setting={map.setting ?? ''} onClose={() => setPicker(false)} onCreate={createTemplate}
           onPick={(rid) => { setAsset(rid); setTool('place'); setPicker(false); }} />
@@ -390,7 +445,7 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
           try {
             const r = await v2.maps.fill(map, seed, requests, { allowPartial: partial });
             if (r.ok) {
-              update(() => ({ ...r.map, version: map.version }));
+              commit(t('d4.map.op.fill'), () => ({ ...r.map, version: map.version }));
               showToast(t('ws.map.fill.placed', { n: r.placed.length }));
             }
             return { ok: r.ok, problems: r.problems, placed: r.placed.length, requested: r.requested, placeable: r.placeable, reroll_seed: r.reroll_seed };
@@ -406,29 +461,34 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
 // ------------------------------------------------------------------ «Свойства карты»
 interface AssetInfo { id: string; filename?: string; width?: number; height?: number }
 
-function Details({ map, update }: { map: MapDef; update: (fn: (m: MapDef) => MapDef) => void }) {
+function Details({ map, update, commit, guarded }: {
+  map: MapDef; update: (fn: (m: MapDef) => MapDef) => void;
+  commit: (label: string, fn: (m: MapDef) => MapDef) => void;
+  guarded: (label: string, impact: Impact, fn: (m: MapDef) => MapDef, alt?: Ask['alt']) => void;
+}) {
   const t = useT();
   const g = map.grid;
   const [assets, setAssets] = useState<AssetInfo[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const setGrid = (patch: Partial<Grid>) => update((m) => {
-    const ng = { ...(m.grid as Grid), ...patch };
-    return { ...m, grid: ng, blocked: resizeMask(m.blocked, ng.cols, ng.rows),
-      points: (m.points ?? []).filter((p) => !p.cell || inGrid(ng, p.cell)),
-      objects: (m.objects ?? []).filter((o) => !o.cell || inGrid(ng, o.cell)),
-      story_points: (m.story_points ?? []).filter((s) => s.area.every((q) => q.x + q.w <= ng.cols && q.y + q.h <= ng.rows)) };
-  });
-  const setImage = (image: string | null, size?: { width?: number; height?: number }) => update((m) => {
-    const next = { ...m, image };
-    if (size && m.grid && size.width && size.height) {
-      const cols = Math.max(1, Math.min(200, Math.floor(size.width / m.grid.cell_px)));
-      const rows = Math.max(1, Math.min(200, Math.floor(size.height / m.grid.cell_px)));
-      next.grid = { ...m.grid, cols, rows };
-      next.blocked = resizeMask(m.blocked, cols, rows);
+  // F06: a smaller grid lists what falls outside and asks; a story point outside keeps its text (unplaced)
+  const setGrid = (patch: Partial<Grid>) => {
+    const ng = { ...(map.grid as Grid), ...patch };
+    guarded(t('d4.map.op.resize', { cols: ng.cols, rows: ng.rows }), resizeImpact(map, ng.cols, ng.rows), (m) => applyGrid(m, patch));
+  };
+  const setImage = (image: string | null, size?: { width?: number; height?: number }) => {
+    if (size && map.grid && size.width && size.height) {
+      const cols = Math.max(1, Math.min(200, Math.floor(size.width / map.grid.cell_px)));
+      const rows = Math.max(1, Math.min(200, Math.floor(size.height / map.grid.cell_px)));
+      if (cols !== map.grid.cols || rows !== map.grid.rows) {
+        // the grid follows the picture; what would fall outside is listed first (or the picture is set alone)
+        guarded(t('d4.map.op.image_resize', { cols, rows }), resizeImpact(map, cols, rows), (m) => ({ ...applyGrid(m, { cols, rows }), image }),
+          { label: t('d4.map.loss.image_only'), run: () => commit(t('d4.map.op.image'), (m) => ({ ...m, image })) });
+        return;
+      }
     }
-    return next;
-  });
+    commit(t(image ? 'd4.map.op.image' : 'd4.map.op.image_remove'), (m) => ({ ...m, image }));
+  };
   const upload = async (f: File) => {
     setErr(null);
     const fd = new FormData();
@@ -442,11 +502,11 @@ function Details({ map, update }: { map: MapDef; update: (fn: (m: MapDef) => Map
   };
   const num = (k: keyof Grid, min: number, max: number, step = 1) => (
     <Field label={t(`field.grid_${k}`)}>
-      <input type="number" min={min} max={max} step={step} value={(g?.[k] as number) ?? 0} data-testid={`grid-${k}`}
-        onChange={(e) => {
-          const n = Number(e.target.value);
-          if (e.target.value !== '' && Number.isFinite(n) && n >= min && n <= max) setGrid({ [k]: step < 1 ? n : Math.round(n) } as Partial<Grid>);
-        }} />
+      <GridNumber value={(g?.[k] as number) ?? 0} min={min} max={max} step={step} testId={`grid-${k}`}
+        // growing (or any other field) applies while typing; a size that would cut content waits for Enter / leaving
+        // the field and then asks — typing «10» over «12» never passes through a 1-column grid
+        lossy={(n) => (k === 'cols' || k === 'rows') && !!g && !isEmpty(resizeImpact(map, k === 'cols' ? n : g.cols, k === 'rows' ? n : g.rows))}
+        onValue={(n) => setGrid({ [k]: step < 1 ? n : Math.round(n) } as Partial<Grid>)} />
     </Field>
   );
   return (
@@ -466,13 +526,13 @@ function Details({ map, update }: { map: MapDef; update: (fn: (m: MapDef) => Map
             <textarea value={map.description ?? ''} maxLength={2000} onChange={(e) => update((m) => ({ ...m, description: e.target.value }))} data-testid="map-description" />
           </Field>
           <Field label={t('d4.tags')} help={t('d4.map.tags_help')}>
-            <input value={(map.tags ?? []).join(', ')} onChange={(e) => update((m) => ({ ...m, tags: e.target.value.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 20) }))} data-testid="map-tags" />
+            <TagsInput tags={map.tags ?? []} onChange={(tags) => update((m) => ({ ...m, tags }))} />
           </Field>
           <label className="field">
             <span>{t('d4.map.use_grid')}</span>
-            <input type="checkbox" checked={!!g} data-testid="grid-on" onChange={(e) => update((m) => e.target.checked
-              ? { ...m, grid: { cols: 12, rows: 8, cell_px: 64, origin_x_px: 0, origin_y_px: 0 }, blocked: resizeMask([], 12, 8) }
-              : { ...m, grid: null, blocked: [], points: (m.points ?? []).map((p) => ({ ...p, cell: null })), objects: (m.objects ?? []).map((o) => ({ ...o, cell: null })), regions: [], story_points: [] })} />
+            <input type="checkbox" checked={!!g} data-testid="grid-on" onChange={(e) => (e.target.checked
+              ? commit(t('d4.map.op.grid_on'), (m) => ({ ...m, grid: { cols: 12, rows: 8, cell_px: 64, origin_x_px: 0, origin_y_px: 0 }, blocked: resizeMask([], 12, 8) }))
+              : guarded(t('d4.map.op.grid_off'), gridOffImpact(map), applyGridOff))} />
           </label>
         </div>
         {g && <div className="grid3">{num('cols', 1, 200)}{num('rows', 1, 200)}{num('cell_px', 1, 1000, 0.5)}{num('origin_x_px', -10000, 10000, 0.5)}{num('origin_y_px', -10000, 10000, 0.5)}</div>}
@@ -500,5 +560,90 @@ function Details({ map, update }: { map: MapDef; update: (fn: (m: MapDef) => Map
         <div className="caption">{g ? t('d4.map.cells', { cols: g.cols, rows: g.rows }) : t('ws.map.no_grid')} · v{map.version ?? 1}</div>
       </div>
     </div>
+  );
+}
+
+// ------------------------------------------------------------------ F06: «what will be lost» confirmation, F10 tags
+interface Ask {
+  title: string;
+  impact: Impact;
+  confirm: () => void;
+  /** a milder alternative (e.g. «only change the picture, keep the grid») */
+  alt?: { label: string; run: () => void };
+}
+
+/** Lists the concrete things an operation takes away; «Применить» runs it (undoable), «Отмена» changes nothing. */
+function LossDialog({ ask, onClose, nameOf }: { ask: Ask; onClose: () => void; nameOf: (ref: string) => string }) {
+  const t = useT();
+  const { impact: i } = ask;
+  const at = (c?: Cell | null) => (c ? ` · ${coord(c)}` : '');
+  const groups: { key: string; title: string; items: ReactNode[] }[] = [
+    { key: 'story', title: t('d4.map.loss.story', { n: i.story.length }),
+      items: i.story.map((s) => <li key={s.id} data-testid={`loss-story-${s.id}`}>❧ {s.name || t('d4.map.sp.untitled')} <span className="caption">({s.id}{s.area[0] ? at(s.area[0]) : ''})</span></li>) },
+    { key: 'objects', title: t('d4.map.loss.objects', { n: i.objects.length }),
+      items: i.objects.map((o) => <li key={o.id} data-testid={`loss-object-${o.id}`}>{nameOf(o.ref)} <span className="caption">({o.id}{at(o.cell)})</span></li>) },
+    { key: 'points', title: t('d4.map.loss.points', { n: i.points.length }),
+      items: i.points.map((p) => <li key={p.id} data-testid={`loss-point-${p.id}`}>{t(`d4.map.cell_${p.kind}`)} <span className="caption">({p.id}{at(p.cell)})</span></li>) },
+    { key: 'regions', title: t('d4.map.loss.regions', { n: i.regions.length }),
+      items: i.regions.map(({ region, removed }) => <li key={region.id} data-testid={`loss-region-${region.id}`}>{t(`d4.map.zone.${zoneOf(region)}`)} <span className="caption">({region.id} · {t(removed ? 'd4.map.loss.region_removed' : 'd4.map.loss.region_cut')})</span></li>) },
+  ].filter((x) => x.items.length > 0);
+  return (
+    <Dialog title={ask.title} onClose={onClose} testId="loss-dialog">
+      <p>{t('d4.map.loss.lead')}</p>
+      {groups.map((x) => (
+        <div key={x.key} className="stack" style={{ gap: 4 }} data-testid={`loss-${x.key}`}>
+          <h3>{x.title}</h3>
+          <ul>{x.items}</ul>
+        </div>
+      ))}
+      {i.story.length > 0 && <p className="notice" data-testid="loss-story-kept">{t('d4.map.loss.story_kept')}</p>}
+      {i.blocked > 0 && <p data-testid="loss-blocked">{t('d4.map.loss.blocked', { n: i.blocked })}</p>}
+      <p className="caption">{t('d4.map.loss.undo')}</p>
+      <div className="row wrap" style={{ justifyContent: 'flex-end' }}>
+        <button onClick={onClose} data-testid="loss-cancel">{t('common.cancel')}</button>
+        {ask.alt && <button onClick={() => { ask.alt!.run(); onClose(); }} data-testid="loss-alt">{ask.alt.label}</button>}
+        <button className="danger" onClick={() => { ask.confirm(); onClose(); }} data-testid="loss-confirm">{t('d4.map.loss.apply')}</button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** A grid number: shown as typed; applied while typing unless `lossy`, then only on Enter / leaving the field. */
+function GridNumber({ value, min, max, step, testId, lossy, onValue }: {
+  value: number; min: number; max: number; step: number; testId: string; lossy: (n: number) => boolean; onValue: (n: number) => void;
+}) {
+  const [raw, setRaw] = useState<string | null>(null);
+  const valid = (s: string) => {
+    const n = Number(s);
+    return s.trim() !== '' && Number.isFinite(n) && n >= min && n <= max ? n : null;
+  };
+  const commitRaw = () => {
+    if (raw == null) return;
+    const n = valid(raw);
+    setRaw(null);
+    if (n != null && n !== value) onValue(n);
+  };
+  return (
+    <input type="number" min={min} max={max} step={step} value={raw ?? String(value)} data-testid={testId}
+      onChange={(e) => {
+        const n = valid(e.target.value);
+        if (n != null && !lossy(n)) { setRaw(null); if (n !== value) onValue(n); } else setRaw(e.target.value);
+      }}
+      onBlur={commitRaw} onKeyDown={(e) => { if (e.key === 'Enter') commitRaw(); if (e.key === 'Escape') setRaw(null); }} />
+  );
+}
+
+/** F10: tags as typed («лес, горы»): the text is kept while editing and parsed on Enter / leaving the field. */
+function TagsInput({ tags, onChange }: { tags: string[]; onChange: (tags: string[]) => void }) {
+  const [raw, setRaw] = useState<string | null>(null);
+  const done = () => {
+    if (raw == null) return;
+    const next = parseTags(raw);
+    setRaw(null);
+    if (next.join('\u0000') !== tags.join('\u0000')) onChange(next);
+  };
+  return (
+    <input value={raw ?? tags.join(', ')} onChange={(e) => setRaw(e.target.value)} onBlur={done}
+      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); done(); } }} data-testid="map-tags" />
   );
 }

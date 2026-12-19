@@ -7,8 +7,9 @@
  * which this editor never changes. «Сохранить в кампанию» saves the campaign draft; «‹ Назад» with unsaved changes
  * asks inside the app (save and return / return without saving / stay).
  */
-import { useState } from 'react';
-import type { Cell, NarrativePoint, Scene, Trigger } from '../../api/types';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Campaign, Cell, NarrativePoint, Scene, Trigger } from '../../api/types';
+import { isUndoKey, popUndo, pushUndo, type UndoEntry } from '../maps/destructive';
 import { navigate } from '../../app/router';
 import { imageSrc } from '../../game/api';
 import { useT } from '../../i18n';
@@ -51,6 +52,35 @@ export function SceneMapEditor({ s }: { s: Scene }) {
   // what the draft was when the editor opened: «back without saving» returns to it
   const [entry, setEntry] = useState({ c: ws.c, dirty: ws.dirty });
   const changed = ws.c !== entry.c;
+  // F06: deleting a story point (its text), a trigger, a placement or the generated filling is undoable here too
+  const [undo, setUndo] = useState<UndoEntry<Campaign>[]>([]);
+  const undoRef = useRef(undo);
+  const cRef = useRef(ws.c);
+  useEffect(() => { undoRef.current = undo; cRef.current = ws.c; });
+  const remember = useCallback((label: string) => {
+    const next = pushUndo(undoRef.current, label, cRef.current);
+    undoRef.current = next;
+    setUndo(next);
+    showToast(t('d4.map.undo_hint', { what: label }));
+  }, [t]);
+  const { update: wsUpdate } = ws;
+  const undoLast = useCallback(() => {
+    const p = popUndo(undoRef.current);
+    if (!p) return;
+    undoRef.current = p.rest;
+    setUndo(p.rest);
+    wsUpdate(() => p.entry.map);
+    showToast(t('d4.map.undone', { what: p.entry.label }));
+  }, [wsUpdate, t]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!isUndoKey(e) || !undoRef.current.length) return;
+      e.preventDefault();
+      undoLast();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [undoLast]);
 
   const from = q.get('from') ?? 'points';
   const back = () => ws.openTab((['params', 'scenes', 'story', 'links', 'points', 'check'].includes(from) ? from : 'points') as never, s.id);
@@ -103,6 +133,7 @@ export function SceneMapEditor({ s }: { s: Scene }) {
       case 'erase': {
         if (base.some((o) => sameCell(o.cell, c))) { showToast(t('d4.scene.base_locked'), 'err'); break; }
         if (!placements.some((p) => sameCell(p.cell, c))) break;
+        remember(t('d4.map.op.erase', { cell: coord(c) }));
         setScene((x) => ({ ...x, placements: (x.placements ?? []).filter((p) => !sameCell(p.cell, c)) }));
         break;
       }
@@ -163,6 +194,9 @@ export function SceneMapEditor({ s }: { s: Scene }) {
   return (
     <div className="page" data-testid="scene-map-editor">
       <EditorTop onBack={onBack} title={s.name} sub={t('d4.scene.sub')}>
+        <button onClick={undoLast} disabled={!undo.length} data-testid="scene-undo" title={undo.length ? t('d4.map.undo_title', { what: undo[undo.length - 1].label }) : t('d4.map.undo_none')}>
+          ↶ {t('d4.map.undo')}
+        </button>
         <button onClick={check} data-testid="scene-check">{t('d4.map.check')}</button>
         <button className="primary" disabled={busy || !ws.dirty} onClick={() => void save()} data-testid="scene-save">{t('d4.scene.save')}</button>
       </EditorTop>
@@ -227,7 +261,7 @@ export function SceneMapEditor({ s }: { s: Scene }) {
               <p className="caption" data-testid="geometry-note">{t('d4.scene.geometry_short')}</p>
               <div className="line" />
               <button className="primary" disabled={!g} onClick={() => setFill(true)} data-testid="fill-open">{t('ws.map.tool.random')}</button>
-              <button className="small" disabled={!g || !placements.some((p) => GENERATED.test(p.id))} onClick={() => void clearSceneFill(ws, s, t)} data-testid="fill-clear">{t('ws.map.tool.clear')}</button>
+              <button className="small" disabled={!g || !placements.some((p) => GENERATED.test(p.id))} onClick={() => { remember(t('d4.map.op.fill_clear')); void clearSceneFill(ws, s, t); }} data-testid="fill-clear">{t('ws.map.tool.clear')}</button>
               <p className="caption">{t('d4.map.kept_hint')}</p>
             </div>
             <div className="centercol">
@@ -308,13 +342,13 @@ export function SceneMapEditor({ s }: { s: Scene }) {
                     return text !== undefined ? setText(next, sp.text_id, text) : next;
                   })}
                   onMove={() => setTool('move')}
-                  onDelete={() => { ws.update((c) => removeStoryPoint(c, s.id, sp.id)); setPick(null); }} />
+                  onDelete={() => { remember(t('d4.map.op.story_delete', { name: sp.name || t('d4.map.sp.untitled') })); ws.update((c) => removeStoryPoint(c, s.id, sp.id)); setPick(null); }} />
               )}
               {tr && (
                 <div className="stack">
                   <h3>{t('d4.scene.tool.trigger')}</h3>
                   <TriggerCard s={s} tr={tr} onChange={(n) => setScene((x) => ({ ...x, triggers: (x.triggers ?? []).map((y) => (y.id === tr.id ? n : y)) }))}
-                    onRemove={() => { setScene((x) => ({ ...x, triggers: (x.triggers ?? []).filter((y) => y.id !== tr.id) })); setPick(null); }} />
+                    onRemove={() => { remember(t('d4.map.op.trigger_delete', { id: tr.id })); setScene((x) => ({ ...x, triggers: (x.triggers ?? []).filter((y) => y.id !== tr.id) })); setPick(null); }} />
                   {tr.source === 'area' && <button className="small" onClick={() => setTool('move')} data-testid="trigger-move">{t('d4.map.sp.move')}</button>}
                 </div>
               )}
