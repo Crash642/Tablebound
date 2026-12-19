@@ -227,7 +227,7 @@ def test_corpus_within_accepted_range(corpus, capsys):
                 findings.append((d.id, a.verdict, [i.code for i in a.issues if i.level != "info"]))
     share = inside / total
     print(f"corpus autobalance: {inside}/{total} = {share:.1%} in range; findings: {findings}")
-    assert total > 300
+    assert total > 200          # U33: the shipped core keeps one exemplar per weapon/armour property (was > 300)
     assert share >= 0.95, findings
 
 

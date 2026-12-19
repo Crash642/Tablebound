@@ -1,7 +1,10 @@
 """Corpus generator entry point (pure stdlib, deterministic from seed + generator version).
 
-    python -m tools.corpus.generate                 # writes backend/content/library/{core,testsets/scifi}
-                                                    # and the legacy test library (backend/tests/fixtures/library/core)
+    python -m tools.corpus.generate                 # writes the shipped core (backend/content/library/core), the
+                                                    # fixture library (backend/tests/fixtures/library/core: legacy
+                                                    # templates + records left out of the package, tools/corpus/
+                                                    # shipping.py) and the scifi set (backend/tests/fixtures/library/
+                                                    # testsets/scifi)
     python -m tools.corpus.generate --check         # regenerate in memory and compare with committed files
 """
 
@@ -14,15 +17,17 @@ import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from . import characters, dialogues, effects, encounters, events, flavor, items, npcs, quests, testset, worldobjects
+from . import characters, dialogues, effects, encounters, events, flavor, items, npcs, quests, shipping, testset, worldobjects
 from .core import DEFAULT_SEED, CorpusError, Registry, propagate_status, refs_of, write_library
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE_OUT = ROOT / "backend" / "content" / "library" / "core"
-TESTSET_OUT = ROOT / "backend" / "content" / "library" / "testsets" / "scifi"
+# The incompatible-setting test set only serves the setting-filter tests: a test fixture, never shipped.
+TESTSET_OUT = ROOT / "backend" / "tests" / "fixtures" / "library" / "testsets" / "scifi"
 # Story templates of the first corpus (generic quests, their dialogues and NPCs, the out-of-balance bosses, the
-# not-recommended ready heroes) and everything built on them. They are not shipped: the regression suite keeps them
-# as a fixture library for its old test campaigns (loaded through TABLETOP_EXTRA_CORE / EXTRA_CORE_DIRS).
+# not-recommended ready heroes) and everything built on them, plus the records the U33 cleanup leaves out of the
+# shipped package (tools/corpus/shipping.py). They are not shipped: the regression suite keeps them as a fixture
+# library for its old test campaigns (loaded through TABLETOP_EXTRA_CORE / EXTRA_CORE_DIRS).
 LEGACY_OUT = ROOT / "backend" / "tests" / "fixtures" / "library" / "core"
 LEGACY_KINDS = {"quest", "dialogue", "npc"}
 
@@ -71,7 +76,30 @@ def _legacy_root(rec: dict) -> bool:
 def split_legacy(reg: Registry) -> Registry:
     """Move the legacy story templates (and every record that needs one) out of ``reg`` into a new registry.
     A group only loses its legacy members; it moves too when nothing is left."""
-    legacy = {rid for rid, rec in reg.records.items() if _legacy_root(rec)}
+    return _split(reg, {rid for rid, rec in reg.records.items() if _legacy_root(rec)})
+
+
+def split_retired(reg: Registry) -> tuple[Registry, dict[str, str]]:
+    """U33: move the records ``shipping.retired`` leaves out of the shipped package into a new registry.
+    Returns it with id -> reason key. Only a group may follow its members (it empties); any other record that
+    would have to follow is an error — the rules must name it explicitly."""
+    reasons = shipping.retired(reg.records)
+    mem = membership(reg.records)
+    for dup, kept in sorted(shipping.TOOL_DUPLICATES.items()):
+        if signature(reg.records[dup], tuple(mem.get(dup, ()))) != signature(reg.records[kept], tuple(mem.get(kept, ()))):
+            raise CorpusError(f"{dup} is not a mechanical duplicate of {kept}")
+    out = _split(reg, set(reasons))
+    for rid in sorted(set(out.records) - set(reasons)):
+        rec = out.records[rid]
+        if rec["kind"] != "group":
+            raise CorpusError(f"{rid} needs a retired record ({sorted(refs_of(rec) & set(out.records))}): name it in shipping.py")
+        why = {reasons.get(m) for m in rec.get("members", [])}
+        reasons[rid] = why.pop() if len(why) == 1 and None not in why else "emptied_group"
+    return out, reasons
+
+
+def _split(reg: Registry, roots: set[str]) -> Registry:
+    legacy = set(roots)
     original = {rid: list(rec.get("members", [])) for rid, rec in reg.records.items() if rec["kind"] == "group"}
     changed = True
     while changed:
@@ -216,9 +244,19 @@ def distribution(reg: Registry) -> dict:
 def emit(seed: int, core_out: Path, test_out: Path, legacy_out: Path) -> tuple[dict, dict]:
     core = build_core(seed)
     legacy = split_legacy(core)
+    retired, why = split_retired(core)
+    for rid in sorted(retired.records):
+        legacy.records[rid] = retired.records[rid]
+        if rid in retired.reasons:
+            legacy.reasons[rid] = retired.reasons[rid]
+    by_reason: dict[str, list[str]] = defaultdict(list)
+    for rid in sorted(why):
+        by_reason[why[rid]].append(rid)
     m1 = write_library(core, core_out, {"equivalence_clusters": equivalence(core), "distribution": distribution(core)})
-    write_library(legacy, legacy_out, {"purpose": "legacy story templates of the first corpus: test fixtures only, "
-                                                  "never shipped (they need the shipped core)"})
+    write_library(legacy, legacy_out, {
+        "purpose": "legacy story templates of the first corpus and the records left out of the shipped package "
+                   "(retired_from_shipping): test fixtures only, never shipped (they need the shipped core)",
+        "retired_from_shipping": {k: {"reason": shipping.REASONS[k], "ids": v} for k, v in sorted(by_reason.items())}})
     ts = build_testset(seed)
     m2 = write_library(ts, test_out, {"purpose": "incompatible setting test set (scifi) for setting filters"})
     return m1, m2

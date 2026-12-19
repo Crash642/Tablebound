@@ -82,7 +82,8 @@ def test_core_in_the_store_is_exactly_the_shipped_manifest(lib):
         data = json.loads(raw)
         for e in data["definitions"] if isinstance(data, dict) else data:
             shipped[e["id"]] = validate_definition(e, where=fname)
-    assert len(shipped) == sum(c["total"] for c in man["counts"].values()) == 947   # §131: story templates are fixtures
+    # §131: story templates are fixtures; U33: 947 -> 780, the records left out of the package are fixtures too
+    assert len(shipped) == sum(c["total"] for c in man["counts"].values()) == 780
     current = lib.all_current()
     core_now = {i: d for i, d in current.items() if i in shipped}
     assert set(core_now) == set(shipped)

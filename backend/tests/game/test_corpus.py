@@ -20,7 +20,7 @@ from app.game.rules import STATS, load as load_ruleset
 
 REPO = Path(__file__).resolve().parents[3]
 CORE = REPO / "backend" / "content" / "library" / "core"
-SCIFI = REPO / "backend" / "content" / "library" / "testsets" / "scifi"
+SCIFI = REPO / "backend" / "tests" / "fixtures" / "library" / "testsets" / "scifi"   # a test set, never shipped
 LEGACY = REPO / "backend" / "tests" / "fixtures" / "library" / "core"
 ASSETS = REPO / "local_assets" / "asset_manifest.json"
 if str(REPO) not in sys.path:
@@ -314,6 +314,8 @@ def test_distribution_and_coverage(raw, manifest):
 
 def test_equivalence_clusters_are_detected_and_justified(manifest):
     reg = ggen.build_core(gcore.DEFAULT_SEED)
+    ggen.split_legacy(reg)
+    ggen.split_retired(reg)                     # the manifest describes the shipped core (U33: duplicates left out)
     clusters = ggen.equivalence(reg)
     assert clusters == manifest["equivalence_clusters"]
     for c in clusters:
@@ -473,7 +475,9 @@ def test_world_objects_are_playable(raw, by_id):
     assert set(groups) == tool_groups_used, set(groups) ^ tool_groups_used
     in_groups = {m for g in groups.values() for m in g["members"]}
     for t in (x for x in raw if x["kind"] == "tool"):
-        if t["status"] == "supported":
+        if t["id"] in ggen.shipping.TOOL_DUPLICATES:          # U33: a duplicate left out of the package
+            assert t["id"] not in in_groups and ggen.shipping.TOOL_DUPLICATES[t["id"]] in in_groups
+        elif t["status"] == "supported":
             assert t["id"] in in_groups, f"{t['id']} has no supported use"
         else:
             assert t["status"] == "needs_mechanic" and t["id"] not in in_groups

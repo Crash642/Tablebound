@@ -1,0 +1,445 @@
+[
+ {
+  "defense": 3,
+  "description": "Доспех: защита +3, движение -1, ловкость -1, иммунитет к: burn. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от горения, движение −1.",
+  "family": "brigandine",
+  "flavor": "Куртка из плотной ткани с нашитыми изнутри пластинами. Пропитан составом, который не боится огня.",
+  "id": "gear.brigandine.fireproof",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_breastplate"
+  },
+  "movement_mod": -1,
+  "name": "Огнеупорная бригантина",
+  "origin": "procedural",
+  "resist": [
+   "burn"
+  ],
+  "seed": 2585309712,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "dexterity": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "fireproof"
+  ],
+  "version": 2
+ },
+ {
+  "defense": 3,
+  "description": "Доспех: защита +3, ловкость -1, удача -1, иммунитет к: curse. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от проклятия, удача −1.",
+  "family": "brigandine",
+  "flavor": "Куртка из плотной ткани с нашитыми изнутри пластинами. На внутренней стороне нацарапаны охранные руны.",
+  "id": "gear.brigandine.warded",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_breastplate"
+  },
+  "movement_mod": 0,
+  "name": "Заговорённая бригантина",
+  "origin": "procedural",
+  "resist": [
+   "curse"
+  ],
+  "seed": 641641213,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "dexterity": -1,
+   "luck": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "warded"
+  ],
+  "version": 2
+ },
+ {
+  "defense": 1,
+  "description": "Щит: защита +1, удача -1, иммунитет к: curse. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от проклятия, удача −1.",
+  "family": "buckler",
+  "flavor": "Маленький кулачный щит, удобный в тесной схватке. На внутренней стороне нацарапаны охранные руны.",
+  "id": "gear.buckler.warded",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.shield_round"
+  },
+  "movement_mod": 0,
+  "name": "Заговорённый баклер",
+  "origin": "procedural",
+  "resist": [
+   "curse"
+  ],
+  "seed": 1119010989,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "shield",
+  "stat_mods": {
+   "luck": -1
+  },
+  "status": "supported",
+  "tags": [
+   "shield",
+   "warded"
+  ],
+  "version": 2
+ },
+ {
+  "defense": 4,
+  "description": "Доспех: защита +4, движение -2. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защита +1, движение −1.",
+  "family": "chain",
+  "flavor": "Кольчуга мелкого плетения; тихо шелестит при каждом шаге. Усилен дополнительными накладками.",
+  "id": "gear.chain.reinforced",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_chainmail"
+  },
+  "movement_mod": -2,
+  "name": "Укреплённая кольчуга",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 3093901394,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {},
+  "status": "supported",
+  "tags": [
+   "armor",
+   "reinforced"
+  ],
+  "version": 2
+ },
+ {
+  "defense": 3,
+  "description": "Доспех: защита +3, движение -1, удача -1, иммунитет к: curse. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от проклятия, удача −1.",
+  "family": "chain",
+  "flavor": "Кольчуга мелкого плетения; тихо шелестит при каждом шаге. На внутренней стороне нацарапаны охранные руны.",
+  "id": "gear.chain.warded",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_chainmail"
+  },
+  "movement_mod": -1,
+  "name": "Заговорённая кольчуга",
+  "origin": "procedural",
+  "resist": [
+   "curse"
+  ],
+  "seed": 1990236078,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "luck": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "warded"
+  ],
+  "version": 2
+ },
+ {
+  "defense": 2,
+  "description": "Щит: защита +2, движение -2, иммунитет к: burn. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от горения, движение −1.",
+  "family": "heater",
+  "flavor": "Щит с выцветшим гербом давно забытого рода. Пропитан составом, который не боится огня.",
+  "id": "gear.heater.fireproof",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.shield_heater"
+  },
+  "movement_mod": -2,
+  "name": "Огнеупорный геральдический щит",
+  "origin": "procedural",
+  "resist": [
+   "burn"
+  ],
+  "seed": 534762613,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "shield",
+  "stat_mods": {},
+  "status": "supported",
+  "tags": [
+   "fireproof",
+   "shield"
+  ],
+  "version": 2
+ },
+ {
+  "defense": 1,
+  "description": "Щит: защита +1, движение -1, иммунитет к: blind. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от ослепления, защита −1.",
+  "family": "heater",
+  "flavor": "Щит с выцветшим гербом давно забытого рода. Начищен до зеркального блеска.",
+  "id": "gear.heater.mirrored",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.shield_heater"
+  },
+  "movement_mod": -1,
+  "name": "Зеркальный геральдический щит",
+  "origin": "procedural",
+  "resist": [
+   "blind"
+  ],
+  "seed": 1106754553,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "shield",
+  "stat_mods": {},
+  "status": "supported",
+  "tags": [
+   "mirrored",
+   "shield"
+  ],
+  "version": 2
+ },
+ {
+  "defense": 2,
+  "description": "Доспех: защита +2, восприятие -1, иммунитет к: slow. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от замедления, восприятие −1.",
+  "family": "leather",
+  "flavor": "Доспех из вываренной кожи, лёгкий и не стесняющий движений. С тёплой подкладкой — в холод не замёрзнешь.",
+  "id": "gear.leather.insulated",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_leather"
+  },
+  "movement_mod": 0,
+  "name": "Утеплённый кожаный доспех",
+  "origin": "procedural",
+  "resist": [
+   "slow"
+  ],
+  "seed": 1300844091,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "perception": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "insulated"
+  ],
+  "version": 2
+ },
+ {
+  "defense": 2,
+  "description": "Доспех: защита +2, движение -1. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защита +1, движение −1.",
+  "family": "padded",
+  "flavor": "Стёганая куртка в несколько слоёв льна. Усилен дополнительными накладками.",
+  "id": "gear.padded.reinforced",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_leather"
+  },
+  "movement_mod": -1,
+  "name": "Укреплённая стёганка",
+  "origin": "procedural",
+  "resist": [],
+  "seed": 3764628708,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {},
+  "status": "supported",
+  "tags": [
+   "armor",
+   "reinforced"
+  ],
+  "version": 2
+ },
+ {
+  "defense": 5,
+  "description": "Доспех: защита +5, движение -3, ловкость -1, иммунитет к: burn. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от горения, движение −1.",
+  "family": "plate",
+  "flavor": "Латы, подогнанные кузнецом под широкие плечи. Пропитан составом, который не боится огня.",
+  "id": "gear.plate.fireproof",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_breastplate"
+  },
+  "movement_mod": -3,
+  "name": "Огнеупорные латы",
+  "origin": "procedural",
+  "resist": [
+   "burn"
+  ],
+  "seed": 445094295,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "dexterity": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "fireproof"
+  ],
+  "version": 2
+ },
+ {
+  "defense": 5,
+  "description": "Доспех: защита +5, движение -2, ловкость -1, удача -1, иммунитет к: curse. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от проклятия, удача −1.",
+  "family": "plate",
+  "flavor": "Латы, подогнанные кузнецом под широкие плечи. На внутренней стороне нацарапаны охранные руны.",
+  "id": "gear.plate.warded",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_breastplate"
+  },
+  "movement_mod": -2,
+  "name": "Заговорённые латы",
+  "origin": "procedural",
+  "resist": [
+   "curse"
+  ],
+  "seed": 2709623072,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "dexterity": -1,
+   "luck": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "warded"
+  ],
+  "version": 2
+ },
+ {
+  "defense": 0,
+  "description": "Доспех: защита +0, выносливость -1, интеллект +1, восприятие -1, иммунитет к: slow. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от замедления, восприятие −1.",
+  "family": "robe",
+  "flavor": "Длинная мантия с вышивкой по краю рукавов. С тёплой подкладкой — в холод не замёрзнешь.",
+  "id": "gear.robe.insulated",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.cloak"
+  },
+  "movement_mod": 0,
+  "name": "Утеплённая мантия",
+  "origin": "procedural",
+  "resist": [
+   "slow"
+  ],
+  "seed": 3717961999,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "endurance": -1,
+   "intellect": 1,
+   "perception": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "insulated"
+  ],
+  "version": 2
+ },
+ {
+  "defense": 1,
+  "description": "Щит: защита +1, ловкость -1, иммунитет к: blind. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от ослепления, защита −1.",
+  "family": "round",
+  "flavor": "Круглый деревянный щит, окованный железом. Начищен до зеркального блеска.",
+  "id": "gear.round.mirrored",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.shield_round"
+  },
+  "movement_mod": 0,
+  "name": "Зеркальный круглый щит",
+  "origin": "procedural",
+  "resist": [
+   "blind"
+  ],
+  "seed": 437085837,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "shield",
+  "stat_mods": {
+   "dexterity": -1
+  },
+  "status": "supported",
+  "tags": [
+   "mirrored",
+   "shield"
+  ],
+  "version": 2
+ },
+ {
+  "defense": 4,
+  "description": "Доспех: защита +4, движение -2, ловкость -1, иммунитет к: burn. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от горения, движение −1.",
+  "family": "scale",
+  "flavor": "Доспех из внахлёст нашитых чешуек, похожий на рыбью кожу. Пропитан составом, который не боится огня.",
+  "id": "gear.scale.fireproof",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_chainmail"
+  },
+  "movement_mod": -2,
+  "name": "Огнеупорный чешуйчатый доспех",
+  "origin": "procedural",
+  "resist": [
+   "burn"
+  ],
+  "seed": 3745502092,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "dexterity": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "fireproof"
+  ],
+  "version": 2
+ },
+ {
+  "defense": 4,
+  "description": "Доспех: защита +4, движение -1, ловкость -1, восприятие -1, иммунитет к: slow. Постоянное свойство при экипировке, не занимает слот усиления. Вариант: защищает от замедления, восприятие −1.",
+  "family": "scale",
+  "flavor": "Доспех из внахлёст нашитых чешуек, похожий на рыбью кожу. С тёплой подкладкой — в холод не замёрзнешь.",
+  "id": "gear.scale.insulated",
+  "kind": "gear",
+  "media": {
+   "icon": "icon.item.armor_chainmail"
+  },
+  "movement_mod": -1,
+  "name": "Утеплённый чешуйчатый доспех",
+  "origin": "procedural",
+  "resist": [
+   "slow"
+  ],
+  "seed": 1186230088,
+  "sets": [],
+  "setting": "fantasy",
+  "slot": "armor",
+  "stat_mods": {
+   "dexterity": -1,
+   "perception": -1
+  },
+  "status": "supported",
+  "tags": [
+   "armor",
+   "insulated"
+  ],
+  "version": 2
+ }
+]

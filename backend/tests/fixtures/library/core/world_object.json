@@ -78,6 +78,28 @@
   "version": 2
  },
  {
+  "description": "Окружение: не преграждает путь, укрытие только визуальное (без механики).",
+  "family": "env",
+  "flavor": "Часть здешней местности.",
+  "id": "world_object.env.thick_brush",
+  "initial_state": "default",
+  "interactions": [],
+  "kind": "world_object",
+  "media": {},
+  "name": "Густой кустарник",
+  "origin": "procedural",
+  "seed": 2601925542,
+  "sets": [],
+  "setting": "fantasy",
+  "states": [
+   "default"
+  ],
+  "status": "research_candidate",
+  "subtype": "environment",
+  "tags": [],
+  "version": 2
+ },
+ {
   "campaign_bound": true,
   "description": "Ключ. Открывает замки группы: Замок Чёрной башни (сюжет). Не расходуется.",
   "family": "key",

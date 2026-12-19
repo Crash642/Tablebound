@@ -1,6 +1,6 @@
 {
  "catalog_contract": "rules-v2/catalog@a73542a",
- "corpus_sha256": "5913f936008183aaf5d311baac440b36d69b78228116c74e071bbe89151ddee4",
+ "corpus_sha256": "0d7cf7564738f47c414f0360da4b1aaae2bacc97248f3ea8194303c12dfdf0d2",
  "counts": {
   "dialogue": {
    "supported": 55,
@@ -15,12 +15,17 @@
    "total": 6
   },
   "event": {
-   "supported": 26,
-   "total": 26
+   "research_candidate": 3,
+   "supported": 102,
+   "total": 105
+  },
+  "gear": {
+   "supported": 15,
+   "total": 15
   },
   "group": {
-   "supported": 5,
-   "total": 5
+   "supported": 18,
+   "total": 18
   },
   "hero_template": {
    "supported": 40,
@@ -36,21 +41,34 @@
    "supported": 108,
    "total": 114
   },
+  "tool": {
+   "needs_mechanic": 10,
+   "supported": 6,
+   "total": 16
+  },
+  "weapon": {
+   "supported": 43,
+   "total": 43
+  },
   "world_object": {
+   "research_candidate": 1,
    "supported": 7,
-   "total": 7
+   "total": 8
   }
  },
  "files": {
   "dialogue.json": "91d1c0807350933e775a6a5d9fc4d5c557f17e386ee3247b3c8bda4791b30d79",
   "encounter.json": "65922514fc8eee73d1c6bd072faf8894a2a356ead24b154c3263207d2793114d",
   "enemy.json": "08aead3068b9f174b948dca3a5c380bd94c5d90878d595313164bf7d6784fe6f",
-  "event.json": "37024689139505bd9d755de56fb3cea756d259522be479619df6c7fb1eaededc",
-  "group.json": "7d22bb277fcc34df99a5fc208aea54aa4654703968ded571ee1d51ed8e53ebf8",
+  "event.json": "448e463611f30d263e338dc912580a0e266c9c8d3bd84035385b9514cef62395",
+  "gear.json": "af4e8de283aa9bfde66b1079b68a4a35b02b0aeb35c10698563ef3ee013eee1a",
+  "group.json": "402021f0541fbb39bfdd412ddd6733a06c9417861dc6ed655a10e3123f1c3b39",
   "hero_template.json": "627cff3a02100cb404573325e62c9d465c4655b72b52645c7cc5e824cfce3a53",
   "npc.json": "c3b63bce93e8d8eefa42f31e1e4cf0a323a3a0d107f0c26f1899c2b04a7d77eb",
   "quest.json": "e73440816040c0eae4cbede455e772c618543816966a83bcda0ad426f5b4820f",
-  "world_object.json": "9a8284b5872dccb1d4145613c822b51d8f8a449e36dff0d4289b6b7e4db5930d"
+  "tool.json": "367b0ce09973de241ec26805f3b1ec7f2f42e5f2ca5939f05555618b3c577a6b",
+  "weapon.json": "b94fd13f9448ef9e724b56979c85e6952083d86d1d61cb3df21d1ee597255007",
+  "world_object.json": "0a3f9fe87a71d97cb040cd0056818eb00a8d052293e23ad9f927d7c046ba4403"
  },
  "generator": "corpus-1.0.0",
  "not_supported": {
@@ -66,6 +84,9 @@
   "enemy.boss.magma_lord": "босс: значения ОЗ/урона не проверены симуляциями",
   "enemy.boss.spider_mother": "босс: значения ОЗ/урона не проверены симуляциями",
   "enemy.boss.warlord": "босс: значения ОЗ/урона не проверены симуляциями",
+  "event.neutral.passage_crypt": "reveal_area требует области «secret» на карте сцены; сопоставление контекста и областей ещё не реализовано",
+  "event.neutral.passage_dungeon": "reveal_area требует области «secret» на карте сцены; сопоставление контекста и областей ещё не реализовано",
+  "event.neutral.passage_ruins": "reveal_area требует области «secret» на карте сцены; сопоставление контекста и областей ещё не реализовано",
   "npc.companion.dog": "спутник: нужен обработчик следования/управления спутником в бою",
   "npc.companion.mercenary": "спутник: нужен обработчик следования/управления спутником в бою",
   "npc.companion.squire": "спутник: нужен обработчик следования/управления спутником в бою",
@@ -74,16 +95,231 @@
   "quest.visit.mill": "цель «visit» требует области карты с id «old_mill»; универсальная привязка области к шаблону ещё не определена",
   "quest.visit.ruins": "цель «visit» требует области карты с id «ruins_center»; универсальная привязка области к шаблону ещё не определена",
   "quest.visit.shrine": "цель «visit» требует области карты с id «shrine»; универсальная привязка области к шаблону ещё не определена",
-  "quest.visit.tower": "цель «visit» требует области карты с id «watchtower»; универсальная привязка области к шаблону ещё не определена"
+  "quest.visit.tower": "цель «visit» требует области карты с id «watchtower»; универсальная привязка области к шаблону ещё не определена",
+  "tool.craft.alchemy_kit": "нужен обработчик алхимического крафта",
+  "tool.craft.sewing_kit": "нужен обработчик ремонта снаряжения",
+  "tool.craft.smith_hammer": "нужен обработчик ремонта/крафта",
+  "tool.craft.whetstone": "нужен обработчик временной заточки оружия",
+  "tool.social.dice_set": "нужен обработчик азартной игры",
+  "tool.social.lute": "нужен обработчик выступления/социальных бонусов",
+  "tool.survival.bedroll": "нужен обработчик привала/отдыха",
+  "tool.survival.cooking_pot": "нужен обработчик приготовления пищи",
+  "tool.survival.fishing_rod": "нужен обработчик рыбалки/добычи пищи",
+  "tool.survival.spyglass": "нужен обработчик дальности обзора/тумана",
+  "world_object.env.thick_brush": "укрытие/видимость не поддерживаются движком; объект только декоративный"
  },
- "purpose": "legacy story templates of the first corpus: test fixtures only, never shipped (they need the shipped core)",
+ "purpose": "legacy story templates of the first corpus and the records left out of the shipped package (retired_from_shipping): test fixtures only, never shipped (they need the shipped core)",
+ "retired_from_shipping": {
+  "emptied_group": {
+   "ids": [
+    "group.events.positive_road"
+   ],
+   "reason": "группа без запроса, все участники которой ушли из поставки"
+  },
+  "legacy_story": {
+   "ids": [
+    "event.story.ally_forest",
+    "event.story.ally_road",
+    "event.story.ally_village",
+    "event.story.ancient_door_dungeon",
+    "event.story.ancient_door_ruins",
+    "event.story.betrayal_dungeon",
+    "event.story.betrayal_forest",
+    "event.story.betrayal_road",
+    "event.story.knight_crypt",
+    "event.story.knight_dungeon",
+    "event.story.knight_road",
+    "event.story.last_stand_ruins",
+    "event.story.last_stand_village",
+    "event.story.old_friend_road",
+    "event.story.old_friend_village",
+    "event.story.omen",
+    "event.story.relic",
+    "event.story.seal_crypt",
+    "event.story.seal_ruins",
+    "event.story.showdown_crypt",
+    "event.story.showdown_dungeon",
+    "event.story.showdown_forest",
+    "event.story.showdown_road",
+    "event.story.showdown_ruins",
+    "event.story.showdown_village",
+    "event.story.vision_crypt",
+    "event.story.vision_ruins",
+    "group.events.story",
+    "group.events.story_crypt",
+    "group.events.story_dungeon",
+    "group.events.story_forest",
+    "group.events.story_road",
+    "group.events.story_ruins",
+    "group.events.story_village"
+   ],
+   "reason": "общий «сюжетный» шаблон первого корпуса: ставит флаги, которые читают только архивные шаблоны заданий"
+  },
+  "modifier_variant": {
+   "ids": [
+    "gear.brigandine.fireproof",
+    "gear.brigandine.warded",
+    "gear.buckler.warded",
+    "gear.chain.reinforced",
+    "gear.chain.warded",
+    "gear.heater.fireproof",
+    "gear.heater.mirrored",
+    "gear.leather.insulated",
+    "gear.padded.reinforced",
+    "gear.plate.fireproof",
+    "gear.plate.warded",
+    "gear.robe.insulated",
+    "gear.round.mirrored",
+    "gear.scale.fireproof",
+    "gear.scale.insulated",
+    "weapon.axe.flaming",
+    "weapon.axe.frost",
+    "weapon.club.heavy",
+    "weapon.club.stunning",
+    "weapon.crossbow.frost",
+    "weapon.crossbow.long",
+    "weapon.dagger.frost",
+    "weapon.dagger.serrated",
+    "weapon.flail.serrated",
+    "weapon.flail.stunning",
+    "weapon.greatsword.flaming",
+    "weapon.greatsword.precise",
+    "weapon.grimoire.long",
+    "weapon.grimoire.stunning",
+    "weapon.javelin.heavy",
+    "weapon.javelin.serrated",
+    "weapon.knives.poisoned",
+    "weapon.knives.serrated",
+    "weapon.longbow.precise",
+    "weapon.longbow.serrated",
+    "weapon.mace.heavy",
+    "weapon.mace.precise",
+    "weapon.rapier.poisoned",
+    "weapon.shortbow.flaming",
+    "weapon.shortbow.heavy",
+    "weapon.shortbow.poisoned",
+    "weapon.sling.long",
+    "weapon.sling.stunning",
+    "weapon.spear.poisoned",
+    "weapon.spear.precise",
+    "weapon.spear.serrated",
+    "weapon.staff.flaming",
+    "weapon.staff.hexing",
+    "weapon.staff.long",
+    "weapon.sword.hexing",
+    "weapon.sword.precise",
+    "weapon.sword.serrated",
+    "weapon.wand.flaming",
+    "weapon.wand.frost",
+    "weapon.wand.heavy",
+    "weapon.wand.hexing",
+    "weapon.warhammer.heavy",
+    "weapon.warhammer.stunning"
+   ],
+   "reason": "вариант матрицы «тип × свойство» оружия/доспехов: базовый тип и один образец свойства остаются, остальное автор собирает в Мастерской копированием"
+  },
+  "theme_duplicate": {
+   "ids": [
+    "event.negative.ambush_road",
+    "event.negative.ambush_ruins",
+    "event.negative.bad_omen_ruins",
+    "event.negative.beasts_road",
+    "event.negative.collapse_ruins",
+    "event.negative.false_alarm_road",
+    "event.negative.fatigue_road",
+    "event.negative.gas_ruins",
+    "event.negative.quicksand_ruins",
+    "event.negative.rockfall_ruins",
+    "event.negative.storm_road",
+    "event.negative.swarm_road",
+    "event.negative.thorns_road",
+    "event.negative.tripwire_ruins",
+    "event.negative.wail_ruins",
+    "event.neutral.adrenaline_road",
+    "event.neutral.adrenaline_ruins",
+    "event.neutral.berries_road",
+    "event.neutral.cold_night_road",
+    "event.neutral.dice_road",
+    "event.neutral.fog_road",
+    "event.neutral.heavy_find_ruins",
+    "event.neutral.letter_road",
+    "event.neutral.letter_ruins",
+    "event.neutral.map_scrap_ruins",
+    "event.neutral.peddler_road",
+    "event.neutral.pool_ruins",
+    "event.neutral.rain_road",
+    "event.neutral.rest_road",
+    "event.neutral.shrine_ruins",
+    "event.neutral.tracks_road",
+    "event.neutral.warning_ruins",
+    "event.positive.blessing_ruins",
+    "event.positive.cache_road",
+    "event.positive.cache_ruins",
+    "event.positive.camp_road",
+    "event.positive.hearth_road",
+    "event.positive.herbs_ruins",
+    "event.positive.inspiration_road",
+    "event.positive.inspiration_ruins",
+    "event.positive.meal_road",
+    "event.positive.scroll_ruins",
+    "event.positive.second_wind_road",
+    "event.positive.spring_ruins",
+    "event.positive.starlight_road",
+    "event.positive.starlight_ruins",
+    "event.positive.tinker_road",
+    "event.positive.treasure_ruins",
+    "group.events.negative_road",
+    "group.events.negative_ruins",
+    "group.events.neutral_road",
+    "group.events.neutral_ruins",
+    "group.events.positive_ruins"
+   ],
+   "reason": "копия семейства случайных событий для контекста дороги/руин, который не используют ни кампании, ни свободный стол, ни генератор; то же семейство остаётся в используемом контексте"
+  },
+  "tool_duplicate": {
+   "ids": [
+    "tool.climb.ladder",
+    "tool.cut.sickle",
+    "tool.dig.trowel",
+    "tool.holy.prayer_beads",
+    "tool.lockpick.hairpin",
+    "tool.trap.probe"
+   ],
+   "reason": "механически тот же инструмент той же группы, что и оставленный"
+  },
+  "unsupported": {
+   "ids": [
+    "event.neutral.passage_crypt",
+    "event.neutral.passage_dungeon",
+    "event.neutral.passage_ruins",
+    "tool.craft.alchemy_kit",
+    "tool.craft.sewing_kit",
+    "tool.craft.smith_hammer",
+    "tool.craft.whetstone",
+    "tool.social.dice_set",
+    "tool.social.lute",
+    "tool.survival.bedroll",
+    "tool.survival.cooking_pot",
+    "tool.survival.fishing_rod",
+    "tool.survival.spyglass",
+    "world_object.env.thick_brush"
+   ],
+   "reason": "статус не supported (ждёт механику / кандидат исследования): в игре не работает"
+  },
+  "unused_context": {
+   "ids": [
+    "event.positive.healer_road"
+   ],
+   "reason": "событие контекста дороги/руин без копий в используемых контекстах: одно в своём пуле, поставляемые наборы этот контекст не используют"
+  }
+ },
  "seed": 1217,
  "setting": "fantasy",
  "totals": {
   "invalid": 0,
-  "needs_mechanic": 3,
-  "research_candidate": 18,
-  "supported": 296,
-  "total": 317
+  "needs_mechanic": 13,
+  "research_candidate": 22,
+  "supported": 449,
+  "total": 484
  }
 }

@@ -1,0 +1,312 @@
+[
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Инструмент (+1): обязательны для переправы через расщелины и спуска по обрыву.",
+  "family": "climb",
+  "flavor": "Снаряжение для тех, кому приходится карабкаться и спускаться.",
+  "id": "tool.climb.ladder",
+  "kind": "tool",
+  "media": {},
+  "name": "Складная лестница",
+  "origin": "procedural",
+  "seed": 1618481062,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "climb"
+  ],
+  "version": 2
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Нет поддерживаемого взаимодействия: нужен обработчик алхимического крафта.",
+  "family": "craft",
+  "flavor": "Ремесленный инструмент, бережно завёрнутый в тряпицу.",
+  "id": "tool.craft.alchemy_kit",
+  "kind": "tool",
+  "name": "Набор алхимика",
+  "origin": "procedural",
+  "seed": 3485962,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "craft"
+  ],
+  "version": 2
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Нет поддерживаемого взаимодействия: нужен обработчик ремонта снаряжения.",
+  "family": "craft",
+  "flavor": "Ремесленный инструмент, бережно завёрнутый в тряпицу.",
+  "id": "tool.craft.sewing_kit",
+  "kind": "tool",
+  "name": "Швейный набор",
+  "origin": "procedural",
+  "seed": 4173303025,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "craft"
+  ],
+  "version": 2
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Нет поддерживаемого взаимодействия: нужен обработчик ремонта/крафта.",
+  "family": "craft",
+  "flavor": "Ремесленный инструмент, бережно завёрнутый в тряпицу.",
+  "id": "tool.craft.smith_hammer",
+  "kind": "tool",
+  "name": "Кузнечный молот",
+  "origin": "procedural",
+  "seed": 1347605754,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "craft"
+  ],
+  "version": 2
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Нет поддерживаемого взаимодействия: нужен обработчик временной заточки оружия.",
+  "family": "craft",
+  "flavor": "Ремесленный инструмент, бережно завёрнутый в тряпицу.",
+  "id": "tool.craft.whetstone",
+  "kind": "tool",
+  "name": "Точильный камень",
+  "origin": "procedural",
+  "seed": 2030929474,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "craft"
+  ],
+  "version": 2
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Инструмент (+1): бонус к проверке «расчистить» (сила) у зарослей и паутины.",
+  "family": "cut",
+  "flavor": "То, чем прорубают дорогу сквозь заросли и путы.",
+  "id": "tool.cut.sickle",
+  "kind": "tool",
+  "media": {},
+  "name": "Серп",
+  "origin": "procedural",
+  "seed": 1263411246,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "cut"
+  ],
+  "version": 2
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Инструмент (+1): бонус к проверке «обыскать» (сила) у могил, куч и мягкой земли.",
+  "family": "dig",
+  "flavor": "Землекопный инструмент с отполированной ладонями рукоятью.",
+  "id": "tool.dig.trowel",
+  "kind": "tool",
+  "media": {},
+  "name": "Совок",
+  "origin": "procedural",
+  "seed": 4257620139,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "dig"
+  ],
+  "version": 2
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Инструмент (+1): бонус к проверкам у проклятых печатей, алтарей и нечистых ловушек.",
+  "family": "holy",
+  "flavor": "Освящённая вещь; рядом с ней спокойнее в тёмных местах.",
+  "id": "tool.holy.prayer_beads",
+  "kind": "tool",
+  "media": {},
+  "name": "Чётки",
+  "origin": "procedural",
+  "seed": 3359209172,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "holy"
+  ],
+  "version": 2
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": true,
+  "description": "Инструмент (+1): бонус к проверке «вскрыть замок» (ловкость) у дверей, сундуков и люков. Расходуется при использовании.",
+  "family": "lockpick",
+  "flavor": "Тонкий инструмент для замков, которые хозяева не спешат открыть.",
+  "id": "tool.lockpick.hairpin",
+  "kind": "tool",
+  "media": {},
+  "name": "Шпилька",
+  "origin": "procedural",
+  "seed": 2480363819,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "lockpick"
+  ],
+  "version": 2
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Нет поддерживаемого взаимодействия: нужен обработчик азартной игры.",
+  "family": "social",
+  "flavor": "Вещица, с которой легко завязать разговор у костра.",
+  "id": "tool.social.dice_set",
+  "kind": "tool",
+  "name": "Набор игральных костей",
+  "origin": "procedural",
+  "seed": 2350268783,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "social"
+  ],
+  "version": 2
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Нет поддерживаемого взаимодействия: нужен обработчик выступления/социальных бонусов.",
+  "family": "social",
+  "flavor": "Вещица, с которой легко завязать разговор у костра.",
+  "id": "tool.social.lute",
+  "kind": "tool",
+  "name": "Лютня",
+  "origin": "procedural",
+  "seed": 1507853512,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "social"
+  ],
+  "version": 2
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Нет поддерживаемого взаимодействия: нужен обработчик привала/отдыха.",
+  "family": "survival",
+  "flavor": "Походная вещь, без которой в дороге тоскливо.",
+  "id": "tool.survival.bedroll",
+  "kind": "tool",
+  "name": "Спальный мешок",
+  "origin": "procedural",
+  "seed": 1417976730,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "survival"
+  ],
+  "version": 2
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Нет поддерживаемого взаимодействия: нужен обработчик приготовления пищи.",
+  "family": "survival",
+  "flavor": "Походная вещь, без которой в дороге тоскливо.",
+  "id": "tool.survival.cooking_pot",
+  "kind": "tool",
+  "name": "Котелок",
+  "origin": "procedural",
+  "seed": 3043782500,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "survival"
+  ],
+  "version": 2
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Нет поддерживаемого взаимодействия: нужен обработчик рыбалки/добычи пищи.",
+  "family": "survival",
+  "flavor": "Походная вещь, без которой в дороге тоскливо.",
+  "id": "tool.survival.fishing_rod",
+  "kind": "tool",
+  "name": "Удочка",
+  "origin": "procedural",
+  "seed": 3598612508,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "survival"
+  ],
+  "version": 2
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Нет поддерживаемого взаимодействия: нужен обработчик дальности обзора/тумана.",
+  "family": "survival",
+  "flavor": "Походная вещь, без которой в дороге тоскливо.",
+  "id": "tool.survival.spyglass",
+  "kind": "tool",
+  "name": "Подзорная труба",
+  "origin": "procedural",
+  "seed": 134015750,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "needs_mechanic",
+  "tags": [
+   "survival"
+  ],
+  "version": 2
+ },
+ {
+  "bonus": 1,
+  "consumed_on_use": false,
+  "description": "Инструмент (+1): бонус к проверке «обезвредить» (ловкость) у ловушек.",
+  "family": "trap",
+  "flavor": "Инструмент сапёра: осторожность в нём важнее силы.",
+  "id": "tool.trap.probe",
+  "kind": "tool",
+  "media": {},
+  "name": "Щуп",
+  "origin": "procedural",
+  "seed": 2648115263,
+  "sets": [],
+  "setting": "fantasy",
+  "status": "supported",
+  "tags": [
+   "trap"
+  ],
+  "version": 2
+ }
+]
