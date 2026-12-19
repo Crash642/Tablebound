@@ -208,7 +208,13 @@ export type LiveStatus = 'connecting' | 'live' | 'polling' | 'offline';
 
 export type LiveMessage =
   | { type: 'hello'; role: string; playthrough_id: string; device_id: string | null; seat_id: string | null }
-  | { type: 'view'; revision: number; status: string; view: GameView | null; log: LogEntry[] }
+  | { type: 'view'; revision: number; status: string; view: GameView | null; log: LogEntry[];
+      /** F09: the newest log seq this connection has delivered (its cursor) */
+      log_seq?: number;
+      /** F09: seq numbers start over (a resume): the client drops its old entries before adding these */
+      log_reset?: boolean;
+      /** F09: the server could not deliver every entry since log_since (the chronicle still has the story) */
+      log_gap?: boolean }
   | { type: 'lobby'; lobby: Lobby }
   | { type: 'result'; result: CommandResult }
   | { type: 'error'; error: { code: string; message: string } };
@@ -219,6 +225,17 @@ export type LiveMessage =
  * `poll` (if given) is called every `pollMs`; the table display passes none — it never falls back to a
  * route that would return more than the public view.
  */
+/**
+ * F09: the auth message. A RE-connect of the same subscription sends the log cursor it last got (`log_since`), so the
+ * server delivers every visible entry missed meanwhile; the first connect of a screen sends none (no replay of old
+ * results on a fresh page).
+ */
+export function authMessage(token: string | null, as: 'pc' | 'display', logSince: number | null, reconnect: boolean): Record<string, unknown> {
+  const m: Record<string, unknown> = { type: 'auth', token, as };
+  if (reconnect && logSince != null) m.log_since = logSince;
+  return m;
+}
+
 export function subscribe(pid: string, opts: {
   as?: 'pc' | 'display'; onMessage: (m: LiveMessage) => void; onStatus: (s: LiveStatus) => void;
   /** the REST fallback; resolves false when the computer did not answer at all (status «offline», not «polling») */
@@ -229,6 +246,9 @@ export function subscribe(pid: string, opts: {
   let pollId: number | undefined;
   let retry: number | undefined;
   let failures = 0;
+  // F09: the newest log seq delivered on this subscription, and whether a socket was already opened once
+  let logSince: number | null = null;
+  let opened = false;
 
   const startPolling = () => {
     if (closed) return;
@@ -261,9 +281,11 @@ export function subscribe(pid: string, opts: {
       return;
     }
     const sock = ws;
+    const reconnect = opened;
+    opened = true;
     sock.onopen = () => {
       const cred = useDeviceToken ? deviceCred() : null;
-      sock.send(JSON.stringify({ type: 'auth', token: cred?.token ?? null, as: opts.as ?? 'pc' }));
+      sock.send(JSON.stringify(authMessage(cred?.token ?? null, opts.as ?? 'pc', logSince, reconnect)));
     };
     sock.onmessage = (ev) => {
       let m: LiveMessage;
@@ -272,6 +294,7 @@ export function subscribe(pid: string, opts: {
       } catch {
         return;
       }
+      if (m.type === 'view' && typeof m.log_seq === 'number') logSince = m.log_seq;
       if (m.type === 'hello') {
         failures = 0;
         stopPolling();

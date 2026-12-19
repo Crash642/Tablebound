@@ -118,7 +118,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
   }
   const allHeroIds = useMemo(() => (view?.heroes ?? []).map((h) => h.id), [view?.heroes]);
   // F04: the result queue state stays when the control column is folded or the tab changes (kept per playthrough)
-  const queue = useResultQueue(pid, 'gm', view, g.logs, allHeroIds, nameOf);
+  const queue = useResultQueue(pid, 'gm', view, g.logs, allHeroIds, nameOf, g.logCursor);
   if (!view) return <div className="g-loading" aria-busy="true">{t('common.loading')}</div>;
   const cmd = (type: string, payload?: Record<string, unknown>) => g.command(type, payload);
 

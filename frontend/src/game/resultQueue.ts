@@ -73,6 +73,15 @@ export function mergeBeats(live: Beat[], saved: Beat[]): Beat[] {
   return out.sort((a, b) => a.id - b.id);
 }
 
+/**
+ * F09: the queue state no longer fits the server's log numbering — the seq numbers started over (a resume: `epoch`
+ * moved) or the server's cursor is below our start (a fresh page after a resume). Then the queue opens again after
+ * what the client has now; the old saved copies are dropped (their seqs would collide with the new ones).
+ */
+export function staleFor(st: QueueState, cursorSeq: number | null, epochChanged: boolean): boolean {
+  return epochChanged || (cursorSeq != null && cursorSeq < st.start);
+}
+
 /** The unread beats of a queue: live + saved copies, minus everything acknowledged, kept by `keep` (whose results). */
 export function unreadBeats(st: QueueState, live: Beat[], keep: (b: Beat) => boolean): Beat[] {
   const seen = new Set(st.seen);

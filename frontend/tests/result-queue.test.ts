@@ -144,3 +144,29 @@ const sessionStorageMock = (() => {
   (globalThis as unknown as { sessionStorage: Storage }).sessionStorage = s as Storage;
   return s;
 })();
+
+describe('F09 pairing: log cursor on reconnect, resume resets', () => {
+  it('a reconnect asks for the entries missed since its cursor; the first connect of a screen never does', async () => {
+    const { authMessage } = await import('../src/game/api');
+    expect(authMessage('tok', 'pc', 41, true)).toEqual({ type: 'auth', token: 'tok', as: 'pc', log_since: 41 });
+    expect(authMessage('tok', 'pc', 41, false)).toEqual({ type: 'auth', token: 'tok', as: 'pc' });
+    expect(authMessage(null, 'display', null, true)).toEqual({ type: 'auth', token: null, as: 'display' });
+  });
+
+  it('entries missed during a disconnect (delivered after log_since) show as unread, once', () => {
+    let st = initialState(null, before);                         // opened at seq 9
+    const r = render(st, [...before, ...attack]);              // the missed tail arrives after the reconnect
+    expect(r.unread.map((b) => b.actor)).toEqual(['ann', 'sk1']);
+    st = acknowledge(acknowledge(r.st, r.unread[0]), r.unread[1]);
+    expect(render(st, [...before, ...attack]).unread).toEqual([]);   // delivered again: not replayed
+  });
+
+  it('a resume (seq numbers start over) or a cursor below the start makes the state stale', async () => {
+    const { staleFor } = await import('../src/game/resultQueue');
+    const st = { v: 1 as const, start: 120, seen: [121], saved: [] };
+    expect(staleFor(st, 130, false)).toBe(false);
+    expect(staleFor(st, null, false)).toBe(false);
+    expect(staleFor(st, 12, false)).toBe(true);
+    expect(staleFor(st, 130, true)).toBe(true);
+  });
+});

@@ -15,7 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '../i18n';
 import { charName, logLine, type NameOf } from './panels';
 import { CheckResult, Die, reduced } from './rolls';
-import { acknowledge as acknowledge_, initialState, loadState, saveState, storageKey, unreadBeats, withSaved, type QueueState } from './resultQueue';
+import { acknowledge as acknowledge_, initialState, loadState, maxSeq, saveState, staleFor, storageKey, unreadBeats, withSaved, type QueueState } from './resultQueue';
 import type { GameView, LogEntry } from './types';
 
 type T = ReturnType<typeof useT>;
@@ -38,7 +38,7 @@ const START = new Set(['interact_attempt', 'ability', 'item_used', 'revive_attem
 /** Consequences: attached to the current beat. */
 const CONSEQ = new Set(['damage', 'heal', 'death', 'item_gained', 'interaction_result', 'interact_failed', 'revived', 'revive_failed',
   'buff_applied', 'debuff_applied', 'status_resisted', 'status_ended', 'trap_triggered', 'trap_found', 'trap_save', 'quest_started',
-  'quest_progress', 'quest_done', 'quest_failed', 'quest_rewarded', 'item_delivered', 'item_removed', 'event', 'event_save', 'narrate',
+  'quest_progress', 'quest_done', 'quest_failed', 'quest_rewarded', 'item_delivered', 'item_removed', 'enemy_out_of_reach', 'combat_ended', 'event', 'event_save', 'narrate',
   'enemy_moved', 'item_used_up', 'outcome', 'interacted', 'encounter_spawned', 'enemy_spotted', 'world_refused', 'dialogue_already_done']);
 
 const actorOf = (e: LogEntry): string | null => {
@@ -109,7 +109,7 @@ export function buildBeats(logs: LogEntry[], since: number, enemyIds: (id: strin
 export function isMinor(b: Beat): boolean {
   if (b.check || b.kind === 'enemy_turn' || b.kind === 'attack') return false;
   const big = new Set(['damage', 'heal', 'death', 'item_gained', 'quest_started', 'quest_progress', 'quest_done', 'quest_failed',
-    'quest_rewarded', 'event', 'narrate', 'trap_triggered', 'revived', 'revive_failed', 'item_delivered', 'item_removed', 'outcome', 'encounter_spawned']);
+    'quest_rewarded', 'event', 'narrate', 'trap_triggered', 'revived', 'revive_failed', 'item_delivered', 'item_removed', 'enemy_out_of_reach', 'combat_ended', 'outcome', 'encounter_spawned']);
   // a take names its item itself (`item_gained` with `told`): that gain is not a reward of its own
   if (b.entries.some((e) => big.has(e.kind) && !(e.kind === 'item_gained' && e.data.told))) return false;
   if (b.entries.some((e) => (e.kind === 'interaction_result' || e.kind === 'interact_failed') && typeof e.data.text === 'string' && e.data.text)) return false;
@@ -211,14 +211,19 @@ export interface ResultQueueHandle {
  * card) and persisted per playthrough + viewer (resultQueue.ts): a tab switch, a reload or a reconnect keeps the
  * unread results, and a result once acknowledged never comes back.
  */
-export function useResultQueue(pid: string, who: string, view: GameView | null, logs: LogEntry[], heroIds: string[], nameOf: NameOf): ResultQueueHandle {
+export function useResultQueue(pid: string, who: string, view: GameView | null, logs: LogEntry[], heroIds: string[], nameOf: NameOf,
+  cursor: { seq: number | null; epoch: number } = { seq: null, epoch: 0 }): ResultQueueHandle {
   const t = useT();
   const key = storageKey(pid, who);
-  const [st, setSt] = useState<{ key: string; q: QueueState }>(() => ({ key, q: initialState(loadState(key), logs) }));
+  const [st, setSt] = useState<{ key: string; q: QueueState; epoch: number }>(() => ({ key, q: initialState(loadState(key), logs), epoch: cursor.epoch }));
   let q = st.q;
   if (st.key !== key) {
     q = initialState(loadState(key), logs);
-    setSt({ key, q });
+    setSt({ key, q, epoch: cursor.epoch });
+  } else if (staleFor(q, cursor.seq, st.epoch !== cursor.epoch)) {
+    // F09: the server's seq numbers started over (resume): open the queue again after what the client has now
+    q = { v: 1, start: st.epoch !== cursor.epoch ? maxSeq(logs) : Math.min(cursor.seq ?? 0, maxSeq(logs)), seen: [], saved: [] };
+    setSt({ key, q, epoch: cursor.epoch });
   }
   const enemyList = view?.enemies;
   const enemies = useMemo(() => new Set((enemyList ?? []).map((e) => e.id)), [enemyList]);
@@ -238,7 +243,7 @@ export function useResultQueue(pid: string, who: string, view: GameView | null, 
     setSt((cur) => {
       const next = acknowledge_(cur.q, b);
       saveState(cur.key, next);
-      return { key: cur.key, q: next };
+      return { ...cur, q: next };
     });
   }, []);
   return { shown, acknowledge };

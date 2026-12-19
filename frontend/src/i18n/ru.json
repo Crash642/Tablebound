@@ -1830,5 +1830,21 @@
   "gm.quest_fail_ask": "Провалить задание «{name}»? Это может закрыть часть развязок.",
   "gm.quest_fail_blocked": "Провалить нельзя: {reason}",
   "gm.quest_fail_reason.unknown": "сервер не разрешает провал этого задания сейчас",
-  "phone.dead_revive_closed": "Ваш герой пал. Воскрешение сейчас недоступно: {reason} (осталось попыток: {n})."
+  "phone.dead_revive_closed": "Ваш герой пал. Воскрешение сейчас недоступно: {reason} (осталось попыток: {n}).",
+  "log.enemy_out_of_reach": "{name} вне досягаемости — больше не участвует в бою",
+  "log.combat_ended": "Бой окончен",
+  "log.combat_ended_out_of_reach": "Бой окончен: оставшиеся враги недосягаемы",
+  "errors.play.unknown_object": "Такого объекта здесь не видно",
+  "errors.play.no_ally": "Рядом нет живого союзника, который мог бы помочь",
+  "errors.play.not_here": "Павший герой не в этой сцене",
+  "errors.play.alive": "Герой жив",
+  "errors.play.permadeath": "В этой игре смерть окончательна",
+  "revive.reason.alive": "герой жив",
+  "revive.reason.permadeath": "смерть окончательна",
+  "revive.reason.game_over": "игра окончена",
+  "revive.reason.no_revives_left": "попыток больше нет",
+  "revive.reason.no_ally": "рядом нет живого союзника",
+  "revive.reason.not_here": "павший герой не в этой сцене",
+  "revive.reason.revive_unavailable": "здесь нельзя провести воскрешение",
+  "phone.dead_no_revive": "Ваш герой пал. Воскрешение в этой игре невозможно: {reason}."
 }

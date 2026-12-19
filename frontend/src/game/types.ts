@@ -130,7 +130,14 @@ export interface PauseView {
 }
 
 /** F07: the server's verdict on reviving a fallen hero. */
-export interface ReviveState { available: boolean; reason: string | null; attempts_left: number }
+export interface ReviveState {
+  available: boolean;
+  /** false: never possible in this game (permadeath, a solo party with no ally) */
+  possible?: boolean;
+  /** alive | permadeath | game_over | no_revives_left | no_ally | not_here | revive_unavailable | null */
+  reason: string | null;
+  attempts_left: number;
+}
 
 export interface ExitView {
   transition: string;

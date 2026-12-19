@@ -201,7 +201,7 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
   const myDialogue = !!view.world?.dialogue && heroIds.includes(view.world.dialogue.hero);
   // §2/§3.1: one ordered queue of server-confirmed results (hero → enemy turn → …). F04: its state lives here, in the
   // panel that stays mounted, and is kept per playthrough + viewer: the map tab only shows it
-  const queue = useResultQueue(view.id, view.viewer ?? (heroIds.length ? [...heroIds].sort().join('+') : 'none'), view, g.logs, heroIds, nameOf);
+  const queue = useResultQueue(view.id, view.viewer ?? (heroIds.length ? [...heroIds].sort().join('+') : 'none'), view, g.logs, heroIds, nameOf, g.logCursor);
   const rollQueue = <ResultQueue view={view} logs={g.logs} heroIds={heroIds} nameOf={nameOf} waiting={rolling && !view.pending} queue={queue} />;
   const unreadResults = queue.shown.filter((b) => !isMinor(b)).length;
   const interactions = (

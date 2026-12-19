@@ -20,6 +20,8 @@ export interface GameHandle {
   error: ApiError | null;
   live: LiveStatus;
   logs: LogEntry[];
+  /** F09: the server's log cursor (newest seq it delivered) and how many times the seq numbers started over */
+  logCursor: { seq: number | null; epoch: number };
   busy: boolean;
   lastError: { code: string; message: string } | null;
   refresh: () => Promise<boolean>;
@@ -47,6 +49,7 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
   const [error, setError] = useState<ApiError | null>(null);
   const [live, setLive] = useState<LiveStatus>('connecting');
   const [logs, setLogs] = useState<LogEntry[]>([]);
+  const [logCursor, setLogCursor] = useState<{ seq: number | null; epoch: number }>({ seq: null, epoch: 0 });
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [lastError, setLastError] = useState<{ code: string; message: string } | null>(null);
@@ -111,6 +114,7 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
     setLobbyState('unknown');
     setLobbyError(null);
     setLogs([]);
+    setLogCursor({ seq: null, epoch: 0 });
     if (!pid) return;
     void refresh();
     return subscribe(pid, {
@@ -123,6 +127,11 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
       onMessage: (m) => {
         if (m.type === 'hello') setHello({ role: m.role, device_id: m.device_id, seat_id: m.seat_id });
         else if (m.type === 'view') {
+          // F09: after a resume the seq numbers start over — the seq:kind dedupe would drop the new entries
+          if (m.log_reset) setLogs([]);
+          if (m.log_reset || typeof m.log_seq === 'number') {
+            setLogCursor((c) => ({ seq: typeof m.log_seq === 'number' ? m.log_seq : c.seq, epoch: m.log_reset ? c.epoch + 1 : c.epoch }));
+          }
           addLogs(m.log);
           accept({ id: pid, mode: m.view?.mode ?? '', test: false, status: m.status, revision: m.revision, state: m.view, campaign_id: '', campaign_version: 0 });
         } else if (m.type === 'lobby') setLobby(m.lobby);
@@ -157,5 +166,5 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
     }
   }, [accept, addLogs, refresh]);
 
-  return { data, lobby: lb, lobbyState, lobbyError, hello, error, live, logs, busy, lastError, refresh, refreshLobby, command, clearError: () => setLastError(null) };
+  return { data, lobby: lb, lobbyState, lobbyError, hello, error, live, logs, logCursor, busy, lastError, refresh, refreshLobby, command, clearError: () => setLastError(null) };
 }

@@ -38,9 +38,18 @@ describe('F07 revive', () => {
     const closed = deadNotice(hero({ revive: { available: false, reason: 'revive_unavailable', attempts_left: 2 } }), 'lenient', t);
     expect(closed.revivable).toBe(false);
     expect(closed.reason).toBe('revive_unavailable');
-    expect(closed.text).toContain(t('errors.play.revive_unavailable'));
+    expect(closed.text).toContain(t('revive.reason.revive_unavailable'));
     const spent = deadNotice(hero({ revive: { available: false, reason: 'no_revives_left', attempts_left: 0 } }), 'lenient', t);
     expect(spent.text).toBe(t('phone.dead'));
+  });
+
+  it('possible=false (permadeath, solo without an ally) never offers it; solo says why', () => {
+    const solo = deadNotice(hero({ revive: { available: false, possible: false, reason: 'no_ally', attempts_left: 1 } }), 'lenient', t);
+    expect(solo.revivable).toBe(false);
+    expect(solo.text).toContain(t('revive.reason.no_ally'));
+    expect(deadNotice(hero({ revive: { available: false, possible: false, reason: 'permadeath', attempts_left: 0 } }), 'permadeath', t).text).toBe(t('phone.dead'));
+    for (const r of ['alive', 'permadeath', 'game_over', 'no_revives_left', 'no_ally', 'not_here', 'revive_unavailable']) expect(t(`revive.reason.${r}`)).not.toBe(`revive.reason.${r}`);
+    expect(t('errors.play.unknown_object')).not.toBe('errors.play.unknown_object');
   });
 
   it('an older server (only revive_left) keeps the old notice; permadeath never offers it', () => {

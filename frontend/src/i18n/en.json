@@ -1808,5 +1808,21 @@
   "gm.quest_fail_ask": "Fail the quest «{name}»? Some endings may close.",
   "gm.quest_fail_blocked": "Cannot be failed: {reason}",
   "gm.quest_fail_reason.unknown": "the server does not allow failing this quest now",
-  "phone.dead_revive_closed": "Your hero has fallen. A revival is not possible now: {reason} ({n} attempts left)."
+  "phone.dead_revive_closed": "Your hero has fallen. A revival is not possible now: {reason} ({n} attempts left).",
+  "log.enemy_out_of_reach": "{name} is out of reach — no longer in the fight",
+  "log.combat_ended": "The fight is over",
+  "log.combat_ended_out_of_reach": "The fight is over: the remaining enemies are out of reach",
+  "errors.play.unknown_object": "No such object can be seen here",
+  "errors.play.no_ally": "No living ally is close enough to help",
+  "errors.play.not_here": "The fallen hero is not in this scene",
+  "errors.play.alive": "The hero is alive",
+  "errors.play.permadeath": "Death is permanent in this game",
+  "revive.reason.alive": "the hero is alive",
+  "revive.reason.permadeath": "death is permanent",
+  "revive.reason.game_over": "the game is over",
+  "revive.reason.no_revives_left": "no attempts left",
+  "revive.reason.no_ally": "no living ally nearby",
+  "revive.reason.not_here": "the fallen hero is not in this scene",
+  "revive.reason.revive_unavailable": "a revival cannot be done here",
+  "phone.dead_no_revive": "Your hero has fallen. A revival is not possible in this game: {reason}."
 }

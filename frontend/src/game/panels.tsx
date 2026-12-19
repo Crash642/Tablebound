@@ -663,6 +663,11 @@ export function gmFailState(q: QuestView): { allowed: boolean; reason: string | 
 export function deadNotice(hero: CharView, deathMode: string | undefined, t: (k: string, p?: Record<string, string | number>) => string): { text: string; revivable: boolean; reason: string | null } {
   const rv: ReviveState | null | undefined = hero.revive;
   if (rv) {
+    // possible=false: never in this game (permadeath, or a solo party with nobody to help)
+    if (rv.possible === false) {
+      const r = rv.reason && rv.reason !== 'permadeath' && rv.reason !== 'game_over' ? tOr(t, `revive.reason.${rv.reason}`, rv.reason) : '';
+      return { text: r ? t('phone.dead_no_revive', { reason: r }) : t('phone.dead'), revivable: false, reason: rv.reason };
+    }
     if (rv.available) return { text: t('phone.dead_revivable', { n: rv.attempts_left }), revivable: true, reason: null };
     const why = rv.reason ? tOr(t, `revive.reason.${rv.reason}`, errorText({ code: `play.${rv.reason}`, message: rv.reason })) : '';
     return { text: rv.attempts_left > 0 && why ? t('phone.dead_revive_closed', { reason: why, n: rv.attempts_left }) : t('phone.dead'), revivable: false, reason: rv.reason };
@@ -805,6 +810,9 @@ export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: stri
     case 'trap_found': return t('log.trap_found', { hero: n(d.hero) });
     case 'revived': return t('log.revived', { who: n(d.target) });
     case 'revive_failed': return t('log.revive_failed', { who: n(d.target) });
+    // F08: an enemy nobody can reach any more leaves the fight; a fight with only such enemies ends
+    case 'enemy_out_of_reach': return t('log.enemy_out_of_reach', { name: typeof d.name === 'string' && d.name ? d.name : n(d.enemy) });
+    case 'combat_ended': return t(d.reason === 'out_of_reach' ? 'log.combat_ended_out_of_reach' : 'log.combat_ended');
     case 'item_delivered': return t('log.item_delivered', { hero: n(d.hero), item: item(d.item, d.item_name) });
     // F03: an item handed over (remove_item) — the inverse of item_gained
     case 'item_removed': {
