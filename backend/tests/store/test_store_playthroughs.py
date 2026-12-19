@@ -263,3 +263,57 @@ def test_c_srv_05_refusals_at_one_revision_are_bounded_and_a_payload_is_capped(p
     assert rows <= 1 + 5
     with pytest.raises(ValidationError):
         cmd("inc", 1, blob="x" * (mod.PAYLOAD_MAX_BYTES + 1))
+
+
+
+def test_c_srv_10_startup_tidy_drops_only_what_nothing_can_use(plays):
+    """C-SRV-10: used/expired codes, revoked devices of closed games, long-abandoned never-saved playthroughs and
+    never-started lobbies, and old projector-table records go; a save, its playthrough, a started game and a
+    recent lobby stay."""
+    from datetime import datetime, timedelta, timezone
+
+    from sqlalchemy import func, select
+
+    from app.play import db as play_db
+    from app.play.db import DeviceRow, InviteRow, LobbyRow
+    from app.play.housekeeping import tidy_on_startup
+    from app.storage.db import Base as TableBase, CommandRow
+    from app.store.db import PlaythroughRow
+
+    store = plays.store
+    play_db.create_all(store.engine)
+    TableBase.metadata.create_all(store.engine)
+    now = datetime.now(timezone.utc)
+    old, fresh = (now - timedelta(days=40)).isoformat(timespec="milliseconds"), now.isoformat(timespec="milliseconds")
+    saved, abandoned, recent, lobby_old, lobby_new = (new(plays)["id"] for _ in range(5))
+    plays.save_and_finish(saved)
+    plays.exit_unsaved(abandoned)
+    plays.exit_unsaved(recent)
+    with store.sm() as db:
+        for pid in (saved, abandoned, lobby_old):
+            db.get(PlaythroughRow, pid).updated_at = old
+        db.add(LobbyRow(playthrough_id=lobby_old, settings_json="{}", status="open", revision=0, created_at=old, updated_at=old))
+        db.add(LobbyRow(playthrough_id=lobby_new, settings_json="{}", status="open", revision=0, created_at=fresh, updated_at=fresh))
+        db.add(InviteRow(code_hash="used", playthrough_id=lobby_new, role="hero", expires_at=fresh, used=1))
+        db.add(InviteRow(code_hash="expired", playthrough_id=lobby_new, role="hero",
+                         expires_at=(now - timedelta(minutes=5)).isoformat(timespec="seconds"), used=0))
+        db.add(InviteRow(code_hash="live", playthrough_id=lobby_new, role="hero",
+                         expires_at=(now + timedelta(minutes=5)).isoformat(timespec="seconds"), used=0))
+        db.add(DeviceRow(id="dev-gone", playthrough_id=saved, role="hero", name="t", token_hash="a", created_at=old, revoked=1))
+        db.add(DeviceRow(id="dev-keep", playthrough_id=saved, role="hero", name="t", token_hash="b", created_at=old, revoked=0))
+        db.add(DeviceRow(id="dev-live", playthrough_id=lobby_new, role="hero", name="t", token_hash="c", created_at=fresh, revoked=1))
+        db.add(CommandRow(session_id="table", command_id="old", type="x", revision=1, result_json="{}", created_at=old,
+                          payload_hash="h", initiator="gm"))
+        db.add(CommandRow(session_id="table", command_id="new", type="x", revision=2, result_json="{}", created_at=fresh,
+                          payload_hash="h", initiator="gm"))
+        db.commit()
+    out = tidy_on_startup(store, now)
+    assert out == {"invites": 2, "devices": 1, "playthroughs": 2, "table_commands": 1}
+    with store.sm() as db:
+        ids = set(db.scalars(select(PlaythroughRow.id)))
+        assert ids == {saved, recent, lobby_new}                 # the save, a fresh exit, a fresh lobby
+        assert set(db.scalars(select(InviteRow.code_hash))) == {"live"}
+        assert set(db.scalars(select(DeviceRow.id))) == {"dev-keep", "dev-live"}
+        assert db.scalar(select(func.count()).select_from(CommandRow)) == 1
+    assert [s["playthrough_id"] for s in plays.list_saves()] == [saved]
+    assert tidy_on_startup(store, now) == {"invites": 0, "devices": 0, "playthroughs": 0, "table_commands": 0}

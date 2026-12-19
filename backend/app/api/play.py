@@ -40,6 +40,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.play import db as play_db
+from app.play.housekeeping import tidy_on_startup
 from app.play.hub import PROTOCOL, PConn, PlayHub, render
 from app.play.lobby import Forbidden, Lobby
 from app.play.principal import PIN_TTL, Pairing, PlayEngine, PlayPrincipal, command_policy, resolver
@@ -121,6 +122,7 @@ class PlayService:
         # app start (once per create_app): no autosave, so unsaved progress and editor tests do not survive
         self.plays.purge_tests_on_startup()
         self.plays.close_unsaved_on_startup()
+        tidy_on_startup(store)                  # C-SRV-10: drop rows nothing can use any more (never a save)
         self.pairing = Pairing(store)
         self.lobby = Lobby(store, self.plays)
         self.hub = PlayHub(self.plays, self._lobby_view_or_none)
