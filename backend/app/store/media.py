@@ -409,6 +409,31 @@ def get_file(store: Store, asset_id: str) -> tuple[Path, str]:
     return path, row.mime
 
 
+def scene_art_withheld(store: Store, playthrough_id: str, asset_id: str) -> bool:
+    """C-SRV-09: a hero's phone gets the background art of a map only once its playthrough has entered a scene drawn
+    on it (the fog hides an unexplored part of a seen map; an unseen scene's whole picture stays on the computer).
+    Map art of other campaigns and loose map assets are withheld from a phone too. Other kinds are never withheld."""
+    from app.store.db import CampaignVersionRow, PlaythroughRow
+
+    ensure_tables(store)
+    with store.sm() as db:
+        row = db.get(MediaAssetRow, asset_id)
+        if row is None or row.kind != "map":
+            return False
+        pt = db.get(PlaythroughRow, playthrough_id)
+        ver = db.get(CampaignVersionRow, (pt.campaign_id, pt.campaign_version)) if pt is not None else None
+        if pt is None or ver is None:
+            return True
+        version, state = json.loads(ver.data_json), json.loads(pt.state_json)
+    entered = set((state.get("scenes") or {}).keys())
+    maps = version.get("maps") or {}
+    for sc in (version.get("campaign") or {}).get("scenes") or []:
+        m = maps.get(f"{sc.get('map_id')}@{sc.get('map_version')}") or {}
+        if m.get("image") == asset_id and sc.get("id") in entered:
+            return False
+    return True
+
+
 def credits(store: Store) -> list[dict[str, Any]]:
     """Attribution lines grouped per author + licence (what a Credits/NOTICE screen shows)."""
     ensure_tables(store)

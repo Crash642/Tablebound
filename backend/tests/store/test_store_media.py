@@ -255,3 +255,53 @@ def test_a_view_names_only_icons_the_pack_really_has(store, tmp_path):
     media.import_pack(store, good_pack(tmp_path))
     after = plays.role_view({}, {}, aud)["names"]
     assert after["a"]["icon"] == "icon.item.a" and after["m"]["icon"] is None
+
+
+
+def test_c_srv_09_a_hero_phone_gets_map_art_only_for_entered_scenes(published, monkeypatch, tmp_path):
+    """C-SRV-09: the background of a scene the playthrough never entered (or of another campaign's map) is not
+    served to a hero's phone over the LAN; the scene it is in is; other kinds and the computer are unaffected."""
+    from app.store.db import CampaignVersionRow, PlaythroughRow
+    from app.store.playthroughs import Playthroughs
+
+    from .helpers import fake_init, fake_reducer
+
+    seen, unseen = png(), png(color=b"\x00\xff\x00")
+    pack = make_pack(tmp_path / "pack", {"m/seen.png": seen, "m/unseen.png": unseen, "icons/a.png": png()}, [
+        entry("map.hall.bg", "m/seen.png", seen, kind="map"), entry("map.cellar.bg", "m/unseen.png", unseen, kind="map"),
+        entry("icon.item.a", "icons/a.png", png())])
+    media.import_pack(published, pack)
+    pid = Playthroughs(published, reducer=fake_reducer, initializer=fake_init).create("camp.one", 1, "gm")["id"]
+    with published.sm() as db:                   # the version's scene s1 is drawn on map.hall with this background
+        v = db.get(CampaignVersionRow, ("camp.one", 1))
+        data = json.loads(v.data_json)
+        for m in data["maps"].values():
+            m["image"] = "map.hall.bg"
+        data["campaign"]["scenes"].append({"id": "s2", "map_id": "map.cellar", "map_version": 1, "name": "Погреб"})
+        data["maps"]["map.cellar@1"] = {"id": "map.cellar", "image": "map.cellar.bg"}
+        v.data_json = json.dumps(data)
+        db.commit()
+
+    class Dev:
+        kind, device_id, playthrough_id, role = "hero", "dev1", pid, None
+
+    app = FastAPI()
+    app.include_router(api_media.build_router(published, lambda request: None, play_principal=lambda request: Dev()))
+
+    async def lan_app(scope, receive, send):
+        scope["tabletop_lan"] = True
+        await app(scope, receive, send)
+    phone = TestClient(lan_app)
+    assert phone.get("/api/v2/media/map.hall.bg").status_code == 200        # the scene it stands in
+    assert phone.get("/api/v2/media/map.cellar.bg").status_code == 404      # never entered: same as unknown
+    assert phone.get("/api/v2/media/icon.item.a").status_code == 200        # other kinds: unaffected
+    with published.sm() as db:                   # the party enters s2: its art is served from then on
+        r = db.get(PlaythroughRow, pid)
+        st = json.loads(r.state_json)
+        st["scenes"]["s2"] = {"entered": True}
+        r.state_json = json.dumps(st)
+        db.commit()
+    assert phone.get("/api/v2/media/map.cellar.bg").status_code == 200
+    Dev.kind = "gm_remote"
+    assert media.scene_art_withheld(published, "no-such-playthrough", "map.cellar.bg")
+    assert _client(published, role="gm").get("/api/v2/media/map.cellar.bg").status_code == 200   # the computer

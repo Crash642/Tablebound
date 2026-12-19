@@ -84,6 +84,11 @@ def build_router(store: Store, principal: Callable[[Request], Any],
     def media_file(asset_id: str, request: Request):
         if (denied := lan_device_missing(request)) is not None:
             return denied
+        dev = play_principal(request) if is_lan(request.scope) else None
+        pid = getattr(dev, "playthrough_id", None)
+        if getattr(dev, "kind", None) == "hero" and pid \
+                and media.scene_art_withheld(store, pid, asset_id):
+            return _err(404, "unknown_media", "Медиа не найдено")     # C-SRV-09: same answer as an unknown id
         try:
             path, mime = media.get_file(store, asset_id)
         except StoreError as e:
