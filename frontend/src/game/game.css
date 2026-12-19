@@ -68,6 +68,18 @@
 .gm-dot.is-npc { background: #e5bc77; }
 .gm-dot.is-enemy { background: #e0524b; }
 .gm-dot.is-secret { background: transparent; border: 1px dashed #9aa; border-radius: 2px; }
+.gm-dot.is-obj { background: #9aa4b2; border-radius: 2px; }
+.gm-dot.is-secret.is-npc, .gm-dot.is-secret.is-enemy, .gm-dot.is-secret.is-obj { opacity: .55; border: 1px dashed #cfd6de; }
+/* D3: «В этой сцене» rows and the «Ведение сцены» cards */
+.gm-in-scene li { padding: 0; }
+.gm-in-scene-row { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; padding: 4px 6px; }
+.gm-kit h5 { margin: 10px 0 6px; font-family: Georgia, "Times New Roman", serif; font-size: 14px; font-weight: 600; letter-spacing: .02em; color: #e8d9b8; }
+.gm-kit-card { border: 1px solid rgba(232, 217, 184, .18); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; background: rgba(255, 255, 255, .03); }
+.gm-kit-card ul { margin: 4px 0 8px; padding-left: 16px; }
+.gm-kit-card.spent { opacity: .6; }
+.quest-bar { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .1); margin: 4px 0; overflow: hidden; }
+.quest-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #c9a84a, #f0d890); }
+.g-gm.d3 .card-section > h4 { font-family: Georgia, "Times New Roman", serif; letter-spacing: .02em; }
 .gm-bottom { display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: #0f1b22; border-top: 1px solid #2c3f49; min-height: 48px; }
 .gm-bottom .turn-label { color: #9bb; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
 .gm-turns { display: flex; gap: 6px; flex: 1; margin: 0; padding: 0; list-style: none; overflow-x: auto; }

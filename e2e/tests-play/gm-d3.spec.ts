@@ -139,6 +139,31 @@ for (const [cid, title] of [['witches', 'Ведьмы'], ['shadow_kingdom', 'Ц�
     await expect(page.getByTestId('gm-request-count')).toHaveText('0');
     await shots(page, `d3-${cid}-03-explore`);
 
+    // «Ведение сцены» (C-FTS-03/04): the scene's prepared triggers in words, a spent one cannot fire again; no raw ids
+    const vk = await view(request, pid);
+    const trigs = vk.remote?.triggers ?? [];
+    await page.getByTestId('gm-right').getByRole('tab', { name: 'Сцена' }).click();
+    const kit = page.getByTestId('gm-scene-kit');
+    await expect(kit).toBeVisible();
+    for (const tr of trigs) {
+      await expect(page.getByTestId(`gm-trigger-card-${tr.id}`)).toBeVisible();
+      if (tr.used && tr.once !== false) await expect(page.getByTestId(`gm-trigger-${tr.id}`)).toBeDisabled();
+      expect(await kit.innerText()).not.toContain(tr.id);
+    }
+    for (const n of vk.npcs.filter((c) => c.pos.scene === vk.scene?.id)) await expect(page.getByTestId(`gm-npc-card-${n.id}`)).toBeVisible();
+    // «Имена» on the GM map (default on), the list «В этой сцене» shows an entity on the map and opens its card
+    await expect(page.getByTestId('gm-names')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('gm-names').click();
+    await expect(page.getByTestId('gm-names')).toHaveAttribute('aria-pressed', 'false');
+    await page.getByTestId('gm-names').click();
+    await page.getByTestId('gm-left').getByRole('tab', { name: 'Сюжет' }).click();
+    const row = page.getByTestId('gm-scene-list').locator('button').first();
+    await expect(row).toBeVisible();
+    await row.click();
+    await expect(page.getByTestId('gm-selected')).toBeVisible();
+    await shots(page, `d3-${cid}-03b-scene-kit`);
+    await page.getByTestId('gm-right').getByRole('tab', { name: 'Действия' }).click();
+
     // a dialogue with the nearest prepared NPC: the GM enters the spoken choice, the engine applies it once
     const v1 = await view(request, pid);
     const me = v1.heroes.find((h) => h.id === 'h1')!;
@@ -165,6 +190,20 @@ for (const [cid, title] of [['witches', 'Ведьмы'], ['shadow_kingdom', 'Ц�
     // the phone (or a second click) answering the same step late is refused by the server
     const late = await send(request, pid, 'dialogue_choose', { session: d.session, step: Number(d.step), option: opt.id }, token);
     expect(await refused(late)).toBe(true);
+
+    // the GM fails an active quest from the desktop: the server records it once
+    for (let i = 0; i < 4 && (await view(request, pid)).world?.dialogue; i++) {
+      const w = (await view(request, pid)).world!.dialogue!;
+      await send(request, pid, 'dialogue_choose', { session: w.session, step: Number(w.step), option: w.options.find((o) => o.available !== false)!.id }, token);
+    }
+    for (let i = 0; i < 6 && (await view(request, pid)).pause; i++) await send(request, pid, 'ack', { hero: null, accept: true });
+    const q = (await view(request, pid)).quests.find((x) => (x.status ?? 'active') === 'active' && !x.secret);
+    if (q) {
+      await page.getByTestId('gm-left').getByRole('tab', { name: 'Сюжет' }).click();
+      await page.getByTestId(`quest-fail-${q.id}`).click();
+      await expect.poll(async () => (await view(request, pid)).quests.find((x) => x.id === q.id)?.status).toBe('failed');
+      await expect(page.getByTestId(`quest-fail-${q.id}`)).toHaveCount(0);
+    }
 
     // the public table view: no GM state, no requests, no private hero data
     const display = await page.context().newPage();

@@ -14,13 +14,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { useT } from '../i18n';
 import { Board, cellAt } from './Board';
 import { useDefs } from './names';
+import { ResultQueue } from './results';
 import { LastCheck, PhysicalRoll } from './rolls';
 import {
-  CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, LogList, OutcomeCard, PausePanel, QuestList, Statuses, Tabs, turnState, TurnBanner,
+  CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, LogList, OutcomeCard, PausePanel, QuestList, Statuses, Tabs, tOr, turnState, TurnBanner,
 } from './panels';
 import { SessionMenu, useEscapeMenu } from './SessionMenu';
 import { loadTableSettings, patchTableSettings } from './settings';
-import type { CharView, GameView } from './types';
+import type { CharView, GameView, ObjView } from './types';
 import type { GameHandle } from './useGame';
 
 interface PoolState { order?: string[]; cursor?: number; used?: string[]; exhausted?: boolean }
@@ -87,6 +88,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const [tray, setTray] = useState<Tray>(null);
   const [fold, setFold] = useState(loadFold);
   const [fog, setFog] = useState<'veil' | 'none'>('veil');
+  const [names, setNames] = useState(true);
   const [blackout, setBlackout] = useState(() => loadTableSettings(pid).blackout ?? false);
   const [attackIdx, setAttackIdx] = useState(0);
   const view = g.data?.state ?? null;
@@ -122,6 +124,10 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const manual = view.enemy_control === 'manual';
   const selChars = sel ? cellAt(view, sel.x, sel.y).chars : [];
   const selHero = selChars.find((c) => c.side === 'hero' && c.alive);
+  // C-FTS-16: «Идти» only to a cell the server lists as a legal move for the hero entered at this computer
+  const legalCells: [number, number][] = localHero ? view.legal_moves_by_hero?.[localHero.id] ?? [] : [];
+  const selLegal = !!sel && selChars.length === 0 && legalCells.some(([x, y]) => x === sel.x && y === sel.y);
+  const failQuest = (id: string) => void cmd('gm_quest_fail', { quest: id });
   const atk = activeEnemy?.attacks?.some((x) => x.index === attackIdx) ? attackIdx : activeEnemy?.attacks?.[0]?.index ?? 0;
 
   const toggleBlackout = () => {
@@ -166,7 +172,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
               { key: 'entity', label: t('gm.tab.entity') },
             ]} />
             <div className="gm-side-body">
-              {left === 'story' && <StoryInfo view={view} nameOf={nameOf} />}
+              {left === 'story' && <StoryInfo view={view} nameOf={nameOf} onPick={pick} onFail={failQuest} busy={g.busy} />}
               {left === 'group' && <>
                 {view.heroes.map((h) => <HeroSheet key={h.id} me={h} nameOf={nameOf} compact />)}
                 <h4>{t('gm.tab.enemies')}</h4>
@@ -181,13 +187,14 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
           <div className="gm-map-toolbar">
             <TurnBanner view={view} />
             <span className="grow" />
+            <button aria-pressed={names} onClick={() => setNames((n) => !n)} title={t('gm.names_hint')} data-testid="gm-names">{t('gm.names')}</button>
             <div className="row" role="group" aria-label={t('gm.fog')}>
               <button aria-pressed={fog === 'veil'} onClick={() => setFog((f) => (f === 'veil' ? 'none' : 'veil'))} title={t('gm.fog_hint')} data-testid="gm-fog">
                 {fog === 'veil' ? t('gm.fog_on') : t('gm.fog_off')}
               </button>
             </div>
           </div>
-          <Board view={view} selected={sel} activeId={active} onCell={pick} gmFog={fog} />
+          <Board view={view} selected={sel} activeId={active} onCell={pick} gmFog={fog} names={names} legal={localHero ? legalCells : undefined} />
           <div className="gm-map-caption muted small">
             <span><i className="gm-dot" />{t('gm.legend.heroes')}</span>
             <span><i className="gm-dot is-npc" />{t('gm.legend.npcs')}</span>
@@ -209,6 +216,8 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
             ]} />
             <div className="gm-side-body">
               <ErrorLine err={g.lastError} onClose={g.clearError} />
+              {/* §2: the same ordered result queue as the players see — every hero's and enemy's result, one at a time */}
+              <ResultQueue key={view.id} view={view} logs={g.logs} heroIds={view.heroes.map((h) => h.id)} nameOf={nameOf} waiting={false} />
               {right === 'action' && <>
                 {ctx === 'event' && view.pause && <PausePanel view={view} heroIds={[]} gm cmd={cmd} logs={g.logs} host busy={g.busy} />}
                 {ctx === 'event' && !view.pause && view.world?.narrative && <p className="narrative" data-testid="gm-narrative">{view.world.narrative.text}</p>}
@@ -251,7 +260,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
                   <section className="card-section" data-testid="gm-hero-turn">
                     <h4>{t('gm.hero_turn', { name: localHero.name })}</h4>
                     <p className="muted small">{t('gm.hero_turn_hint')}</p>
-                    <CellActions view={view} hero={localHero} cell={sel} legal={!!sel && selChars.length === 0} cmd={cmd} canAct={turnState(view, localHero.id, g.busy).canAct} nameOf={nameOf} />
+                    <CellActions view={view} hero={localHero} cell={sel} legal={selLegal} cmd={cmd} canAct={turnState(view, localHero.id, g.busy).canAct} nameOf={nameOf} />
                     {(() => { const r = turnState(view, localHero.id).reason; return r && r !== 'over' ? <p className="muted small" data-testid="end-blocked">{t(`play.end_blocked.${r}`)}</p> : null; })()}
                     <button className="primary" disabled={!turnState(view, localHero.id, g.busy).canEnd} onClick={() => void cmd('end_turn', { hero: localHero.id })} data-testid="end-turn">{t('play.end_turn')}</button>
                   </section>
@@ -276,6 +285,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
               {right === 'scene' && (
                 <section className="card-section" data-testid="gm-scene-panel">
                   <h4>{view.scene?.name ?? '—'}</h4>
+                  <SceneKit view={view} g={g} nameOf={nameOf} onPick={pick} />
                   {view.scene?.atmosphere && <p className="muted">{t('gm.atmosphere', { name: view.scene.atmosphere })}</p>}
                   <p className="muted small">{t('gm.explored', { n: view.scene?.explored.length ?? 0 })}</p>
                   <p className="muted small">{t('gm.fog_hint')}</p>
@@ -347,7 +357,7 @@ function TurnOrder({ view }: { view: GameView }) {
   );
 }
 
-function StoryInfo({ view, nameOf }: { view: GameView; nameOf: ReturnType<typeof useDefs> }) {
+function StoryInfo({ view, nameOf, onPick, onFail, busy }: { view: GameView; nameOf: ReturnType<typeof useDefs>; onPick: (x: number, y: number) => void; onFail: (id: string) => void; busy: boolean }) {
   const t = useT();
   const narrative = view.world?.narrative?.text ?? (view.pause?.text || null);
   return (
@@ -355,8 +365,9 @@ function StoryInfo({ view, nameOf }: { view: GameView; nameOf: ReturnType<typeof
       {narrative && <section className="card-section"><h4>{t('gm.story_now')}</h4><p className="narrative" data-testid="gm-story-text">{narrative}</p></section>}
       <section className="card-section">
         <h4>{t('play.tab.quests')}</h4>
-        <QuestList view={view} />
+        <QuestList view={view} onFail={onFail} busy={busy} />
       </section>
+      <InScene view={view} onPick={onPick} />
       <section className="card-section" data-testid="gm-party-summary">
         <h4>{t('gm.tab.group')}</h4>
         <ul className="mini-list">
@@ -369,6 +380,77 @@ function StoryInfo({ view, nameOf }: { view: GameView; nameOf: ReturnType<typeof
         </ul>
       </section>
     </>
+  );
+}
+
+/** «В этой сцене»: who and what stands on this scene — a click shows it on the map and opens its card. */
+function InScene({ view, onPick }: { view: GameView; onPick: (x: number, y: number) => void }) {
+  const t = useT();
+  const here = (c: CharView) => c.pos.scene === view.scene?.id && c.pos.x != null && c.pos.y != null;
+  const rows: { id: string; name: string; kind: 'npc' | 'enemy' | 'object'; x: number; y: number; hidden?: boolean }[] = [
+    ...view.npcs.filter(here).map((c) => ({ id: c.id, name: c.name, kind: 'npc' as const, x: c.pos.x!, y: c.pos.y!, hidden: c.hidden })),
+    ...view.enemies.filter((c) => here(c) && c.alive).map((c) => ({ id: c.id, name: c.name, kind: 'enemy' as const, x: c.pos.x!, y: c.pos.y!, hidden: c.hidden })),
+    ...view.objects.filter((o: ObjView) => o.x != null && o.y != null && !o.removed && o.kind === 'world_object')
+      .map((o) => ({ id: o.id, name: o.name, kind: 'object' as const, x: o.x!, y: o.y!, hidden: o.hidden })),
+  ];
+  if (!rows.length) return null;
+  return (
+    <section className="card-section" data-testid="gm-scene-list">
+      <h4>{t('gm.in_scene')}</h4>
+      <ul className="mini-list gm-in-scene">
+        {rows.map((r) => (
+          <li key={r.id}>
+            <button className="quiet gm-in-scene-row" onClick={() => onPick(r.x, r.y)} data-testid={`gm-in-scene-${r.id}`}>
+              <i className={`gm-dot${r.kind === 'npc' ? ' is-npc' : r.kind === 'enemy' ? ' is-enemy' : ' is-obj'}${r.hidden ? ' is-secret' : ''}`} />
+              <span className="grow">{r.name}</span>
+              {r.hidden && <span className="pill">{t('gm.hidden')}</span>}
+              <span aria-hidden="true">→</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** «Ведение сцены» (D3, C-FTS-03/04): the scene's prepared triggers in words — what each does, whether it already
+ * fired — with the engine's own gm_fire_trigger; the NPCs to find on the map. Nothing here edits the campaign. */
+function SceneKit({ view, g, nameOf, onPick }: { view: GameView; g: GameHandle; nameOf: ReturnType<typeof useDefs>; onPick: (x: number, y: number) => void }) {
+  const t = useT();
+  const triggers = view.remote?.triggers ?? [];
+  const npcs = view.npcs.filter((c) => c.pos.scene === view.scene?.id && c.pos.x != null && c.pos.y != null);
+  const opLine = (o: { op: string; name?: string | null; text?: string | null }) => {
+    const label = o.name ?? (o.text ? `«${o.text.length > 90 ? `${o.text.slice(0, 89)}…` : o.text}»` : null);
+    return label ? tOr(t, `gm.op.${o.op}`, t('gm.op.other')).replace('{name}', label) : tOr(t, `gm.op_bare.${o.op}`, t('gm.op_bare.other'));
+  };
+  return (
+    <div className="gm-kit" data-testid="gm-scene-kit">
+      <h5>{t('gm.kit.triggers')}</h5>
+      {triggers.length === 0 && <p className="muted small">{t('gm.kit.no_triggers')}</p>}
+      {triggers.map((tr) => {
+        const spent = !!tr.used && tr.once !== false;
+        return (
+          <article key={tr.id} className={`gm-kit-card${spent ? ' spent' : ''}`} data-testid={`gm-trigger-card-${tr.id}`}>
+            <header className="row">
+              <strong className="grow">{tr.object ? t('gm.kit.on_object', { name: tr.object }) : t(`gm.kit.source.${tr.source ?? 'other'}`)}</strong>
+              {spent && <span className="pill">{t('gm.kit.used')}</span>}
+            </header>
+            <ul className="muted small">{(tr.ops ?? []).map((o, i) => <li key={i}>{opLine(o)}</li>)}</ul>
+            <button disabled={g.busy || spent || !!view.pause || !!view.outcome} onClick={() => void g.command('gm_fire_trigger', { trigger: tr.id })}
+              data-testid={`gm-trigger-${tr.id}`}>{t('gm.kit.fire')}</button>
+          </article>
+        );
+      })}
+      {npcs.length > 0 && <>
+        <h5>{t('gm.kit.npcs')}</h5>
+        {npcs.map((c) => (
+          <article key={c.id} className="gm-kit-card" data-testid={`gm-npc-card-${c.id}`}>
+            <header className="row"><strong className="grow">{c.name}</strong>{c.class_id ? <span className="muted small">{nameOf(c.class_id).name}</span> : null}</header>
+            <button className="quiet" onClick={() => onPick(c.pos.x!, c.pos.y!)} data-testid={`gm-npc-show-${c.id}`}>{t('gm.kit.show')}</button>
+          </article>
+        ))}
+      </>}
+    </div>
   );
 }
 

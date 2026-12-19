@@ -107,7 +107,7 @@ export function Statuses({ list, nameOf }: { list: CharView['statuses']; nameOf:
 // ------------------------------------------------------------------ inventory
 
 /** Translation with a readable fallback for codes the catalog does not know (engine-supplied action names). */
-function tOr(t: (k: string, p?: Record<string, string | number>) => string, key: string, fallback: string): string {
+export function tOr(t: (k: string, p?: Record<string, string | number>) => string, key: string, fallback: string): string {
   const v = t(key);
   return v === key ? fallback.replace(/[_-]+/g, ' ') : v;
 }
@@ -629,7 +629,7 @@ export function ChallengesPanel({ view, heroIds, gm, cmd, busy }: { view: GameVi
 
 // ------------------------------------------------------------------ quests / team / log
 
-export function QuestList({ view, me }: { view: GameView; me?: string | null }) {
+export function QuestList({ view, me, onFail, busy }: { view: GameView; me?: string | null; onFail?: (id: string) => void; busy?: boolean }) {
   const t = useT();
   if (!view.quests.length) return <p className="muted" data-testid="quests-empty">{t('play.quests_empty')}</p>;
   return (
@@ -645,11 +645,21 @@ export function QuestList({ view, me }: { view: GameView; me?: string | null }) 
               {q.goal.instruction ?? tOr(t, `play.goal.${q.goal.type}`, '', ).replace('{target}', q.goal.target ?? '').replace(q.goal.count === 1 ? ' ×{count}' : '{count}', q.goal.count === 1 ? '' : String(q.goal.count))}
               {q.goal.done != null && q.goal.count > 1 && <span> · {q.goal.done}/{q.goal.count}</span>}
             </div>
-          ) : typeof q.count === 'number' && Array.isArray(q.progress) && <span className="muted"> {q.progress.length}/{q.count}</span>}
+          ) : null}
+          {q.goal && q.goal.done != null && q.goal.count > 1 ? (
+            <div className="quest-bar" role="progressbar" aria-valuemin={0} aria-valuemax={q.goal.count} aria-valuenow={q.goal.done}>
+              <i style={{ width: `${Math.min(100, (100 * q.goal.done) / q.goal.count)}%` }} />
+            </div>
+          ) : null}
+          {!q.goal && typeof q.count === 'number' && Array.isArray(q.progress) && <span className="muted"> {q.progress.length}/{q.count}</span>}
           {/* U08: the whole journal entry — what it is about, what to do next, what it changed */}
           {q.description && <p className="quest-desc" data-testid={`quest-desc-${q.id}`}>{q.description}</p>}
           {q.hint && <p className="quest-hint" data-testid={`quest-hint-${q.id}`}>{t('play.quest.hint', { hint: q.hint })}</p>}
           {q.done_text && <p className="quest-result" data-testid={`quest-result-${q.id}`}>{t('play.quest.result', { text: q.done_text })}</p>}
+          {/* D3/C-FTS-03: the GM may fail an active quest from the desktop (gm_quest_fail; the server decides) */}
+          {onFail && (q.status ?? 'active') === 'active' && (
+            <button className="quiet small" disabled={busy} onClick={() => onFail(q.id)} data-testid={`quest-fail-${q.id}`}>{t('gm.quest_fail')}</button>
+          )}
         </li>
       ))}
     </ul>

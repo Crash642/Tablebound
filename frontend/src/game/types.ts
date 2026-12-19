@@ -255,7 +255,9 @@ export interface GameView {
   // GM remote phone (app/play/hub.py remote_block)
   remote?: {
     events: { id: string; name: string; category?: string }[];
-    triggers: { id: string; source?: string }[];
+    /** D3/C-FTS-03: a prepared trigger of the current scene and what it does, in names (app/play/hub.py _trigger_info) */
+    triggers: { id: string; source?: string; once?: boolean; used?: boolean; object?: string | null;
+      ops?: { op: string; name?: string | null; text?: string | null; area?: string }[] }[];
     pause: { kind: string; id: string; awaiting: string[]; proposal?: string | null; data?: Record<string, unknown> } | null;
     enemy_control: 'auto' | 'manual' | null;
     enemy_control_requested: 'auto' | 'manual' | null;

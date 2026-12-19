@@ -51,11 +51,40 @@ def remote_block(version: dict, state: dict) -> dict:
     pause = state.get("pause")
     return {"events": [{"id": k, "name": d.get("name", k), "category": d.get("category")}
                        for k, d in sorted(defs.items()) if (d or {}).get("kind") == "event"],
-            "triggers": [{"id": t.get("id"), "source": t.get("source")} for t in scene.get("triggers", [])],
+            "triggers": [_trigger_info(t, scene, camp, defs, state) for t in scene.get("triggers", [])],
             "pause": {"kind": pause.get("kind"), "id": pause.get("id"), "awaiting": list(pause.get("awaiting") or [])}
             if isinstance(pause, dict) else None,
             "enemy_control": (state.get("enemy_control") or {}).get("mode"),
             "enemy_control_requested": (state.get("enemy_control") or {}).get("requested")}
+
+
+def _name(defs: dict, ref: Any) -> str | None:
+    d = defs.get(ref) if isinstance(ref, str) else None
+    return (d or {}).get("name") if isinstance(d, dict) else None
+
+
+def _trigger_info(t: dict, scene: dict, camp: dict, defs: dict, state: dict) -> dict:
+    """C-FTS-03/04: what a prepared trigger does, in names the GM can read (no internal ids on screen)."""
+    fired = ((state.get("world") or {}).get("triggers") or {}).get("fired") or {}
+    ops = []
+    for o in t.get("ops") or []:
+        k = o.get("op")
+        item: dict[str, Any] = {"op": k}
+        if k == "start_quest":
+            item["name"] = _name(defs, o.get("quest"))
+        elif k == "spawn_encounter":
+            item["name"] = _name(defs, o.get("encounter"))
+        elif k in ("give_item", "apply_effect", "remove_effect"):
+            item["name"] = _name(defs, o.get("item") or o.get("effect"))
+        elif k == "narrate":
+            item["text"] = ((camp.get("texts") or {}).get(o.get("text_id")) or "")[:160] or None
+        elif k == "reveal_area":
+            item["area"] = o.get("area")
+        ops.append(item)
+    obj = next((p for p in scene.get("placements") or [] if p.get("id") == t.get("object_id")), None)
+    return {"id": t.get("id"), "source": t.get("source"), "once": t.get("once", True),
+            "used": bool(fired.get(f"{scene.get('id')}:{t.get('id')}")),
+            "object": _name(defs, (obj or {}).get("ref")) if obj else None, "ops": ops}
 
 
 def _display(plays: Playthroughs) -> dict:
@@ -71,7 +100,8 @@ def render(plays: Playthroughs, who: PlayPrincipal, info: dict, state: dict, ver
            log: list[dict] | None = None) -> dict:
     aud = audience_of(who, info, state)
     view = plays.role_view(state, version, aud)
-    if who.kind == "gm_remote" and info["mode"] == "gm" and not info["test"]:
+    # the GM remote phone, and (D3, C-FTS-03) the GM at the computer: prepared triggers/events with readable names
+    if info["mode"] == "gm" and ((who.kind == "gm_remote" and not info["test"]) or (who.kind == "pc" and aud.kind == "gm")):
         view = dict(view, remote=remote_block(version, state))
     view = dict(view, display=_display(plays))     # D19/D22: the computer's shared display settings
     view = dict(view, table=table_block(plays, info["id"], state))   # D2: figures + placement (public, no secrets)

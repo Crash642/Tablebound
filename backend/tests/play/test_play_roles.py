@@ -41,10 +41,13 @@ def test_views_are_role_filtered_rest(env):
     gm = env.pc.get(f"{P}/{pid}/view").json()["view"]
     assert "state" in gm and "rng_seed" not in json.dumps(gm)
     assert "secretlurker" in json.dumps(gm) and SECRET in json.dumps(gm)          # the GM sees everything but the seed
+    assert isinstance(gm["remote"]["triggers"], list)               # D3: the GM at the computer gets the prepared kit
     v1 = env.lan.get(f"{P}/{pid}/view", headers=h1).json()["view"]
     v2 = env.lan.get(f"{P}/{pid}/view", headers=h2).json()["view"]
     assert v1["viewer"] == "h1" and v2["viewer"] == "h2"
     assert SECRET in json.dumps(v1)
+    for v in (v1, v2):
+        assert "remote" not in v
     for v in (v2,):
         blob = json.dumps(v)
         assert SECRET not in blob and "secretlurker" not in blob and "rng_seed" not in blob and "state" not in v
@@ -133,3 +136,18 @@ def test_no_gm_host_has_no_gm_powers(env):
         assert r.json()["error"]["code"] == "forbidden"
     r = env.cmd(env.pc, pid, "roll", hero="h1", check_id="chk-1", faces=[3, 3])
     assert r.status_code == 403
+
+
+def test_trigger_info_names_what_a_trigger_does():
+    from app.play.hub import _trigger_info
+    scene = {"id": "s1", "placements": [{"id": "door1", "ref": "ob.door"}]}
+    camp = {"texts": {"t.creak": "The door creaks."}}
+    defs = {"q.find": {"name": "Find the ring"}, "enc.wolves": {"name": "Wolves"}, "ob.door": {"name": "Old door"}}
+    t = {"id": "tr1", "source": "object", "object_id": "door1", "ops": [
+        {"op": "start_quest", "quest": "q.find"}, {"op": "spawn_encounter", "encounter": "enc.wolves"},
+        {"op": "narrate", "text_id": "t.creak"}, {"op": "reveal_area", "area": "hall"}]}
+    info = _trigger_info(t, scene, camp, defs, {"world": {"triggers": {"fired": {"s1:tr1": True}}}})
+    assert info["used"] is True and info["once"] is True and info["object"] == "Old door"
+    assert [o.get("name") or o.get("text") or o.get("area") for o in info["ops"]] == [
+        "Find the ring", "Wolves", "The door creaks.", "hall"]
+    assert _trigger_info(t, scene, camp, defs, {})["used"] is False

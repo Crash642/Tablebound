@@ -33,6 +33,8 @@ export interface BoardProps {
   /** D3: the GM's own map — hidden areas show under a translucent veil ('veil') or without fog marks at all ('none');
    * only this screen draws them, the public and hero views still draw closed fog */
   gmFog?: 'veil' | 'none';
+  /** D3: the GM's «Имена» switch — every figure's name under its token (never on the shared field) */
+  names?: boolean;
   /** D2: physical figures stand on the table — the shared field does not draw the heroes again */
   hideHeroes?: boolean;
   /** D2-08: a big event covers the table and the owner chose to let the grid step aside meanwhile */
@@ -114,7 +116,7 @@ const ZOOM_GUTTER = 54;
 /** Height of the zoom buttons' column from the bottom edge (6 px + 3 × 44 px + gaps), plus a little air. */
 const ZOOM_STACK = 150;
 
-export function Board({ view, legal, selected, highlight, highlights, publicMode, gmFog, hideHeroes, gridHidden, focus, activeId, meId, onCell, testId = 'board', className, onDrawn }: BoardProps) {
+export function Board({ view, legal, selected, highlight, highlights, publicMode, gmFog, names, hideHeroes, gridHidden, focus, activeId, meId, onCell, testId = 'board', className, onDrawn }: BoardProps) {
   const t = useT();
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -476,6 +478,23 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
       g.lineWidth = 6;
       g.strokeRect(h.x * CELL + 3, h.y * CELL + 3, CELL - 6, CELL - 6);
     }
+    if (names && !publicMode) {
+      g.font = `600 ${Math.round(CELL * 0.22)}px sans-serif`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      for (const ch of chars) {
+        if (ch.pos.x == null || ch.pos.y == null) continue;
+        const label = ch.name.length > 16 ? `${ch.name.slice(0, 15)}…` : ch.name;
+        const cx = ch.pos.x * CELL + CELL / 2, ly = ch.pos.y * CELL + CELL * 0.98;
+        const w = g.measureText(label).width + CELL * 0.18, h = CELL * 0.3;
+        g.fillStyle = 'rgba(8, 10, 14, .82)';
+        g.beginPath();
+        g.roundRect(cx - w / 2, ly - h / 2, w, h, h / 2);
+        g.fill();
+        g.fillStyle = ch.side === 'enemy' ? '#ffb3ad' : ch.side === 'npc' ? '#f0d890' : '#f4efe4';
+        g.fillText(label, cx, ly + 1);
+      }
+    }
     if (selected && !publicMode) {
       g.strokeStyle = COLORS.sel;
       g.lineWidth = 3;
@@ -490,7 +509,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     }
     g.restore();
     onDrawnRef.current?.(c);
-  }, [size, view, view2, grid, cols, rows, img, legalSet, explored, publicMode, hideHeroes, gridHidden, gmFog, activeId, meId, lit, contrast, selected, cursor]);
+  }, [size, view, view2, grid, cols, rows, img, legalSet, explored, publicMode, hideHeroes, gridHidden, gmFog, names, activeId, meId, lit, contrast, selected, cursor]);
 
   // ---- input
   const toCell = (clientX: number, clientY: number) => {
