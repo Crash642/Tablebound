@@ -415,32 +415,44 @@ function InScene({ view, onPick }: { view: GameView; onPick: (x: number, y: numb
 
 /** «Ведение сцены» (D3, C-FTS-03/04): the scene's prepared triggers in words — what each does, whether it already
  * fired — with the engine's own gm_fire_trigger; the NPCs to find on the map. Nothing here edits the campaign. */
-function SceneKit({ view, g, nameOf, onPick }: { view: GameView; g: GameHandle; nameOf: ReturnType<typeof useDefs>; onPick: (x: number, y: number) => void }) {
+/** C-FTS-03/04: the scene's prepared triggers in words — what each does, whether it already fired — with the
+ * engine's own gm_fire_trigger; shared by the desktop workspace and the GM remote phone (`prefix` keeps test ids). */
+export function TriggerList({ view, g, prefix = 'gm' }: { view: GameView; g: GameHandle; prefix?: string }) {
   const t = useT();
   const triggers = view.remote?.triggers ?? [];
-  const npcs = view.npcs.filter((c) => c.pos.scene === view.scene?.id && c.pos.x != null && c.pos.y != null);
   const opLine = (o: { op: string; name?: string | null; text?: string | null }) => {
     const label = o.name ?? (o.text ? `«${o.text.length > 90 ? `${o.text.slice(0, 89)}…` : o.text}»` : null);
     return label ? tOr(t, `gm.op.${o.op}`, t('gm.op.other')).replace('{name}', label) : tOr(t, `gm.op_bare.${o.op}`, t('gm.op_bare.other'));
   };
   return (
-    <div className="gm-kit" data-testid="gm-scene-kit">
-      <h5>{t('gm.kit.triggers')}</h5>
+    <>
       {triggers.length === 0 && <p className="muted small">{t('gm.kit.no_triggers')}</p>}
       {triggers.map((tr) => {
         const spent = !!tr.used && tr.once !== false;
         return (
-          <article key={tr.id} className={`gm-kit-card${spent ? ' spent' : ''}`} data-testid={`gm-trigger-card-${tr.id}`}>
+          <article key={tr.id} className={`gm-kit-card${spent ? ' spent' : ''}`} data-testid={`${prefix}-trigger-card-${tr.id}`}>
             <header className="row">
               <strong className="grow">{tr.object ? t('gm.kit.on_object', { name: tr.object }) : t(`gm.kit.source.${tr.source ?? 'other'}`)}</strong>
               {spent && <span className="pill">{t('gm.kit.used')}</span>}
             </header>
             <ul className="muted small">{(tr.ops ?? []).map((o, i) => <li key={i}>{opLine(o)}</li>)}</ul>
             <button disabled={g.busy || spent || !!view.pause || !!view.outcome} onClick={() => void g.command('gm_fire_trigger', { trigger: tr.id })}
-              data-testid={`gm-trigger-${tr.id}`}>{t('gm.kit.fire')}</button>
+              data-testid={`${prefix}-trigger-${tr.id}`}>{t('gm.kit.fire')}</button>
           </article>
         );
       })}
+    </>
+  );
+}
+
+/** «Ведение сцены» (D3): the prepared triggers and the NPCs to find on the map. Nothing here edits the campaign. */
+function SceneKit({ view, g, nameOf, onPick }: { view: GameView; g: GameHandle; nameOf: ReturnType<typeof useDefs>; onPick: (x: number, y: number) => void }) {
+  const t = useT();
+  const npcs = view.npcs.filter((c) => c.pos.scene === view.scene?.id && c.pos.x != null && c.pos.y != null);
+  return (
+    <div className="gm-kit" data-testid="gm-scene-kit">
+      <h5>{t('gm.kit.triggers')}</h5>
+      <TriggerList view={view} g={g} />
       {npcs.length > 0 && <>
         <h5>{t('gm.kit.npcs')}</h5>
         {npcs.map((c) => (

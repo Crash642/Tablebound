@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { devices, expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { publishCampaign, shot, viewOf } from './helpers';
 
 /**
@@ -98,7 +98,7 @@ async function shots(page: Page, name: string) {
 }
 
 for (const [cid, title] of [['witches', 'Ведьмы'], ['shadow_kingdom', 'Царство теней']] as const) {
-  test(`D3 on «${title}»: event → exploration → dialogue, requests survive, one answer only, clean public view`, async ({ page, request }) => {
+  test(`D3 on «${title}»: event → exploration → dialogue, requests survive, one answer only, clean public view`, async ({ page, request, browser }) => {
     test.setTimeout(180_000);
     const { pid, token } = await gmGame(request, cid);
     await page.setViewportSize({ width: 1280, height: 720 });
@@ -162,6 +162,23 @@ for (const [cid, title] of [['witches', 'Ведьмы'], ['shadow_kingdom', 'Ц�
     await row.click();
     await expect(page.getByTestId('gm-selected')).toBeVisible();
     await shots(page, `d3-${cid}-03b-scene-kit`);
+    // C-FTS-04: the GM remote phone shows the same readable trigger cards and only the upcoming events — no raw ids
+    const inv = await (await request.post(`/api/v2/play/${pid}/invitations`, { data: { role: 'gm_remote' } })).json();
+    const rctx = await browser.newContext({ ...devices['Pixel 5'] });
+    const remote = await rctx.newPage();
+    await remote.goto('/phone');
+    await remote.getByTestId('phone-code').fill(inv.code);
+    await remote.getByTestId('phone-pair-submit').click();
+    const box = remote.getByTestId('remote-events');
+    await expect(box).toBeVisible();
+    for (const tr of trigs) await expect(remote.getByTestId(`remote-trigger-card-${tr.id}`)).toBeVisible();
+    const shown = await box.innerText();
+    for (const tr of trigs) expect(shown).not.toContain(tr.id);
+    expect(shown).not.toMatch(/\b(scene_enter|area|object)\b/);                 // no raw enum values either
+    const rv = (await (await request.get(`/api/v2/play/${pid}/view`)).json()).view as { remote?: { events: { id: string }[] } };
+    for (const e of rv.remote?.events ?? []) expect(shown).not.toContain(e.id);
+    await shot(remote, `d3-${cid}-03c-remote`);
+    await rctx.close();
     await page.getByTestId('gm-right').getByRole('tab', { name: 'Действия' }).click();
 
     // a dialogue with the nearest prepared NPC: the GM enters the spoken choice, the engine applies it once

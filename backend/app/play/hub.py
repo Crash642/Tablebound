@@ -49,13 +49,31 @@ def remote_block(version: dict, state: dict) -> dict:
     defs = version.get("defs") or {}
     scene = next((s for s in camp.get("scenes", []) if s.get("id") == state.get("scene")), None) or {}
     pause = state.get("pause")
-    return {"events": [{"id": k, "name": d.get("name", k), "category": d.get("category")}
-                       for k, d in sorted(defs.items()) if (d or {}).get("kind") == "event"],
+    return {"events": [{"id": k, "name": (defs.get(k) or {}).get("name", k), "category": (defs.get(k) or {}).get("category")}
+                       for k in _upcoming(camp, scene, state)],
             "triggers": [_trigger_info(t, scene, camp, defs, state) for t in scene.get("triggers", [])],
             "pause": {"kind": pause.get("kind"), "id": pause.get("id"), "awaiting": list(pause.get("awaiting") or [])}
             if isinstance(pause, dict) else None,
             "enemy_control": (state.get("enemy_control") or {}).get("mode"),
             "enemy_control_requested": (state.get("enemy_control") or {}).get("requested")}
+
+
+def _upcoming(camp: dict, scene: dict, state: dict, n: int = 5) -> list[str]:
+    """C-FTS-04: the events the GM may run now — the next unused ones of this scene's pool, then of the global pool
+    (the same prepared order the engine draws from), never every event definition of the campaign."""
+    pools = (state.get("events") or {}).get("pools") or {}
+    out: list[str] = []
+    for key, pool in ((f"scene:{scene.get('id')}", scene.get("event_pool")), ("global", camp.get("global_events"))):
+        st = pools.get(key)
+        if st:
+            if st.get("exhausted"):
+                continue
+            used = set(st.get("used") or [])
+            nxt = [e for e in (st.get("order") or [])[st.get("cursor") or 0:] if e not in used][:n]
+        else:
+            nxt = list((pool or {}).get("events") or [])[:n]
+        out += [e for e in nxt if e not in out]
+    return out
 
 
 def _name(defs: dict, ref: Any) -> str | None:

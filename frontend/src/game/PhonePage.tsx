@@ -11,6 +11,7 @@ import type { ApiError } from '../api/http';
 import { describeError } from '../app/ui';
 import { useT } from '../i18n';
 import { deviceCred, enableDeviceAuth, lobby as lobbyApi, setDeviceCred, type Lobby } from './api';
+import { TriggerList } from './GmScreen';
 import { HeroForm } from './HeroForm';
 import { SeatRow } from './Lobby';
 import { disableLibraryNames } from './names';
@@ -321,12 +322,8 @@ function GmRemote({ g }: { g: GameHandle }) {
               ))}
             </ul>
             {r.triggers.length > 0 && <h3>{t('remote.triggers')}</h3>}
-            <ul className="mini-list">
-              {r.triggers.map((tr) => (
-                <li key={tr.id} className="row"><span className="grow">{tr.id}{tr.source && <span className="muted small"> · {tr.source}</span>}</span>
-                  <button disabled={g.busy || !!view.pause} onClick={() => void cmd('gm_fire_trigger', { trigger: tr.id })}>{t('remote.fire')}</button></li>
-              ))}
-            </ul>
+            {/* C-FTS-04: the same readable trigger cards as the desktop workspace — never an internal id */}
+            {r.triggers.length > 0 && <TriggerList view={view} g={g} prefix="remote" />}
           </section>
         </>
       )}

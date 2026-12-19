@@ -151,3 +151,14 @@ def test_trigger_info_names_what_a_trigger_does():
     assert [o.get("name") or o.get("text") or o.get("area") for o in info["ops"]] == [
         "Find the ring", "Wolves", "The door creaks.", "hall"]
     assert _trigger_info(t, scene, camp, defs, {})["used"] is False
+
+
+def test_remote_events_are_only_the_upcoming_prepared_ones():
+    """C-FTS-04: the GM may run the next unused events of the scene pool (then the global pool), not every event."""
+    from app.play.hub import _upcoming
+    scene = {"id": "s1", "event_pool": {"events": ["e1", "e2", "e3"]}}
+    camp = {"global_events": {"events": ["g1"]}}
+    assert _upcoming(camp, scene, {}) == ["e1", "e2", "e3", "g1"]
+    st = {"events": {"pools": {"scene:s1": {"order": ["e3", "e1", "e2"], "cursor": 1, "used": ["e2"]},
+                                "global": {"order": ["g1"], "cursor": 0, "used": [], "exhausted": True}}}}
+    assert _upcoming(camp, scene, st) == ["e1"]
