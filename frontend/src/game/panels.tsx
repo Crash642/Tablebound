@@ -810,6 +810,14 @@ export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: stri
     case 'trap_found': return t('log.trap_found', { hero: n(d.hero) });
     case 'revived': return t('log.revived', { who: n(d.target) });
     case 'revive_failed': return t('log.revive_failed', { who: n(d.target) });
+    // F03 / F01: what the server refused, for the GM's journal
+    case 'world_refused': {
+      const r = String(d.reason ?? '');
+      if (r.startsWith('missing_item:')) return t('log.world_refused_missing_item', { item: item(r.slice('missing_item:'.length), d.item_name) });
+      return r ? t('log.world_refused', { reason: errorText({ code: `play.${r}`, message: r }) }) : '';
+    }
+    case 'quest_fail_refused': return t('log.quest_fail_refused', { name: quest(d.quest),
+      reason: tOr(t, `gm.quest_fail_reason.${String(d.reason ?? 'unknown')}`, t('gm.quest_fail_reason.unknown')) });
     // F08: an enemy nobody can reach any more leaves the fight; a fight with only such enemies ends
     case 'enemy_out_of_reach': return t('log.enemy_out_of_reach', { name: typeof d.name === 'string' && d.name ? d.name : n(d.enemy) });
     case 'combat_ended': return t(d.reason === 'out_of_reach' ? 'log.combat_ended_out_of_reach' : 'log.combat_ended');

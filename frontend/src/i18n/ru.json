@@ -1846,5 +1846,12 @@
   "revive.reason.no_ally": "рядом нет живого союзника",
   "revive.reason.not_here": "павший герой не в этой сцене",
   "revive.reason.revive_unavailable": "здесь нельзя провести воскрешение",
-  "phone.dead_no_revive": "Ваш герой пал. Воскрешение в этой игре невозможно: {reason}."
+  "phone.dead_no_revive": "Ваш герой пал. Воскрешение в этой игре невозможно: {reason}.",
+  "gm.quest_fail_reason.not_active": "задание уже не активно",
+  "gm.quest_fail_reason.quest_required_for_ending": "без него у кампании не останется достижимого финала",
+  "errors.play.quest_required_for_ending": "Это задание нельзя провалить или бросить: без него у кампании не останется достижимого финала",
+  "errors.play.missing_item": "Нужного предмета нет (или не хватает количества)",
+  "log.world_refused": "Не получилось: {reason}",
+  "log.world_refused_missing_item": "Не получилось: нет предмета «{item}»",
+  "log.quest_fail_refused": "Задание «{name}» не провалено: {reason}"
 }

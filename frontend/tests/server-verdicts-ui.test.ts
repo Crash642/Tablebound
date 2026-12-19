@@ -57,3 +57,18 @@ describe('F07 revive', () => {
     expect(deadNotice(hero({ revive_left: 1 }), 'permadeath', t).revivable).toBe(false);
   });
 });
+
+describe('journal texts of the new server log kinds', () => {
+  it('item_removed, world_refused (missing item), quest_fail_refused, out-of-reach fight', async () => {
+    const { logLine } = await import('../src/game/panels');
+    const view = { heroes: [{ id: 'ann', name: 'Ann' }], enemies: [], npcs: [], objects: [], quests: [{ id: 'q1', name: 'Мельник' }] } as never;
+    const nameOf = (id: string) => ({ name: id === 'bread' ? 'Хлеб' : id }) as never;
+    const L = (kind: string, data: Record<string, unknown>) => logLine(view, { seq: 1, kind, data }, nameOf, t);
+    expect(L('item_removed', { hero: 'ann', item: 'bread', count: 2 })).toBe('Отдано: Хлеб ×2 (Ann)');
+    expect(L('world_refused', { reason: 'missing_item:bread' })).toContain('Хлеб');
+    expect(L('quest_fail_refused', { quest: 'q1', reason: 'quest_required_for_ending' })).toContain('Мельник');
+    expect(L('quest_fail_refused', { quest: 'q1', reason: 'quest_required_for_ending' })).toContain(t('gm.quest_fail_reason.quest_required_for_ending'));
+    expect(L('combat_ended', { reason: 'out_of_reach', enemies: ['g1'] })).toBe(t('log.combat_ended_out_of_reach'));
+    for (const k of ['quest_required_for_ending', 'missing_item', 'unknown_object']) expect(t(`errors.play.${k}`)).not.toBe(`errors.play.${k}`);
+  });
+});
