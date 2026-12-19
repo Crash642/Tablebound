@@ -120,7 +120,7 @@ function changesText(t: ReturnType<typeof useT>, ch: Record<string, number> | un
   return parts.length ? parts.join(' · ') : t('play.change.none');
 }
 
-export function Inventory({ me, nameOf, cmd, canAct, big, target }: { me: MeView; nameOf: NameOf; cmd: Cmd; canAct: boolean; big?: boolean; target?: string | null }) {
+export function Inventory({ me, nameOf, cmd, canAct, big, target, ally }: { me: MeView; nameOf: NameOf; cmd: Cmd; canAct: boolean; big?: boolean; target?: string | null; ally?: string | null }) {
   const t = useT();
   const opts = me.item_options;
   const counts = useMemo(() => {
@@ -176,7 +176,7 @@ export function Inventory({ me, nameOf, cmd, canAct, big, target }: { me: MeView
               </div>
               {acts.map((a) => a.type === 'use'
                 ? <button key="use" disabled={!canAct || !a.available || (a.target === 'enemy' && !target)} title={why(a) ?? (a.target === 'enemy' && !target ? t('play.ability_pick_target') : undefined)}
-                    onClick={() => void cmd('use_item', { hero: me.id, item: id, ...(a.target !== 'self' && target ? { target } : a.target === 'ally' ? { target: me.id } : {}) })} data-testid="item-use">{t('play.use')}</button>
+                    onClick={() => void cmd('use_item', { hero: me.id, item: id, ...(a.target === 'ally' || a.target === 'enemy' ? targetFor(a.target, target, ally, me.id) : a.target !== 'self' && target ? { target } : {}) })} data-testid="item-use">{t('play.use')}</button>
                 : <button key="equip" disabled={!canAct || !a.available} title={why(a)} onClick={() => void cmd('equip', { hero: me.id, item: id })} data-testid="item-equip">{t('play.equip')}</button>)}
             </li>
           );
@@ -188,7 +188,17 @@ export function Inventory({ me, nameOf, cmd, canAct, big, target }: { me: MeView
 
 // ------------------------------------------------------------------ abilities
 
-export function Abilities({ me, nameOf, cmd, canAct, target, compact, enemiesInSight = true }: { me: MeView; nameOf: NameOf; cmd: Cmd; canAct: boolean; target?: string | null; compact?: boolean; enemiesInSight?: boolean }) {
+/** The target an ability or item gets from the selected cell, by its kind: an enemy for an enemy action, a hero (a
+ * companion or oneself) for an ally action — an ally heal never goes to the selected enemy, and a companion can be
+ * healed by choosing their cell; with no hero chosen an ally action falls back to `self` (the server does the same). */
+export function targetFor(kind: string, enemy: string | null | undefined, ally: string | null | undefined, self: string | null): { target?: string } {
+  if (kind === 'enemy') return enemy ? { target: enemy } : {};
+  if (kind === 'ally') return ally ? { target: ally } : self ? { target: self } : {};
+  if (kind === 'any_character') return enemy ? { target: enemy } : ally ? { target: ally } : {};
+  return {};
+}
+
+export function Abilities({ me, nameOf, cmd, canAct, target, ally, compact, enemiesInSight = true }: { me: MeView; nameOf: NameOf; cmd: Cmd; canAct: boolean; target?: string | null; ally?: string | null; compact?: boolean; enemiesInSight?: boolean }) {
   const t = useT();
   if (!me.abilities.length) return null;
   // D15: the server says each ability's context and whether it can be used now; an ability of the other context
@@ -207,7 +217,7 @@ export function Abilities({ me, nameOf, cmd, canAct, target, compact, enemiesInS
       <ul>
         {active.map((o) => {
           const a = o.id;
-          const needsTarget = o.target === 'enemy' || o.target === 'ally';
+          const chosen = targetFor(o.target, target, ally, null).target ?? null;
           const noTarget = o.target === 'enemy' && !target;
           const why = !o.usable && o.reason && o.reason !== 'cooldown' ? t(`play.ability_reason.${o.reason}`) : noTarget && o.usable ? t('play.ability_pick_target') : '';
           return (
@@ -221,8 +231,8 @@ export function Abilities({ me, nameOf, cmd, canAct, target, compact, enemiesInS
                 </span>
               </span>
               <button disabled={!canAct || !o.usable || noTarget}
-                onClick={() => void cmd('use_ability', { hero: me.id, ability: a, ...(needsTarget && target ? { target } : {}) })}
-                data-testid={`ability-${a}`}>{needsTarget && target ? t('play.use_on_target') : t('play.use')}</button>
+                onClick={() => void cmd('use_ability', { hero: me.id, ability: a, ...(chosen ? { target: chosen } : {}) })}
+                data-testid={`ability-${a}`}>{chosen && chosen !== me.id ? t('play.use_on_target') : t('play.use')}</button>
             </li>
           );
         })}

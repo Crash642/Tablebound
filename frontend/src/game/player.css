@@ -415,7 +415,9 @@
    The map keeps the whole height as context; the sheet scrolls inside and can be folded to one line. */
 @media (orientation: portrait) {
   .pp-phone .pp-main[data-tab='map'], .pp-phone[data-dock='focus'] .pp-main[data-tab='map'] { grid-template-rows: minmax(0, 1fr); position: relative; }
-  .pp-phone .pp-main[data-tab='map'] > .pp-mapbox { grid-row: 1; grid-column: 1; padding-bottom: 6px; }
+  /* the folded sheet (44 px) keeps covering the map's bottom edge: the map and its zoom buttons end above it, so
+     every cell and «⤢ whole map» can be reached once the sheet is folded (task §11: a phone could not tap them) */
+  .pp-phone .pp-main[data-tab='map'] > .pp-mapbox { grid-row: 1; grid-column: 1; padding-bottom: 50px; }
   .pp-phone .pp-main[data-tab='map'] > .pp-dock { grid-row: 1; grid-column: 1; align-self: end; z-index: 6; max-height: 58%; margin: 0 4px;
     border-radius: 18px 18px 0 0; background: rgba(248, 241, 228, .97); border: 1px solid var(--pp-line, #33443f); border-bottom: 0;
     box-shadow: 0 -8px 24px rgba(52, 46, 37, .3); padding: 2px 12px 10px; backdrop-filter: blur(6px); }

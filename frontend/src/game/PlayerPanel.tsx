@@ -150,6 +150,8 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
   const legal = view.display?.show_moves === false ? [] : reachable;
   const isLegal = canAct && !!sel && reachable.some(([x, y]) => x === sel.x && y === sel.y);
   const target = sel ? view.enemies.find((e) => e.pos.x === sel.x && e.pos.y === sel.y && e.alive)?.id ?? null : null;
+  // a hero on the selected cell (a companion or oneself): the target of an ally ability or item
+  const ally = sel ? view.heroes.find((h) => h.alive && h.pos.scene === view.scene?.id && h.pos.x === sel.x && h.pos.y === sel.y)?.id ?? null : null;
   const focus = useMemo<[number, number][]>(() => {
     const cells: [number, number][] = [...reachable];
     if (hero && hero.pos.x != null && hero.pos.y != null && hero.pos.scene === view.scene?.id) cells.push([hero.pos.x, hero.pos.y]);
@@ -315,7 +317,7 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
                   {sel ? <CellActions view={view} hero={activeMine} cell={sel} legal={isLegal} cmd={cmd} canAct={canAct} nameOf={nameOf} onClose={() => setSel(null)}
                     onDefer={(type, payload) => activeMine && setIntent({ type, payload, scene: view.scene?.id ?? null, hero: activeMine.id })} />
                     : <p className="pp-hint" data-testid="cell-actions-empty">{t(myTurn ? (reachable.length ? 'hud.hint_pick' : 'hud.hint_pick_nomove') : 'hud.hint_wait')}</p>}
-                  {hero && <Abilities me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} target={target} compact
+                  {hero && <Abilities me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} target={target} ally={ally} compact
                     enemiesInSight={view.enemies.some((e) => e.alive && e.pos.scene === view.scene?.id)} />}
                 </section>
               )}
@@ -333,8 +335,8 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
               {(myPending || myPause || myDialogue) && (
                 <button className="pp-needs" onClick={() => setTab('map')} data-testid="pp-needs-you">{hud.title} — {t('hud.open')}</button>
               )}
-              {tab === 'hero' && hero && <><HeroSheet me={hero} nameOf={nameOf} /><Abilities me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} target={target} /></>}
-              {tab === 'items' && hero && <Inventory me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} big={layout === 'phone'} target={target} />}
+              {tab === 'hero' && hero && <><HeroSheet me={hero} nameOf={nameOf} /><Abilities me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} target={target} ally={ally} /></>}
+              {tab === 'items' && hero && <Inventory me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} big={layout === 'phone'} target={target} ally={ally} />}
               {tab === 'quests' && <QuestList view={view} me={hero?.id} />}
               {tab === 'journal' && <LogList view={view} logs={g.logs} nameOf={nameOf} />}
               {tab === 'team' && <TeamList view={view} nameOf={nameOf} />}
