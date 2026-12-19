@@ -67,6 +67,12 @@ test('solo PC: lobby, move, open, take, use (turn continues), check ends turn, s
   // back to the adventure (the personal map): a rolled/used item already brings it back by itself (D2: no map tab)
   if (await page.getByTestId('ptab-map').isVisible()) await page.getByTestId('ptab-map').click();
   await expect(page.getByTestId('pp-dock')).toBeVisible();
+  // F04: the result of an action taken on the inventory sheet waits on the map until it is read (it used to vanish)
+  const used = page.getByTestId('beat-card');
+  await expect(used).toBeVisible();
+  await expect(used).toContainText(/зель|potion/i);
+  await used.getByTestId('roll-next').click();
+  await expect(used).toHaveCount(0);
 
   // force the nailed crate: a meaningful check — the turn ends exactly once whatever the result
   const before = await viewOf(request, pid);

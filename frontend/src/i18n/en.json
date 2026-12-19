@@ -1793,5 +1793,6 @@
   "gm.gm_only": "GM only",
   "gm.turn_now": "Current turn",
   "gm.object": "object",
-  "gm.gm_only_hidden": "Hidden from the players: {list}"
+  "gm.gm_only_hidden": "Hidden from the players: {list}",
+  "hud.results_waiting": "Unread results: {n}"
 }

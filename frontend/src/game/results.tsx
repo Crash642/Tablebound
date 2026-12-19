@@ -8,13 +8,14 @@
  * HP bar: every line comes from a log entry (damage carries the HP after and the max; before = after + amount).
  * Small actions without consequence get a short non-blocking reaction; the journal keeps everything.
  *
- * Idempotent by `seq`: a repeated REST/WS delivery or a reconnect never replays a beat (only entries newer than the
- * moment the queue was mounted are shown; the parent remounts it per playthrough).
+ * Idempotent by `seq`: a repeated REST/WS delivery or a reconnect never replays a beat, and an unread one survives a
+ * tab switch, a reload and a reconnect (F04: the state is kept per playthrough + viewer, see resultQueue.ts).
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '../i18n';
 import { charName, logLine, type NameOf } from './panels';
 import { CheckResult, Die, reduced } from './rolls';
+import { acknowledge as acknowledge_, initialState, loadState, saveState, storageKey, unreadBeats, withSaved, type QueueState } from './resultQueue';
 import type { GameView, LogEntry } from './types';
 
 type T = ReturnType<typeof useT>;
@@ -198,29 +199,67 @@ export function silent(view: GameView, b: Beat, nameOf: NameOf, t: T): boolean {
   return lines.length === 0 && texts.length === 0;
 }
 
-/** The ordered queue of results for the player's own device (phone or solo PC). */
-export function ResultQueue({ view, logs, heroIds, nameOf, waiting }: { view: GameView; logs: LogEntry[]; heroIds: string[]; nameOf: NameOf; waiting: boolean }) {
+export interface ResultQueueHandle {
+  /** the beats to show, in order (a superseded minor reaction is left out) */
+  shown: Beat[];
+  /** the player read this beat (local only: never a game command) */
+  acknowledge: (b: Beat) => void;
+}
+
+/**
+ * F04: the result queue state of one viewer, held by the panel that stays mounted (not by the tab that shows the
+ * card) and persisted per playthrough + viewer (resultQueue.ts): a tab switch, a reload or a reconnect keeps the
+ * unread results, and a result once acknowledged never comes back.
+ */
+export function useResultQueue(pid: string, who: string, view: GameView | null, logs: LogEntry[], heroIds: string[], nameOf: NameOf): ResultQueueHandle {
   const t = useT();
-  const start = useRef<number>(logs.reduce((m, e) => Math.max(m, e.seq), 0));
-  const [done, setDone] = useState<Set<number>>(() => new Set());
-  const enemies = useMemo(() => new Set(view.enemies.map((e) => e.id)), [view.enemies]);
-  const beats = useMemo(() => buildBeats(logs, start.current, (id) => enemies.has(id) || id.startsWith('enc')), [logs, enemies]);
+  const key = storageKey(pid, who);
+  const [st, setSt] = useState<{ key: string; q: QueueState }>(() => ({ key, q: initialState(loadState(key), logs) }));
+  let q = st.q;
+  if (st.key !== key) {
+    q = initialState(loadState(key), logs);
+    setSt({ key, q });
+  }
+  const enemyList = view?.enemies;
+  const enemies = useMemo(() => new Set((enemyList ?? []).map((e) => e.id)), [enemyList]);
+  const start = q.start;
+  const live = useMemo(() => buildBeats(logs, start, (id) => enemies.has(id) || id.startsWith('enc')), [logs, start, enemies]);
   // a minor reaction gives way to the next result at once (the player already acted again): only the newest minor one
   // and every real result (they wait for «Понятно») stay in the queue
-  const shown = useMemo(() => {
-    const open = beats.filter((b) => !done.has(b.id) && concernsMe(b, heroIds) && !silent(view, b, nameOf, t));
-    return open.filter((b, i) => i === open.length - 1 || !isMinor(b));
-  }, [beats, done, heroIds, view, nameOf, t]);
+  const unread = useMemo(() => (view ? unreadBeats(q, live, (b) => concernsMe(b, heroIds) && !silent(view, b, nameOf, t)) : []),
+    [q, live, heroIds, view, nameOf, t]);
+  const shown = useMemo(() => unread.filter((b, i) => i === unread.length - 1 || !isMinor(b)), [unread]);
+  // the unread beats are copied into the saved state (a reload has no log to rebuild them from)
+  // (the React state keeps start + seen; the stored copy carries the unread beats as well)
+  useEffect(() => {
+    if (st.key === key) saveState(key, withSaved(st.q, shown));
+  }, [shown, key, st]);
+  const acknowledge = useCallback((b: Beat) => {
+    setSt((cur) => {
+      const next = acknowledge_(cur.q, b);
+      saveState(cur.key, next);
+      return { key: cur.key, q: next };
+    });
+  }, []);
+  return { shown, acknowledge };
+}
+
+/** The ordered queue of results for the player's own device (phone or solo PC); its state comes from useResultQueue. */
+export function ResultQueue({ view, logs, heroIds, nameOf, waiting, queue }: { view: GameView; logs: LogEntry[]; heroIds: string[]; nameOf: NameOf; waiting: boolean; queue: ResultQueueHandle }) {
+  const t = useT();
+  const { shown, acknowledge } = queue;
   const cur = shown[0] ?? null;
   const curId = cur?.id ?? null;
   const minor = !!cur && isMinor(cur);
   // a minor reaction disappears by itself (and with the next action); a real result waits for «Понятно». Keyed by the
   // beat's id: a new view rebuilds the beat objects, which must not restart the timer (the reaction would never go)
+  const curRef = useRef(cur);
+  useEffect(() => { curRef.current = cur; });
   useEffect(() => {
     if (curId == null || !minor) return;
-    const id = window.setTimeout(() => setDone((s) => new Set(s).add(curId)), 3500);
+    const id = window.setTimeout(() => { if (curRef.current?.id === curId) acknowledge(curRef.current); }, 3500);
     return () => window.clearTimeout(id);
-  }, [curId, minor]);
+  }, [curId, minor, acknowledge]);
   if (!cur) {
     return waiting ? (
       <section className="roll-card waiting" data-testid="roll-waiting" role="status" aria-live="polite">
@@ -229,7 +268,7 @@ export function ResultQueue({ view, logs, heroIds, nameOf, waiting }: { view: Ga
       </section>
     ) : null;
   }
-  const next = () => setDone((s) => new Set(s).add(cur.id));
+  const next = () => acknowledge(cur);
   if (minor) {
     const { lines } = beatLines(view, cur, nameOf, t);
     return (

@@ -20,7 +20,7 @@ import {
 } from './panels';
 import { HeroToken } from './Icon';
 import { PhysicalRoll, ROLLING_COMMANDS } from './rolls';
-import { ResultQueue } from './results';
+import { isMinor, ResultQueue, useResultQueue } from './results';
 import { defIds, myHeroes } from './heroes';
 import type { GameView, MeView } from './types';
 import type { GameHandle } from './useGame';
@@ -199,8 +199,11 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
   const myPending = !!view.pending && heroIds.includes(view.pending.hero);
   const myPause = !!view.pause && heroIds.some((h) => view.pause!.awaiting.includes(h));
   const myDialogue = !!view.world?.dialogue && heroIds.includes(view.world.dialogue.hero);
-  // §2/§3.1: one ordered queue of server-confirmed results (hero → enemy turn → …), remounted per playthrough
-  const rollQueue = <ResultQueue key={view.id} view={view} logs={g.logs} heroIds={heroIds} nameOf={nameOf} waiting={rolling && !view.pending} />;
+  // §2/§3.1: one ordered queue of server-confirmed results (hero → enemy turn → …). F04: its state lives here, in the
+  // panel that stays mounted, and is kept per playthrough + viewer: the map tab only shows it
+  const queue = useResultQueue(view.id, view.viewer ?? (heroIds.length ? [...heroIds].sort().join('+') : 'none'), view, g.logs, heroIds, nameOf);
+  const rollQueue = <ResultQueue view={view} logs={g.logs} heroIds={heroIds} nameOf={nameOf} waiting={rolling && !view.pending} queue={queue} />;
+  const unreadResults = queue.shown.filter((b) => !isMinor(b)).length;
   const interactions = (
     <>
       <ErrorLine err={g.lastError} onClose={g.clearError} />
@@ -334,6 +337,9 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
             <div className="pp-sheet-body">
               {(myPending || myPause || myDialogue) && (
                 <button className="pp-needs" onClick={() => setTab('map')} data-testid="pp-needs-you">{hud.title} — {t('hud.open')}</button>
+              )}
+              {unreadResults > 0 && !(myPending || myPause || myDialogue) && (
+                <button className="pp-needs" onClick={() => setTab('map')} data-testid="pp-results-waiting">{t('hud.results_waiting', { n: unreadResults })} — {t('hud.open')}</button>
               )}
               {tab === 'hero' && hero && <><HeroSheet me={hero} nameOf={nameOf} /><Abilities me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} target={target} ally={ally} /></>}
               {tab === 'items' && hero && <Inventory me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} big={layout === 'phone'} target={target} ally={ally} />}

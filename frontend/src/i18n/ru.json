@@ -1815,5 +1815,6 @@
   "gm.gm_only": "Только мастер",
   "gm.turn_now": "Текущий ход",
   "gm.object": "объект",
-  "gm.gm_only_hidden": "Скрыто от игроков: {list}"
+  "gm.gm_only_hidden": "Скрыто от игроков: {list}",
+  "hud.results_waiting": "Есть непрочитанные результаты: {n}"
 }

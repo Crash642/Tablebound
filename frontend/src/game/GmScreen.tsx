@@ -16,7 +16,7 @@ import { Board, cellAt } from './Board';
 import { IconSvg } from './Icon';
 import { charGlyph, heroColor, objectIcon, type IconName } from './icons';
 import { useDefs } from './names';
-import { ResultQueue } from './results';
+import { ResultQueue, useResultQueue } from './results';
 import { LastCheck, PhysicalRoll } from './rolls';
 import {
   CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, LogList, OutcomeCard, PausePanel, QuestList, Statuses, Tabs, tOr, turnState, TurnBanner,
@@ -116,6 +116,9 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
     if (reqKeys.split('|').some((k) => k && !seen.split('|').includes(k))) setTray('requests');
     setSeen(reqKeys);
   }
+  const allHeroIds = useMemo(() => (view?.heroes ?? []).map((h) => h.id), [view?.heroes]);
+  // F04: the result queue state stays when the control column is folded or the tab changes (kept per playthrough)
+  const queue = useResultQueue(pid, 'gm', view, g.logs, allHeroIds, nameOf);
   if (!view) return <div className="g-loading" aria-busy="true">{t('common.loading')}</div>;
   const cmd = (type: string, payload?: Record<string, unknown>) => g.command(type, payload);
 
@@ -221,7 +224,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
             <div className="gm-side-body">
               <ErrorLine err={g.lastError} onClose={g.clearError} />
               {/* §2: the same ordered result queue as the players see — every hero's and enemy's result, one at a time */}
-              <ResultQueue key={view.id} view={view} logs={g.logs} heroIds={view.heroes.map((h) => h.id)} nameOf={nameOf} waiting={false} />
+              <ResultQueue view={view} logs={g.logs} heroIds={allHeroIds} nameOf={nameOf} waiting={false} queue={queue} />
               {right === 'action' && <>
                 <header className="gm-section-head">
                   <span className={`pill gm-mode gm-mode-${ctx}`}>{t(`gm.ctx.${ctx}`)}</span>
