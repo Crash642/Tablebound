@@ -10,6 +10,7 @@
  * Private data comes only from this client's own view; nothing here reaches the shared field.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useFullscreen } from '../app/fullscreen';
 import { useT } from '../i18n';
 import { Board } from './Board';
 import { useDefs } from './names';
@@ -232,6 +233,7 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
         <span className={`pp-live live-${g.live}`} title={t(`play.live.${g.live}`)} data-testid="live-status" role="img" aria-label={t(`play.live.${g.live}`)}>
           <span className="pp-live-dot" aria-hidden="true" />{g.live !== 'live' && <span className="pp-live-text">{t(`play.live.${g.live}`)}</span>}
         </span>
+        {layout === 'phone' && <PhoneFullscreen />}
         {menu}
       </header>
       {(title || view.scene) && <div className="pp-where" data-testid="pp-where"><h1 className="pp-where-scene">{view.scene?.name ?? ''}</h1>{title && <span className="pp-where-camp">{title}</span>}</div>}
@@ -312,5 +314,19 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
         ))}
       </nav>
     </div>
+  );
+}
+
+/** U09: the phone may fill its screen where the browser allows it (Android Chrome); where it does not (iPhone Safari)
+ * the button is not shown and the normal full-height layout stays — nothing promises to hide the browser bars. */
+function PhoneFullscreen() {
+  const t = useT();
+  const fs = useFullscreen();
+  if (!fs.available) return null;
+  return (
+    <button type="button" className="pp-fs" onClick={fs.toggle} aria-pressed={fs.on} data-testid="phone-fullscreen"
+      aria-label={t(fs.on ? 'menu.fullscreen_off' : 'menu.fullscreen_on')} title={t(fs.on ? 'menu.fullscreen_off' : 'menu.fullscreen_on')}>
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d={fs.on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    </button>
   );
 }

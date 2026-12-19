@@ -306,3 +306,5 @@
 .co-enemy .co-hp > span { background: #e0705f; }
 .co-num { font-variant-numeric: tabular-nums; opacity: .85; }
 .co-st { grid-column: 1 / -1; opacity: .8; }
+/* U09: fill the phone screen (where the browser allows it) */
+.pp-fs { flex: 0 0 auto; display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 10px; }

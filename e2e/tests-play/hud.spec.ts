@@ -113,6 +113,14 @@ test('phone HUD: every size and orientation fits the visible height, toolbar/key
   await p.setViewportSize({ width: 390, height: 844 });
   await expect.poll(async () => (await p.getByTestId('end-turn').boundingBox())!.y + 44).toBeLessThan(845);
   await hudFits(p, 'toolbar back and forth');
+  // U09: the phone fills its screen on an explicit tap where the browser allows it, and leaves it again
+  const fs = p.getByTestId('phone-fullscreen');
+  await expect(fs).toBeVisible();
+  await fs.click();
+  await expect.poll(() => p.evaluate(() => !!document.fullscreenElement)).toBe(true);
+  await hudFits(p, 'full screen');
+  await fs.click();
+  await expect.poll(() => p.evaluate(() => !!document.fullscreenElement)).toBe(false);
   await ctx.close();
 });
 
