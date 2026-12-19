@@ -1714,8 +1714,8 @@
    "status": "selected",
    "kind": "voice",
    "file": "wt.epilogue.dawn.voice.ogg",
-   "bytes": 207029,
-   "sha256": "4cff3374c79713a5cecd61e4c2676224314fff36b353558b5e73eb28796789ba",
+   "bytes": 212430,
+   "sha256": "9a434912005549c031d13c5e724a94a72c1b8d056da64ab481a277119554c4cb",
    "license": "cc-by-nc-sa-4.0",
    "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
    "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
@@ -1724,7 +1724,7 @@
     "narration",
     "aidar"
    ],
-   "duration_s": 22.99,
+   "duration_s": 23.59,
    "source": {
     "tool": "tools/llm/voice.py",
     "title": "Silero TTS v5 ru"
@@ -1923,7 +1923,7 @@
    "kind": "voice",
    "file": "wt.hut.wedding.voice.ogg",
    "bytes": 168216,
-   "sha256": "4e597a6ad0718969daf411434ed8cd4e9633ced978cf24443b8628a2215cbca9",
+   "sha256": "f4a00ee32da90a4448bfd0e5803c0b3ed00617d995d181ecadc590beb35b1a14",
    "license": "cc-by-nc-sa-4.0",
    "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
    "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",

@@ -1790,8 +1790,8 @@
    "status": "selected",
    "kind": "voice",
    "file": "sk.epilogue.seal.voice.ogg",
-   "bytes": 212402,
-   "sha256": "2c8520e898908a32cdf191e30ff42f1478fd0f020b863f4d7295a0cfeff2b6b8",
+   "bytes": 214321,
+   "sha256": "426b0bad125d29d8189e7ea863fd7d15011848aad6919b63603937990de81742",
    "license": "cc-by-nc-sa-4.0",
    "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
    "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
@@ -1800,7 +1800,7 @@
     "narration",
     "aidar"
    ],
-   "duration_s": 23.36,
+   "duration_s": 23.7,
    "source": {
     "tool": "tools/llm/voice.py",
     "title": "Silero TTS v5 ru"
@@ -1894,8 +1894,8 @@
    "status": "selected",
    "kind": "voice",
    "file": "sk.hall.masks.voice.ogg",
-   "bytes": 135240,
-   "sha256": "e070a1afaa89f547d851eeccada7111328084e39d8e1f9305eda8ca44239f316",
+   "bytes": 139493,
+   "sha256": "c73e5f25ae918f5bb13473f62f23678b1c273b44fbbf65707e31f1759657fdf9",
    "license": "cc-by-nc-sa-4.0",
    "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
    "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
@@ -1904,7 +1904,7 @@
     "narration",
     "aidar"
    ],
-   "duration_s": 14.59,
+   "duration_s": 15.04,
    "source": {
     "tool": "tools/llm/voice.py",
     "title": "Silero TTS v5 ru"
@@ -2466,8 +2466,8 @@
    "status": "selected",
    "kind": "voice",
    "file": "sk.study.night.voice.ogg",
-   "bytes": 173095,
-   "sha256": "0d11b887802be97adb72db996b5f0d58ce41f38f26d2734ba940d0d729da170f",
+   "bytes": 171538,
+   "sha256": "2c8c02f553e8ca3ebf92ec3a47fc0d002041ab4cd857b1edd4ad1952f93f7a5a",
    "license": "cc-by-nc-sa-4.0",
    "author": "Tablebound (озвучка: Silero TTS v5, голос aidar, локально)",
    "attribution": "Silero Models (snakers4/silero-models), CC BY-NC-SA 4.0 — синтез речи по тексту кампании",
@@ -2476,7 +2476,7 @@
     "narration",
     "aidar"
    ],
-   "duration_s": 19.46,
+   "duration_s": 19.27,
    "source": {
     "tool": "tools/llm/voice.py",
     "title": "Silero TTS v5 ru"
