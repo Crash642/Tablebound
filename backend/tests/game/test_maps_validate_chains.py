@@ -148,10 +148,11 @@ def test_hidden_trap_that_blocks_nothing_does_not_degrade_the_analysis():
     iss = validate_campaign(c, maps, catalog)
     assert {"no_soft_lock", "dependency_search", "terminal_reachable"} <= codes(iss, "ok")
     assert "analysis_limit" not in codes(iss)
-    # a hidden KEY still matters: undecided -> warning, never a false OK
+    # a hidden KEY still matters: nothing reveals it, so it is never obtainable -> the mandatory door is an ERROR
+    # (spec-validate#4; reveal sources are covered by test_validate_hidden_key.py), never a false OK
     c, maps, k = _hall("door.red", extra=[pl("key1", "key.red", k_cell := (2, 1), hidden=True)])
     iss = validate_campaign(c, maps, catalog)
-    assert "analysis_limit" in codes(iss, "warning") and "terminal_reachable" not in codes(iss, "ok")
+    assert {"key_hidden", "no_terminal_reachable"} <= codes(iss, "error") and "terminal_reachable" not in codes(iss, "ok")
     assert k_cell
 
 

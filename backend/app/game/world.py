@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, model_serializer, model_validator
 
 from app.game.catalog import ASSET_ID, DEF_ID, Condition, Op, Strict
 
@@ -72,6 +72,20 @@ class Placement(Strict):
     hidden: bool = False                            # not shown to players until revealed
 
 
+class MapStoryPoint(Strict):
+    """Optional «точка рассказа» of a reusable library map (D4 v3). Not played from the map itself: when the map
+    is attached to a campaign, the Workshop copies each point into the new scene's narrative (its text into the
+    campaign texts); afterwards the template and every scene are edited independently."""
+    id: str = Field(pattern=LOCAL_ID)
+    name: str = Field(default="", max_length=80)
+    text: str = Field(default="", max_length=4000)
+    area: list[Rect] = Field(default_factory=list)
+    who: Literal["any", "n", "all"] = "any"
+    n: int = Field(default=1, ge=1, le=8)
+    repeat: bool = False
+    audio: str | None = Field(default=None, pattern=ASSET_ID)
+
+
 class MapDef(Strict):
     id: str = Field(pattern=DEF_ID)
     version: int = Field(default=1, ge=1)
@@ -86,6 +100,16 @@ class MapDef(Strict):
     tags: list[str] = Field(default_factory=list)
     setting: str = "fantasy"
     atmosphere: list[str] = Field(default_factory=list)      # asset ids (music/ambience)
+    story_points: list[MapStoryPoint] = Field(default_factory=list)
+
+    @model_serializer(mode="wrap")
+    def _omit_empty_story(self, handler):
+        # maps without story points serialize exactly as before the field existed: stored map versions and
+        # published campaign hashes do not change, so the built-in content upgrade publishes nothing new
+        d = handler(self)
+        if isinstance(d, dict) and not d.get("story_points"):
+            d.pop("story_points", None)
+        return d
 
     @model_validator(mode="after")
     def _mask(self) -> "MapDef":
@@ -100,6 +124,11 @@ class MapDef(Strict):
         for c in [p.cell for p in self.points] + [o.cell for o in self.objects]:
             if c is not None and (c.x >= self.grid.cols or c.y >= self.grid.rows):
                 raise ValueError("cell outside the grid")
+        for sp in self.story_points:
+            if any(r.x + r.w > self.grid.cols or r.y + r.h > self.grid.rows for r in sp.area):
+                raise ValueError("story point area outside the grid")
+        if len({sp.id for sp in self.story_points}) != len(self.story_points):
+            raise ValueError("duplicate story point ids in map")
         ids = [p.id for p in self.points] + [r.id for r in self.regions] + [o.id for o in self.objects]
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate local ids in map")

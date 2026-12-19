@@ -99,6 +99,9 @@ BLIND_TEXT = {
     "key_in_one_way_branch": "A required item can be obtained only where the passage it opens is no longer reachable.",
     "key_missing": "A required passage has nothing that can open it.",
     "key_unreachable": "A required item lies in an unreachable place.",
+    "key_hidden": "A required item is hidden and nothing in the campaign ever reveals it.",
+    "hidden_never_revealed": "A hidden object can never be revealed, so players can never find or use it.",
+    "transition_never_usable": "A passage the party reaches can never be used.",
     "no_terminal_reachable": "No ending of the story can be reached from the start.",
     "soft_lock": "Players can get stuck in a situation from which no ending can be reached.",
     "quest_target_before_activation": "A required task can only be completed before it is given.",
@@ -669,6 +672,11 @@ class _Obj:
     container: bool
     relevant: bool = True             # can change reachability/gains (a hidden decoration/trap that blocks nothing is not)
     keyed: bool = False               # some interaction needs an open group
+    # hidden placements (spec-validate#4): "visible" (a hero bumps into it), "never" (nothing can reveal it),
+    # "flag" (only reveal_area ops the search models: revealed once one of ``reveal_flags`` is set),
+    # "unknown" (a random event, an item/ability, a quest reward, trap detection or a character's own move)
+    reveal: str = "unknown"
+    reveal_flags: tuple[str, ...] = ()
 
 
 GATES = ("open", "search", "take")    # interactions that hand out container contents
@@ -781,6 +789,104 @@ class _Model:
             d = catalog.defs.get(b.quest)
             if isinstance(d, QuestDef):
                 self.quests[b.quest] = (b, d)
+        self.reveal_used: set[str] = set()
+        self._classify_hidden()
+
+    # -- hidden placements -----------------------------------------------------------------
+    def _classify_hidden(self) -> None:
+        """Engine rules for an author-hidden placement: it cannot be taken or used until a ``reveal_area`` op covers
+        its cell (``Tx.reveal_area`` acts on the CURRENT scene's map) or a hero bumps into it while it blocks
+        movement. Ops of this scene's triggers, object interactions and NPC dialogues run in this scene and are
+        modelled by the search (a flag per revealed area); a reveal from anywhere else (random events, items,
+        abilities, quest rewards, a trap) stays undecided. Characters (revealed when they attack or are bumped)
+        and traps (passive detection) stay undecided as before."""
+        todo = [o for sm in self.scenes.values() for o in sm.objs if o.hidden and o.relevant]
+        if not todo:
+            return
+        foreign: set[str] | None = None
+        local: dict[str, tuple[set[str], set[str]]] = {}
+        for o in todo:
+            d = o.d
+            if d.kind in ("npc", "enemy", "encounter") or (isinstance(d, WorldObjectDef) and d.subtype == "trap"):
+                continue
+            sm = self.scenes[o.sid]
+            if isinstance(d, WorldObjectDef) and any(d.blocks_movement.values()):
+                if sm.grid and o.cell is not None and self.blocks(o, o.state0):
+                    o.reveal = "visible"           # engine._reveal_blocker: walking into it reveals it
+                continue
+            if not sm.grid or o.cell is None or sm.m is None:
+                o.reveal = "never"                 # reveal_area only uncovers objects standing on a cell
+                continue
+            areas = {r.id for r in sm.m.regions if any(o.cell in rect.cells() for rect in r.rects)}
+            if o.sid not in local:
+                local[o.sid] = self._scene_reveals(sm)
+            mine, unsure = local[o.sid]
+            if areas & unsure:
+                continue
+            if foreign is None:
+                foreign = self._foreign_reveals()
+            if areas & foreign:
+                continue
+            hit = sorted(areas & mine)
+            if hit:
+                o.reveal = "flag"
+                o.reveal_flags = tuple(f"@rv:{o.sid}:{a}" for a in hit)
+                self.reveal_used.update(o.reveal_flags)
+            else:
+                o.reveal = "never"
+
+    def _scene_reveals(self, sm: "_SceneM") -> tuple[set[str], set[str]]:
+        """Areas revealed by the ops of one scene the search applies (triggers, interactions, live dialogue options)
+        and areas revealed by ops it does not apply (the scene's traps and event pool)."""
+        def areas(ops) -> set[str]:
+            return {op.area for op in ops if getattr(op, "op", None) == "reveal_area"}
+        mine: set[str] = set()
+        unsure: set[str] = set()
+        for t in sm.s.triggers:
+            mine |= areas(t.ops)
+        for o in sm.objs:
+            for it in getattr(o.d, "interactions", []) or []:
+                mine |= areas(it.ops)
+            unsure |= areas(getattr(o.d, "trap", []) or [])
+            if isinstance(o.d, NpcDef):
+                for dl in o.d.dialogues:
+                    dd = self.cat.defs.get(dl)
+                    if isinstance(dd, DialogueDef):
+                        for n in live_nodes(dd):
+                            for op in n.options:
+                                mine |= areas(op.ops)
+        return mine, unsure
+
+    def _foreign_reveals(self) -> set[str]:
+        """Area ids of every reveal_area op that may run in any scene: events, items, abilities, quest rewards…
+        (every definition except world objects and dialogues, whose ops run where they are placed)."""
+        out: set[str] = set()
+
+        def walk(x: Any) -> None:
+            if isinstance(x, dict):
+                if x.get("op") == "reveal_area" and isinstance(x.get("area"), str):
+                    out.add(x["area"])
+                for v in x.values():
+                    walk(v)
+            elif isinstance(x, list):
+                for v in x:
+                    walk(v)
+        for d in self.cat.defs.values():
+            if isinstance(d, (WorldObjectDef, DialogueDef)):
+                continue
+            raw = d.model_dump_json()
+            if '"reveal_area"' in raw:
+                walk(d.model_dump(mode="json"))
+        return out
+
+    def revealed(self, o: _Obj, w: "_W | None") -> bool:
+        if o.reveal == "visible":
+            return True
+        if o.reveal == "never":
+            return False
+        if o.reveal == "flag" and w is not None:
+            return any(f in w.flags for f in o.reveal_flags)
+        return self.unk("hidden placement")
 
     def _all_conditions(self) -> Iterable[Condition]:
         for t in self.c.transitions:
@@ -883,10 +989,10 @@ class _Model:
             return []
         return held if it.consumes_key else [None]
 
-    def accessible(self, o: _Obj, region: dict[str, set[Cell]], need: bool = False) -> bool:
+    def accessible(self, o: _Obj, region: dict[str, set[Cell]], need: bool = False, w: "_W | None" = None) -> bool:
         if o.sid not in region:
             return False
-        if o.hidden and (o.relevant or need) and not self.unk("hidden placement"):
+        if o.hidden and (o.relevant or need) and not self.revealed(o, w):
             return False
         sm = self.scenes[o.sid]
         if not sm.grid or o.cell is None:
@@ -940,8 +1046,13 @@ class _Model:
     def nonmono(self, ops) -> bool:
         return any(op.op == "set_flag" and (not op.value or op.flag in self.neg_flags) for op in ops)
 
-    def apply_ops(self, ops, w: _W) -> None:
+    def apply_ops(self, ops, w: _W, sid: str | None = None) -> None:
         for op in ops:
+            if op.op == "reveal_area" and sid is not None:
+                f = f"@rv:{sid}:{op.area}"          # '@' never occurs in an author flag the search reads
+                if f in self.reveal_used:
+                    w.flags.add(f)
+                continue
             if op.op == "give_item":
                 if op.item:
                     w.inv[op.item] = w.inv.get(op.item, 0) + op.count
@@ -965,7 +1076,7 @@ class _Model:
         n = 0
         for sm in self.scenes.values():
             for o in sm.objs:
-                if not self.accessible(o, region, need=True):
+                if not self.accessible(o, region, need=True, w=w):
                     continue
                 if o.ref in targets and o.d.kind in ("enemy", "npc"):
                     n += 1
@@ -997,7 +1108,7 @@ class _Model:
         if ob.type in ("interact", "dialogue"):
             n = sum(1 for sm in self.scenes.values() for o in sm.objs
                     if (o.ref in targets or (ob.type == "dialogue" and isinstance(o.d, NpcDef)
-                                               and targets & set(o.d.dialogues))) and self.accessible(o, region, need=True))
+                                               and targets & set(o.d.dialogues))) and self.accessible(o, region, need=True, w=w))
             return n >= 1
         if ob.type == "visit":
             for sid, cells in region.items():
@@ -1029,7 +1140,7 @@ class _Model:
             for sid in sorted(region):
                 sm = self.scenes[sid]
                 for o in sm.objs:
-                    if not self.accessible(o, region):
+                    if not self.accessible(o, region, w=w):
                         continue
                     if o.pickup and ("p", sid, o.pid) not in w.taken:
                         w.taken.add(("p", sid, o.pid))
@@ -1065,17 +1176,17 @@ class _Model:
                                         branches.append(("ops", key, tuple(op.ops)))
                                         continue
                                     w.taken.add(key)
-                                    self.apply_ops(op.ops, w)
+                                    self.apply_ops(op.ops, w, sid)
                                     changed = True
                 for t in sorted(sm.s.triggers, key=lambda t: (t.order, t.id)):
                     key = ("t", sid, t.id)
-                    if key in w.taken or not self._trigger_source(t, sm, region) or not self.cond(t.condition, w):
+                    if key in w.taken or not self._trigger_source(t, sm, region, w) or not self.cond(t.condition, w):
                         continue
                     if self.nonmono(t.ops):
                         branches.append(("ops", key, tuple(t.ops)))
                         continue
                     w.taken.add(key)
-                    self.apply_ops(t.ops, w)
+                    self.apply_ops(t.ops, w, sid)
                     changed = True
             for qid in sorted(self.quests):
                 if qid in w.qa and qid not in w.qd and self.objective_met(qid, w, region):
@@ -1189,12 +1300,12 @@ class _Model:
             w.objst[(o.sid, o.pid)] = it.to_state
         if it.ops and ("i", o.sid, o.pid, i) not in w.taken:
             w.taken.add(("i", o.sid, o.pid, i))
-            self.apply_ops(it.ops, w)
+            self.apply_ops(it.ops, w, o.sid)
         if o.container and it.action in GATES and ("c", o.sid, o.pid) not in w.taken:
             w.taken.add(("c", o.sid, o.pid))
             self.grant_contents(o, w)
 
-    def _trigger_source(self, t, sm: _SceneM, region: dict[str, set[Cell]]) -> bool:
+    def _trigger_source(self, t, sm: _SceneM, region: dict[str, set[Cell]], w: "_W | None" = None) -> bool:
         if t.source == "area":
             if not sm.grid:
                 return True
@@ -1202,7 +1313,7 @@ class _Model:
             return any(c in cells for r in t.area for c in r.cells())
         if t.source == "object":
             o = next((o for o in sm.objs if o.pid == t.object_id), None)
-            return o is not None and self.accessible(o, region)
+            return o is not None and self.accessible(o, region, w=w)
         if t.source == "dialogue":
             return self.unk("dialogue-sourced trigger")
         return True
@@ -1221,7 +1332,7 @@ class _Model:
                 self.routes.setdefault((o.sid, o.pid), set()).add("key" if item else self._route_label(o, [it]))
         elif kind == "ops":
             w.taken.add(br[1])
-            self.apply_ops(br[2], w)
+            self.apply_ops(br[2], w, br[1][1])      # keys ("d"|"t", scene, ...)
         elif kind == "quest":
             w.qd.add(br[1])
 
@@ -1244,6 +1355,7 @@ class _Result:
     opened: set = field(default_factory=set)
     frontier: dict = field(default_factory=dict)      # (sid,pid) -> state reached next to it (locked)
     tfrontier: dict = field(default_factory=dict)     # transition id -> state at its source, condition false
+    tused: set = field(default_factory=set)           # transition ids whose condition holds at their source
     held: set = field(default_factory=set)
     done: set = field(default_factory=set)
     active: set = field(default_factory=set)
@@ -1292,15 +1404,18 @@ def _search(model: _Model, start: tuple, max_states: int, story: bool) -> _Resul
                 res.met_ever.add(qid)
         for sid in region:
             for o in model.scenes[sid].objs:
-                if model.accessible(o, region):
+                if model.accessible(o, region, w=w):
                     res.reached.add((sid, o.pid))
                     if model.blocks(o, model.state(o, w)):
                         res.frontier.setdefault((sid, o.pid), st)
                     elif model.blocks(o, o.state0):
                         res.opened.add((sid, o.pid))
         for t in model.c.transitions:
-            if model.at(region, t.from_scene, model.points.get((t.from_scene, t.from_point))) and not model.cond(t.condition, w):
-                res.tfrontier.setdefault(t.id, st)
+            if model.at(region, t.from_scene, model.points.get((t.from_scene, t.from_point))):
+                if model.cond(t.condition, w):
+                    res.tused.add(t.id)
+                else:
+                    res.tfrontier.setdefault(t.id, st)
         for br in branches:
             w2 = _W(st)
             model.apply_branch(w2, br)
@@ -1408,6 +1523,12 @@ def _reachability(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: ru
             level = "error" if exact and rp.complete else "warning"
             sink.add(level, "soft_lock", f"after: {how} — no ending can be reached any more" + (unknown_note if level == "warning" else ""),
                      c.start_scene)
+        elif ro is not rp and ro.softlock is not None and ro.terminal:
+            # spec-validate#4: a dead end that exists only when an undecided fact turns out true (a hidden key that
+            # an event may reveal, a stat requirement…) was silently dropped; it is not proven, so it is a warning
+            how = " -> ".join(ro.softlock) or "the start"
+            sink.add("warning", "soft_lock", f"possible: after {how} no ending can be reached any more if the "
+                     "undecided facts turn out true" + unknown_note, c.start_scene)
         elif rp.terminal and rp.complete and exact:
             sink.add("ok", "no_soft_lock", "no reachable state loses every ending")
     # which route proved each opened door (key routes are tried before checks)
@@ -1439,6 +1560,19 @@ def _reachability(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: ru
         code, msg = _diagnose_door(pess, o, st, rp, maps)
         level = "error" if proven_dead or (not story and code == "key_behind_own_door") else "warning"
         sink.add(level, code, msg, sid, pid)
+    # spec-validate#4: hidden placements that nothing can ever reveal (the engine never lets players take or use them)
+    for sid, sm in pess.scenes.items():
+        for o in sm.objs:
+            if o.hidden and o.relevant and o.reveal == "never":
+                sink.add("warning", "hidden_never_revealed",
+                         f"'{o.d.name}' ({o.pid}) is hidden and nothing in the campaign reveals it (no reveal_area "
+                         "covers its cell and it does not block the way): players can never find or use it", sid, o.pid)
+    # conditional transitions reached but never usable while no ending can be reached: name each one
+    if proven_dead:
+        for t in c.transitions:
+            if t.id in ro.tfrontier and t.id not in ro.tused and t.id not in rp.tused:
+                code, msg = _diagnose_condition(pess, t)
+                sink.add("error", code, msg, t.from_scene, t.id)
     # quests
     for qid, (b, q) in pess.quests.items():
         mandatory = not q.optional
@@ -1476,6 +1610,28 @@ def _reachability(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: ru
         sink.add("ok", "dependency_search", f"dependency search complete: {rp.states} states, no undecided facts")
 
 
+def _diagnose_condition(model: _Model, t) -> tuple[str, str]:
+    """Why a conditional transition the party reaches is never usable (reported only when no ending is reachable)."""
+    cond = t.condition
+    items = set(model.members(cond.has_item_in_group)) if cond.has_item_in_group else set()
+    if cond.has_item:
+        items.add(cond.has_item)
+    name = f"transition '{t.id}'"
+    if items:
+        sources = [o for sm in model.scenes.values() for o in sm.objs
+                   if (o.pickup and o.ref in items) or (items & set(o.contents)) or (items & set(o.unresolved))]
+        gifts = any(op.op == "give_item" and (op.item in items or (op.group and set(model.members(op.group)) & items))
+                    for sm in model.scenes.values()
+                    for ops in [*(tr.ops for tr in sm.s.triggers),
+                                *(it.ops for o in sm.objs for it in getattr(o.d, "interactions", []) or [])]
+                    for op in ops)
+        if sources and not gifts and all(o.hidden and o.reveal == "never" for o in sources):
+            where = ", ".join(f"'{o.pid}' in scene '{o.sid}'" for o in sources)
+            return "key_hidden", (f"{name} needs {', '.join(sorted(items))}, but every source of it is hidden and "
+                                  f"nothing in the campaign reveals it ({where}): players can never pick it up")
+    return "transition_never_usable", f"{name}: its condition is never met while the party can reach it"
+
+
 def _diagnose_door(model: _Model, door: _Obj, st: _St, res: _Result, maps) -> tuple[str, str]:
     groups = sorted({g for it in door.d.interactions for g in [model.group_of(door, it)] if g})
     name = f"'{door.d.name}' ({door.pid})"
@@ -1492,11 +1648,15 @@ def _diagnose_door(model: _Model, door: _Obj, st: _St, res: _Result, maps) -> tu
             if any(op.op == "give_item" and (op.item in members or op.group in groups) for op in t.ops)]
     if not sources and not trig:
         return "key_missing", f"{name}: no member of {', '.join(groups)} exists anywhere in the campaign"
+    if not trig and all(o.hidden and o.reveal == "never" for o in sources):
+        where = ", ".join(f"'{o.pid}' in scene '{o.sid}'" for o in sources)
+        return "key_hidden", (f"{name}: every key of {', '.join(groups)} is hidden and nothing in the campaign reveals "
+                              f"it ({where}): players can never pick it up")
     w = _W(st)
     w.objst[(door.sid, door.pid)] = next(it.to_state for it in door.d.interactions
                                           if it.to_state and not model.blocks(door, it.to_state))
     region = model.region(w)
-    if any(model.accessible(o, region) for o in sources):
+    if any(model.accessible(o, region, w=w) for o in sources):
         return "key_behind_own_door", f"{name}: its only key ({', '.join(groups)}) lies behind the door itself"
     return "key_unreachable", f"{name}: every key of {', '.join(groups)} lies in a place that cannot be reached"
 

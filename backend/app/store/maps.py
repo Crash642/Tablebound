@@ -37,7 +37,11 @@ def _summary(r: MapRow) -> dict:
     g = d.get("grid") or {}
     return {"id": r.id, "version": r.version, "name": r.name, "created_at": r.created_at,
             "grid": {"cols": g.get("cols"), "rows": g.get("rows")} if g else None, "image": d.get("image"),
-            "tags": d.get("tags", []), "setting": d.get("setting")}
+            "tags": d.get("tags", []), "setting": d.get("setting"),
+            # D4 v3 catalogue tile: description, object count, free cells, story points
+            "description": d.get("description", ""), "objects": len(d.get("objects") or []),
+            "free_cells": sum(row.count(".") for row in d.get("blocked") or []) if g else None,
+            "story_points": len(d.get("story_points") or [])}
 
 
 def map_row(data: dict, version: int) -> MapRow:

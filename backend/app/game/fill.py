@@ -61,6 +61,7 @@ class FillResult:
     issues: list[Issue] = field(default_factory=list)
     changed_scenes: list[str] = field(default_factory=list)
     log: list[str] = field(default_factory=list)
+    placed: list[str] = field(default_factory=list)      # placement ids created for explicit GroupRequests
 
 
 # ------------------------------------------------------------------------------ candidates
@@ -445,6 +446,7 @@ def _fill_requests(c: Campaign, maps, catalog: Catalog, rs, seed: int, requests:
             pid = _local_id(f"gen-{rq.group}", _scene_ids(c, m, s))
             s = _put(s, Placement(id=pid, ref=item, cell=None if cell is None else {"x": cell[0], "y": cell[1]}))
             res.log.append(f"placed {item} on {s.id}:{cell}")
+            res.placed.append(pid)
             if s.id not in res.changed_scenes:
                 res.changed_scenes.append(s.id)
         c = c.model_copy(update={"scenes": [s if x.id == s.id else x for x in c.scenes]})
@@ -514,7 +516,7 @@ def strip_unpinned(campaign: Campaign, scene_id: str, maps: dict[str, MapDef] | 
 
 def regenerate_scene(campaign: Campaign, scene_id: str, maps: dict[str, MapDef], catalog: Catalog, *, seed: int,
                      requests: Iterable[GroupRequest] = (), ruleset: rules_mod.Ruleset | None = None,
-                     check: bool = True) -> FillResult:
+                     check: bool = True, keep_generated: bool = False) -> FillResult:
     """Explicit author action: regenerate the unpinned remainder of ONE scene; other scenes stay byte-identical.
 
     The remainder = generated placements + unpinned container contents (see ``strip_unpinned``).
@@ -525,7 +527,9 @@ def regenerate_scene(campaign: Campaign, scene_id: str, maps: dict[str, MapDef],
     if scene_id not in {s.id for s in campaign.scenes}:
         c = campaign.model_copy(deep=True)
         return FillResult(c, [_issue("error", "scene_missing", f"scene '{scene_id}' does not exist")])
-    c = strip_unpinned(campaign.model_copy(deep=True), scene_id, maps)
+    c = campaign.model_copy(deep=True)
+    if not keep_generated:          # «add more» keeps the earlier generated layer and adds to it
+        c = strip_unpinned(c, scene_id, maps)
     reqs = [r for r in requests if r.scene == scene_id]
     res = fill_campaign(c, maps, catalog, seed=seed, requests=reqs, ruleset=ruleset, scenes={scene_id}, check=check)
     if scene_id not in res.changed_scenes:

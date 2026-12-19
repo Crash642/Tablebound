@@ -17,6 +17,8 @@ RU: dict[str, str] = {
     "analysis_skipped": "Анализ достижимости пропущен: сначала исправьте структурные ошибки",
     "area_in_wall": "Область целиком лежит в стенах",
     "candidate_rejected": "Кандидат для группы отклонён",
+    "capacity_refused": "Не всё поместилось: превышена ёмкость сцены",
+    "placement_refused": "Не всё поместилось: не осталось подходящей клетки",
     "capacity_exceeded": "Превышена ёмкость сцены",
     "class_missing": "Класс не найден в библиотеке",
     "contents_unresolved": "Содержимое контейнера не определено",
@@ -30,6 +32,8 @@ RU: dict[str, str] = {
     "geometry_not_verified": "У карты нет сетки: проверены только связи, не геометрия",
     "give_item_empty": "Выдача предмета без предмета и группы",
     "hero_template_missing": "Шаблон героя не найден",
+    "hidden_never_revealed": "Скрытый объект {ref} ничто в кампании не открывает: игроки никогда его не найдут и не используют",
+    "key_hidden": "Ключ или нужный предмет для {ref} спрятан, и ничто в кампании его не открывает: дальше не пройти",
     "map_all_blocked": "Все клетки карты заблокированы",
     "map_missing": "Для сцены нет карты",
     "map_version_missing": "Нет нужной версии карты",
@@ -131,6 +135,7 @@ RU: dict[str, str] = {
     "quest_needs_party_stats": "Обязательному заданию нужен герой с характеристикой выше, чем бывает у разрешённого отряда",
     "story_area_too_small": "Сюжетная точка {ref} ждёт весь отряд в слишком маленькой области: большой отряд её не увидит",
     "terminal_without_outcome": "У финальной сцены не выбран исход: победа, поражение или нейтральный",
+    "transition_never_usable": "Переход {ref}: его условие никогда не выполняется там, где отряд может им воспользоваться",
     "transition_auto_as_consent": "Переход {ref}: автоматический переход не поддерживается — отряд уходит, когда все согласны",
 }
 
@@ -173,6 +178,6 @@ def localize(issue: dict[str, Any], lang: str) -> dict[str, Any]:
         if out.get(k) is not None and k not in params:
             params[k] = out[k]
     out["params"] = params
-    if lang == "ru":
+    if lang == "ru" and not out.get("text"):     # an issue may already carry its own Russian text (fill refusal)
         out["text"] = text(out.get("code", ""), params, "ru", out.get("message", ""))
     return out

@@ -90,6 +90,8 @@ class MapFillIn(BaseModel):
     seed: int = Field(default=1, ge=0, le=2**31 - 1)
     requests: list[FillRequestIn] = Field(default_factory=list, max_length=20)
     clear_only: bool = False
+    allow_partial: bool = False           # explicit «place what fits»: a partial layout instead of a refusal
+    keep_generated: bool = False          # «add more»: earlier generated objects stay, new ones are added
 
 
 class SceneFillIn(BaseModel):
@@ -97,6 +99,8 @@ class SceneFillIn(BaseModel):
     seed: int = Field(default=1, ge=0, le=2**31 - 1)
     requests: list[FillRequestIn] = Field(default_factory=list, max_length=20)
     clear_only: bool = False
+    allow_partial: bool = False
+    keep_generated: bool = False
 
 
 class CampaignUpdate(BaseModel):
@@ -317,10 +321,14 @@ def build_router(store: Store, principal: Callable[[Request], Any], *,
         except ValueError as e:
             raise Invalid("invalid_map", "Карта заполнена неверно", detail=str(e)[:300]) from None
         if body.clear_only:
-            return {"map": json.loads(clear_unpinned(m).model_dump_json()), "placed": [], "problems": []}
+            return {"ok": True, "map": json.loads(clear_unpinned(m).model_dump_json()), "placed": [], "problems": [],
+                    "requested": 0, "placeable": 0, "reroll_seed": None}
         res = fill_map(m, lib.catalog(), [MapFillRequest(r.group, r.count, r.region) for r in body.requests],
-                       seed=body.seed)
-        return {"map": json.loads(res.map.model_dump_json()), "placed": res.placed, "problems": res.problems}
+                       seed=body.seed, allow_partial=body.allow_partial, keep_generated=body.keep_generated)
+        # a refusal returns the map exactly as it was sent: the draft keeps everything it had
+        out_map = body.map if res.map is m else json.loads(res.map.model_dump_json())
+        return {"ok": res.ok, "map": out_map, "placed": res.placed, "problems": res.problems,
+                "requested": res.requested, "placeable": res.placeable, "reroll_seed": res.reroll_seed}
 
     @ep("get", "/maps/{map_id}")
     def maps_get(map_id: str, request: Request, version: int | None = None):
@@ -390,8 +398,13 @@ def build_router(store: Store, principal: Callable[[Request], Any], *,
     @ep("post", "/campaigns/{cid}/scenes/{sid}/fill")
     def camps_fill_scene(cid: str, sid: str, body: SceneFillIn, request: Request):
         author(request)
-        return camps.fill_scene(cid, sid, body.campaign, seed=body.seed,
-                                requests=[r.model_dump() for r in body.requests], clear_only=body.clear_only)
+        out = camps.fill_scene(cid, sid, body.campaign, seed=body.seed,
+                               requests=[r.model_dump() for r in body.requests], clear_only=body.clear_only,
+                               allow_partial=body.allow_partial, keep_generated=body.keep_generated)
+        # Russian texts by code, as the validation gives them (app.game.issue_texts)
+        lang = "ru" if issue_texts.wants_ru(request.headers.get("accept-language")) else "en"
+        out["issues"] = [issue_texts.localize(i, lang) for i in out["issues"]]
+        return out
 
     @ep("post", "/campaigns/{cid}/validate")
     def camps_validate(cid: str, request: Request):

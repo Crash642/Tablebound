@@ -112,9 +112,25 @@ class Campaigns:
 
         return candidate_def_refs(data) - TARGET_LITERALS
 
+    def _card(self, db: Session, r: CampaignRow) -> dict:
+        """What the Workshop catalogue tile shows (D4 v3): cover of the first scene's map, description,
+        party size, duration, scene count, setting and tags. Read-only, derived from the draft."""
+        data = json.loads(r.data_json)
+        scenes = data.get("scenes") or []
+        cover = None
+        if scenes:
+            m = self.maps.snapshot(db, scenes[0].get("map_id", ""), int(scenes[0].get("map_version") or 1))
+            cover = (m or {}).get("image")
+        party = data.get("party") or {}
+        return {"description": data.get("description", ""), "premise": data.get("premise", ""),
+                "setting": data.get("setting"), "duration": data.get("duration"), "kind": data.get("kind", "story"),
+                "players": {"min": party.get("min_heroes", 1), "max": party.get("max_heroes", 2)},
+                "scenes": len(scenes), "tags": data.get("tags", []), "cover": cover}
+
     def list(self) -> list[dict]:
         with self.store.sm() as db:
-            return [self._summary(db, r) for r in db.scalars(select(CampaignRow).order_by(CampaignRow.updated_at.desc()))]
+            return [self._summary(db, r) | self._card(db, r)
+                    for r in db.scalars(select(CampaignRow).order_by(CampaignRow.updated_at.desc()))]
 
     def get(self, cid: str) -> dict:
         with self.store.sm() as db:
@@ -191,11 +207,19 @@ class Campaigns:
         return campaign, maps, catalog, ruleset
 
     def fill_scene(self, cid: str, scene_id: str, data: Any | None, *, seed: int,
-                   requests: list[dict] | None = None, clear_only: bool = False) -> dict:
+                   requests: list[dict] | None = None, clear_only: bool = False, allow_partial: bool = False,
+                   keep_generated: bool = False) -> dict:
         """«Случайное наполнение» / «Очистить незакреплённое» of ONE scene of a draft (the editor's unsaved copy
         when ``data`` is given). Required keys are reserved first; pinned and hand-placed objects stay. Nothing
-        is stored: the editor shows the result and the author saves it."""
-        from app.game.fill import GroupRequest, regenerate_scene, strip_unpinned
+        is stored: the editor shows the result and the author saves it.
+
+        Atomic (audit D4-S05): the fill is REFUSED when fewer objects than requested were placed or when it
+        causes an error the draft did not have (a required key that can no longer be reserved, an empty pool):
+        the draft comes back exactly as it was sent, the issues explain why, ``placeable`` counts what would fit
+        and ``reroll_seed`` names a nearby seed that places everything (None when no seed can help).
+        ``allow_partial`` is the explicit «place what fits» (the partial draft, issues listed);
+        ``keep_generated`` keeps the earlier generated objects of the scene and adds the new ones."""
+        from app.game.fill import GroupRequest, fill_campaign, regenerate_scene, strip_unpinned
         with self.store.sm() as db:
             stored = json.loads(self._row(db, cid).data_json)
             draft = validate_campaign(data) if data is not None else stored
@@ -206,13 +230,66 @@ class Campaigns:
             raise Invalid("scene_missing", "Такой сцены в кампании нет", scene=scene_id)
         if clear_only:
             c = strip_unpinned(campaign, scene_id, maps)
-            return {"campaign": json.loads(c.model_dump_json()), "issues": [], "log": [], "changed": [scene_id]}
+            return {"campaign": json.loads(c.model_dump_json()), "issues": [], "log": [], "changed": [scene_id],
+                    "ok": True, "placed": [], "requested": 0, "placeable": 0, "reroll_seed": None}
         reqs = [GroupRequest(scene=scene_id, group=str(r["group"]), count=max(1, min(int(r.get("count", 1)), 50)),
                              region=r.get("region") or None) for r in (requests or [])]
-        res = regenerate_scene(campaign, scene_id, maps, catalog, seed=seed, requests=reqs, ruleset=ruleset, check=False)
-        return {"campaign": json.loads(res.campaign.model_dump_json()),
-                "issues": [json.loads(i.model_dump_json()) for i in res.issues], "log": res.log,
-                "changed": res.changed_scenes}
+        requested = sum(r.count for r in reqs)
+        baseline: list[set] = []        # errors the draft already has without this fill (computed only when needed)
+
+        def attempt(s: int):
+            res = regenerate_scene(campaign, scene_id, maps, catalog, seed=s, requests=reqs, ruleset=ruleset,
+                                   check=False, keep_generated=keep_generated)
+            errors = {(i.code, i.scene, i.ref) for i in res.issues if i.level == "error"}
+            if errors and not baseline:
+                base = fill_campaign(campaign, maps, catalog, seed=seed, ruleset=ruleset, scenes={scene_id})
+                baseline.append({(i.code, i.scene, i.ref) for i in base.issues if i.level == "error"})
+            new_errors = errors - (baseline[0] if baseline else set())
+            return res, new_errors
+
+        res, new_errors = attempt(seed)
+        ok = not new_errors and len(res.placed) >= requested
+        out = {"campaign": json.loads(res.campaign.model_dump_json()),
+               "issues": [json.loads(i.model_dump_json()) for i in res.issues], "log": res.log,
+               "changed": res.changed_scenes, "ok": ok, "placed": list(res.placed), "requested": requested,
+               "placeable": len(res.placed), "reroll_seed": None}
+        if ok or allow_partial:
+            return out
+        # refusal: the draft stays exactly as it was sent; explain and look for a nearby seed that places everything
+        shortfall = [i for i in res.issues if i.code in ("placement_refused", "capacity_refused")]
+        seed_bound = bool(new_errors) or any(i.code == "capacity_refused" for i in shortfall) or any(
+            i.code == "empty_pool" for i in res.issues)
+        reroll = None
+        if not seed_bound:
+            for s in range(seed + 1, min(seed + 30, 2**31 - 1) + 1):
+                r2, e2 = attempt(s)
+                if not e2 and len(r2.placed) >= requested:
+                    reroll = s
+                    break
+        n = len(res.placed)
+        if new_errors:
+            names = ", ".join(sorted(f"{c}" + (f" ({ref})" if ref else "") for c, _, ref in new_errors))
+            msg = f"nothing changed: the fill would cause new errors ({names})"
+            ru = (f"Ничего не изменено: наполнение создало бы новые ошибки ({names}) — например, обязательный "
+                  "предмет больше негде разместить. Освободите место или уменьшите количество.")
+        elif reroll is not None:
+            msg = f"nothing changed: only {n} of {requested} fit with seed {seed}; seed {reroll} places everything"
+            ru = (f"Ничего не изменено: с зерном {seed} поместились бы только {n} из {requested}. Зерно {reroll} "
+                  "раскладывает всё — перебросьте, или разместите только то, что помещается.")
+        elif seed_bound:
+            msg = f"nothing changed: only {n} of {requested} fit with any seed"
+            ru = (f"Ничего не изменено: поместятся только {n} из {requested} при любом зерне — уменьшите количество, "
+                  "выберите другую зону или группу, или разместите только то, что помещается.")
+        else:
+            msg = f"nothing changed: only {n} of {requested} fit and none of the next 30 seeds places everything"
+            ru = (f"Ничего не изменено: поместились бы только {n} из {requested}, и ни одно из следующих 30 зёрен "
+                  "не раскладывает всё — уменьшите количество или освободите место.")
+        out.update(campaign=data if data is not None else stored, placed=[], changed=[], reroll_seed=reroll,
+                   log=[])
+        out["issues"].append({"level": "warning", "code": "fill_not_applied", "message": msg, "scene": scene_id,
+                              "ref": None, "text": ru, "params": {"requested": requested, "placeable": n,
+                                                                   "reroll_seed": reroll}})
+        return out
 
     def validate(self, cid: str) -> dict:
         from app.game.validate import validate_campaign

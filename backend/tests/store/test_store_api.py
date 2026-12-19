@@ -274,8 +274,13 @@ def test_map_random_fill_is_seeded_keeps_pinned_and_explains_refusals(c):
     other = c.post("/api/v2/maps/fill", json=dict(body, seed=8)).json()
     assert other["map"]["objects"] != a["map"]["objects"]
     full = c.post("/api/v2/maps/fill", json=dict(body, requests=[{"group": "group.keys", "count": 3, "region": "nook"}])).json()
-    assert len(full["placed"]) == 1 and full["problems"][0]["code"] == "region_full"
+    assert not full["ok"] and full["placed"] == [] and full["map"] == m               # refused: the draft is kept as is
+    assert (full["requested"], full["placeable"], full["reroll_seed"]) == (3, 1, None)
+    assert full["problems"][0]["code"] == "region_full" and full["problems"][-1]["code"] == "not_applied"
     assert "nook" in full["problems"][0]["message"] and "ещё 2" in full["problems"][0]["message"]
+    part = c.post("/api/v2/maps/fill", json=dict(body, allow_partial=True,
+                                                  requests=[{"group": "group.keys", "count": 3, "region": "nook"}])).json()
+    assert not part["ok"] and len(part["placed"]) == 1 and part["problems"][0]["code"] == "region_full"
     bad = c.post("/api/v2/maps/fill", json=dict(body, requests=[{"group": "obj.door"}])).json()
     assert bad["problems"][0]["code"] == "empty_pool"
     cleared = c.post("/api/v2/maps/fill", json={"map": m, "clear_only": True}).json()
@@ -287,6 +292,12 @@ def test_scene_fill_returns_a_draft_without_storing_it(c):
     r = c.post("/api/v2/campaigns/camp.one/scenes/s1/fill", json={"seed": 3, "requests": [{"group": "group.keys"}]})
     assert r.status_code == 200
     out = r.json()
-    assert "s1" in out["changed"] and out["campaign"]["id"] == "camp.one"
+    # the tiny hall has no reward budget: the fill is refused and the stored draft comes back as it was
+    assert not out["ok"] and out["campaign"]["id"] == "camp.one" and out["changed"] == []
+    assert (out["requested"], out["placeable"], out["reroll_seed"]) == (1, 0, None)
+    assert {"capacity_refused", "fill_not_applied"} <= {i["code"] for i in out["issues"]}
+    part = c.post("/api/v2/campaigns/camp.one/scenes/s1/fill",
+                  json={"seed": 3, "allow_partial": True, "requests": [{"group": "group.keys"}]}).json()
+    assert "s1" in part["changed"] and not part["ok"] and part["placed"] == []
     assert c.get("/api/v2/campaigns/camp.one").json() == before                     # nothing stored
     assert c.post("/api/v2/campaigns/camp.one/scenes/nope/fill", json={}).status_code == 422
