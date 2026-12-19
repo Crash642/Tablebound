@@ -25,6 +25,27 @@ type SetFn = (v: unknown) => void;
 
 // ------------------------------------------------------------------ primitives
 
+/** Stable React keys for rows of an editable list (C-FTS-20): a row keeps its key when an earlier row is removed,
+ *  so a row's own state (an open condition, a number being typed) never moves to its neighbour. One hook serves
+ *  several lists by name; call ``drop`` with the removed row's index together with the change that removes it. */
+export function createRowKeys() {
+  const lists = new Map<string, number[]>();
+  let next = 0;
+  const keys = (name: string, length: number): number[] => {
+    const k = lists.get(name) ?? [];
+    while (k.length < length) k.push(next++);
+    if (k.length > length) k.length = length;
+    lists.set(name, k);
+    return k;
+  };
+  const drop = (name: string, index: number) => { lists.get(name)?.splice(index, 1); };
+  return { keys, drop };
+}
+
+export function useRowKeys() {
+  return useState(createRowKeys)[0];
+}
+
 export function NumberField({ value, min, max, step, onChange, id, label, testId }: { value: number | null | undefined; min: number; max: number; step?: number; onChange: (v: number) => void; id?: string; label?: string; testId?: string }) {
   const [text, setText] = useState<string | null>(null);
   const shown = text ?? (value === null || value === undefined ? '' : String(value));
@@ -139,11 +160,13 @@ export function OpsEditor({ value, onChange, testId }: { value: unknown; onChang
   const t = useT();
   const ops = Array.isArray(value) ? (value as Rec[]) : [];
   const setAt = (i: number, o: Rec) => onChange(ops.map((x, j) => (j === i ? o : x)) as Op[]);
+  const rk = useRowKeys();
+  const keys = rk.keys('ops', ops.length);
   return (
     <div className="ops" data-testid={testId}>
       {ops.length === 0 && <span className="muted">{t('ws.no_ops')}</span>}
       {ops.map((o, i) => (
-        <div key={i} className="op-row">
+        <div key={keys[i]} className="op-row">
           <strong>{t(`op.${String(o.op)}`)}</strong>
           {(OP_FIELDS[String(o.op)] ?? []).map((f) => (
             <label key={f.name} className="inline">
@@ -155,7 +178,7 @@ export function OpsEditor({ value, onChange, testId }: { value: unknown; onChang
               {f.k === 'bool' && <input type="checkbox" checked={o[f.name] !== false} onChange={(e) => setAt(i, { ...o, [f.name]: e.target.checked })} aria-label={t(`opf.${f.name}`)} />}
             </label>
           ))}
-          <button className="chip-x" aria-label={t('common.remove')} onClick={() => onChange(ops.filter((_, j) => j !== i) as Op[])}>×</button>
+          <button className="chip-x" aria-label={t('common.remove')} onClick={() => { rk.drop('ops', i); onChange(ops.filter((_, j) => j !== i) as Op[]); }}>×</button>
         </div>
       ))}
       <select value="" aria-label={t('ws.add_op')} data-testid={testId ? `${testId}-add` : undefined} onChange={(e) => e.target.value && onChange([...ops, blankOp(e.target.value)] as Op[])}>
@@ -234,11 +257,13 @@ export function AttackEditor({ value, onChange, optional, testId }: { value: unk
 
 export function BodyEditor({ value, onChange, optional }: { value: unknown; onChange: (v: CharacterBody | null) => void; optional: boolean }) {
   const t = useT();
+  const rk = useRowKeys();
   const b = value as CharacterBody | null | undefined;
   if (!b) {
     return optional ? <button className="link" onClick={() => onChange({ stats: Object.fromEntries(STATS.map((s) => [s, 1])), hp: null, attacks: [], abilities: [] })}>{t('ws.add_body')}</button> : null;
   }
   const attacks = b.attacks ?? [];
+  const akeys = rk.keys('attacks', attacks.length);
   return (
     <div className="sub-card">
       <Stats value={b.stats} all min={-3} max={20} onChange={(v) => onChange({ ...b, stats: v as CharacterBody['stats'] })} />
@@ -249,7 +274,7 @@ export function BodyEditor({ value, onChange, optional }: { value: unknown; onCh
       </label>
       <div className="muted">{t('field.attacks')}</div>
       {attacks.map((a, i) => (
-        <AttackEditor key={i} value={a} optional onChange={(x) => onChange({ ...b, attacks: x ? attacks.map((y, j) => (j === i ? x : y)) : attacks.filter((_, j) => j !== i) })} />
+        <AttackEditor key={akeys[i]} value={a} optional onChange={(x) => { if (!x) rk.drop('attacks', i); onChange({ ...b, attacks: x ? attacks.map((y, j) => (j === i ? x : y)) : attacks.filter((_, j) => j !== i) }); }} />
       ))}
       <button className="link" onClick={() => onChange({ ...b, attacks: [...attacks, { name: t('ws.attack_default'), stat: 'strength', range: 1, damage: 2, accuracy: 0, on_hit: [] }] })}>{t('ws.add_attack')}</button>
       <div className="muted">{t('field.abilities')}</div>
@@ -306,16 +331,18 @@ export function InteractionsEditor({ value, onChange, states }: { value: unknown
   const t = useT();
   const list = Array.isArray(value) ? (value as Interaction[]) : [];
   const setAt = (i: number, x: Interaction) => onChange(list.map((y, j) => (j === i ? x : y)));
+  const rk = useRowKeys();
+  const keys = rk.keys('interactions', list.length);
   return (
     <div className="col" data-testid="interactions">
       {list.map((it, i) => (
-        <div key={i} className="sub-card">
+        <div key={keys[i]} className="sub-card">
           <div className="row">
             <label className="inline"><span>{t('field.action')}</span><EnumSelect list="interaction_action" value={it.action} onChange={(v) => setAt(i, { ...it, action: (v ?? 'open') as Interaction['action'] })} /></label>
             <label className="inline"><span>{t('field.to_state')}</span><EnumSelect list={states} labelOf={(x) => stateLabel(t, x)} optional value={it.to_state} onChange={(v) => setAt(i, { ...it, to_state: v })} /></label>
             <label className="inline"><span>{t('field.open_group')}</span><RefSelect kinds={['group']} purpose="open" value={it.open_group} optional onChange={(v) => setAt(i, { ...it, open_group: v })} /></label>
             <Toggle value={it.consumes_key} label={t('field.consumes_key')} onChange={(v) => setAt(i, { ...it, consumes_key: v })} />
-            <button className="chip-x" aria-label={t('common.remove')} onClick={() => onChange(list.filter((_, j) => j !== i))}>×</button>
+            <button className="chip-x" aria-label={t('common.remove')} onClick={() => { rk.drop('interactions', i); onChange(list.filter((_, j) => j !== i)); }}>×</button>
           </div>
           <div className="row">
             <span className="muted">{t('field.from_states')}</span>
@@ -387,13 +414,15 @@ export function MembersEditor({ value, onChange }: { value: unknown; onChange: (
   const t = useT();
   const idx = useLibraryIndex();
   const list = Array.isArray(value) ? (value as EncounterMember[]) : [];
+  const rk = useRowKeys();
+  const keys = rk.keys('members', list.length);
   return (
     <div className="col" data-testid="members">
       {list.map((m, i) => (
-        <div key={i} className="row">
+        <div key={keys[i]} className="row">
           <span>{idx.byId(m.ref)?.name ?? m.ref}</span>
           <NumberField value={m.count} min={1} max={8} label={t('field.count')} onChange={(n) => onChange(list.map((x, j) => (j === i ? { ...x, count: n } : x)))} />
-          <button className="chip-x" aria-label={t('common.remove')} onClick={() => onChange(list.filter((_, j) => j !== i))}>×</button>
+          <button className="chip-x" aria-label={t('common.remove')} onClick={() => { rk.drop('members', i); onChange(list.filter((_, j) => j !== i)); }}>×</button>
         </div>
       ))}
       <RefSelect kinds={['enemy', 'npc']} value="" optional label={t('common.add')} onChange={(id) => id && onChange([...list, { ref: id, count: 1 }])} />
@@ -430,24 +459,26 @@ export function DialogueEditor({ def, set }: { def: Rec; set: (name: string, v: 
   const ids = nodes.map((n) => n.id);
   const setNode = (i: number, n: DialogueNode) => set('nodes', nodes.map((x, j) => (j === i ? n : x)));
   const setOpt = (i: number, k: number, o: DialogueOption) => setNode(i, { ...nodes[i], options: (nodes[i].options ?? []).map((x, j) => (j === k ? o : x)) });
+  const rk = useRowKeys();
+  const nkeys = rk.keys('nodes', nodes.length);
   return (
     <div className="col" data-testid="dialogue">
       <label className="inline"><span>{t('field.start')}</span><EnumSelect list={ids} value={def.start} onChange={(v) => set('start', v ?? ids[0])} /></label>
       {nodes.map((n, i) => (
-        <div key={i} className="sub-card">
+        <div key={nkeys[i]} className="sub-card">
           <div className="row">
             <label className="inline"><span>{t('field.node_id')}</span><input value={n.id} pattern="^[a-z0-9_\-]{1,32}$" onChange={(e) => setNode(i, { ...n, id: e.target.value })} /></label>
             <label className="inline"><span>{t('field.speaker')}</span><input value={n.speaker} maxLength={60} onChange={(e) => setNode(i, { ...n, speaker: e.target.value })} /></label>
-            {nodes.length > 1 && <button className="chip-x" aria-label={t('common.remove')} onClick={() => set('nodes', nodes.filter((_, j) => j !== i))}>×</button>}
+            {nodes.length > 1 && <button className="chip-x" aria-label={t('common.remove')} onClick={() => { rk.drop('nodes', i); set('nodes', nodes.filter((_, j) => j !== i)); }}>×</button>}
           </div>
           <textarea value={n.text} maxLength={1200} aria-label={t('field.text')} onChange={(e) => setNode(i, { ...n, text: e.target.value })} />
           {(n.options ?? []).map((o, k) => (
-            <div key={k} className="sub-card">
+            <div key={rk.keys(`options:${nkeys[i]}`, (n.options ?? []).length)[k]} className="sub-card">
               <div className="row">
                 <input value={o.id} aria-label={t('field.option_id')} className="short" onChange={(e) => setOpt(i, k, { ...o, id: e.target.value })} />
                 <input className="grow" value={o.text} maxLength={300} aria-label={t('field.text')} onChange={(e) => setOpt(i, k, { ...o, text: e.target.value })} />
                 <label className="inline"><span>{t('field.next')}</span><EnumSelect list={ids} optional value={o.next} onChange={(v) => setOpt(i, k, { ...o, next: v })} /></label>
-                <button className="chip-x" aria-label={t('common.remove')} onClick={() => setNode(i, { ...n, options: (n.options ?? []).filter((_, j) => j !== k) })}>×</button>
+                <button className="chip-x" aria-label={t('common.remove')} onClick={() => { rk.drop(`options:${nkeys[i]}`, k); setNode(i, { ...n, options: (n.options ?? []).filter((_, j) => j !== k) }); }}>×</button>
               </div>
               <CheckEditor value={o.check} optional onChange={(v) => setOpt(i, k, { ...o, check: v })} />
               <ConditionEditor value={o.condition} onChange={(v) => setOpt(i, k, { ...o, condition: v })} />

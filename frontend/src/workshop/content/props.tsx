@@ -10,7 +10,7 @@ import { STATS } from '../../api/types';
 import { useT } from '../../i18n';
 import {
   AttackEditor, BehaviourEditor, BodyEditor, CheckEditor, DialogueEditor, EnumSelect, MembersEditor, NumberField,
-  ObjectiveEditor, OpsEditor, QueryEditor, RefList, RefSelect, Stats, StrList,
+  ObjectiveEditor, OpsEditor, QueryEditor, RefList, RefSelect, Stats, StrList, useRowKeys,
 } from '../forms/fields';
 import { deepEqual, getPath, setPath, type Rec } from './model';
 
@@ -178,11 +178,13 @@ function EnumChecks({ list, value, onChange }: { list: 'weapon_category'; value:
 function AttackList({ value, onChange }: { value: unknown; onChange: On }) {
   const t = useT();
   const list = Array.isArray(value) ? (value as Rec[]) : [];
+  const rk = useRowKeys();
+  const keys = rk.keys('attacks', list.length);
   return (
     <div className="stack" style={{ gap: 8 }}>
       {list.map((a, i) => (
-        <AttackEditor key={i} value={a} optional={list.length > 1} testId={i === 0 ? 'f-attack' : undefined}
-          onChange={(x) => onChange(x ? list.map((y, j) => (j === i ? x : y)) : list.filter((_, j) => j !== i))} />
+        <AttackEditor key={keys[i]} value={a} optional={list.length > 1} testId={i === 0 ? 'f-attack' : undefined}
+          onChange={(x) => { if (!x) rk.drop('attacks', i); onChange(x ? list.map((y, j) => (j === i ? x : y)) : list.filter((_, j) => j !== i)); }} />
       ))}
       <button type="button" className="small" onClick={() => onChange([...list, attack(t)])}>+ {t('ws.add_attack')}</button>
     </div>

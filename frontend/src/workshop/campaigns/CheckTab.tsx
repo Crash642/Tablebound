@@ -10,7 +10,7 @@ import { ApiError } from '../../api/http';
 import { navigate } from '../../app/router';
 import { describeError, isMissing, LoadState, NotAvailable, useLoad } from '../../app/ui';
 import { useT } from '../../i18n';
-import { Stats } from '../forms/fields';
+import { Stats, useRowKeys } from '../forms/fields';
 import { useLibraryIndex } from '../libraryIndex';
 import { Dialog, Pill, showToast } from '../ui';
 import { useWorkspace, type Tab } from './CampaignWorkspace';
@@ -213,6 +213,8 @@ function TestHeroes({ onLaunch }: { onLaunch: (heroes: Record<string, unknown>[]
   const [heroes, setHeroes] = useState<TestHero[]>([]);
   const list: TestHero[] = heroes.length ? heroes : options.length ? [{ pick: options[0].v, name: t('campaign.test_hero_name', { n: 1 }), stats: {} }] : [];
   const setAt = (i: number, h: TestHero) => setHeroes(list.map((x, j) => (j === i ? h : x)));
+  const rk = useRowKeys();
+  const keys = rk.keys('heroes', list.length);
   if (!options.length) return <div className="notice warning" data-testid="test-needs-party">{t('campaign.test_needs_party')}</div>;
   const launch = () => onLaunch(list.map((h, i) => {
     const [k, id] = [h.pick.slice(0, 3), h.pick.slice(4)];
@@ -228,12 +230,12 @@ function TestHeroes({ onLaunch }: { onLaunch: (heroes: Record<string, unknown>[]
         <summary className="caption">{t('d4.camp.test_heroes', { names: list.map((h) => h.name).join(', ') })}</summary>
         <div className="stack" style={{ marginTop: 8 }}>
           {list.map((h, i) => (
-            <div key={i} className="stack" style={{ gap: 6 }}>
+            <div key={keys[i]} className="stack" style={{ gap: 6 }}>
               <input value={h.name} maxLength={40} aria-label={t('campaign.test_hero_name_label')} onChange={(e) => setAt(i, { ...h, name: e.target.value })} data-testid={`test-hero-name-${i}`} />
               <select value={h.pick} onChange={(e) => setAt(i, { ...h, pick: e.target.value })} aria-label={t('campaign.test_hero_pick')} data-testid={`test-hero-pick-${i}`}>
                 {options.map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
               </select>
-              {list.length > 1 && <button className="small" onClick={() => setHeroes(list.filter((_, j) => j !== i))}>{t('common.remove')}</button>}
+              {list.length > 1 && <button className="small" onClick={() => { rk.drop('heroes', i); setHeroes(list.filter((_, j) => j !== i)); }}>{t('common.remove')}</button>}
               {h.pick.startsWith('cls:') && (
                 <details>
                   <summary className="caption">{t('campaign.test_stats_hint')}</summary>

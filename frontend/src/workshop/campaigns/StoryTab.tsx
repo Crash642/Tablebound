@@ -117,7 +117,7 @@ function Quests() {
       <h3>{t('campaign.quests')}</h3>
       {list.length === 0 && <p className="caption">{t('d4.camp.no_quests')}</p>}
       {list.map((q, i) => (
-        <div key={i} className="list-row" data-testid="quest-row">
+        <div key={questKey(list, i)} className="list-row" data-testid="quest-row">
           <span className="glyph">◇</span>
           <div className="grow stack" style={{ gap: 6 }}>
             <span className="name">{idx.byId(q.quest)?.name ?? q.quest}</span>
@@ -233,7 +233,7 @@ function Bindings({ s }: { s: Scene }) {
           );
         })}
         {quests.map(({ q, i }) => (
-          <div key={`q${i}`} className="list-row" data-testid="binding-quest">
+          <div key={questKey(ws.c.quests ?? [], i)} className="list-row" data-testid="binding-quest">
             <span className="glyph">◇</span>
             <div className="grow"><b>{idx.byId(q.quest)?.name ?? q.quest}</b><span className="caption"> · {t('kind.quest')}</span>
               <div className="caption">{q.assigned_to === 'hero_slot' ? t('campaign.quest.hero_slot') : t('campaign.quest.party')}</div></div>
@@ -331,4 +331,11 @@ function SceneTriggers({ s }: { s: Scene }) {
       </button>
     </>
   );
+}
+
+/** A quest row's key (C-FTS-20): its quest id, plus how many earlier rows bind the same quest, so removing
+ *  another row never hands this row's state to its neighbour. */
+function questKey(list: { quest: string }[], i: number): string {
+  const id = list[i].quest;
+  return `${id}#${list.slice(0, i).filter((q) => q.quest === id).length}`;
 }
