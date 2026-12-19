@@ -74,5 +74,16 @@ test('GM desktop: enemy side auto ↔ manual, public table display, GM remote ph
     return v.enemy_control_requested === 'auto' || (v.enemy_control === 'auto' && !v.enemy_control_requested);
   }).toBe(true);
   await shot(remote, 'gm-05-remote-auto');
+  await expect(remote.getByTestId('remote-events')).toContainText('Подготовленные события');
+  // C-FTS-17: the phone speaks the computer's language — switched in Settings, it follows live
+  const saved = await (await request.get('/api/settings')).json();
+  try {
+    expect((await request.put('/api/settings', { data: { ...saved, language: 'en' } })).status()).toBe(200);
+    await expect(remote.getByTestId('remote-events')).toContainText('Prepared events');
+    await shot(remote, 'gm-06-remote-en');
+  } finally {
+    await request.put('/api/settings', { data: saved });
+  }
+  await expect(remote.getByTestId('remote-events')).toContainText('Подготовленные события');
   await Promise.all([display.close(), rctx.close()]);
 });

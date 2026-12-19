@@ -202,6 +202,16 @@ class PlayHub:
             c.last_revision = info["revision"]
             c.push(msg)
 
+    def publish_all(self) -> None:
+        """The computer's shared settings changed (display, language): every open game view is sent again."""
+        with self._lock:
+            pids = list(self._conns)
+        for pid in pids:
+            try:
+                self.publish(pid, force=True)
+            except Exception:      # one broken playthrough never stops the others from following
+                continue
+
     def publish_lobby(self, pid: str) -> None:
         conns = self.conns(pid)
         if not conns:

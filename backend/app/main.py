@@ -183,6 +183,9 @@ def create_app(data_dir: Path | None = None,
                 return _err(422, "unknown_profile", "Профиль не найден", profile_id=new.hardware.default_profile_id)
             settings_svc.store(db, new)
             db.commit()
+        # C-FTS-17 / D22: phones cannot read /api/settings — the play views carry the shared settings (language,
+        # display), so every open game view follows a change at once
+        play_svc.hub.publish_all()
         return new.dump()
 
     @app.post("/api/settings/reset")

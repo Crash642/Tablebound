@@ -78,7 +78,8 @@ export function applyMotion(mode: string | undefined, dice?: boolean): void {
   else delete document.documentElement.dataset.dice;
 }
 
-/** Language (and reduced motion) from the computer's settings (loopback screens only; a phone keeps Russian for now). */
+/** Language (and reduced motion) from the computer's settings (loopback screens). A phone cannot read them: it starts
+ * in its browser's language and follows the computer's language from the play view (C-FTS-17, PhonePage). */
 export async function loadLanguage(): Promise<void> {
   try {
     const r = await fetch('/api/settings');

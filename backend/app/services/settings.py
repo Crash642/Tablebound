@@ -65,8 +65,10 @@ class Gameplay(_S):
 
 
 def display_block(db: Session) -> dict[str, Any]:
-    """What the play views carry so phones (which cannot read /api/settings) follow the same shared settings."""
-    return load(db).gameplay.model_dump(mode="json")
+    """What the play views carry so phones (which cannot read /api/settings) follow the same shared settings —
+    the computer's language included (C-FTS-17: a phone speaks the table's language)."""
+    s = load(db)
+    return {**s.gameplay.model_dump(mode="json"), "language": s.language}
 
 
 class Developer(_S):

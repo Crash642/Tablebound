@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ApiError } from '../api/http';
 import { describeError } from '../app/ui';
-import { useT } from '../i18n';
+import { setLanguage, useT } from '../i18n';
 import { deviceCred, enableDeviceAuth, lobby as lobbyApi, setDeviceCred, type Lobby } from './api';
 import { TriggerList } from './GmScreen';
 import { HeroForm } from './HeroForm';
@@ -24,11 +24,16 @@ import './game.css';
 
 type Me = { device_id: string | null; role: string; playthrough_id: string | null; seat_id: string | null };
 
+/** C-FTS-17: once a view brought the computer's language, the browser's own language no longer applies. */
+let tableLangKnown = false;
+
 export function PhonePage() {
   const t = useT();
   // this page is a paired device: every request carries its token, and library names are not readable over LAN
   enableDeviceAuth(true);
   disableLibraryNames();
+  // before pairing nothing is known about the table: the phone's own browser language (Russian otherwise)
+  useEffect(() => { if (!tableLangKnown) setLanguage(navigator.language?.toLowerCase().startsWith('en') ? 'en' : 'ru'); }, []);
   const [me, setMe] = useState<Me | null>(null);
   const [state, setState] = useState<'checking' | 'pair' | 'ok'>('checking');
   const [err, setErr] = useState<string | null>(null);
@@ -155,6 +160,9 @@ function PhoneSession({ me, onUnpaired, onJoinOther }: { me: Me; onUnpaired: () 
   const pid = me.playthrough_id!;
   const g = useGame(pid);
   const view = g.data?.state ?? null;
+  // C-FTS-17: the phone speaks the table's language — the computer's setting arrives with every view
+  const tableLang = view?.display?.language;
+  useEffect(() => { if (tableLang) { tableLangKnown = true; setLanguage(tableLang); } }, [tableLang]);
   useEffect(() => {
     // before start, and once on a started game: a saved game handed over to phones (D1-06) has a lobby too
     if (view) void g.refreshLobby();
