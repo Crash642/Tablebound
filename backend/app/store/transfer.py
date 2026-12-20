@@ -120,9 +120,14 @@ class Exporter:
         return out
 
     def _media(self, db, ids: set[str], warnings: list[dict]) -> list[tuple[FileEntry, bytes]]:
+        from app.store import media as media_pack
+
         out = []
+        shipped = media_pack.available_ids(self.store)
         for aid in sorted(ids):
             row = db.get(AssetRow, aid)
+            if row is None and aid in shipped:
+                continue        # the game's own media pack: every install has it, the package names it only
             if row is None:
                 warnings.append({"code": "media_not_local", "asset_id": aid,
                                  "message": "медиа нет в локальной библиотеке — не упаковано"})

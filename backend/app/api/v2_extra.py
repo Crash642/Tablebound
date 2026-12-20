@@ -7,6 +7,10 @@
 - GET  /modules                   honest status of optional local components (LLM runtime, Silero, Qwen
                                   VoiceDesign) + a hardware summary; never imports heavy libraries, never loads a
                                   model, never installs anything.
+- GET/PUT /assets/{id}/license  {license, author?, attribution?}: the licence of an image uploaded in the Workshop
+                                  (POST /api/assets writes none, so an export used to drop it silently as
+                                  `media_license_unknown`). Only distributable licences (transfer.DISTRIBUTABLE,
+                                  e.g. `original` = the author's own work) are accepted; CC BY needs an attribution.
 - POST /playthroughs/test-from-draft {campaign_id, scene?, heroes?}: publishes the CURRENT DRAFT into a hidden
                                   test version (never in /catalog nor in the versions list, never saved) and
                                   starts an editor-test playthrough of it; validation errors refuse.
@@ -49,6 +53,12 @@ from app.store.playthroughs import Actor, Playthroughs
 from app.store.refs import TARGET_LITERALS, candidate_def_refs
 
 log = logging.getLogger("tablebound.api")
+
+
+class AssetLicenseIn(BaseModel):
+    license: str = Field(min_length=1, max_length=40)
+    author: str = Field(default="", max_length=120)
+    attribution: str = Field(default="", max_length=2000)
 
 
 class AutobalanceIn(BaseModel):
@@ -357,6 +367,53 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, playthrou
         for i in a.issues:
             issues.append(i.model_dump())
         return _report(issues, canon, a, lang, mode)
+
+    # ------------------------------------------------------------ licence of an uploaded image (export)
+    def _uploaded(aid: str):
+        from app.storage.db import AssetRow
+        from app.store.media import _SHA_RE
+
+        if not _SHA_RE.fullmatch(aid or ""):
+            raise Invalid("unknown_asset", "Файл не найден", id=str(aid)[:96])
+        with store.sm() as db:
+            if db.get(AssetRow, aid) is None:
+                raise Invalid("unknown_asset", "Файл не найден", id=aid)
+
+    @ep("get", "/assets/{aid}/license")
+    def asset_license_get(aid: str, request: Request):
+        from app.store.db import AssetMetaRow
+        from app.store.transfer import DISTRIBUTABLE
+
+        author(request)
+        _uploaded(aid)
+        with store.sm() as db:
+            m = db.get(AssetMetaRow, aid)
+            if m is None:
+                return {"id": aid, "license": None, "exportable": False}
+            return {"id": aid, "license": m.license, "author": m.author, "attribution": m.attribution,
+                    "exportable": m.license in DISTRIBUTABLE}
+
+    @ep("put", "/assets/{aid}/license")
+    def asset_license_put(aid: str, body: AssetLicenseIn, request: Request):
+        from app.store.db import AssetMetaRow
+        from app.store.transfer import DISTRIBUTABLE
+
+        author(request)
+        _uploaded(aid)
+        lic = body.license.strip().lower()
+        if lic not in DISTRIBUTABLE:
+            raise Invalid("license_not_distributable", "Эту лицензию нельзя передавать в пакете", license=lic)
+        if lic.startswith("cc-by") and not body.attribution.strip():
+            raise Invalid("attribution_required", "Для CC BY нужна строка атрибуции", license=lic)
+        with store.sm() as db:
+            m = db.get(AssetMetaRow, aid)
+            if m is None:
+                db.add(AssetMetaRow(asset_id=aid, license=lic, author=body.author.strip(),
+                                    attribution=body.attribution.strip()))
+            else:
+                m.license, m.author, m.attribution = lic, body.author.strip(), body.attribution.strip()
+            db.commit()
+        return {"id": aid, "license": lic, "exportable": True}
 
     # ------------------------------------------------------------ modules / hardware
     @ep("get", "/modules")

@@ -393,6 +393,24 @@ def available_ids(store: Store) -> frozenset[str]:
     return ids
 
 
+def uploaded_ids(store: Store, ids: set[str]) -> frozenset[str]:
+    """Of `ids`, the images uploaded through POST /api/assets (sha256 ids) that the store really has: the row and
+    the file on disk (data_dir/assets, as main.py serves them). Asked per view for the few icons it names."""
+    from app.storage.db import AssetRow
+
+    want = [i for i in ids if isinstance(i, str) and _SHA_RE.match(i)]
+    if not want:
+        return frozenset()
+    adir = (store.data_dir / "assets").resolve()
+    out = set()
+    with store.sm() as db:
+        for row in db.scalars(select(AssetRow).where(AssetRow.id.in_(want))):
+            p = (adir / row.rel_path).resolve()
+            if p.parent == adir and p.is_file():
+                out.add(row.id)
+    return frozenset(out)
+
+
 def get_file(store: Store, asset_id: str) -> tuple[Path, str]:
     """(path, mime) of an imported asset, verified against its recorded hash. Ids only, never paths."""
     if not isinstance(asset_id, str) or len(asset_id) > 96 or not _ID_RE.match(asset_id):

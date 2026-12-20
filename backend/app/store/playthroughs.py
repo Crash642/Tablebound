@@ -330,12 +330,16 @@ class Playthroughs:
         return self.role_view(state, version, aud)
 
     def role_view(self, state: dict, version: dict, aud: Audience) -> dict:
-        """The engine's role view; an icon is named only when the local media pack really has it."""
+        """The engine's role view; an icon is named only when the store really has it: an id of the imported media
+        pack, or (0.3.2 «медиа прикреплено, но не видно») an image the Workshop uploaded from a local file — its row
+        in `assets` and its file on disk. Any other id is dropped, so a client never requests a missing file."""
         from app.store import media
         view = self.viewer(state, version, aud)
         names = view.get("names")
         if isinstance(names, dict):
             have = media.available_ids(self.store)
+            wanted = {e["icon"] for e in names.values() if isinstance(e, dict) and isinstance(e.get("icon"), str)}
+            have = have | media.uploaded_ids(self.store, wanted - have)
             for entry in names.values():
                 if isinstance(entry, dict) and entry.get("icon") and entry["icon"] not in have:
                     entry["icon"] = None
