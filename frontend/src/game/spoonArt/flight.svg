@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><linearGradient id="w" x2=".37" y2="1"><stop stop-color="#e9b16b"/><stop offset=".53" stop-color="#985127"/><stop offset="1" stop-color="#512616"/></linearGradient><linearGradient id="s" x2=".37" y2="1"><stop stop-color="#ffe8a1"/><stop offset=".53" stop-color="#cf913f"/><stop offset="1" stop-color="#6b3d16"/></linearGradient><linearGradient id="g" x2=".37" y2="1"><stop stop-color="#bfd385"/><stop offset=".53" stop-color="#537254"/><stop offset="1" stop-color="#162e29"/></linearGradient><linearGradient id="b" x2=".37" y2="1"><stop stop-color="#b7d2d9"/><stop offset=".53" stop-color="#598197"/><stop offset="1" stop-color="#22293b"/></linearGradient><linearGradient id="i" x2=".37" y2="1"><stop stop-color="#fffcdd"/><stop offset=".53" stop-color="#e8cd99"/><stop offset="1" stop-color="#ab7950"/></linearGradient><linearGradient id="r" x2=".37" y2="1"><stop stop-color="#f26c39"/><stop offset=".53" stop-color="#b43122"/><stop offset="1" stop-color="#521627"/></linearGradient><linearGradient id="d" x2=".37" y2="1"><stop stop-color="#766151"/><stop offset=".53" stop-color="#462918"/><stop offset="1" stop-color="#181211"/></linearGradient><linearGradient id="a" x2=".37" y2="1"><stop stop-color="#6ec0c7"/><stop offset=".53" stop-color="#31727a"/><stop offset="1" stop-color="#132533"/></linearGradient></defs><style>@media(prefers-reduced-motion:no-preference){
+.wheel,.loose,.blaze,.ring,.lid,.dish,.water,.flash,.cut,.shimmer{transform-origin:150px 150px}
+.wheel{animation:turn 8s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+.ring{animation:join 3.3s ease-in-out infinite alternate}
+@keyframes join{to{transform:translateY(42px);opacity:.16}}
+.loose{animation:unbind 3.3s ease-in-out infinite alternate}
+@keyframes unbind{to{transform:scale(1.5) rotate(32deg);opacity:0}}
+.lid{transform-origin:150px 120px;animation:open 4s infinite alternate}
+@keyframes open{0%,24%{transform:scaleY(1)}66%,100%{transform:scaleY(-.36)}}
+.blaze{transform-origin:150px 210px;animation:flicker 1s infinite alternate}
+@keyframes flicker{25%{transform:skewX(5deg) scaleY(1.1)}70%{transform:scale(.83,.72)}}
+.dish{animation:flip 8.6s infinite}
+@keyframes flip{0%,29%,100%{transform:scaleY(1)}35%{transform:scaleY(.93)}41%{transform:scaleY(1)}46%{transform:scaleY(-.06)}54%,88%{transform:scaleY(-1)}}
+.water{animation:flow 2.7s ease-in-out infinite alternate}
+@keyframes flow{to{transform:translate(18px,-7px);opacity:.46}}
+.flash{animation:signal 8.6s infinite}
+@keyframes signal{0%,9%,19%,31%,43%,56%,72%,100%{opacity:.02}2%,11%,21%,33%,46%,59%,75%{opacity:.9}}
+.shimmer{animation:blue 8.6s infinite}
+@keyframes blue{0%,72%,100%{opacity:0}76%,93%{opacity:1}}
+.cut{animation:sway 3s infinite alternate}
+@keyframes sway{to{transform:rotate(12deg) scale(.96)}}}</style><g stroke-linecap="round" stroke-linejoin="round"><g class="cut"><g stroke-linejoin="round" stroke-linecap="round"><path d="M43 243Q9 85 265 22L211 139L177 151L190 167Q141 235 43 243Z" stroke="#321f17" stroke-width="3" fill="url(#b)"/><path d="M22 271L239 51" stroke="#f6d8ac" stroke-width="6" fill="none"/></g></g><path d="M50 236q150 8 176 -88" stroke="#bbeedf" stroke-width="3" fill="none"/><path d="M50 246q150 8 176 -88" stroke="#bbeedf" stroke-width="3" fill="none"/><path d="M50 256q150 8 176 -88" stroke="#bbeedf" stroke-width="3" fill="none"/><path d="M50 266q150 8 176 -88" stroke="#bbeedf" stroke-width="3" fill="none"/></g></svg>

@@ -127,6 +127,18 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
   const [wholeIn, setWholeIn] = useState<string | null>(null);   // the scene it was switched on in (a new scene starts around the hero)
   const whole = wholeIn !== null && wholeIn === (view.scene?.id ?? null);
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
+  const spriteIds = Object.values(view.names ?? {}).map((entry) => entry.icon)
+    .filter((id) => id?.startsWith('sp.art.')).sort().join('|');
+  const [sprites, setSprites] = useState<Record<string, HTMLImageElement | null>>({});
+  useEffect(() => {
+    if (!spriteIds) return;
+    let live = true;
+    const ids = spriteIds.split('|');
+    void Promise.all(ids.map(loadAsset)).then((images) => {
+      if (live) setSprites(Object.fromEntries(ids.map((id, i) => [id, images[i]])));
+    });
+    return () => { live = false; };
+  }, [spriteIds]);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const grid = view.scene?.grid ?? null;
   const contrast = Math.max(10, Math.min(100, view.display?.grid_contrast ?? 75));
@@ -353,7 +365,10 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
         g.strokeRect(ch.pos.x * CELL + 2, ch.pos.y * CELL + 2, CELL - 4, CELL - 4);
       }
       const glyph = ch.alive ? charGlyph(ch) : 'skull';
-      if (glyph) {
+      const sprite = ch.alive && sprites[view.names?.[ch.ref]?.icon ?? ''];
+      if (sprite) {
+        g.drawImage(sprite, cx - CELL * .42, cy - CELL * .46, CELL * .84, CELL * .84);
+      } else if (glyph) {
         drawIcon(g, glyph, cx, cy + (ch.side === 'enemy' ? -CELL * 0.02 : 0), CELL * 0.42 * k, { cc: '#fff', bg: col });
       } else {
         g.fillStyle = '#fff';
@@ -510,7 +525,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     }
     g.restore();
     onDrawnRef.current?.(c);
-  }, [size, view, view2, grid, cols, rows, img, legalSet, explored, publicMode, hideHeroes, gridHidden, gmFog, names, activeId, meId, lit, contrast, selected, cursor]);
+  }, [size, view, view2, grid, cols, rows, img, sprites, legalSet, explored, publicMode, hideHeroes, gridHidden, gmFog, names, activeId, meId, lit, contrast, selected, cursor]);
 
   // ---- input
   const toCell = (clientX: number, clientY: number) => {

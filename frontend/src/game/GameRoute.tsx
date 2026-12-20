@@ -22,6 +22,7 @@ import { loadTableSettings } from './settings';
 import { SoloScreen } from './SoloScreen';
 import { useGame } from './useGame';
 import { useNarrationVoice, useSpeechLine } from './useNarrationVoice';
+import { useSpoonScore } from './useSpoonScore';
 import { useGameSfx } from './sfx';
 import './game.css';
 
@@ -170,9 +171,10 @@ function LivePlaythrough({ pid, step, err }: { pid: string; step: 1 | 2; err: st
   // §12: the voice-over plays on the computer of a game without a GM, when the lobby chose «озвучка»
   // U10: the narration, the NPC's line of a dialogue and a trigger's narration share the one speech channel
   const line = useSpeechLine(view, g.logs);
+  useSpoonScore(view, 'game');
   const liveMode = g.data?.mode || view?.mode;
   useNarrationVoice(line.key, line.audio,
-    (liveMode === 'solo' || liveMode === 'no_gm') && (view?.table?.voice ?? loadTableSettings(pid).voice) === 'voice');   // C-FTS-07: the game's choice
+    (liveMode === 'solo' || liveMode === 'no_gm') && (view?.table?.voice ?? loadTableSettings(pid).voice) === 'voice', 'game', view?.id);   // C-FTS-07: the game's choice
   useGameSfx(g.logs, true);     // §8: short synthesised effects of confirmed results, at master × «Эффекты»
   useEffect(() => {
     if (view && !view.started) void g.refreshLobby();

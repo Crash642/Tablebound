@@ -13,6 +13,7 @@
  * or a refused autoplay never blocks anything (nothing waits for `ended`).
  */
 import { useEffect, useRef, useState } from 'react';
+import { played } from './useSpoonScore';
 import { imageSrc } from './api';
 import { loadSoundSettings, playsHere, type AudioOutput, type SoundWindow } from './sfx';
 import type { GameView, LogEntry } from './types';
@@ -96,13 +97,13 @@ export function useSpeechLine(view: GameView | null | undefined, logs: LogEntry[
     if (busy && say) setSay(null);
   }
   if (pause) return { key: `pause:${pause.id}:${pause.text_id ?? ''}`, audio: pause.audio ?? null };
-  if (dlg?.audio) return { key: `dlg:${dlg.session}:${dlg.step}`, audio: dlg.audio };
+  if (dlg?.audio && !dlg.private) return { key: `dlg:${dlg.session}:${dlg.step}`, audio: dlg.audio };
   if (say) return { key: `say:${say.seq}`, audio: say.audio };
   return { key: null, audio: null };
 }
 
 /** `key` names the open narration (changes when another point opens); `audio` its asset id or null. */
-export function useNarrationVoice(key: string | null, audio: string | null | undefined, enabled: boolean, where: SoundWindow = 'game'): void {
+export function useNarrationVoice(key: string | null, audio: string | null | undefined, enabled: boolean, where: SoundWindow = 'game', pid = ''): void {
   const settings = useRef<VoiceAudio>({});
   const current = useRef<HTMLAudioElement | null>(null);
   // the first narration waits for the computer's sound settings: a view arriving before them must not speak at the
@@ -125,7 +126,10 @@ export function useNarrationVoice(key: string | null, audio: string | null | und
 
   useEffect(() => {
     if (!enabled || !key || !audio) return undefined;
+    const remember = !!pid && audio.startsWith('sp.v.');
+    if (remember && played(pid, 'voice', key)) return;
     const a = new Audio(voiceSrc(audio));
+    if (remember) a.addEventListener('playing', () => played(pid, 'voice', key, true), { once: true });
     a.preload = 'auto';
     a.loop = false;
     a.dataset.voice = audio;
@@ -166,5 +170,5 @@ export function useNarrationVoice(key: string | null, audio: string | null | und
         a.src = '';
       }
     };
-  }, [key, audio, enabled, where]);
+  }, [key, audio, enabled, where, pid]);
 }

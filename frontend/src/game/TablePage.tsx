@@ -14,6 +14,7 @@ import { useGameSfx } from './sfx';
 import { loadTableSettings } from './settings';
 import { useGame } from './useGame';
 import { useNarrationVoice, useSpeechLine } from './useNarrationVoice';
+import { useSpoonScore } from './useSpoonScore';
 import { PublicRolls } from './publicRolls';
 import './game.css';
 
@@ -29,8 +30,9 @@ export function TablePage({ pid }: { pid: string }) {
   const lit = [...figures, ...fx];
   // C-FTS-05: with Settings → «Устройство вывода: окно проектора» the game's voice and effects play here, not in the game window
   const line = useSpeechLine(view, g.logs);
+  useSpoonScore(view, 'table');
   const mode = g.data?.mode || view?.mode;
-  useNarrationVoice(line.key, line.audio, (mode === 'solo' || mode === 'no_gm') && (view?.table?.voice ?? loadTableSettings(pid).voice) === 'voice', 'table');
+  useNarrationVoice(line.key, line.audio, (mode === 'solo' || mode === 'no_gm') && (view?.table?.voice ?? loadTableSettings(pid).voice) === 'voice', 'table', view?.id);
   useGameSfx(g.logs, true, 'table');
 
   useEffect(() => {

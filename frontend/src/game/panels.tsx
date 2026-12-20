@@ -481,6 +481,8 @@ export function TurnBanner({ view }: { view: GameView }) {
   );
 }
 
+import { SpoonPicture } from './SpoonPicture';
+
 // ------------------------------------------------------------------ pause (narrative / transition)
 
 /** Audit-2 P2: an answer names the pause it was given to and, for a transition, the exact proposal (tr-N), so a
@@ -520,6 +522,7 @@ export function PausePanel({ view, heroIds, gm, cmd, logs, host, busy }: { view:
           ? t('play.pause.proposed', { who: charName(view, p.by), name: p.to_scene_name ?? t('play.exit_unknown') })
           : t('play.pause.to_scene', { name: p.to_scene_name ?? t('play.exit_unknown') })}</p>
       )}
+      {p.audio?.startsWith('sp.v.') && <SpoonPicture view={view} audio={p.audio} speaker={text?.split(' — ')[0]} />}
       {text ? <p className="narrative" data-testid="narrative-text">{text}</p> : p.kind !== 'transition' && <p className="muted">{t('play.pause.no_text')}</p>}
       {others.length > 0 && <div className="muted" data-testid="pause-awaiting">{t('play.pause.awaiting', { who: others.map((a) => (a === 'gm' ? t('play.gm') : charName(view, a))).join(', ') })}</div>}
       <div className="row">
@@ -586,11 +589,14 @@ export function reasonText(t: (k: string, p?: Record<string, string | number>) =
 export function DialoguePanel({ view, cmd, busy }: { view: GameView; cmd: Cmd; busy?: boolean }) {
   const t = useT();
   const d = view.world?.dialogue;
-  if (!d) return null;
+  if (!d || (view.scene?.image?.startsWith('sp.map.') && view.pause)) return null;
+  const contact = view.npcs.find((npc) => npc.id === d.npc);
   const step = Number(d.step);
   return (
     <section className="dialogue" data-testid="dialogue">
       <div className="muted small">{t('play.dialogue.with', { npc: charName(view, d.npc), hero: charName(view, d.hero) })}{d.private ? ` · ${t('play.dialogue.private')}` : ''}</div>
+      {view.scene?.image?.startsWith('sp.map.') && <SpoonPicture view={view} audio={d.audio} speaker={d.speaker ?? undefined}
+        icon={!d.audio && contact ? view.names?.[contact.ref]?.icon : null} />}
       {d.speaker && <strong>{d.speaker}</strong>}
       {d.text && <p className="narrative" data-testid="dialogue-text">{d.text}</p>}
       {d.awaiting_check && <p className="muted">{t('play.dialogue.awaiting_check')}</p>}
