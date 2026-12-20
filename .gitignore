@@ -19,7 +19,7 @@ e2e/playwright-report/
 .env
 /e2e/.tmp-data/
 /.playwright-mcp/
-/.claude/settings.local.json
+/.claude/
 # local databases and user data anywhere
 *.db
 *.db-journal
@@ -64,3 +64,4 @@ review/
 /.followup*/
 # private owner product decisions (never in the public repo)
 /TABLEBOUND_*.md
+local
