@@ -13,7 +13,9 @@ param([switch]$SkipInstaller, [string]$Stage = '', [string]$Compare = '')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $py = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
-if (-not $Stage) { $Stage = Join-Path $PSScriptRoot ('stage\' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }
+# The default staging folder sits under desktop\build\, which .gitignore already ignores (a new ignore line would
+# collide with an owner's local edit of .gitignore on a fast-forward of main).
+if (-not $Stage) { $Stage = Join-Path $PSScriptRoot ('build\stage-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }
 if (Test-Path $Stage) { throw "staging folder $Stage already exists: give a new one (nothing is overwritten)" }
 New-Item -ItemType Directory -Path $Stage | Out-Null
 $Stage = (Resolve-Path $Stage).Path
