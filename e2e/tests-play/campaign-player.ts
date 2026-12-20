@@ -14,7 +14,8 @@ import { clickCell, shot, tapCell } from './helpers';
  */
 
 type Json = Record<string, unknown>;
-type Done = { ok: boolean; code: string | null; sent: Json };
+/** `by`: who answered — the page itself (a disabled control, nothing sent), the server, or nobody (the control is missing). */
+type Done = { ok: boolean; code: string | null; sent: Json; by?: 'page' | 'server' | 'ui' };
 export type Cmd = Json & { type: string };
 export type Pending = { check: string; hero: string; kind: string; stat: string | null; target: number; modifier: number; dice: string };
 type Pos = { scene?: string | null; x: number | null; y: number | null };
@@ -105,6 +106,8 @@ export interface PlayResult {
   done: { outcome: string | null; unfinished: string | null; detail: string | null };
   tail: string[]; notes: Json; steps: number; scenes: string[]; checks: number; failedOnPurpose: number;
   uiMisses: string[]; rejected: string[]; ms: number;
+  /** F20: refusals the page made itself (disabled control, nothing sent), each checked against the server's verdict */
+  refusedByPage: string[];
 }
 
 export class UiPlayer {
@@ -112,6 +115,7 @@ export class UiPlayer {
   failedOnPurpose = 0;
   uiMisses: string[] = [];
   rejected: string[] = [];
+  refusedByPage: string[] = [];
   scenes: string[] = [];
   constructor(private page: Page, private request: APIRequestContext, private pid: string, private o: PlayOptions) {}
 
@@ -166,7 +170,7 @@ export class UiPlayer {
     // A disabled button is the page refusing the move itself (e.g. an exit whose condition only another hero
     // meets): that is the refusal the oracle gets, with the reason the page shows — nothing is sent
     if (await button.isDisabled({ timeout: 5_000 }).catch(() => false)) {
-      return { ok: false, code: (await button.getAttribute('data-reason')) ?? 'disabled', sent: {} };
+      return { ok: false, code: (await button.getAttribute('data-reason')) ?? 'disabled', sent: {}, by: 'page' };
     }
     const resp = this.page.waitForResponse((r) => r.url().includes(`/play/${this.pid}/commands`) && r.request().method() === 'POST'
       && (r.request().postDataJSON() as { type?: string } | null)?.type === type, { timeout: 20_000 });
@@ -175,7 +179,22 @@ export class UiPlayer {
     const body = await r.json().catch(() => ({})) as { status?: string; error?: { code?: string }; code?: string };
     const ok = r.status() === 200 && body.status === 'committed';
     const sent = ((r.request().postDataJSON() as { payload?: Json } | null)?.payload ?? {}) as Json;
-    return { ok, code: ok ? null : (body.error?.code ?? body.code ?? `http_${r.status()}`), sent };
+    return { ok, code: ok ? null : (body.error?.code ?? body.code ?? `http_${r.status()}`), sent, by: 'server' };
+  }
+
+  /** F20: a control the page disabled is checked against the server: an exit the server would let this hero take
+   * (its own per-hero verdict) must not be disabled for the condition. A mismatch is a UI miss, not a refusal. */
+  private async checkPageRefusal(r: Done, cmd: Cmd, v: View): Promise<void> {
+    if (r.by !== 'page') return;
+    this.refusedByPage.push(`${cmd.type}:${r.code} ${JSON.stringify(cmd)}`);
+    if (cmd.type !== 'travel' || !['condition_unmet', 'exit_other_hero'].includes(String(r.code))) return;
+    const fresh = await this.view();
+    const e = (fresh.exits ?? []).find((x) => x.transition === cmd.transition) as (View['exits'][number] & { condition_met_by?: Record<string, boolean> }) | undefined;
+    const serverSays = e?.condition_met_by?.[String(cmd.hero)] ?? e?.condition_met;
+    if (serverSays) {
+      this.uiMisses.push(`the page disabled travel ${String(cmd.transition)} for ${String(cmd.hero)} (${r.code}) but the server allows it (in ${v.scene?.id})`);
+      await shot(this.page, `${this.o.tag}-miss-${this.uiMisses.length}`);
+    }
   }
 
   /** The page sent the command for another target than the player meant (e.g. a heal meant for a companion). */
@@ -344,13 +363,14 @@ export class UiPlayer {
         const msg = await oracle.next();
         if (msg.done) {
           return { done: msg.done as PlayResult['done'], tail: msg.tail as string[], notes: msg.notes as Json, steps, scenes: this.scenes,
-            checks: this.checks, failedOnPurpose: this.failedOnPurpose, uiMisses: this.uiMisses, rejected: this.rejected, ms: Date.now() - t0 };
+            checks: this.checks, failedOnPurpose: this.failedOnPurpose, uiMisses: this.uiMisses, rejected: this.rejected, refusedByPage: this.refusedByPage, ms: Date.now() - t0 };
         }
         const cmd = msg.cmd as Cmd;
         steps += 1;
         if (steps % 100 === 0) console.log(`  [${this.o.tag}] ${steps} commands, scene ${v.scene?.id}, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
         const r = await this.perform(cmd, v);
-        if (!r.ok && r.code !== 'ui_missing') this.rejected.push(`${cmd.type}:${r.code} ${JSON.stringify(cmd)} sent ${JSON.stringify(r.sent)}`);
+        await this.checkPageRefusal(r, cmd, v);
+        if (!r.ok && r.by === 'server') this.rejected.push(`${cmd.type}:${r.code} ${JSON.stringify(cmd)} sent ${JSON.stringify(r.sent)}`);
         v = await this.settle();
         const sc = v.scene?.id ?? '?';
         if (sc !== this.scenes[this.scenes.length - 1]) {
@@ -363,7 +383,7 @@ export class UiPlayer {
         }
         if (this.o.stopWhen?.(v)) {
           return { done: { outcome: v.outcome, unfinished: 'stopped', detail: null }, tail: [], notes: {}, steps, scenes: this.scenes,
-            checks: this.checks, failedOnPurpose: this.failedOnPurpose, uiMisses: this.uiMisses, rejected: this.rejected, ms: Date.now() - t0 };
+            checks: this.checks, failedOnPurpose: this.failedOnPurpose, uiMisses: this.uiMisses, rejected: this.rejected, refusedByPage: this.refusedByPage, ms: Date.now() - t0 };
         }
         oracle.send({ ok: r.ok, code: r.code, view: v });
       }

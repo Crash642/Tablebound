@@ -1853,5 +1853,9 @@
   "errors.play.missing_item": "Нужного предмета нет (или не хватает количества)",
   "log.world_refused": "Не получилось: {reason}",
   "log.world_refused_missing_item": "Не получилось: нет предмета «{item}»",
-  "log.quest_fail_refused": "Задание «{name}» не провалено: {reason}"
+  "log.quest_fail_refused": "Задание «{name}» не провалено: {reason}",
+  "play.act.travel_to": "Перейти в «{name}»",
+  "play.exit_not_for": "{who} не может пройти здесь",
+  "play.exit_handover": "Пройти может: {who}. Передайте ход этому герою — «Завершить ход», затем в его ход «Перейти».",
+  "errors.play.exit_other_hero": "Этот герой не может пройти. Пройти может другой герой группы — передайте ему ход"
 }

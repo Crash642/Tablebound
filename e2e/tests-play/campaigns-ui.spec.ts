@@ -85,8 +85,9 @@ async function readGoal(page: Page, v: View, tag: string) {
 function report(name: string, r: PlayResult) {
   console.log(`[${name}] ${r.done.outcome ?? r.done.unfinished} in ${(r.ms / 1000).toFixed(0)} s, ${r.steps} UI commands, ` +
     `${r.scenes.length - 1} scene changes (${r.scenes.join(' → ')}), physical rolls ${r.checks} (failed on purpose ${r.failedOnPurpose}), ` +
-    `refused by the server ${r.rejected.length}, UI misses ${r.uiMisses.length}, actions ${JSON.stringify(r.notes.actions ?? {})}`);
-  for (const m of r.rejected) console.log(`  refused: ${m}`);
+    `refused by the server ${r.rejected.length}, refused by the page itself (nothing sent) ${r.refusedByPage.length}, UI misses ${r.uiMisses.length}, actions ${JSON.stringify(r.notes.actions ?? {})}`);
+  for (const m of r.rejected) console.log(`  refused by the server: ${m}`);
+  for (const m of r.refusedByPage) console.log(`  refused by the page: ${m}`);
   for (const m of r.uiMisses) console.log(`  miss: ${m}`);
   if (r.done.unfinished && r.done.unfinished !== 'stopped') console.log(`  oracle: ${r.done.detail}\n  tail: ${r.tail.join(' | ')}`);
 }

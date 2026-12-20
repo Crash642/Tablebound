@@ -718,8 +718,12 @@ class PartyAgent:
         # exits
         open_exits = []
         for e in v0["exits"]:
-            if not e["condition_met"] or e["x"] is None:
+            # F20: an exit is judged per hero (the server's verdict in each hero's own view); it is open for the party
+            # when some living hero meets it — that hero leads (it is the one who presses «go»)
+            passers = self._passers(e["transition"])
+            if not passers or e["x"] is None:
                 continue
+            lead_e = lead if lead in passers else passers[0]
             if self.exit_refused.get((scene, e["transition"], sig)) and \
                     set(self._alive_ids()) <= self.exit_refused[(scene, e["transition"], sig)]:
                 continue
@@ -727,8 +731,8 @@ class PartyAgent:
             if self.unreachable.get(("exit", k)) == sig:
                 continue
             open_exits.append(e)
-            cands.append(Goal("exit", lead, (e["transition"],), (e["x"], e["y"]),
-                              1000 + 500 * self.used_exits[k] + self.dist(pos[lead], (e["x"], e["y"]))))
+            cands.append(Goal("exit", lead_e, (e["transition"],), (e["x"], e["y"]),
+                              1000 + 500 * self.used_exits[k] + self.dist(pos[lead_e], (e["x"], e["y"]))))
         if not cands:
             return None
         g = min(cands, key=lambda g: (g.cost, g.kind, str(g.target)))
@@ -923,6 +927,16 @@ class PartyAgent:
             self.tried_cells.add((self._scene(), ex[1]))
 
     # ------------------------------------------------------------------ exits
+    def _passers(self, tid: str) -> list[str]:
+        """F20: the living heroes whose own view says this exit's condition holds for them (``condition_met`` is
+        judged for the viewing hero; ``condition_met_by`` when the view covers several heroes)."""
+        out = []
+        for h in self._alive_ids():
+            e = next((x for x in self.view(h)["exits"] if x["transition"] == tid), None)
+            if e is not None and (e.get("condition_met_by") or {}).get(h, e["condition_met"]):
+                out.append(h)
+        return out
+
     def _exit_turn(self, h: str, g: Goal) -> bool:
         """Everyone walks to the exit area; the hero whose turn it is presses it once the party stands there."""
         v = self.view(h)
@@ -943,6 +957,13 @@ class PartyAgent:
         if at and not e["party_far"]:
             refused = self.exit_refused.setdefault((scene, tid, sig), set())
             if h in refused:
+                return False
+            mine = (e.get("condition_met_by") or {}).get(h, e["condition_met"])
+            if not mine:
+                # F20: this hero cannot pass (the bracelet is with another hero): it does not press a button the
+                # server would refuse — it hands the turn on to a hero who can (the UI says who)
+                self.notes.note(f"[{scene}] {h} не может пройти {tid}, ход передаётся: {', '.join(self._passers(tid))}")
+                self.notes.decisions["exit_hand_over"] += 1
                 return False
             before = self.d.pt.scene
             self.used_exits[(scene, tid)] += 1

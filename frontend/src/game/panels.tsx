@@ -346,15 +346,25 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onCl
   const exitAvail = (e: ExitView) => {
     // another hero still away: walking up alone would not let the party leave — no «approach → go» that the
     // server then refuses after the steps are spent
-    const reason = !exitOpenFor(e, H) ? 'condition_unmet'
+    // F20: the exit lets another hero through (the condition is judged for the hero who travels): say whom to hand
+    // the turn to — a name, never the item in that hero's bag
+    const others = (e.can_pass ?? []).filter((h) => h !== H);
+    const reason = !exitOpenFor(e, H) ? (others.length ? 'exit_other_hero' : 'condition_unmet')
       : (e.party_far ?? []).some((h) => h !== H) ? 'party_not_gathered'
         : e.party_near && !e.party_near.includes(H) ? 'too_far' : null;
     return { available: reason === null, reason };
   };
   for (const e of exits) {
+    const others = (e.can_pass ?? []).filter((h) => h !== H);
+    const closedForMe = !exitOpenFor(e, H);
     items.push(
       <div key={`exit-${e.transition}`} className="act-group" data-testid={`exit-${e.transition}`}>
-        <div><strong>{t('play.exit')}</strong> <span className="muted">{e.to_scene_name ?? t('play.exit_unknown')}{exitOpenFor(e, H) ? '' : ` · ${t('play.exit_closed')}`}</span></div>
+        <div><strong>{t('play.exit')}</strong> <span className="muted">{e.to_scene_name ?? t('play.exit_unknown')}{!closedForMe ? '' : others.length ? ` · ${t('play.exit_not_for', { who: charName(view, H) })}` : ` · ${t('play.exit_closed')}`}</span></div>
+        {closedForMe && others.length > 0 && (
+          <div className="small warn" data-testid={`exit-handover-${e.transition}`}>
+            {t('play.exit_handover', { who: others.map((h) => charName(view, h)).join(', ') })}
+          </div>
+        )}
         {(e.party_near ?? []).length + (e.party_far ?? []).length > 1 && (
           // D37: everyone must gather here and agree — show who is here and who is still away (a lone hero needs no roll call)
           <div className="muted small" data-testid={`exit-party-${e.transition}`}>
@@ -365,7 +375,7 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onCl
           </div>
         )}
         <div className="act-buttons">{towardBtn(`exit-${e.transition}`, acts?.exits?.[e.transition])}
-          {sbtn(`travel-${e.transition}`, t('play.act.travel'), exitAvail(e), 'travel', { hero: H, transition: e.transition }, true, acts?.exits?.[e.transition])}</div>
+          {sbtn(`travel-${e.transition}`, e.to_scene_name ? t('play.act.travel_to', { name: e.to_scene_name }) : t('play.act.travel'), exitAvail(e), 'travel', { hero: H, transition: e.transition }, true, acts?.exits?.[e.transition])}</div>
       </div>,
     );
   }

@@ -1831,5 +1831,9 @@
   "errors.play.missing_item": "The item is missing (or there are not enough of it)",
   "log.world_refused": "Did not work: {reason}",
   "log.world_refused_missing_item": "Did not work: the item «{item}» is missing",
-  "log.quest_fail_refused": "Quest «{name}» was not failed: {reason}"
+  "log.quest_fail_refused": "Quest «{name}» was not failed: {reason}",
+  "play.act.travel_to": "Go to «{name}»",
+  "play.exit_not_for": "{who} cannot pass here",
+  "play.exit_handover": "Can pass: {who}. Hand the turn to that hero — «End turn», then «Go» on their turn.",
+  "errors.play.exit_other_hero": "This hero cannot pass. Another hero of the party can — hand the turn over"
 }

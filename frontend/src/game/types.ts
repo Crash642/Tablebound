@@ -148,6 +148,8 @@ export interface ExitView {
   condition_met: boolean;
   /** per hero of this device: whether the exit's condition holds for that hero (fallback: condition_met) */
   condition_met_by?: Record<string, boolean>;
+  /** F20: living heroes of the party this exit lets through (who to hand the turn to; no item is named) */
+  can_pass?: string[];
   to_scene?: string;
   /** D37: living heroes standing at / away from this exit (every one must be near and agree) */
   party_near?: string[];

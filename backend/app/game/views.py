@@ -217,14 +217,19 @@ def _exits(pt: Playthrough, ctx: "EngineContext", viewer: str) -> list[dict[str,
 def _per_hero_exits(pt: Playthrough, ctx: "EngineContext", view: dict[str, Any], mine: list[str]) -> None:
     """A device controlling several heroes gets the view of the first one; an exit's condition (an item, a stat) is
     judged per hero: ``condition_met_by`` = {hero id: bool} for every hero this device controls, by the same rule the
-    engine applies when that hero travels (``condition_met`` stays for compatibility)."""
+    engine applies when that hero travels (``condition_met`` stays for compatibility). F20: ``can_pass`` = the living
+    heroes of the party the exit lets through (no item named), so a refusal can say whom to hand the turn to."""
     from app.game.engine import Tx, condition_ok
     tx = Tx(pt, ctx)   # read-only use
     trans = {t.id: t for t in ctx.version.campaign.transitions}
+    party = [h.id for h in pt.hero_chars() if h.alive]
     for e in view.get("exits", []):
         t = trans.get(e.get("transition"))
         if t is not None:
             e["condition_met_by"] = {h: condition_ok(tx, t.condition, pt.characters[h]) for h in mine}
+            # F20: who of the party may take this exit (the engine judges the hero who travels). A player is told WHO
+            # to hand the turn to — never what lies in another hero's bag; the shared display never gets it
+            e["can_pass"] = [h for h in party if condition_ok(tx, t.condition, pt.characters[h])]
 
 
 def _quest_controls(pt: Playthrough, ctx: "EngineContext", view: dict[str, Any], gm: bool) -> None:
