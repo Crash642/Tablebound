@@ -10,8 +10,8 @@ from app.game.builtin_campaigns import (CAMPAIGNS_DIR, builtin_ids, catalog_for,
 from app.store.db import open_store
 
 EXPECTED = {"black_tower", "key_and_door", "millers_letter", "arena_events", "fog_road", "free_table_roadside",
-            "shadow_kingdom", "witches"}
-SHIPPED = {"free_table_roadside", "shadow_kingdom", "witches"}     # the product; the rest are test fixtures
+            "shadow_kingdom", "witches", "witches_spoon"}
+SHIPPED = {"free_table_roadside", "shadow_kingdom", "witches", "witches_spoon"}     # the product; the rest are test fixtures
 
 
 def test_all_builtins_present_and_names_unique():

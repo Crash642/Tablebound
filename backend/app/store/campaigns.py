@@ -71,6 +71,9 @@ def public_card(cv: dict, created_at: str) -> dict:
 def voice_coverage(c: dict) -> dict:
     """How many narrative points carry a voice-over file, of all of them (public numbers, no content)."""
     pts = [p for s in c.get("scenes") or [] for p in s.get("narrative") or []]
+    if c.get("id") == "witches_spoon":
+        pts.extend(op for s in c["scenes"] for t in s.get("triggers", []) for op in t.get("ops", [])
+                   if op.get("op") == "narrate" and op.get("text_id", "").startswith("sp.c"))
     return {"voiced": sum(1 for p in pts if p.get("audio")), "points": len(pts)}
 
 
@@ -381,7 +384,11 @@ class Campaigns:
                                      .group_by(CampaignVersionRow.campaign_id)).all())
             from app.store import media
             from app.store.content_upgrade import retired_campaigns
-            hidden = retired_campaigns(self.store)
+            hidden = set(retired_campaigns(self.store))
+            # Supersede the launch card only after the replacement actually published.
+            # Version lookups used by saved games remain untouched.
+            if "witches_spoon" in latest and "witches_spoon" not in hidden:
+                hidden.add("witches")
             ills = media.illustration_ids(self.store)
             out = []
             for cid, v in sorted(latest.items()):

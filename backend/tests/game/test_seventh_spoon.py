@@ -1,0 +1,129 @@
+"""Seventh Spoon regressions through the ordinary commands, including actual board movement."""
+import pytest
+
+from app.game.builtin_campaigns import load_builtin, publish_builtin
+from app.game.views import hero_view, public_view
+from game.campaign_driver import Driver, template_hero
+
+
+@pytest.fixture(scope="module")
+def version():
+    return publish_builtin(load_builtin("witches_spoon"))
+
+
+class Dice:
+    low = False
+
+    def draw(self, seed, cursor, lo, hi):
+        return lo if self.low else hi
+
+
+class Party(Driver):
+    def __init__(self, version, size=1, mode="solo", death="permadeath"):
+        self.dice = Dice()
+        party = [template_hero("a", "hero_template.warrior.veteran"),
+                 template_hero("b", "hero_template.guardian.bulwark"),
+                 template_hero("c", "hero_template.paladin.crusader")]
+        super().__init__(version, party[:size], mode=mode, death_mode=death, rng=self.dice)
+        self.settle()
+
+    def settle(self):
+        while self.pt.pause:
+            p = self.pt.pause
+            if self.pt.scene == "dawn":
+                assert not self.over
+            who = p.awaiting[0]
+            self.do(dict(type="ack", hero=None if who == "gm" else who, accept=True,
+                         pause=p.id, **({"proposal": p.data["proposal"]} if p.kind == "transition" else {})))
+
+    def contact(self, name):
+        return next(c for c in self.pt.characters.values() if c.pos.scene == self.pt.scene and c.placement == name)
+
+    def select(self, option):
+        s = self.dialogue()
+        assert any(o["id"] == option and o["available"] for o in s["render"]["options"])
+        self.do(dict(type="dialogue_choose", session=s["id"], step=s["step"], option=option))
+        self.settle()
+
+    def walk(self, steps):
+        """Destination, contact:option or :option within a conversation. An asterisk forces a failed roll."""
+        for step in steps.split():
+            if ":" not in step:
+                t = next(t for t in self.ctx.version.campaign.transitions
+                         if t.from_scene == self.pt.scene and t.to_scene == step)
+                m = self.ctx.map_for(self.ctx.scene_def(self.pt.scene))
+                point = next(p.cell for p in m.points if p.id == t.from_point)
+                self.travel("a", t.id, (point.x, point.y))
+                continue
+            name, opt = step.split(":")
+            if name:
+                if self.dialogue():
+                    self.do(dict(type="dialogue_leave", session=self.dialogue()["id"]))
+                if name == "watch" and self.pt.flags.get("walk"):
+                    assert self.goto("a", (7, 9))  # skirt the tripwire to the west
+                target = self.contact(name)
+                assert self.goto("a", target.pos.cell(), near=True)
+                self.act("a", dict(type="dialogue_start", hero="a", npc=target.id))
+            self.dice.low = opt.endswith("*")
+            self.select("o" + opt.rstrip("*"))
+            self.dice.low = False
+            while (s := self.dialogue()) and s["node"].startswith("l") and s["node"][1].isdigit():
+                self.select(s["render"]["options"][0]["id"])
+            if self.pt.combat:
+                self.fight()
+
+
+OPEN = "fed:0 :2 table:0 house stove:0 bed:0 stove:1 cellar:1 below box:0 box:2* "
+FOREST = "box:3* door:3 wood grove:0 :2 :10 bird:4 slope straw:1 watch:0 braid:0 :1 hill dais:0 dais:1 "
+FLIGHT = "box:3 door:1 slope fan:0 watch:2* outcry:1 braid:0 :1 hill guard:0 :1 "
+RITUAL = "pot:0 pot:1 girl:0 :2 :6 court blade:0 cat:0 :5 "
+
+
+@pytest.mark.parametrize("route,size,mode,last", [
+    (FOREST, 2, "no_gm", "well:3 :4 mill pool:3 :7 dawn"),
+    (FLIGHT, 3, "gm", "road:1 well:3 :5 mill bridge:1 pool:3 :8 gate:2 gate:4 gate:5 pool:4 :9 dawn"),
+])
+def test_party_reaches_only_its_ending(version, route, size, mode, last):
+    p = Party(version, size, mode)
+    p.walk(OPEN + route + RITUAL + last)
+    assert p.pt.outcome == "victory"
+    assert p.pt.flags["burn"] and not p.owns("a", "sp.item.sleep")
+    assert p.pt.flags["free"] and not p.logged("world_refused")
+    heard = [e.data.get("audio") for e in p.logged("narrative")]
+    assert heard.count("sp.v.c8l1543") == 1
+    assert ("sp.v.c9l1685" in heard) == (route == FOREST)
+    assert ("sp.v.c9l1697" in heard) == (route == FLIGHT)
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_carried_body_can_be_called_once_at_well(version, fail):
+    p = Party(version, 2, "no_gm", "lenient")
+    p.walk(OPEN + FOREST + RITUAL.split("court")[0])
+    # Fixture a casualty before crossing. The engine has to carry the body into the next scene.
+    fallen = p.hero("b")
+    fallen.alive, fallen.hp = False, 0
+    p.walk("court blade:0")
+    x, y = p.contact("well").pos.cell()
+    bx, by = p.hero("b").pos.cell()
+    assert max(abs(x-bx), abs(y-by)) <= 1
+    assert p.goto("a", (bx, by))
+    p.walk("well:2")
+    p.dice.low = fail
+    p.act("a", dict(type="revive", hero="a", target="b"))
+    p.settle()
+    assert p.hero("b").alive != fail
+    assert not p.pt.flags["revive_ready.scene.court"]
+    assert p.pt.flags["called"]
+    assert bool(p.pt.flags.get("sp_revived")) != fail
+
+
+def test_public_and_private_contacts(version):
+    p = Party(version, 2, "no_gm")
+    p.walk("fed:0 :2")
+    assert p.owns("a", "sp.item.bread") and not p.owns("b", "sp.item.bread")
+    assert "sp.item.bread" in hero_view(p.pt, p.ctx, "a")["names"]
+    for v in [public_view(p.pt, p.ctx), hero_view(p.pt, p.ctx, "b")]:
+        assert "sp.item.bread" not in v["names"]
+        assert "sp.npc.c8.ring" not in v["names"]
+    p.act("a", dict(type="dialogue_start", hero="a", npc=p.contact("fed").id))
+    assert all(o["id"].startswith("leave") for o in p.dialogue()["render"]["options"])

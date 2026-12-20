@@ -127,6 +127,9 @@ def inventory() -> dict:
         shas = {text_sha(v) for v in texts.values()} | {text_sha(s) for s in strings(camp) if len(s) > 20}
         # dialogue lines live in the campaign's own definitions (NPC dialogues), not in campaign.json
         shas |= {text_sha(s) for s in strings(list(c["defs"].values())) if len(s) > 20}
+        # Short voiced dialogue (including one-word answers) has an explicit binding.
+        short_lines = {n["audio"]: text_sha(n["text"]) for d in c["defs"].values() if d.get("kind") == "dialogue"
+                       for n in d.get("nodes", []) if n.get("audio") and n.get("text")}
         listed = {a["file"]: a for a in manifest.get("assets", [])}
         map_media = {s for m in maps.values() for s in strings(m)}
         files = sorted(p.name for p in mdir.iterdir() if p.is_file() and p.name not in ("asset_manifest.json", "voice_index.json"))
@@ -145,7 +148,7 @@ def inventory() -> dict:
                     reason = "a map background no map of the campaign names"
             elif f in voice_by_file:
                 key, v = voice_by_file[f]
-                if v.get("text_sha") in shas:
+                if v.get("text_sha") in shas or (key in short_lines and v.get("text_sha") == short_lines[key]):
                     stats["voice_current"] += 1
                 else:
                     # bound by the text's sha256: the text changed or was removed → the file is never played
