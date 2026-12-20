@@ -106,7 +106,8 @@ def test_exits_hide_unexplored_cells_unknown_targets_and_condition_contents():
     ex = hero_view(pt, ctx, "ann")["exits"]
     assert ex == [{"transition": "t1", "point": "out", "x": g[0]["x"], "y": g[0]["y"], "to_scene_name": None,
                    "party_near": [], "party_far": ["ann"], "condition_met": False,
-                   "condition_met_by": {"ann": False}}]                     # per controlled hero (audit EXTRA)
+                   "condition_met_by": {"ann": False},                      # per controlled hero (audit EXTRA)
+                   "can_pass": []}]                                         # F20: who of the party may lead (nobody yet)
     assert "crypt_open" not in json.dumps(ex) and "Secret crypt" not in json.dumps(public_view(pt, ctx))
     pt.flags["crypt_open"] = True
     assert public_view(pt, ctx)["exits"][0]["condition_met"] is True
