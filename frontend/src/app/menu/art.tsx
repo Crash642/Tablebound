@@ -1,6 +1,6 @@
 /**
- * Small SVG art of the menu (D0/D1): the logo mark, hero icons and a decorative cover for a campaign that has no
- * picture of its own (the panorama is in scene.tsx). Everything is drawn here (no external images, no fonts). Covers are decoration chosen deterministically from the campaign's id and
+ * Small SVG art of the menu (D0/D1): a decorative cover for a campaign that has no
+ * picture of its own. Everything is drawn here (no external images, no fonts). Covers are decoration chosen deterministically from the campaign's id and
  * name — never a claim about the campaign's content.
  */
 import { useMemo } from 'react';
@@ -22,17 +22,6 @@ export function hash(s: string): number {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return h >>> 0;
-}
-
-export function LogoMark({ size = 52 }: { size?: number }) {
-  // the brand mark of the approved D0 reference: a hexagon with a four-point star
-  return (
-    <svg className="tb-logo-mark" width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
-      <path d="M24 3 43 14v20L24 45 5 34V14Z" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <path d="m24 10 4.2 9.8 9.8 4.2-9.8 4.2L24 38l-4.2-9.8L10 24l9.8-4.2L24 10Z" fill="currentColor" />
-      <path d="m24 18 6 6-6 6-6-6 6-6Z" fill="#17223d" />
-    </svg>
-  );
 }
 
 /** Cover palettes in the manner of the D1 reference cards: sky top/middle/bottom, far and near ridge, the motif,
@@ -113,22 +102,5 @@ export function CampaignArt({ id, name, className }: { id: string; name: string;
       )}
       <rect width="360" height="200" fill={`url(#${gid}f)`} />
     </svg>
-  );
-}
-
-const HERO_GLYPHS = [
-  'M12 3 20 6v5c0 5-3 8-8 10-5-2-8-5-8-10V6l8-3Zm0 4v10M7 12h10',
-  'M4 20 18 6m-9 9c-2-7 4-12 11-12 0 7-3 13-11 12Zm3 0 3-3',
-  'M12 3a9 9 0 1 0 0.01 0ZM16 8l-2.5 5.5L8 16l2.5-5.5L16 8Z',
-  'M5 19 15 9m-2-4 6 6M14 4l6 6-2 2-6-6 2-2ZM4 20l2-1-1-1Z',
-];
-
-/** Hero icon of the save card (the reference's rounded tile with a line glyph). The glyph is decoration by the
- * hero's place in the party (shield, feather, …) — not a claim about the class. */
-export function HeroIcon({ index }: { index: number }) {
-  return (
-    <span className="tb-hero-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><path d={HERO_GLYPHS[index % HERO_GLYPHS.length]} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
-    </span>
   );
 }

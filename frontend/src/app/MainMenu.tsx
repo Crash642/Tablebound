@@ -1,25 +1,38 @@
 /**
- * `/` — main menu (D0, approved TABLEBOUND_D0_main_menu_FINAL): «TABLE BOUND», the northern night with an
- * aurora over the whole screen (animated, no mouse parallax), the idle camp scene on the left and the
- * functional half on the right — the last save (campaign picture, name, short description, heroes with their
- * classes, date and time) with «Продолжить» and «Другие сохранения», or an honest empty state; then «Начать
- * игру», «Мастерская», «Настройки», exit. Preparation and settings open as modals over this screen (D1):
- * `modal` is rendered on top and the menu behind it is inert.
+ * `/` — main menu D0 «Northern Lights with the open book» (shared/DECISIONS.md, 20 Dec 2026; reference
+ * menu-northern-lights.png). The picture is the owner's clean base without text (menu-blank.png → menu-book.webp):
+ * the aurora, the lake, the campfire with two travellers on the left and the blue book open on a stone on the right.
+ * Every word and control is a live element laid over it — nothing is baked into the picture:
+ * - left: «TABLE / BOUND» in two lines; the full-screen control in the corner;
+ * - the light page: the last save's picture (the scene the party stands in, else the campaign cover, else a drawn
+ *   fallback), campaign name, SHORT DESCRIPTION, location, every hero with their class, date and time; with no save,
+ *   an invitation with the project's cover art;
+ * - the dark page: «Продолжить игру», «Другие сохранения», «Начать игру», «Мастерская», «Настройки», «Выход».
+ * The book is open from the start (no opening animation, no parallax, nothing follows the cursor); only a faint
+ * aurora glow and the fire's light breathe, and reduced motion stills them. The whole composition is one stage with
+ * the picture's proportions, scaled as a unit (text in container units), so nothing slides off a page; a narrow or
+ * portrait window gets an honest stacked layout instead. Preparation, saves and settings open as D1 modals over this
+ * screen: `modal` is rendered on top and the menu behind it is inert.
  */
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { v2, type LaunchItem, type SaveSummary } from '../api/v2';
+import { imageSrc } from '../game/api';
 import { getLanguage, useT } from '../i18n';
 import { useLibraryIndex } from '../workshop/libraryIndex';
 import { exitFullscreen, useFullscreen } from './fullscreen';
-import { CampaignArt, HeroIcon, LogoMark } from './menu/art';
-import { NightScene } from './menu/scene';
+import { CampaignArt } from './menu/art';
 import { Modal } from './menu/Modal';
 import { useMenuAudio } from './menu/useMenuAudio';
 import { linkTo, navigate, useRoute } from './router';
 import { isMissing, useLoad } from './ui';
+import bookArt from './menu/menu-book.webp';
+import bookArtSmall from './menu/menu-book-small.webp';
+import emptyArt from './menu/menu-empty-cover.webp';
 import './menu/menu.css';
+import './menu/book.css';
 
 interface PyWebview { api?: { quit?: () => unknown } }
+type T = ReturnType<typeof useT>;
 
 export function sortSaves(list: SaveSummary[]): SaveSummary[] {
   return [...list].sort((a, b) => (b.saved_at ?? '').localeCompare(a.saved_at ?? ''));
@@ -37,6 +50,27 @@ export function formatWhen(iso: string | undefined): string {
 
 export function continueSave(s: SaveSummary) {
   navigate(`/game?playthrough=${encodeURIComponent(s.playthrough_id)}`);
+}
+
+/** Where the party is: the scene (once entered) or how many scenes were seen, combat, the outcome, unsaved progress. */
+export function whereLine(s: SaveSummary, t: T): string {
+  const p = s.progress;
+  const bits = p ? [p.scene ?? (p.scenes_visited ? t('menu.scenes_visited', { count: p.scenes_visited }) : ''),
+    p.combat ? t('menu.in_combat') : '', p.outcome ? t(`menu.outcome.${p.outcome}`) : ''] : [];
+  if (s.unsaved_progress) bits.push(t('menu.unsaved_progress'));
+  return bits.filter(Boolean).join(' · ');
+}
+
+/** Arrow keys move between the commands of the dark page (Tab still works); Home/End jump to the ends. */
+function moveFocus(e: ReactKeyboardEvent<HTMLElement>) {
+  if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+  const items = [...e.currentTarget.querySelectorAll<HTMLElement>('a[href], button:not(:disabled)')];
+  if (!items.length) return;
+  const at = items.indexOf(document.activeElement as HTMLElement);
+  const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1
+    : e.key === 'ArrowDown' ? (at + 1) % items.length : (at - 1 + items.length) % items.length;
+  e.preventDefault();
+  items[next].focus();
 }
 
 export function MainMenu({ modal }: { modal?: ReactNode }) {
@@ -70,65 +104,88 @@ export function MainMenu({ modal }: { modal?: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [overlay, fs.on]);
 
+  const loading = saves.data === undefined && !saves.error;
   const empty = saves.data !== undefined && !last;
   const [brandA, brandB] = splitLogo(t('menu.logo'));
+  const item = last ? catalog.data?.find((i) => i.campaign_id === last.campaign_id) : undefined;
+  // the first command takes the focus once the page knows what it holds (continue, or start with no save)
+  const firstRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!overlay && !loading) firstRef.current?.focus({ preventScroll: true });
+  }, [loading, overlay, last?.playthrough_id]);
 
   return (
-    <div className={`tb-menu${empty ? ' tb-menu-empty' : ''}`} data-testid="main-menu" data-menu-audio={audio}>
-      <NightScene />
-      <div className="tb-menu-frame" inert={overlay ? true : undefined}>
-        <section className="tb-scenery" aria-label={t('menu.scene_label')}>
-          <header className="tb-logo">
-            <LogoMark />
-            <span id="menu-title" className="tb-logo-text">{brandA}{brandB && <> <strong>{brandB}</strong></>}</span>
-          </header>
-          {fs.available && (
-            <button type="button" className="tb-fs-btn" onClick={fs.toggle} aria-pressed={fs.on} data-testid="menu-fullscreen"
-              title={t(fs.on ? 'menu.fullscreen_off_hint' : 'menu.fullscreen_on_hint')}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={fs.on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              <span>{t(fs.on ? 'menu.fullscreen_off' : 'menu.fullscreen_on')}</span>
-            </button>
+    <div className={`tb-menu tb-book-menu${empty ? ' tb-menu-empty' : ''}`} data-testid="main-menu" data-menu-audio={audio}>
+      <div className="tb-book-backdrop" aria-hidden="true" style={{ backgroundImage: `url(${bookArtSmall})` }} />
+      <div className="tb-book-stage" inert={overlay ? true : undefined}>
+        <img className="tb-book-art" src={bookArt} srcSet={`${bookArtSmall} 1120w, ${bookArt} 1671w`}
+          sizes="min(100vw, 177.6vh)" alt="" aria-hidden="true" draggable={false} />
+        <div className="tb-glow" aria-hidden="true">
+          <span className="tb-aurora a1" />
+          <span className="tb-aurora a2" />
+          <span className="tb-firelight" />
+        </div>
+        <header className="tb-book-logo">
+          <h1 id="menu-title" className="tb-logo-text" aria-label={t('menu.logo')}>
+            <span aria-hidden="true">{brandA}</span>{brandB && <span aria-hidden="true">{brandB}</span>}
+          </h1>
+          <span className="tb-logo-rule" aria-hidden="true"><Star /></span>
+          <span className="tb-sr">{t('menu.scene_label')}</span>
+        </header>
+
+        <section className="tb-page tb-page-light" aria-label={t(last ? 'menu.last_save' : 'menu.empty.title')}>
+          {loading && <div className="tb-page-wait" aria-busy="true">{t('common.loading')}</div>}
+          {last && <LastSave s={last} item={item} />}
+          {empty && (
+            <div className="tb-empty" data-testid="saves-empty">
+              <figure className="tb-page-picture"><img src={emptyArt} alt="" draggable={false} /></figure>
+              <h2 className="tb-page-title">{t('menu.empty.title')}</h2>
+              <PageRule />
+              <p className="tb-page-text">{t('menu.empty.text')}</p>
+            </div>
           )}
+          {saves.error !== undefined && !isMissing(saves.error) && <p className="tb-page-line tb-warn" role="alert">{t('menu.saves_unreadable')}</p>}
         </section>
-        <main className="tb-menu-side" aria-labelledby="menu-title">
-          <div className="tb-menu-col">
-            {saves.data === undefined && !saves.error && <div className="tb-save-card tb-skeleton" aria-busy="true">{t('common.loading')}</div>}
-            {last && <LastSave s={last} item={catalog.data?.find((i) => i.campaign_id === last.campaign_id)} more={list.length > 1} />}
-            {empty && (
-              <section className="tb-empty" data-testid="saves-empty">
-                <h1>{t('menu.empty.title')}</h1>
-                <p>{t('menu.empty.text')}</p>
-              </section>
-            )}
-            {saves.error !== undefined && !isMissing(saves.error) && <p className="tb-warn" role="alert">{t('menu.saves_unreadable')}</p>}
-            <nav className="tb-menu-nav" aria-label={t('menu.nav')}>
-              <div className="tb-actions">
-                <a className={`tb-tile${empty ? ' primary' : ''}`} href="/start" onClick={linkTo('/start')} data-testid="menu-start">
-                  <span className="tb-tile-icon"><Glyph kind="start" /></span><span><strong>{t('menu.start')}</strong><small>{t('menu.start.hint')}</small></span>
-                </a>
-                <a className="tb-tile" href="/workshop" onClick={linkTo('/workshop')} data-testid="menu-workshop">
-                  <span className="tb-tile-icon"><Glyph kind="workshop" /></span><span><strong>{t('menu.workshop')}</strong><small>{t('menu.workshop.hint')}</small></span>
-                </a>
-              </div>
-              <div className="tb-utility">
-                <a className="tb-util" href="/settings" onClick={linkTo('/settings')} data-testid="menu-settings">
-                  <Glyph kind="settings" />{t('menu.settings')}
-                </a>
-                <button type="button" className="tb-util" onClick={exit} data-testid="menu-exit">
-                  <Glyph kind="exit" />{t('menu.exit')}
+
+        <main className="tb-page tb-page-dark" aria-labelledby="menu-title">
+          <nav className="tb-menu-col tb-menu-nav" aria-label={t('menu.nav')} onKeyDown={moveFocus}>
+            {last && (
+              <>
+                <button type="button" className="tb-book-cmd tb-book-primary" data-testid="continue"
+                  ref={(el) => { firstRef.current = el; }} onClick={() => continueSave(last)}>
+                  <span>{t(last.progress?.outcome ? 'menu.view_ending' : 'menu.continue')}</span>
                 </button>
-              </div>
-            </nav>
-            {exitHint && <p className="tb-hint" role="status">{t('menu.exit_hint')}</p>}
-          </div>
+                <button type="button" className="tb-book-cmd tb-book-minor" data-testid="other-saves" disabled={list.length < 2}
+                  title={list.length < 2 ? t('menu.no_other_saves') : undefined} onClick={() => navigate('/?saves=all')}>
+                  <span>{t('menu.other_saves_btn')}</span>
+                </button>
+              </>
+            )}
+            <a className={`tb-book-cmd${empty ? ' tb-book-primary' : ''}`} href="/start" onClick={linkTo('/start')} data-testid="menu-start"
+              ref={(el) => { if (empty) firstRef.current = el; }}>
+              <span>{t('menu.start')}</span>
+            </a>
+            <a className="tb-book-cmd" href="/workshop" onClick={linkTo('/workshop')} data-testid="menu-workshop"><span>{t('menu.workshop')}</span></a>
+            <a className="tb-book-cmd" href="/settings" onClick={linkTo('/settings')} data-testid="menu-settings"><span>{t('menu.settings')}</span></a>
+            <button type="button" className="tb-book-cmd" onClick={exit} data-testid="menu-exit"><span>{t('menu.exit')}</span></button>
+          </nav>
+          {exitHint && <p className="tb-book-hint" role="status">{t('menu.exit_hint')}</p>}
         </main>
+
+        {fs.available && (
+          <button type="button" className="tb-fs-btn" onClick={fs.toggle} aria-pressed={fs.on} data-testid="menu-fullscreen"
+            title={t(fs.on ? 'menu.fullscreen_off_hint' : 'menu.fullscreen_on_hint')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={fs.on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <span className="tb-sr">{t(fs.on ? 'menu.fullscreen_off' : 'menu.fullscreen_on')}</span>
+          </button>
+        )}
       </div>
       {overlay}
     </div>
   );
 }
 
-/** «TABLE BOUND» → «TABLE» and the accented «BOUND», as in the reference logo. */
+/** «TABLE BOUND» → «TABLE» / «BOUND», the two lines of the reference logo. */
 function splitLogo(text: string): [string, string] {
   const at = text.lastIndexOf(' ');
   return at > 0 ? [text.slice(0, at), text.slice(at + 1)] : [text, ''];
@@ -139,57 +196,49 @@ function heroLine(h: NonNullable<SaveSummary['heroes']>[number], className: (id:
   return { name: h.name ?? '?', cls: h.class_name ?? (h.class_id ? className(h.class_id) ?? null : null) };
 }
 
-function LastSave({ s, item, more }: { s: SaveSummary; item?: LaunchItem; more: boolean }) {
-  const t = useT();
-  const idx = useLibraryIndex();
-  const when = formatWhen(s.saved_at);
-  const heroes = (s.heroes ?? []).map((h) => ({ ...heroLine(h, (id) => idx.byId(id)?.name), alive: h.alive !== false }));
+const Star = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 1 2.2 8.8L23 12l-8.8 2.2L12 23l-2.2-8.8L1 12l8.8-2.2Z" fill="currentColor" /></svg>
+);
+const PageRule = () => <span className="tb-page-rule" aria-hidden="true"><Star /></span>;
+
+/** The save's picture: the media the save names, read the way the game board reads it; a drawn cover when there is
+ * none or it does not load (no media pack, a removed upload). */
+function SavePicture({ s }: { s: SaveSummary }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const src = s.image && failed !== s.image ? imageSrc(s.image) : null;
   return (
-    <section className="tb-save-card" data-testid="last-save" aria-label={t('menu.last_save')}>
-      <div className="tb-save-info">
-        <h2 className="tb-save-title" title={s.campaign_name}>{s.campaign_name}</h2>
-        {heroes.length > 0 && (
-          <ul className="tb-heroes" aria-label={t('menu.heroes')}>
-            {heroes.map((h, i) => (
-              <li key={i} className={h.alive ? '' : 'fallen'}>
-                <HeroIcon index={i} />
-                <span className="tb-hero-details">
-                  <strong className="tb-hero-name">{h.name}</strong>
-                  {h.cls && <span className="tb-hero-class">{h.cls}</span>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="tb-save-when">
-          <Glyph kind="clock" />
-          <div><span>{t('menu.last_save')}</span><strong data-testid="last-save-when">{when}</strong></div>
-        </div>
-        {item?.premise && <p className="tb-save-premise">{item.premise}</p>}
-        <SaveProgress s={s} />
-      </div>
-      <div className="tb-save-side">
-        <CampaignArt id={s.campaign_id ?? s.campaign_name} name={s.campaign_name} className="tb-cover tb-save-art" />
-        <button className="tb-btn primary tb-save-btn" autoFocus onClick={() => continueSave(s)} data-testid="continue">
-          <Glyph kind="play" />{t(s.progress?.outcome ? 'menu.view_ending' : 'menu.continue')}
-        </button>
-        <button className="tb-btn tb-save-btn tb-save-secondary" onClick={() => navigate('/?saves=all')} data-testid="other-saves" disabled={!more}
-          title={more ? undefined : t('menu.no_other_saves')}>
-          {t('menu.other_saves_btn')}
-          <Glyph kind="chevron" />
-        </button>
-      </div>
-    </section>
+    <figure className="tb-page-picture" data-testid="last-save-picture" data-kind={src ? 'scene' : 'drawn'}>
+      {src ? <img src={src} alt="" draggable={false} onError={() => setFailed(s.image ?? null)} />
+        : <CampaignArt id={s.campaign_id ?? s.campaign_name} name={s.campaign_name} className="tb-cover" />}
+    </figure>
   );
 }
 
-function SaveProgress({ s }: { s: SaveSummary }) {
+function LastSave({ s, item }: { s: SaveSummary; item?: LaunchItem }) {
   const t = useT();
-  const p = s.progress;
-  const bits = p ? [p.scene, p.scenes_visited ? t('menu.scenes_visited', { count: p.scenes_visited }) : '', p.combat ? t('menu.in_combat') : '',
-    p.outcome ? t(`menu.outcome.${p.outcome}`) : ''].filter(Boolean) : [];
-  if (s.unsaved_progress) bits.push(t('menu.unsaved_progress'));
-  return bits.length ? <p className="tb-save-progress">{bits.join(' · ')}</p> : null;
+  const idx = useLibraryIndex();
+  const heroes = (s.heroes ?? []).map((h) => ({ ...heroLine(h, (id) => idx.byId(id)?.name), alive: h.alive !== false }));
+  const where = whereLine(s, t);
+  return (
+    <div className="tb-save" data-testid="last-save">
+      <SavePicture s={s} />
+      <h2 className="tb-page-title" title={s.campaign_name}>{s.campaign_name}</h2>
+      <PageRule />
+      {item?.premise && <p className="tb-page-text tb-premise" data-testid="last-save-premise" title={item.premise}>{item.premise}</p>}
+      {where && <p className="tb-page-line" data-testid="last-save-where">{where}</p>}
+      {heroes.length > 0 && (
+        <ul className="tb-page-line tb-heroes" aria-label={t('menu.heroes')} data-testid="last-save-heroes">
+          {heroes.map((h, i) => (
+            <li key={i} className={h.alive ? '' : 'fallen'} title={h.alive ? undefined : t('menu.hero_fallen')}>
+              {h.name}{h.cls && <> · {h.cls}</>}
+              {!h.alive && <span className="tb-sr"> ({t('menu.hero_fallen')})</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="tb-page-line"><span className="tb-sr">{t('menu.last_save')}: </span><span data-testid="last-save-when">{formatWhen(s.saved_at)}</span></p>
+    </div>
+  );
 }
 
 function SavesModal({ list, catalog }: { list: SaveSummary[]; catalog?: LaunchItem[] }) {
@@ -201,6 +250,7 @@ function SavesModal({ list, catalog }: { list: SaveSummary[]; catalog?: LaunchIt
       <ul className="tb-save-list save-list" data-testid="save-list">
         {list.map((s) => {
           const item = catalog?.find((i) => i.campaign_id === s.campaign_id);
+          const where = whereLine(s, t);
           return (
             <li key={s.playthrough_id} className="tb-save-row" data-testid={`save-${s.playthrough_id}`}>
               <CampaignArt id={s.campaign_id ?? s.campaign_name} name={s.campaign_name} className="tb-cover tb-save-thumb" />
@@ -209,7 +259,7 @@ function SavesModal({ list, catalog }: { list: SaveSummary[]; catalog?: LaunchIt
                 <div className="tb-hint">{(s.heroes ?? []).map((h) => { const x = heroLine(h, (id) => idx.byId(id)?.name); return x.cls ? `${x.name} (${x.cls})` : x.name; }).join(', ')}</div>
                 <div className="tb-hint">{formatWhen(s.saved_at)}</div>
                 {item?.premise && <div className="tb-hint clamp">{item.premise}</div>}
-                <SaveProgress s={s} />
+                {where && <p className="tb-save-progress">{where}</p>}
               </div>
               <button className="tb-btn primary" onClick={() => continueSave(s)} data-testid="save-continue">{t(s.progress?.outcome ? 'menu.view_ending' : 'menu.continue')}</button>
             </li>
@@ -217,21 +267,5 @@ function SavesModal({ list, catalog }: { list: SaveSummary[]; catalog?: LaunchIt
         })}
       </ul>
     </Modal>
-  );
-}
-
-/** Line icons of the D0 reference (compass, workshop, settings, exit, play, chevron, clock). */
-function Glyph({ kind }: { kind: 'start' | 'workshop' | 'settings' | 'exit' | 'play' | 'chevron' | 'clock' }) {
-  const p = { stroke: 'currentColor', strokeWidth: 1.7, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
-  return (
-    <svg className={`tb-glyph tb-glyph-${kind}`} viewBox="0 0 24 24" aria-hidden="true">
-      {kind === 'start' && <g {...p}><circle cx="12" cy="12" r="9" /><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z" /><path d="M12 3v2m0 14v2m9-9h-2M5 12H3" /></g>}
-      {kind === 'workshop' && <g {...p}><path d="m14.5 6 4.5 4.5M3 21l8-8m-4 3 3 3M12 3l9 9-3 3-9-9 3-3Z" /><path d="M4 6h3M5.5 4.5v3M17 19h4m-2-2v4" /></g>}
-      {kind === 'settings' && <g {...p}><path d="m9.6 3-.7 2.4-2 .9-2.2-1-2 3.4 1.8 1.7v2.3l-1.8 1.7 2 3.4 2.2-1 2 .9.7 2.3h4.1l.7-2.3 2-.9 2.2 1 2-3.4-1.8-1.7v-2.3l1.8-1.7-2-3.4-2.2 1-2-.9-.7-2.4H9.6Z" /><circle cx="11.65" cy="11.5" r="3.2" /></g>}
-      {kind === 'exit' && <path {...p} strokeWidth={1.8} d="M10 4H4v16h6m4-4 4-4-4-4m4 4H9" />}
-      {kind === 'play' && <path d="M8 5.5 19 12 8 18.5Z" fill="currentColor" />}
-      {kind === 'chevron' && <path {...p} strokeWidth={1.9} d="m9 5 7 7-7 7" />}
-      {kind === 'clock' && <g {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></g>}
-    </svg>
   );
 }

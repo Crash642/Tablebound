@@ -112,6 +112,8 @@ export interface SaveSummary {
   unsaved_progress?: boolean;
   heroes?: { name: string | null; class_id?: string | null; class_name?: string | null; alive?: boolean }[];
   progress?: { scene?: string | null; scenes_visited?: number; round?: number | null; combat?: boolean; outcome?: string | null };
+  /** D0: media id of the picture the menu shows — the entered current scene's map, else the campaign cover */
+  image?: string | null;
   saved_at?: string;
 }
 
