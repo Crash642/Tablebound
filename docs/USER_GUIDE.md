@@ -6,14 +6,16 @@ Tablebound is a turn-based game for friends around one table. The computer shows
 
 ## Install and start
 
-- **Installer:** run `Tablebound-Setup-0.3.0.exe`. It installs per user into `%LOCALAPPDATA%\Programs\Tablebound` without admin rights. The installer is unsigned, so Windows SmartScreen may warn: choose «More info» → «Run anyway».
+- **Installer:** run `Tablebound-Setup-0.3.2.exe`. It installs per user into `%LOCALAPPDATA%\Programs\Tablebound` without admin rights. The installer is unsigned, so Windows SmartScreen may warn: choose «More info» → «Run anyway».
 - **From source:** install Python 3.12+ (tick «Add python.exe to PATH») and Node.js LTS, then double-click `start.bat`. The first start needs the internet to fetch dependencies; after that the app opens at `http://127.0.0.1:8000/`.
 
 Starting the app a second time on the same data shows a message instead of running a second copy.
 
 ## Start a party
 
-1. **Start game** → choose a mode:
+In 0.3.2, select «Ведьмы. Седьмая ложка» to start the new story. **Continue** opens the adventure associated with the save, including the original «Ведьмы». To hear the Russian dialogue, choose voice in a game without a GM. You can always read the lines on screen.
+
+1. Select **Start game**, then **Campaign** for a story or **Free table** for your own game.
    - **No Game Master**: a ready-made adventure, alone or together. In the party options choose phones (the computer is the shared screen) or this computer, which needs no phone.
    - **With a Game Master**: a GM at the computer runs enemies and events; players use their phones.
    - **Free table**: maps and surroundings for your own game, no story.
@@ -36,6 +38,7 @@ Turn on local network access in the party setup. On the phone, scan the QR code,
   - A hero moves and takes any number of simple actions: doors, items, talk.
   - A **check** (an attack, picking a lock, a risky answer) ends the turn whatever the result.
 - **Dice.** With digital dice the computer rolls. With physical dice the player enters the faces they rolled. Enemies and events always roll digitally.
+- **Revival.** In «Ведьмы. Седьмая ложка», with revival enabled, the party carries fallen allies with attempts left to the courtyard well. Stand beside the body at the well and choose the call. A failed check also spends the attempt. The last living hero falling ends the game.
 - **Saving.** There is no autosave. Open the session menu (**Esc**) and choose **Save and finish**; continue later from the main menu, also with different phones. Progress after the last save is lost when you quit without saving.
 
 ## Projector
@@ -65,4 +68,4 @@ Automated tests cover the maths and the browser interface. They do not replace r
 - **Projector:** ±5 mm at the centre and edges.
 - **Each phone:** connects by QR and by PIN, plays a turn, and reconnects after Wi‑Fi is off for 10–20 s.
 - **iPhone Safari:** the same, plus rotation and returning from the background.
-- **Low-end PC:** the first scenes of «Ведьмы» with the voice-over on, then save and continue; turns without noticeable delay.
+- **Low-end PC:** the first scenes of «Ведьмы. Седьмая ложка» with the voice-over on, then save and continue; turns without noticeable delay.

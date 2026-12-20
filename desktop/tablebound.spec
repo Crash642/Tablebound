@@ -1,11 +1,30 @@
 # PyInstaller spec of the desktop build (ADR-0010). Build: desktop/build.ps1.
 # One folder (onedir): starts faster than onefile and is what the installer ships.
+import json
 import sys
 from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_submodules
+from PyInstaller.utils.win32 import versioninfo as vi
 
 ROOT = Path(SPECPATH).parent  # noqa: F821  (SPECPATH is set by PyInstaller)
+# Use the same product version for Windows Explorer and the frontend package.
+version = json.loads((ROOT / "frontend" / "package.json").read_text(encoding="utf-8"))["version"]
+numbers = (*map(int, version.split(".")), 0)
+win_version = vi.VSVersionInfo(
+    ffi=vi.FixedFileInfo(filevers=numbers, prodvers=numbers),
+    kids=[
+        vi.StringFileInfo([vi.StringTable("040904B0", [
+            vi.StringStruct("ProductName", "Tablebound"),
+            vi.StringStruct("FileDescription", "Tablebound"),
+            vi.StringStruct("OriginalFilename", "Tablebound.exe"),
+            vi.StringStruct("FileVersion", version),
+            vi.StringStruct("ProductVersion", version),
+        ])]),
+        vi.VarFileInfo([vi.VarStruct("Translation", [1033, 1200])]),
+    ],
+)
+
 # collect_submodules("app") imports the package: without backend/ on sys.path it silently returns [] and
 # modules imported only by name (app.api.v2_extra via __import__) are left out of the exe.
 sys.path.insert(0, str(ROOT / "backend"))
@@ -58,6 +77,7 @@ exe = EXE(  # noqa: F821
     pyz, a.scripts, [],
     exclude_binaries=True,
     name="Tablebound",
+    version=win_version,
     console=False,  # windowed: no console window for the gift recipient
     upx=False,
 )

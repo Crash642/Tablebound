@@ -61,7 +61,7 @@ npx playwright test -c playwright.play.config.ts --browser=webkit   # те же 
 | Команда (из корня) | Что делает |
 | --- | --- |
 | `backend\.venv\Scripts\python -m tools.corpus.generate [--check]` | Детерминированно генерирует поставляемый корпус `backend/content/library/core`, библиотеку фикстур `backend/tests/fixtures/library/core` (legacy-шаблоны и записи, исключённые из поставки правилами `tools/corpus/shipping.py`) и тестовый набор `backend/tests/fixtures/library/testsets/scifi`; `--check` сравнивает с файлами в git |
-| `backend\.venv\Scripts\python -X utf8 tools\balance\campaigns.py [--seeds N] [--companion <шаблон>[,<шаблон>]] [--out f.json] [--table f.json]` | Seeded-прогоны «Ведьм» и «Царства теней» автоигроком для каждого готового героя (соло, с одним или двумя спутниками); `--table` печатает таблицу сохранённого прогона; источник таблиц кампаний в [BALANCE.md](BALANCE.md) |
+| `backend\.venv\Scripts\python -X utf8 tools\balance\campaigns.py [--seeds N] [--companion <шаблон>[,<шаблон>]] [--out f.json] [--table f.json]` | Seeded-прогоны прежних «Ведьм» и «Царства теней» автоигроком для каждого готового героя (соло, с одним или двумя спутниками); `--table` печатает таблицу сохранённого прогона; источник таблиц кампаний в [BALANCE.md](BALANCE.md) |
 | `backend\.venv\Scripts\python -X utf8 tools\balance\heroes.py [--all] [--seeds N] [--baseline]` | Числа готовых героев и seeded-прогоны тестовой «Чёрной башни» (фикстура) на настоящем движке |
 | `backend\.venv\Scripts\python tools\perf\p01_writes.py --out <папка> [--commands N]` | Записи в БД на команду, задержки, рост БД/WAL |
 | `backend\.venv\Scripts\python tools\perf\p02_lifecycle.py --out <папка>` | Цикл «сохранить и завершить → перезапуск → продолжить», выход без сохранения, сбой записи, аварийное завершение |
@@ -99,12 +99,14 @@ desktop\.venv\Scripts\python -m pip install -r backend\requirements.lock -r desk
 powershell -ExecutionPolicy Bypass -File desktop\build.ps1            # или -SkipInstaller
 ```
 
-`build.ps1` выполняет четыре шага:
+Каждая сборка получает новый каталог `desktop\build\stage-<дата-время>\`. Параметр `-Stage` задаёт другой, ещё не существующий каталог. Внутри него находятся следующие файлы.
 
-1. Собирает frontend.
-2. Собирает PyInstaller onedir в `desktop\dist\Tablebound\`.
-3. Запускает `Tablebound.exe --selftest` на одноразовой папке данных. Самотест открывает главное окно и окно проектора, проверяет WebGL2 и встроенный контент, корректно завершается и пишет `selftest.json`.
-4. Собирает установщик `desktop\dist\Tablebound-Setup-<версия>.exe`. Версия задаётся в `desktop\installer.iss`.
+1. Vite собирает клиент в `frontend-dist\`.
+2. PyInstaller создаёт `dist\Tablebound\Tablebound.exe`. Переносите всю папку `Tablebound`.
+3. Самотест открывает главное окно и окно проектора с отдельными данными, проверяет WebGL2 и каталог, затем пишет `selftest-data\selftest.json`. Проверка комплекта сопоставляет клиент и отслеживаемые файлы контента с поставкой и записывает `manifest.json`.
+4. Inno Setup создаёт `installer\Tablebound-Setup-0.3.2.exe`, если не указан `-SkipInstaller`.
+
+Версия Windows-приложения берётся из `frontend/package.json`. При выпуске сверяйте её с корневой записью `frontend/package-lock.json`, версией FastAPI в `backend/app/main.py` и `AppVersion` в `desktop/installer.iss`. Номера публикаций кампаний независимы от версии приложения.
 
 Установка идёт для пользователя, без прав администратора, в `%LOCALAPPDATA%\Programs\Tablebound`. Данные хранятся в `%LOCALAPPDATA%\Tablebound` и при удалении программы остаются.
 

@@ -15,6 +15,10 @@
 AppId={{6B1F4E2A-8C3D-4F5B-9A7E-2D8C1B0E5F34}
 AppName=Tablebound
 AppVersion={#AppVersion}
+VersionInfoVersion={#AppVersion}.0
+VersionInfoProductVersion={#AppVersion}.0
+VersionInfoTextVersion={#AppVersion}
+VersionInfoProductTextVersion={#AppVersion}
 AppPublisher=Crash642
 AppPublisherURL=https://github.com/Crash642/Tablebound
 DefaultDirName={localappdata}\Programs\Tablebound
