@@ -186,7 +186,8 @@ def _render(tx: "Tx", session: dict[str, Any]) -> None:
                      **({"stat": o.check.stat, "difficulty": o.check.difficulty} if o.check is not None else {}),
                      "reason": why(o),
                      "secret": _secret_owner(tx, o) is not None, "secret_for": _secret_owner(tx, o)}
-                    for o in node.options],
+                    for o in node.options if tx.pt.campaign_id != "witches_spoon"
+                    or not d.id.startswith("sp.dlg.") or _available(tx, o, hero)],
     }
 
 
@@ -237,6 +238,10 @@ def _h_start(tx: "Tx", cmd: DialogueStartCmd) -> None:
     if did is None or did not in options:
         raise EngineReject("no_dialogue", "this character has nothing to say about that")
     d = _ddef(tx, did)
+    if cmd.private and tx.pt.campaign_id == "witches_spoon" and did in (
+        "sp.dlg.c6.girl", "sp.dlg.c1.table", "sp.dlg.c3.door", "sp.dlg.c8.pool", "sp.dlg.c8.knot"
+    ):
+        raise EngineReject("forbidden", "this scene is shared by the whole party")
     st["seq"] += 1
     session = {"id": f"dlg-{st['seq']}", "dialogue": d.id, "node": d.start, "npc": npc.id, "hero": ch.id,
                "private": cmd.private, "step": 0, "awaiting_check": False, "render": {}}

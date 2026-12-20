@@ -176,6 +176,9 @@ class Condition(Strict):
     stat_at_least: dict[Stat, int] = Field(default_factory=dict)
     flag: str | None = None
     flag_absent: str | None = None
+    # Omit empty extensions so old campaign snapshots and content hashes remain stable.
+    flags_all: list[str] = Field(default_factory=list, max_length=32, exclude_if=lambda v: not v)
+    flags_none: list[str] = Field(default_factory=list, max_length=32, exclude_if=lambda v: not v)
     quest_active: Ref | None = None
     quest_done: Ref | None = None
 

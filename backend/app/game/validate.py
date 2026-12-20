@@ -762,7 +762,7 @@ def _ending_exclusivity(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, 
 
     def closed_by(a, b) -> bool:
         """Choice ``a`` is no longer open once ``b`` was taken."""
-        if a[1].flag_absent and a[1].flag_absent in _sets(b[2]):
+        if _sets(b[2]).intersection([a[1].flag_absent, *a[1].flags_none]):
             return True
         if a[3] is not None and a[3] == b[3]:
             ia, ib = a[4], b[4]
@@ -925,6 +925,12 @@ class _Model:
         self.adj = adjacency(rs)
         self.unknown: set[str] = set()
         self._groups: dict[str, list[str]] = {}
+        self._live_actions = {
+            d.id: [(n.id, o) for n in live_nodes(d) for o in n.options if o.ops]
+            for d in self.cat.defs.values() if isinstance(d, DialogueDef)
+        }
+        # Map and adjacency are fixed for the lifetime of this search.
+        self._regions: dict[tuple[str, Cell, frozenset[Cell]], set[Cell]] = {}
         self.scenes: dict[str, _SceneM] = {}
         for s in c.scenes:
             m = maps.get(map_key(s.map_id, s.map_version))
@@ -1114,7 +1120,8 @@ class _Model:
         those a transition, a quest objective or (transitively) something with a real gain reads; a flag read only
         by a narration trigger changes no route."""
         srcs = self._sources()
-        relevant: set[str] = {f for t in self.c.transitions for f in (t.condition.flag, t.condition.flag_absent) if f}
+        relevant: set[str] = {f for t in self.c.transitions for f in (
+            t.condition.flag, t.condition.flag_absent, *t.condition.flags_all, *t.condition.flags_none) if f}
         relevant |= {q.objective.flag for _, q in self.quests.values() if q.objective.flag}
 
         def hard(cond_ops) -> bool:
@@ -1126,7 +1133,7 @@ class _Model:
             grew = False
             for src in srcs:
                 if hard(src):
-                    for f in (src[0].flag, src[0].flag_absent):
+                    for f in (src[0].flag, src[0].flag_absent, *src[0].flags_all, *src[0].flags_none):
                         if f and f not in relevant:
                             relevant.add(f)
                             grew = True
@@ -1151,6 +1158,7 @@ class _Model:
 
         neg: set[str] = set()
         for src in srcs:
+            neg.update(src[0].flags_none)
             f = src[0].flag_absent
             if not f or f in neg:
                 continue
@@ -1176,6 +1184,11 @@ class _Model:
             return False
         if c.has_item_in_group and not any(w.inv.get(m, 0) > 0 for m in self.members(c.has_item_in_group)):
             return False
+        if c.flags_none and any(f in w.flags for f in c.flags_none):
+            return False
+        for f in c.flags_all:
+            if f not in w.flags and not (f.startswith("sp_") and self.unk("actor")):
+                return False
         if c.flag and c.flag not in w.flags:
             return False
         if c.flag_absent and c.flag_absent in w.flags:
@@ -1278,7 +1291,12 @@ class _Model:
                 return True
             if cell in region.get(sid, ()):
                 return False
-            comp = flood(sm.m, [cell], self.adj, blocked[sid])  # type: ignore[arg-type]
+            key = sid, cell, frozenset(blocked[sid])
+            comp = self._regions.get(key)
+            if comp is None:
+                comp = flood(sm.m, [cell], self.adj, blocked[sid])  # type: ignore[arg-type]
+                if len(self._regions) < 128 and len(comp) <= 4096:
+                    self._regions[key] = comp
             if not comp:
                 return False
             region.setdefault(sid, set()).update(comp)
@@ -1457,21 +1475,20 @@ class _Model:
                             dd = self.cat.defs.get(dl)
                             if not isinstance(dd, DialogueDef):
                                 continue
-                            for n in live_nodes(dd):
-                                for op in n.options:
-                                    key = ("d", sid, o.pid, dl, n.id, op.id)
-                                    if key in w.taken or not op.ops or not self.cond(op.condition, w):
-                                        continue
-                                    if not self.removable(f"{dl}:{op.id}", op.ops, w):
-                                        continue
-                                    if op.check is not None and self.checks_fail:
-                                        continue
-                                    if self.nonmono(op.ops):
-                                        branches.append(("ops", key, tuple(op.ops)))
-                                        continue
-                                    w.taken.add(key)
-                                    self.apply_ops(op.ops, w, sid)
-                                    changed = True
+                            for node_id, op in self._live_actions[dl]:
+                                key = ("d", sid, o.pid, dl, node_id, op.id)
+                                if key in w.taken or not self.cond(op.condition, w):
+                                    continue
+                                if not self.removable(f"{dl}:{op.id}", op.ops, w):
+                                    continue
+                                if op.check is not None and self.checks_fail:
+                                    continue
+                                if self.nonmono(op.ops):
+                                    branches.append(("ops", key, tuple(op.ops)))
+                                    continue
+                                w.taken.add(key)
+                                self.apply_ops(op.ops, w, sid)
+                                changed = True
                 for t in sorted(sm.s.triggers, key=lambda t: (t.order, t.id)):
                     key = ("t", sid, t.id)
                     if key in w.taken or not self._trigger_source(t, sm, region, w) or not self.cond(t.condition, w):

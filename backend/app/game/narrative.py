@@ -80,8 +80,19 @@ def _awaiting(tx: "Tx") -> list[str]:
     return living
 
 
+def queue_line(tx: "Tx", text_id: str, audio: str | None) -> None:
+    """Queue a selected scripted line using the ordinary narrative acknowledgements."""
+    st = _st(tx)
+    key = f"{tx.pt.scene}:{text_id}"
+    st.setdefault("lines", {})[key] = audio
+    _activate(tx, key)
+
+
 def _point(tx: "Tx", key: str) -> NarrativePoint | None:
     scene, pid = key.split(":", 1)
+    lines = _st(tx).get("lines", {})
+    if key in lines:
+        return NarrativePoint(id=pid, text_id=pid, audio=lines[key])
     return next((p for p in tx.ctx.scene_def(scene).narrative if p.id == pid), None)
 
 
@@ -149,6 +160,11 @@ def _resolve(tx: "Tx", pause: Pause, accepted: bool) -> None:
     tx.log("narrative_done", "all", point=pause.id)
     if tx.pt.pause is None and st["queue"]:
         _open(tx, st["queue"].pop(0))
+    elif tx.pt.campaign_id == "witches_spoon" and tx.pt.pause is None:
+        outcome = tx.pt.world.get("spoon", {}).pop("ending", None)
+        if outcome:
+            tx.pt.outcome = outcome
+            tx.log("outcome", "all", outcome=outcome, reason="terminal_scene", scene=tx.pt.scene)
 
 
 # ------------------------------------------------------------------ command: skip a disconnected player's wait

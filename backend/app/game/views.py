@@ -284,7 +284,7 @@ def _check_subject_name(pt: Playthrough, ctx: "EngineContext", p: Any, gm: bool)
     return None
 
 
-def _names(ctx: "EngineContext", view: dict[str, Any]) -> dict[str, dict[str, Any]]:
+def _names(ctx: "EngineContext", view: dict[str, Any], pt: Playthrough | None = None) -> dict[str, dict[str, Any]]:
     refs: set[str] = set()
     people = list(view.get("heroes", [])) + list(view.get("enemies", [])) + list(view.get("npcs", []))
     if view.get("me"):
@@ -307,6 +307,9 @@ def _names(ctx: "EngineContext", view: dict[str, Any]) -> dict[str, dict[str, An
             for k in ("subtype", "slot", "category"):        # what kind of thing it is: the UI's own pictogram
                 if getattr(d, k, None):
                     out[r][k] = getattr(d, k)
+            if pt and pt.campaign_id == "witches_spoon":
+                from app.game.spoon import scene_icon
+                out[r]["icon"] = scene_icon(pt.flags, r, d.media.icon)
             if d.flavor:        # D28: the player-facing line; the technical description never leaves the Workshop
                 out[r]["flavor"] = d.flavor
     return out
@@ -355,6 +358,11 @@ def public_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] 
                  "grid": m.grid.model_dump(mode="json") if m.grid else None,
                  "explored": list(ss.explored), "atmosphere": ss.atmosphere, "terrain": _terrain(m, ss.explored, gm),
                  "ambience": list(sd.ambience)}
+        if pt.campaign_id == "witches_spoon":
+            if sd.id == "dawn":
+                scene["score"] = "road" if pt.flags.get("ban") else "home"
+            elif sd.id in ("slope", "hill") and pt.flags.get("alarm") and not pt.flags.get("access"):
+                scene["score"] = "alarm"
     chars = [c for c in pt.characters.values() if c.pos.scene == pt.scene and (gm or _char_visible(pt, c))]
     active = pt.turn.active
     if active and not gm and active in pt.characters and not _char_visible(pt, pt.characters[active]):
@@ -401,7 +409,7 @@ def public_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] 
     }
     if _viewer == "public":
         view["world"] = _world(pt, "public")
-        view["names"] = _names(ctx, view)
+        view["names"] = _names(ctx, view, pt)
     return view
 
 
@@ -443,7 +451,7 @@ def hero_view(pt: Playthrough, ctx: "EngineContext", hero_id: str, logs: Iterabl
     for o in view["objects"]:
         o["actions"] = interaction_options(pt, ctx, hero_id, o["id"])
     view["world"] = _world(pt, "hero", hero_id)
-    view["names"] = _names(ctx, view)
+    view["names"] = _names(ctx, view, pt)
     p = pt.pending
     view["my_pending"] = ({"check": p.id, "kind": p.kind, "stat": p.stat, "target": p.target, "modifier": p.modifier,
                            "dice_count": p.dice_count, "dice_sides": p.dice_sides}
@@ -467,5 +475,5 @@ def gm_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] = ()
     from app.game.engine import hero_actions
     view["actions_by_hero"] = {h: hero_actions(pt, ctx, h) for h in pt.heroes}     # D17: what each hero may do now
     _quest_controls(pt, ctx, view, gm=True)
-    view["names"] = _names(ctx, view)
+    view["names"] = _names(ctx, view, pt)
     return view

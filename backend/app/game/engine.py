@@ -774,6 +774,14 @@ def _condition_ok(tx: Tx, cond: Condition, hero: Character | None) -> bool:
             return False
     elif cond.stat_at_least:
         return False
+    if cond.flags_all or cond.flags_none:
+        def holds(name: str) -> bool:
+            if pt.campaign_id == "witches_spoon" and name in ("sp_ally", "sp_injured", "sp_canrevive"):
+                from app.game.spoon import actor_flag
+                return actor_flag(tx, hero, name)
+            return bool(pt.flags.get(name))
+        if not all(map(holds, cond.flags_all)) or any(map(holds, cond.flags_none)):
+            return False
     if cond.flag and not pt.flags.get(cond.flag, False):
         return False
     if cond.flag_absent and pt.flags.get(cond.flag_absent, False):
@@ -1009,7 +1017,12 @@ def _enter_scene(tx: Tx, scene_id: str, point_id: str | None) -> None:
             h.pos = Pos(scene=scene_id, x=c[0], y=c[1])
             sp.occupied.add(c)
         if bodies:
-            near_spots = grid.free_cells_near(sp, cell, len(bodies)) or [spots[0] if spots else cell]
+            drop = cell
+            if pt.campaign_id == "witches_spoon" and scene_id == "court":
+                well = next((c for c in pt.characters.values() if c.ref == "sp.npc.c7.well"), None)
+                if well and well.pos.cell():
+                    drop = well.pos.cell()
+            near_spots = grid.free_cells_near(sp, drop, len(bodies)) or [spots[0] if spots else cell]
             for i, h in enumerate(bodies):
                 c = near_spots[min(i, len(near_spots) - 1)]
                 h.pos = Pos(scene=scene_id, x=c[0], y=c[1])
@@ -1022,6 +1035,10 @@ def _enter_scene(tx: Tx, scene_id: str, point_id: str | None) -> None:
     _refresh_combat(tx)
     tx.emit("scene_entered", scene=scene_id, first=first)
     if scene.outcome in ("victory", "defeat", "neutral") and pt.outcome is None:
+        if pt.campaign_id == "witches_spoon" and pt.pause and pt.pause.kind == "narrative":
+            # Keep the party at dawn until the final shared epilogue has been acknowledged.
+            pt.world.setdefault("spoon", {})["ending"] = scene.outcome
+            return
         pt.outcome = scene.outcome
         tx.log("outcome", "all", outcome=scene.outcome, reason="terminal_scene", scene=scene_id)
 
@@ -1232,6 +1249,8 @@ def _check_outcome(tx: Tx) -> bool:
     if pt.outcome is not None:
         return True
     if pt.heroes and not any(h.alive for h in pt.hero_chars()):
+        if pt.campaign_id == "witches_spoon":
+            pt.pause = None  # no survivor can acknowledge the cost of the final pull
         pt.outcome = "defeat"
         pt.pending = None
         tx.log("outcome", "all", outcome="defeat", reason="all_heroes_dead")
@@ -2143,6 +2162,10 @@ def _h_revive(tx: Tx, cmd: ReviveCmd) -> None:
     flag = _revive_flag(pt, t.id)
     if flag is None:
         raise EngineReject("revive_unavailable", "no prepared revival is available here")
+    if pt.campaign_id == "witches_spoon" and flag == "revive_ready.scene.court":
+        from app.game.spoon import at_well
+        if not at_well(tx, ch) or not at_well(tx, t):
+            raise EngineReject("too_far", "both heroes must be at the well")
     pt.flags[flag] = False          # the prepared condition is used up
     t.revive_left -= 1              # one attempt is spent whatever the result
     tx.log("revive_attempt", "all", hero=ch.id, target=t.id, attempts_left=t.revive_left)
@@ -2164,6 +2187,9 @@ def _revive_cont(tx: Tx, pc: PendingCheck, success: bool, faces: list[int], tota
         if spot:
             t.pos = Pos(scene=t.pos.scene, x=spot[0][0], y=spot[0][1])
     tx.log("revived", "all", target=t.id, hp=t.hp)
+    if tx.pt.campaign_id == "witches_spoon" and tx.pt.scene == "court":
+        tx.pt.flags["sp_revived"] = True
+        tx.emit("flag_set", flag="sp_revived", value=True)
 
 
 combat_mod.register_check_kind("revive", _revive_cont)

@@ -391,6 +391,8 @@ def apply_ops(tx: "Tx", ops: list[Any], source: Character | None, primary: Chara
         if isinstance(op, OpDamage):
             for t in _targets(tx, op.target, source, primary):
                 deal_damage(tx, t, op.amount, source.id if source else None, origin)
+                if tx.pt.campaign_id == "witches_spoon" and tx.pt.world.get("spoon", {}).pop("puller", None) == t.id:
+                    tx.pt.flags["sacrifice"] = not t.alive
         elif isinstance(op, OpHeal):
             for t in _targets(tx, op.target, source, primary):
                 heal(tx, t, op.amount, source.id if source else None, origin)
@@ -427,6 +429,9 @@ def apply_ops(tx: "Tx", ops: list[Any], source: Character | None, primary: Chara
             near = cell or (source.pos.cell() if source else None)
             tx.spawn_encounter(enc, near, origin)
         elif isinstance(op, OpSetFlag):
+            if tx.pt.campaign_id == "witches_spoon":
+                from app.game.spoon import record_flag
+                record_flag(tx, source, op.flag)
             tx.pt.flags[op.flag] = op.value
             tx.log("flag", "gm", flag=op.flag, value=op.value)
             tx.emit("flag_set", flag=op.flag, value=op.value)
@@ -437,6 +442,11 @@ def apply_ops(tx: "Tx", ops: list[Any], source: Character | None, primary: Chara
             tx.log("quest_started", "gm", quest=op.quest)
             tx.emit("quest_started", quest=op.quest)
         elif isinstance(op, OpNarrate):
+            if tx.pt.campaign_id == "witches_spoon" and not tx._private and op.text_id.startswith("sp."):
+                from app.game.narrative import queue_line
+                queue_line(tx, op.text_id, op.audio)
+                tx.emit("narrate", text_id=op.text_id)
+                continue
             tx.log("narrate", "all", text_id=op.text_id,
                    text=tx.ctx.version.campaign.texts.get(op.text_id, ""),     # D23: readable in the chronicle
                    **({"audio": op.audio} if op.audio else {}))               # U10: its voice-over
