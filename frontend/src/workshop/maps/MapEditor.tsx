@@ -15,8 +15,8 @@ import { imageSrc } from '../../game/api';
 import { useT } from '../../i18n';
 import { localId, newId } from '../ids';
 import {
-  applyGrid, applyGridOff, gridOffImpact, isEmpty, isUndoKey, parseTags, popUndo, pushUndo, removedObjects, resizeImpact, resizeMask, unplacedStory,
-  type Impact, type UndoEntry,
+  applyGrid, applyGridOff, gridOffImpact, isEmpty, isUndoKey, parseTags, popUndo, pushUndo, removedObjects, resizeImpact, resizeMask, undoState,
+  unplacedStory, type Impact, type UndoEntry,
 } from './destructive';
 import { useLibraryIndex } from '../libraryIndex';
 import { leaveSaved, useWork } from '../session';
@@ -111,23 +111,27 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
     setDirty(true);
   }, []);
 
-  // F06: every operation that can lose author content is undoable (a stack of whole-map snapshots) and, when it would
-  // take something away, asks first with the concrete list of what goes
+  // F06: every operation that can lose author content is undoable and, when it would take something away, asks first
+  // with the concrete list of what goes. F19: the stack keeps each operation's before/after; undo reverts only that
+  // operation and keeps the edits made since (a later name or tags are not rolled back)
   const [undo, setUndo] = useState<UndoEntry[]>([]);
   const [ask, setAsk] = useState<Ask | null>(null);
   const undoRef = useRef(undo);
   const mapRef = useRef(map);
   useEffect(() => { undoRef.current = undo; mapRef.current = map; });
-  /** apply `fn` with an undo snapshot of the map as it is now */
+  /** apply `fn` with an undo entry (the map as it is now and as `fn` leaves it) */
   const commit = useCallback((label: string, fn: (m: MapDef) => MapDef) => {
     const cur = mapRef.current;
     if (!cur) return;
-    const next = pushUndo(undoRef.current, label, cur);
+    const after = fn(cur);
+    const next = pushUndo(undoRef.current, label, cur, after);
     undoRef.current = next;
+    mapRef.current = after;
     setUndo(next);
-    update(fn);
+    setMap(after);
+    setDirty(true);
     showToast(t('d4.map.undo_hint', { what: label }));
-  }, [update, t]);
+  }, [t]);
   /** like commit, but first lists what `impact` takes away (nothing to lose: applied at once) */
   const guarded = useCallback((label: string, impact: Impact, fn: (m: MapDef) => MapDef, alt?: Ask['alt']) => {
     if (isEmpty(impact)) { update(fn); return; }
@@ -138,7 +142,10 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
     if (!p) return;
     undoRef.current = p.rest;
     setUndo(p.rest);
-    setMap(p.entry.map);
+    const cur = mapRef.current;
+    const back = cur ? undoState(p.entry, cur) : p.entry.map;
+    mapRef.current = back;
+    setMap(back);
     setDirty(true);
     showToast(t('d4.map.undone', { what: p.entry.label }));
   }, [t]);

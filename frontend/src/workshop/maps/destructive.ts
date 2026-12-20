@@ -114,12 +114,92 @@ export function removedObjects(before: MapDef, after: MapDef): Placement[] {
 
 // ---------------------------------------------------------------- undo
 
-export interface UndoEntry<T = MapDef> { label: string; map: T }
+/**
+ * One undoable operation: the state before it (`map`) and, once known, the state it produced (`after`).
+ * F19 (re-audit of 5b9ff77): undoing is a precise revert of THAT operation — `undoMerge(map, after, current)` puts back
+ * only what the operation changed and nobody touched since; later independent edits (the map's name, its tags, another
+ * story point) stay. Without `after` (not recorded yet) the whole snapshot is restored, as before.
+ */
+export interface UndoEntry<T = MapDef> { label: string; map: T; after?: T }
 export const MAX_UNDO = 50;
 
 /** Remember the state (a map, or a campaign in the scene editor) as it was before `label`. Newest last, at most MAX_UNDO. */
-export function pushUndo<T>(stack: UndoEntry<T>[], label: string, map: T): UndoEntry<T>[] {
-  return [...stack, { label, map }].slice(-MAX_UNDO);
+export function pushUndo<T>(stack: UndoEntry<T>[], label: string, map: T, after?: T): UndoEntry<T>[] {
+  return [...stack, after === undefined ? { label, map } : { label, map, after }].slice(-MAX_UNDO);
+}
+
+/** The newest entry gets the state its operation produced (the first change after it was pushed). */
+export function recordAfter<T>(stack: UndoEntry<T>[], after: T): UndoEntry<T>[] {
+  const top = stack[stack.length - 1];
+  if (!top || top.after !== undefined || top.map === after) return stack;
+  return [...stack.slice(0, -1), { ...top, after }];
+}
+
+/** The state after undoing `entry` in `current` (F19: a precise revert when the operation's result is known). */
+export function undoState<T>(entry: UndoEntry<T>, current: T): T {
+  return entry.after === undefined ? entry.map : undoMerge(entry.map, entry.after, current);
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const hasId = (v: unknown): v is { id: string } => isObj(v) && typeof (v as { id?: unknown }).id === 'string';
+type WithId = { id: string };
+
+/** Structural equality of JSON-like values (an absent key equals `undefined`). */
+export function deepEqual(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => deepEqual(x, b[i]));
+  if (isObj(a) && isObj(b)) {
+    const ka = Object.keys(a).filter((k) => a[k] !== undefined), kb = Object.keys(b).filter((k) => b[k] !== undefined);
+    return ka.length === kb.length && ka.every((k) => deepEqual(a[k], b[k]));
+  }
+  return false;
+}
+
+/**
+ * F19: revert one operation (`before` → `after`) inside `current`, keeping every later change. A recursive three-way
+ * merge: a value the operation did not change stays as it is now; a value it changed and nobody touched since goes
+ * back; a value changed since keeps the later change. Objects merge key by key, lists of things with an `id` element
+ * by element (an element the operation removed comes back at its old place, one added later stays).
+ */
+export function undoMerge<T>(before: T, after: T, current: T): T {
+  return merge(before, after, current) as T;
+}
+
+function merge(before: unknown, after: unknown, current: unknown): unknown {
+  if (deepEqual(current, after)) return before;           // untouched since: back to before
+  if (deepEqual(before, after)) return current;           // the operation did not change it
+  if (isObj(before) && isObj(after) && isObj(current)) {
+    const out: Record<string, unknown> = { ...current };
+    for (const k of new Set([...Object.keys(before), ...Object.keys(after), ...Object.keys(current)])) {
+      const v = merge(before[k], after[k], current[k]);
+      if (v === undefined) delete out[k];
+      else out[k] = v;
+    }
+    return out;
+  }
+  if (Array.isArray(before) && Array.isArray(after) && Array.isArray(current)
+      && [...before, ...after, ...current].every(hasId)) {
+    const b = new Map((before as WithId[]).map((x) => [x.id, x]));
+    const a = new Map((after as WithId[]).map((x) => [x.id, x]));
+    const out: WithId[] = [];
+    for (const x of current as WithId[]) {
+      const ax = a.get(x.id), bx = b.get(x.id);
+      if (ax === undefined) { out.push(x); continue; }     // added later: stays
+      if (bx === undefined) {                             // added by the operation: goes unless edited since
+        if (!deepEqual(x, ax)) out.push(x);
+        continue;
+      }
+      out.push(merge(bx, ax, x) as WithId);
+    }
+    // removed by the operation (in before, not in after) and not re-added since: back after its old neighbour
+    (before as WithId[]).forEach((x, i) => {
+      if (a.has(x.id) || out.some((y) => y.id === x.id)) return;
+      const prev = (before as WithId[]).slice(0, i).reverse().find((y) => out.some((z) => z.id === y.id));
+      out.splice(prev ? out.findIndex((z) => z.id === prev.id) + 1 : 0, 0, x);
+    });
+    return out;
+  }
+  return current;                                         // a later change of a plain value wins
 }
 
 /** The newest snapshot and the rest of the stack (null when there is nothing to undo). */

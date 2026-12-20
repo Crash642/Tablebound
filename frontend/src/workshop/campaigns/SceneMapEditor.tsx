@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Campaign, Cell, NarrativePoint, Scene, Trigger } from '../../api/types';
-import { isUndoKey, popUndo, pushUndo, type UndoEntry } from '../maps/destructive';
+import { isUndoKey, popUndo, pushUndo, recordAfter, undoState, type UndoEntry } from '../maps/destructive';
 import { navigate } from '../../app/router';
 import { imageSrc } from '../../game/api';
 import { useT } from '../../i18n';
@@ -57,6 +57,15 @@ export function SceneMapEditor({ s }: { s: Scene }) {
   const undoRef = useRef(undo);
   const cRef = useRef(ws.c);
   useEffect(() => { undoRef.current = undo; cRef.current = ws.c; });
+  // F19: the first change after an entry was pushed is its operation's result (remember + the change run in the same
+  // handler; the async «clear filling» lands later) — kept as `after`, so undo reverts only that operation
+  useEffect(() => {
+    const next = recordAfter(undoRef.current, ws.c);
+    if (next !== undoRef.current) {
+      undoRef.current = next;
+      setUndo(next);
+    }
+  }, [ws.c]);
   const remember = useCallback((label: string) => {
     const next = pushUndo(undoRef.current, label, cRef.current);
     undoRef.current = next;
@@ -69,7 +78,7 @@ export function SceneMapEditor({ s }: { s: Scene }) {
     if (!p) return;
     undoRef.current = p.rest;
     setUndo(p.rest);
-    wsUpdate(() => p.entry.map);
+    wsUpdate((cur) => undoState(p.entry, cur));
     showToast(t('d4.map.undone', { what: p.entry.label }));
   }, [wsUpdate, t]);
   useEffect(() => {
