@@ -82,7 +82,8 @@ TABLES = (
     ("witches", "gm", ("guardian", "paladin")),
     ("shadow_kingdom", "gm", ("warrior", "healer", "ranger")),
 )
-ITEM_IN, ITEM_OUT = {"item_gained"}, {"item_used_up", "item_delivered"}
+# item_removed: an item taken by a rule (quest hand-over, interaction cost), with its count (engine effects.py)
+ITEM_IN, ITEM_OUT = {"item_gained"}, {"item_used_up", "item_delivered", "item_removed"}
 
 
 # ============================================================================ process / OS measurements
@@ -967,7 +968,7 @@ def make_driver(soak: Soak, run, version):
                         said[d.get("item")] += 1
                         soak.checked["item_in_events"] += 1
                     elif e["kind"] in ITEM_OUT:
-                        said[d.get("item")] -= 1
+                        said[d.get("item")] -= int(d.get("count") or 1) if e["kind"] == "item_removed" else 1
                         soak.checked["item_out_events"] += 1
                 soak.checked["inventory_reconciliations"] += 1
                 diff = {k: v for k, v in delta.items() if v != said.get(k, 0)}
