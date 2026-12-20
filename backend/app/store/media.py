@@ -393,6 +393,37 @@ def available_ids(store: Store) -> frozenset[str]:
     return ids
 
 
+def illustration_ids(store: Store) -> frozenset[str]:
+    """Ids of the imported assets declared ``kind: "illustration"`` — the only media the D0 book and the launch card
+    frame. Map backgrounds (``kind: "map"``), icons and every other kind never qualify, whatever their file holds."""
+    ensure_tables(store)
+    with store.sm() as db:
+        return frozenset(db.scalars(select(MediaAssetRow.id).where(MediaAssetRow.kind == "illustration")))
+
+
+def menu_picture(state: dict | None, version: dict | None, illustrations: frozenset[str] | set[str]) -> str | None:
+    """THE one place that picks the picture of the D0 book's light page and of the launch card (0.3.2 owner's remark 1).
+
+    Only an explicitly assigned artistic illustration: the entered current scene's ``illustration`` (a save standing in
+    a scene the players have seen), else the campaign's ``cover``. An id counts only when the media store holds it as
+    kind "illustration" (``illustrations``): a map background, minimap, grid, mask, fog or board snapshot never does,
+    and neither does an id whose asset is missing. No name of a campaign is looked at. None means the client shows its
+    neutral book-style frame."""
+    camp = (version or {}).get("campaign") or {}
+
+    def ok(v: Any) -> str | None:
+        return v if isinstance(v, str) and v in illustrations else None
+
+    entered = {sid for sid, s in ((state or {}).get("scenes") or {}).items() if isinstance(s, dict) and s.get("entered")}
+    cur = (state or {}).get("scene")
+    if cur in entered:
+        sc = next((s for s in camp.get("scenes") or [] if isinstance(s, dict) and s.get("id") == cur), None)
+        found = ok((sc or {}).get("illustration"))
+        if found:
+            return found
+    return ok(camp.get("cover"))
+
+
 def uploaded_ids(store: Store, ids: set[str]) -> frozenset[str]:
     """Of `ids`, the images uploaded through POST /api/assets (sha256 ids) that the store really has: the row and
     the file on disk (data_dir/assets, as main.py serves them). Asked per view for the few icons it names."""

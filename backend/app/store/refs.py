@@ -64,7 +64,7 @@ def media_refs(data: Any) -> set[str]:
     def walk(node: Any, key: str | None = None) -> None:
         if isinstance(node, dict):
             for k, v in node.items():
-                if k in ("icon", "image", "audio", "asset") and isinstance(v, str):
+                if k in ("icon", "image", "audio", "asset", "cover", "illustration") and isinstance(v, str):
                     out.add(v)
                 elif k in ("sfx", "animation") and isinstance(v, dict):
                     out.update(x for x in v.values() if isinstance(x, str))

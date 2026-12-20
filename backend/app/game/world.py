@@ -193,6 +193,9 @@ class Scene(Strict):
     # 0.3.0 rework §8: a light, purely cosmetic effect drawn over the map (public; no rule reads it)
     ambience: list[Literal["mist", "smoke", "embers", "dust", "wind", "rain", "snow"]] = Field(default_factory=list, max_length=2)
     outcome: Literal["victory", "defeat", "neutral"] | None = None   # terminal scene outcome
+    # 0.3.2 D0 book: an artistic illustration of this scene for the menu's preview of a save standing in it — a media
+    # asset of kind "illustration", never the map background. Left out of the dump when empty (content hashes unchanged).
+    illustration: str | None = Field(default=None, pattern=ASSET_ID, exclude_if=lambda v: v is None)
 
 
 class Transition(Strict):
@@ -250,6 +253,10 @@ class Campaign(Strict):
     texts: dict[str, str] = Field(default_factory=dict)        # text_id -> text (narration, endings)
     seed: int = 0
     tags: list[str] = Field(default_factory=list)
+    # 0.3.2 D0 book / launch card: the campaign's cover — a media asset of kind "illustration" (never a map background,
+    # minimap or board snapshot). Left out of the dump when empty, so the content hash of a campaign without one is the
+    # same as before the field existed.
+    cover: str | None = Field(default=None, pattern=ASSET_ID, exclude_if=lambda v: v is None)
 
 
 class Issue(Strict):

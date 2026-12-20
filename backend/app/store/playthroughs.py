@@ -259,28 +259,6 @@ class EngineAdapter:
 
 # ---------------------------------------------------------------- public summaries
 
-def scene_image(state: dict, version: dict | None) -> str | None:
-    """D0 menu: the picture of the scene the party stands in, once that scene was entered; otherwise the cover of
-    the campaign's first scene (what the catalogue shows); otherwise None. Never the art of an unseen scene."""
-    camp = (version or {}).get("campaign") or {}
-    maps = (version or {}).get("maps") or {}
-    scenes = [s for s in camp.get("scenes") or [] if isinstance(s, dict)]
-
-    def art(sc: dict | None) -> str | None:
-        if not sc:
-            return None
-        img = (maps.get(f"{sc.get('map_id')}@{sc.get('map_version') or 1}") or {}).get("image")
-        return img if isinstance(img, str) and img else None
-
-    entered = {sid for sid, s in ((state or {}).get("scenes") or {}).items() if isinstance(s, dict) and s.get("entered")}
-    cur = (state or {}).get("scene")
-    if cur in entered:
-        found = art(next((s for s in scenes if s.get("id") == cur), None))
-        if found:
-            return found
-    return art(scenes[0] if scenes else None)
-
-
 def save_summary(state: dict, version: dict | None) -> dict:
     """Public card of a save: campaign name, hero names/classes, public progress. No secrets."""
     chars = state.get("characters") or {}
@@ -300,8 +278,9 @@ def save_summary(state: dict, version: dict | None) -> dict:
     return {"campaign_name": camp.get("name"), "heroes": heroes,
             "progress": {"scene": scenes.get(cur) if cur in visited else None, "scenes_visited": len(visited),
                          "round": turn.get("round"), "combat": bool(state.get("combat")),
-                         "outcome": state.get("outcome")},
-            "image": scene_image(state, version)}
+                         "outcome": state.get("outcome")}}
+    # the menu picture is not stored: list_saves picks it at read time (media.menu_picture), so a save written by an
+    # older build that pinned a map background id gets the corrected choice too
 
 
 def pending_reason(state: dict) -> str | None:
@@ -645,12 +624,20 @@ class Playthroughs:
                               .join(PlaythroughRow, PlaythroughRow.id == PlaythroughSaveRow.playthrough_id)
                               .where(PlaythroughRow.test == 0)
                               .order_by(PlaythroughSaveRow.saved_at.desc())).all()
+            from app.store import media
+
+            ills = media.illustration_ids(self.store)
+            versions: dict[tuple[str, int], dict | None] = {}
             out = []
             for s, p in rows:
                 summary = json.loads(s.summary_json)
-                if "image" not in summary:      # a save written before the D0 book: derive it from its own state
-                    ver = db.get(CampaignVersionRow, (s.campaign_id, s.campaign_version))
-                    summary["image"] = scene_image(json.loads(s.state_json), json.loads(ver.data_json) if ver else None)
+                # 0.3.2: the picture is chosen now, by the one rule (an explicit illustration, never a map background);
+                # an older summary's stored "image" (the D0 map-art choice) is replaced, not trusted
+                key = (s.campaign_id, s.campaign_version)
+                if key not in versions:
+                    ver = db.get(CampaignVersionRow, key)
+                    versions[key] = json.loads(ver.data_json) if ver else None
+                summary["image"] = media.menu_picture(json.loads(s.state_json), versions[key], ills) if ills else None
                 out.append({"playthrough_id": s.playthrough_id, "campaign_id": s.campaign_id,
                             "campaign_version": s.campaign_version, "mode": p.mode, "saved_at": s.saved_at,
                             "status": p.status, "unsaved_progress": p.status == "active" and p.revision != s.revision,

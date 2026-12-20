@@ -379,8 +379,10 @@ class Campaigns:
             latest = dict(db.execute(select(CampaignVersionRow.campaign_id, func.max(CampaignVersionRow.version))
                                      .where(~CampaignVersionRow.campaign_id.startswith(TEST_VERSION_PREFIX, autoescape=True))
                                      .group_by(CampaignVersionRow.campaign_id)).all())
+            from app.store import media
             from app.store.content_upgrade import retired_campaigns
             hidden = retired_campaigns(self.store)
+            ills = media.illustration_ids(self.store)
             out = []
             for cid, v in sorted(latest.items()):
                 if cid in hidden:            # an old built-in: its versions stay for saves, no new games
@@ -400,6 +402,9 @@ class Campaigns:
                 card["results"] = results
                 card["result"] = next((k for k in ("victory", "neutral", "defeat", "never_finished") if results[k]), "not_started")
                 card["versions"] = v
+                # 0.3.2: the launch card's picture by the same rule as the D0 book (the campaign's explicit
+                # illustration, never a map background); None = the client's own decorative cover
+                card["cover"] = media.menu_picture(None, json.loads(r.data_json), ills) if ills else None
                 out.append(card)
             return out
 
