@@ -65,3 +65,6 @@ review/
 # private owner product decisions (never in the public repo)
 /TABLEBOUND_*.md
 local
+# Local release bundles and private backups
+/releases/
+/archives/
