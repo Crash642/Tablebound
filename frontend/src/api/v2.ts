@@ -83,6 +83,8 @@ export interface LaunchItem {
   campaign_id: string;
   version: number;
   name: string;
+  /** 0.3.2: the campaign's assigned illustration (same rule as the D0 book); null = the drawn decorative cover */
+  cover?: string | null;
   premise?: string;
   origin?: string;
   players?: { min: number; max: number };
@@ -112,7 +114,8 @@ export interface SaveSummary {
   unsaved_progress?: boolean;
   heroes?: { name: string | null; class_id?: string | null; class_name?: string | null; alive?: boolean }[];
   progress?: { scene?: string | null; scenes_visited?: number; round?: number | null; combat?: boolean; outcome?: string | null };
-  /** D0: media id of the picture the menu shows — the entered current scene's map, else the campaign cover */
+  /** D0 book (0.3.2): media id of the illustration the server assigned (backend media.menu_picture: the entered scene's
+   * or the campaign's explicit `illustration`-kind asset, never a map background); null = the neutral frame */
   image?: string | null;
   saved_at?: string;
 }

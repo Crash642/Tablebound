@@ -7,14 +7,15 @@
  *     backend really has) → the content card (picture, description, facts) → «Подготовить игру» opens the party
  *     parameters (`/game?campaign=…`, Lobby step 1). Drafts never appear: only published versions.
  */
-import { useMemo, useState } from 'react';
-import { v2, type LaunchItem } from '../api/v2';
+import { useEffect, useMemo, useState } from 'react';
+import { type LaunchItem } from '../api/v2';
 import { useT } from '../i18n';
 import { MainMenu } from './MainMenu';
-import { CampaignArt } from './menu/art';
+import { CoverArt } from './menu/art';
+import { refreshMenuData, useMenuData } from './menu/menuData';
 import { Modal } from './menu/Modal';
 import { navigate, useRoute } from './router';
-import { LoadState, useLoad } from './ui';
+import { LoadState, type Loaded } from './ui';
 
 const MODES = ['gm', 'no_gm', 'free_table', 'ai_dynamic'] as const;
 /** the first choice; a campaign then asks with or without a GM */
@@ -47,6 +48,17 @@ export function StartGame() {
 }
 
 const toMenu = () => navigate('/');
+
+/** The launch catalog from the menu's store (menuData.ts): a step shows the last good list at once (no «Загрузка…»
+ * between catalog and card) and asks the server again; an error is shown only when there is nothing to show. */
+function useCatalog(): Loaded<LaunchItem[]> {
+  const d = useMenuData();
+  useEffect(() => {
+    void refreshMenuData();
+  }, []);
+  return { data: d.catalog, error: d.catalog === undefined ? d.catalogError : undefined, loading: d.catalog === undefined,
+    reload: () => void refreshMenuData() };
+}
 
 function ModeIcon({ m }: { m: IconKind }) {
   const p = { stroke: 'currentColor', strokeWidth: 3.2, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -115,7 +127,7 @@ function modeName(t: ReturnType<typeof useT>, mode: StartMode) {
 
 function CatalogStep({ mode }: { mode: StartMode }) {
   const t = useT();
-  const cat = useLoad((s) => v2.launchCatalog(s), 'catalog');
+  const cat = useCatalog();
   const [q, setQ] = useState('');
   const [heroes, setHeroes] = useState(0);
   const [origin, setOrigin] = useState('');
@@ -194,7 +206,7 @@ function CatalogList({ items, mode, q, heroes, origin, progress, sort }: {
               <li key={`${i.campaign_id}@${i.version}`}>
                 <button className="tb-cat-card" data-testid="catalog-choose"
                   onClick={() => navigate(`/start?mode=${mode}&campaign=${encodeURIComponent(i.campaign_id)}&version=${i.version}`)}>
-                  <CampaignArt id={i.campaign_id} name={i.name} />
+                  <CoverArt id={i.campaign_id} name={i.name} image={i.cover} />
                   <span className="tb-cat-body">
                     <strong>{i.name}</strong>
                     {i.premise && <p>{i.premise}</p>}
@@ -229,7 +241,7 @@ function Tags({ i }: { i: LaunchItem }) {
 
 function DetailStep({ mode, campaign, version }: { mode: StartMode; campaign: string; version: number | null }) {
   const t = useT();
-  const cat = useLoad((s) => v2.launchCatalog(s), 'catalog');
+  const cat = useCatalog();
   const item = cat.data?.find((i) => i.campaign_id === campaign && (!version || i.version === version)) ?? cat.data?.find((i) => i.campaign_id === campaign);
   const back = () => navigate(`/start?mode=${mode}`);
   return (
@@ -249,8 +261,8 @@ function DetailStep({ mode, campaign, version }: { mode: StartMode; campaign: st
       <LoadState value={cat} testId="detail">
         {() => !item ? <p className="tb-empty-list" data-testid="detail-missing">{t('start.detail.missing')}</p> : (
           <div className="tb-detail" data-testid="campaign-detail">
-            <CampaignArt id={item.campaign_id} name={item.name} />
-            <div>
+            <div className="tb-detail-art"><CoverArt id={item.campaign_id} name={item.name} image={item.cover} /></div>
+            <div className="tb-detail-text">
               <h3>{item.name}</h3>
               {item.premise ? <p className="tb-premise">{item.premise}</p> : <p className="tb-premise tb-hint">{t('start.detail.no_premise')}</p>}
               <dl className="tb-facts">

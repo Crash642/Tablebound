@@ -3,7 +3,8 @@
  * picture of its own. Everything is drawn here (no external images, no fonts). Covers are decoration chosen deterministically from the campaign's id and
  * name — never a claim about the campaign's content.
  */
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { imageSrc } from '../../game/api';
 import { motifOf } from './motif';
 
 /** Small deterministic PRNG (mulberry32) so the sky and covers are the same on every render. */
@@ -103,4 +104,17 @@ export function CampaignArt({ id, name, className }: { id: string; name: string;
       <rect width="360" height="200" fill={`url(#${gid}f)`} />
     </svg>
   );
+}
+
+/**
+ * A campaign or save picture in the dark D1 windows (catalog card, content card, saves list): the illustration the
+ * server assigned (backend media.menu_picture — explicit, never a map background), else — and when it fails to load —
+ * the decorative drawn cover above. One fixed box either way (the CSS of the place sizes it), so nothing jumps.
+ */
+export function CoverArt({ id, name, image, className }: { id: string; name: string; image?: string | null; className?: string }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  if (image && failed !== image) {
+    return <img className={`${className ?? 'tb-cover'} tb-cover-img`} src={imageSrc(image)} alt="" draggable={false} data-kind="illustration" onError={() => setFailed(image)} />;
+  }
+  return <CampaignArt id={id} name={name} className={className} />;
 }

@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './app/app.css';
 import { installFullscreenKey } from './app/fullscreen';
-import { MainMenu } from './app/MainMenu';
+import { MainMenu, MenuHost } from './app/MainMenu';
 import { useRoute } from './app/router';
 import { StartGame } from './app/StartGame';
 import { DisplayPage } from './display/DisplayPage';
@@ -45,8 +45,19 @@ function Root() {
 void loadLanguage();
 installFullscreenKey();
 
+// 0.3.2: the one menu book lives beside the routes, so a step opening or closing never remounts it (MainMenu.tsx)
+function App() {
+  const { path } = useRoute();
+  return (
+    <>
+      {path !== '/display' && <MenuHost />}
+      <Root />
+    </>
+  );
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Root />
+    <App />
   </StrictMode>,
 );

@@ -43,12 +43,23 @@
 .tb-save, .tb-empty { display: flex; flex-direction: column; align-items: center; height: 100%; min-height: 0; gap: calc(var(--u) * .45); }
 .tb-page-wait { margin: auto; color: var(--ink-soft); font-style: italic; }
 
-.tb-page-picture { flex: 1 1 0; min-height: calc(var(--u) * 8); width: 100%; margin: 0 0 calc(var(--u) * .4); overflow: hidden;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(180deg, transparent, #000 5%, #000 92%, transparent);
-  -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(180deg, transparent, #000 5%, #000 92%, transparent); mask-composite: intersect; }
-.tb-page-picture img, .tb-page-picture .tb-cover { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+/* 0.3.2 (owner's remark 1): the picture is a framed plate on the paper — a fixed place in stage units (it never takes
+ * its height from the picture or the text, so nothing jumps when a picture arrives or fails), a thin double gold rule
+ * like the page's own ornament, no edge mask and no dark shadow (the old fade turned a dark picture into a heavy
+ * blurred halo). The lines below are clamped (title and location 1 line, description 3, heroes 2; the full text in the
+ * tooltip), so the plate never has to give way: 16.2u + the longest text (20.1u) fit the page's 36.7u. */
+.tb-page-picture { position: relative; box-sizing: border-box; flex: none; height: calc(var(--u) * 16.2); width: 90%;
+  margin: calc(var(--u) * .9) 0 calc(var(--u) * .55); padding: calc(var(--u) * .32); overflow: hidden; background: #efe4cb;
+  border: max(1px, calc(var(--u) * .09)) solid #a8864d; box-shadow: 0 0 0 calc(var(--u) * .26) #f2e9d6, 0 0 0 calc(var(--u) * .34) rgba(154, 122, 66, .55); }
+.tb-page-picture img, .tb-page-picture .tb-cover { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; border-radius: 0; }
+/* the step windows of the routes are portals into this slot; it takes no room of its own */
+.tb-menu-slot { display: contents; }
+/* a game opened from the menu is loading: the book stays, inert, under a clear veil that takes no click */
+.tb-menu-wait { position: fixed; inset: 0; z-index: 40; cursor: progress; background: transparent; }
 .tb-page-title { margin: 0; max-width: 100%; font-size: calc(var(--u) * 2.85); font-weight: 600; line-height: 1.12; color: #15203f; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: none; }
+.tb-save .tb-page-title { -webkit-line-clamp: 1; }
+.tb-save .tb-where { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 .tb-page-rule { position: relative; flex: none; display: block; width: 62%; height: calc(var(--u) * 1); color: var(--gold); }
 .tb-page-rule::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: linear-gradient(90deg, transparent, var(--gold) 18%, var(--gold) 82%, transparent); }
 .tb-page-rule svg { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 1); height: calc(var(--u) * 1); transform: translate(-50%, -50%); }
@@ -106,7 +117,7 @@
   .tb-page { position: static; width: auto; height: auto; }
   .tb-page-light { padding: 18px 18px 16px; border-radius: 6px; background: linear-gradient(180deg, #f1e8d4, #e6d9bd); box-shadow: inset 0 0 0 1px #b99c63, inset 0 0 0 5px #f1e8d4, inset 0 0 0 6px #c9ad74, 0 10px 34px #0009; font-size: max(15px, calc(var(--u) * 1.32)); }
   .tb-save, .tb-empty { height: auto; gap: 7px; }
-  .tb-page-picture { flex: none; height: clamp(140px, 38vw, 220px); }
+  .tb-page-picture { flex: none; width: 100%; height: clamp(140px, 38vw, 220px); margin: 4px 0 8px; padding: 3px; border-width: 1px; box-shadow: 0 0 0 3px #efe5cf, 0 0 0 4px rgba(154, 122, 66, .55); }
   .tb-page-title { font-size: max(24px, calc(var(--u) * 2.55)); }
   .tb-page-rule { height: 12px; }
   .tb-page-rule svg { width: 12px; height: 12px; }

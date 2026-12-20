@@ -9,6 +9,7 @@
 import { useEffect, useState } from 'react';
 import type { ApiError } from '../api/http';
 import { MainMenu } from '../app/MainMenu';
+import { menuShown } from '../app/menu/menuData';
 import { Modal } from '../app/menu/Modal';
 import { navigate, useRoute } from '../app/router';
 import { describeError } from '../app/ui';
@@ -158,7 +159,7 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
     return <HandoverLobby pid={pid} lb={handLb} refresh={() => void lobbyApi.get(pid).then(setHandLb, () => undefined)} onContinue={resume}
       onBack={() => { setCurrent('no_gm'); setPhase('choose'); }} />;
   }
-  if (phase !== 'ready') return <div className="g-loading" aria-busy="true">{resuming ? t('game.resuming') : t('common.loading')}</div>;
+  if (phase !== 'ready') return <MenuWait text={resuming ? t('game.resuming') : t('common.loading')} />;
   return <LivePlaythrough pid={pid} step={step} err={err} />;
 }
 
@@ -179,7 +180,7 @@ function LivePlaythrough({ pid, step, err }: { pid: string; step: 1 | 2; err: st
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view?.started]);
   if (!g.data) {
-    return <div className="g-loading" aria-busy="true">{g.error ? describeError(g.error) : t('common.loading')}</div>;
+    return g.error ? <div className="g-loading" role="alert">{describeError(g.error)}</div> : <MenuWait text={t('common.loading')} />;
   }
   if (!view?.started) {
     // a playthrough without a lobby (POST /playthroughs, Workshop test without heroes) cannot be set up here
@@ -192,6 +193,17 @@ function LivePlaythrough({ pid, step, err }: { pid: string; step: 1 | 2; err: st
   if (mode === 'solo') return <SoloScreen pid={pid} g={g} />;
   if (mode === 'gm' || mode === 'test') return <GmScreen pid={pid} g={g} />;
   return <HostScreen pid={pid} g={g} />;
+}
+
+/**
+ * 0.3.2 (owner's remark 2): while a game opened FROM the menu loads, the book stays where it was — inert under a clear
+ * veil that takes no click and announces the wait — instead of a bare «Загрузка…» page between two screens. Opened
+ * directly (no book on screen: a reload, the Workshop's test run) the plain loader as before.
+ */
+function MenuWait({ text }: { text: string }) {
+  const [fromMenu] = useState(menuShown);
+  if (!fromMenu) return <div className="g-loading" aria-busy="true">{text}</div>;
+  return <MainMenu modal={<div className="tb-menu-wait" role="status" aria-busy="true" data-testid="menu-wait"><span className="tb-sr">{text}</span></div>} />;
 }
 
 /** An honest message (error or nothing to show) as a modal over the main menu. */
