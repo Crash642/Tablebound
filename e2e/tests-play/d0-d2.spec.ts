@@ -361,7 +361,7 @@ test('0.3.2 content card: the picture and the text are independent areas at ever
     await page.route('**/api/v2/catalog', async (route) => {
       const r = await route.fetch();
       const list = await r.json();
-      for (const i of list) if (i.campaign_id === 'witches') { i.name = 'Ведьмы седьмой ложки Подгорья и окрестных хуторов'; i.premise = `${i.premise} ${i.premise}`; }
+      for (const i of list) if (i.campaign_id === 'witches_spoon') { i.name = 'Ведьмы седьмой ложки Подгорья и окрестных хуторов'; i.premise = `${i.premise} ${i.premise}`; }
       await route.fulfill({ response: r, json: list });
     });
     await toDetail(page, 'Ведьмы седьмой');

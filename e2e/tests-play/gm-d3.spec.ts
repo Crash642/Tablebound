@@ -67,8 +67,10 @@ async function view(request: APIRequestContext, pid: string): Promise<V> {
 /** A GM lobby of a shipped campaign with one hero played from this computer. */
 async function gmGame(request: APIRequestContext, campaignId: string): Promise<{ pid: string; token: string }> {
   const cat = await (await request.get('/api/v2/catalog')).json() as { campaign_id: string; version: number }[];
-  const entry = cat.find((c) => c.campaign_id === campaignId);
-  expect(entry, `${campaignId} is offered for a new game`).toBeTruthy();
+  // Exercise the legacy fair and its original NPCs through the pinned version.
+  const legacy = campaignId === 'witches';
+  expect(cat.some(c => c.campaign_id === (legacy ? 'witches_spoon' : campaignId))).toBeTruthy();
+  const entry = legacy ? { version: 1 } : cat.find(c => c.campaign_id === campaignId);
   const lb = await (await request.post('/api/v2/play/lobbies', { data: { campaign_id: campaignId, version: entry!.version, mode: 'gm' } })).json();
   const pid = lb.playthrough_id as string;
   return { pid, token: await seatHero(request, pid, lb.templates, 'Ждана') };

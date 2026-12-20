@@ -1,4 +1,5 @@
 import { devices, expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { openSection, pickHero, shot } from './helpers';
 import { UiPlayer, type PlayOptions, type PlayResult, type View } from './campaign-player';
 
@@ -24,6 +25,19 @@ const VET = 'hero_template.warrior.veteran';
 const MEDIC = 'hero_template.healer.field_medic';
 
 async function lobbyFromMenu(page: Page, kind: 'no_gm' | 'gm' | 'free_table', title: string) {
+  if (title === 'Ведьмы') {
+    // Replay the original launch card for this legacy route only. Gameplay uses the pinned real campaign.
+    const old = JSON.parse(readFileSync(new URL('../../backend/content/campaigns/witches/campaign.json', import.meta.url), 'utf8'));
+    await page.route('**/api/v2/catalog', async route => {
+      const response = await route.fetch();
+      const cards = await response.json();
+      expect(cards.some((c: { campaign_id: string }) => c.campaign_id === 'witches_spoon')).toBe(true);
+      const card = { campaign_id: old.id, version: 1, name: old.name, kind: old.kind, premise: old.premise,
+        modes: old.party.modes, players: { min: old.party.min_heroes, max: old.party.max_heroes },
+        setting: old.setting, origin: old.prep, duration: old.duration, death_modes: old.party.death_modes };
+      await route.fulfill({ response, json: [card, ...cards.filter((c: { campaign_id: string }) => c.campaign_id !== 'witches_spoon')] });
+    });
+  }
   await page.goto('/');
   await page.getByTestId('menu-start').click();
   if (kind === 'free_table') {

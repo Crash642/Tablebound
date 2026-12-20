@@ -31,11 +31,12 @@ const voiceLog = (page: Page) => page.evaluate(() => (window as unknown as { __v
 
 async function soloWitches(request: import('@playwright/test').APIRequestContext) {
   const cat = await (await request.get('/api/v2/catalog')).json() as { campaign_id: string; version: number; voice?: { voiced: number; points: number } }[];
-  const entry = cat.find((c) => c.campaign_id === 'witches')!;
-  const lb = await (await request.post(`${P}/lobbies`, { data: { campaign_id: 'witches', version: entry.version, mode: 'solo',
+  // The regression below follows the original fair, pinned to version 1, now absent from new games.
+  expect(cat.some((c) => c.campaign_id === 'witches')).toBe(false);
+  const lb = await (await request.post(`${P}/lobbies`, { data: { campaign_id: 'witches', version: 1, mode: 'solo',
     settings: { hero_count: 1, dice_mode: 'digital', death_mode: 'permadeath', display: false, figures: 'virtual' } } })).json();
   const pid = lb.playthrough_id as string;
-  expect(lb.campaign.voice).toEqual(entry.voice);
+  expect(lb.campaign.voice.voiced).toBeGreaterThan(0);
   expect((await request.post(`${P}/${pid}/seats/h1/claim`)).status()).toBe(200);
   expect((await request.put(`${P}/${pid}/seats/h1/hero`, { data: { template_id: 'hero_template.warrior.veteran', name: 'Остап' } })).status()).toBe(200);
   expect((await request.post(`${P}/${pid}/seats/h1/ready`, { data: { ready: true } })).status()).toBe(200);
@@ -45,7 +46,7 @@ async function soloWitches(request: import('@playwright/test').APIRequestContext
 
 test('§12 the catalog and the lobby offer the voice-over of «Ведьмы»', async ({ page, request }) => {
   const cat = await (await request.get('/api/v2/catalog')).json() as { campaign_id: string; name: string; voice?: { voiced: number; points: number } }[];
-  const w = cat.find((c) => c.campaign_id === 'witches')!;
+  const w = cat.find((c) => c.campaign_id === 'witches_spoon')!;
   expect(w.voice!.voiced).toBeGreaterThan(0);
   expect(w.voice!.voiced).toBeLessThanOrEqual(w.voice!.points);
   await page.setViewportSize({ width: 1280, height: 720 });

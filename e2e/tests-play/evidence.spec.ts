@@ -29,6 +29,8 @@ async function peekMap(page: Page) {
 
 async function entry(request: APIRequestContext, cid: string) {
   const cat = await (await request.get('/api/v2/catalog')).json() as { campaign_id: string; version: number; name: string }[];
+  // Historical art comparisons use the original fair (wt.map.fair).
+  if (cid === 'witches') return { campaign_id: cid, version: 1, name: 'Ведьмы' };
   return cat.find((c) => c.campaign_id === cid)!;
 }
 
