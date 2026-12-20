@@ -169,8 +169,10 @@ function HeroCard({ tpl, cls, taken, onPick, open, testId }: {
     <>
       <span className="hero-card-head">
         <ClassGlyph id={tpl.class_id} />
-        <span className="grow"><strong>{tpl.name}</strong><span className="small muted">{cls?.name ?? ''}</span></span>
-        {tpl.fit && <span className={`fit-chip fit-${tpl.fit}`}>{t(`lobby.fit.${tpl.fit}`)}</span>}
+        {/* 0.3.2 (owner's remark 5): the badge has its own line under the class, never laid over the name */}
+        <span className="grow hero-card-title"><strong>{tpl.name}</strong><span className="small muted">{cls?.name ?? ''}</span>
+          {tpl.fit && <span className={`fit-chip fit-${tpl.fit}`} data-testid="hero-fit">{t(`lobby.fit.${tpl.fit}`)}</span>}
+        </span>
       </span>
       <span className="small hero-role">{roleOf(t, cls)}</span>
       <span className="small">{t('lobby.start_line', { hp: st.hp, defense: st.defense, movement: st.movement })}</span>

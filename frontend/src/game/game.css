@@ -334,8 +334,11 @@ button.big { min-height: 48px; font-size: 17px; width: 100%; }
 .hero-card.picked { border-color: rgba(208, 166, 64, 0.55); }
 .hero-card-custom { cursor: pointer; border-style: dashed; justify-content: center; min-height: 96px; }
 .hero-card-custom:hover, .hero-card-custom:focus-visible { border-color: rgba(208, 166, 64, 0.7); }
-.hero-card-head { display: flex; align-items: center; gap: 10px; }
+.hero-card-head { display: flex; align-items: flex-start; gap: 10px; }
 .hero-card-head > span:not(.hero-glyph) { display: flex; flex-direction: column; min-width: 0; }
+/* 0.3.2: icon | full name, class, badge — each on its own line; a long name wraps at its hyphen, never under a badge */
+.hero-card-title strong { overflow-wrap: break-word; hyphens: manual; line-height: 1.25; }
+.hero-card-title .fit-chip { margin-top: 4px; max-width: 100%; white-space: normal; overflow-wrap: break-word; line-height: 1.35; }
 .hero-glyph { flex: 0 0 auto; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
   background: #1d2633; border: 1px solid rgba(208, 166, 64, 0.45); color: #f3e2b3; font-size: 22px; font-weight: 700; }
 .hero-role { color: var(--fg, #e8edf3); }
@@ -343,8 +346,12 @@ button.big { min-height: 48px; font-size: 17px; width: 100%; }
 .hero-card-actions button.link { background: none; border: 0; padding: 4px 0; color: var(--accent, #9cc7ff); text-decoration: underline; cursor: pointer; }
 .hero-more { display: flex; flex-direction: column; gap: 4px; }
 .hero-more p { margin: 0; }
-.hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 8px; margin: 2px 0; }
-.hero-stats div { display: flex; justify-content: space-between; gap: 4px; font-size: 13px; }
+/* 0.3.2: as many stat columns as the card's own width holds; a long stat name pushes its value to the next line
+ * instead of running into the neighbour */
+.hero-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 112px), 1fr)); gap: 2px 10px; margin: 2px 0; }
+.hero-stats div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 4px; min-width: 0; font-size: 13px; }
+.hero-stats dt { min-width: 0; overflow-wrap: anywhere; }
+.hero-stats dd { white-space: nowrap; }
 .hero-stats dt { color: var(--muted, #9aa6b5); }
 .hero-stats dd { margin: 0; font-weight: 700; }
 .ok-text { color: var(--ok, #7fd18b); }
