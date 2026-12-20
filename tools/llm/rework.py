@@ -99,8 +99,9 @@ PLAN_SCHEMA = {
 
 
 def _canon(cid: str) -> str:
-    p = json.loads((PLANS / f"{cid}.json").read_text(encoding="utf-8"))
     c = json.loads((CAMPAIGNS / cid / "campaign.json").read_text(encoding="utf-8"))
+    plan = PLANS / f"{cid}.json"
+    p = json.loads(plan.read_text(encoding="utf-8")) if plan.exists() else {**c, "title": c["name"]}
     a = p.get("adaptation", {})
     scenes = "; ".join(f"{s.get('name')} ({s.get('role')})" for s in c["scenes"])
     parts = [f"Название: {p.get('title')}", f"Описание: {p.get('description')}", f"Завязка сейчас: {p.get('premise')}",
@@ -114,7 +115,7 @@ def _canon(cid: str) -> str:
 
 def submit_plans(q: Queue) -> list[str]:
     ids = []
-    for cid in ("witches", "shadow_kingdom"):
+    for cid in ("witches_spoon", "shadow_kingdom"):
         for key, angle in ANGLES.items():
             jid = f"rework-plan-{cid}-{key}"
             prompt = (f"{OWNER}\n\n{PRIMITIVES}\n\n{angle}\n\nСоставь целостный план переработки кампании: завязка, "
@@ -249,7 +250,7 @@ def main(argv: list[str]) -> None:
     elif cmd == "report":
         report(q)
     elif cmd == "polish":
-        for c in argv[1:] or ["witches", "shadow_kingdom"]:
+        for c in argv[1:] or ["witches_spoon", "shadow_kingdom"]:
             polish_report([polish(c)])
     else:
         raise SystemExit(__doc__)

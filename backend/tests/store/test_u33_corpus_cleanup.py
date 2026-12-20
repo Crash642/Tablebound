@@ -77,7 +77,7 @@ def test_everything_the_shipped_sets_reach_is_still_shipped():
     shipped = _shipped_core()
     base = Catalog(defs={k: _DEF.validate_python(v) for k, v in shipped.items()})
     bs = [load_builtin(p.name, CAMPAIGNS_DIR) for p in sorted(CAMPAIGNS_DIR.iterdir()) if (p / "campaign.json").is_file()]
-    assert {b.id for b in bs} >= {"witches", "shadow_kingdom", "free_table_roadside"}
+    assert {b.id for b in bs} == {"witches_spoon", "shadow_kingdom"}
     cat = procedural.catalog_with_templates(catalog_for(bs, base))
     retired = set(_retired())
     for b in bs:

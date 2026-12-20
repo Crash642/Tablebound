@@ -267,5 +267,5 @@ def test_f13_editor_pass_records_the_measured_request_time(monkeypatch):
         return ans
 
     monkeypatch.setattr(client, "chat", chat)
-    out = rework.polish("witches", budget=10**9)       # one batch
+    out = rework.polish("shadow_kingdom", budget=10**9)       # one batch
     assert [b["seconds"] for b in out["batches"]] == [12.3]

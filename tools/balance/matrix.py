@@ -5,7 +5,7 @@ each campaign on the real engine with a fixed list of seeds, once with the playe
 the omniscient debug agent (tools/balance/agent.py). The two are reported side by side and never pooled.
 
     python -X utf8 tools/balance/matrix.py --out-dir DIR [--knowledge observable,omniscient]
-        [--solo-seeds 8] [--pair-seeds 4] [--trio-seeds 4] [--campaigns witches,shadow_kingdom] [--workers N]
+        [--solo-seeds 8] [--pair-seeds 4] [--trio-seeds 4] [--campaigns witches_spoon,shadow_kingdom] [--workers N]
     python -X utf8 tools/balance/matrix.py --report DIR/matrix.json      # re-render matrix.md from saved runs
 
 Writes ``matrix.json`` (meta: git revision and whether the tree was clean, content hash, seeds, budgets, timing;
@@ -33,7 +33,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "backend"), str(ROOT / "backend" / "tests")]
 
-CAMPAIGNS = ("witches", "shadow_kingdom")
+CAMPAIGNS = ("witches_spoon", "shadow_kingdom")
 HEROES = (
     "hero_template.berserker.raging", "hero_template.envoy.skald", "hero_template.guardian.bulwark",
     "hero_template.healer.field_medic", "hero_template.mage.cryomancer", "hero_template.paladin.crusader",
@@ -50,7 +50,7 @@ TRIOS = (
 )
 SEEDS = (1101, 2203, 3307, 4409, 5501, 6607, 7703, 8807, 9901, 10103, 11113, 12211)
 BUDGET = 3000          # hero turns per run
-RU = {"witches": "Ведьмы", "shadow_kingdom": "Царство теней"}
+RU = {"witches_spoon": "Ведьмы. Седьмая ложка", "witches": "Ведьмы", "shadow_kingdom": "Царство теней"}
 
 
 def by_short(s: str) -> str:
@@ -96,7 +96,7 @@ def _git(*args: str) -> str:
 
 def meta(args, seconds: float, n: int) -> dict:
     h = hashlib.sha256()
-    for sub in ("backend/app/game", "backend/content/campaigns/witches", "backend/content/campaigns/shadow_kingdom",
+    for sub in ("backend/app/game", "backend/content/campaigns/witches_spoon", "backend/content/campaigns/shadow_kingdom",
                 "backend/content/library", "tools/balance/agent.py", "backend/tests/game/campaign_driver.py"):
         p = ROOT / sub
         files = sorted(p.rglob("*")) if p.is_dir() else [p]

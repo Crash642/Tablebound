@@ -1,7 +1,7 @@
 """Map backgrounds of the shipped campaigns (night task §11): the local model draws a themed TILE SET, the code lays
 it out by the map's own mask into a PNG, strictly top-down.
 
-    python -m tools.llm mapart submit  [--campaign witches,shadow_kingdom]   # queue one tile-set job per theme
+    python -m tools.llm mapart submit  [--campaign shadow_kingdom]   # queue one tile-set job per theme
     python -m tools.llm mapart compose [--campaign …] [--sheet out.png]     # PNG per map + media manifest + map.image
 
 Only the terrain is drawn (floor variants, walls, small decor): objects, characters, doors and secrets are drawn by
@@ -294,7 +294,7 @@ def compose_campaign(cid: str, q: Queue, sheet: list | None = None) -> dict:
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="python -m tools.llm mapart")
     ap.add_argument("action", choices=["submit", "compose"])
-    ap.add_argument("--campaign", default="witches,shadow_kingdom")
+    ap.add_argument("--campaign", default="shadow_kingdom")
     ap.add_argument("--sheet", default="")
     a = ap.parse_args(argv)
     q = Queue()

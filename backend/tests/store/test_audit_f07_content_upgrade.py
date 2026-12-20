@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 import shutil
 
-from app.game.builtin_campaigns import CAMPAIGNS_DIR, install_builtin
+from app.game.builtin_campaigns import install_builtin, load_builtin
 from app.game.engine import build_context
 from app.game.state import Playthrough
 from app.game.views import public_view
@@ -21,7 +21,7 @@ from game.campaign_driver import SYSTEM, Driver, template_hero  # tests/game (on
 
 def _pre_f07_copy(root, cid):
     """The campaign folder as the build before F07 shipped it: no revive_place triggers, no revive texts."""
-    shutil.copytree(CAMPAIGNS_DIR / cid, root / cid)
+    shutil.copytree(load_builtin(cid).path, root / cid)
     p = root / cid / "campaign.json"
     d = json.loads(p.read_text(encoding="utf-8"))
     for s in d["scenes"]:

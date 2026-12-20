@@ -1043,26 +1043,6 @@
    ]
   },
   {
-   "id": "sp.art.pawn-hero",
-   "kind": "sprite",
-   "status": "selected",
-   "file": "sp.art.pawn-hero.png",
-   "sha256": "b4ded70fad95cfe46da7b2350a1e644c3c73878abc96bbceb8830e8e8cff7102",
-   "bytes": 268473,
-   "license": "original",
-   "author": "Table Bound · Astra",
-   "attribution": "Table Bound · Original vector artwork",
-   "tags": [
-    "witches-spoon"
-   ],
-   "source": {
-    "title": "Table Bound · Original vector artwork"
-   },
-   "transformations": [
-    "Local render and editorial assembly"
-   ]
-  },
-  {
    "id": "sp.art.pawn-hor",
    "kind": "sprite",
    "status": "selected",
@@ -1109,26 +1089,6 @@
    "file": "sp.art.pawn-knots.png",
    "sha256": "061ded01c27613b254b038f75d594c6a610405c0efd400e97dbc46ebdbd3c068",
    "bytes": 92626,
-   "license": "original",
-   "author": "Table Bound · Astra",
-   "attribution": "Table Bound · Original vector artwork",
-   "tags": [
-    "witches-spoon"
-   ],
-   "source": {
-    "title": "Table Bound · Original vector artwork"
-   },
-   "transformations": [
-    "Local render and editorial assembly"
-   ]
-  },
-  {
-   "id": "sp.art.pawn-mother",
-   "kind": "sprite",
-   "status": "selected",
-   "file": "sp.art.pawn-mother.png",
-   "sha256": "42a6ea2dbfc336b44464eed8bbdda0e9e95554c51c8e5524ea39cef3e63d6a6e",
-   "bytes": 243677,
    "license": "original",
    "author": "Table Bound · Astra",
    "attribution": "Table Bound · Original vector artwork",
@@ -1217,46 +1177,6 @@
    ],
    "source": {
     "title": "Table Bound · local Stable Diffusion v1.5 · CreativeML Open RAIL-M (model) · edited"
-   },
-   "transformations": [
-    "Local render and editorial assembly"
-   ]
-  },
-  {
-   "id": "sp.art.pawn-trade1",
-   "kind": "sprite",
-   "status": "selected",
-   "file": "sp.art.pawn-trade1.png",
-   "sha256": "9d42cacecfbab44cfe15174feba759224d5be24b6153d7c8b3b272384a5af66b",
-   "bytes": 243966,
-   "license": "original",
-   "author": "Table Bound · Astra",
-   "attribution": "Table Bound · Original vector artwork",
-   "tags": [
-    "witches-spoon"
-   ],
-   "source": {
-    "title": "Table Bound · Original vector artwork"
-   },
-   "transformations": [
-    "Local render and editorial assembly"
-   ]
-  },
-  {
-   "id": "sp.art.pawn-trade2",
-   "kind": "sprite",
-   "status": "selected",
-   "file": "sp.art.pawn-trade2.png",
-   "sha256": "8f40492dd538088701b07bdf4691dd167e3022168bf8939c462fd6692b8504b4",
-   "bytes": 242914,
-   "license": "original",
-   "author": "Table Bound · Astra",
-   "attribution": "Table Bound · Original vector artwork",
-   "tags": [
-    "witches-spoon"
-   ],
-   "source": {
-    "title": "Table Bound · Original vector artwork"
    },
    "transformations": [
     "Local render and editorial assembly"

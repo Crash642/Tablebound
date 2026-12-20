@@ -20,14 +20,21 @@ def _tool():
 
 def test_shipped_content_has_no_unreached_media_and_every_campaign_is_traced():
     rep = _tool().inventory()
-    assert set(rep["campaigns"]) >= {"witches", "shadow_kingdom", "free_table_roadside"}
+    assert set(rep["campaigns"]) == {"witches_spoon", "shadow_kingdom"}
     assert rep["candidates"] == []
-    for cid in ("witches", "shadow_kingdom"):
+    for cid in rep["campaigns"]:
         c, m = rep["campaigns"][cid], rep["media"][cid]
         assert c["own_definitions_unreached"] == [] and c["maps_unused"] == []
         assert m["maps"] == c["maps"]                      # every map has its background in use
         assert m["voice_current"] > 0
-    assert rep["campaigns"]["free_table_roadside"]["own_definitions_unreached"] == []   # reached through its sets
+
+
+def test_spoon_board_sprites_have_a_reference():
+    inv = _tool()
+    story = inv.load_all()["campaigns"]["witches_spoon"]
+    refs = set(inv.strings([story["campaign"], story["maps"], story["defs"]]))
+    assets = inv.read(story["dir"] / "media" / "asset_manifest.json")["assets"]
+    assert not [a["id"] for a in assets if a["kind"] == "sprite" and a["id"] not in refs]
 
 
 def test_archive_and_trial_restore_are_byte_exact(tmp_path, monkeypatch):

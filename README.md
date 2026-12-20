@@ -18,7 +18,7 @@
 Tablebound was born as a gift for cozy game nights for two or a small group. The computer shows the shared board, on a monitor or projected onto the table. Each player runs a hero from their phone, or one player plays alone at the computer. One rules engine runs turn-based fights, skill checks, conversations and events. No internet, account or cloud service is needed.
 
 > [!NOTE]
-> **Version 0.3.2** adds «Ведьмы. Седьмая ложка» for new games. Existing saves of «Ведьмы» keep their original story. The interface supports English and Russian. The built-in stories and their voice tracks are in Russian.
+> **Version 0.3.2** includes two campaigns. The interface supports English and Russian. The built-in stories and their voice tracks are in Russian.
 
 ## Ways to play
 
@@ -26,14 +26,13 @@ Tablebound was born as a gift for cozy game nights for two or a small group. The
 | --- | --- |
 | **No Game Master** | A ready-made adventure alone or with friends. Heroes are either on phones (the computer is the shared screen) or all at this computer, with no phone needed. |
 | **With a Game Master** | A live GM at the computer runs enemies and events; every player controls a hero from their own phone. |
-| **Free table** | Maps and surroundings for your own tabletop game: no story, the table decides. |
+| **Free table** | Use a free-table set you create or import for your own game. |
 | AI adventure | Not available yet: the menu entry is disabled. |
 
 ### Adventures
 
 - **«Ведьмы. Седьмая ложка»** takes 1–3 heroes from a village fair to a wedding. Nine locations, a choice of routes and several endings come with Russian dialogue, illustrations and a score that changes with the action.
 - **«Царство теней»** adapts Robert E. Howard’s *The Shadow Kingdom*. Explore its maps with optional narrated passages.
-- **«Придорожный тракт»** is a free-table setting for up to four heroes. Choose a ready-made hero or create your own.
 
 Without a GM, choose voice or text in party setup. The text stays on screen with either setting. With a GM, the GM reads the story. The menu book shows the last save with its scene illustration, campaign cover or a neutral picture.
 
@@ -80,6 +79,6 @@ Tablebound is meant for a trusted home network. It is not a server for playing o
 
 ## License
 
-The code is [MIT licensed](LICENSE) © 2026 Crash642. The original «Ведьмы» and «Царство теней» use Silero narration marked [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Its noncommercial and attribution requirements also apply when sharing a bundle containing those recordings. See [third-party notices](THIRD_PARTY_NOTICES.md) and [cover credits](assets/branding/README.md).
+The code is [MIT licensed](LICENSE) © 2026 Crash642. «Царство теней» uses Silero narration marked [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Its noncommercial and attribution requirements also apply when sharing a bundle containing those recordings. See [third-party notices](THIRD_PARTY_NOTICES.md) and [cover credits](assets/branding/README.md).
 
 <div align="center"><strong>See you at the table.</strong></div>

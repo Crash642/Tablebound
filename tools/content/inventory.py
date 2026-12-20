@@ -6,7 +6,7 @@
     python tools/content/inventory.py restore --archive ZIP        # puts the files back, verifying every sha256
 
 What is traced (transitively, from the shipped JSON itself — no guessing from names):
-* each campaign (``backend/content/campaigns/*``: Ведьмы, Царство теней, the free table) — its scenes, maps, placements,
+* each campaign (``backend/content/campaigns/*``: Ведьмы. Седьмая ложка, Царство теней) — its scenes, maps, placements,
   dialogues, quests, texts, the selectable heroes (party.hero_templates → classes → equipment/abilities) and every
   definition id any of those mention, then every id THOSE definitions mention (groups → members, encounters → enemies,
   enemies → effects/abilities/loot, items → effects ...);

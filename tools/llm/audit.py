@@ -124,17 +124,17 @@ TASKS: list[dict] = [
        "методологические ошибки (выборка, сиды, смещение автоигрока), выводы, которые данные не поддерживают.",
        ["docs/BALANCE.md", "tools/balance/campaigns.py", "tools/llm/playtest.py"]),
     # story and links (content)
-    _t("story-witches", "story", "Кампания «Ведьмы»: логика сюжета, диалоги (варианты, условия, последствия), задания "
+    _t("story-witches", "story", "Кампания «Ведьмы. Седьмая ложка»: логика сюжета, диалоги (варианты, условия, последствия), задания "
        "(цели достижимы? награды осмысленны?), ссылки на несуществующие сущности, противоречия текста и механики.",
-       [C + "witches/campaign.json", C + "witches/defs.json"]),
+       [C + "witches_spoon/campaign.json", C + "witches_spoon/defs.json"]),
     _t("story-shadow", "story", "Кампания «Царство теней»: то же — сюжет, диалоги, задания, связи сущностей, "
        "противоречия текста и механики.", [C + "shadow_kingdom/campaign.json", C + "shadow_kingdom/defs.json"]),
     # passability
     _t("pass-witches", "passability", "Проходимость «Ведьм»: можно ли из каждой сцены дойти до финала; переходы, "
        "условия которых нельзя выполнить; предметы/флаги, которые требуются, но не выдаются; ловушки без выхода; "
        "повествовательные точки, требующие собрать весь отряд в узком месте.",
-       [C + "witches/campaign.json", C + "witches/defs.json", C + "witches/maps/wt.map.forest.json",
-        C + "witches/maps/wt.map.mountain.json"]),
+       [C + "witches_spoon/campaign.json", C + "witches_spoon/defs.json", C + "witches_spoon/maps/sp.map.wood.json",
+        C + "witches_spoon/maps/sp.map.hill.json"]),
     _t("pass-shadow", "passability", "Проходимость «Царства теней»: то же самое.",
        [C + "shadow_kingdom/campaign.json", C + "shadow_kingdom/defs.json", C + "shadow_kingdom/maps/sk.map.garden.json",
         C + "shadow_kingdom/maps/sk.map.hall.json"]),

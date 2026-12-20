@@ -126,7 +126,7 @@ test('§13 phone widths 320–430: the hero phone of both campaigns, nothing scr
 
 test('§11 the Workshop shows the campaign background: scene preview and map editor', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  for (const [cid, map] of [['witches', 'wt.map.fair'], ['shadow_kingdom', 'sk.map.street']] as const) {
+  for (const [cid, map] of [['witches_spoon', 'sp.map.fair'], ['shadow_kingdom', 'sk.map.street']] as const) {
     // the previews draw the picture on a canvas: the proof is the media request by the map's own image id
     const bg = (p: Page) => p.waitForResponse((r) => r.url().endsWith(`/media/${map}.bg`) && r.status() === 200);
     let got = bg(page);

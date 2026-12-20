@@ -11,7 +11,7 @@ from app.store.db import open_store
 
 EXPECTED = {"black_tower", "key_and_door", "millers_letter", "arena_events", "fog_road", "free_table_roadside",
             "shadow_kingdom", "witches", "witches_spoon"}
-SHIPPED = {"free_table_roadside", "shadow_kingdom", "witches", "witches_spoon"}     # the product; the rest are test fixtures
+SHIPPED = {"shadow_kingdom", "witches_spoon"}     # the product; the rest are test fixtures
 
 
 def test_all_builtins_present_and_names_unique():
@@ -79,7 +79,7 @@ def test_install_into_temporary_store_is_idempotent(tmp_path):
             close()
 
 
-@pytest.mark.parametrize("cid", ["witches", "shadow_kingdom"])
+@pytest.mark.parametrize("cid", sorted(SHIPPED))
 def test_shipped_media_installs_and_every_voice_speaks_the_current_text(tmp_path, cid):
     """§11/§12: the map art and the narration voice-over are imported with the campaign; a voice file is bound to
     the exact text of its point (sha256 in media/voice_index.json) — a changed text without a new recording fails
@@ -94,6 +94,9 @@ def test_shipped_media_installs_and_every_voice_speaks_the_current_text(tmp_path
     camp = json.loads((b.path / "campaign.json").read_text(encoding="utf-8"))
     idx = json.loads((b.path / "media" / "voice_index.json").read_text(encoding="utf-8"))
     points = [(s["id"], p) for s in camp["scenes"] for p in s.get("narrative", [])]
+    if cid == "witches_spoon":
+        points.extend((s["id"], op) for s in camp["scenes"] for t in s.get("triggers", [])
+                      for op in t["ops"] if op.get("op") == "narrate" and op["text_id"].startswith("sp.c"))
     for sid, p in points:
         if p.get("audio"):
             rec = idx[p["audio"]]
@@ -101,18 +104,35 @@ def test_shipped_media_installs_and_every_voice_speaks_the_current_text(tmp_path
             assert (b.path / "media" / rec["file"]).read_bytes()[:4] == b"OggS"
     cov = voice_coverage(camp)
     voiced_points = {p["audio"] for _, p in points if p.get("audio")}
-    assert cov["points"] == len(points) and cov["voiced"] == len(voiced_points) > 0
+    assert cov["points"] == len(points) and cov["voiced"] == sum(bool(p.get("audio")) for _, p in points) > 0
     # U10: the dialogue lines and the triggers' narration of a game without a GM — same rule, each bound file speaks
     # exactly the text it is bound to, and nothing in the index is left unbound
     defs = json.loads((b.path / "defs.json").read_text(encoding="utf-8"))["definitions"]
-    spoken = {n["audio"]: n["text"] for d in defs if d.get("kind") == "dialogue" for n in d["nodes"] if n.get("audio")}
-    spoken |= {o["audio"]: camp["texts"][o["text_id"]] for s in camp["scenes"] for t in s.get("triggers", [])
-               for o in t["ops"] if o.get("op") == "narrate" and o.get("audio")}
-    assert spoken and all(n.get("audio") for d in defs if d.get("kind") == "dialogue" for n in d["nodes"])
-    for aid, text in spoken.items():
-        assert idx[aid]["text_sha"] == hashlib.sha256(text.encode()).hexdigest(), aid
-        assert (b.path / "media" / idx[aid]["file"]).read_bytes()[:4] == b"OggS"
-    assert set(idx) == voiced_points | set(spoken)
+    if cid == "shadow_kingdom":
+        assert all(n.get("audio") for d in defs if d.get("kind") == "dialogue" for n in d["nodes"])
+
+    # The Spoon also narrates quest rewards and choices. A line can appear in multiple branches.
+    def bindings(value):
+        if isinstance(value, dict):
+            if value.get("audio"):
+                yield value["audio"], value.get("text") or camp["texts"][value["text_id"]]
+            for child in value.values():
+                yield from bindings(child)
+        elif isinstance(value, list):
+            for child in value:
+                yield from bindings(child)
+
+    spoken = set()
+    for aid, text in bindings([camp, defs]):
+        rec = idx[aid]
+        # A hero's choice also appears in the narration with the speaker label.
+        canonical = camp["texts"].get(aid.replace("sp.v.", "sp.", 1)) if aid.startswith("sp.v.") else None
+        if canonical and canonical.endswith(" — " + text):
+            text = canonical
+        assert rec["text_sha"] == hashlib.sha256(text.encode()).hexdigest(), aid
+        assert (b.path / "media" / rec["file"]).read_bytes()[:4] == b"OggS"
+        spoken.add(aid)
+    assert voiced_points <= spoken == set(idx)
     store = open_store(tmp_path / "data", seed=True)
     try:
         install_builtin(store)

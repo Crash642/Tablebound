@@ -187,7 +187,7 @@ test('D0 book: English; an assigned picture that does not load falls back to the
   }
 });
 
-test('0.3.2 cover: both built-in stories and a user story without art get the neutral frame; a loading map scheme is never framed; an assigned illustration shows, a failing one falls back', async ({ page, request }) => {
+test('0.3.2 cover: two stories without cover art and a user story without art get the neutral frame; a loading map scheme is never framed; an assigned illustration shows, a failing one falls back', async ({ page, request }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   const media: string[] = [];
   page.on('request', (r) => { if (r.url().includes('/api/v2/media/')) media.push(new URL(r.url()).pathname); });
@@ -199,7 +199,7 @@ test('0.3.2 cover: both built-in stories and a user story without art get the ne
     shown[campaign] = await plate(page);
   }
   // the street and fair map backgrounds load fine (HTTP 200) — and still never reach the plate
-  for (const id of ['sk.map.street.bg', 'wt.map.fair.bg']) expect((await request.get(`/api/v2/media/${id}`)).status()).toBe(200);
+  for (const id of ['sk.map.street.bg', 'sp.map.fair.bg']) expect((await request.get(`/api/v2/media/${id}`)).status()).toBe(200);
   expect(media.filter((m) => /\.map\./.test(m)), 'no map background requested by the menu').toEqual([]);
   // a story of the user's own, without an illustration
   const own = await publishCampaign(request, 'coverless');

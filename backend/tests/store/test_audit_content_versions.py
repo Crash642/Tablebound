@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import shutil
 
-from app.game.builtin_campaigns import CAMPAIGNS_DIR, install_builtin
+from app.game.builtin_campaigns import install_builtin, load_builtin
 from app.game.state import Playthrough
 from app.game.world import CampaignVersion
 from app.store.campaigns import Campaigns
@@ -38,7 +38,7 @@ def _strip(x):
 
 def _old_root(tmp_path):
     root = tmp_path / "old_campaigns"
-    shutil.copytree(CAMPAIGNS_DIR / "witches", root / "witches")
+    shutil.copytree(load_builtin("witches").path, root / "witches")
     p = root / "witches" / "defs.json"
     data = json.loads(p.read_text(encoding="utf-8"))
     _strip(data)

@@ -29,11 +29,11 @@ async function recordAudio(page: Page) {
 
 const voiceLog = (page: Page) => page.evaluate(() => (window as unknown as { __voice: { src: string; ev: string }[] }).__voice);
 
-async function soloWitches(request: import('@playwright/test').APIRequestContext) {
+async function soloShadow(request: import('@playwright/test').APIRequestContext) {
   const cat = await (await request.get('/api/v2/catalog')).json() as { campaign_id: string; version: number; voice?: { voiced: number; points: number } }[];
-  // The regression below follows the original fair, pinned to version 1, now absent from new games.
+  const story = cat.find((c) => c.campaign_id === 'shadow_kingdom')!;
   expect(cat.some((c) => c.campaign_id === 'witches')).toBe(false);
-  const lb = await (await request.post(`${P}/lobbies`, { data: { campaign_id: 'witches', version: 1, mode: 'solo',
+  const lb = await (await request.post(`${P}/lobbies`, { data: { campaign_id: story.campaign_id, version: story.version, mode: 'solo',
     settings: { hero_count: 1, dice_mode: 'digital', death_mode: 'permadeath', display: false, figures: 'virtual' } } })).json();
   const pid = lb.playthrough_id as string;
   expect(lb.campaign.voice.voiced).toBeGreaterThan(0);
@@ -66,11 +66,11 @@ test('§12 the catalog and the lobby offer the voice-over of «Ведьмы»', 
 
 test('§12 a solo game plays the open narration, stops it on the answer; text only plays nothing', async ({ page, request }) => {
   await recordAudio(page);
-  const pid = await soloWitches(request);
+  const pid = await soloShadow(request);
   const v0 = (await viewOf(request, pid)).view as { pause: { kind: string; id: string; audio?: string; text?: string; awaiting: string[] } | null };
-  expect(v0.pause?.kind, 'the fair opens with a narration').toBe('narrative');
+  expect(v0.pause?.kind, 'the street opens with a narration').toBe('narrative');
   const aid = v0.pause!.audio!;
-  expect(aid).toMatch(/^wt\..+\.voice$/);
+  expect(aid).toMatch(/^sk\..+\.voice$/);
   const media = await request.get(`/api/v2/media/${aid}`);
   expect(media.status()).toBe(200);
   expect(media.headers()['content-type']).toBe('audio/ogg');
@@ -95,7 +95,7 @@ test('§12 a solo game plays the open narration, stops it on the answer; text on
   if (!after.pause?.audio) expect(plays).toHaveLength(1);
 
   // «только текст»: the same open narration, nothing is played
-  const pid2 = await soloWitches(request);
+  const pid2 = await soloShadow(request);
   await page.addInitScript(([key]) => localStorage.setItem(key, JSON.stringify({ voice: 'text' })), [`tb.v2.table.${pid2}`]);
   await page.goto(`/game?playthrough=${pid2}`);
   await expect(page.getByText(v0.pause!.text!.slice(0, 30)).first()).toBeVisible();
@@ -113,7 +113,7 @@ test('§12 a muted voice stays silent even when the view comes before the sound 
     await new Promise((r) => setTimeout(r, 1500));
     await route.fulfill({ response: real, json: { ...body, audio: { ...(body.audio ?? {}), muted: true } } });
   });
-  const pid = await soloWitches(request);
+  const pid = await soloShadow(request);
   const v0 = (await viewOf(request, pid)).view as { pause: { kind: string; text?: string } | null };
   expect(v0.pause?.kind).toBe('narrative');
   await page.addInitScript(([key]) => localStorage.setItem(key, JSON.stringify({ voice: 'voice' })), [`tb.v2.table.${pid}`]);
@@ -146,7 +146,7 @@ async function cmd(request: import('@playwright/test').APIRequestContext, pid: s
 test('U10/U20 a solo game speaks the NPC line of a dialogue, one line at a time, and the next node replaces it', async ({ page, request }) => {
   test.setTimeout(120_000);
   await recordAudio(page);
-  const pid = await soloWitches(request);
+  const pid = await soloShadow(request);
   await page.addInitScript(([key]) => localStorage.setItem(key, JSON.stringify({ voice: 'voice' })), [`tb.v2.table.${pid}`]);
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(`/game?playthrough=${pid}`);
@@ -154,7 +154,7 @@ test('U10/U20 a solo game speaks the NPC line of a dialogue, one line at a time,
     legal_moves_by_hero?: Record<string, [number, number][]>; legal_moves?: [number, number][]; turn: { active: string };
     world?: { dialogue?: { session: string; step: number | string; audio?: string; text?: string; options: { id: string; available?: boolean }[] } | null } };
   const v = async () => (await viewOf(request, pid)).view as V;
-  // through the opening narrations, then next to the nearest NPC of the fair
+  // through the opening narrations, then next to the nearest NPC on the street
   for (let i = 0; i < 8 && (await v()).pause; i++) await cmd(request, pid, 'ack', { hero: 'h1', accept: true });
   const v1 = await v();
   const me = v1.heroes[0];
@@ -176,7 +176,7 @@ test('U10/U20 a solo game speaks the NPC line of a dialogue, one line at a time,
   const started = await cmd(request, pid, 'dialogue_start', { hero: 'h1', npc: npc.id });
   expect((await started.json()).status, await started.text()).toBe('committed');
   const d0 = (await v()).world!.dialogue!;
-  expect(d0.audio, 'every node of a shipped dialogue is voiced').toMatch(/^wt\.dlg\..+\.voice$/);
+  expect(d0.audio, 'every node of a shipped dialogue is voiced').toMatch(/^sk\.dlg\..+\.voice$/);
   await expect(page.getByTestId('dialogue')).toContainText(d0.text!.slice(0, 20));                  // the text stays on screen
   await expect.poll(async () => (await voiceLog(page)).filter((e) => e.ev === 'play').some((e) => e.src.includes(d0.audio!))).toBe(true);
   // an answer moves the talk on: the old line stops before the next one starts; never two at once

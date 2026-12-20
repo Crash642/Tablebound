@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "backend"), str(ROOT / "backend" / "tests")]
 
 PARTY = ROOT / "tools" / "llm" / "plans" / "party.json"
-CAMPAIGNS = ("witches", "shadow_kingdom")
+CAMPAIGNS = ("witches_spoon", "shadow_kingdom")
 
 
 def _one(job: tuple[str, str, int, int, str]) -> dict:

@@ -1,6 +1,6 @@
 """Narration voice-over of the shipped campaigns (§12): Silero v5 RU, speaker aidar, run locally.
 
-    python -m tools.llm voice [--campaign witches,shadow_kingdom] [--force] [--dry]
+    python -m tools.llm voice [--campaign shadow_kingdom] [--force] [--dry]
 
 For every narrative point of the campaign the text is prepared (stress marks for the campaign's own names,
 quotes dropped, split into sentences), synthesised by ``silero_worker.py`` inside the separate TTS virtual
@@ -268,7 +268,8 @@ SSML_RATE = {"mystic": ("slow", "low"), "npc": ("medium", "medium"), "check": ("
 
 
 def _ab_source(f: dict[str, Any]) -> str:
-    folder = CAMPAIGNS / f["campaign"]
+    root = ROOT / "backend/tests/fixtures/campaigns" if f["campaign"] == "witches" else CAMPAIGNS
+    folder = root / f["campaign"]
     src = f["source"]
     if src[0] == "text":
         return json.loads((folder / "campaign.json").read_text(encoding="utf-8"))["texts"][src[1]]
@@ -372,7 +373,7 @@ def _ab_html(pack: dict[str, Any]) -> str:
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="python -m tools.llm voice")
-    ap.add_argument("--campaign", default="witches,shadow_kingdom")
+    ap.add_argument("--campaign", default="shadow_kingdom")
     ap.add_argument("--force", action="store_true", help="voice every point again")
     ap.add_argument("--dry", action="store_true", help="show what would be voiced, write nothing")
     ap.add_argument("--ab", metavar="DIR", help="U10: write the A/B listening pack to DIR instead (campaigns untouched)")
