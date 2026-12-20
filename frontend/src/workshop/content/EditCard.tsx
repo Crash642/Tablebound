@@ -15,6 +15,7 @@ import { invalidateLibrary } from '../libraryIndex';
 import { leaveSaved, useWork } from '../session';
 import { Dialog, EditorTop, Pill, showToast } from '../ui';
 import { BalancePanel } from './balance';
+import { EntityCard } from './EntityCard';
 import { dryRun, nameTaken, suggestName, useDryRun } from './draft';
 import { FeaturesPart } from './features';
 import { LinksPart } from './links';
@@ -123,7 +124,7 @@ export function EditCard({ id, justCreated }: { id: string; justCreated: boolean
       case 'base': return <NamePart d={d} onChange={(x) => { change(x); setNameErr(null); }} nameError={nameErr} onSuggest={() => void suggest()} suggesting={suggesting} />;
       case 'meta': return <FeaturesPart d={d} onChange={change} compact />;
       case 'props': return <PropsPart d={d} onChange={change} />;
-      case 'balance': return <BalancePanel def={def} proposeOpen={false} onApply={(p) => change({ ...d, ...p })} />;
+      case 'balance': return <BalancePanel def={def} proposeOpen={false} onApply={(next) => change(next)} />;
       case 'media': return <MediaPart d={d} onChange={change} />;
       case 'links': return <LinksPart d={d} onChange={change} />;
       case 'tags': return <TagsPart d={d} onChange={change} groups={groups} />;
@@ -137,6 +138,7 @@ export function EditCard({ id, justCreated }: { id: string; justCreated: boolean
       </EditorTop>
       <div className="split">
         <div className="stack">
+          <EntityCard d={d} onChange={change} />
           <nav className="editsections" aria-label={t('d4.edit.jump')} data-testid="section-jumps">
             {sections.map((s) => <button key={s} type="button" onClick={() => jump(s)} data-testid={`jump-${s}`}>{t(`d4.step.${s}`)}</button>)}
           </nav>

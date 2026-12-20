@@ -16,6 +16,30 @@ import { Dialog, Pill, showToast } from '../ui';
 import { useWorkspace, type Tab } from './CampaignWorkspace';
 import { SceneChooser } from './parts';
 
+interface ExportWarning { code: string; asset_id?: string | null; map?: string | null }
+
+/** One line per reason: how many and which (an uploaded file's sha is shortened, pack and map ids are readable). */
+function groupWarnings(list: ExportWarning[]): [string, string[]][] {
+  const by = new Map<string, string[]>();
+  for (const w of list) {
+    const id = w.asset_id ?? w.map ?? '';
+    const ids = by.get(w.code) ?? [];
+    ids.push(/^[0-9a-f]{64}$/.test(id) ? `${id.slice(0, 10)}…` : id);
+    by.set(w.code, ids);
+  }
+  return [...by.entries()];
+}
+
+/** What the export left out: the server lists it in X-Export-Warnings, which a plain download link never shows. */
+async function exportWarnings(url: string): Promise<ExportWarning[] | null> {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) return null;
+    const list = JSON.parse(r.headers.get('X-Export-Warnings') || '[]');
+    return Array.isArray(list) ? list : null;
+  } catch { return null; }
+}
+
 /** Where an issue leads: the tab and scene of the thing it names (a transition, a placement, a point, a trigger…). */
 export function issueTarget(c: ReturnType<typeof useWorkspace>['c'], i: Issue, isEntity: (id: string) => boolean): { tab: Tab; scene?: string | null; entity?: string } | null {
   const scenes = c.scenes ?? [];
@@ -50,6 +74,7 @@ export function CheckTab() {
   const [confirm, setConfirm] = useState(false);
   const [testState, setTestState] = useState<unknown>(null);
   const [testIssues, setTestIssues] = useState<Issue[] | null>(null);
+  const [exportWarn, setExportWarn] = useState<ExportWarning[] | null>(null);
   const versions = useLoad((s) => v2.campaigns.versions(ws.id).catch((e) => { if (isMissing(e)) return []; throw e; }).then((x) => (s.aborted ? [] : x)), `versions-${ws.id}-${ws.published ?? 0}`);
 
   const snapshot = JSON.stringify(ws.c);
@@ -145,7 +170,19 @@ export function CheckTab() {
           {stale && !errors && <span className="caption">{t('campaign.check_first')}</span>}
           {!errors && warnings > 0 && !stale && <span className="caption warn-text">{t('campaign.publish_with_warnings')}</span>}
           {ws.published && <div className="notice" role="status" data-testid="published">{t('campaign.published', { v: ws.published })}</div>}
-          <a className="button btnlink" href={v2.campaigns.exportUrl(ws.id)} download data-testid="campaign-export">{t('campaign.export')}</a>
+          <a className="button btnlink" href={v2.campaigns.exportUrl(ws.id)} download data-testid="campaign-export"
+            onClick={() => void exportWarnings(v2.campaigns.exportUrl(ws.id)).then(setExportWarn)}>{t('campaign.export')}</a>
+          {exportWarn && exportWarn.length > 0 && (
+            <div className="notice warn" role="status" data-testid="campaign-export-warnings">
+              <b>{t('campaign.export_warn.title')}</b>
+              <ul>{groupWarnings(exportWarn).map(([code, ids]) => (
+                <li key={code} data-code={code} data-count={ids.length}>
+                  {t(`campaign.export_warn.${code}`, { n: ids.length })} <span className="caption">{ids.join(', ')}</span>
+                </li>
+              ))}</ul>
+            </div>
+          )}
+          {exportWarn && exportWarn.length === 0 && <span className="caption" data-testid="campaign-export-clean">{t('campaign.export_warn.none')}</span>}
           <LoadState value={versions}>
             {(list) => list.length > 0 ? (
               <div className="mini-list" data-testid="versions">

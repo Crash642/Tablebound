@@ -1876,5 +1876,12 @@
   "combat.note.held": "Цель сохранена с прошлого хода — атака только по вашему нажатию",
   "combat.note.single": "Выбрана единственная доступная цель — атака только по вашему нажатию",
   "combat.note.lost": "Прежняя цель недоступна — выберите новую",
-  "combat.wait": "Сейчас не ваш ход"
+  "combat.wait": "Сейчас не ваш ход",
+  "campaign.export_warn.title": "Не всё попало в пакет:",
+  "campaign.export_warn.media_license_unknown": "Не упаковано, лицензия неизвестна ({n}) — отметьте у вложения «Это моя работа»:",
+  "campaign.export_warn.media_not_local": "Не упаковано, нет в локальной библиотеке ({n}) — у получателя будут значки игры:",
+  "campaign.export_warn.media_missing": "Не упаковано, файл не найден на диске ({n}):",
+  "campaign.export_warn.media_corrupt": "Не упаковано, файл повреждён ({n}):",
+  "campaign.export_warn.map_missing": "Не найдены карты сцен ({n}):",
+  "campaign.export_warn.none": "Пакет полный: всё нужное упаковано."
 }

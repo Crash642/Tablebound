@@ -466,3 +466,24 @@
 .wsx details.card[open] > summary { margin-bottom: 10px; }
 .wsx .scene-card .grow small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wsx .split > .sticky > button, .wsx .split > .stack.sticky .card > button { height: auto; white-space: normal; }
+
+/* 0.3.2 §5: one autobalance — the proposal as compact «было → станет» rows, not a grid of huge number cards */
+.bal-diff { width: 100%; border-collapse: collapse; font-size: 14px; }
+.bal-diff th { text-align: left; font-weight: 600; color: var(--muted, #8a8f98); padding: 4px 8px; border-bottom: 1px solid var(--line, #3a3f47); }
+.bal-diff td { padding: 4px 8px; border-bottom: 1px solid var(--line, #2c3138); }
+.bal-diff tr.diff td:last-child b { color: var(--accent, #e8b860); }
+.bal-diff tr.same { opacity: .72; }
+
+/* 0.3.2 §5: the card of an existing entity — real picture, name, role, readable numbers, editable description */
+.ec { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; align-items: start; }
+.ec-pic { width: 112px; height: 112px; object-fit: contain; border-radius: 12px; background: #1b1f24; display: grid; place-items: center; border: 1px solid var(--line, #3a3f47); }
+.ec-pic-own b { font-size: 40px; color: #efe6cf; }
+.ec-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ec-name { margin: 0; font-size: 22px; }
+.ec-stats { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 4px 0; font-size: 14px; }
+.ec-stats > div { display: contents; }
+.ec-stats dt { color: var(--muted, #8a8f98); }
+.ec-stats dd { margin: 0; overflow-wrap: anywhere; }
+.ec-desc { display: flex; flex-direction: column; gap: 2px; }
+.ec-desc textarea { width: 100%; resize: vertical; }
+@media (max-width: 700px) { .ec { grid-template-columns: 1fr; } }

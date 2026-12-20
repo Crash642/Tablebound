@@ -81,6 +81,45 @@ const REQUEST: Record<string, ReqField[]> = {
   ],
 };
 
+const isObj = (x: unknown): x is Rec => !!x && typeof x === 'object' && !Array.isArray(x);
+/** What a proposal never decides: the definition's identity, its place in the library and its text/media. */
+const KEEP_TOP = new Set(['id', 'name', 'kind', 'subtype', 'family', 'campaign_bound', 'setting', 'sets', 'tags', 'media', 'description', 'flavor', 'origin', 'seed', 'status', 'version', 'loot_group']);
+
+/**
+ * 0.3.2 §5 («исправление сервера не применяется», «не потерять отрицательные модификаторы и связи»): apply the
+ * server's values to the draft as a deep merge, never a shallow `{...draft, ...values}` that replaced a whole
+ * `body` / `effect`. Kept from the draft: what the proposal does not name (other stats, a second attack, negative
+ * modifiers it does not touch), a list the proposal leaves empty (on-hit effects, abilities — the links), the names
+ * of attacks and the definition's identity/text/media. Every proposed number replaces its own field only.
+ */
+export function mergeProposal(draft: Rec, values: Rec): Rec {
+  const merge = (a: unknown, b: unknown, key: string): unknown => {
+    if (Array.isArray(b)) {
+      if (!b.length) return Array.isArray(a) && a.length ? a : b;
+      if (Array.isArray(a) && a.length && b.every(isObj) && a.every(isObj)) return [...b.map((x, i) => (i < a.length ? merge(a[i], x, key) : x)), ...a.slice(b.length)];
+      return b;
+    }
+    if (isObj(b)) {
+      const base: Rec = isObj(a) ? { ...a } : {};
+      for (const [k, v] of Object.entries(b)) base[k] = merge(base[k], v, k);
+      return base;
+    }
+    if (key === 'name' && typeof a === 'string' && a.trim()) return a;
+    return b;
+  };
+  const out: Rec = { ...draft };
+  for (const [k, v] of Object.entries(values)) {
+    if (KEEP_TOP.has(k) && draft[k] !== undefined && draft[k] !== null && draft[k] !== '') continue;
+    out[k] = merge(draft[k], v, k);
+  }
+  return out;
+}
+
+/** The value at a path of flattened keys (array indexes included). */
+function getPath(o: unknown, path: string[]): unknown {
+  return path.reduce<unknown>((x, k) => (x && typeof x === 'object' ? (x as Rec)[k] : undefined), o);
+}
+
 function getAt(o: Rec, path: string): unknown {
   return path.split('.').reduce<unknown>((x, k) => (x && typeof x === 'object' ? (x as Rec)[k] : undefined), o);
 }
@@ -233,23 +272,41 @@ function valueText(t: ReturnType<typeof useT>, path: string[], v: string | numbe
   return v;
 }
 
-function ValueCards({ values, testId }: { values: Rec; testId?: string }) {
+/** Proposed values as compact «было → станет» rows against the current draft (one autobalance, D4 v3). */
+function ValueCards({ values, before, testId }: { values: Rec; before?: Rec; testId?: string }) {
   const t = useT();
-  const cells = flatten(values).filter((c) => c.path[c.path.length - 1] !== 'name' && c.path[0] !== 'weights' && !c.path.includes('weights'));
+  const skip = new Set(['name', 'campaign_bound', 'subtype', 'role']);
+  const cells = flatten(values).filter((c) => !skip.has(c.path[c.path.length - 1]) && !c.path.includes('weights') && !(c.path.length === 1 && KEEP_TOP.has(c.path[0])));
   if (!cells.length) return null;
+  const was = (c: { path: string[] }) => {
+    const v = before ? getPath(before, c.path) : undefined;
+    return typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' ? v : Array.isArray(v) && v.every((x) => typeof x !== 'object') ? v.join(', ') : undefined;
+  };
+  const changed = cells.filter((c) => String(was(c) ?? '') !== String(c.value)).length;
   return (
-    <div className="grid" data-testid={testId}>
-      {cells.map((c) => (
-        <div key={c.path.join('.')} className="card">
-          <span className="caption">{valueLabel(t, c.path)}</span>
-          <div style={{ fontSize: 22 }} className="num">{valueText(t, c.path, c.value)}</div>
-        </div>
-      ))}
+    <div className="stack" style={{ gap: 6 }}>
+      {before && <span className="caption" data-testid={testId ? `${testId}-changed` : undefined} data-changed={changed}>{t('d4.bal.diff_summary', { n: changed, total: cells.length })}</span>}
+      <table className="bal-diff" data-testid={testId}>
+        <thead><tr><th>{t('d4.bal.col_field')}</th>{before && <th>{t('d4.bal.col_was')}</th>}<th>{t(before ? 'd4.bal.col_will' : 'd4.bal.col_value')}</th></tr></thead>
+        <tbody>
+          {cells.map((c) => {
+            const w = was(c);
+            const same = before && String(w ?? '') === String(c.value);
+            return (
+              <tr key={c.path.join('.')} className={same ? 'same' : 'diff'} data-path={c.path.join('.')}>
+                <td>{valueLabel(t, c.path)}</td>
+                {before && <td className="num">{w === undefined ? '—' : valueText(t, c.path, w)}</td>}
+                <td className="num"><b>{valueText(t, c.path, c.value)}</b>{same ? <span className="caption"> · {t('d4.bal.unchanged')}</span> : null}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-function Propose({ def, onApply }: { def: Definition; onApply: (values: Rec) => void }) {
+function Propose({ def, onApply }: { def: Definition; onApply: (next: Rec) => void }) {
   const t = useT();
   const [req, setReq] = useState<Rec>(() => initialRequest(def));
   const [res, setRes] = useState<AutobalanceProposal | null>(null);
@@ -282,7 +339,7 @@ function Propose({ def, onApply }: { def: Definition; onApply: (values: Rec) => 
             <b>{res.ok ? t('ab.proposal_ok') : t('ab.proposal_refused', { reason: res.refusal_text ?? res.refusal_code ?? '' })}</b>
             {res.explanation.length > 0 && <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>{res.explanation.map((x, i) => <li key={i}>{x}</li>)}</ul>}
           </div>
-          {res.ok && <ValueCards values={res.values} testId="ab-values" />}
+          {res.ok && <ValueCards values={res.values} before={def as Rec} testId="ab-values" />}
           {res.alternatives.length > 0 && (
             <div className="row wrap">
               <span className="caption">{t('ab.alternatives')}</span>
@@ -293,7 +350,7 @@ function Propose({ def, onApply }: { def: Definition; onApply: (values: Rec) => 
           )}
           <p className="caption">{t('d4.bal.apply_note')}</p>
           {res.ok && Object.keys(res.values).length > 0 && (
-            <button type="button" className="primary" disabled={applied} onClick={() => { onApply(res.values); setApplied(true); }} data-testid="apply-balance">
+            <button type="button" className="primary" disabled={applied} onClick={() => { onApply(mergeProposal(def as Rec, res.values)); setApplied(true); }} data-testid="apply-balance">
               {applied ? t('d4.bal.applied') : t('d4.bal.apply')}
             </button>
           )}
@@ -303,7 +360,7 @@ function Propose({ def, onApply }: { def: Definition; onApply: (values: Rec) => 
   );
 }
 
-function Assessment({ def, onApply }: { def: Definition; onApply: (values: Rec) => void }) {
+function Assessment({ def, onApply, onPropose }: { def: Definition; onApply: (next: Rec) => void; onPropose: (() => void) | null }) {
   const t = useT();
   const [res, setRes] = useState<AutobalanceAssessment | null>(null);
   const [err, setErr] = useState<unknown>(null);
@@ -329,18 +386,26 @@ function Assessment({ def, onApply }: { def: Definition; onApply: (values: Rec) 
       </div>
       {res.explanation.length > 0 && <ul style={{ margin: 0, paddingLeft: 18 }}>{res.explanation.map((x, i) => <li key={i}>{x}</li>)}</ul>}
       {res.issues.length > 0 && <IssueList issues={res.issues} />}
-      {res.proposal && Object.keys(res.proposal).length > 0 && res.verdict !== 'ok' && (
-        <>
-          <ValueCards values={res.proposal} />
-          <button type="button" className="primary" onClick={() => onApply(res.proposal!)} data-testid="ab-apply-fix">{t('d4.bal.apply_fix')}</button>
-        </>
+      {/* the server's «correction» only ever rewrites a DECLARED number (threat, impact, potency) to the computed one —
+          it never changes the mechanics; offered as exactly that, and only when the declared number is really off */}
+      {res.proposal && Object.keys(res.proposal).length > 0 && res.issues.some((i) => /_mismatch$/.test(i.code)) && (
+        <div className="stack" style={{ gap: 6 }} data-testid="ab-sync">
+          <ValueCards values={res.proposal} before={def as Rec} />
+          <button type="button" onClick={() => onApply(mergeProposal(def as Rec, res.proposal!))} data-testid="ab-sync-declared">{t('d4.bal.sync_declared')}</button>
+        </div>
+      )}
+      {['weak', 'strong', 'out_of_range'].includes(res.verdict) && onPropose && (
+        <div className="row wrap">
+          <button type="button" className="primary" onClick={onPropose} data-testid="ab-fix-propose">{t('d4.bal.fix_by_propose')}</button>
+          <span className="caption grow">{t('d4.bal.fix_by_propose_hint')}</span>
+        </div>
       )}
     </div>
   );
 }
 
 /** Balance block: what it is, request → proposal (open by default while creating) and the live assessment. */
-export function BalancePanel({ def, onApply, proposeOpen }: { def: Definition; onApply: (values: Rec) => void; proposeOpen: boolean }) {
+export function BalancePanel({ def, onApply, proposeOpen }: { def: Definition; onApply: (next: Rec) => void; proposeOpen: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(proposeOpen);
   if (!AUTOBALANCE_KINDS.includes(def.kind)) return <p className="caption">{t('ab.not_applicable')}</p>;
@@ -349,7 +414,7 @@ export function BalancePanel({ def, onApply, proposeOpen }: { def: Definition; o
       <div className="explainbox">{t(`d4.bal.lead.${def.kind}`)}</div>
       {open ? <Propose def={def} onApply={onApply} /> : <button type="button" onClick={() => setOpen(true)} data-testid="ab-open">{t('ab.open_propose')}</button>}
       <h4>{t('ab.assessment')}</h4>
-      <Assessment def={def} onApply={onApply} />
+      <Assessment def={def} onApply={onApply} onPropose={def.kind === 'event' ? null : () => { setOpen(true); requestAnimationFrame(() => document.querySelector('[data-testid="ab-propose"]')?.scrollIntoView({ block: 'center' })); }} />
     </div>
   );
 }

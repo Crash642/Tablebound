@@ -224,7 +224,7 @@ export function ContentConstructor() {
           {current === 'base' && d && <NamePart d={d} onChange={(x) => { change(x); setNameErr(null); }} nameError={nameErr} onSuggest={() => void suggest()} suggesting={suggesting} />}
           {current === 'meta' && d && <FeaturesPart d={d} onChange={change} />}
           {current === 'props' && d && <PropsPart d={d} onChange={change} />}
-          {current === 'balance' && def && <BalancePanel def={def} proposeOpen onApply={(p) => change({ ...(d as Rec), ...p })} />}
+          {current === 'balance' && def && <BalancePanel def={def} proposeOpen onApply={(next) => change(next)} />}
           {current === 'media' && d && <MediaPart d={d} onChange={change} />}
           {current === 'links' && d && <LinksPart d={d} onChange={change} />}
           {current === 'tags' && d && <TagsPart d={d} onChange={change} />}

@@ -1854,5 +1854,12 @@
   "combat.note.held": "Target kept from last turn — you still attack only by tapping",
   "combat.note.single": "The only reachable target is selected — you still attack only by tapping",
   "combat.note.lost": "The previous target is out of reach — choose a new one",
-  "combat.wait": "Not your turn yet"
+  "combat.wait": "Not your turn yet",
+  "campaign.export_warn.title": "Not everything went into the package:",
+  "campaign.export_warn.media_license_unknown": "Left out, unknown licence ({n}) — mark «my own work» on the attachment:",
+  "campaign.export_warn.media_not_local": "Left out, not in the local library ({n}) — the receiver sees the game's icons:",
+  "campaign.export_warn.media_missing": "Left out, file missing on disk ({n}):",
+  "campaign.export_warn.media_corrupt": "Left out, file damaged ({n}):",
+  "campaign.export_warn.map_missing": "Scene maps not found ({n}):",
+  "campaign.export_warn.none": "The package is complete."
 }
