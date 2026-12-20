@@ -1842,5 +1842,17 @@
   "play.act.travel_to": "Go to «{name}»",
   "play.exit_not_for": "{who} cannot pass here",
   "play.exit_handover": "Can pass: {who}. Hand the turn to that hero — «End turn», then «Go» on their turn.",
-  "errors.play.exit_other_hero": "This hero cannot pass. Another hero of the party can — hand the turn over"
+  "errors.play.exit_other_hero": "This hero cannot pass. Another hero of the party can — hand the turn over",
+  "pp.to_map": "To the map",
+  "combat.pick": "Enemies in this fight: {n} — choose a target",
+  "combat.pick_one": "One enemy — choose it as the target",
+  "combat.approach": "You can step closer and attack",
+  "combat.acting": "Acting",
+  "combat.target": "Target",
+  "combat.can_attack": "Attack available",
+  "combat.hold": "Keep the target between turns (experiment)",
+  "combat.note.held": "Target kept from last turn — you still attack only by tapping",
+  "combat.note.single": "The only reachable target is selected — you still attack only by tapping",
+  "combat.note.lost": "The previous target is out of reach — choose a new one",
+  "combat.wait": "Not your turn yet"
 }

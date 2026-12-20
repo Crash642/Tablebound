@@ -1,5 +1,5 @@
 import { devices, expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { pickHero, shot } from './helpers';
+import { openSection, pickHero, shot } from './helpers';
 import { UiPlayer, type PlayOptions, type PlayResult, type View } from './campaign-player';
 
 /**
@@ -73,7 +73,7 @@ async function viewOf(request: APIRequestContext, pid: string, token?: string): 
 async function readGoal(page: Page, v: View, tag: string) {
   const active = v.quests.filter((q) => (q.status ?? 'active') === 'active');
   expect(active.length, 'a story campaign opens with a goal').toBeGreaterThan(0);
-  await page.getByTestId('ptab-quests').click();
+  await openSection(page, 'quests');
   for (const q of active) {
     await expect(page.getByTestId(`quest-${q.id}`)).toBeVisible();
     if (q.name) await expect(page.getByTestId(`quest-${q.id}`)).toContainText(String(q.name));
@@ -108,7 +108,7 @@ function checkpoints(page: Page, request: APIRequestContext, pid: string, title:
     else if (seen.combat && v.heroes.some((h) => h.alive)) seen.combatWon = true;   // a fight ended and the party stands
     if (player.failedOnPurpose > failedBefore) {            // the roll just failed on purpose: the journal says so
       failedBefore = player.failedOnPurpose;
-      await page.getByTestId('ptab-journal').click();
+      await openSection(page, 'journal');
       await expect(page.getByTestId('log')).toContainText(/провал/i);
       await shot(page, `${tag}-failed-check`);
       await page.getByTestId('ptab-map').click();

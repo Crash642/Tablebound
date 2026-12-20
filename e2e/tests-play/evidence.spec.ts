@@ -19,6 +19,13 @@ const DESKTOP = [[1280, 720], [1440, 900], [1920, 1080]] as const;
 const PHONES = [[320, 640], [360, 740], [390, 844], [430, 932]] as const;
 
 const snap = (page: Page, name: string) => page.screenshot({ path: path.join(DIR, `${name}.png`) });
+/** 0.3.2 D2: an opening narration is a screen of its own over the column's map — «to the map» looks at the map
+ * without answering it (the narration stays pending, one tap away). */
+async function peekMap(page: Page) {
+  await expect(page.getByTestId('player-panel')).toBeVisible();
+  const peek = page.getByTestId('pp-event-map');
+  if (await peek.isVisible()) await peek.click();
+}
 
 async function entry(request: APIRequestContext, cid: string) {
   const cat = await (await request.get('/api/v2/catalog')).json() as { campaign_id: string; version: number; name: string }[];
@@ -73,6 +80,7 @@ test('§13 desktop sizes: menu, catalog card, solo game and public table of both
       await expect(page.getByTestId('campaign-detail')).toBeVisible();
       await snap(page, `${w}x${h}-${cid}-card`);
       await page.goto(`/game?playthrough=${games[cid]}`);
+      await peekMap(page);
       await expect(page.getByTestId('board-canvas').first()).toBeVisible();
       await page.waitForTimeout(600);                       // the background picture loads
       await snap(page, `${w}x${h}-${cid}-solo`);
@@ -138,6 +146,7 @@ test('§11 board render timing at 1920×1080 while zooming (both campaigns)', as
   for (const cid of CAMPS) {
     const pid = await soloGame(request, cid);
     await page.goto(`/game?playthrough=${pid}`);
+    await peekMap(page);
     const canvas = page.getByTestId('board-canvas').first();
     await expect(canvas).toBeVisible();
     await page.waitForTimeout(800);

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { clickCell, POTION, publishCampaign, shot, viewOf, pickHero } from './helpers';
+import { clickCell, openSection, POTION, publishCampaign, shot, viewOf, pickHero } from './helpers';
 
 /**
  * Solo on the PC (U09 solo part, G02, V2 basics, U11 basics) through the real UI, the real play API and the
@@ -54,7 +54,7 @@ test('solo PC: lobby, move, open, take, use (turn continues), check ends turn, s
   await page.getByTestId(`act-take-chest1-${POTION}`).click();   // D16: one take per concrete item
   // night task §2: an action without a roll still answers visibly — what was taken
   await expect(page.getByTestId('action-feedback')).toContainText(/зель|potion/i);
-  await page.getByTestId('ptab-items').click();   // D2: the same sections as on the phone
+  await openSection(page, 'items');   // D2: the same sections as on the phone
   await expect(page.getByTestId(`item-${POTION}`)).toBeVisible();
   await shot(page, 'solo-04-inventory');
 
@@ -99,7 +99,7 @@ test('solo PC: lobby, move, open, take, use (turn continues), check ends turn, s
   await expect(card).toBeInViewport();
   await card.getByTestId('roll-next').click();
   await expect(card).toHaveCount(0);
-  await page.getByTestId('ptab-journal').click();
+  await openSection(page, 'journal');
   await expect(page.getByTestId('log')).toContainText(/проверка|check/);
   // UX audit: the journal names what was taken (not just the chest) and the check adds up (dice + modifier)
   await expect(page.getByTestId('log')).toContainText(/берёт: [^(]*зель|takes: [^(]*potion/i);

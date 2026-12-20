@@ -1,5 +1,5 @@
 import { devices, expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { publishCampaign, shot, tapCell, viewOf, pickHero } from './helpers';
+import { openSection, publishCampaign, shot, tapCell, viewOf, pickHero } from './helpers';
 
 /**
  * No-GM group (U09/U10, V5 basics): the PC hosts, two INDEPENDENT browser contexts emulate two phones
@@ -137,8 +137,7 @@ test('group without GM: two emulated phones + table display, isolation, reconnec
   const vp = p2.page.viewportSize()!;
   for (const w of [320, 360, 390, 430]) {
     await p2.page.setViewportSize({ width: w, height: 760 });
-    await expect(p2.page.getByTestId('ptab-journal')).toBeInViewport();   // D2: the sections (the bag, the tabs) stay reachable
-    await expect(p2.page.getByTestId('ptab-items')).toBeInViewport();
+    await expect(p2.page.getByTestId('pp-hero-btn')).toBeInViewport();   // D2: the personal sections stay one tap away
     await expect(p2.page.getByTestId('phone-turn')).toBeInViewport();
     expect(await p2.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
     expect(await p2.page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1)).toBe(true);   // a HUD, not a page
@@ -164,7 +163,7 @@ test('group without GM: two emulated phones + table display, isolation, reconnec
   expect(forged.status()).toBe(403);
   const inv1 = ((await viewOf(request, pid, t1)).view.me as { inventory: string[] }).inventory;
   const inv2 = ((await viewOf(request, pid, t2)).view.me as { inventory: string[] }).inventory;
-  await p2.page.getByTestId('ptab-items').tap();
+  await openSection(p2.page, 'items', true);
   await expect(p2.page.getByTestId('inventory')).toBeVisible();
   for (const it of inv1.filter((i) => !inv2.includes(i))) await expect(p2.page.getByTestId(`item-${it}`)).toHaveCount(0);
   await expect(p2.page.locator('[data-testid="hero-sheet-h1"]')).toHaveCount(0);
@@ -192,6 +191,9 @@ test('group without GM: two emulated phones + table display, isolation, reconnec
   // end turn on phone 1 → phone 2 gets the turn (live push)
   await p1.page.getByTestId('end-turn').tap();
   await expect(p2.page.getByTestId('phone-turn')).toContainText(/Ваш ход|Your turn/);
+  // 0.3.2 D2: phone 2 is still on its «Things» screen — the section says the turn came, the map has «end turn»
+  await expect(p2.page.getByTestId('pp-turn-waiting')).toBeVisible();
+  await p2.page.getByTestId('pp-turn-waiting').tap();
   await expect(p2.page.getByTestId('end-turn')).toBeEnabled();
   await shot(p2.page, 'group-07-phone2-turn');
 

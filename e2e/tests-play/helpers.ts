@@ -22,7 +22,7 @@ export const ENEMY = 'enemy.bandit.thug';
  * a 8×6 hall, a chest with a minor healing potion next to the start, a nailed crate (forcing it is a
  * meaningful check), optionally a bandit further away for the GM tests.
  */
-export async function publishCampaign(request: APIRequestContext, tag: string, opts: { enemy?: boolean; maxHeroes?: number; deathModes?: string[]; narrative?: boolean; ending?: boolean; ambience?: string[] } = {}): Promise<{ id: string; name: string }> {
+export async function publishCampaign(request: APIRequestContext, tag: string, opts: { enemy?: boolean; twoEnemies?: boolean; enemyRef?: string; maxHeroes?: number; deathModes?: string[]; narrative?: boolean; ending?: boolean; ambience?: string[] } = {}): Promise<{ id: string; name: string }> {
   const stamp = `${tag}${Date.now() % 1000000}`;
   const mapId = `play.map.${stamp}`, cid = `play.camp.${stamp}`, name = `Зал испытаний ${stamp}`;
   const map = await request.post('/api/v2/maps', { data: { map: {
@@ -35,7 +35,8 @@ export async function publishCampaign(request: APIRequestContext, tag: string, o
     { id: 'chest1', ref: CHEST, cell: { x: 2, y: 0 }, contents: [POTION], pinned: true },
     { id: 'crate1', ref: CRATE, cell: { x: 1, y: 1 }, contents: [], pinned: true },
   ];
-  if (opts.enemy) placements.push({ id: 'thug1', ref: ENEMY, cell: { x: 4, y: 1 }, pinned: true });
+  if (opts.enemy || opts.twoEnemies) placements.push({ id: 'thug1', ref: opts.enemyRef ?? ENEMY, cell: { x: 4, y: 1 }, pinned: true });
+  if (opts.twoEnemies) placements.push({ id: 'thug2', ref: ENEMY, cell: { x: 4, y: 0 }, pinned: true });
   const camp = await request.post('/api/v2/campaigns', { data: { campaign: {
     id: cid, name, premise: 'Публичная завязка испытательного зала.',
     party: { min_heroes: 1, max_heroes: opts.maxHeroes ?? 2, allowed_classes: ['class.class.berserker', 'class.class.guardian', 'class.class.envoy'],
@@ -129,4 +130,13 @@ export async function pickHero(scope: import('@playwright/test').Page, prefix: s
     await cards.nth(which.index).locator('button.primary').click();
   }
   await scope.getByTestId(`${prefix}-name`).waitFor();
+}
+
+/** 0.3.2 D2 «one screen per task»: the personal sections open from the one «Hero» button of the bottom area; the
+ * bottom then switches between them (each section is one screen over the still-mounted map). */
+export async function openSection(page: Page, k: 'hero' | 'items' | 'team' | 'quests' | 'journal', tap = false) {
+  const tab = page.getByTestId(`ptab-${k}`);
+  if (!(await tab.isVisible())) { const b = page.getByTestId('pp-hero-btn'); if (tap) await b.tap(); else await b.click(); }
+  if (tap) await tab.tap(); else await tab.click();
+  await expect(page.getByTestId(`pp-screen-${k}`)).toBeVisible();
 }

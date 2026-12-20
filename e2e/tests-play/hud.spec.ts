@@ -1,5 +1,5 @@
 import { devices, expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
-import { publishCampaign, shot, tapCell, viewOf, pickHero } from './helpers';
+import { openSection, publishCampaign, shot, tapCell, viewOf, pickHero } from './helpers';
 
 /**
  * The phone screen is a game HUD, not a long page. One emulated phone (Playwright device emulation — NOT a real
@@ -186,7 +186,7 @@ test('roll card: own attack first, then the enemy attack from the same answer; e
   await p.reload();
   await expect(p.getByTestId('phone-hero')).toBeVisible();
   await expect(p.getByTestId('beat-card')).toHaveCount(0);       // the journal keeps old results, the HUD does not replay them
-  await p.getByTestId('ptab-journal').click();
+  await openSection(p, 'journal');
   await expect(p.getByTestId('log')).toContainText(/атак|attack/i);
   await ctx.close();
 });

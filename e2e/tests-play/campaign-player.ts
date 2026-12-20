@@ -2,7 +2,7 @@ import { expect, type APIRequestContext, type Locator, type Page } from '@playwr
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createInterface, type Interface } from 'node:readline';
 import { resolve } from 'node:path';
-import { clickCell, shot, tapCell } from './helpers';
+import { clickCell, openSection, shot, tapCell } from './helpers';
 
 /**
  * Task §11: a shipped campaign played to its end THROUGH THE INTERFACE. The decisions come from the balance auto-player
@@ -161,7 +161,8 @@ export class UiPlayer {
   private async toTab(tab: 'map' | 'items') {
     const cur = await this.panel().getAttribute('data-tab');
     if (cur === tab) return;
-    await this.page.getByTestId(tab === 'items' ? 'ptab-items' : 'ptab-map').click();
+    if (tab === 'items') await openSection(this.page, 'items');
+    else await this.page.getByTestId('ptab-map').click();
     await expect(this.panel()).toHaveAttribute('data-tab', tab);
   }
 

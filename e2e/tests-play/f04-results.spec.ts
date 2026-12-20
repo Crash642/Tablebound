@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { clickCell, pickHero, publishCampaign, shot, viewOf } from './helpers';
+import { clickCell, openSection, pickHero, publishCampaign, shot, viewOf } from './helpers';
 
 /**
  * F04 (independent audit adc84fe): «attack, do not press Дальше, open Задания, come back → 0 cards; the journal has the
@@ -38,13 +38,13 @@ test('F04: unread result cards survive a tab switch and a reload; read ones neve
   await shot(page, 'f04-01-card');
 
   // «Дальше» is NOT pressed: open the quests and come back — the same card is still there
-  await page.getByTestId('ptab-quests').click();
+  await openSection(page, 'quests');
   await expect(page.getByTestId('pp-screen-quests')).toBeVisible();
   await page.getByTestId('ptab-map').click();
   await expect(card).toHaveAttribute('data-beat', first!);
   await expect(card.getByTestId('roll-next')).toHaveText(label);
   // the inventory sheet the same way
-  await page.getByTestId('ptab-items').click();
+  await openSection(page, 'items');
   await expect(page.getByTestId('pp-results-waiting')).toBeVisible();   // the sheet tells there are unread results
   await page.getByTestId('ptab-map').click();
   await expect(card).toHaveAttribute('data-beat', first!);
@@ -70,7 +70,7 @@ test('F04: unread result cards survive a tab switch and a reload; read ones neve
   expect((await viewOf(request, pid)).revision).toBe(revision);
 
   // gone and stays gone: tab switch and reload do not replay them
-  await page.getByTestId('ptab-quests').click();
+  await openSection(page, 'quests');
   await expect(page.getByTestId('pp-results-waiting')).toHaveCount(0);
   await page.getByTestId('ptab-map').click();
   await expect(card).toHaveCount(0);

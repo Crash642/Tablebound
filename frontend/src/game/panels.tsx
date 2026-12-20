@@ -343,17 +343,7 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onCl
   const takeButtons = (o: ObjView) => (acts?.objects[o.id]?.take ?? []).map((x) =>
     sbtn(`take-${o.id}-${x.item}`, <>{t('play.act.take')} {nameOf(x.item).name}{x.count > 1 ? ` ×${x.count}` : ''}{objs.length > 1 ? <span className="muted small"> ({o.name})</span> : null}</>,
       x, 'take_item', { hero: H, object: o.id, item: x.item }, false, acts?.objects[o.id]));
-  const exitAvail = (e: ExitView) => {
-    // another hero still away: walking up alone would not let the party leave — no «approach → go» that the
-    // server then refuses after the steps are spent
-    // F20: the exit lets another hero through (the condition is judged for the hero who travels): say whom to hand
-    // the turn to — a name, never the item in that hero's bag
-    const others = (e.can_pass ?? []).filter((h) => h !== H);
-    const reason = !exitOpenFor(e, H) ? (others.length ? 'exit_other_hero' : 'condition_unmet')
-      : (e.party_far ?? []).some((h) => h !== H) ? 'party_not_gathered'
-        : e.party_near && !e.party_near.includes(H) ? 'too_far' : null;
-    return { available: reason === null, reason };
-  };
+  const exitAvail = (e: ExitView) => exitAvailability(e, H);
   for (const e of exits) {
     const others = (e.can_pass ?? []).filter((h) => h !== H);
     const closedForMe = !exitOpenFor(e, H);
@@ -662,6 +652,18 @@ export function ChallengesPanel({ view, heroIds, gm, cmd, busy }: { view: GameVi
  * several heroes), else the exit's single condition. */
 export function exitOpenFor(e: ExitView, heroId: string): boolean {
   return e.condition_met_by?.[heroId] ?? e.condition_met;
+}
+
+/** Whether `H` may take this exit now and why not, from the server's exit fields (the server judges `travel` anyway).
+ * Another hero still away: walking up alone would not let the party leave — no «approach → go» that the server then
+ * refuses after the steps are spent. F20: the exit lets another hero through (the condition is judged for the hero
+ * who travels): say whom to hand the turn to — a name, never the item in that hero's bag. */
+export function exitAvailability(e: ExitView, H: string): { available: boolean; reason: string | null } {
+  const others = (e.can_pass ?? []).filter((h) => h !== H);
+  const reason = !exitOpenFor(e, H) ? (others.length ? 'exit_other_hero' : 'condition_unmet')
+    : (e.party_far ?? []).some((h) => h !== H) ? 'party_not_gathered'
+      : e.party_near && !e.party_near.includes(H) ? 'too_far' : null;
+  return { available: reason === null, reason };
 }
 
 /** F01: whether the GM may fail the quest (the server's verdict; an older server sends none: allowed). */

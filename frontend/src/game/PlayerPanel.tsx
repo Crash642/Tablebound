@@ -11,11 +11,12 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFullscreen } from '../app/fullscreen';
-import { useT } from '../i18n';
+import { errorText, useT } from '../i18n';
 import { Board } from './Board';
+import { CombatCards } from './combat';
 import { useDefs } from './names';
 import {
-  Abilities, CellActions, ChallengesPanel, charName, CombatOrder, deadNotice, DialoguePanel, ErrorLine, HeroSheet, Inventory, lastNarration, LogList, OutcomeCard, PausePanel,
+  Abilities, CellActions, ChallengesPanel, charName, CombatOrder, deadNotice, DialoguePanel, ErrorLine, exitAvailability, HeroSheet, Inventory, lastNarration, LogList, OutcomeCard, PausePanel,
   QuestList, Statuses, TeamList, TurnBanner, turnState, CLOSES_PANEL,
 } from './panels';
 import { HeroToken } from './Icon';
@@ -191,9 +192,9 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
   }, [intent, view.pause, g.busy, view.turn.active, view.scene?.id]);
   const cls = hero?.class_id ? nameOf(hero.class_id).name : null;
   const pct = hero && hero.max_hp > 0 ? Math.max(0, Math.min(100, (100 * hero.hp) / hero.max_hp)) : 0;
-  // D2 (V5): the bottom bar keeps the people and the story; the hero card opens the sheet, the bag opens the things
-  const tabs: PanelTab[] = ['team', 'quests', 'journal'];
-  const toggle = (k: PanelTab) => setTab(tab === k ? 'map' : k);
+  // D2 «один экран на одну задачу»: the map is the main screen; ONE «Hero» button in the bottom area opens the
+  // personal sections (the approved D2 sheets), each section is one screen, the bottom then switches between them
+  const tabs: PanelTab[] = ['hero', 'items', 'team', 'quests', 'journal'];
 
   // the dock: what needs the player now comes first; the map stays above it
   const myPending = !!view.pending && heroIds.includes(view.pending.hero);
@@ -236,7 +237,16 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
   const blockedOthers = !!view.pause || !!view.pending || !!view.world?.dialogue || !!view.outcome;
   const phase = view.world?.dialogue ? 'dialogue' : view.combat ? 'combat' : 'explore';
   // the scene's own words under the map while nothing else needs the space (the latest narration this client heard)
-  const sceneText = !busyDock && !sel && !view.outcome ? lastNarration(g.logs) : null;
+  const sceneText = !busyDock && !sel && !view.outcome && !view.combat ? lastNarration(g.logs) : null;
+  // an object, a dialogue, an event or a choice of THIS player is a screen of its own over the (still mounted) map:
+  // the text scrolls, the actions stay at the bottom; «to the map» peeks at the map without losing the choice
+  const myEvent = myPending || myPause || myDialogue;
+  const eventKey = myEvent ? `${hud.key}:${view.world?.dialogue?.step ?? ''}:${view.pause?.kind ?? ''}` : '';
+  const [peek, setPeek] = useState<string | null>(null);
+  const screen: string = tab !== 'map' ? tab : myEvent && peek !== eventKey ? 'event' : 'map';
+  // «Перейти в …»: an exit this hero stands at, its own command next to «end turn» (not hidden in a cell panel and
+  // still there after a declined proposal, without choosing the hero again); the server judges `travel` (F20)
+  const travelExits = activeMine && !blockedOthers ? (view.exits ?? []).filter((e) => (e.party_near ?? []).includes(activeMine.id)) : [];
   const endReason = ts.reason && ts.reason !== 'over' && ts.reason !== 'not_your_turn' && hud.key === 'mine' ? ts.reason : null;
   const showEnd = !!hero && !view.outcome && (myTurn || hud.key === 'mine');
 
@@ -259,8 +269,7 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
 
       <div className="pp-hero-row">
         {hero ? (
-          <button className="pp-me" onClick={() => toggle('hero')} aria-pressed={tab === 'hero'} data-testid="pp-hero-card"
-            aria-label={`${hero.name}: ${t('play.tab.hero')}`}>
+          <div className="pp-me" data-testid="pp-hero-card">
             <span className="pp-portrait" aria-hidden="true"><HeroToken index={view.heroes.findIndex((h) => h.id === hero.id)} classId={hero.class_id} size={44} /></span>
             <span className="pp-me-text">
               <strong className="pp-me-name" data-testid="phone-hero-name">{hero.name}</strong>
@@ -270,13 +279,8 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
                 <span className="pp-hp-text" data-testid="hero-hp">{t('play.hp_value', { hp: hero.hp, max: hero.max_hp })}</span>
               </span>
             </span>
-          </button>
+          </div>
         ) : <span className="pp-me-none">{t('phone.no_hero')}</span>}
-        {hero && (
-          <button className="pp-bag" onClick={() => toggle('items')} aria-pressed={tab === 'items'} data-testid="ptab-items" aria-label={t('pp.tab.items')}>
-            <NavIcon k="items" /><span>{t('pp.tab.items')}</span>
-          </button>
-        )}
       </div>
       {mine.length > 1 && (
         <div className="pp-switch hero-switch" role="group" aria-label={t('play.my_heroes')}>
@@ -292,17 +296,27 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
       {/* the scene is the page's one h1: shown over the map, kept for screen readers on the other tabs */}
       {view.scene && <h1 className={tab === 'map' ? 'pp-where' : 'g-sr'} data-testid="pp-where">{view.scene.name}</h1>}
 
-      <div className="pp-main" data-tab={tab}>
+      <div className="pp-main" data-tab={tab} data-screen={screen}>
+        {/* the map stays mounted under every other screen: its camera (position, zoom) survives a section or an event */}
+        <div className="pp-mapbox" aria-hidden={screen !== 'map' || undefined} inert={screen !== 'map' || undefined}>
+          <Board view={view} legal={legal} selected={sel} activeId={view.turn.active} meId={hero?.id} focus={focus}
+            onCell={(x, y) => setSel((cur) => (cur && cur.x === x && cur.y === y ? null : { x, y }))} className="pp-map" />
+          <TurnBanner view={view} />
+          <CombatOrder view={view} nameOf={nameOf} />
+        </div>
         {tab === 'map' ? (
           <>
-            <div className="pp-mapbox">
-              <Board view={view} legal={legal} selected={sel} activeId={view.turn.active} meId={hero?.id} focus={focus}
-                onCell={(x, y) => setSel((cur) => (cur && cur.x === x && cur.y === y ? null : { x, y }))} className="pp-map" />
-              <TurnBanner view={view} />
-              <CombatOrder view={view} nameOf={nameOf} />
-            </div>
-            <section className="pp-dock" ref={dockRef} data-testid="pp-dock" aria-label={t('hud.dock')} data-sheet={sheetMin && !busyDock ? 'min' : 'open'}>
-              {layout === 'phone' && (
+            <section className="pp-dock" ref={dockRef} data-testid="pp-dock" aria-label={screen === 'event' ? hud.title : t('hud.dock')}
+              data-sheet={sheetMin && !busyDock ? 'min' : 'open'} data-event={screen === 'event' ? '1' : '0'}>
+              {screen === 'event' && (
+                <header className="pp-event-head" data-testid="pp-event-screen">
+                  <h2>{hud.title}</h2>
+                  <button type="button" className="pp-event-map" onClick={() => setPeek(eventKey)} data-testid="pp-event-map">
+                    <NavIcon k="map" /><span>{t('pp.to_map')}</span>
+                  </button>
+                </header>
+              )}
+              {layout === 'phone' && screen !== 'event' && (
                 <button className="pp-sheet-handle" onClick={() => setSheetMin((v) => !v)} aria-expanded={!(sheetMin && !busyDock)}
                   aria-label={t(sheetMin ? 'hud.sheet_open' : 'hud.sheet_fold')} data-testid="pp-sheet-handle"><span aria-hidden="true" /></button>
               )}
@@ -321,6 +335,7 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
                     <span>{t('pp.actions')}</span>
                     {hud.sub && <span className="pp-state-sub" data-testid="phone-turn-sub">{hud.sub}</span>}
                   </div>
+                  <CombatCards view={view} heroId={activeMine?.id ?? hero?.id ?? null} myTurn={myTurn} sel={sel} setSel={(c) => setSel(c)} nameOf={nameOf} />
                   {sel ? <CellActions view={view} hero={activeMine} cell={sel} legal={isLegal} cmd={cmd} canAct={canAct} nameOf={nameOf} onClose={() => setSel(null)}
                     onDefer={(type, payload) => activeMine && setIntent({ type, payload, scene: view.scene?.id ?? null, hero: activeMine.id })} />
                     : <p className="pp-hint" data-testid="cell-actions-empty">{t(myTurn ? (reachable.length ? 'hud.hint_pick' : 'hud.hint_pick_nomove') : 'hud.hint_wait')}</p>}
@@ -342,6 +357,9 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
               {(myPending || myPause || myDialogue) && (
                 <button className="pp-needs" onClick={() => setTab('map')} data-testid="pp-needs-you">{hud.title} — {t('hud.open')}</button>
               )}
+              {hud.key === 'mine' && !(myPending || myPause || myDialogue) && (
+                <button className="pp-needs" onClick={() => setTab('map')} data-testid="pp-turn-waiting">{hud.title} — {t('pp.to_map')}</button>
+              )}
               {unreadResults > 0 && !(myPending || myPause || myDialogue) && (
                 <button className="pp-needs" onClick={() => setTab('map')} data-testid="pp-results-waiting">{t('hud.results_waiting', { n: unreadResults })} — {t('hud.open')}</button>
               )}
@@ -355,8 +373,32 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
         )}
       </div>
 
-      <footer className={`pp-bar tone-${hud.tone}`} data-state={hud.key}>
-        {showEnd && (
+      <footer className={`pp-bar tone-${hud.tone}`} data-state={hud.key} data-screen={screen}>
+        {tab === 'map' && myEvent && screen === 'map' && (
+          <button type="button" className="pp-needs pp-event-back" onClick={() => setPeek(null)} data-testid="pp-event-back">{hud.title} — {t('hud.open')}</button>
+        )}
+        {tab === 'map' && travelExits.map((e) => {
+          const a = exitAvailability(e, activeMine!.id);
+          return (
+            <div className="pp-travel" key={e.transition}>
+              <button type="button" className="pp-travel-btn" disabled={!canAct || !a.available} data-testid={`pp-travel-${e.transition}`} data-reason={a.reason ?? ''}
+                onClick={() => void cmd('travel', { hero: activeMine!.id, transition: e.transition })}>
+                {e.to_scene_name ? t('play.act.travel_to', { name: e.to_scene_name }) : t('play.act.travel')}
+              </button>
+              {!a.available && a.reason && <span className="pp-end-why" data-testid={`pp-travel-why-${e.transition}`}>{errorText({ code: `play.${a.reason}`, message: a.reason })}</span>}
+            </div>
+          );
+        })}
+        <div className="pp-bar-row">
+        {tab === 'map' && (
+          <nav className="pp-nav pp-nav-main" aria-label={t('phone.sections')}>
+            <button type="button" onClick={() => setTab('hero')} data-testid="pp-hero-btn" aria-label={t('pp.tab.hero')}>
+              <NavIcon k="hero" /><span>{t('pp.tab.hero')}</span>
+              {unreadResults > 0 && <span className="pp-badge" aria-hidden="true" />}
+            </button>
+          </nav>
+        )}
+        {tab === 'map' && showEnd && (
           <div className="pp-end">
             {endReason && <span className="pp-end-why" data-testid="end-blocked">{t(`play.end_blocked.${endReason}`)}</span>}
             <button className="pp-end-btn" disabled={!ts.canEnd} onClick={() => void cmd('end_turn', { hero: (activeMine ?? hero).id })} data-testid="end-turn"
@@ -366,13 +408,19 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
             </button>
           </div>
         )}
-        <nav className="pp-nav" role="tablist" aria-label={t('phone.sections')} style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
-          {tabs.map((k) => (
-            <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'active' : ''} onClick={() => toggle(k)} data-testid={`ptab-${k}`} aria-label={t(`pp.tab.${k}`)}>
-              <NavIcon k={k} /><span>{t(`pp.tab.${k}`)}</span>
+        {tab !== 'map' && (
+          <nav className="pp-nav" role="tablist" aria-label={t('phone.sections')} style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }}>
+            <button role="tab" aria-selected={false} onClick={() => setTab('map')} data-testid="pnav-map" aria-label={t('pp.tab.map')}>
+              <NavIcon k="map" /><span>{t('pp.tab.map')}</span>
             </button>
-          ))}
-        </nav>
+            {tabs.map((k) => (
+              <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)} data-testid={`ptab-${k}`} aria-label={t(`pp.tab.${k}`)}>
+                <NavIcon k={k} /><span>{t(`pp.tab.${k}`)}</span>
+              </button>
+            ))}
+          </nav>
+        )}
+        </div>
       </footer>
     </div>
   );
