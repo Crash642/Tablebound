@@ -26,8 +26,15 @@ def content_files(src: Path, dest: str) -> list[tuple[str, str]]:
     return out
 
 
+# F21: the client comes from a clean Vite output — build.ps1 builds it into a fresh staging folder and passes it here
+# (TB_FRONTEND_DIST); a developer's frontend/dist is only the fallback for a manual run
+import os  # noqa: E402
+FRONTEND_DIST = Path(os.environ.get("TB_FRONTEND_DIST") or (ROOT / "frontend" / "dist"))
+if not (FRONTEND_DIST / "index.html").is_file():
+    raise SystemExit(f"no built client in {FRONTEND_DIST}")
+
 datas = [
-    (str(ROOT / "frontend" / "dist"), "frontend/dist"),
+    (str(FRONTEND_DIST), "frontend/dist"),
     # core corpus + built-in campaigns seeded into tablebound2.db
     *content_files(ROOT / "backend" / "content", "content"),
     # D39: the shipped rulesets (rules.load reads app/game/data/ruleset_*.json beside rules.py; without them the

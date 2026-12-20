@@ -11,6 +11,8 @@ __pycache__/
 node_modules/
 dist/
 /desktop/build/
+# F21: per-build staging folders of desktop/build.ps1 (Vite output, PyInstaller work/dist, installer, manifest)
+/desktop/stage/
 frontend/test-results/
 e2e/test-results/
 e2e/playwright-report/

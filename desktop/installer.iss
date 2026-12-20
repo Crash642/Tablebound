@@ -6,6 +6,10 @@
 #ifndef AppVersion
   #define AppVersion "0.3.1"
 #endif
+; F21: build.ps1 passes the staging folder of THIS build (/DSourceDir=... /O...): nothing left over from an earlier build
+#ifndef SourceDir
+  #define SourceDir "dist\Tablebound"
+#endif
 
 [Setup]
 AppId={{6B1F4E2A-8C3D-4F5B-9A7E-2D8C1B0E5F34}
@@ -46,7 +50,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Name: "lanfirewall"; Description: "{cm:LanFirewall}"; GroupDescription: "{cm:LanGroup}"
 
 [Files]
-Source: "dist\Tablebound\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\Tablebound"; Filename: "{app}\Tablebound.exe"
