@@ -487,7 +487,10 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
             await websocket.close(code=4403)
             return
         since = msg.get("log_since")      # F09: a reconnecting client's last log seq (optional)
-        conn = PConn(who=p, pid=pid, loop=asyncio.get_running_loop())
+        since = since if isinstance(since, int) and not isinstance(since, bool) and since >= 0 else None
+        # F15: the cursor is known before the socket joins the broadcast, and the socket only receives pushes after
+        # its first resync (no view before hello / before the revocation check, no push that eats the cursor)
+        conn = PConn(who=p, pid=pid, loop=asyncio.get_running_loop(), log_cursor=since, ready=False)
         svc.hub.attach(conn)
         if not await asyncio.to_thread(svc.pairing.is_active, p.device_id):   # revoked meanwhile
             svc.hub.detach(conn)
@@ -500,7 +503,7 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
             lv = await asyncio.to_thread(svc._lobby_view_or_none, pid, p, svc.hub.connected(pid))
             if lv is not None:
                 conn.push({"type": "lobby", "lobby": lv})
-            await resync(since if isinstance(since, int) and not isinstance(since, bool) else None)
+            await resync(since)
 
         async def resync(since_seq: int | None = None) -> None:
             # F09: the hub renders, adds the log this socket has not had and moves its cursor under one lock

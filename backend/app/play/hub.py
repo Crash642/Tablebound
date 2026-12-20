@@ -145,6 +145,10 @@ class PConn:
     queue: asyncio.Queue = field(default_factory=asyncio.Queue)
     last_revision: int = -1
     log_cursor: int | None = None         # F09: the last log seq given to this socket (None: not started yet)
+    # F15: a socket attached by the WebSocket endpoint is NOT ready until its first resync (hello, the revocation
+    # check, then the view from its own cursor): a publish that lands between attach and that resync skips it —
+    # the resync, which loads the state under the same lock, delivers that state and its log exactly once.
+    ready: bool = True
     lock: threading.Lock = field(default_factory=threading.Lock)   # check + render + enqueue, one push at a time
 
     def push(self, msg: dict) -> None:
@@ -217,15 +221,18 @@ class PlayHub:
     def resync(self, c: PConn, since: int | None = None) -> dict | None:
         """The connection's current view (connect, ``resync``, the revision watcher): the state with the log the
         socket has not had yet. ``since``: on connect, the last seq the client already holds (a reconnect)."""
-        info, state = self.plays.load(c.pid)
-        version = self.plays.version_of(c.pid)
         with c.lock:
+            # F15: loaded under the socket's lock — a publish waiting for it then sees this revision and only sends a
+            # newer one; a publish that ran before it skipped a not-ready socket, and this load comes after its commit
+            info, state = self.plays.load(c.pid)
+            version = self.plays.version_of(c.pid)
             if info["revision"] < c.last_revision:
                 return None               # a newer state was pushed meanwhile: an older one never follows it
             if since is not None and c.log_cursor is None and since >= 0:
                 c.log_cursor = since
             msg = self._logged(c, info, state, render(self.plays, c.who, info, state, version), None, {})
             c.last_revision = max(c.last_revision, info["revision"])
+            c.ready = True
             c.push(msg)
         return msg
 
@@ -242,6 +249,8 @@ class PlayHub:
         windows: dict[int, tuple[list[dict], bool]] = {}
         for c in conns:
             with c.lock:
+                if not c.ready:
+                    continue      # F15: its first resync (still to come) delivers this state from its own cursor
                 if info["revision"] < c.last_revision or (not force and info["revision"] == c.last_revision):
                     continue      # never an older state after a newer one (concurrent pushes)
                 key = (c.who.kind, c.who.lan, c.who.device_id if c.who.kind != "pc" else None)
