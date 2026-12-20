@@ -350,90 +350,193 @@ def _h_abandon(tx: "Tx", cmd: QuestAbandonCmd) -> None:
     tx.emit("quest_updated", quest=cmd.quest, status="abandoned", hero=q.get("hero"))
 
 
-# ------------------------------------------------------------------ F01: a failure must leave a reachable ending
+# ------------------------------------------------------------------ F01/F17: a failure must leave a reachable ending
 #
 # A quest may be failed (GM ``gm_quest_fail``, a failed real-world challenge) or dropped (``quest_abandon``) only if
 # some ending stays reachable afterwards. The engine judges it from the pinned campaign version and the current
 # state, with a conservative static rule (the full validator search works on a modelled party from the start,
 # not on a live save):
 #   * a quest that is failed/abandoned (or would be) is BLOCKED; so is an unfinished quest whose objective is a
-#     DEAD flag or a blocked quest (chains);
-#   * a flag is DEAD when it is false now and every op that could set it is dead: a quest reward of a blocked quest,
-#     or an op whose condition is dead (needs a blocked quest done/active, a dead flag, or the absence of a flag that
-#     is set and nothing clears). Flags no op ever sets stay as they are;
+#     DEAD flag, a blocked quest, or the collection / delivery / use of DEAD items only (chains);
+#   * a flag is DEAD when it is false now and every op that could set it is dead;
+#   * an item is DEAD (F17, re-audit of 5b9ff77) when no hero holds it, nothing lying in the world contains it
+#     (a loose item or portable object not picked up, a container not emptied — on entered scenes as they are now,
+#     on scenes not entered yet as the campaign places them) and every op that could give it is dead;
+#   * an op (``set_flag`` true / ``give_item``) is dead when it is a reward of a blocked quest, its condition is
+#     dead, or it has been spent (a once-trigger that fired, an interaction whose ops every placement already
+#     granted, a quest already done). A condition is dead when it needs a blocked quest done/active, a dead flag,
+#     a dead item (``has_item``) or only dead items of a group (``has_item_in_group``), or the absence of a flag
+#     that is set and nothing clears. Flags no op ever sets stay as they are;
 #   * an ending (terminal scene: role terminal or an outcome — victory, defeat or neutral) is reachable when a walk
-#     over the transitions whose conditions are not dead leads from the current scene to it. Items, stats, checks and
+#     over the transitions whose conditions are not dead leads from the current scene to it. Stats, checks and
 #     fights count as possible (the GM is not overruled on an undecided fact).
 # The failure is refused (``quest_required_for_ending``) only when an ending is reachable now and would not be after
 # it. A campaign that authors an alternative or a defeat ending for that failure (a transition that does not need
-# the quest, or one gated by a flag the failure path still sets) keeps the failure allowed.
+# the quest, a key really lying in a chest, a second giver) keeps the failure allowed.
+#
+# The consequence model is the one the validator's search applies (validate._Model.apply_ops): a completed quest
+# hands over its ``rewards``; ``give_item`` adds the item (a group gift: any member), ``set_flag`` sets / clears.
 
-def _flag_index(ctx: "EngineContext") -> tuple[dict[str, list[tuple[Condition, str | None]]], set[str]]:
-    """flag -> [(condition, reward-of-quest or None)] for every op that sets it true; flags some op sets false."""
+_Src = tuple[Condition, "str | None", bool]          # (condition, reward-of-quest or None, spent)
+
+
+def _producers(pt: "Playthrough", ctx: "EngineContext") -> tuple[dict[str, list[_Src]], dict[str, list[_Src]], set[str]]:
+    """flag -> sources that set it true; item -> sources that give it; flags some op sets false."""
     v = ctx.version
-    setters: dict[str, list[tuple[Condition, str | None]]] = {}
+    cat = ctx.catalog
+    flags: dict[str, list[_Src]] = {}
+    items: dict[str, list[_Src]] = {}
     cleared: set[str] = set()
     empty = Condition()
 
-    def add(ops: Any, cond: Condition, reward_of: str | None = None) -> None:
+    def gift_items(op: Any) -> list[str]:
+        if op.item:
+            return [op.item] if op.item in cat.defs else []
+        if op.group and isinstance(cat.defs.get(op.group), GroupDef):
+            return list(cat.group_members(op.group))
+        return []
+
+    def add(ops: Any, cond: Condition, reward_of: str | None = None, spent: bool = False) -> None:
         for op in ops:
-            if getattr(op, "op", None) == "set_flag":
+            kind = getattr(op, "op", None)
+            if kind == "set_flag":
                 if op.value:
-                    setters.setdefault(op.flag, []).append((cond, reward_of))
+                    flags.setdefault(op.flag, []).append((cond, reward_of, spent))
                 else:
                     cleared.add(op.flag)
+            elif kind == "give_item":
+                for it in gift_items(op):
+                    items.setdefault(it, []).append((cond, reward_of, spent))
 
+    fired = (pt.world.get("triggers") or {}).get("fired") or {}
     for sc in v.campaign.scenes:
         for t in sc.triggers:
-            add(t.ops, t.condition)
-    for d in ctx.catalog.defs.values():
+            add(t.ops, t.condition, spent=bool(t.once and fired.get(f"{sc.id}:{t.id}")))
+    placed: dict[str, list[tuple[str, str]]] = {}          # object def -> [(scene, placement id)]
+    for sc in v.campaign.scenes:
+        for pl in _scene_placements(ctx, sc):
+            placed.setdefault(pl.ref, []).append((sc.id, pl.id))
+    for d in cat.defs.values():
         if isinstance(d, WorldObjectDef):
-            for it in d.interactions:
-                add(it.ops, it.condition)
+            for idx, it in enumerate(d.interactions):
+                spots = placed.get(d.id, [])
+                spent = not spots or all(_interaction_spent(pt, sid, pid, idx) for sid, pid in spots)
+                add(it.ops, it.condition, spent=spent)
         elif isinstance(d, DialogueDef):
             for n in d.nodes:
                 for o in n.options:
                     add(o.ops, o.condition)
                     add(o.fail_ops, o.condition)
         elif isinstance(d, QuestDef):
-            add(d.rewards, empty, d.id)
+            add(d.rewards, empty, d.id, spent=(pt.quests.get(d.id) or {}).get("status") == "done")
         elif isinstance(d, EventDef):
             add(d.ops, empty)
-    return setters, cleared
+    return flags, items, cleared
+
+
+def _scene_placements(ctx: "EngineContext", sc: Any) -> list[Any]:
+    try:
+        m = ctx.map_for(sc)
+    except Exception:  # noqa: BLE001 - an unpinned map has no objects to count
+        m = None
+    return list(m.objects if m else []) + list(sc.placements)
+
+
+def _interaction_spent(pt: "Playthrough", sid: str, pid: str, idx: int) -> bool:
+    ss = pt.scenes.get(sid)
+    if ss is None or not ss.entered:
+        return False
+    obj = ss.objects.get(pid)
+    return obj is None or obj.removed or idx in obj.used_ops
+
+
+def _items_in_reach(pt: "Playthrough", ctx: "EngineContext") -> set[str]:
+    """Items a hero holds or can still pick up / take out of something in the world (F17)."""
+    cat = ctx.catalog
+    out: set[str] = set()
+    for c in pt.characters.values():
+        if c.side == "hero":
+            out.update(c.inventory)
+            out.update(x for x in c.equipped.values() if x)
+    for sc in ctx.version.campaign.scenes:
+        ss = pt.scenes.get(sc.id)
+        if ss is not None and ss.entered:
+            for obj in ss.objects.values():
+                if obj.removed:
+                    continue
+                d = cat.defs.get(obj.ref)
+                if obj.kind == "loose" or (isinstance(d, WorldObjectDef) and d.portable):
+                    out.add(obj.ref)
+                out.update(obj.contents)
+            continue
+        for pl in _scene_placements(ctx, sc):
+            d = cat.defs.get(pl.ref)
+            if d is None:
+                continue
+            if d.kind in ("item", "consumable", "weapon", "gear", "tool") or getattr(d, "portable", False):
+                out.add(pl.ref)
+            out.update(pl.contents)
+    return out
 
 
 def _ending_reachable(pt: "Playthrough", ctx: "EngineContext", lost: set[str]) -> bool:
+    """Forward closure of what can still come true (F17: a least fixpoint, so a cycle — a flag that needs the key
+    that needs the flag — never keeps itself alive), then a walk over the transitions whose condition can hold."""
     camp = ctx.version.campaign
+    cat = ctx.catalog
     terminal = {sc.id for sc in camp.scenes if sc.role == "terminal" or sc.outcome is not None}
-    setters, cleared = _flag_index(ctx)
+    flag_src, item_src, cleared = _producers(pt, ctx)
     status = {qid: q.get("status") for qid, q in pt.quests.items()}
     blocked = {qid for qid, st in status.items() if st in ("failed", "abandoned")} | set(lost)
-    dead: set[str] = set()
+    flags = {f for f, on in pt.flags.items() if on} | {f for f in _read_flags(ctx) if f not in flag_src}
+    items = _items_in_reach(pt, ctx)
+    done = {qid for qid, st in status.items() if st == "done"}
 
-    def cond_dead(c: Condition) -> bool:
-        if c.quest_done and status.get(c.quest_done) != "done" and c.quest_done in blocked:
-            return True
+    def members(gid: str | None) -> list[str]:
+        return list(cat.group_members(gid)) if gid and isinstance(cat.defs.get(gid), GroupDef) else []
+
+    def cond_ok(c: Condition) -> bool:
+        if c.quest_done and c.quest_done not in done:
+            return False
         if c.quest_active and c.quest_active in blocked:
-            return True
-        if c.flag and c.flag in dead:
-            return True
-        return bool(c.flag_absent and pt.flags.get(c.flag_absent) and c.flag_absent not in cleared)
+            return False
+        if c.flag and c.flag not in flags:
+            return False
+        if c.has_item and c.has_item not in items:
+            return False
+        if c.has_item_in_group and not any(m in items for m in members(c.has_item_in_group)):
+            return False
+        return not (c.flag_absent and pt.flags.get(c.flag_absent) and c.flag_absent not in cleared)
+
+    def src_ok(src: _Src) -> bool:
+        c, rq, spent = src
+        return not spent and (rq is None or rq in done) and cond_ok(c)
+
+    def objective_ok(d: QuestDef) -> bool:
+        o = d.objective
+        if o.type == "flag":
+            return bool(o.flag) and o.flag in flags
+        if o.type == "quest":
+            return bool(o.target) and o.target in done
+        if o.type in ("collect", "deliver", "use_item"):
+            targets = ([o.target] if o.target else []) + members(o.group)
+            return not targets or any(t in items for t in targets)
+        return True              # fights, visits, talks, real-world challenges: undecided facts count as possible
 
     grew = True
     while grew:
         grew = False
-        for qid, d in ctx.catalog.defs.items():
-            if not isinstance(d, QuestDef) or qid in blocked or status.get(qid) == "done":
-                continue
-            o = d.objective
-            if (o.type == "flag" and o.flag in dead) or (o.type == "quest" and o.target in blocked):
-                blocked.add(qid)
+        for qid, d in cat.defs.items():
+            if isinstance(d, QuestDef) and qid not in done and qid not in blocked and objective_ok(d):
+                done.add(qid)
                 grew = True
-        for flag, srcs in setters.items():
-            if flag in dead or pt.flags.get(flag):
-                continue
-            if all((rq is not None and rq in blocked and status.get(rq) != "done") or cond_dead(c) for c, rq in srcs):
-                dead.add(flag)
+        for flag, srcs in flag_src.items():
+            if flag not in flags and any(src_ok(x) for x in srcs):
+                flags.add(flag)
+                grew = True
+        for item, srcs in item_src.items():
+            if item not in items and any(src_ok(x) for x in srcs):
+                items.add(item)
                 grew = True
     start = pt.scene or camp.start_scene
     if start is None:
@@ -444,13 +547,41 @@ def _ending_reachable(pt: "Playthrough", ctx: "EngineContext", lost: set[str]) -
         if cur in terminal:
             return True
         for t in camp.transitions:
-            if cond_dead(t.condition):
+            if not cond_ok(t.condition):
                 continue
             for a, b in ((t.from_scene, t.to_scene), (t.to_scene, t.from_scene) if t.two_way else (None, None)):
                 if a == cur and b is not None and b not in seen:
                     seen.add(b)
                     todo.append(b)
     return False
+
+
+def _read_flags(ctx: "EngineContext") -> set[str]:
+    """Every flag a condition or an objective reads (a flag no op ever sets stays as the GM / story leaves it:
+    it is not judged impossible — the pre-F17 rule)."""
+    out: set[str] = set()
+
+    def c(cond: Condition) -> None:
+        if cond.flag:
+            out.add(cond.flag)
+
+    v = ctx.version
+    for t in v.campaign.transitions:
+        c(t.condition)
+    for sc in v.campaign.scenes:
+        for t in sc.triggers:
+            c(t.condition)
+    for d in ctx.catalog.defs.values():
+        if isinstance(d, QuestDef) and d.objective.flag:
+            out.add(d.objective.flag)
+        elif isinstance(d, WorldObjectDef):
+            for it in d.interactions:
+                c(it.condition)
+        elif isinstance(d, DialogueDef):
+            for n in d.nodes:
+                for o in n.options:
+                    c(o.condition)
+    return out
 
 
 def ending_blocker(pt: "Playthrough", ctx: "EngineContext", qid: str) -> str | None:

@@ -20,9 +20,10 @@ fight where NEITHER can ever reach the other is a stand-off (the engine then doe
 from __future__ import annotations
 
 from collections import deque
-from typing import Callable, Iterable
+from typing import Any, Callable, Iterable
 
-from app.game.catalog import AbilityDef, Catalog, ConsumableDef, EnemyDef, NpcDef, WeaponDef, WorldObjectDef
+from app.game.catalog import (AbilityDef, Catalog, ConsumableDef, EnemyDef, GroupDef, NpcDef, WeaponDef,
+                              WorldObjectDef)
 
 Cell = tuple[int, int]
 
@@ -35,14 +36,54 @@ def _steps(adjacency: str) -> tuple[tuple[int, int], ...]:
     return _ORTHO + _DIAG if adjacency == "chebyshev" else _ORTHO
 
 
-def may_stop_blocking(d: WorldObjectDef, state: str | None) -> bool:
-    """True when the object does not block now or can be made not to block (a reachable non-blocking state through
-    one of its interactions, or it can be carried away)."""
-    if not d.blocks_movement.get(state or d.initial_state, False):
+def may_stop_blocking(d: WorldObjectDef, state: str | None, can: Callable[[Any], bool] | None = None) -> bool:
+    """True when the object does not block now or can be made not to block (it can be carried away, or a
+    non-blocking state is reachable through its interactions).
+
+    ``can`` (F16, re-audit of 5b9ff77): whether an interaction's requirements can be met (its key group, its
+    ``has_item`` condition, a required tool). With it, only a chain of possible interactions from the CURRENT state
+    counts — a door only an absent key unlocks stays a wall. Without it, the older permissive rule (any interaction
+    to a non-blocking state)."""
+    cur = state or d.initial_state
+    if not d.blocks_movement.get(cur, False):
         return True
     if d.portable:
         return True
-    return any(it.to_state is not None and not d.blocks_movement.get(it.to_state, False) for it in d.interactions)
+    if can is None:
+        return any(it.to_state is not None and not d.blocks_movement.get(it.to_state, False) for it in d.interactions)
+    seen, todo = {cur}, [cur]
+    while todo:
+        st = todo.pop()
+        for it in d.interactions:
+            if (it.from_states and st not in it.from_states) or it.to_state is None or it.to_state in seen:
+                continue
+            if not can(it):
+                continue
+            if not d.blocks_movement.get(it.to_state, False):
+                return True
+            seen.add(it.to_state)
+            todo.append(it.to_state)
+    return False
+
+
+def interaction_possible(it: Any, items: set[str], catalog: Catalog, group: str | None) -> bool:
+    """F16: can an interaction be performed by someone holding ``items``? Its key group (``group``: the
+    placement override already resolved), its ``has_item`` / ``has_item_in_group`` condition and a required tool
+    must be covered; checks, stats, flags and quests count as possible (undecided facts)."""
+    def any_of(gid: str | None) -> bool:
+        if not gid or not isinstance(catalog.defs.get(gid), GroupDef):
+            return False
+        return any(m in items for m in catalog.group_members(gid))
+
+    if group and not any_of(group):
+        return False
+    c = it.condition
+    if c.has_item and c.has_item not in items:
+        return False
+    if c.has_item_in_group and not any_of(c.has_item_in_group):
+        return False
+    ck = it.check
+    return not (ck is not None and ck.tool_required and ck.tool_group and not any_of(ck.tool_group))
 
 
 def flood(cols: int, rows: int, mask: list[str], adjacency: str, starts: Iterable[Cell],

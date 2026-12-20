@@ -1349,6 +1349,16 @@ class _Model:
                 key = "@enc:" + op.encounter          # '@' never occurs in a definition id
                 w.inv[key] = w.inv.get(key, 0) + 1
 
+    def complete_quest(self, qid: str, w: _W) -> None:
+        """F18: a completed quest hands over its rewards — the engine's consequence (quests: rewards run through
+        effects.apply_ops when the objective is met). A reward that is not there (no op, an unknown item, an empty
+        group) gives nothing; a quest the search never completes gives nothing either."""
+        w.qd.add(qid)
+        b, q = self.quests[qid]
+        rewards = [op for op in q.rewards if op.op != "give_item" or (op.item and op.item in self.cat.defs)
+                   or (op.group and self.members(op.group))]
+        self.apply_ops(rewards, w, getattr(b, "scene", None))
+
     def defeat_sources(self, targets: set[str], w: _W, region: dict[str, set[Cell]]) -> int:
         """Distinct characters of a target definition that can be fought now (engine counts their deaths):
         accessible enemy/NPC placements, members of accessible encounter placements, spawned encounters."""
@@ -1476,10 +1486,10 @@ class _Model:
                     changed = True
             for qid in sorted(self.quests):
                 if qid in w.qa and qid not in w.qd and self.objective_met(qid, w, region):
-                    if qid in self.neg_quests:
+                    if qid in self.neg_quests or self.nonmono(self.quests[qid][1].rewards):
                         branches.append(("quest", qid))
                         continue
-                    w.qd.add(qid)
+                    self.complete_quest(qid, w)
                     changed = True
             if changed:
                 use_checks = False
@@ -1620,7 +1630,7 @@ class _Model:
             w.taken.add(br[1])
             self.apply_ops(br[2], w, br[1][1])      # keys ("d"|"t", scene, ...)
         elif kind == "quest":
-            w.qd.add(br[1])
+            self.complete_quest(br[1], w)
 
     def anchor(self, region: dict[str, set[Cell]]) -> tuple:
         sid = min(region)
@@ -1984,6 +1994,15 @@ def _out_of_reach_enemies(c: Campaign, maps: dict[str, MapDef], catalog: Catalog
             required_targets.add(q.objective.target)
     lost: dict[str, list[tuple[str, str]]] = {}
     reached: set[str] = set()
+    # F16: a blocker opens only with what the campaign can give at all (its key group, has_item, required tool)
+    have = _obtainable_items(c, maps, found, catalog)
+
+    def group_for(p, d, it):          # engine._group_for: the placement override of unlock/open groups
+        if getattr(p, "open_group", None) and it.action in ("unlock", "open"):
+            if it.open_group is not None or not any(x.open_group for x in d.interactions):
+                return p.open_group
+        return it.open_group
+
     for s in c.scenes:
         m = maps.get(map_key(s.map_id, s.map_version))
         if m is None or m.grid is None:
@@ -1992,7 +2011,8 @@ def _out_of_reach_enemies(c: Campaign, maps: dict[str, MapDef], catalog: Catalog
         solid = set()
         for p in eff:
             d = catalog.defs.get(p.ref)
-            if p.cell is not None and isinstance(d, WorldObjectDef) and not reach.may_stop_blocking(d, p.state):
+            if p.cell is not None and isinstance(d, WorldObjectDef) and not reach.may_stop_blocking(
+                    d, p.state, lambda it, p=p, d=d: reach.interaction_possible(it, have, catalog, group_for(p, d, it))):
                 solid.add((p.cell.x, p.cell.y))
         starts = [(pt.cell.x, pt.cell.y) for pt in m.points if pt.cell is not None]
         if not starts:

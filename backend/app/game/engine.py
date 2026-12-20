@@ -1109,16 +1109,26 @@ def _in_reach(tx: Tx, foes: list[Character]) -> set[str]:
     if m.grid is None or not heroes:
         return {f.id for f in foes}         # no geometry to judge (or nobody to hold): everything is "here"
     cat = tx.ctx.catalog
-    solid: set[tuple[int, int]] = set()
-    for obj in tx.scene_state().objects.values():
-        d = cat.defs.get(obj.ref)
-        if (obj.kind == "world_object" and not obj.removed and obj.x is not None and obj.y is not None
-                and isinstance(d, WorldObjectDef) and not reach.may_stop_blocking(d, obj.state)):
-            solid.add((obj.x, obj.y))
     cols, rows, adj = m.grid.cols, m.grid.rows, tx.adjacency()
-    h_cells = reach.flood(cols, rows, m.blocked, adj, [h.pos.cell() for h in heroes],  # type: ignore[misc]
-                          solid.__contains__)
+    objs = [o for o in tx.scene_state().objects.values() if not o.removed and o.x is not None and o.y is not None]
+    # F16: a blocker counts as passable only when the party can meet what opening it needs — with the items it
+    # holds or can pick up in the area it can walk to (grown until stable: a key behind a door it opens counts)
+    items: set[str] = {r for h in heroes for r in _owned(h)}
+    while True:
+        solid: set[tuple[int, int]] = set()
+        for obj in objs:
+            d = cat.defs.get(obj.ref)
+            if obj.kind == "world_object" and isinstance(d, WorldObjectDef) and not reach.may_stop_blocking(
+                    d, obj.state, lambda it, o=obj, d=d: reach.interaction_possible(it, items, cat, _group_for(o, d, it))):
+                solid.add((obj.x, obj.y))
+        h_cells = reach.flood(cols, rows, m.blocked, adj, [h.pos.cell() for h in heroes],  # type: ignore[misc]
+                              solid.__contains__)
+        near = _items_near(tx, objs, h_cells, adj)
+        if near <= items:
+            break
+        items |= near
     unarmed = combat_mod.unarmed(tx).range
+    # ranges: what the heroes carry (a weapon still on the floor is not a strike yet — the F08 rule)
     h_range = max(reach.refs_range(cat, [*_owned(h), *h.abilities], unarmed) for h in heroes)
     out: set[str] = set()
     regions: list[set[tuple[int, int]]] = []
@@ -1136,6 +1146,35 @@ def _in_reach(tx: Tx, foes: list[Character]) -> set[str]:
             regions.append(reg)
         if reach.sides_meet(cols, rows, adj, h_cells, h_range, reg, reach.foe_range(cat, f.ref, f.abilities)):
             out.add(f.id)
+    return out
+
+
+def _items_near(tx: Tx, objs: list[ObjectState], cells: set[tuple[int, int]], adj: str) -> set[str]:
+    """F16: what the party can pick up or take out of something in the area it walks (a loose item or a portable
+    object on a walkable cell, the contents of an object it can stand next to, the gifts of an interaction of such
+    an object not granted yet)."""
+    cat = tx.ctx.catalog
+    steps = ((0, 0), (0, -1), (1, 0), (0, 1), (-1, 0)) + (((1, -1), (1, 1), (-1, 1), (-1, -1)) if adj == "chebyshev" else ())
+    out: set[str] = set()
+    for obj in objs:
+        c = (obj.x, obj.y)
+        if not any((c[0] + dx, c[1] + dy) in cells for dx, dy in steps):
+            continue
+        d = cat.defs.get(obj.ref)
+        if obj.kind == "loose" or (isinstance(d, WorldObjectDef) and d.portable):
+            if c in cells or obj.kind != "loose":
+                out.add(obj.ref)
+        out.update(obj.contents)
+        if isinstance(d, WorldObjectDef):
+            for idx, it in enumerate(d.interactions):
+                if idx in obj.used_ops:
+                    continue
+                for op in it.ops:
+                    if getattr(op, "op", None) == "give_item":
+                        if op.item:
+                            out.add(op.item)
+                        elif op.group and op.group in cat.defs:
+                            out.update(cat.group_members(op.group))
     return out
 
 
