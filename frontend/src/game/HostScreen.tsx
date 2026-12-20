@@ -38,7 +38,7 @@ export function HostScreen({ pid, g }: { pid: string; g: GameHandle }) {
     <div className={`g-host${clean ? ' clean' : ''}`} data-testid="host-screen" data-clean={clean ? '1' : '0'}>
       <main className="g-field" aria-label={t('play.field')}>
         <h1 className="g-sr">{title ?? view.scene?.name ?? t('host.panel')}</h1>
-        <PublicField view={view} pid={pid} testId="field" />
+        <PublicField view={view} pid={pid} testId="field" logs={g.logs} logEpoch={g.logCursor.epoch} />
         {clean && (
           <button className={`host-tools${waiting ? ' waiting' : ''}`} onClick={() => patchLocal({ host_clean: false })} data-testid="host-tools"
             title={t('host.tools')} aria-label={waiting ? t('host.tools_waiting') : t('host.tools')}>

@@ -39,7 +39,7 @@ export function SoloScreen({ pid, g }: { pid: string; g: GameHandle }) {
   return (
     <div className="g-solo" data-testid="solo-screen">
       <main className="g-field" aria-label={t('play.field')}>
-        <PublicField view={view} pid={pid} testId="field" onCell={(x, y) => setSel({ x, y })} />
+        <PublicField view={view} pid={pid} testId="field" onCell={(x, y) => setSel({ x, y })} logs={g.logs} logEpoch={g.logCursor.epoch} />
       </main>
       <aside className="g-side-panel" aria-label={t('play.hero_panel')}>
         <PlayerPanel g={g} layout="side" sel={sel} setSel={setSel} title={title}

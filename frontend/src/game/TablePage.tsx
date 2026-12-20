@@ -9,11 +9,12 @@ import { useEffect, useState } from 'react';
 import { useT } from '../i18n';
 import { Board } from './Board';
 import { ProjectorTable } from './CalibratedTable';
-import { FieldEvent, gridHiddenFor, HighlightMarks, isPhysical, useEventEffects, useFigureHighlights, useTableSettings } from './PublicField';
+import { bigEvent, FieldEvent, gridHiddenFor, HighlightMarks, isPhysical, useEventEffects, useFigureHighlights, useTableSettings } from './PublicField';
 import { useGameSfx } from './sfx';
 import { loadTableSettings } from './settings';
 import { useGame } from './useGame';
 import { useNarrationVoice, useSpeechLine } from './useNarrationVoice';
+import { PublicRolls } from './publicRolls';
 import './game.css';
 
 export function TablePage({ pid }: { pid: string }) {
@@ -53,6 +54,7 @@ export function TablePage({ pid }: { pid: string }) {
       {blackout && <div className="g-blackout" data-testid="table-blackout" />}
       {!blackout && <HighlightMarks lit={lit} testId="table" />}
       {!blackout && view && <FieldEvent view={view} testId="table" />}
+      {!blackout && view && !bigEvent(view) && <PublicRolls view={view} logs={g.logs} epoch={g.logCursor.epoch} testId="table-roll" />}
       {!view && <div className="g-table-wait">{g.live === 'offline' ? t('table.offline') : t('table.waiting')}</div>}
       {g.live === 'offline' && view && <div className="g-table-offline" title={t('table.offline')} />}
     </div>

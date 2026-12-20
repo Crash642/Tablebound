@@ -15,7 +15,8 @@ import { useT } from '../i18n';
 import { play } from './api';
 import { Board, type Highlight } from './Board';
 import { loadTableSettings, patchTableSettings, type TableSettings } from './settings';
-import type { GameView } from './types';
+import { PublicRolls } from './publicRolls';
+import type { GameView, LogEntry } from './types';
 
 const LOCAL_EVENT = 'tb-table-settings';
 
@@ -181,8 +182,10 @@ export function FieldEvent({ view, testId }: { view: GameView; testId: string })
   );
 }
 
-export function PublicField({ view, pid, testId = 'field', onCell, onDrawn, boardTestId }: {
+export function PublicField({ view, pid, testId = 'field', onCell, onDrawn, boardTestId, logs, logEpoch }: {
   view: GameView; pid: string; testId?: string; boardTestId?: string;
+  /** the log entries this screen received: the public roll animation shows the open checks among them */
+  logs?: LogEntry[]; logEpoch?: number;
   onCell?: (x: number, y: number) => void; onDrawn?: (c: HTMLCanvasElement) => void;
 }) {
   const physical = isPhysical(view);
@@ -193,6 +196,7 @@ export function PublicField({ view, pid, testId = 'field', onCell, onDrawn, boar
     <div className="pf" data-testid={testId} data-figures={physical ? 'physical' : 'virtual'} data-pid={pid}>
       <Board view={view} publicMode hideHeroes={physical} highlights={lit} gridHidden={gridHiddenFor(view)} onCell={onCell} testId={boardTestId ?? `${testId}-board`} onDrawn={onDrawn} />
       <FieldEvent view={view} testId={testId} />
+      {logs && !bigEvent(view) && <PublicRolls view={view} logs={logs} epoch={logEpoch} testId={`${testId}-roll`} />}
       <HighlightMarks lit={lit} testId={testId} />
     </div>
   );
