@@ -1,13 +1,16 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { SHOTS } from './helpers';
+import { analyseFrames, publishCampaign, SHOTS, startFrameSampler, stopFrameSampler } from './helpers';
 
 /**
  * D0 «Northern Lights with the open book» (shared/DECISIONS.md, 20 Dec 2026). Runs after a0-empty-menu (the empty
  * state) and makes real saves of the built-in campaigns through the store (start command, save-and-finish):
- * - the light page: the picture of the scene the party stands in, name, short description, location, every hero with
- *   their class, date and time; a drawn cover when the picture does not load;
+ * - the light page: a framed plate with the illustration the server assigned (0.3.2: an explicit scene/campaign
+ *   illustration, never a map background — the built-in stories have none, so the neutral northern frame), name,
+ *   short description, location, every hero with their class, date and time; the neutral frame when it does not load;
+ * - 0.3.2 owner's remark 2: no painted frame of «Загрузка…», of a dark page without «Продолжить», or of another
+ *   picture between the ready menu and its steps — normal speed, held answers released in any order, an error;
  * - the dark page: continue / other saves / start / workshop / settings / exit, the first command focused, arrows move;
  * - the composition scales as one: at every window size and Windows scale no command or line leaves its page or the
  *   window, nothing scrolls sideways; a narrow window stacks the pages; RU and EN.
@@ -42,6 +45,37 @@ async function settings(request: APIRequestContext, patch: (s: Record<string, an
   expect((await request.put('/api/settings', { data: s })).status()).toBe(200);
 }
 
+/** The saves answer as if the server had assigned `image` to the newest save (the UI side of the cover contract). */
+async function withCover(page: Page, image: string) {
+  await page.route('**/api/v2/saves', async (route) => {
+    const r = await route.fetch();
+    const list = await r.json();
+    const arr = Array.isArray(list) ? list : list.saves;
+    arr.sort((a: { saved_at?: string }, b: { saved_at?: string }) => (b.saved_at ?? '').localeCompare(a.saved_at ?? ''));
+    if (arr[0]) arr[0].image = image;
+    await route.fulfill({ response: r, json: list });
+  });
+}
+const ART = resolve(import.meta.dirname, '../../frontend/src/app/menu/menu-empty-cover.webp');
+
+/** The plate's box, and what it may not touch: the page's edges, the title, the text lines. */
+async function plate(page: Page) {
+  return page.evaluate(() => {
+    const r = (el: Element) => { const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
+    const pic = document.querySelector('[data-testid=last-save-picture]')!, pg = document.querySelector('.tb-page-light')!;
+    const cs = getComputedStyle(pic);
+    const hits: string[] = [];
+    const a = pic.getBoundingClientRect();
+    for (const el of document.querySelectorAll('.tb-page-light .tb-page-title, .tb-page-light .tb-page-text, .tb-page-light .tb-page-line')) {
+      const b = el.getBoundingClientRect();
+      if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5) hits.push(el.textContent?.slice(0, 20) ?? '');
+    }
+    const p = pg.getBoundingClientRect();
+    return { box: r(pic), page: r(pg), inside: a.left >= p.left - 0.5 && a.right <= p.right + 0.5 && a.top >= p.top - 0.5 && a.bottom <= p.bottom + 0.5,
+      overlaps: hits, mask: cs.maskImage === 'none' || cs.maskImage === '' ? 'none' : cs.maskImage, shadow: cs.boxShadow };
+  });
+}
+
 /** Every command's text stays inside its button, every button and line inside its page and the window. */
 async function layoutProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -74,8 +108,10 @@ test('D0 book: one save — picture, name, description, location, hero and class
   await expect(page.getByTestId('last-save-heroes')).toHaveText('Ирма · Воин');
   await expect(page.getByTestId('last-save-when')).toHaveText(/\d{1,2} декабря \d{4}, \d{2}:\d{2}/);
   const pic = page.getByTestId('last-save-picture');
-  await expect(pic).toHaveAttribute('data-kind', 'scene');                         // the entered scene's real picture
+  // 0.3.2: the built-in story assigns no illustration — the neutral northern frame, never the street map's background
+  await expect(pic).toHaveAttribute('data-kind', 'neutral');
   await expect.poll(() => pic.locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  expect(await pic.locator('img').getAttribute('src')).toContain('menu-cover-north');
   await expect(page.getByTestId('continue')).toBeFocused();
   const n1 = await saveCount(request);                                             // only one save: nothing else to open
   if (n1 < 2) await expect(page.getByTestId('other-saves')).toBeDisabled();
@@ -125,7 +161,7 @@ test('D0 book: the composition scales as one at every window size and Windows sc
   }
 });
 
-test('D0 book: English; a picture that does not load falls back to the drawn cover; reduced motion stills the glow', async ({ page, request }) => {
+test('D0 book: English; an assigned picture that does not load falls back to the neutral frame; reduced motion stills the glow', async ({ page, request }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await settings(request, (s) => { s.language = 'en'; });
   try {
@@ -137,14 +173,153 @@ test('D0 book: English; a picture that does not load falls back to the drawn cov
   } finally {
     await settings(request, (s) => { s.language = 'ru'; });
   }
-  await page.route('**/api/v2/media/**', (r) => r.fulfill({ status: 404, body: '' }));
+  // an assigned illustration that fails to load: the neutral frame in the same place
+  await withCover(page, 'art.e2e.missing');
+  await page.route('**/api/v2/media/art.e2e.missing', (r) => r.fulfill({ status: 404, body: '' }));
   await page.goto('/');
-  await expect(page.getByTestId('last-save-picture')).toHaveAttribute('data-kind', 'drawn');
-  await expect(page.getByTestId('last-save-picture').locator('svg')).toBeVisible();
-  await page.unroute('**/api/v2/media/**');
+  await expect(page.getByTestId('last-save-picture')).toHaveAttribute('data-kind', 'neutral');
+  await expect.poll(() => page.getByTestId('last-save-picture').locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  await page.unrouteAll();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   for (const sel of ['.tb-aurora.a1', '.tb-aurora.a2', '.tb-firelight']) {
     expect(await page.locator(sel).evaluate((e) => getComputedStyle(e).animationName), sel).toBe('none');
   }
+});
+
+test('0.3.2 cover: both built-in stories and a user story without art get the neutral frame; a loading map scheme is never framed; an assigned illustration shows, a failing one falls back', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const media: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('/api/v2/media/')) media.push(new URL(r.url()).pathname); });
+  const shown: Record<string, unknown> = {};
+  for (const [campaign, heroes] of [['shadow_kingdom', 1], ['witches', 3]] as const) {
+    await save(request, campaign, heroes);
+    await page.goto('/');
+    await expect(page.getByTestId('last-save-picture')).toHaveAttribute('data-kind', 'neutral');
+    shown[campaign] = await plate(page);
+  }
+  // the street and fair map backgrounds load fine (HTTP 200) — and still never reach the plate
+  for (const id of ['sk.map.street.bg', 'wt.map.fair.bg']) expect((await request.get(`/api/v2/media/${id}`)).status()).toBe(200);
+  expect(media.filter((m) => /\.map\./.test(m)), 'no map background requested by the menu').toEqual([]);
+  // a story of the user's own, without an illustration
+  const own = await publishCampaign(request, 'coverless');
+  const p = await (await request.post('/api/v2/playthroughs', { data: { campaign_id: own.id, version: 1, mode: 'solo', setup: {} } })).json();
+  const st = await request.post(`/api/v2/playthroughs/${p.id}/commands`, { data: { command_id: `cv${Date.now()}`, type: 'start', expected_revision: 0,
+    payload: { heroes: [{ id: 'h1', name: 'Ирма', template_id: 'hero_template.guardian.bulwark' }] } } });
+  expect((await st.json()).status, await st.text()).toBe('committed');
+  expect((await request.post(`/api/v2/playthroughs/${p.id}/save-and-finish`, { data: {} })).status()).toBe(200);
+  await page.goto('/');
+  await expect(page.getByTestId('last-save')).toContainText(own.name);
+  await expect(page.getByTestId('last-save-picture')).toHaveAttribute('data-kind', 'neutral');
+  shown.own = await plate(page);
+  // an assigned illustration (the server's choice, here answered for the UI) shows in the very same place
+  await withCover(page, 'art.e2e.cover');
+  await page.route('**/api/v2/media/art.e2e.cover', (r) => r.fulfill({ path: ART, contentType: 'image/webp' }));
+  await page.goto('/');
+  await expect(page.getByTestId('last-save-picture')).toHaveAttribute('data-kind', 'illustration');
+  await expect.poll(() => page.getByTestId('last-save-picture').locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  shown.illustration = await plate(page);
+  await snap(page, 'd0-book-cover-illustration-1366x768');
+  await page.unrouteAll();
+  // the plate: inside the light page, over no text, no edge mask, no dark halo; the same box for every kind and save
+  const boxes = Object.entries(shown) as [string, Awaited<ReturnType<typeof plate>>][];
+  for (const [k, v] of boxes) {
+    expect(v.inside, `${k}: inside the page`).toBe(true);
+    expect(v.overlaps, `${k}: over no text`).toEqual([]);
+    expect(v.mask, `${k}: no edge mask`).toBe('none');
+    expect(v.shadow, `${k}: no dark halo`).not.toMatch(/rgba?\(0, 0, 0/);
+  }
+  const [w0, h0] = [boxes[0][1].box.w, boxes[0][1].box.h];
+  for (const [k, v] of boxes) expect([Math.round(v.box.w), Math.round(v.box.h)], `${k}: the same plate`).toEqual([Math.round(w0), Math.round(h0)]);
+  await snap(page, 'd0-book-cover-neutral-1366x768');
+});
+
+test('0.3.2 no reset frame: steps open and close over the same book — normal speed, held answers in any order, an error, a real change', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await expect(page.getByTestId('continue')).toBeVisible();
+  await expect(page.getByTestId('main-menu')).toHaveAttribute('data-menu-state', 'ready');
+  const steps = async () => {
+    await page.getByTestId('menu-start').click();
+    await expect(page.getByTestId('mode-campaign')).toBeVisible();
+    await page.getByTestId('mode-campaign').click();
+    await expect(page.getByTestId('mode-no_gm')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.tb-modal')).toHaveCount(0);
+    await page.getByTestId('menu-settings').click();
+    await expect(page.locator('.tb-modal')).toBeVisible();
+    await page.getByTestId('modal-close').click();
+    await page.getByTestId('other-saves').click();
+    await expect(page.getByTestId('saves-modal')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.mouse.click(30, 300);                                       // the background
+    await page.locator('.tb-page-light').click();                         // the light page
+    await page.getByTestId('menu-start').click();
+    await page.getByTestId('mode-campaign').click();
+    await page.getByTestId('mode-no_gm').click();
+    await expect(page.getByTestId('catalog-list')).toBeVisible();
+    await page.goBack();
+    await page.goBack();
+    await page.goBack();
+    await expect(page.locator('.tb-modal')).toHaveCount(0);
+  };
+  // normal speed
+  await startFrameSampler(page);
+  await steps();
+  let r = analyseFrames(await stopFrameSampler(page));
+  expect(r.bad_frames, JSON.stringify({ base: r.base, bad: r.first_bad })).toBe(0);
+  expect(r.remounts, 'the book is never remounted').toBe(0);
+  // slow answers: every saves/catalog answer held, released later in reverse order
+  const held: (() => void)[] = [];
+  await page.route(/\/api\/v2\/(saves|catalog)$/, async (route) => { await new Promise<void>((g) => held.push(g)); await route.continue(); });
+  await startFrameSampler(page);
+  await page.getByTestId('menu-start').click();
+  await page.getByTestId('mode-campaign').click();
+  await page.getByTestId('mode-no_gm').click();
+  await page.waitForTimeout(400);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  for (const g of held.splice(0).reverse()) { g(); await page.waitForTimeout(80); }
+  await page.waitForTimeout(400);
+  r = analyseFrames(await stopFrameSampler(page));
+  expect(r.bad_frames, JSON.stringify({ base: r.base, bad: r.first_bad })).toBe(0);
+  await page.unrouteAll({ behavior: 'wait' });
+  // an error on refresh: the last good book stays (an error is never «no saves»)
+  await page.route(/\/api\/v2\/(saves|catalog)$/, (route) => route.fulfill({ status: 500, json: { code: 'boom', message: 'boom' } }));
+  await startFrameSampler(page);
+  await page.getByTestId('menu-start').click();
+  await page.getByTestId('mode-campaign').click();
+  await page.getByTestId('mode-no_gm').click();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  r = analyseFrames(await stopFrameSampler(page));
+  expect(r.bad_frames, JSON.stringify({ base: r.base, bad: r.first_bad })).toBe(0);
+  await expect(page.getByTestId('continue')).toBeVisible();
+  await expect(page.getByTestId('saves-empty')).toHaveCount(0);
+  await page.unrouteAll({ behavior: 'wait' });
+  // a real change: a new save appears while the player is in the Workshop; back in the menu the book changes ONCE,
+  // from the old consistent state to the new one, with no frame of «Загрузка…» between
+  const before = await page.getByTestId('last-save').locator('.tb-page-title').textContent();
+  await page.getByTestId('menu-workshop').click();
+  await expect(page.getByTestId('main-menu')).toHaveCount(0);
+  const next = before?.includes('Ведьмы') ? 'shadow_kingdom' : 'witches';
+  await save(request, next, 1);
+  await startFrameSampler(page);
+  await page.goBack();
+  await expect(page.getByTestId('last-save')).toContainText(next === 'witches' ? 'Ведьмы' : 'Царство теней');
+  const frames = (await stopFrameSampler(page)).filter((f) => f.menu);
+  expect(frames.filter((f) => f.wait), 'no «Загрузка…» frame on return').toEqual([]);
+  expect(frames.filter((f) => !f.cmds.startsWith('continue,other-saves')), 'continue and other saves never vanish').toEqual([]);
+  const titles = frames.map((f) => f.title).filter((t, i, a) => i === 0 || t !== a[i - 1]);
+  expect(titles.length, `one change: ${titles.join(' → ')}`).toBeLessThanOrEqual(2);
+});
+
+test('0.3.2 first start: one stable loading page, then the book; a failed first load says so instead of «no saves»', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.route('**/api/v2/saves', (route) => route.fulfill({ status: 500, json: { code: 'boom', message: 'boom' } }));
+  await page.goto('/');
+  await expect(page.getByTestId('saves-unreadable')).toBeVisible();
+  await expect(page.getByTestId('saves-empty')).toHaveCount(0);
+  await expect(page.getByTestId('continue')).toHaveCount(0);
+  await page.unrouteAll({ behavior: 'wait' });
 });

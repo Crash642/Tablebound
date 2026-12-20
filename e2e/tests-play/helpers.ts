@@ -140,3 +140,47 @@ export async function openSection(page: Page, k: 'hero' | 'items' | 'team' | 'qu
   if (tap) await tab.tap(); else await tab.click();
   await expect(page.getByTestId(`pp-screen-${k}`)).toBeVisible();
 }
+
+/**
+ * 0.3.2 owner's remark 2: a requestAnimationFrame sampler started on the stable root BEFORE the first input — every
+ * painted frame's menu state (book node identity, commands of the dark page, the light page's picture and title, a
+ * «Загрузка…» page, a bare game loader, the open step). A final screenshot after waiting cannot see a reset frame.
+ */
+export async function startFrameSampler(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { __tbFrames: unknown[]; __tbRun: boolean };
+    w.__tbFrames = [];
+    w.__tbRun = true;
+    const ids = new WeakMap<Element, number>();
+    let next = 1;
+    const idOf = (el: Element | null) => { if (!el) return 0; if (!ids.has(el)) ids.set(el, next++); return ids.get(el)!; };
+    const sample = () => {
+      const menu = document.querySelector('[data-testid=main-menu]');
+      const pic = document.querySelector<HTMLElement>('[data-testid=last-save-picture]');
+      const img = pic?.querySelector('img');
+      w.__tbFrames.push({
+        t: Math.round(performance.now()), path: location.pathname + location.search, menu: idOf(menu),
+        cmds: [...document.querySelectorAll<HTMLElement>('.tb-menu-nav [data-testid]')].map((e) => e.dataset.testid).join(','),
+        wait: !!document.querySelector('.tb-page-wait'), gload: !!document.querySelector('.g-loading'),
+        pic: pic ? `${pic.dataset.kind}:${img?.src ? new URL(img.src).pathname : 'drawn'}` : '',
+        title: document.querySelector('.tb-page-light .tb-page-title')?.textContent ?? '',
+        modal: document.querySelector('.tb-modal')?.getAttribute('data-testid') ?? '',
+      });
+      if (w.__tbRun) requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+}
+
+export interface MenuFrame { t: number; path: string; menu: number; cmds: string; wait: boolean; gload: boolean; pic: string; title: string; modal: string }
+export async function stopFrameSampler(page: Page): Promise<MenuFrame[]> {
+  return page.evaluate(() => { const w = window as unknown as { __tbFrames: MenuFrame[]; __tbRun: boolean }; w.__tbRun = false; return w.__tbFrames; });
+}
+
+export function analyseFrames(frames: MenuFrame[]) {
+  const base = frames[0];
+  const bad = frames.filter((f) => f.wait || f.gload || f.cmds !== base.cmds || f.pic !== base.pic || f.title !== base.title || !f.menu);
+  return { frames: frames.length, base: { cmds: base.cmds, pic: base.pic, title: base.title }, remounts: new Set(frames.map((f) => f.menu)).size - 1,
+    bad_frames: bad.length, wait_frames: frames.filter((f) => f.wait).length, cmd_changes: frames.filter((f) => f.cmds !== base.cmds).length,
+    pic_changes: frames.filter((f) => f.pic !== base.pic).length, first_bad: bad.slice(0, 4) };
+}

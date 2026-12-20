@@ -337,3 +337,163 @@ test('§8 atmosphere: mist and embers over the map move, take no click, keep the
     await ctx.close();
   }
 });
+
+// ---------------------------------------------------------------- 0.3.2 owner's remarks 3–5 (windows over the book)
+
+type Rect = { x: number; y: number; w: number; h: number };
+const meet = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+const SIZES: [number, number, number][] = [[1280, 720, 1], [1366, 768, 1], [1920, 1080, 1], [1141, 743, 1], [900, 700, 1], [1280, 720, 1.25], [1280, 720, 1.5], [390, 844, 1], [360, 640, 1]];
+
+async function toDetail(page: Page, name: string) {
+  await page.goto('/start?mode=no_gm');
+  await page.getByTestId('catalog-search').fill(name);
+  await page.getByTestId('catalog-list').locator('li', { hasText: name }).first().getByTestId('catalog-choose').click();
+  await expect(page.getByTestId('campaign-detail')).toBeVisible();
+  await page.evaluate(async () => { await document.fonts.ready; });
+}
+
+test('0.3.2 content card: the picture and the text are independent areas at every size and scale; long text wraps; actions reachable', async ({ browser }) => {
+  test.setTimeout(400_000);
+  for (const [width, height, deviceScaleFactor] of SIZES) {
+    const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor });
+    const page = await ctx.newPage();
+    // long strings: the real Ведьмы card with a very long name and premise answered for the UI
+    await page.route('**/api/v2/catalog', async (route) => {
+      const r = await route.fetch();
+      const list = await r.json();
+      for (const i of list) if (i.campaign_id === 'witches') { i.name = 'Ведьмы седьмой ложки Подгорья и окрестных хуторов'; i.premise = `${i.premise} ${i.premise}`; }
+      await route.fulfill({ response: r, json: list });
+    });
+    await toDetail(page, 'Ведьмы седьмой');
+    const m = await page.evaluate(() => {
+      const r = (el: Element | null) => { const b = el!.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
+      const d = document.querySelector('[data-testid=campaign-detail]')!;
+      const body = document.querySelector('.tb-modal-body')!;
+      return { pic: r(d.querySelector('.tb-detail-art .tb-cover')), col: r(d.querySelector('.tb-detail-art')), text: r(d.querySelector('.tb-detail-text')),
+        h3: r(d.querySelector('h3')), premise: r(d.querySelector('.tb-premise')), facts: r(d.querySelector('.tb-facts')),
+        hscroll: body.scrollWidth > body.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth };
+    });
+    const at = `${width}×${height}@${deviceScaleFactor}`;
+    for (const k of ['h3', 'premise', 'facts', 'text'] as const) expect(meet(m.pic, m[k]), `${at}: picture over ${k}`).toBe(0);
+    expect(m.pic.x + m.pic.w, `${at}: picture inside its column`).toBeLessThanOrEqual(m.col.x + m.col.w + 0.5);
+    expect(m.hscroll, `${at}: no sideways scroll`).toBe(false);
+    // the end of the long text and the three actions are reachable
+    await page.locator('.tb-facts').scrollIntoViewIfNeeded();
+    await expect(page.locator('.tb-facts')).toBeInViewport();
+    for (const id of ['start-back', 'modal-close', 'detail-prepare']) await expect(page.getByTestId(id), `${at}: ${id}`).toBeInViewport();
+    if (deviceScaleFactor === 1 && [1366, 390].includes(width)) await page.locator('.tb-modal').screenshot({ path: `${DIR}/d1-detail-032-${width}x${height}.png` });
+    await ctx.close();
+  }
+});
+
+async function toHeroes(page: Page, count: number) {
+  await toDetail(page, 'Ведьмы');
+  await page.getByTestId('detail-prepare').click();
+  await expect(page.getByTestId('lobby-step1')).toBeVisible();
+  await page.getByTestId('lobby-count').fill(String(count));
+  await page.getByTestId('lobby-next').click();
+  await expect(page.getByTestId('lobby-step2')).toBeVisible();
+  await page.evaluate(async () => { await document.fonts.ready; });
+}
+
+/** On every hero card: the badge over no line box of the name, nothing over anything in the head. */
+async function badgeHits(page: Page) {
+  return page.evaluate(() => {
+    const hits: string[] = [];
+    for (const c of document.querySelectorAll<HTMLElement>('.hero-card[data-testid$="-card"]')) {
+      const chip = c.querySelector('.fit-chip'), name = c.querySelector('.hero-card-head strong'), cls = c.querySelector('.hero-card-head .muted');
+      if (!chip || !name) continue;
+      const a = chip.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(name);
+      const boxes = [...range.getClientRects(), ...(cls ? [cls.getBoundingClientRect()] : [])];
+      for (const b of boxes) {
+        if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5) { hits.push(name.textContent ?? '?'); break; }
+      }
+      if (name.scrollWidth > name.clientWidth + 1) hits.push(`${name.textContent}: cut`);
+      // and no two pieces of text anywhere in the card (name, class, badge, role, stats, weapon, buttons) overlap
+      const pieces: { t: string; r: DOMRect }[] = [];
+      const walk = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        if (!n.textContent?.trim()) continue;
+        const rg = document.createRange();
+        rg.selectNodeContents(n);
+        for (const r of rg.getClientRects()) if (r.width > 1 && r.height > 1) pieces.push({ t: n.textContent.trim(), r });
+      }
+      for (let i = 0; i < pieces.length; i++) for (let j = i + 1; j < pieces.length; j++) {
+        const a2 = pieces[i].r, b2 = pieces[j].r;
+        if (Math.min(a2.right, b2.right) - Math.max(a2.left, b2.left) > 1 && Math.min(a2.bottom, b2.bottom) - Math.max(a2.top, b2.top) > 1) hits.push(`${pieces[i].t} × ${pieces[j].t}`);
+      }
+    }
+    return hits;
+  });
+}
+
+test('0.3.2 hero picker: the badge has its own line — never over a name — at every size, scale, RU/EN, one and three heroes; the last card and its buttons reachable', async ({ browser, request }) => {
+  test.setTimeout(400_000);
+  for (const [width, height, deviceScaleFactor] of SIZES) {
+    const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor });
+    const page = await ctx.newPage();
+    await toHeroes(page, width === 1366 || width === 390 ? 3 : 1);
+    const at = `${width}×${height}@${deviceScaleFactor}`;
+    expect(await badgeHits(page), at).toEqual([]);
+    // the last card of the first seat: «Подробнее» and «Выбрать» reachable after scrolling, not under the footer
+    const cards = page.locator('.seat').first().locator('.hero-card[data-testid$="-card"]');
+    const last = cards.last();
+    for (const sel of ['button.link', 'button.primary']) {
+      const b = last.locator(sel);
+      await b.scrollIntoViewIfNeeded();
+      await expect(b, `${at}: ${sel}`).toBeInViewport();
+      const box = (await b.boundingBox())!;
+      const top = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.className ?? '', [box.x + box.width / 2, box.y + box.height / 2]);
+      expect(top, `${at}: ${sel} is the element under its own centre (not the footer)`).toContain(sel.split('.')[1]);
+    }
+    // «Подробнее» opens the details without breaking the head
+    for (const c of await cards.all()) await c.locator('button.link').click();
+    expect(await badgeHits(page), `${at} details open`).toEqual([]);
+    if (deviceScaleFactor === 1 && [1366, 1107, 390].includes(width)) await page.locator('.tb-modal').screenshot({ path: `${DIR}/d1-heroes-032-${width}x${height}.png` });
+    await ctx.close();
+  }
+  // English
+  await settings(request, (s) => { s.language = 'en'; });
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await ctx.newPage();
+    await toHeroes(page, 1);
+    await expect(page.locator('.fit-chip').first()).not.toHaveText(/Справится|Лучше/);
+    expect(await badgeHits(page), 'EN').toEqual([]);
+    await page.locator('.tb-modal').screenshot({ path: `${DIR}/d1-heroes-032-en-1280x720.png` });
+    await ctx.close();
+  } finally {
+    await settings(request, (s) => { s.language = 'ru'; });
+  }
+});
+
+test('0.3.2 windows over the book: navy panels, warm serif headings, thin gold rule, turquoise focus — on every menu window, and only there', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const look = () => page.evaluate(() => {
+    const m = document.querySelector('.tb-modal')!, s = getComputedStyle(m), t = getComputedStyle(document.querySelector('.tb-modal-title')!);
+    const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+    const firstStop = rgb(s.backgroundImage.replace(/^[^(]*\(\s*[^,]*,/, ''));
+    return { bg: firstStop, border: rgb(s.borderTopColor), title: rgb(t.color), serif: /Cambria|Georgia|serif/.test(t.fontFamily) };
+  });
+  for (const url of ['/start', '/start?mode=campaign', '/start?mode=no_gm', '/settings', '/?saves=all']) {
+    await page.goto(url);
+    await expect(page.locator('.tb-modal')).toBeVisible();
+    const l = await look();
+    expect(l.bg[2] > l.bg[1] && l.bg[2] > l.bg[0], `${url}: a navy panel ${l.bg}`).toBe(true);       // blue dominates, not teal
+    expect(l.border[0] > l.border[2], `${url}: a gold rule ${l.border}`).toBe(true);                    // warm, not grey-teal
+    expect(l.title[0] >= l.title[2] && l.title[0] > 200, `${url}: a warm light heading ${l.title}`).toBe(true);
+    expect(l.serif, `${url}: the book's serif`).toBe(true);
+  }
+  // keyboard focus inside a window is turquoise
+  await page.goto('/start');
+  await page.keyboard.press('Tab');
+  const outline = await page.evaluate(() => getComputedStyle(document.activeElement!).outlineColor);
+  const [r, g, b] = (outline.match(/[\d.]+/g) ?? []).map(Number);
+  expect(g > r && b > r, `focus ${outline}`).toBe(true);
+  // and only there: the Workshop (not a menu window) keeps its own look
+  await page.goto('/workshop');
+  await expect(page.locator('.tb-modal')).toHaveCount(0);
+  expect(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--tb-head'))).toBe('');
+});
