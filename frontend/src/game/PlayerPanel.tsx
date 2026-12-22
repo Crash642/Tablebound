@@ -14,15 +14,16 @@ import { useFullscreen } from '../app/fullscreen';
 import { useBack } from '../app/router';
 import { errorText, useT } from '../i18n';
 import { Board } from './Board';
-import { CombatCards } from './combat';
+import { attackOf, CombatCards } from './combat';
 import { useDefs } from './names';
 import {
-  Abilities, CellActions, ChallengesPanel, charName, CombatOrder, deadNotice, DialoguePanel, ErrorLine, exitAvailability, HeroSheet, Inventory, lastNarration, LogList, OutcomeCard, PausePanel,
+  Abilities, CellActions, ChallengesPanel, charName, CombatOrder, deadNotice, DialoguePanel, ErrorLine, exitAvailability, goThenDo, HeroSheet, Inventory, lastNarration, LogList, OutcomeCard, PausePanel,
   QuestList, Statuses, TeamList, TurnBanner, turnState, CLOSES_PANEL,
 } from './panels';
 import { HeroToken } from './Icon';
+import { RecapCard, RecapLines, useRecap } from './recap';
 import { PhysicalRoll, ROLLING_COMMANDS } from './rolls';
-import { isMinor, ResultQueue, useResultQueue } from './results';
+import { isMinor, PASSIVE_COMMANDS, ResultQueue, useResultQueue } from './results';
 import { defIds, myHeroes } from './heroes';
 import type { GameView, MeView } from './types';
 import { isLive, type GameHandle } from './useGame';
@@ -76,6 +77,8 @@ function useVisualViewport(active: boolean) {
   }, [active]);
 }
 
+const enemyAt = (view: GameView, c: { x: number; y: number }) => view.enemies.find((e) => e.pos.x === c.x && e.pos.y === c.y && e.alive);
+
 export interface HudState { key: string; tone: 'go' | 'wait' | 'act' | 'warn' | 'err' | 'done'; title: string; sub?: string }
 
 /** What is happening right now, for THIS player, from the server's state (never a guess): one line + a detail. */
@@ -109,7 +112,7 @@ export function hudState(view: GameView, heroIds: string[], heroId: string | nul
   return { key: 'idle', tone: 'wait', title: t('hud.idle') };
 }
 
-export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
+export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title }: {
   g: GameHandle;
   layout: 'phone' | 'side';
   /** the selected cell is shared with the solo PC's field (a click there selects here) */
@@ -133,6 +136,18 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
   const [sheetMin, setSheetMin] = useState(false);
   const [intent, setIntent] = useState<{ type: string; payload: Record<string, unknown>; scene: string | null; hero: string } | null>(null);
   useVisualViewport(layout === 'phone');
+  // U8: an enemy chosen for one's own turn is over with that turn, and any chosen enemy once it has left the cell or
+  // fallen (a held target is selected again where it stands now). A chosen chest stays: its contents may come next.
+  const turnId = `${view.round}|${view.turn.side}|${view.turn.active}`;
+  const pickedAt = useRef<{ cell: Cell; scene?: string; turn: string; foe: string | null }>({ cell: null, turn: '', foe: null });
+  if (pickedAt.current.cell !== picked) {
+    const own = view.turn.side === 'heroes' && mine.some((m) => m.id === view.turn.active);
+    pickedAt.current = { cell: picked, scene: view.scene?.id, turn: own ? turnId : '', foe: (picked && enemyAt(view, picked)?.id) || null };
+  }
+  const at = pickedAt.current;
+  const over = !!picked && (at.scene !== view.scene?.id || (!!at.foe && ((at.turn !== '' && at.turn !== turnId) || enemyAt(view, picked)?.id !== at.foe)));
+  const sel = over ? null : picked;
+  useEffect(() => { if (over) setSel((cur) => (cur === picked ? null : cur)); }, [over, picked, setSel]);
   // S3: the system «Back» first closes what lies over the map, then the chosen cell; the game's own screen comes last
   useBack(!!sel, () => setSel(null));
   useBack(tab !== 'map', () => setTab('map'));
@@ -151,10 +166,12 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
     if (view.legal_moves_by_hero?.[hero.id]) return view.legal_moves_by_hero[hero.id];
     return view.legal_moves && (view.viewer === hero.id || layout === 'phone') ? view.legal_moves : [];
   }, [myTurn, hero, view, layout]);
-  // D19: the setting hides only the highlight; a tap on a reachable cell still offers "move"
-  const legal = view.display?.show_moves === false ? [] : reachable;
+  const blockedOthers = !!view.pause || !!view.pending || !!view.world?.dialogue || !!view.outcome;
+  // D19: the setting hides only the highlight; a tap on a reachable cell still offers "move". U6: while a pause, a roll or
+  // a talk is open nobody walks: the map promises no step
+  const legal = view.display?.show_moves === false || blockedOthers ? [] : reachable;
   const isLegal = canAct && !!sel && reachable.some(([x, y]) => x === sel.x && y === sel.y);
-  const target = sel ? view.enemies.find((e) => e.pos.x === sel.x && e.pos.y === sel.y && e.alive)?.id ?? null : null;
+  const target = sel ? enemyAt(view, sel)?.id ?? null : null;
   // a hero on the selected cell (a companion or oneself): the target of an ally ability or item
   const ally = sel ? view.heroes.find((h) => h.alive && h.pos.scene === view.scene?.id && h.pos.x === sel.x && h.pos.y === sel.y)?.id ?? null : null;
   const focus = useMemo<[number, number][]>(() => {
@@ -170,14 +187,24 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
     if (layout === 'phone' && myTurn && 'vibrate' in navigator) navigator.vibrate?.(80);
   }, [myTurn, layout]);
 
+  const recap = useRecap(view, heroIds.join('+') || layout);
+  // §2/§3.1, U2: one card with what the server confirmed last (hero → enemy turn → …). F04: its state lives here, in the
+  // panel that stays mounted, and is kept per playthrough + viewer: the map tab only shows it
+  const queue = useResultQueue(view.id, view.viewer ?? (heroIds.length ? [...heroIds].sort().join('+') : 'none'), view, g.logs, heroIds, nameOf, g.logCursor);
+  // S4: after a break the recap is the one card about the past
+  const { close: closeCard } = queue;
+  useEffect(() => { if (recap.show) closeCard(); }, [recap.show, closeCard]);
   // P6: a committed map action closes the cell panel it came from — only THAT panel (a late answer must not wipe
   // the next cell the player picked meanwhile)
   const cmd = async (type: string, payload?: Record<string, unknown>, opts?: { keepPanel?: boolean }) => {
     const from = sel;
     const rolls = ROLLING_COMMANDS.has(type);
+    const before = queue.end;
     if (rolls) setRolling(true);
     try {
       const r = await g.command(type, payload);
+      if (r?.status === 'committed') recap.dismiss();            // S4: the player is back in the game
+      if (r?.status === 'committed' && !PASSIVE_COMMANDS.has(type)) queue.moveOn(before);      // U2: … and what they knew is history
       if (r?.status === 'committed' && CLOSES_PANEL.has(type) && !opts?.keepPanel) setSel((cur) => (cur === from ? null : cur));
       if (r?.status === 'committed' && type !== 'move' && tab !== 'map' && rolls) setTab('map');   // the result is on the map screen
       return r;
@@ -204,24 +231,25 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
   const myPending = !!view.pending && heroIds.includes(view.pending.hero);
   const myPause = !!view.pause && heroIds.some((h) => view.pause!.awaiting.includes(h));
   const myDialogue = !!view.world?.dialogue && heroIds.includes(view.world.dialogue.hero);
-  // §2/§3.1: one ordered queue of server-confirmed results (hero → enemy turn → …). F04: its state lives here, in the
-  // panel that stays mounted, and is kept per playthrough + viewer: the map tab only shows it
-  const queue = useResultQueue(view.id, view.viewer ?? (heroIds.length ? [...heroIds].sort().join('+') : 'none'), view, g.logs, heroIds, nameOf, g.logCursor);
   const rollQueue = <ResultQueue view={view} logs={g.logs} heroIds={heroIds} nameOf={nameOf} waiting={rolling && !view.pending} queue={queue} />;
   const unreadResults = queue.shown.filter((b) => !isMinor(b)).length;
   const interactions = (
     <>
       <ErrorLine err={g.lastError} onClose={g.clearError} />
+      {recap.show && <RecapCard view={view} nameOf={nameOf} onClose={recap.dismiss} />}
       {rollQueue}
       <PhysicalRoll view={view} heroIds={heroIds} cmd={cmd} />
       {view.pause && <PausePanel view={view} heroIds={heroIds} cmd={cmd} logs={g.logs} host={layout === 'side'} busy={g.busy} />}
       {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host={layout === 'side'} saved={!isLive(g)} />}
-      <DialoguePanel view={view} cmd={cmd} busy={g.busy} />
+      <DialoguePanel view={view} heroIds={heroIds} cmd={cmd} busy={g.busy} />
       <ChallengesPanel view={view} heroIds={heroIds} cmd={cmd} busy={g.busy} />
     </>
   );
   const busyDock = myPending || myPause || myDialogue || !!view.pause || !!view.world?.dialogue;
-  useEffect(() => { if (busyDock || sel) setSheetMin(false); }, [busyDock, sel]);
+  // the sheet opens by itself for something new to read or a newly chosen cell; U6: folded by the player it stays folded,
+  // whatever is going on (what needs their answer stays one tap away in the bottom bar)
+  useEffect(() => { if (busyDock) setSheetMin(false); }, [busyDock]);
+  useEffect(() => { if (sel && !busyDock) setSheetMin(false); }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
   // a new (or closed) cell and a new pause start the dock from its top: an attack clicked deep in the dock closes its
   // panel, and its result card must not stay scrolled out of sight (never on every log line: a click may be under way)
   const dockRef = useRef<HTMLElement>(null);
@@ -229,16 +257,16 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
   // a result card (a roll, an enemy's turn) appears at the top of the dock: if the dock was scrolled down to the button
   // that caused it, bring the card into sight — only for result cards, so an ordinary «take» never moves the buttons
   const logCount = g.logs.length;
+  const cardShown = rolling ? 0 : queue.shown[0]?.id ?? 0;          // the card replaces the dice in the air after the log came
   useEffect(() => {
     const dock = dockRef.current;
     const card = dock?.querySelector<HTMLElement>('[data-testid="beat-card"]');
     if (!dock || !card) return;
     const over = dock.getBoundingClientRect().top - card.getBoundingClientRect().top;
     if (over > 0) dock.scrollTop -= over + 8;
-  }, [logCount]);
+  }, [logCount, cardShown]);
   // a roll card fits the normal dock: the map keeps its size when a result appears (it never jumps under a finger)
   const dockMode = busyDock ? 'focus' : 'play';
-  const blockedOthers = !!view.pause || !!view.pending || !!view.world?.dialogue || !!view.outcome;
   const phase = view.world?.dialogue ? 'dialogue' : view.combat ? 'combat' : 'explore';
   // the scene's own words under the map while nothing else needs the space (the latest narration this client heard)
   const sceneText = !busyDock && !sel && !view.outcome && !view.combat ? lastNarration(g.logs) : null;
@@ -253,16 +281,26 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
   const travelExits = activeMine && !blockedOthers ? (view.exits ?? []).filter((e) => (e.party_near ?? []).includes(activeMine.id)) : [];
   const endReason = ts.reason && ts.reason !== 'over' && ts.reason !== 'not_your_turn' && hud.key === 'mine' ? ts.reason : null;
   const showEnd = !!hero && !view.outcome && (myTurn || hud.key === 'mine');
+  // U4: in a fight the main command stands in the common bottom area (no scrolling to it): the chosen enemy, in reach or a
+  // step away, else the reason; with nobody chosen it says so. Choosing and tapping stay the player's own.
+  const defer = (type: string, payload: Record<string, unknown>) => activeMine && setIntent({ type, payload, scene: view.scene?.id ?? null, hero: activeMine.id });
+  const strike = activeMine && myTurn && view.combat && !blockedOthers && !view.turn.acted
+    && view.enemies.some((e) => e.alive && e.pos.scene === view.scene?.id) ? { a: target ? attackOf(view, activeMine.id, target) : null } : null;
+  const strikeWhy = !strike ? '' : !target ? t('play.ability_pick_target')
+    : !strike.a ? t('combat.no_attack') : strike.a.available || strike.a.approach ? '' : errorText({ code: `play.${strike.a.reason}`, message: strike.a.reason ?? '' });
+  const sheet = sheetMin && screen !== 'event' ? 'min' : 'open';
+  const strip = view.combat && !!view.turn.order?.length && !view.outcome;
 
   return (
     <div className={`pp pp-${layout}`} data-testid={layout === 'phone' ? 'phone-hero' : 'player-panel'} data-hero={hero?.id} data-dock={dockMode} data-tab={tab}>
       <header className="pp-top">
         <div className="pp-head">
-          <div className="pp-campaign">{title ?? view.scene?.name ?? ''}</div>
+          <div className={`pp-campaign ${(title ?? '').length > 36 ? 'long' : ''}`} title={title}>{title ?? view.scene?.name ?? ''}</div>
           <div className={`pp-state tone-${hud.tone}`} data-testid="phone-turn" data-state={hud.key} role="status" aria-live="polite">
             <strong data-testid={hud.key === 'offline' ? 'phone-offline' : undefined}>{hud.tone === 'go' && <span className="pp-dot" aria-hidden="true" />}{hud.title}</strong>
-            {!view.outcome && hud.key !== 'offline' && <span className="pp-phase">{t(`pp.phase.${phase}`)}</span>}
+            {!view.outcome && hud.key !== 'offline' && <span className="pp-phase">{blockedOthers ? '' : `${t(`pp.phase.${phase}`)} · `}{t('log.round_header', { n: view.round })}</span>}
           </div>
+          <TurnBanner view={view} />
         </div>
         <span className={`pp-live live-${g.live}`} title={t(`play.live.${g.live}`)} data-testid="live-status" role="img" aria-label={t(`play.live.${g.live}`)}>
           <span className="pp-live-dot" aria-hidden="true" />{g.live !== 'live' && <span className="pp-live-text">{t(`play.live.${g.live}`)}</span>}
@@ -304,24 +342,23 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
         {/* the map stays mounted under every other screen: its camera (position, zoom) survives a section or an event */}
         <div className="pp-mapbox" aria-hidden={screen !== 'map' || undefined} inert={screen !== 'map' || undefined}>
           <Board view={view} legal={legal} selected={sel} activeId={view.turn.active} meId={hero?.id} focus={focus}
-            onCell={(x, y) => setSel((cur) => (cur && cur.x === x && cur.y === y ? null : { x, y }))} className="pp-map" />
-          <TurnBanner view={view} />
+            onCell={(x, y) => setSel((cur) => (cur && cur.x === x && cur.y === y ? null : { x, y }))} className="pp-map" gutterTop={strip ? 52 : 0} />
           <CombatOrder view={view} nameOf={nameOf} />
         </div>
         {tab === 'map' ? (
           <>
             <section className="pp-dock" ref={dockRef} data-testid="pp-dock" aria-label={screen === 'event' ? hud.title : t('hud.dock')}
-              data-sheet={sheetMin && !busyDock ? 'min' : 'open'} data-event={screen === 'event' ? '1' : '0'}>
+              data-sheet={sheet} data-event={screen === 'event' ? '1' : '0'}>
               {screen === 'event' && (
                 <header className="pp-event-head" data-testid="pp-event-screen">
                   <h2>{hud.title}</h2>
-                  <button type="button" className="pp-event-map" onClick={() => setPeek(eventKey)} data-testid="pp-event-map">
+                  <button type="button" className="pp-event-map" onClick={() => { setPeek(eventKey); setSheetMin(true); }} data-testid="pp-event-map">
                     <NavIcon k="map" /><span>{t('pp.to_map')}</span>
                   </button>
                 </header>
               )}
               {layout === 'phone' && screen !== 'event' && (
-                <button className="pp-sheet-handle" onClick={() => setSheetMin((v) => !v)} aria-expanded={!(sheetMin && !busyDock)}
+                <button className="pp-sheet-handle" onClick={() => setSheetMin((v) => !v)} aria-expanded={sheet === 'open'}
                   aria-label={t(sheetMin ? 'hud.sheet_open' : 'hud.sheet_fold')} data-testid="pp-sheet-handle"><span aria-hidden="true" /></button>
               )}
               {blockedOthers && hud.sub && <p className="pp-context-top pp-context-solo"><span className="pp-state-sub" data-testid="phone-turn-sub">{hud.sub}</span></p>}
@@ -341,9 +378,10 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
                   </div>
                   <CombatCards view={view} heroId={activeMine?.id ?? hero?.id ?? null} myTurn={myTurn} sel={sel} setSel={(c) => setSel(c)} nameOf={nameOf} />
                   {sel ? <CellActions view={view} hero={activeMine} cell={sel} legal={isLegal} cmd={cmd} canAct={canAct} nameOf={nameOf} onClose={() => setSel(null)}
-                    onDefer={(type, payload) => activeMine && setIntent({ type, payload, scene: view.scene?.id ?? null, hero: activeMine.id })} />
+                    onDefer={defer} />
                     : <p className="pp-hint" data-testid="cell-actions-empty">{t(myTurn ? (reachable.length ? 'hud.hint_pick' : 'hud.hint_pick_nomove') : 'hud.hint_wait')}</p>}
                   {hero && <Abilities me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} target={target} ally={ally} compact
+                    verdicts={view.actions_by_hero?.[hero.id]?.abilities} onDefer={defer}
                     enemiesInSight={view.enemies.some((e) => e.alive && e.pos.scene === view.scene?.id)} />}
                 </section>
               )}
@@ -367,10 +405,11 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
               {unreadResults > 0 && !(myPending || myPause || myDialogue) && (
                 <button className="pp-needs" onClick={() => setTab('map')} data-testid="pp-results-waiting">{t('hud.results_waiting', { n: unreadResults })} — {t('hud.open')}</button>
               )}
-              {tab === 'hero' && hero && <><HeroSheet me={hero} nameOf={nameOf} /><Abilities me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} target={target} ally={ally} /></>}
+              {tab === 'hero' && hero && <><HeroSheet me={hero} nameOf={nameOf} /><Abilities me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} target={target} ally={ally}
+                verdicts={view.actions_by_hero?.[hero.id]?.abilities} onDefer={defer} /></>}
               {tab === 'items' && hero && <Inventory me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} big={layout === 'phone'} target={target} ally={ally} />}
               {tab === 'quests' && <QuestList view={view} me={hero?.id} />}
-              {tab === 'journal' && <LogList view={view} logs={g.logs} nameOf={nameOf} />}
+              {tab === 'journal' && <><section className="recap plain"><RecapLines view={view} nameOf={nameOf} /></section><LogList view={view} logs={g.logs} nameOf={nameOf} /></>}
               {tab === 'team' && <TeamList view={view} nameOf={nameOf} />}
             </div>
           </section>
@@ -382,7 +421,7 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
           <button type="button" className="pp-needs pp-event-back" onClick={() => setPeek(null)} data-testid="pp-event-back">{hud.title} — {t('hud.open')}</button>
         )}
         {tab === 'map' && travelExits.map((e) => {
-          const a = exitAvailability(e, activeMine!.id);
+          const a = exitAvailability(e, activeMine!.id, !!view.combat);
           return (
             <div className="pp-travel" key={e.transition}>
               <button type="button" className="pp-travel-btn" disabled={!canAct || !a.available} data-testid={`pp-travel-${e.transition}`} data-reason={a.reason ?? ''}
@@ -393,6 +432,20 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
             </div>
           );
         })}
+        {tab === 'map' && strike && (
+          <div className="pp-strike">
+            <button type="button" className="pp-strike-btn" disabled={!canAct || !!strikeWhy} data-testid="pp-attack" data-target={target ?? ''} data-reason={strike.a?.reason ?? ''}
+              data-approach={strike.a && !strike.a.available ? strike.a.approach?.join(',') : undefined}
+              onClick={() => {
+                const a = strike.a!, H = activeMine!.id, payload = { hero: H, target, ...(a.type === 'unarmed' ? { unarmed: true } : {}) };
+                void (a.available ? cmd('attack', payload) : goThenDo(cmd, H, a.approach!, 'attack', payload, defer));
+              }}>
+              <span>{strike.a && !strike.a.available && strike.a.approach && t('play.act.approach')}
+                {target ? t(strike.a?.type === 'unarmed' ? 'combat.strike_unarmed' : 'combat.strike', { name: charName(view, target) }) : t('play.act.attack')}</span>
+              {strikeWhy && <small data-testid="pp-attack-why">{strikeWhy}</small>}
+            </button>
+          </div>
+        )}
         <div className="pp-bar-row">
         {tab === 'map' && (
           <nav className="pp-nav pp-nav-main" aria-label={t('phone.sections')}>

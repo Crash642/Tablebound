@@ -16,6 +16,7 @@ import { InviteCard } from './Lobby';
 import { PlacementCard, PublicField, useTableSettings } from './PublicField';
 import { useDefs } from './names';
 import { ErrorLine, LogList, OutcomeCard, PausePanel, QuestList, TeamList, TurnBar } from './panels';
+import { RecapCard, useRecap } from './recap';
 import { LastCheck, PhysicalRoll } from './rolls';
 import { SessionMenu, useEscapeMenu } from './SessionMenu';
 import { useCampaignName } from './SoloScreen';
@@ -32,6 +33,7 @@ export function HostScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const [local, patchLocal] = useTableSettings(pid);
   const clean = !!local.host_clean;
   useBack(!!invite, () => setInvite(null));
+  const recap = useRecap(view, 'host');
   if (!view) return <div className="g-loading" aria-busy="true">{t('common.loading')}</div>;
   const cmd = (type: string, payload?: Record<string, unknown>) => g.command(type, payload);
   // something only the host column can answer: a pause, a pending check, the finished game, figures still to be placed
@@ -56,6 +58,7 @@ export function HostScreen({ pid, g }: { pid: string; g: GameHandle }) {
           <button onClick={() => setMenu(true)} data-testid="open-menu">{t('session.menu')}</button>
         </TurnBar>
         <PlacementCard view={view} pid={pid} />
+        {recap.show && <RecapCard view={view} nameOf={nameOf} onClose={recap.dismiss} />}
         {view.pause && <PausePanel view={view} heroIds={[]} cmd={cmd} logs={g.logs} host busy={g.busy} />}
         {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host saved={!isLive(g)} />}
         <ErrorLine err={g.lastError} onClose={g.clearError} />

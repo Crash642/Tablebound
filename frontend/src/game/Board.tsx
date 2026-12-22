@@ -47,6 +47,8 @@ export interface BoardProps {
   onCell?: (x: number, y: number) => void;
   testId?: string;
   className?: string;
+  /** U7: rows of the personal map kept free at its top (the combat strip lies there), px */
+  gutterTop?: number;
   /** called after every redraw with the canvas (the calibrated projector warps it onto the output) */
   onDrawn?: (c: HTMLCanvasElement) => void;
 }
@@ -116,8 +118,10 @@ export function gridStyle(contrast: number | undefined) {
 const ZOOM_GUTTER = 54;
 /** Height of the zoom buttons' column from the bottom edge (6 px + 3 × 44 px + gaps), plus a little air. */
 const ZOOM_STACK = 150;
+/** U7: the personal map's legend has a line of its own under the framed cells: it never lies on a cell one can go to */
+const LEGEND_ROW = 28;
 
-export function Board({ view, legal, selected, highlight, highlights, publicMode, gmFog, names, hideHeroes, gridHidden, focus, activeId, meId, onCell, testId = 'board', className, onDrawn }: BoardProps) {
+export function Board({ view, legal, selected, highlight, highlights, publicMode, gmFog, names, hideHeroes, gridHidden, focus, activeId, meId, onCell, testId = 'board', className, onDrawn, gutterTop = 0 }: BoardProps) {
   const t = useT();
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -170,13 +174,27 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     };
   }, [view.scene?.image]);
 
-  // the personal map follows its hero: a new position / new legal area re-frames it (the player may still pan/zoom)
+  // the personal map follows its hero; a map the player panned or zoomed stays as they left it in the same scene, unless
+  // the hero's step or their new turn leaves them outside the frame (U7: then it is framed around the hero again)
   const focusKey = focus && focus.length ? focus.map(([x, y]) => `${x},${y}`).sort().join(';') : '';
+  const me = view.heroes.find((h) => h.id === meId)?.pos;
+  const was = useRef<{ scene?: string; at: string; turn: boolean }>({ at: '', turn: false });
   useEffect(() => {
-    setCam(null);
+    const before = was.current, now = { scene: view.scene?.id, at: `${meId}:${me?.x}:${me?.y}`, turn: (focus?.length ?? 0) > 1 };
+    was.current = now;
+    setCam((c) => {
+      if (!c || before.scene !== now.scene) return null;
+      if (before.at === now.at && (before.turn || !now.turn)) return c;
+      if (me?.x == null || me.y == null) return null;
+      const px = c.x + (me.x + 0.5) * CELL * c.z, py = c.y + (me.y + 0.5) * CELL * c.z;
+      return px >= 0 && py >= gutterTop && px <= size.w && py <= size.h ? c : null;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view.scene?.id, focusKey]);
 
-
+  // the rows the personal map keeps for its own labels
+  const labels = !publicMode && !gmFog;
+  const top = labels ? gutterTop : 0, room = size.h - top - (labels ? LEGEND_ROW : 0);
   const fit = useMemo(() => {
     if (!cols || !rows) return { z: 1, x: 0, y: 0 };
     if (focus && focus.length && !publicMode && !whole) {
@@ -194,25 +212,25 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
       [y0, y1] = grow(y0, y1, Math.min(rows, 5), rows);
       // the right gutter keeps the zoom buttons off the cells: a target is never hidden under a control
       const W = Math.max(CELL, size.w - ZOOM_GUTTER);
-      const z = Math.min((W - 8) / ((x1 - x0 + 1) * CELL), (size.h - 8) / ((y1 - y0 + 1) * CELL));
+      const z = Math.min((W - 8) / ((x1 - x0 + 1) * CELL), (room - 8) / ((y1 - y0 + 1) * CELL));
       // the spare side of the frame shows more of the real map instead of an empty band (still never past it)
       [x0, x1] = grow(x0, x1, Math.floor((W - 8) / (CELL * z)), cols);
-      [y0, y1] = grow(y0, y1, Math.floor((size.h - 8) / (CELL * z)), rows);
+      [y0, y1] = grow(y0, y1, Math.floor((room - 8) / (CELL * z)), rows);
       const w = (x1 - x0 + 1) * CELL, h = (y1 - y0 + 1) * CELL;
-      return { z, x: (W - w * z) / 2 - x0 * CELL * z, y: (size.h - h * z) / 2 - y0 * CELL * z };
+      return { z, x: (W - w * z) / 2 - x0 * CELL * z, y: top + (room - h * z) / 2 - y0 * CELL * z };
     }
-    const z = Math.min((size.w - 16) / (cols * CELL), (size.h - 16) / (rows * CELL));
+    const z = Math.min((size.w - 16) / (cols * CELL), (room - 16) / (rows * CELL));
     const w = cols * CELL * z, h = rows * CELL * z;
     if (publicMode) return { z, x: (size.w - w) / 2, y: (size.h - h) / 2 };
     // the whole location on a personal map: the zoom buttons must not cover its cells (an exit sits in a corner).
     // A wide map leaves room below it — lift the map above the buttons; otherwise keep the right gutter free.
-    if (size.h - h - 8 >= ZOOM_STACK) return { z, x: (size.w - w) / 2, y: Math.min((size.h - h) / 2, size.h - ZOOM_STACK - h) };
+    if (size.h - top - h - 8 >= ZOOM_STACK) return { z, x: (size.w - w) / 2, y: Math.max(top, Math.min(top + (room - h) / 2, size.h - ZOOM_STACK - h)) };
     const W = Math.max(CELL, size.w - ZOOM_GUTTER);
-    const zg = Math.min((W - 16) / (cols * CELL), (size.h - 16) / (rows * CELL));
-    return { z: zg, x: (W - cols * CELL * zg) / 2, y: (size.h - rows * CELL * zg) / 2 };
+    const zg = Math.min((W - 16) / (cols * CELL), (room - 16) / (rows * CELL));
+    return { z: zg, x: (W - cols * CELL * zg) / 2, y: top + (room - rows * CELL * zg) / 2 };
     // focusKey stands for `focus`
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cols, rows, size, focusKey, publicMode, whole]);
+  }, [cols, rows, size, focusKey, publicMode, whole, top, room]);
   // D2: the shared field is always the whole location, fitted with its proportions — no zoom/pan during play
   const view2 = publicMode ? fit : cam ?? fit;
 
@@ -641,9 +659,9 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
       {!onDrawn && <AtmosphereLayer kinds={view.scene.ambience ?? []} w={size.w} h={size.h} testId={`${testId}-atmo`} />}
       {!publicMode && !gmFog && (
         <ul className="board-legend" data-testid="board-legend" aria-label={t('play.legend')}>
+          {legalSet.size > 0 && <li><span className="lg lg-move" aria-hidden="true" />{t('play.legend_move')}</li>}
           <li><span className="lg lg-fog" aria-hidden="true" />{t('play.legend_fog')}</li>
           <li><span className="lg lg-wall" aria-hidden="true" />{t('play.legend_wall')}</li>
-          {legalSet.size > 0 && <li><span className="lg lg-move" aria-hidden="true" />{t('play.legend_move')}</li>}
         </ul>
       )}
       {!publicMode && (

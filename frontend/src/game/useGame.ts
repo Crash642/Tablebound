@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiError } from '../api/http';
 import { lobby as lobbyApi, play, sendCommand, subscribe, type LiveStatus, type Lobby } from './api';
-import type { CommandResult, LogEntry, StateResponse } from './types';
+import type { CommandResult, GameView, LogEntry, StateResponse } from './types';
 
 export interface GameHandle {
   data: StateResponse | null;
@@ -35,6 +35,15 @@ export const isLive = (g: GameHandle) => g.data?.status === 'active' && !g.data.
 
 const MAX_LOGS = 300;
 
+/** U5: the circumstances a refusal was about. Once any of them changes (the turn, the scene, the open conversation or
+ * its step, a pause, a roll, the end), the old refusal says nothing true any more and goes away by itself. */
+export function contextKey(v: GameView | null | undefined): string {
+  if (!v) return '';
+  const d = v.world?.dialogue;
+  return [v.scene?.id, v.round, v.turn.side, v.turn.active, v.turn.acted ? 1 : 0, d ? `${d.session}:${d.step}` : '',
+    v.pause?.id ?? '', v.pending?.check ?? '', v.combat ? 1 : 0, v.outcome ?? ''].join('|');
+}
+
 export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPoll?: boolean } = {}): GameHandle {
   const [data, setData] = useState<StateResponse | null>(null);
   const [lb, setLobbyRaw] = useState<Lobby | null>(null);
@@ -55,24 +64,35 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
   const [logCursor, setLogCursor] = useState<{ seq: number | null; epoch: number }>({ seq: null, epoch: 0 });
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
-  const [lastError, setLastError] = useState<{ code: string; message: string } | null>(null);
+  const [lastError, setLastErrorRaw] = useState<{ code: string; message: string } | null>(null);
   const revRef = useRef(-1);
   const pidRef = useRef(pid);
+  const ctxRef = useRef('');                          // contextKey of the newest accepted view
+  const errCtx = useRef<string | null>(null);         // … and of the moment the shown refusal came
+  const batchRef = useRef(0);                         // U2: deliveries of log entries, numbered
+  const setLastError = useCallback((e: { code: string; message: string } | null) => {
+    errCtx.current = e ? ctxRef.current : null;
+    setLastErrorRaw(e);
+  }, []);
 
   const accept = useCallback((s: StateResponse) => {
     if (s.id !== pidRef.current) return;
     if (s.revision < revRef.current) return;
     revRef.current = s.revision;
     if (s.test) testRef.current = true;
+    ctxRef.current = contextKey(s.state);
+    if (errCtx.current !== null && errCtx.current !== ctxRef.current) setLastError(null);
     setData(testRef.current && !s.test ? { ...s, test: true } : s);
     setError(null);
-  }, []);
+  }, [setLastError]);
 
   const addLogs = useCallback((entries: LogEntry[] | undefined) => {
     if (!entries?.length) return;
+    const batch = ++batchRef.current;
     setLogs((old) => {
       const seen = new Set(old.map((e) => `${e.seq}:${e.kind}`));
-      const add = entries.filter((e) => !seen.has(`${e.seq}:${e.kind}`));
+      // what a command's own answer and its push both carry belongs to the one that came first
+      const add = entries.filter((e) => !seen.has(`${e.seq}:${e.kind}`)).map((e) => ({ ...e, batch }));
       return add.length ? [...old, ...add].sort((a, b) => a.seq - b.seq).slice(-MAX_LOGS) : old;
     });
   }, []);
@@ -112,6 +132,8 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
     pidRef.current = pid;
     revRef.current = -1;
     testRef.current = false;
+    ctxRef.current = '';
+    setLastError(null);
     setData(null);
     setLobbyRaw(null);
     setLobbyState('unknown');
@@ -141,7 +163,7 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
         else if (m.type === 'error') setError(Object.assign(new Error(m.error.message), { code: m.error.code, status: 0, params: {}, missing: false, body: m }) as unknown as ApiError);
       },
     });
-  }, [pid, opts.as, opts.noPoll, refresh, refreshLobby, accept, addLogs, setLobby]);
+  }, [pid, opts.as, opts.noPoll, refresh, refreshLobby, accept, addLogs, setLobby, setLastError]);
 
   const command = useCallback(async (type: string, payload: Record<string, unknown> = {}) => {
     const id = pidRef.current;
@@ -167,7 +189,7 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
       inFlight.current = false;
       setBusy(false);
     }
-  }, [accept, addLogs, refresh]);
+  }, [accept, addLogs, refresh, setLastError]);
 
   return { data, lobby: lb, lobbyState, lobbyError, hello, error, live, logs, logCursor, busy, lastError, refresh, refreshLobby, command, clearError: () => setLastError(null) };
 }

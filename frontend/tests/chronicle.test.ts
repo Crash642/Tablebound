@@ -45,7 +45,7 @@ describe('journal wording', () => {
     const ru = (await import('../src/i18n/ru.json')).default as Record<string, string>;
     expect(ru['log.dialogue_started']).not.toMatch(/ с \{npc\}/);
     expect(ru['log.dialogue_started'].replace('{hero}', 'Ари').replace('{npc}', 'Механический ворон'))
-      .toBe('Разговор: Ари — Механический ворон');
+      .toBe('Ари обращается: Механический ворон');
   });
 });
 

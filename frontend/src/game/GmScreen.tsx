@@ -17,6 +17,7 @@ import { Board, cellAt } from './Board';
 import { IconSvg } from './Icon';
 import { charGlyph, heroColor, objectIcon, type IconName } from './icons';
 import { useDefs } from './names';
+import { RecapCard, useRecap } from './recap';
 import { ResultQueue, useResultQueue } from './results';
 import { LastCheck, PhysicalRoll } from './rolls';
 import {
@@ -122,8 +123,13 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const allHeroIds = useMemo(() => (view?.heroes ?? []).map((h) => h.id), [view?.heroes]);
   // F04: the result queue state stays when the control column is folded or the tab changes (kept per playthrough)
   const queue = useResultQueue(pid, 'gm', view, g.logs, allHeroIds, nameOf, g.logCursor);
+  const recap = useRecap(view, 'gm');
   if (!view) return <div className="g-loading" aria-busy="true">{t('common.loading')}</div>;
-  const cmd = (type: string, payload?: Record<string, unknown>) => g.command(type, payload);
+  const cmd = async (type: string, payload?: Record<string, unknown>) => {
+    const r = await g.command(type, payload);
+    if (r?.status === 'committed') recap.dismiss();
+    return r;
+  };
 
   const requests = gmRequests(view);
   const active = view.turn.active;
@@ -226,7 +232,8 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
             ]} />
             <div className="gm-side-body">
               <ErrorLine err={g.lastError} onClose={g.clearError} />
-              {/* §2: the same ordered result queue as the players see — every hero's and enemy's result, one at a time */}
+              {recap.show && <RecapCard view={view} nameOf={nameOf} onClose={recap.dismiss} />}
+              {/* §2, U2: the same card as the players see — what every hero and enemy did last */}
               <ResultQueue view={view} logs={g.logs} heroIds={allHeroIds} nameOf={nameOf} waiting={false} queue={queue} />
               {right === 'action' && <>
                 <header className="gm-section-head">
@@ -237,7 +244,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
                 {ctx === 'event' && !view.pause && view.world?.narrative && <p className="narrative" data-testid="gm-narrative">{view.world.narrative.text}</p>}
                 {ctx === 'dialogue' && <>
                   <p className="muted small" data-testid="gm-dialogue-hint">{t('gm.dialogue_hint')}</p>
-                  <DialoguePanel view={view} cmd={cmd} busy={g.busy} />
+                  <DialoguePanel view={view} heroIds={[]} gm cmd={cmd} busy={g.busy} />
                 </>}
                 {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host saved={!isLive(g) && !g.data?.test} />}
                 <section className="card-section" data-testid="gm-enemy-control">

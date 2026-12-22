@@ -40,9 +40,9 @@ describe('holdPick (experimental, off by default)', () => {
     const v = view([foe('a', 1), foe('b', 2)], { a: [atk(true)], b: [atk(true)] });
     expect(holdPick(v, 'h1', 'b')).toEqual({ id: 'b', note: 'held' });
   });
-  it('2 → 1: the remembered target fell, the only one left is selected and said so', () => {
+  it('2 → 1: the remembered target fell, the player is asked to choose — the one left is not chosen for them (U8)', () => {
     const v = view([foe('a', 1), foe('b', 2, { alive: false })], { a: [atk(true)] });
-    expect(holdPick(v, 'h1', 'b')).toEqual({ id: 'a', note: 'single' });
+    expect(holdPick(v, 'h1', 'b')).toEqual({ id: null, note: 'lost' });
   });
   it('out of reach: the remembered target is dropped, not swapped for a non-attackable one', () => {
     const v = view([foe('a', 1), foe('b', 2)], { a: [atk(false)], b: [atk(false)] });

@@ -182,14 +182,17 @@ export interface QuestView {
   goal?: { type: string; target: string | null; count: number; done: number | null; instruction: string | null };
 }
 
-export interface LogEntry { seq: number; kind: string; audience?: string; data: Record<string, unknown> }
+/** `batch` (this client only, useGame): the delivery the entry came with — what one answer of the server told together */
+export interface LogEntry { seq: number; kind: string; audience?: string; data: Record<string, unknown>; batch?: number }
 /** D23: a saved chronicle line — kept with the playthrough, filtered per viewer by the server. */
 export interface ChronicleEntry extends LogEntry { round: number; scene: string | null }
 
 /** U07: why something is closed, from the server's rules (never guessed by the client). */
 export interface UnmetReason { code: string; item?: string | null; stat?: string; value?: number; quest?: string | null }
 export interface DialogueOptionView { id: string; text: string; available?: boolean; risky?: boolean; secret?: boolean; done?: boolean; tried?: boolean;
-  stat?: string; difficulty?: string; reason?: UnmetReason | null }
+  stat?: string; difficulty?: string; reason?: UnmetReason | null;
+  /** U1: the server's own answer «go on here»: back to what else this hero can do in the same window */
+  more?: boolean }
 /** world.dialogue (app.game.world_systems.world_view_fragments). */
 export interface DialogueView {
   session: string;
@@ -202,6 +205,8 @@ export interface DialogueView {
   text?: string | null;
   /** U10: the NPC line's voice-over (games without a GM, on the computer) */
   audio?: string | null;
+  /** U1: the turn is spent and something here is still open — for the next opportunity */
+  later?: boolean;
   options: DialogueOptionView[];
 }
 
@@ -332,6 +337,8 @@ export interface AbilityOption {
   reason: string | null;
   /** an attack or a check: it ends the turn whatever the result */
   ends_turn?: boolean;
+  /** U10: the attack's own correction of the roll, on top of the hero's stat (attacks only) */
+  accuracy?: number;
 }
 
 export interface ActAvail { available: boolean; reason: string | null }
@@ -339,7 +346,7 @@ export interface TakeOption extends ActAvail { item: string; count: number }
 /** Where to go for a too-far target (server-chosen legal moves): `approach` — from there it is in reach this turn;
  *  `toward` — out of reach this turn, the step with the shortest remaining walk to it. */
 export interface Reach { approach?: [number, number]; toward?: [number, number] }
-export interface CharAction extends ActAvail, Reach { type: 'attack' | 'unarmed' | 'talk' | 'revive'; weapon?: string; range?: number }
+export interface CharAction extends ActAvail, Reach { type: 'attack' | 'unarmed' | 'talk' | 'revive'; weapon?: string; range?: number; accuracy?: number }
 export interface HeroActions {
   hero: string;
   blocked: string | null;
@@ -347,6 +354,8 @@ export interface HeroActions {
   characters: Record<string, CharAction[]>;
   /** exits the hero sees but stands away from (travel happens from the exit area) */
   exits: Record<string, Reach>;
+  /** U9: every ability aimed at an enemy, judged against each enemy in sight (an older server sends none) */
+  abilities?: Record<string, Record<string, ActAvail & Reach>>;
 }
 
 export interface ItemAction extends ActAvail { type: 'equip' | 'use'; slot?: string; replaces?: string | null; changes?: Record<string, number>; target?: string; range?: number; heals?: boolean }

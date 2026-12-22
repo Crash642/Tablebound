@@ -423,7 +423,7 @@
   .pp-phone .pp-dock[data-sheet='min'] { max-height: 44px; overflow: hidden; }
   .pp-phone .pp-dock[data-sheet='min'] > :not(.pp-sheet-handle) { display: none; }
 }
-.pp-sheet-handle, .pp .pp-sheet-handle { all: unset; align-self: center; display: grid; place-items: center; width: 64px; min-height: 26px; cursor: pointer; flex: none; }
+.pp-sheet-handle, .pp .pp-sheet-handle { all: unset; align-self: center; display: grid; place-items: center; width: 64px; min-height: 26px; margin-bottom: -6px; cursor: pointer; flex: none; }
 .pp-sheet-handle > span { width: 40px; height: 5px; border-radius: 3px; background: var(--pp-line-strong, #5f7a72); }
 .pp-sheet-handle:focus-visible > span { outline: 2px solid var(--pp-focus, #e8b860); outline-offset: 3px; }
 @media (orientation: landscape) { .pp-phone .pp-main[data-tab='map'] > .pp-dock { max-height: 62%; } .pp-phone[data-dock='focus'] .pp-main[data-tab='map'] > .pp-dock { max-height: 80%; } }
@@ -488,11 +488,12 @@
 .pp .cb-card:hover:not(:disabled) { background: #fff; }
 .pp .cb-card.sel { border-color: #a8412f; box-shadow: 0 0 0 2px #a8412f inset, 0 4px 12px rgba(120, 40, 30, .25); }
 .pp .cb-card.turn { border-style: double; border-width: 4px; }
-.cb-pic { display: grid; place-items: center; height: 52px; background: radial-gradient(circle at 50% 40%, #8a3a2c, #3b1712); }
+/* U4: the picture keeps to its own band — a tall portrait is cropped to it and never runs over the name and health */
+.cb-pic { display: grid; place-items: center; grid-template: 52px / minmax(0, 1fr); height: 52px; flex: none; overflow: hidden; background: radial-gradient(circle at 50% 40%, #8a3a2c, #3b1712); }
 .cb-turn, .cb-target { position: absolute; top: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
 .cb-turn { left: 6px; background: #f6d58f; color: #4a3209; }
 .cb-target { right: 6px; background: #a8412f; color: #fff; }
-.cb-name { padding: 0 8px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-name { padding: 0 8px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .cb-hp { display: flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 12.5px; color: var(--pp-muted); font-variant-numeric: tabular-nums; }
 .cb-hp-bar { flex: 1; height: 6px; border-radius: 3px; background: #e5d6c3; overflow: hidden; }
 .cb-hp-bar > span { display: block; height: 100%; background: #c0492f; }
@@ -518,4 +519,55 @@
 /* the phone's map runs under the action sheet: its turn banner sits at the top, never over the sheet's text */
 .pp-phone .g-turn-banner { top: 12px; bottom: auto; }
 .pp-phone .pp-mapbox:has(.combat-order) .g-turn-banner { top: 64px; }
-.cb-pic img { width: 100%; height: 100%; object-fit: cover; }
+.cb-pic img { display: block; width: 100%; height: 52px; min-height: 0; object-fit: cover; object-position: 50% 22%; }
+
+/* ---- 0.3.3 U4: the main command of a fight in the common bottom area */
+.pp .pp-strike-btn { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; justify-content: center; gap: 0 10px; width: 100%; min-height: 44px; padding: 3px 12px; border: 2px solid #8a2f20; border-radius: 14px; background: #a8412f; color: #fff7e5; font-weight: 700; line-height: 1.2; }
+.pp .pp-strike-btn:hover:not(:disabled) { background: #96382a; }
+.pp .pp-strike-btn:disabled { background: transparent; color: var(--pp-faint); border: 1px dashed var(--pp-line-strong); opacity: 1; }
+.pp-strike-btn small { font-size: 13px; font-weight: 600; color: var(--pp-warn); }
+
+/* ---- 0.3.3 S4: after a break — the place, the last decision, the goal */
+.recap { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--pp-gold, #c9a84a); background: var(--pp-card, #1e2a2a); }
+.recap > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.recap h3 { margin: 0; font: 600 17px/1.2 Georgia, 'Times New Roman', serif; color: var(--pp-gold, #e8b860); }
+.recap-lines { margin: 0; display: flex; flex-direction: column; gap: 5px; line-height: 1.35; overflow-wrap: anywhere; }
+.recap-lines dt, .recap-lines dd { display: inline; margin: 0; }
+.recap-lines dt { font-size: 13px; color: var(--pp-muted, #b2c2bb); }
+.recap-lines dt::after { content: ': '; }
+.recap.plain { border: 0; border-bottom: 1px solid var(--pp-line, #33443f); border-radius: 0; background: none; padding: 0 0 10px; }
+
+/* ---- 0.3.3 U1, U5: the conversation goes on in the same window; a listener reads the answers, without buttons */
+.dialogue-more { min-height: 48px; }
+.dialogue-listen { margin: 0; font-weight: 600; color: var(--pp-warn, #e8b860); }
+.dialogue-options li.heard { display: list-item; list-style: '– '; margin-left: 16px; padding: 3px 0; line-height: 1.4; }
+.dialogue-options li.heard.closed { opacity: .65; }
+
+/* ---- 0.3.3 U2: what the same answer of the server told further (an enemy's reply), under the own result */
+.beat-more { list-style: none; margin: 2px 0 0; padding: 6px 0 0; border-top: 1px solid var(--pp-line, #33443f); display: flex; flex-direction: column; gap: 6px; }
+.beat-line { padding-left: 9px; border-left: 3px solid var(--pp-line-strong, #5f7a72); line-height: 1.35; overflow-wrap: anywhere; }
+.beat-line.beat-enemy { border-left-color: #c0492f; }
+.beat-line > * + span::before { content: ' · '; color: var(--pp-muted, #b2c2bb); font-weight: 400; }
+.beat-line > em { display: block; }
+.beat-line > .ok { color: var(--pp-go, #6fd69a); font-weight: 700; }
+.beat-line > .err { color: var(--pp-err, #ff9b8a); font-weight: 700; }
+
+/* an own result with the enemy's answer under it is read whole on a short phone too */
+.pp-phone[data-dock='play'] .pp-main[data-tab='map'] > .pp-dock:has(.beat-more) { max-height: 68%; }
+
+/* ---- 0.3.3 U7: nothing lies on the cells of the personal map — the legend and the round strip have rows of their own (Board
+   keeps them free), a new round is announced over the header's state line */
+.pp .board-legend { left: 4px; right: 54px; bottom: 4px; max-width: none; height: 20px; padding: 0 8px; align-items: center; flex-wrap: nowrap; overflow: hidden; }
+.pp .combat-order { top: 14px; left: 18px; right: 18px; height: 44px; box-sizing: border-box; }
+.pp-head { position: relative; }
+.pp .pp-head .g-turn-banner { top: auto; bottom: -4px; left: -6px; right: -6px; transform: none; padding: 2px 8px; border-radius: 9px; font-size: 13px; line-height: 1.35; text-align: left;
+  overflow: hidden; text-overflow: ellipsis; background: #f6d58f; color: #3a2a08; border: 0; box-shadow: none; animation-name: pp-round; }
+@keyframes pp-round { 0% { opacity: 0; } 8%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---- 0.3.3 U11: a long campaign name and a long state take a second line instead of being cut */
+.pp-campaign { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+.pp-campaign.long { font-size: 13.5px; line-height: 1.18; -webkit-line-clamp: 3; line-clamp: 3; }
+.pp-state { white-space: normal; flex-wrap: wrap; overflow: visible; }
+.pp-state strong { overflow: visible; }
+.pp .g-stats { grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); }
+.pp .g-stat dt { overflow: visible; }

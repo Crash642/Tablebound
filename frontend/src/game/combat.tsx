@@ -6,8 +6,9 @@
  * enemy's cell: the attack, the approach and every other allowed action stay the ordinary cell actions below.
  *
  * Experimental, off by default and reversible (a UX hypothesis of the prototype, not a rule): keep the chosen target
- * between turns and preselect the only reachable one. It only SELECTS (never attacks), says so in words, and drops a
- * target that died, vanished from sight or went out of reach instead of silently switching to another one.
+ * between turns and preselect the only reachable one. It only SELECTS (never attacks), says so in words, and lets go of
+ * a target that died, vanished from sight or went out of reach: then the player is asked to choose, nobody is chosen for
+ * them (U8). A held enemy is selected where it stands NOW — it may have moved since the last turn.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { errorText, useT } from '../i18n';
@@ -46,9 +47,8 @@ export function holdPick(view: GameView, heroId: string, lastTarget: string | nu
   const usable = (id: string) => { const a = attackOf(view, heroId, id); return !!a && (a.available || !!a.approach); };
   if (lastTarget) {
     if (foes.some((e) => e.id === lastTarget) && usable(lastTarget)) return { id: lastTarget, note: 'held' };
-    // the remembered target died, left the sight or the reach: say so, never jump to another one silently
-    const single = foes.filter((e) => usable(e.id));
-    return single.length === 1 ? { id: single[0].id, note: 'single' } : { id: null, note: 'lost' };
+    // the remembered target died, left the sight or the reach: say so and wait for a choice, even with one enemy left
+    return { id: null, note: 'lost' };
   }
   const single = foes.filter((e) => usable(e.id));
   return single.length === 1 ? { id: single[0].id, note: 'single' } : { id: null, note: null };
@@ -91,7 +91,7 @@ export function CombatCards({ view, heroId, myTurn, sel, setSel, nameOf }: {
     if (pick.id) {
       const e = foes.find((f) => f.id === pick.id)!;
       setSel({ x: e.pos.x!, y: e.pos.y! });
-    } else if (pick.note === 'lost') TARGET.delete(memKey);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnKey, hold]);
   if (!view.combat || view.outcome || foes.length === 0) return null;

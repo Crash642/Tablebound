@@ -11,7 +11,7 @@ import { cellAt } from './Board';
 import { DefIcon } from './Icon';
 import { toMenu } from './leave';
 import type { DefInfo } from './names';
-import type { CharView, ExitView, GameView, LogEntry, MeView, ObjView, QuestView, Reach, ReviveState, UnmetReason } from './types';
+import type { AbilityOption, ActAvail, CharView, DialogueOptionView, DialogueView, ExitView, GameView, LogEntry, MeView, ObjView, QuestView, Reach, ReviveState, UnmetReason } from './types';
 import { STAT_KEYS } from './types';
 
 /** keepPanel: a step of a two-command action (go there, then do it) — the cell panel stays on the target */
@@ -52,6 +52,8 @@ export function HeroSheet({ me, nameOf, compact }: { me: MeView | CharView; name
   const t = useT();
   const full = 'effective_stats' in me && me.effective_stats ? (me as MeView) : null;
   const pct = me.max_hp > 0 ? Math.max(0, Math.min(100, (100 * me.hp) / me.max_hp)) : 0;
+  const shifted = full && STAT_KEYS.map((k) => ({ cur: full.effective_stats[k], diff: (full.effective_stats[k] ?? 0) - (full.base_stats[k] ?? full.effective_stats[k] ?? 0) }))
+    .find((s) => s.cur != null && s.diff !== 0);
   return (
     <section className={`hero-sheet ${me.alive ? '' : 'dead'}`} data-testid={`hero-sheet-${me.id}`} aria-label={me.name}>
       <header className="row">
@@ -79,6 +81,8 @@ export function HeroSheet({ me, nameOf, compact }: { me: MeView | CharView; name
               );
             })}
           </dl>
+          {/* U10: «6 (+2)» reads like one more bonus — say that the number already holds it */}
+          {shifted && <p className="muted small" data-testid="stats-included">{t('play.stat_included', { cur: shifted.cur, diff: shifted.diff > 0 ? `+${shifted.diff}` : `−${-shifted.diff}` })}</p>}
           <div className="muted g-derived">
             <span>{t('play.defense', { n: full.defense })}</span>
             <span>{t('play.movement_cells', { count: full.movement })}</span>
@@ -189,6 +193,21 @@ export function Inventory({ me, nameOf, cmd, canAct, big, target, ally }: { me: 
 
 // ------------------------------------------------------------------ abilities
 
+/** Night task §1.2: a too-far action next to a reachable cell is offered as «go there and do it» — two ordinary commands,
+ * each judged by the server; the second only follows a step that was made. U19: when the walk started the storyteller
+ * (a pause), `onDefer` keeps the action until the pause is closed instead of a second, identical tap. */
+export type Defer = (type: string, payload: Record<string, unknown>) => void;
+export async function goThenDo(cmd: Cmd, hero: string, to: [number, number], type: string, payload: Record<string, unknown>, onDefer?: Defer): Promise<void> {
+  const r = await cmd('move', { hero, x: to[0], y: to[1] }, { keepPanel: true }) as { status?: string; log?: LogEntry[] } | null;
+  if (r?.status !== 'committed') return;
+  if (onDefer && (r.log ?? []).some((e) => e.kind === 'narrative' || e.kind === 'transition_proposed')) { onDefer(type, payload); return; }
+  await cmd(type, payload);
+}
+
+/** U10: an attack's own correction of the roll, said before the tap (0: nothing to say). */
+export const accuracyText = (t: (k: string, p?: Record<string, string | number>) => string, a: number | undefined): string =>
+  (a ? t('play.hint.accuracy', { n: a > 0 ? `+${a}` : `−${-a}` }) : '');
+
 /** The target an ability or item gets from the selected cell, by its kind: an enemy for an enemy action, a hero (a
  * companion or oneself) for an ally action — an ally heal never goes to the selected enemy, and a companion can be
  * healed by choosing their cell; with no hero chosen an ally action falls back to `self` (the server does the same). */
@@ -199,12 +218,15 @@ export function targetFor(kind: string, enemy: string | null | undefined, ally: 
   return {};
 }
 
-export function Abilities({ me, nameOf, cmd, canAct, target, ally, compact, enemiesInSight = true }: { me: MeView; nameOf: NameOf; cmd: Cmd; canAct: boolean; target?: string | null; ally?: string | null; compact?: boolean; enemiesInSight?: boolean }) {
+export function Abilities({ me, nameOf, cmd, canAct, target, ally, compact, enemiesInSight = true, verdicts, onDefer }: {
+  me: MeView; nameOf: NameOf; cmd: Cmd; canAct: boolean; target?: string | null; ally?: string | null; compact?: boolean; enemiesInSight?: boolean;
+  /** U9: the server's verdict on each ability against each enemy (`actions_by_hero[me].abilities`) */
+  verdicts?: Record<string, Record<string, ActAvail & Reach>>; onDefer?: Defer }) {
   const t = useT();
   if (!me.abilities.length) return null;
   // D15: the server says each ability's context and whether it can be used now; an ability of the other context
   // (combat buff while exploring, exploration skill in a fight) is not offered, passives have no use button
-  const opts = me.ability_options ?? me.abilities.map((id) => ({ id, context: 'any' as const, target: 'self', range: 0,
+  const opts: AbilityOption[] = me.ability_options ?? me.abilities.map((id) => ({ id, context: 'any' as const, target: 'self', range: 0,
     cooldown: me.cooldowns[id] ?? 0, cooldown_turns: 0, usable: (me.cooldowns[id] ?? 0) === 0, reason: null, ends_turn: false }));
   // the dock does not offer an attack while no enemy is in sight (the hero sheet still lists it)
   const active = opts.filter((o) => o.context !== 'passive' && o.reason !== 'wrong_context' && !(compact && o.target === 'enemy' && !enemiesInSight));
@@ -220,20 +242,28 @@ export function Abilities({ me, nameOf, cmd, canAct, target, ally, compact, enem
           const a = o.id;
           const chosen = targetFor(o.target, target, ally, null).target ?? null;
           const noTarget = o.target === 'enemy' && !target;
-          const why = !o.usable && o.reason && o.reason !== 'cooldown' ? t(`play.ability_reason.${o.reason}`) : noTarget && o.usable ? t('play.ability_pick_target') : '';
+          // U9: whether it reaches THIS enemy is known before the tap — in reach, a step away, or not this turn
+          const v = o.target === 'enemy' && target ? verdicts?.[a]?.[target] : undefined;
+          const step = o.usable && v && !v.available && v.reason === 'out_of_range' ? v.approach : undefined;
+          const closed = o.usable && !!v && !v.available && !step;
+          const why = !o.usable && o.reason && o.reason !== 'cooldown' ? t(`play.ability_reason.${o.reason}`) : noTarget && o.usable ? t('play.ability_pick_target')
+            : closed && v?.reason && !TURN_WIDE.has(v.reason) ? errorText({ code: `play.${v.reason}`, message: v.reason }) : '';
+          const payload = { hero: me.id, ability: a, ...(chosen ? { target: chosen } : {}) };
           return (
             <li key={a} className="ability-row" data-context={o.context}>
               <span className="grow ability-text">
                 <span className="ability-name">{nameOf(a).name}</span>
                 <span className="ability-meta">
+                  {o.target === 'enemy' && o.range > 0 && <span className="muted small">{t('play.hint.range', { n: o.range })}</span>}
+                  {!!o.accuracy && <span className="muted small" data-testid={`ability-accuracy-${a}`}>{accuracyText(t, o.accuracy)}</span>}
                   {o.ends_turn && <span className="tag-ends" data-testid={`ability-ends-${a}`}>{t('play.hint.ends_turn')}</span>}
                   {o.cooldown > 0 && <span className="pill">{t('play.cooldown', { n: o.cooldown })}</span>}
                   {why && <span className="muted small" data-testid={`ability-reason-${a}`}>{why}</span>}
                 </span>
               </span>
-              <button disabled={!canAct || !o.usable || noTarget}
-                onClick={() => void cmd('use_ability', { hero: me.id, ability: a, ...(chosen ? { target: chosen } : {}) })}
-                data-testid={`ability-${a}`}>{chosen && chosen !== me.id ? t('play.use_on_target') : t('play.use')}</button>
+              <button disabled={!canAct || !o.usable || noTarget || closed} data-approach={step?.join(',')} data-reason={v?.reason ?? o.reason ?? ''}
+                onClick={() => void (step ? goThenDo(cmd, me.id, step, 'use_ability', payload, onDefer) : cmd('use_ability', payload))}
+                data-testid={`ability-${a}`}>{step && t('play.act.approach')}{chosen && chosen !== me.id ? t('play.use_on_target') : t('play.use')}</button>
             </li>
           );
         })}
@@ -249,6 +279,9 @@ export function Abilities({ me, nameOf, cmd, canAct, target, ally, compact, enem
 }
 
 // ------------------------------------------------------------------ actions for the selected cell
+
+// P8: turn-wide reasons are shown once (the turn line says them), not under every button
+const TURN_WIDE = new Set(['busy', 'not_your_turn', 'dialogue_active', 'turn_ending', 'dead', 'paused', 'check_pending']);
 
 /** A styling hint for an action button (its icon in the personal panel): the command, or the object action's name. */
 function actKind(type: string, payload: Record<string, unknown>): string {
@@ -267,7 +300,7 @@ function actKind(type: string, payload: Record<string, unknown>): string {
 export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onClose, onDefer }: {
   view: GameView; hero: MeView | CharView | null; cell: { x: number; y: number } | null; legal: boolean; cmd: Cmd; canAct: boolean; nameOf: NameOf; onClose?: () => void;
   /** U19: the step opened a narration/confirmation pause — keep the action and do it once the pause is closed */
-  onDefer?: (type: string, payload: Record<string, unknown>) => void;
+  onDefer?: Defer;
 }) {
   const t = useT();
   if (!cell || !hero) return <p className="muted" data-testid="cell-actions-empty">{t('play.select_cell')}</p>;
@@ -282,23 +315,12 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onCl
   const acts = view.actions_by_hero?.[H];
   const why = (a: { available: boolean; reason: string | null; reason_detail?: UnmetReason | null }) => (a.available ? ''
     : a.reason === 'condition_unmet' && a.reason_detail ? reasonText(t, a.reason_detail) : errorText({ code: `play.${a.reason}`, message: a.reason ?? '' }));
-  // P8: a disabled button says why, visibly (a tooltip never shows on a phone); turn-wide reasons are shown once
-  const TURN_WIDE = new Set(['busy', 'not_your_turn', 'dialogue_active', 'turn_ending', 'dead']);
-  // night task §1.2: a too-far action next to a reachable cell is offered as «go there and do it» (two ordinary
-  // commands, each judged by the server); the move only happens if the hero can still act after it
-  const approachThen = async (to: [number, number], type: string, payload: Record<string, unknown>) => {
-    const r = await cmd('move', { hero: H, x: to[0], y: to[1] }, { keepPanel: true }) as { status?: string; log?: LogEntry[] } | null;
-    if (r?.status !== 'committed') return;
-    // U19: one gesture — the walk may start the storyteller (a narration pause); the action then follows the pause by
-    // itself instead of being refused as «paused» and asking for a second, identical tap
-    if (onDefer && (r.log ?? []).some((e) => e.kind === 'narrative' || e.kind === 'transition_proposed')) { onDefer(type, payload); return; }
-    await cmd(type, payload);
-  };
+  // P8: a disabled button says why, visibly (a tooltip never shows on a phone)
   const far = (a: { available: boolean; reason: string | null }) => !a.available && (a.reason === 'too_far' || a.reason === 'out_of_range');
   const sbtn = (key: string, label: ReactNode, a: { available: boolean; reason: string | null; reason_detail?: UnmetReason | null }, type: string, payload: Record<string, unknown>, primary = false,
     reach?: Reach | null) => reach?.approach && far(a) ? (
     <span key={key} className="act-with-reason">
-      <button className={primary ? 'primary' : ''} disabled={!canAct} onClick={() => void approachThen(reach.approach!, type, payload)}
+      <button className={primary ? 'primary' : ''} disabled={!canAct} onClick={() => void goThenDo(cmd, H, reach.approach!, type, payload, onDefer)}
         data-testid={`act-${key}`} data-act={actKind(type, payload)} data-approach={reach.approach.join(',')}>{t('play.act.approach')}{label}</button>
     </span>
   ) : (
@@ -344,7 +366,7 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onCl
   const takeButtons = (o: ObjView) => (acts?.objects[o.id]?.take ?? []).map((x) =>
     sbtn(`take-${o.id}-${x.item}`, <>{t('play.act.take')} {nameOf(x.item).name}{x.count > 1 ? ` ×${x.count}` : ''}{objs.length > 1 ? <span className="muted small"> ({o.name})</span> : null}</>,
       x, 'take_item', { hero: H, object: o.id, item: x.item }, false, acts?.objects[o.id]));
-  const exitAvail = (e: ExitView) => exitAvailability(e, H);
+  const exitAvail = (e: ExitView) => exitAvailability(e, H, !!view.combat);
   for (const e of exits) {
     const others = (e.can_pass ?? []).filter((h) => h !== H);
     const closedForMe = !exitOpenFor(e, H);
@@ -389,7 +411,8 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onCl
       const payload: Record<string, unknown> = a.type === 'talk' ? { hero: H, npc: c.id } : a.type === 'unarmed' ? { hero: H, target: c.id, unarmed: true } : { hero: H, target: c.id };
       const type = a.type === 'talk' ? 'dialogue_start' : a.type === 'revive' ? 'revive' : 'attack';
       const ends = a.type === 'attack' || a.type === 'unarmed';
-      return sbtn(`${a.type}-${c.id}`, <>{t(LABEL[a.type])}{ends && <span className="muted small"> ({t('play.hint.ends_turn')})</span>}</>, a, type, payload, a.type === 'attack' || a.type === 'talk', a);
+      const hint = ends ? [accuracyText(t, a.accuracy), t('play.hint.ends_turn')].filter(Boolean).join(' · ') : '';
+      return sbtn(`${a.type}-${c.id}`, <>{t(LABEL[a.type])}{hint && <span className="muted small"> ({hint})</span>}</>, a, type, payload, a.type === 'attack' || a.type === 'talk', a);
     });
     const toward = towardBtn(c.id, list.find((a) => a.toward));
     if (toward) buttons.unshift(toward);
@@ -593,12 +616,24 @@ export function reasonText(t: (k: string, p?: Record<string, string | number>) =
   return s === key ? t('reason.not_yet') : s;
 }
 
-export function DialoguePanel({ view, cmd, busy }: { view: GameView; cmd: Cmd; busy?: boolean }) {
+/** U5: whether this screen may give this answer — the speaking hero's own device, or the GM in an open talk and never a
+ * secret answer (the server's own rule; it refuses anybody else in any case). */
+export function mayAnswer(d: DialogueView, heroIds: string[], gm: boolean, o?: DialogueOptionView): boolean {
+  return heroIds.includes(d.hero) || (gm && !d.private && !o?.secret);
+}
+
+export function DialoguePanel({ view, heroIds, gm = false, cmd, busy }: { view: GameView; heroIds: string[]; gm?: boolean; cmd: Cmd; busy?: boolean }) {
   const t = useT();
   const d = view.world?.dialogue;
   if (!d || (view.scene?.image?.startsWith('sp.map.') && view.pause)) return null;
   const contact = view.npcs.find((npc) => npc.id === d.npc);
   const step = Number(d.step);
+  const mine = mayAnswer(d, heroIds, gm);
+  const choose = (o: DialogueOptionView) => void cmd('dialogue_choose', { session: d.session, step, option: o.id });
+  // U1: the server's «go on here» leads; the author's own answers keep their order below it
+  const more = d.options.find((o) => o.more);
+  const answers = d.options.filter((o) => !o.more);
+  const open = answers.some((o) => o.available !== false);
   return (
     <section className="dialogue" data-testid="dialogue">
       <div className="muted small">{t('play.dialogue.with', { npc: charName(view, d.npc), hero: charName(view, d.hero) })}{d.private ? ` · ${t('play.dialogue.private')}` : ''}</div>
@@ -607,10 +642,17 @@ export function DialoguePanel({ view, cmd, busy }: { view: GameView; cmd: Cmd; b
       {d.speaker && <strong>{d.speaker}</strong>}
       {d.text && <p className="narrative" data-testid="dialogue-text">{d.text}</p>}
       {d.awaiting_check && <p className="muted">{t('play.dialogue.awaiting_check')}</p>}
+      {!mine && <p className="dialogue-listen" data-testid="dialogue-listen">{t('play.dialogue.answers', { hero: charName(view, d.hero) })}</p>}
+      {mine && more && !d.awaiting_check && <button className="primary dialogue-more" disabled={busy} onClick={() => choose(more)} data-testid="dlg-more">{t('play.dialogue.more')}</button>}
       <ol className="dialogue-options">
-        {d.options.map((o) => (
+        {answers.map((o) => !mayAnswer(d, heroIds, gm, o) ? (
+          <li key={o.id} className={`heard ${o.available === false ? 'closed' : ''}`} data-testid={`dlg-heard-${o.id}`}>
+            {o.text}{o.risky && <span className="pill">{t('play.dialogue.risky')}</span>}{o.secret && <span className="pill">{t('play.dialogue.secret')}</span>}
+            {o.done && <span className="pill ok">{t('play.dialogue.done')}</span>}
+          </li>
+        ) : (
           <li key={o.id} className={o.available === false ? 'closed' : ''}>
-            <button disabled={busy || o.available === false || d.awaiting_check} onClick={() => void cmd('dialogue_choose', { session: d.session, step, option: o.id })} data-testid={`dlg-${o.id}`}>
+            <button disabled={busy || o.available === false || d.awaiting_check} onClick={() => choose(o)} data-testid={`dlg-${o.id}`}>
               {o.text}{o.risky && <span className="pill">{t('play.dialogue.risky')}</span>}{o.secret && <span className="pill">{t('play.dialogue.secret')}</span>}
               {o.done && <span className="pill ok">{t('play.dialogue.done')}</span>}
             </button>
@@ -621,7 +663,9 @@ export function DialoguePanel({ view, cmd, busy }: { view: GameView; cmd: Cmd; b
           </li>
         ))}
       </ol>
-      <button disabled={busy || d.awaiting_check} onClick={() => void cmd('dialogue_leave', { session: d.session })} data-testid="dlg-leave">{t('play.dialogue.leave')}</button>
+      {!d.awaiting_check && (d.later ? <p className="muted small" data-testid="dialogue-later">{t('play.dialogue.later')}</p>
+        : mine && !more && !open && <p className="muted small" data-testid="dialogue-over">{t('play.dialogue.nothing_left')}</p>)}
+      {mine && <button disabled={busy || d.awaiting_check} onClick={() => void cmd('dialogue_leave', { session: d.session })} data-testid="dlg-leave">{t('play.dialogue.leave')}</button>}
     </section>
   );
 }
@@ -671,7 +715,8 @@ export function exitOpenFor(e: ExitView, heroId: string): boolean {
  * Another hero still away: walking up alone would not let the party leave — no «approach → go» that the server then
  * refuses after the steps are spent. F20: the exit lets another hero through (the condition is judged for the hero
  * who travels): say whom to hand the turn to — a name, never the item in that hero's bag. */
-export function exitAvailability(e: ExitView, H: string): { available: boolean; reason: string | null } {
+export function exitAvailability(e: ExitView, H: string, combat = false): { available: boolean; reason: string | null } {
+  if (combat) return { available: false, reason: 'combat_in_progress' };     // nobody leaves a fight (the engine refuses it)
   const others = (e.can_pass ?? []).filter((h) => h !== H);
   const reason = !exitOpenFor(e, H) ? (others.length ? 'exit_other_hero' : 'condition_unmet')
     : (e.party_far ?? []).some((h) => h !== H) ? 'party_not_gathered'
@@ -702,6 +747,29 @@ export function deadNotice(hero: CharView, deathMode: string | undefined, t: (k:
     : { text: t('phone.dead'), revivable: false, reason: null };
 }
 
+export const questName = (q: QuestView, t: (k: string) => string): string => q.name ?? q.title ?? t('play.quest.unnamed');
+
+/** Goals that say nothing by themselves («find a way to finish»): the author's hint, when there is one, is told instead. */
+const VAGUE_GOALS = new Set(['flag', 'event', 'visit']);
+
+/** The goal of an active quest in words; empty when only the author's hint says something. */
+export function goalLine(q: QuestView, t: (k: string, p?: Record<string, string | number>) => string): string {
+  const g = q.goal;
+  if (!g) return '';
+  if (g.instruction) return g.instruction;
+  if (q.hint && VAGUE_GOALS.has(g.type) && g.count <= 1) return '';
+  return tOr(t, `play.goal.${g.type}`, '').replace('{target}', g.target ?? '').replace(g.count === 1 ? ' ×{count}' : '{count}', g.count === 1 ? '' : String(g.count));
+}
+
+/** S4: the next step of an active quest in one line — the author's hint, else its goal, else what it is about. */
+export const questNext = (q: QuestView, t: (k: string, p?: Record<string, string | number>) => string): string => q.hint || goalLine(q, t) || q.description || '';
+
+/** S4: what is still to be done comes first; the order inside each part stays the server's. */
+export function questOrder(quests: QuestView[]): QuestView[] {
+  const active = (q: QuestView) => (q.status ?? 'active') === 'active';
+  return [...quests.filter(active), ...quests.filter((q) => !active(q))];
+}
+
 export function QuestList({ view, me, onFail, busy }: { view: GameView; me?: string | null; onFail?: (id: string) => void; busy?: boolean }) {
   const t = useT();
   // F01: failing a quest is asked once more, naming it (it may change which endings remain)
@@ -709,32 +777,35 @@ export function QuestList({ view, me, onFail, busy }: { view: GameView; me?: str
   if (!view.quests.length) return <p className="muted" data-testid="quests-empty">{t('play.quests_empty')}</p>;
   return (
     <ul className="quests" data-testid="quests">
-      {view.quests.map((q) => (
+      {questOrder(view.quests).map((q) => {
+        const active = (q.status ?? 'active') === 'active';      // a finished quest calls for nothing any more
+        const goal = active ? goalLine(q, t) : '';
+        return (
         <li key={q.id} className={`quest-card ${q.secret ? 'secret' : ''} quest-${q.status ?? 'active'}`} data-testid={`quest-${q.id}`}>
-          <strong>{q.name ?? q.title ?? t('play.quest.unnamed')}</strong>
+          <strong>{questName(q, t)}</strong>
           {q.secret && <span className="pill">{me ? t('play.quest.my_motive') : t('play.quest.secret')}</span>}
           {q.status && <span className={`pill ${q.status === 'done' ? 'ok' : q.status === 'failed' ? 'err' : ''}`}>{t(`play.quest.${q.status}`)}</span>}
           {q.optional != null && !q.secret && <span className="pill">{t(q.optional ? 'play.quest.optional' : 'play.quest.main')}</span>}
-          {q.goal ? (
+          {goal ? (
             <div className="muted small" data-testid={`quest-goal-${q.id}`}>
-              {q.goal.instruction ?? tOr(t, `play.goal.${q.goal.type}`, '', ).replace('{target}', q.goal.target ?? '').replace(q.goal.count === 1 ? ' ×{count}' : '{count}', q.goal.count === 1 ? '' : String(q.goal.count))}
-              {q.goal.done != null && q.goal.count > 1 && <span> · {q.goal.done}/{q.goal.count}</span>}
+              {goal}
+              {q.goal?.done != null && q.goal.count > 1 && <span> · {q.goal.done}/{q.goal.count}</span>}
             </div>
           ) : null}
-          {q.goal && q.goal.done != null && q.goal.count > 1 ? (
+          {active && q.goal && q.goal.done != null && q.goal.count > 1 ? (
             <div className="quest-bar" role="progressbar" aria-valuemin={0} aria-valuemax={q.goal.count} aria-valuenow={q.goal.done}>
               <i style={{ width: `${Math.min(100, (100 * q.goal.done) / q.goal.count)}%` }} />
             </div>
           ) : null}
-          {!q.goal && typeof q.count === 'number' && Array.isArray(q.progress) && <span className="muted"> {q.progress.length}/{q.count}</span>}
+          {active && !q.goal && typeof q.count === 'number' && Array.isArray(q.progress) && <span className="muted"> {q.progress.length}/{q.count}</span>}
           {/* U08: the whole journal entry — what it is about, what to do next, what it changed */}
           {q.description && <p className="quest-desc" data-testid={`quest-desc-${q.id}`}>{q.description}</p>}
-          {q.hint && <p className="quest-hint" data-testid={`quest-hint-${q.id}`}>{t('play.quest.hint', { hint: q.hint })}</p>}
+          {active && q.hint && <p className="quest-hint" data-testid={`quest-hint-${q.id}`}>{t('play.quest.hint', { hint: q.hint })}</p>}
           {q.done_text && <p className="quest-result" data-testid={`quest-result-${q.id}`}>{t('play.quest.result', { text: q.done_text })}</p>}
           {/* D3/C-FTS-03: the GM may fail an active quest from the desktop (gm_quest_fail; the server decides) */}
           {onFail && (q.status ?? 'active') === 'active' && (() => {
             const st = gmFailState(q);
-            const name = q.name ?? q.title ?? t('play.quest.unnamed');
+            const name = questName(q, t);
             if (!st.allowed) {
               return (
                 <p className="muted small quest-fail-blocked" data-testid={`quest-fail-blocked-${q.id}`}>
@@ -754,7 +825,8 @@ export function QuestList({ view, me, onFail, busy }: { view: GameView; me?: str
             return <button className="quiet small" disabled={busy} onClick={() => setConfirm(q.id)} data-testid={`quest-fail-${q.id}`}>{t('gm.quest_fail')}</button>;
           })()}
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 }
@@ -782,7 +854,7 @@ export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: stri
   const obj = (id: unknown, named?: unknown) => (typeof named === 'string' && named) || view.objects.find((o) => o.id === id)?.name || t('log.something');
   const item = (id: unknown, named?: unknown) => (typeof named === 'string' && named) || nameOf(String(id ?? '')).name;
   const checkKind = (k: unknown) => { const key = `play.check_kind.${String(k)}`; const s = t(key); return s === key ? t('log.check_kind.other') : s; };
-  const quest = (id: unknown) => { const q = view.quests.find((x) => x.id === id); return String(q?.title ?? q?.name ?? id ?? ''); };
+  const quest = (id: unknown) => { const q = view.quests.find((x) => x.id === id); return (typeof d.quest_name === 'string' && d.quest_name) || q?.title || q?.name || t('play.quest.unnamed'); };
   switch (e.kind) {
     case 'moved': return t('log.moved', { hero: n(d.hero) });
     case 'check': {
@@ -824,9 +896,12 @@ export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: stri
     case 'enemy_spotted': return t('log.enemy_spotted', { name: String(d.name ?? n(d.enemy)) });
     case 'enemy_control': return t('log.enemy_control', { mode: t(`play.enemy.${d.mode}`) });
     case 'outcome': return t(`play.outcome.${d.outcome}`);
-    case 'quest_started': return t('log.quest_started', { name: String(d.name ?? d.quest) });
+    case 'quest_started': return t('log.quest_started', { name: String(d.name ?? quest(d.quest)) });
     // a take already names what was taken (`told`); a gain from a trigger, a dialogue or an opened find is told here
-    case 'item_gained': return d.told ? '' : t('log.item_gained', { hero: n(d.hero), item: nameOf(String(d.item)).name });
+    // S4: a quest's reward says what it was given for
+    case 'item_gained': return d.told ? '' : typeof d.quest_name === 'string' && d.quest_name
+      ? t('log.item_gained_quest', { hero: n(d.hero), item: item(d.item, d.item_name), quest: d.quest_name })
+      : t('log.item_gained', { hero: n(d.hero), item: item(d.item, d.item_name) });
     case 'quest_done': return t('log.quest_done', { name: quest(d.quest) });
     case 'trap_triggered': return t('log.trap_triggered', { hero: n(d.hero) });
     case 'transition_proposed': return t('log.transition_proposed', { hero: n(d.by) });
@@ -854,10 +929,13 @@ export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: stri
     }
     case 'quest_progress': return t('log.quest_progress', { name: quest(d.quest), n: Number(d.progress ?? 0), of: Number(d.count ?? 0) });
     case 'quest_failed': return t('log.quest_failed', { name: quest(d.quest) });
-    case 'quest_rewarded': return t('log.quest_rewarded', { name: quest(d.quest) });
+    // S4: `given` things went into that hero's bag (their own journal names them); no things — nothing to announce
+    case 'quest_rewarded': return typeof d.given !== 'number' || (d.given > 0 && !d.hero) ? t('log.quest_rewarded', { name: quest(d.quest) })
+      : d.given > 0 ? t('log.quest_rewarded_to', { name: quest(d.quest), hero: n(d.hero) }) : '';
     case 'dialogue_started': return t('log.dialogue_started', { hero: n(d.hero), npc: typeof d.npc_name === 'string' && d.npc_name ? d.npc_name : n(d.npc) });
-    case 'dialogue_choice': return d.text ? t('log.dialogue_said', { hero: n(d.hero), text: String(d.text) }) : t('log.dialogue_choice', { hero: n(d.hero) });
-    case 'dialogue_ended': return t('log.dialogue_ended');
+    // an answer that only closed the window is not a decision
+    case 'dialogue_choice': return d.exit ? '' : d.text ? t('log.dialogue_said', { hero: n(d.hero), text: String(d.text) }) : t('log.dialogue_choice', { hero: n(d.hero) });
+    case 'dialogue_ended': return d.later ? t('log.dialogue_ended_later') : '';
     case 'narrative': case 'narrate': return String(d.text ?? '');
     case 'event': return d.name ? t('log.event', { name: String(d.name) }) : '';
     case 'challenge_resolved': return t(`log.challenge_${d.outcome === 'success' ? 'success' : 'fail'}`);
