@@ -378,7 +378,8 @@ def _h_choose(tx: "Tx", cmd: DialogueChooseCmd) -> None:
 def _choose_inner(tx: "Tx", session: dict[str, Any], d: DialogueDef, node: Any, opt: DialogueOption,
                   hero: Character) -> None:
     tx.log("dialogue_choice", _aud(session), session=session["id"], node=node.id, option=opt.id, hero=hero.id,
-           by=tx.ctx.actor.role, npc=session["npc"], text=opt.text)      # S4: the chronicle keeps what was decided
+           by=tx.ctx.actor.role, npc=session["npc"], text=opt.text,      # S4: the chronicle keeps what was decided
+           **({"exit": True} if _is_exit(opt) else {}))                  # «To the map» is not a decision
     if opt.check is not None:
         t = tx.pt.turn
         if t.side != "heroes" or t.active != hero.id or t.acted:

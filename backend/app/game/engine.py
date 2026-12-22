@@ -381,6 +381,8 @@ class Tx:
             out["changed_names"] = {c: n for c in data["changed"] if (n := obj_name(c))}
         if "item" in data and "item_name" not in data and (n := def_name(data["item"])):
             out["item_name"] = n
+        if "quest" in data and "quest_name" not in data and "name" not in data and (n := def_name(data["quest"])):
+            out["quest_name"] = n
         if "npc" in data and "npc_name" not in data:
             c = self.pt.characters.get(data["npc"]) if isinstance(data["npc"], str) else None
             if c is not None and c.name:
@@ -548,7 +550,9 @@ class Tx:
         """``told``: the action's own line already names this item (a take) — the gain is not told twice."""
         self.defn(item)
         hero.inventory.append(item)
-        self.log("item_gained", f"hero:{hero.id}", hero=hero.id, item=item, origin=origin, **({"told": True} if told else {}))
+        # S4: a quest's reward says in the hero's own journal what it was given for
+        why = {"quest": origin[6:]} if origin.startswith("quest:") else {}
+        self.log("item_gained", f"hero:{hero.id}", hero=hero.id, item=item, origin=origin, **why, **({"told": True} if told else {}))
         self.emit("item_gained", hero=hero.id, item=item, origin=origin)
 
     def spawn_encounter(self, enc: EncounterDef, near: tuple[int, int] | None, origin: str) -> list[str]:
@@ -622,7 +626,8 @@ PRIVATE_ONLY_KINDS = frozenset({
     "quest_started", "quest_progress", "quest_done", "quest_rewarded", "quest_failed", "quest_abandoned",
     "item_gained", "item_used_up", "item_taken", "flag", "narrate_private", "turn_interrupted",
 })
-SOURCE_FIELDS = ("cause", "origin", "origin_name", "ability_name", "source", "quest", "option", "node", "dialogue", "by", "reason")
+SOURCE_FIELDS = ("cause", "origin", "origin_name", "ability_name", "source", "quest", "quest_name", "option", "node", "dialogue", "by",
+                 "reason")
 
 
 def _neutral_entry(kind: str, data: dict[str, Any]) -> dict[str, Any] | None:
@@ -654,6 +659,7 @@ CHRONICLE_KINDS = frozenset({
     "dialogue_started", "dialogue_choice", "dialogue_ended", "narrative", "narrate", "event", "challenge_resolved",
     "transition", "transition_declined", "transition_cancelled", "outcome", "equipped", "unequipped", "item_used",
     "damage", "heal",      # UX audit: who was hurt / healed and by how much belongs to the story (same audience)
+    "item_gained", "item_removed",      # S4: what was given or handed over, in the journal of the hero concerned
 })
 CHRONICLE_MAX = 400
 
@@ -661,6 +667,8 @@ CHRONICLE_MAX = 400
 def _chronicle_worthy(e: LogEntry) -> bool:
     if e.kind == "interaction_result":
         return bool(e.data.get("changed")) or bool(e.data.get("nothing_visible")) or bool(e.data.get("hp_full"))
+    if e.kind == "item_gained":
+        return not e.data.get("told")       # a take has already named the thing
     return True
 
 
@@ -2037,7 +2045,9 @@ def ability_options(pt: Playthrough, ctx: EngineContext, hero_id: str) -> list[d
                     "cooldown": ch.cooldowns.get(aid, 0), "cooldown_turns": d.cooldown_turns,
                     "usable": reason is None, "reason": reason,
                     # night task §1.2: an attack or a check ends the turn whatever the result — said before the tap
-                    "ends_turn": d.attack is not None or d.check is not None})
+                    "ends_turn": d.attack is not None or d.check is not None,
+                    # U10: this attack's own correction of the roll, apart from the hero's stat
+                    **({"accuracy": d.attack.accuracy} if d.attack is not None else {})})
     return out
 
 
@@ -2642,10 +2652,12 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
 
     {hero, blocked, objects: {object_id: {interactions: [...interaction_options], take: [{item, count, available,
     reason}], approach?|toward?}}, characters: {char_id: [{type: attack|unarmed|talk|revive, available, reason,
-    approach?|toward?, ...}]}, exits: {transition_id: {approach|toward}}} (see ``reach``).
+    approach?|toward?, ...}]}, exits: {transition_id: {approach|toward}}, abilities: {ability_id: {enemy_id:
+    {available, reason, approach?|toward?}}}} (see ``reach``). U9: an ability aimed at an enemy is judged against each
+    enemy like the plain attack, so its range is known before the tap.
     One ``take`` entry per distinct item of one object (D16: never a generic take next to a per-item one); a closed
     container offers none (D07). Only what the hero can see is listed."""
-    out: dict[str, Any] = {"hero": hero_id, "blocked": None, "objects": {}, "characters": {}, "exits": {}}
+    out: dict[str, Any] = {"hero": hero_id, "blocked": None, "objects": {}, "characters": {}, "exits": {}, "abilities": {}}
     ch = pt.characters.get(hero_id)
     sc = pt.scenes.get(pt.scene or "")
     if ch is None or sc is None or hero_id not in pt.heroes:
@@ -2711,6 +2723,7 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
         if entry["interactions"] or entry["take"]:
             out["objects"][oid] = entry
 
+    aimed = [o for o in ability_options(pt, ctx, hero_id) if o["target"] == "enemy" and o["context"] != "passive"]
     for cid, c in pt.characters.items():
         if cid == hero_id or not tx.in_scene(c) or tx.is_secret_char(c):
             continue
@@ -2723,8 +2736,12 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
                     break           # no weapon: one unarmed entry only
                 r = block or (None if near(cell, atk.range) else "out_of_range")
                 acts.append({"type": "unarmed" if unarmed else "attack", "weapon": origin, "range": atk.range,
-                             "available": r is None, "reason": r,
+                             "accuracy": atk.accuracy, "available": r is None, "reason": r,
                              **(approach(cell, atk.range) if r == "out_of_range" else {})})
+            for o in aimed:
+                r = block or o["reason"] or (None if near(cell, o["range"]) else "out_of_range")
+                out["abilities"].setdefault(o["id"], {})[cid] = {
+                    "available": r is None, "reason": r, **(approach(cell, o["range"]) if r == "out_of_range" else {})}
         elif c.side == "npc" and c.alive:
             nd = ctx.catalog.defs.get(c.ref)
             if isinstance(nd, NpcDef) and nd.dialogues and npc_talks(pt, cid):

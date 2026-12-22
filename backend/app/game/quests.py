@@ -186,7 +186,9 @@ def _complete(tx: "Tx", qid: str, hero: str | None) -> None:
             rcv = _receiver(tx, q, hero)
             if safe_apply(tx, list(d.rewards), rcv, rcv, f"quest:{qid}", None, allow_end_turn=False):
                 q["rewarded"] = True
-                tx.log("quest_rewarded", audience(q), quest=qid, hero=rcv.id if rcv else None)
+                # S4: how many things were given (their names are in the receiving hero's own journal, like any gain)
+                tx.log("quest_rewarded", audience(q), quest=qid, hero=rcv.id if rcv else None,
+                       given=sum(op.count for op in d.rewards if op.op == "give_item"))
         tx.emit("quest_updated", quest=qid, status="done", hero=q.get("hero"))
 
 
