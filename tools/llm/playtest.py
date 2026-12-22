@@ -183,7 +183,9 @@ class Explorer:
                 break
 
             def score(o):
-                full = spec[o["id"]]
+                full = spec.get(o["id"])
+                if full is None:            # the server's own «go on»: after what the branch itself still offers
+                    return (False, False, False, False)
                 return (o["id"] in chosen, (s["dialogue"], s["node"], o["id"]) in self.chosen,
                         not (full.ops or full.check or full.next), full.next is None)
             o = sorted(opts, key=score)[0]

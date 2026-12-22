@@ -300,6 +300,9 @@ def _names(ctx: "EngineContext", view: dict[str, Any], pt: Playthrough | None = 
         refs.add(o["ref"])
         refs.update(o.get("contents", []))
     out = {}
+    npc_icons = {} if pt is None else {
+        pt.characters[cid].ref: rec["icon"] for cid, rec in sorted((pt.world.get("npc") or {}).items())
+        if rec.get("icon") and cid in pt.characters and pt.characters[cid].pos.scene == pt.scene}
     for r in sorted(refs):
         d = ctx.catalog.defs.get(r)
         if d is not None:
@@ -310,6 +313,8 @@ def _names(ctx: "EngineContext", view: dict[str, Any], pt: Playthrough | None = 
             if pt and pt.campaign_id == "witches_spoon":
                 from app.game.spoon import scene_icon
                 out[r]["icon"] = scene_icon(pt.flags, r, d.media.icon)
+            if pt and npc_icons.get(r):         # op ``npc_state`` gave the NPC on this scene another picture
+                out[r]["icon"] = npc_icons[r]
             if d.flavor:        # D28: the player-facing line; the technical description never leaves the Workshop
                 out[r]["flavor"] = d.flavor
     return out
@@ -359,10 +364,15 @@ def public_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] 
                  "explored": list(ss.explored), "atmosphere": ss.atmosphere, "terrain": _terrain(m, ss.explored, gm),
                  "ambience": list(sd.ambience)}
         if pt.campaign_id == "witches_spoon":
+            new = m.id.endswith(".n33")      # the 0.3.3 staging; a save on the first edition keeps its own score
             if sd.id == "dawn":
                 scene["score"] = "road" if pt.flags.get("ban") else "home"
+            elif sd.id == "hill" and new and pt.flags.get("ritual") and not pt.flags.get("resolved"):
+                scene["score"] = "ritual"
             elif sd.id in ("slope", "hill") and pt.flags.get("alarm") and not pt.flags.get("access"):
                 scene["score"] = "alarm"
+            elif sd.id == "mill" and new and (pt.flags.get("free") or pt.flags.get("wheel")):
+                scene["score"] = "quiet" if pt.flags.get("free") else "turning"
     chars = [c for c in pt.characters.values() if c.pos.scene == pt.scene and (gm or _char_visible(pt, c))]
     active = pt.turn.active
     if active and not gm and active in pt.characters and not _char_visible(pt, pt.characters[active]):

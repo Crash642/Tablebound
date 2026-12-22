@@ -14,6 +14,34 @@ builtin_campaigns.EXTRA_CORE_DIRS[:] = [Path(__file__).resolve().parent / "fixtu
 from app.services.lan import mark_lan
 
 
+def _memoised_publication_checks() -> None:
+    """Every app a test starts publishes the same shipped campaigns, and the reachability search of one large story takes
+    many seconds. The check is a pure function: within this process an identical input (campaign, maps, whole
+    catalogue, ruleset, options — compared by hash of their full content) returns the issues it already gave."""
+    import hashlib
+
+    from app.game import publish
+
+    real, seen = publish.validate_campaign, {}
+
+    def validate(campaign, maps, catalog, ruleset=None, **kw):
+        h = hashlib.sha256(campaign.model_dump_json().encode())
+        for k in sorted(maps):
+            h.update(k.encode() + maps[k].model_dump_json().encode())
+        for k in sorted(catalog.defs):
+            h.update(catalog.defs[k].model_dump_json().encode())
+        h.update((ruleset.model_dump_json() if ruleset is not None else "-").encode() + repr(sorted(kw.items())).encode())
+        key = h.hexdigest()
+        if key not in seen:
+            seen[key] = real(campaign, maps, catalog, ruleset, **kw)
+        return [i.model_copy() for i in seen[key]]
+
+    publish.validate_campaign = validate
+
+
+_memoised_publication_checks()
+
+
 class LoopbackClient(TestClient):
     """Talks to the app as a browser on this machine does (Host 127.0.0.1). Starlette's
     TestClient ignores base_url for WebSockets (Host: testserver), hence the override."""

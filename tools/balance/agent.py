@@ -1025,7 +1025,7 @@ class PartyAgent:
         before risky, in the order shown; leave when every answer has been heard."""
         in_talk: set[str] = set()
         scene = self._scene()
-        for _ in range(14):
+        for _ in range(30):
             v = self.view(h)
             dlg = v["world"].get("dialogue")
             if dlg is None:
@@ -1038,7 +1038,7 @@ class PartyAgent:
             if any(not o.get("available") and not o.get("tried") for o in shown):
                 self.greyed.add((scene, npc))
             opts = [o for o in shown if o.get("available") and not o.get("done")]
-            fresh = [o for o in opts if o["id"] not in in_talk]
+            fresh = [o for o in opts if o["id"] not in in_talk or o.get("more")]    # «go on» leads back to the rest
             if not fresh:
                 break
             node = (npc, dlg.get("text") or "")

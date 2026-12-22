@@ -182,6 +182,5 @@ def test_a_dialogue_gives_a_portable_story_object():
     pt, _ = must(pt, ctx, {"type": "dialogue_start", "hero": "ann", "npc": "s1.env"})
     pt, _ = must(pt, ctx, choose(0, "take"))
     assert "obj.token" in pt.characters["ann"].inventory
-    pt, _ = must(pt, ctx, {"type": "dialogue_start", "hero": "ann", "npc": "s1.env"})
-    pt, _ = must(pt, ctx, choose(0, "statue", "dlg-2"))
+    pt, _ = must(pt, ctx, choose(1, "statue"))           # U1: the envoy still has something — the same conversation
     assert "obj.statue" not in pt.characters["ann"].inventory      # a fixed object is never carried

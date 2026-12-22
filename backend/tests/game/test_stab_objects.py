@@ -96,16 +96,22 @@ def test_d14_repeat_talk_gives_no_second_reward_and_active_quest_is_marked_done(
                    extra_defs=[DLG, npc("npc.old", ["dlg.give"]), quest("q.job", "flag", flag="never")])
     pt, ctx, _ = start(v, [hero("ann")], mode="solo")
     before = pt.characters["ann"].inventory.count("pot.heal")
+
+    def leave(pt):          # U1: the talk stays open while something else can be said
+        s = pt.world["dialogue"]["active"]
+        return pt if s is None else must(pt, ctx, {"type": "dialogue_leave", "session": s["id"]}, P("ann"))[0]
     for i in range(3):
         pt, _ = must(pt, ctx, {"type": "dialogue_start", "hero": "ann", "npc": "s1.om"}, P("ann"))
         s = pt.world["dialogue"]["active"]
         opts = {o["id"]: o for o in s["render"]["options"]}
         assert opts["gift"]["done"] is (i > 0)
         pt, _ = must(pt, ctx, {"type": "dialogue_choose", "session": s["id"], "step": 0, "option": "gift"}, P("ann"))
+        pt = leave(pt)
     assert pt.characters["ann"].inventory.count("pot.heal") == before + 1
     pt, _ = must(pt, ctx, {"type": "dialogue_start", "hero": "ann", "npc": "s1.om"}, P("ann"))
     s = pt.world["dialogue"]["active"]
     pt, _ = must(pt, ctx, {"type": "dialogue_choose", "session": s["id"], "step": 0, "option": "job"}, P("ann"))
+    pt = leave(pt)
     pt, _ = must(pt, ctx, {"type": "dialogue_start", "hero": "ann", "npc": "s1.om"}, P("ann"))
     opts = {o["id"]: o for o in pt.world["dialogue"]["active"]["render"]["options"]}
     assert opts["job"]["done"] is True and pt.quests["q.job"]["status"] == "active"

@@ -22,7 +22,7 @@ from app.game import effects as fx
 from app.game import grid
 from app.game.catalog import (
     Condition, EffectDef, EncounterDef, EnemyDef, GroupDef, NpcDef, OpApplyEffect, OpDamage, OpEndTurn, OpGiveItem,
-    OpHeal, OpRemoveEffect, OpRemoveItem, OpRevealArea, OpSpawnEncounter, OpStartQuest, QuestDef,
+    OpHeal, OpNpcState, OpRemoveEffect, OpRemoveItem, OpRevealArea, OpSpawnEncounter, OpStartQuest, QuestDef,
 )
 from app.game.state import Character, EngineReject
 
@@ -179,6 +179,9 @@ def preflight(tx: "Tx", ops: list[Any], source: Character | None, primary: Chara
         elif isinstance(op, OpRevealArea):
             if not any(r.id == op.area for r in tx.map().regions):
                 return f"unknown_area:{op.area}"
+        elif isinstance(op, OpNpcState):
+            if not tx.is_npc_placement(op.scene or tx.pt.scene or "", op.npc):
+                return f"unknown_npc:{op.npc}"
     return None
 
 

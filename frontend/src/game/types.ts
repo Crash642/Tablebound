@@ -104,7 +104,7 @@ export interface SceneView {
   grid: GridView | null;
   explored: string[];
   atmosphere?: string | null;
-  score?: 'home' | 'road' | 'alarm';
+  score?: 'home' | 'road' | 'alarm' | 'ritual' | 'turning' | 'quiet';
   /** §8: light cosmetic atmosphere over the map (mist, smoke, embers, dust, wind, rain, snow) */
   ambience?: import('./Atmosphere').Ambience[];
   /** night task §3: the map's look from its geometry — theme from the tags, walls only where explored */

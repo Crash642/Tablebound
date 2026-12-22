@@ -160,12 +160,25 @@ class OpAtmosphere(Strict):
     asset: str = Field(pattern=ASSET_ID)
 
 
+class OpNpcState(Strict):
+    """0.3.3: an NPC placed by the author leaves, comes back or stops talking when the story says so.
+
+    ``npc`` is the placement id on ``scene`` (default: the current one; another scene may be named before the party
+    has entered it). ``gone`` — not on the map any more: no figure, no actions, no blocked cell; ``silent`` — stays on
+    the map, offers no conversation; ``active`` — back at its place. ``icon`` replaces its picture from now on."""
+    op: Literal["npc_state"]
+    npc: str = Field(pattern=r"^[a-z0-9][a-z0-9_.\-]{0,63}$")
+    state: Literal["active", "silent", "gone"]
+    scene: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9_.\-]{0,63}$")
+    icon: str | None = Field(default=None, pattern=ASSET_ID)
+
+
 class OpEndTurn(Strict):
     op: Literal["end_turn"]        # explicit interrupt (trap, event); never implied
 
 
 Op = Annotated[Union[OpDamage, OpHeal, OpApplyEffect, OpRemoveEffect, OpGiveItem, OpRemoveItem, OpSpawnEncounter,
-                     OpSetFlag, OpStartQuest, OpNarrate, OpRevealArea, OpAtmosphere, OpEndTurn],
+                     OpSetFlag, OpStartQuest, OpNarrate, OpRevealArea, OpAtmosphere, OpNpcState, OpEndTurn],
                Field(discriminator="op")]
 
 
@@ -489,10 +502,19 @@ class DialogueNode(Strict):
     audio: str | None = Field(default=None, pattern=ASSET_ID)   # U10: the line spoken (games without a GM only)
 
 
+class DialogueStart(Strict):
+    """Another first node for a later visit (0.3.3): taken when ``condition`` holds for the speaking hero."""
+    node: str
+    condition: Condition
+
+
 class DialogueDef(DefBase):
     kind: Literal["dialogue"]
     universal: bool = True                 # False = story dialogue bound to a campaign
     start: str
+    # the first entry whose condition holds opens the conversation instead of ``start`` (left out of the dump when
+    # empty: stored definitions and published hashes from before the field stay the same)
+    starts: list[DialogueStart] = Field(default_factory=list, max_length=16, exclude_if=lambda v: not v)
     nodes: list[DialogueNode] = Field(min_length=1)
 
     @model_validator(mode="after")
@@ -500,6 +522,9 @@ class DialogueDef(DefBase):
         ids = {n.id for n in self.nodes}
         if self.start not in ids:
             raise ValueError("dialogue start node missing")
+        for s in self.starts:
+            if s.node not in ids:
+                raise ValueError(f"starts: unknown node {s.node}")
         for n in self.nodes:
             for o in n.options:
                 if o.next is not None and o.next not in ids:

@@ -338,6 +338,14 @@ class Outcome:
 
 # ====================================================================== transaction
 
+OFFSTAGE = "@offstage"      # ``Pos.scene`` of an NPC that left (never a scene id: LOCAL_ID has no "@")
+
+
+def npc_talks(pt: Playthrough, npc_id: str) -> bool:
+    """False while the story keeps this NPC silent (op ``npc_state``)."""
+    return ((pt.world.get("npc") or {}).get(npc_id) or {}).get("state", "active") == "active"
+
+
 class Tx:
     """Working copy of one command. Every mutation goes through this object."""
 
@@ -567,6 +575,46 @@ class Tx:
             if ch.hidden and self.in_scene(ch) and ch.pos.cell() in cells:
                 ch.hidden = False
         self.log("area_revealed", "all", area=area_id)
+
+    # -- NPCs the story moves off the stage (0.3.3, op ``npc_state``) ----------------
+    def is_npc_placement(self, scene_id: str, placement: str) -> bool:
+        scene = next((s for s in self.ctx.version.campaign.scenes if s.id == scene_id), None)
+        if scene is None:
+            return False
+        pl = next((p for p in [*self.ctx.map_for(scene).objects, *scene.placements] if p.id == placement), None)
+        return pl is not None and isinstance(self.ctx.catalog.defs.get(pl.ref), NpcDef)
+
+    def set_npc_state(self, scene_id: str, placement: str, state: str, icon: str | None) -> None:
+        if not self.is_npc_placement(scene_id, placement):
+            raise EngineReject("bad_reference", f"unknown npc {placement}")
+        cid = f"{scene_id}.{placement}"
+        rec = self.pt.world.setdefault("npc", {}).setdefault(cid, {})
+        rec["state"] = state
+        if icon:
+            rec["icon"] = icon
+        self.apply_npc_state(cid)
+        self.log("npc_state", "gm", npc=cid, state=state)
+
+    def apply_npc_state(self, cid: str) -> None:
+        """Put the recorded state on the character (none yet = its scene was not entered: applied on entry)."""
+        rec = (self.pt.world.get("npc") or {}).get(cid)
+        ch = self.pt.characters.get(cid)
+        if rec is None or ch is None:
+            return
+        if rec["state"] == "gone":
+            if ch.pos.scene != OFFSTAGE:
+                rec["back"] = [ch.pos.scene, ch.pos.x, ch.pos.y]
+                ch.pos = Pos(scene=OFFSTAGE)
+        elif ch.pos.scene == OFFSTAGE and rec.get("back"):
+            scene, x, y = rec.pop("back")
+            ch.pos = Pos(scene=scene, x=x, y=y)
+            if x is not None and scene == self.pt.scene:
+                # someone may stand where the NPC used to: the nearest free cell then
+                sp = self.space(cid)
+                if sp is not None and (x, y) in sp.occupied:
+                    free = grid.free_cells_near(sp, (x, y), 1)
+                    if free:
+                        ch.pos = Pos(scene=scene, x=free[0][0], y=free[0][1])
 
 
 PRIVATE_ONLY_KINDS = frozenset({
@@ -986,6 +1034,7 @@ def _enter_scene(tx: Tx, scene_id: str, point_id: str | None) -> None:
     if first:
         for pl in list(m.objects) + list(scene.placements):
             _instantiate(tx, scene_id, pl)
+            tx.apply_npc_state(f"{scene_id}.{pl.id}")
     ss = pt.scenes[scene_id]
     ss.entered = True
     if scene.atmosphere:
@@ -2678,7 +2727,7 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
                              **(approach(cell, atk.range) if r == "out_of_range" else {})})
         elif c.side == "npc" and c.alive:
             nd = ctx.catalog.defs.get(c.ref)
-            if isinstance(nd, NpcDef) and nd.dialogues:
+            if isinstance(nd, NpcDef) and nd.dialogues and npc_talks(pt, cid):
                 r = block or (None if near(cell) else "too_far")
                 acts.append({"type": "talk", "available": r is None, "reason": r,
                              **(approach(cell) if r == "too_far" else {})})

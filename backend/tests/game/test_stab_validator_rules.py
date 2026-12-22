@@ -126,6 +126,8 @@ def test_live_nodes_follow_a_failed_check():
     """U32: the node after a failed check is reachable (no false dialogue_node_unreachable)."""
     from types import SimpleNamespace as N
     from app.game.validate import live_nodes
-    dd = N(start="a", nodes=[N(id="a", options=[N(next="ok", fail_next="angry")]),
-                             N(id="ok", options=[]), N(id="angry", options=[]), N(id="orphan", options=[])])
+    dd = N(start="a", starts=[], nodes=[N(id="a", options=[N(next="ok", fail_next="angry")]),
+                                        N(id="ok", options=[]), N(id="angry", options=[]), N(id="orphan", options=[])])
     assert [n.id for n in live_nodes(dd)] == ["a", "ok", "angry"]
+    dd.starts = [N(node="orphan")]                       # 0.3.3: a later visit opens there
+    assert [n.id for n in live_nodes(dd)] == ["a", "ok", "angry", "orphan"]

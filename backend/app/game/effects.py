@@ -31,7 +31,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from app.game.catalog import (
-    ClassDef, EffectDef, EffectDef_, EncounterDef, GearDef, OpApplyEffect, OpAtmosphere, OpDamage, OpEndTurn,
+    ClassDef, EffectDef, EffectDef_, EncounterDef, GearDef, OpApplyEffect, OpAtmosphere, OpDamage, OpEndTurn, OpNpcState,
     OpGiveItem, OpHeal, OpNarrate, OpRemoveEffect, OpRemoveItem, OpRevealArea, OpSetFlag, OpSpawnEncounter,
     OpStartQuest, WeaponDef,
 )
@@ -456,6 +456,8 @@ def apply_ops(tx: "Tx", ops: list[Any], source: Character | None, primary: Chara
         elif isinstance(op, OpAtmosphere):
             tx.scene_state().atmosphere = op.asset
             tx.log("atmosphere", "all", asset=op.asset)
+        elif isinstance(op, OpNpcState):
+            tx.set_npc_state(op.scene or tx.pt.scene or "", op.npc, op.state, op.icon)
         elif isinstance(op, OpEndTurn):
             tx.interrupt_turn(origin)
         else:  # pragma: no cover - the Op union is closed

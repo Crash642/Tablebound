@@ -100,6 +100,13 @@ class Driver:
             prop = {"proposal": self.pt.pause.data["proposal"]} if self.pt.pause.kind == "transition" else {}
             self.do({"type": "ack", "hero": None if who == "gm" else who, "accept": True, **prop})
 
+    def close_talk(self) -> None:
+        """A conversation that is still open after its answer (U1) is left before anything else is done."""
+        s = self.dialogue()
+        if s is not None and not s["awaiting_check"]:
+            self.do({"type": "dialogue_leave", "session": s["id"]})
+            self.settle()
+
     def _ensure_turn(self, hid: str, budget: int = 40) -> None:
         for _ in range(budget):
             self.settle()
@@ -112,6 +119,7 @@ class Driver:
             if act == hid and not self.pt.turn.acted:
                 return
             assert act is not None, "no active character outside combat"
+            self.close_talk()
             self.do({"type": "end_turn", "hero": act})
         raise Stuck(f"{hid} never got a turn")
 
@@ -156,6 +164,7 @@ class Driver:
         """Walk ``hid`` to ``target`` (or next to it). Fights any combat that starts. False = stopped/ended."""
         for _ in range(max_turns * 4):
             self.settle()
+            self.close_talk()
             if self.over or not self.hero(hid).alive:
                 return False
             if stop is not None and stop(self):
@@ -288,6 +297,7 @@ class Driver:
             self.gather(point_cell)
         else:
             self.goto(hid, point_cell, near=True)
+        self.close_talk()
         self.act(hid, {"type": "travel", "hero": hid, "transition": transition})
         self.settle()
 

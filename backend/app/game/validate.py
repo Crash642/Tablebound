@@ -69,6 +69,7 @@ def live_nodes(dd: "DialogueDef") -> list:
     never shown, so its options can neither give nor set anything (they are not counted as ways forward)."""
     by = {n.id: n for n in dd.nodes}
     seen, todo = set(), [dd.start] if dd.start in by else ([dd.nodes[0].id] if dd.nodes else [])
+    todo += [s.node for s in dd.starts]                 # 0.3.3: a later visit may open elsewhere
     while todo:
         nid = todo.pop()
         if nid in seen or nid not in by:
@@ -458,7 +459,7 @@ def _structure(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules
     found, missing = referenced_defs(c, maps, catalog)
     for r in sorted(missing):
         sink.add("error", "ref_missing", f"definition '{r}' is referenced but does not exist in the library", None, r)
-    _gift_checks(c, found, catalog, sink)
+    _gift_checks(c, found, catalog, sink, maps)
     _removal_checks(c, maps, found, catalog, sink)
     _ending_exclusivity(c, maps, catalog, sink)
     used, _ = referenced_defs(c, maps, catalog, expand_groups=False)
@@ -489,7 +490,23 @@ def _find_ops(obj: Any, op: str, key: str, out: list[str]) -> None:
             _find_ops(v, op, key, out)
 
 
-def _gift_checks(c: Campaign, found: set[str], catalog: Catalog, sink: _Sink) -> None:
+def _find_op_dicts(obj: Any, op: str, out: list[dict[str, Any]]) -> None:
+    if isinstance(obj, dict):
+        if obj.get("op") == op:
+            out.append(obj)
+        for v in obj.values():
+            _find_op_dicts(v, op, out)
+    elif isinstance(obj, list):
+        for v in obj:
+            _find_op_dicts(v, op, out)
+
+
+def _placed(s: Scene, maps: dict[str, MapDef]) -> list[Placement]:
+    m = maps.get(f"{s.map_id}@{s.map_version}")
+    return [*(m.objects if m is not None else []), *s.placements]
+
+
+def _gift_checks(c: Campaign, found: set[str], catalog: Catalog, sink: _Sink, maps: dict[str, MapDef]) -> None:
     """A give_item must hand over something a hero can carry: furniture (a world object that is not portable)
     would vanish into an inventory that cannot hold it, and a quest waiting for it could never be finished."""
     sources: list[tuple[str | None, Any]] = [(None, c.model_dump(mode="json"))]
@@ -503,6 +520,15 @@ def _gift_checks(c: Campaign, found: set[str], catalog: Catalog, sink: _Sink) ->
                 sink.add("error", "give_item_not_portable",
                          f"'{ref or c.name}' gives '{d.name}' ({item}), a world object a hero cannot carry", None,
                          ref or item)
+        people: list[dict[str, Any]] = []
+        _find_op_dicts(data, "npc_state", people)
+        for op in people:
+            scenes = [x for x in c.scenes if op.get("scene") in (None, x.id)]
+            if not any(p.id == op["npc"] and isinstance(catalog.defs.get(p.ref), NpcDef)
+                       for x in scenes for p in _placed(x, maps)):
+                sink.add("error", "npc_state_target_missing",
+                         f"'{ref or c.name}' changes the presence of '{op['npc']}', which is not an NPC placed on "
+                         f"{op.get('scene') or 'any scene'}", op.get("scene"), ref or op["npc"])
         if ref is None:
             continue                     # the campaign's own narrate ops are checked with their scene
         said: list[str] = []

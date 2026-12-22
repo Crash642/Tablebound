@@ -578,6 +578,8 @@ def _read_flags(ctx: "EngineContext") -> set[str]:
             for it in d.interactions:
                 c(it.condition)
         elif isinstance(d, DialogueDef):
+            for st in d.starts:
+                c(st.condition)
             for n in d.nodes:
                 for o in n.options:
                     c(o.condition)
