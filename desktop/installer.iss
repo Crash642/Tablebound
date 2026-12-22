@@ -4,7 +4,7 @@
 ; %LOCALAPPDATA%\Tablebound and are NOT removed on uninstall.
 
 #ifndef AppVersion
-  #define AppVersion "0.3.2"
+  #define AppVersion "0.3.3"
 #endif
 ; F21: build.ps1 passes the staging folder of THIS build (/DSourceDir=... /O...): nothing left over from an earlier build
 #ifndef SourceDir

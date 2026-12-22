@@ -9,7 +9,7 @@
     <a href="docs/USER_GUIDE.ru.md">Руководство пользователя</a>
   </p>
   <p>
-    <img src="https://img.shields.io/badge/version-0.3.2-B68A50?style=flat-square" alt="Version 0.3.2">
+    <img src="https://img.shields.io/badge/version-0.3.3-B68A50?style=flat-square" alt="Version 0.3.3">
     <img src="https://img.shields.io/badge/local--first-offline%20runtime-526B52?style=flat-square" alt="Local-first">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-526B52?style=flat-square" alt="MIT license"></a>
   </p>
@@ -18,7 +18,7 @@
 Tablebound was born as a gift for cozy game nights for two or a small group. The computer shows the shared board, on a monitor or projected onto the table. Each player runs a hero from their phone, or one player plays alone at the computer. One rules engine runs turn-based fights, skill checks, conversations and events. No internet, account or cloud service is needed.
 
 > [!NOTE]
-> **Version 0.3.2** includes two campaigns. The interface supports English and Russian. The built-in stories and their voice tracks are in Russian.
+> **Version 0.3.3** includes two campaigns. The interface supports English and Russian. The built-in stories and their voice tracks are in Russian.
 
 ## Ways to play
 
@@ -50,7 +50,7 @@ Without a GM, choose voice or text in party setup. The text stays on screen with
 
 ## Your first evening
 
-**Windows 10/11 installer.** Build it with `desktop\build.ps1` (see the [developer guide](docs/DEVELOPMENT.ru.md#сборка-установщика-windows), in Russian) or use a `Tablebound-Setup-0.3.2.exe` someone gave you. It installs without admin rights and needs neither Python nor Node.js.
+**Windows 10/11 installer.** Build it with `desktop\build.ps1` (see the [developer guide](docs/DEVELOPMENT.ru.md#сборка-установщика-windows), in Russian) or use a `Tablebound-Setup-0.3.3.exe` someone gave you. It installs without admin rights and needs neither Python nor Node.js.
 
 **From source.** Install [Python 3.12+](https://www.python.org/downloads/) (tick «Add python.exe to PATH») and [Node.js LTS](https://nodejs.org/), then double-click `start.bat`. The first start downloads dependencies and builds the UI, so it needs the internet; after that the program runs offline at `http://127.0.0.1:8000/`.
 

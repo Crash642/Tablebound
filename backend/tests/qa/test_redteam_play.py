@@ -289,4 +289,4 @@ def test_the_api_description_stays_on_the_computer(env):
     """Audit C-SRV-06: /docs, /redoc and /openapi.json are not served on the LAN; the computer still has them."""
     for url in ("/docs", "/redoc", "/openapi.json"):
         assert env.lan.get(url).status_code == 404, url
-    assert env.pc.get("/openapi.json").json()["info"]["version"] == "0.3.2"
+    assert env.pc.get("/openapi.json").json()["info"]["version"] == "0.3.3"

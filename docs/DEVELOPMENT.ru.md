@@ -62,6 +62,7 @@ npx playwright test -c playwright.play.config.ts --browser=webkit   # те же 
 | --- | --- |
 | `backend\.venv\Scripts\python -m tools.corpus.generate [--check]` | Детерминированно генерирует поставляемый корпус `backend/content/library/core`, библиотеку фикстур `backend/tests/fixtures/library/core` (legacy-шаблоны и записи, исключённые из поставки правилами `tools/corpus/shipping.py`) и тестовый набор `backend/tests/fixtures/library/testsets/scifi`; `--check` сравнивает с файлами в git |
 | `backend\.venv\Scripts\python -X utf8 tools\balance\campaigns.py [--seeds N] [--companion <шаблон>[,<шаблон>]] [--out f.json] [--table f.json]` | Seeded-прогоны прежних «Ведьм» и «Царства теней» автоигроком для каждого готового героя (соло, с одним или двумя спутниками); `--table` печатает таблицу сохранённого прогона; источник таблиц кампаний в [BALANCE.md](BALANCE.md) |
+| `backend\.venv\Scripts\python -X utf8 -m tools.balance.story --out f.json [--strategy story] [--workers 4]` | Таблица «Ведьмы. Седьмая ложка»: каждый герой один, все пары, 12 троек. Отдельный бот, который возвращается к собеседникам, когда история сдвинулась; `--table f.json` печатает сохранённый прогон |
 | `backend\.venv\Scripts\python -X utf8 tools\balance\heroes.py [--all] [--seeds N] [--baseline]` | Числа готовых героев и seeded-прогоны тестовой «Чёрной башни» (фикстура) на настоящем движке |
 | `backend\.venv\Scripts\python tools\perf\p01_writes.py --out <папка> [--commands N]` | Записи в БД на команду, задержки, рост БД/WAL |
 | `backend\.venv\Scripts\python tools\perf\p02_lifecycle.py --out <папка>` | Цикл «сохранить и завершить → перезапуск → продолжить», выход без сохранения, сбой записи, аварийное завершение |
@@ -104,7 +105,7 @@ powershell -ExecutionPolicy Bypass -File desktop\build.ps1            # или -
 1. Vite собирает клиент в `frontend-dist\`.
 2. PyInstaller создаёт `dist\Tablebound\Tablebound.exe`. Переносите всю папку `Tablebound`.
 3. Самотест открывает главное окно и окно проектора с отдельными данными, проверяет WebGL2 и каталог, затем пишет `selftest-data\selftest.json`. Проверка комплекта сопоставляет клиент и отслеживаемые файлы контента с поставкой и записывает `manifest.json`.
-4. Inno Setup создаёт `installer\Tablebound-Setup-0.3.2.exe`, если не указан `-SkipInstaller`.
+4. Inno Setup создаёт `installer\Tablebound-Setup-0.3.3.exe`, если не указан `-SkipInstaller`.
 
 Версия Windows-приложения берётся из `frontend/package.json`. При выпуске сверяйте её с корневой записью `frontend/package-lock.json`, версией FastAPI в `backend/app/main.py` и `AppVersion` в `desktop/installer.iss`. Номера публикаций кампаний независимы от версии приложения.
 
