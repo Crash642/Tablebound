@@ -1,10 +1,13 @@
 /**
- * 0.3.2 §3: one light 2D roll animation over the PUBLIC map — the solo PC's field, the no-GM host's field and the
- * table / projector window. Every open check the server resolved is shown once, in the server's order (an attack,
- * the enemy's answer, their effects): who rolled (hero / enemy colours), what for, the real faces of every die, the
- * modifier, the total against the number to reach, the verdict and WHY (the total against the number, or the
- * all-ones / all-max rule), then what it changed.
+ * 0.3.2 §3, reworked for U3: the one display of the open dice over the PUBLIC map — the solo PC's field, the no-GM
+ * host's field and the table / projector window. Every open check the server resolved is shown once, in the server's
+ * order (an attack, the enemy's answer, their effects): the round, who rolled and against whom (hero / enemy colours),
+ * the real faces of every die, the modifier, the total against the number to reach, the verdict and WHY (the total
+ * against the number, or the all-ones / all-max rule), then what it changed.
  *
+ * - A big card shows the current roll; a roll that gave way to the next one stays above it as a line, so the whole
+ *   exchange reads from top to bottom and nobody has to catch a flash. A new round starts under its own heading. The
+ *   tempo and what the rest of the page may already show are rollStage.ts.
  * - The numbers are the server's `check` entries only; the short tumble is decoration over them. A physical roll
  *   shows the faces the player confirmed, without a tumble. A check without faces is not drawn (nothing invented).
  * - Only entries for everyone (`audience` «all»): a private answer, a GM-only roll and the neutral copy of a private
@@ -12,32 +15,19 @@
  * - Each check once: the history a screen receives when it opens is never replayed (the queue starts after it); a
  *   log tail delivered again after a reconnect is recognised by seq; a resume (new seq numbering) restarts the queue.
  *   A scene change drops the rolls of the scene left behind.
- * - It sits over the canvas, takes no pointer, never resizes or redraws the field, and leaves when done: no
- *   permanent HUD. Reduced motion shows the faces at once.
+ * - It sits over the canvas at the edge that hides neither side of the fight, takes no pointer, never resizes or
+ *   redraws the field, and leaves when done: no permanent HUD. Reduced motion shows the faces at once.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '../i18n';
 import { useDefs } from './names';
-import { charName } from './panels';
+import { charName, type NameOf } from './panels';
 import { checkTitle, consequences, Die, reduced } from './rolls';
-import type { GameView, LogEntry } from './types';
+import { MAX_LINES, placeFor, rollStage, roomFor, stageRolls, useRollStage, type Box, type Place, type Slot } from './rollStage';
+import type { CharView, GameView, LogEntry } from './types';
+import './publicRolls.css';
 
-/** The open checks to show: after `start`, not yet shown, after the latest scene entry, with real faces. */
-export function publicChecks(logs: LogEntry[], start: number, shown: Set<number>): LogEntry[] {
-  let sceneFrom = start;
-  for (const e of logs) if (e.kind === 'scene_entered' && e.seq > sceneFrom) sceneFrom = e.seq;
-  const seen = new Set<number>();
-  return logs
-    .filter((e) => {
-      if (e.kind !== 'check' || e.seq <= sceneFrom || shown.has(e.seq) || seen.has(e.seq)) return false;
-      if (e.audience !== undefined && e.audience !== 'all') return false;
-      const faces = e.data.faces;
-      if (!Array.isArray(faces) || !faces.length) return false;
-      seen.add(e.seq);
-      return true;
-    })
-    .sort((a, b) => a.seq - b.seq);
-}
+export { publicChecks } from './rollStage';
 
 /** Why the check ended as it did — from the server's own fields. */
 export function rollReason(d: { total?: unknown; target?: unknown; success?: unknown; crit?: unknown; fumble?: unknown }): { key: string; params: Record<string, string | number> } {
@@ -48,81 +38,165 @@ export function rollReason(d: { total?: unknown; target?: unknown; success?: unk
   return { key: d.success ? 'roll.reason.ok' : 'roll.reason.fail', params };
 }
 
-/** How long a settled roll stays: shorter while more wait, never below a readable minimum. */
-export function holdMs(waiting: number): number {
-  return Math.max(1100, 2400 - waiting * 450);
+/** One word for the outcome; an attack hits or misses. */
+export function verdictKey(d: { kind?: unknown; success?: unknown; crit?: unknown; fumble?: unknown }): string {
+  if (d.success) return d.crit ? 'roll.crit' : d.kind === 'attack' ? 'roll.hit' : 'roll.success';
+  return d.fumble ? 'roll.fumble' : d.kind === 'attack' ? 'roll.miss' : 'roll.fail';
 }
 
-const TUMBLE_MS = 750;
+/** Two wolves of one pack have one name: the number says which of them it is (in the order every screen lists them). */
+export function twinNo(view: GameView, id: string): number | null {
+  const all: CharView[] = [...view.heroes, ...view.enemies, ...view.npcs];
+  const me = all.find((c) => c.id === id);
+  if (!me) return null;
+  const twins = all.filter((c) => c.name === me.name);
+  return twins.length > 1 ? twins.indexOf(me) + 1 : null;
+}
+
 const maxSeq = (logs: LogEntry[]) => logs.reduce((m, e) => Math.max(m, e.seq), 0);
 
-export function PublicRolls({ view, logs, epoch = 0, testId = 'public-roll' }: { view: GameView; logs: LogEntry[]; epoch?: number; testId?: string }) {
+/** The cells of the fighters and of everyone else in the panel's own coordinates (none while the map is warped away). */
+function figures(layer: HTMLElement, view: GameView, ids: Set<string>): { fighters: Box[]; others: Box[] } | null {
+  const board = layer.parentElement?.querySelector<HTMLElement>('.board[data-z]');
+  if (!board) return null;
+  const a = layer.getBoundingClientRect(), b = board.getBoundingClientRect();
+  if (b.right <= a.left || b.left >= a.right) return null;
+  const z = Number(board.dataset.z) * 48, ox = Number(board.dataset.ox) + b.left - a.left, oy = Number(board.dataset.oy) + b.top - a.top;
+  const fighters: Box[] = [], others: Box[] = [];
+  for (const c of [...view.heroes, ...view.enemies, ...view.npcs]) {
+    if (c.pos.x == null || c.pos.y == null || c.pos.scene !== view.scene?.id) continue;
+    const box = { x: ox + c.pos.x * z, y: oy + c.pos.y * z, w: z, h: z };
+    if (ids.has(c.id)) fighters.push(box);
+    else if (c.alive) others.push(box);
+  }
+  return { fighters, others };
+}
+
+export function PublicRolls({ view, logs, epoch = 0, testId = 'public-roll', event = false }: {
+  view: GameView; logs: LogEntry[]; epoch?: number; testId?: string;
+  /** a story text waits for these dice (it is shown after them, see FieldEvent); so does the end of the game */
+  event?: boolean;
+}) {
   const t = useT();
   const nameOf = useDefs([], view.names);
   // the history a screen has when it opens (or after a resume renumbers the log) is not replayed
   const startRef = useRef<{ epoch: number; start: number } | null>(null);
   if (!startRef.current || startRef.current.epoch !== epoch) startRef.current = { epoch, start: maxSeq(logs) };
   const start = startRef.current.start;
-  const [shown, setShown] = useState<Set<number>>(() => new Set());
-  useEffect(() => setShown(new Set()), [epoch]);
-  const queue = useMemo(() => publicChecks(logs, start, shown), [logs, start, shown]);
-  const current = queue[0];
-  // the seq whose tumble is over; a physical roll (confirmed faces) and reduced motion never tumble, not even a frame
-  const [settledSeq, setSettledSeq] = useState<number | null>(null);
-  const physical = current?.data.source === 'physical';
-  const still = physical || reduced();
-  const phase: 'tumble' | 'settled' = still || settledSeq === current?.seq ? 'settled' : 'tumble';
-  const waiting = queue.length - 1;
-  useEffect(() => {
-    if (!current) return undefined;
-    const seq = current.seq;
-    const a = still ? undefined : window.setTimeout(() => setSettledSeq(seq), TUMBLE_MS);
-    const b = window.setTimeout(() => setShown((s) => new Set(s).add(current.seq)), (still ? 0 : TUMBLE_MS) + holdMs(waiting));
-    return () => { if (a) window.clearTimeout(a); window.clearTimeout(b); };
-    // the timers belong to this check (a longer queue only shortens the next one)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current?.seq, epoch]);
-  if (!current) return null;
+  const { slots, want } = useRollStage();
+  const [room, setRoom] = useState(MAX_LINES);
+  const rolls = useMemo(() => stageRolls(logs, start, reduced()), [logs, start]);
+  const waits = useMemo(() => event || logs.some((e) => e.kind === 'outcome' && e.seq > start), [event, logs, start]);
+  useLayoutEffect(() => {
+    rollStage.open(start);
+    return () => rollStage.close();
+  }, [epoch, start]);
+  useLayoutEffect(() => {
+    let id: number | undefined;
+    const step = () => {
+      const wake = rollStage.run(rolls, performance.now(), waits, room);
+      if (wake !== null) id = window.setTimeout(step, Math.max(0, Math.ceil(wake - performance.now())));
+    };
+    step();
+    return () => window.clearTimeout(id);
+  }, [rolls, want, waits, epoch, room]);
 
-  const d = current.data;
+  // where the panel stands and how many lines it holds: looked at again when a roll or a figure comes or goes, with the real sizes
+  const layer = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<Place>('bottom');
+  useLayoutEffect(() => {
+    const l = layer.current, p = panel.current;
+    if (!l || !p) return;
+    setRoom(roomFor(l.clientHeight, parseFloat(getComputedStyle(p).fontSize) || 16));
+    const ids = new Set(rolls.filter((r) => slots.some((x) => x.seq === r.seq) || r.seq > slots[slots.length - 1].seq).flatMap((r) => [r.actor, r.target ?? '']));
+    const f = figures(l, view, ids);
+    setPlace((now) => (f ? placeFor({ w: l.clientWidth, h: l.clientHeight }, { w: p.offsetWidth, h: p.offsetHeight }, f.fighters, f.others, now) : 'bottom'));
+  }, [slots, rolls, view]);
+
+  if (!slots.length) return null;
+  const card = slots[slots.length - 1].line ? null : slots[slots.length - 1];
+  const rows = slots.map((x, i) => {
+    const entry = logs.find((e) => e.seq === x.seq && e.kind === 'check');
+    if (!entry) return null;
+    // rounds mean something in a fight; a lock picked on a quiet road has none
+    const round = x.round !== null && (entry.data.kind === 'attack' || view.combat) && (i === 0 || slots[i - 1].round !== x.round) ? x.round : null;
+    return (
+      <li key={x.seq} className="pr-item">
+        {round !== null && <p className="pr-round" data-testid={`${testId}-round`} data-round={round}>{t('play.round', { n: round })}</p>}
+        <RollRow view={view} logs={logs} entry={entry} slot={x} nameOf={nameOf} testId={testId} big={x === card} />
+      </li>
+    );
+  });
+  return (
+    <div className="pr-layer" ref={layer}>
+      <div className={`pr-panel at-${place}`} ref={panel} data-testid={`${testId}-panel`} data-place={place}><ol>{rows}</ol></div>
+    </div>
+  );
+}
+
+/** One roll: the big card while it is current, a line afterwards (or at once when the game had already gone on). */
+function RollRow({ view, logs, entry, slot, nameOf, testId, big }: { view: GameView; logs: LogEntry[]; entry: LogEntry; slot: Slot; nameOf: NameOf; testId: string; big: boolean }) {
+  const t = useT();
+  const d = entry.data;
+  const ok = !!d.success;
+  const names = (d.who_names as Record<string, string> | undefined) ?? {};
+  const label = (id: string) => {
+    const name = names[id] ?? charName(view, id), n = twinNo(view, id);
+    return n === null ? name : t('roll.twin', { name, n });
+  };
+  const enemy = view.enemies.some((c) => c.id === slot.actor);
+  const foe = slot.target ? view.enemies.some((c) => c.id === slot.target) : false;
+  // «who → whom», or «who» and what the check was about when nobody stands against it
+  const people = (
+    <span className="pr-people">
+      <span className="pr-who" data-testid={big ? `${testId}-who` : undefined}>{label(slot.actor)}</span>
+      {slot.target
+        ? <><span className="pr-arrow" aria-hidden="true">→</span><span className={`pr-whom ${foe ? 'is-foe' : 'is-friend'}`} data-testid={big ? `${testId}-target` : undefined}>{label(slot.target)}</span></>
+        : <span className="pr-what">{checkTitle(view, d, t, nameOf)}</span>}
+    </span>
+  );
+  const side = enemy ? 'is-enemy' : 'is-hero';
+  if (!big) {
+    const fx = consequences(view, logs, entry, nameOf, t, { short: true, label });
+    return (
+      <div className={`pr-line ${side} ${ok ? 'ok' : 'err'}`} data-testid={`${testId}-past`} data-seq={slot.seq} data-round={slot.round ?? ''} data-success={ok ? '1' : '0'}>
+        {people}
+        <span className="pr-line-sum"><b>{String(d.total ?? '?')}</b> <span className="pr-need">{t('roll.need', { n: String(d.target ?? '?') })}</span></span>
+        <strong className="pr-line-verdict">{t(verdictKey(d))}</strong>
+        {fx.length > 0 && <span className="pr-line-fx">{fx.join(' · ')}</span>}
+      </div>
+    );
+  }
   const faces = (d.faces as unknown[]).map(Number);
   const sides = Number(d.sides ?? 6);
   const mod = Number(d.modifier ?? 0);
-  const ok = !!d.success;
-  const actor = String(d.actor ?? '');
-  const enemy = view.enemies.some((c) => c.id === actor);
-  const who = (d.who_names as Record<string, string> | undefined)?.[actor] ?? charName(view, actor);
-  const settled = phase === 'settled';
-  const verdict = ok ? (d.crit ? 'roll.crit' : 'roll.success') : (d.fumble ? 'roll.fumble' : 'roll.fail');
+  const physical = d.source === 'physical';
+  const landed = slot.landed;
   const reason = rollReason(d);
-  const fx = settled ? consequences(view, logs, current, nameOf, t) : [];
+  const fx = landed ? consequences(view, logs, entry, nameOf, t, { label }) : [];
+  const kind = `roll.kind.${String(d.kind ?? '')}`;
   return (
-    <div className="pr-layer">
-      <div key={current.seq} className={`pr-card ${enemy ? 'is-enemy' : 'is-hero'} ${settled ? (ok ? 'ok' : 'err') : 'pending'}`} role="status"
-        data-testid={testId} data-seq={current.seq} data-phase={phase} data-source={physical ? 'physical' : 'digital'} data-queue={queue.length}>
-        <div className="pr-head">
-          <span className="pr-who" data-testid={`${testId}-who`}>{who}</span>
-          <span className="pr-what">{checkTitle(view, d, t, nameOf)}</span>
-          <span className="pr-how">{t(physical ? 'roll.physical' : 'roll.virtual')}</span>
-        </div>
-        <div className="pr-math">
-          <span className="pr-dice" data-testid={`${testId}-faces`} data-faces={settled ? faces.join(',') : ''}>
-            {faces.map((f, i) => <Die key={i} value={settled ? f : 1 + ((i * 3 + current.seq) % sides)} sides={sides} size={44} tone={settled ? (ok ? 'ok' : 'err') : 'plain'} rolling={!settled} />)}
-          </span>
-          {mod !== 0 && <span className="pr-mod">{mod > 0 ? '+' : '−'}{Math.abs(mod)}</span>}
-          <span className="pr-eq">=</span>
-          <b className="pr-total" data-testid={`${testId}-total`}>{settled ? String(d.total ?? '?') : '…'}</b>
-          <span className="pr-need">{t('roll.need', { n: String(d.target ?? '?') })}</span>
-        </div>
-        {settled && (
-          <>
-            <div className="pr-verdict" data-testid={`${testId}-verdict`} data-success={ok ? '1' : '0'}>
-              <strong>{t(verdict)}</strong> <span className="pr-reason">{t(reason.key, reason.params)}</span>
-            </div>
-            {fx.length > 0 && <ul className="pr-fx">{fx.slice(0, 3).map((l) => <li key={l}>{l}</li>)}</ul>}
-          </>
-        )}
+    <div className={`pr-card ${side} ${landed ? (ok ? 'ok' : 'err') : 'pending'}`} role="status"
+      data-testid={testId} data-seq={slot.seq} data-round={slot.round ?? ''} data-phase={landed ? 'settled' : 'tumble'} data-source={physical ? 'physical' : 'digital'}>
+      <div className="pr-head">
+        {people}
+        <span className="pr-how">{slot.target && t(kind) !== kind ? `${t(kind)} · ` : ''}{t(physical ? 'roll.physical' : 'roll.virtual')}</span>
       </div>
+      <div className="pr-math">
+        <span className="pr-dice" data-testid={`${testId}-faces`} data-faces={landed ? faces.join(',') : ''}>
+          {faces.map((f, i) => <Die key={i} value={landed ? f : 1 + ((i * 3 + slot.seq) % sides)} sides={sides} size={44} tone={landed ? (ok ? 'ok' : 'err') : 'plain'} rolling={!landed} />)}
+        </span>
+        {mod !== 0 && <span className="pr-mod">{mod > 0 ? '+' : '−'}{Math.abs(mod)}</span>}
+        <span className="pr-eq">=</span>
+        <b className="pr-total" data-testid={`${testId}-total`}>{landed ? String(d.total ?? '?') : '…'}</b>
+        <span className="pr-need">{t('roll.need', { n: String(d.target ?? '?') })}</span>
+      </div>
+      {/* the outcome has its place from the start: the card does not grow when the dice land */}
+      <div className="pr-verdict" data-testid={landed ? `${testId}-verdict` : undefined} data-success={ok && landed ? '1' : landed ? '0' : undefined}>
+        {landed && <><strong>{t(verdictKey(d))}</strong> <span className="pr-reason">{t(reason.key, reason.params)}</span></>}
+      </div>
+      {fx.length > 0 && <ul className="pr-fx">{fx.slice(0, 3).map((l) => <li key={l}>{l}</li>)}</ul>}
     </div>
   );
 }

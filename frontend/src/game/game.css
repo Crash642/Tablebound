@@ -28,42 +28,6 @@
   padding: 22px 28px; border-radius: 22px; background: rgba(14, 22, 24, .9); border: 1px solid rgba(229, 188, 119, .6); color: #f3ead8;
   box-shadow: 0 20px 60px rgba(0, 0, 0, .55); font-family: Georgia, 'Times New Roman', serif; font-size: clamp(18px, 1.6vw, 26px); line-height: 1.5; text-align: center; pointer-events: none; }
 .pf-event p { margin: 0; white-space: pre-wrap; }
-/* 0.3.2 §3 publicRolls.tsx: one roll card over the lower middle of the public field — over the canvas, no pointer,
- * the field is never resized; it leaves when shown (no permanent HUD) */
-.pr-layer { position: absolute; left: 0; right: 0; bottom: 4%; display: flex; justify-content: center; z-index: 7; pointer-events: none; }
-.pr-card { min-width: min(420px, 86%); max-width: min(640px, 92%); padding: 14px 20px 12px; border-radius: 18px; background: rgba(12, 18, 22, .9); color: #f1ece0;
-  border: 1px solid rgba(160, 200, 196, .45); box-shadow: 0 14px 40px rgba(0, 0, 0, .55); font-size: clamp(15px, 1.25vw, 22px); line-height: 1.35;
-  animation: pr-in .22s ease-out; }
-.pr-card.is-hero { border-left: 6px solid #5fc6b2; }
-.pr-card.is-enemy { border-left: 6px solid #d8664f; }
-.pr-card.ok { border-color: rgba(120, 214, 160, .75); }
-.pr-card.err { border-color: rgba(226, 120, 98, .75); }
-.pr-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-.pr-who { font-weight: 700; }
-.pr-card.is-hero .pr-who { color: #8fe3d1; }
-.pr-card.is-enemy .pr-who { color: #f29a86; }
-.pr-what { flex: 1; min-width: 0; }
-.pr-how { font-size: .78em; color: #b7c2c0; }
-.pr-math { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 8px; font-size: 1.25em; }
-.pr-dice { display: inline-flex; gap: 6px; }
-.pr-card .die .die-body { fill: #f4efe2; stroke: #1b1b1b; stroke-width: 2; }
-.pr-card .die .die-pip { fill: #1b1b1b; }
-.pr-card .die .die-num { font: 700 18px system-ui, sans-serif; fill: #1b1b1b; }
-.pr-card .die-ok .die-body { stroke: #2f9a62; stroke-width: 3; }
-.pr-card .die-err .die-body { stroke: #c4553f; stroke-width: 3; }
-.pr-card .die.rolling { animation: pr-tumble .19s linear infinite; transform-origin: 50% 50%; transform-box: fill-box; }
-.pr-mod, .pr-eq { color: #cfd6d4; }
-.pr-total { font-size: 1.3em; }
-.pr-need { font-size: .72em; color: #b7c2c0; }
-.pr-verdict { margin-top: 6px; }
-.pr-card.ok .pr-verdict strong { color: #8fe0a8; }
-.pr-card.err .pr-verdict strong { color: #f0947f; }
-.pr-reason { color: #d6dcda; font-size: .9em; }
-.pr-fx { margin: 4px 0 0; padding-left: 18px; font-size: .9em; color: #e4e0d4; }
-@keyframes pr-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes pr-tumble { 0% { transform: rotate(0) scale(.94); } 50% { transform: rotate(14deg) scale(1.04); } 100% { transform: rotate(-10deg) scale(.96); } }
-@media (prefers-reduced-motion: reduce) { .pr-card, .pr-card .die.rolling { animation: none; } }
-:root[data-motion='reduce'] .pr-card, :root[data-motion='reduce'] .pr-card .die.rolling { animation: none; }
 .host-side { background: var(--bg, #121316); }
 .g-map-area { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .g-side { overflow-y: auto; border-left: 1px solid var(--line, #333); padding: 8px 10px 40px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }

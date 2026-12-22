@@ -16,6 +16,8 @@ async function saveAndFinish(request: APIRequestContext, pid: string) {
   const r = await request.post(`/api/v2/play/${pid}/save-and-finish`, { data: {} });
   expect(r.status(), await r.text()).toBe(200);
 }
+/** 0.3.3 S1: the open screen learns that its game was closed and gives its history back before anything else is opened. */
+const closedHere = (page: Page) => expect(page.getByTestId('game-closed')).toBeVisible();
 
 test('D1-06: continue a saved solo game with a phone, then back on this computer', async ({ page, browser, request }) => {
   const camp = await publishCampaign(request, 'dctl');
@@ -32,6 +34,7 @@ test('D1-06: continue a saved solo game with a phone, then back on this computer
   const pid = new URL(page.url()).searchParams.get('playthrough')!;
   const before = (await viewOf(request, pid)).view.heroes.find((h) => h.id === 'h1')!.pos;
   await saveAndFinish(request, pid);
+  await closedHere(page);
   const savesBefore = (await savesOf(request)).length;
 
   // «Continue»: the computer asks who controls the heroes
@@ -68,6 +71,7 @@ test('D1-06: continue a saved solo game with a phone, then back on this computer
 
   // back to this computer: the phone loses the game
   await saveAndFinish(request, pid);
+  await closedHere(page);
   await page.goto(`/game?playthrough=${encodeURIComponent(pid)}`);
   await expect(page.getByTestId('continue-phones')).toContainText(/сейчас|now/);
   await page.getByTestId('continue-pc').click();
@@ -94,6 +98,7 @@ test('D1-06: changed mind after «continue with phones» — the window closed, 
   const pid = new URL(page.url()).searchParams.get('playthrough')!;
   const before = (await viewOf(request, pid)).view.heroes.find((h) => h.id === 'h1')!.pos;
   await saveAndFinish(request, pid);
+  await closedHere(page);
   const savesBefore = (await savesOf(request)).length;
 
   await page.goto(`/game?playthrough=${encodeURIComponent(pid)}`);

@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useT } from '../i18n';
 import { charName, logLine, type Cmd, type NameOf } from './panels';
+import { rollStage, useAwaited, useShownLogs } from './rollStage';
 import type { GameView, LogEntry } from './types';
 
 type T = ReturnType<typeof useT>;
@@ -95,14 +96,27 @@ const CONSEQUENCE = new Set(['damage', 'heal', 'death', 'item_taken', 'interacti
   'effect_applied', 'status_applied', 'trap_triggered', 'item_delivered', 'item_removed', 'quest_progress', 'quest_done', 'quest_failed', 'dialogue_ended']);
 const BOUNDARY = new Set(['check', 'check_pending', 'turn_started', 'round_started', 'end_turn', 'scene_entered']);
 
-export function consequences(view: GameView, logs: LogEntry[], check: LogEntry, nameOf: NameOf, t: T): string[] {
+/** What a check changed, one line each (health as before → after). `short`: only the change, for one line of the shared
+ * map where the target is already named; somebody else who was hurt is still named. `label`: how that map names a figure. */
+export function consequences(view: GameView, logs: LogEntry[], check: LogEntry, nameOf: NameOf, t: T,
+  { short = false, label }: { short?: boolean; label?: (id: string) => string } = {}): string[] {
   const out: string[] = [];
   const i = logs.findIndex((e) => e.seq === check.seq && e.kind === 'check');
   for (let j = i + 1; j >= 1 && j < logs.length; j++) {
     const e = logs[j];
     if (BOUNDARY.has(e.kind)) break;
     if (!CONSEQUENCE.has(e.kind)) continue;
-    const line = logLine(view, e, nameOf, t);
+    const id = String(e.data.target ?? e.data.character ?? '');
+    const who = label?.(id) ?? (e.data.who_names as Record<string, string> | undefined)?.[id] ?? charName(view, id);
+    const named = short && id === (check.data.against ?? check.data.on) ? '' : who;
+    let line = '';
+    if (e.kind === 'damage' || e.kind === 'heal') {
+      const n = Number(e.data.amount ?? 0), to = Number(e.data.hp);
+      if (e.kind === 'heal' && n === 0) continue;
+      line = short || !Number.isFinite(to) ? `${named} ${t(e.kind === 'damage' ? 'roll.fx_damage' : 'roll.fx_heal', { n })}`.trim()
+        : t(e.kind === 'damage' ? 'result.damage' : 'result.heal', { who, n, from: e.kind === 'damage' ? to + n : to - n, to });
+    } else if (e.kind === 'death') line = `${named} ${t('roll.fx_out')}`.trim();
+    else line = logLine(view, e, nameOf, t);
     if (line && !out.includes(line)) out.push(line);
   }
   return out;
@@ -126,7 +140,12 @@ export function CheckResult({ view, entry, logs, nameOf, compact, animate, onSet
   const good = against ? !ok : ok;
   const verdict = against && d.kind === 'attack' ? (ok ? 'roll.hit_you' : 'roll.missed_you')
     : ok ? (d.crit ? 'roll.crit' : 'roll.success') : (d.fumble ? 'roll.fumble' : 'roll.fail');
-  const [settled, setSettled] = useState(!animate);
+  // U3: on a page with the shared map these dice are thrown there, once; this card tells the result when they have
+  // landed (never before), and asks for them now when the player has already come this far
+  const awaited = useAwaited(entry, logs);
+  const [rolled, setRolled] = useState(!animate);
+  const settled = awaited === null ? rolled : !awaited;
+  useEffect(() => { if (awaited) rollStage.want(entry.seq); }, [awaited, entry.seq]);
   const fx = lines ?? consequences(view, logs, entry, nameOf, t);
   const stat = d.stat ? t(`stat.${String(d.stat)}`) : '';
   return (
@@ -136,7 +155,9 @@ export function CheckResult({ view, entry, logs, nameOf, compact, animate, onSet
         {action && <span className="roll-action">{action}</span>}
       </div>
       <div className="roll-math" data-testid="last-check-math">
-        <DiceRow faces={faces} sides={sides} tone={good ? 'ok' : 'err'} animate={!!animate} onSettled={() => { setSettled(true); onSettled?.(); }} />
+        {awaited
+          ? <span className="dice-row" data-testid="roll-dice" data-rolling="1">{faces.map((_, i) => <Die key={i} value={null} sides={sides} />)}</span>
+          : <DiceRow faces={faces} sides={sides} tone={good ? 'ok' : 'err'} animate={!!animate && awaited === null} onSettled={() => { setRolled(true); onSettled?.(); }} />}
         <span className="roll-sum">
           {mod !== 0 && <span className="roll-mod">{mod > 0 ? '+' : '−'}{Math.abs(mod)}</span>}
           <span className="roll-eq">=</span>
@@ -150,6 +171,7 @@ export function CheckResult({ view, entry, logs, nameOf, compact, animate, onSet
             <span aria-hidden="true">{good ? '✓' : '✕'}</span> {t(verdict)}
           </span>
         )}
+        {awaited && <span className="roll-verdict muted" data-testid="roll-on-map">{t('roll.on_map')}</span>}
       </div>
       {settled && (
         <>
@@ -231,7 +253,8 @@ export function PhysicalRoll({ view, heroIds, cmd }: { view: GameView; heroIds: 
 export function LastCheck({ view, logs, nameOf }: { view: GameView; logs: LogEntry[]; nameOf: NameOf }) {
   const t = useT();
   const [hidden, setHidden] = useState<number | null>(null);
-  const last = [...logs].reverse().find((e) => e.kind === 'check');
+  const shown = useShownLogs(logs);     // U3: next to the shared map only what its dice have already told
+  const last = [...shown].reverse().find((e) => e.kind === 'check');
   if (!last || last.seq === hidden) return null;
   return (
     <section className="roll-card last" data-testid="last-check" data-seq={last.seq}>

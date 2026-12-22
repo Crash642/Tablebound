@@ -1,0 +1,87 @@
+/* publicRolls.tsx (0.3.2 §3, U3): the open dice over the public field. It lies on the canvas at the edge that hides
+ * neither side of the fight, takes no pointer and never resizes the field; it leaves when shown (no permanent HUD). */
+.pr-layer { position: absolute; inset: 0; z-index: 7; pointer-events: none; overflow: hidden; container-type: size; }
+/* the newest roll is at the bottom of the panel: if it is ever too high for the field, the oldest line gives way, not the roll */
+.pr-panel { position: absolute; width: min(35em, calc(100% - 16px)); max-height: 92%; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
+  font-size: clamp(16px, 1.5vw, 30px); line-height: 1.35; color: #f1ece0; }
+.pr-panel ol { flex: none; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3em; }
+.pr-item { display: flex; flex-direction: column; gap: .3em; }
+.pr-panel.at-bottom, .pr-panel.at-top { left: 50%; transform: translateX(-50%); }
+.pr-panel.at-bottom, .pr-panel.at-bottom-left, .pr-panel.at-bottom-right { bottom: 4%; }
+.pr-panel.at-top, .pr-panel.at-top-left, .pr-panel.at-top-right { top: 4%; }
+.pr-panel.at-bottom-left, .pr-panel.at-top-left { left: max(8px, 2%); }
+.pr-panel.at-bottom-right, .pr-panel.at-top-right { right: max(8px, 2%); }
+
+/* the round of the rolls under it */
+.pr-round { align-self: center; margin: .15em 0 0; padding: .05em .9em; border-radius: 99px; background: rgba(12, 18, 22, .92); border: 1px solid rgba(229, 188, 119, .75);
+  color: #f3d9a4; font-size: .82em; font-weight: 700; letter-spacing: .02em; }
+
+.pr-people { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 .4em; min-width: 0; }
+.pr-who, .pr-whom { font-weight: 700; overflow-wrap: anywhere; }
+.pr-arrow { color: #cfd6d4; }
+.is-hero .pr-who, .pr-whom.is-friend { color: #8fe3d1; }
+.is-enemy .pr-who, .pr-whom.is-foe { color: #f29a86; }
+.pr-need { font-size: .8em; color: #b7c2c0; }
+
+/* the current roll */
+.pr-card { padding: .65em 1em .6em; border-radius: 18px; background: rgba(12, 18, 22, .93); border: 1px solid rgba(160, 200, 196, .45); border-left-width: 6px;
+  animation: pr-in .18s ease-out; }
+.pr-card.ok { border-color: rgba(120, 214, 160, .75); }
+.pr-card.err { border-color: rgba(226, 120, 98, .75); }
+.pr-card.is-hero { border-left-color: #5fc6b2; }
+.pr-card.is-enemy { border-left-color: #d8664f; }
+.pr-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .1em .8em; }
+.pr-how { font-size: .72em; color: #b7c2c0; }
+.pr-math { display: flex; align-items: center; flex-wrap: wrap; gap: .25em .5em; margin-top: .3em; font-size: 1.2em; }
+.pr-dice { display: inline-flex; gap: 6px; }
+.pr-dice .die { width: 1.9em; height: 1.9em; }
+.pr-card .die .die-body { fill: #f4efe2; stroke: #1b1b1b; stroke-width: 2; }
+.pr-card .die .die-pip { fill: #1b1b1b; }
+.pr-card .die .die-num { font: 700 18px system-ui, sans-serif; fill: #1b1b1b; }
+.pr-card .die-ok .die-body { stroke: #2f9a62; stroke-width: 3; }
+.pr-card .die-err .die-body { stroke: #c4553f; stroke-width: 3; }
+.pr-card .die.rolling { animation: pr-tumble .19s linear infinite; transform-origin: 50% 50%; transform-box: fill-box; }
+.pr-mod, .pr-eq { color: #cfd6d4; }
+.pr-total { font-size: 1.3em; }
+.pr-verdict { min-height: 1.35em; margin-top: .2em; }
+.pr-verdict strong { font-size: 1.1em; }
+.ok .pr-verdict strong, .pr-line.ok .pr-line-verdict { color: #8fe0a8; }
+.err .pr-verdict strong, .pr-line.err .pr-line-verdict { color: #f0947f; }
+.pr-reason { color: #d6dcda; font-size: .85em; }
+.pr-fx { margin: .15em 0 0; padding: 0; list-style: none; font-weight: 600; color: #f6e7c4; }
+
+/* a roll that gave way to the next one: the same facts in one line */
+.pr-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .7em; padding: .22em .8em; border-radius: 10px; background: rgba(12, 18, 22, .88);
+  border-left: 5px solid #5fc6b2; font-size: .86em; }
+.pr-line.is-enemy { border-left-color: #d8664f; }
+.pr-line .pr-people { flex: 1 1 auto; }
+.pr-line-sum { white-space: nowrap; }
+.pr-line-fx { font-weight: 700; color: #f6e7c4; }
+
+/* a narrow field: a line keeps to one row; a low one (a phone on its side): the outcome stands next to the total */
+@container (max-width: 480px) { .pr-line .pr-need { display: none; } }
+@container (max-height: 300px) {
+  .pr-panel ol, .pr-item { gap: .2em; }
+  .pr-round { margin: 0; padding: 0 .8em; font-size: .72em; }
+  .pr-line { padding: .1em .7em; }
+  .pr-card { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 .9em; padding: .3em .8em; border-radius: 12px; }
+  .pr-head, .pr-fx { grid-column: 1 / -1; }
+  .pr-math { margin-top: .1em; font-size: 1.05em; }
+  .pr-dice .die { width: 1.7em; height: 1.7em; }
+  .pr-verdict { margin: 0; }
+  .pr-reason { display: none; }
+  .pr-fx { display: flex; flex-wrap: wrap; gap: 0 .8em; margin: 0; font-size: .9em; }
+}
+
+/* who rolls (solid) and against whom (dashed), on the figures themselves (BoardFx.tsx) */
+.board-fx-who { position: absolute; transform: translate(-50%, -50%); box-sizing: border-box; border-radius: 28%; border: 3px solid #5fc6b2; box-shadow: 0 0 0 2px rgba(6, 10, 14, .7), 0 0 14px 2px rgba(95, 198, 178, .55); }
+.board-fx-who.is-enemy { border-color: #f0765c; box-shadow: 0 0 0 2px rgba(6, 10, 14, .7), 0 0 14px 2px rgba(240, 118, 92, .55); }
+.board-fx-who.is-target { border-style: dashed; border-color: #f6e7c4; box-shadow: 0 0 0 2px rgba(6, 10, 14, .7); }
+
+/* a result card (results.tsx): the author's words about a check («the lock clicks open») wait for its dice like the verdict */
+.roll-result.pending ~ .beat-text { display: none; }
+
+@keyframes pr-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pr-tumble { 0% { transform: rotate(0) scale(.94); } 50% { transform: rotate(14deg) scale(1.04); } 100% { transform: rotate(-10deg) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .pr-card, .pr-card .die.rolling { animation: none; } }
+:root[data-motion='reduce'] .pr-card, :root[data-motion='reduce'] .pr-card .die.rolling { animation: none; }

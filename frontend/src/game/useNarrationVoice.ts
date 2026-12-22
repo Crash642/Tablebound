@@ -15,6 +15,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { played } from './useSpoonScore';
 import { imageSrc } from './api';
+import { useDiceBusy } from './rollStage';
 import { loadSoundSettings, playsHere, type AudioOutput, type SoundWindow } from './sfx';
 import type { GameView, LogEntry } from './types';
 
@@ -80,6 +81,7 @@ export function useSpeechLine(view: GameView | null | undefined, logs: LogEntry[
   const [say, setSay] = useState<{ seq: number; audio: string } | null>(null);
   const pause = view?.pause?.kind === 'narrative' ? view.pause : null;
   const dlg = view?.world?.dialogue ?? null;
+  const dice = useDiceBusy(logs);       // U3: on a page with the shared dice the text of a pause waits for them, its voice too
   const top = logs.reduce((m, e) => Math.max(m, e.seq), 0);
   useEffect(() => {
     if (seen.current === null) { seen.current = top; return; }        // history at load is never read aloud
@@ -96,7 +98,7 @@ export function useSpeechLine(view: GameView | null | undefined, logs: LogEntry[
     setWasBusy(busy);
     if (busy && say) setSay(null);
   }
-  if (pause) return { key: `pause:${pause.id}:${pause.text_id ?? ''}`, audio: pause.audio ?? null };
+  if (pause) return dice ? { key: null, audio: null } : { key: `pause:${pause.id}:${pause.text_id ?? ''}`, audio: pause.audio ?? null };
   if (dlg?.audio && !dlg.private) return { key: `dlg:${dlg.session}:${dlg.step}`, audio: dlg.audio };
   if (say) return { key: `say:${say.seq}`, audio: say.audio };
   return { key: null, audio: null };

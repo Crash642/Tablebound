@@ -16,6 +16,7 @@ import { play } from './api';
 import { Board, type Highlight } from './Board';
 import { loadTableSettings, patchTableSettings, type TableSettings } from './settings';
 import { PublicRolls } from './publicRolls';
+import { useDiceBusy } from './rollStage';
 import type { GameView, LogEntry } from './types';
 
 const LOCAL_EVENT = 'tb-table-settings';
@@ -182,6 +183,8 @@ export function FieldEvent({ view, testId }: { view: GameView; testId: string })
   );
 }
 
+const NO_LOGS: LogEntry[] = [];
+
 export function PublicField({ view, pid, testId = 'field', onCell, onDrawn, boardTestId, logs, logEpoch }: {
   view: GameView; pid: string; testId?: string; boardTestId?: string;
   /** the log entries this screen received: the public roll animation shows the open checks among them */
@@ -192,11 +195,12 @@ export function PublicField({ view, pid, testId = 'field', onCell, onDrawn, boar
   const figures = useFigureHighlights(view, view.display?.figure_highlight_s ?? 10);
   const fx = useEventEffects(view);
   const lit = [...figures, ...fx];
+  const dice = useDiceBusy(logs ?? NO_LOGS);     // U3: first the dice that led to it, then the story text or the ending
   return (
     <div className="pf" data-testid={testId} data-figures={physical ? 'physical' : 'virtual'} data-pid={pid}>
-      <Board view={view} publicMode hideHeroes={physical} highlights={lit} gridHidden={gridHiddenFor(view)} onCell={onCell} testId={boardTestId ?? `${testId}-board`} onDrawn={onDrawn} />
-      <FieldEvent view={view} testId={testId} />
-      {logs && !bigEvent(view) && <PublicRolls view={view} logs={logs} epoch={logEpoch} testId={`${testId}-roll`} />}
+      <Board view={view} publicMode hideHeroes={physical} highlights={lit} gridHidden={!dice && gridHiddenFor(view)} onCell={onCell} testId={boardTestId ?? `${testId}-board`} onDrawn={onDrawn} />
+      {!dice && <FieldEvent view={view} testId={testId} />}
+      {logs && <PublicRolls view={view} logs={logs} epoch={logEpoch} testId={`${testId}-roll`} event={bigEvent(view)} />}
       <HighlightMarks lit={lit} testId={testId} />
     </div>
   );

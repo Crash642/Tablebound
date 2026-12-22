@@ -4,8 +4,11 @@
  * screen shows only what its own view already shows: a hidden enemy or a closed fog cell never gets a mark.
  * The marks sit in a DOM layer above the canvas (the canvas is not redrawn for them), ignore the pointer and
  * leave when their CSS animation ends; with `prefers-reduced-motion` they do not move, only fade.
+ * U3: on a page with the shared dice (rollStage.ts) the views arrive as far as the dice were shown, so a mark appears
+ * with its roll; and while a roll stands on the map, the figure that rolls and the one it is aimed at are framed.
  */
 import { useState } from 'react';
+import { useRollStage } from './rollStage';
 import type { CharView, GameView } from './types';
 
 interface Fx { key: string; x: number; y: number; kind: 'hit' | 'heal' | 'down'; text: string }
@@ -22,7 +25,7 @@ function marks(prev: GameView, next: GameView): Fx[] {
     const d = c.hp - b.hp;
     const fell = b.alive && !c.alive;
     if (!d && !fell) continue;
-    out.push({ key: `${c.id}@${seq}`, x: c.pos.x, y: c.pos.y, kind: fell ? 'down' : d < 0 ? 'hit' : 'heal',
+    out.push({ key: `${c.id}@${seq}:${b.hp}>${c.hp}`, x: c.pos.x, y: c.pos.y, kind: fell ? 'down' : d < 0 ? 'hit' : 'heal',
       text: fell ? (d < 0 ? `−${-d} ✕` : '✕') : d > 0 ? `+${d}` : `−${-d}` });
   }
   return out;
@@ -36,10 +39,19 @@ export function BoardFx({ view, z, ox, oy, cell }: { view: GameView; z: number; 
     const add = marks(prev, view);
     if (add.length) setFx((f) => [...f.filter((e) => !add.some((a) => a.key === e.key)), ...add].slice(-12));
   }
-  if (!fx.length) return null;
+  const roll = useRollStage().slots.at(-1);
+  const at = (id: string | null | undefined) => (id ? [...view.heroes, ...view.enemies, ...view.npcs].find((c) => c.id === id && !c.hidden && c.pos.x != null && c.pos.y != null && c.pos.scene === view.scene?.id) : undefined);
+  const who = at(roll?.actor), whom = at(roll?.target);
+  if (!fx.length && !who && !whom) return null;
   const size = cell * z;
+  const frame = (c: CharView, target: boolean) => (
+    <span className={`board-fx-who ${target ? 'is-target' : c.side === 'enemy' ? 'is-enemy' : 'is-hero'}`} data-who={c.id}
+      style={{ left: ox + (c.pos.x! + 0.5) * size, top: oy + (c.pos.y! + 0.5) * size, width: size * 1.12, height: size * 1.12 }} />
+  );
   return (
     <div className="board-fx" aria-hidden="true" data-testid="board-fx">
+      {who && frame(who, false)}
+      {whom && whom !== who && frame(whom, true)}
       {fx.map((e) => (
         <span key={e.key} className={`board-fx-mark is-${e.kind}`} data-kind={e.kind}
           style={{ left: ox + (e.x + 0.5) * size, top: oy + (e.y + 0.5) * size, fontSize: Math.max(14, Math.min(34, size * 0.42)) }}

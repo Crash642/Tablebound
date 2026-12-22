@@ -6,6 +6,7 @@
  * stays silent. Speech has its own channel (useNarrationVoice); an effect never stops or delays a spoken line.
  */
 import { useEffect, useRef } from 'react';
+import { useShownLogs } from './rollStage';
 import type { LogEntry } from './types';
 
 interface SfxAudio { master?: number; sfx?: number; muted?: boolean; output?: AudioOutput }
@@ -117,7 +118,8 @@ export function playSfx(kind: Sfx, volume: number): boolean {
 }
 
 /** The effects of new log lines on this screen, at master × sfx; nothing for the history present at load. */
-export function useGameSfx(logs: LogEntry[], enabled: boolean, where: SoundWindow = 'game'): void {
+export function useGameSfx(all: LogEntry[], enabled: boolean, where: SoundWindow = 'game'): void {
+  const logs = useShownLogs(all);     // U3: in a window with the shared dice a result is heard when they land, not before
   const settings = useRef<SfxAudio>({});
   const seen = useRef<number | null>(null);
   useEffect(() => {

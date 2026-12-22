@@ -16,6 +16,7 @@ import { useT } from '../i18n';
 import { charName, logLine, type NameOf } from './panels';
 import { CheckResult, Die, reduced } from './rolls';
 import { closeUpTo, currentBeats, initialState, lastSeq, loadState, maxSeq, saveState, staleFor, storageKey, withSaved, type QueueState } from './resultQueue';
+import { useToldBeats } from './rollStage';
 import type { GameView, LogEntry } from './types';
 
 type T = ReturnType<typeof useT>;
@@ -197,6 +198,7 @@ export function BeatCard({ view, beats, nameOf, action, logs, heroIds = [] }: { 
   const [settled, setSettled] = useState(!animate);
   useEffect(() => { if (own) THROWN.add(throwKey); }, [own, throwKey]);
   const { lines, texts } = beatLines(view, beat, nameOf, t);
+  const more = useToldBeats(beats, logs).slice(1);     // U3: next to the shared map an answer is told when its dice have landed there
   const enemy = beat.side === 'enemy';
   const nothing = !beat.check && lines.length === 0 && texts.length === 0;
   return (
@@ -213,7 +215,7 @@ export function BeatCard({ view, beats, nameOf, action, logs, heroIds = [] }: { 
       {texts.map((x, i) => <blockquote key={i} className="beat-text" data-testid="beat-text">{x}</blockquote>)}
       {nothing && <p className="muted beat-nothing" data-testid="beat-nothing">{t('result.nothing')}</p>}
       {/* the answer of the others waits for the hero's own dice */}
-      {settled && beats.length > 1 && <ol className="beat-more" data-testid="beat-more">{beats.slice(1).map((b) => <BeatLine key={b.id} view={view} beat={b} nameOf={nameOf} />)}</ol>}
+      {settled && more.length > 0 && <ol className="beat-more" data-testid="beat-more">{more.map((b) => <BeatLine key={b.id} view={view} beat={b} nameOf={nameOf} />)}</ol>}
     </section>
   );
 }

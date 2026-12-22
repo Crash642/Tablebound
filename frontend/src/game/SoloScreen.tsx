@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import { useT } from '../i18n';
 import { lobby as lobbyApi } from './api';
+import { useShown } from './rollStage';
 import { PlayerPanel } from './PlayerPanel';
 import { PlacementCard, PublicField } from './PublicField';
 import { SessionMenu, useEscapeMenu } from './SessionMenu';
@@ -32,7 +33,7 @@ export function SoloScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const [menu, setMenu] = useEscapeMenu(isLive(g));
   const [sel, setSel] = useState<{ x: number; y: number } | null>(null);
   const title = useCampaignName(pid);
-  const view = g.data?.state ?? null;
+  const view = useShown(g.data?.state ?? null, g.logs);   // U3: the health of the field and of the panel follow the dice
   if (!view) {
     return <div className="g-loading" aria-busy="true">{g.error ? String(g.error.message || g.error.code) : t('common.loading')}</div>;
   }
@@ -42,7 +43,7 @@ export function SoloScreen({ pid, g }: { pid: string; g: GameHandle }) {
         <PublicField view={view} pid={pid} testId="field" onCell={(x, y) => setSel({ x, y })} logs={g.logs} logEpoch={g.logCursor.epoch} />
       </main>
       <aside className="g-side-panel" aria-label={t('play.hero_panel')}>
-        <PlayerPanel g={g} layout="side" sel={sel} setSel={setSel} title={title}
+        <PlayerPanel g={{ ...g, data: { ...g.data!, state: view } }} layout="side" sel={sel} setSel={setSel} title={title}
           extra={<PlacementCard view={view} pid={pid} />}
           menu={(
             <button className="pp-menu-btn" onClick={() => setMenu(true)} data-testid="open-menu" aria-keyshortcuts="Escape" aria-label={t('session.menu')} title={t('session.menu')}>

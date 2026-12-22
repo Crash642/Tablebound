@@ -16,6 +16,7 @@ import { useGame } from './useGame';
 import { useNarrationVoice, useSpeechLine } from './useNarrationVoice';
 import { useSpoonScore } from './useSpoonScore';
 import { PublicRolls } from './publicRolls';
+import { useDiceBusy, useShown } from './rollStage';
 import './game.css';
 
 export function TablePage({ pid }: { pid: string }) {
@@ -23,7 +24,8 @@ export function TablePage({ pid }: { pid: string }) {
   const g = useGame(pid, { as: 'display', noPoll: true });
   const [settings] = useTableSettings(pid);
   const [cal, setCal] = useState<'calibrated' | 'no_profile' | null>(null);
-  const view = g.data?.state ?? null;
+  const view = useShown(g.data?.state ?? null, g.logs);   // U3: health and the fallen follow the dice on this map
+  const dice = useDiceBusy(g.logs);
   const physical = isPhysical(view);   // the lobby's choice from the public view, not this browser's storage
   const figures = useFigureHighlights(view, view?.display?.figure_highlight_s ?? 10);
   const fx = useEventEffects(view);
@@ -43,7 +45,7 @@ export function TablePage({ pid }: { pid: string }) {
   // D22: projector correction is the computer's saved setting (Settings → Game), the same for every table window
   const corrected = view?.display?.projector_correction ?? false;
   const board = (onDrawn?: (c: HTMLCanvasElement) => void) => view && (
-    <Board view={view} publicMode hideHeroes={physical} highlights={lit} gridHidden={gridHiddenFor(view)} testId="table-board" onDrawn={onDrawn} />
+    <Board view={view} publicMode hideHeroes={physical} highlights={lit} gridHidden={!dice && gridHiddenFor(view)} testId="table-board" onDrawn={onDrawn} />
   );
   return (
     <div className="g-table" data-testid="table-display"
@@ -55,8 +57,8 @@ export function TablePage({ pid }: { pid: string }) {
       {corrected && cal === 'calibrated' && <div className="g-sr" data-testid="table-calibration" data-state={cal} />}
       {blackout && <div className="g-blackout" data-testid="table-blackout" />}
       {!blackout && <HighlightMarks lit={lit} testId="table" />}
-      {!blackout && view && <FieldEvent view={view} testId="table" />}
-      {!blackout && view && !bigEvent(view) && <PublicRolls view={view} logs={g.logs} epoch={g.logCursor.epoch} testId="table-roll" />}
+      {!blackout && view && !dice && <FieldEvent view={view} testId="table" />}
+      {!blackout && view && <PublicRolls view={view} logs={g.logs} epoch={g.logCursor.epoch} testId="table-roll" event={bigEvent(view)} />}
       {!view && <div className="g-table-wait">{g.live === 'offline' ? t('table.offline') : t('table.waiting')}</div>}
       {g.live === 'offline' && view && <div className="g-table-offline" title={t('table.offline')} />}
     </div>
