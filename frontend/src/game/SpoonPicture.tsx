@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { mediaObjectUrl } from './api';
 import type { GameView } from './types';
 import signal from './spoonArt/signal.svg';
+import mirror from './spoonArt/mirror.svg';
+import breakfast from './spoonArt/breakfast.svg';
 import shoe from './spoonArt/shoe.svg';
 import flight from './spoonArt/flight.svg';
 import lid from './spoonArt/lid.svg';
@@ -28,7 +30,8 @@ const stills: Record<string, string> = {
   c6l1017: 'dish', c6l1019: 'mother', c6l1025: 'cat', c8l1515: 'knot', c8l1545: 'loose',
 };
 const moving: Record<string, string> = {
-  c5l33loss: signal, c6l33guest: shoe, c6l33false: shoe, c6l33rim: oath,
+  c5l33loss: signal, c6l33shoe: shoe, c6l33false: shoe, c6l33rim: mirror,
+  c6l33show: mirror, c6l33pin: mirror, c9l33stay: breakfast,
   c2l0323: light, c3l0395: lid, c3l0439: flight, c6l1011: oath, c6l1023: oath,
   c6l1027: oath, c8l1505: sluice, c8l1543: release,
 };

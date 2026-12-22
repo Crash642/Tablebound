@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 238">
+ <defs>
+  <linearGradient id="brass" x2=".4" y2="1"><stop stop-color="#fff7bc"/><stop offset=".45" stop-color="#c98d39"/><stop offset="1" stop-color="#6b361c"/></linearGradient>
+  <linearGradient id="blue" x2=".3" y2=".9"><stop stop-color="#b7edee"/><stop offset=".5" stop-color="#34748a"/><stop offset="1" stop-color="#221d39"/></linearGradient>
+  <radialGradient id="sun"><stop stop-color="#fff"/><stop offset=".25" stop-color="#ffe872"/><stop offset="1" stop-color="#f49629" stop-opacity="0"/></radialGradient>
+  <linearGradient id="grain" x2=".1" y2="1"><stop stop-color="#fff0a6"/><stop offset=".38" stop-color="#ce7836"/><stop offset="1" stop-color="#672724"/></linearGradient>
+  <linearGradient id="skin" x2=".5" y2=".8"><stop stop-color="#ffe6b7"/><stop offset=".7" stop-color="#d58b5c"/><stop offset="1" stop-color="#743233"/></linearGradient>
+ </defs>
+ <g stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="230" cy="126" rx="172" ry="107" fill="url(#brass)" stroke="#331729" stroke-width="4"/>
+  <ellipse cx="230" cy="125" rx="137" ry="76" stroke="#44212b" stroke-width="5" fill="url(#blue)"/>
+  <circle cx="367.3" cy="83.2" r="6" stroke="#5c352a" stroke-width="2" fill="#ffffc1"/>
+  <circle cx="320.8" cy="51.3" r="6" stroke="#5c352a" stroke-width="2" fill="#ffffc1"/>
+  <circle cx="254.7" cy="35.2" r="6" stroke="#5c352a" stroke-width="2" fill="#ffffc1"/>
+  <circle cx="183.1" cy="38.3" r="6" stroke="#5c352a" stroke-width="2" fill="#ffffc1"/>
+  <circle cx="121.8" cy="60.0" r="6" stroke="#5c352a" stroke-width="2" fill="#ffffc1"/>
+  <circle cx="83.9" cy="95.6" r="6" stroke="#5c352a" stroke-width="2" fill="#ffffc1"/>
+  <circle cx="77.7" cy="137.3" r="6" stroke="#5c352a" stroke-width="2" fill="#ffffc1"/>
+  <g fill="none" stroke="#fff9be" stroke-width="3">
+   <path d="M107 108Q125 78 166 76M187 185Q279 201 329 154M104 133Q129 112 168 114"/>
+  </g>
+  <style>@media (prefers-reduced-motion:no-preference){
+    .fracture{animation:crack .36s 2.55s backwards}
+    @keyframes crack{from{opacity:0;transform:translateY(-4px)}to{opacity:1}}
+    .star{animation:glow 2.35s 2.88s infinite alternate}
+    @keyframes glow{to{opacity:.35}}
+  }</style>
+  <g class="fracture">
+   <path d="M265 50L206 111L236 122L183 157L200 170L160 190L211 171L200 159L258 118L222 106Z" fill="#141229" stroke="#dcffff" stroke-width="3"/>
+   <path d="M221 101L166 100L154 88L128 83M220 147L249 155L254 177L300 186" fill="none" stroke="#adf2ff" stroke-width="4"/>
+   <path d="M392 19L323 65L336 85L406 43Z" fill="#722f26" stroke="#301824" stroke-width="5"/>
+   <path d="M327 62L230 151Q299 125 349 90Z" fill="#f9ffef" stroke="#14273c" stroke-width="3"/>
+   <path d="M310 57L348 103" stroke="#e3a246" stroke-width="11"/>
+   <path class="star" d="M280 75L287 109L324 111L289 118L284 145L276 118L243 112L275 106Z" fill="white"/>
+  </g>
+ </g>
+</svg>

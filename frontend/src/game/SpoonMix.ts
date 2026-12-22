@@ -4,7 +4,7 @@ type Mix = [string | undefined, string | undefined, string | undefined];
 
 const cues: Record<string, string> = {
   c5l33loss: 'n33warning', c6l33rim: 'n33seventh', c6l1027: 'n33seventh',
-  c3l33safe: 'n33unlock', c8l33rope: 'n33unlock', c8l1505: 'wheel',
+  c6l33show: 'n33seventh', c3l33gift: 'n33unlock', c8l33rope: 'n33unlock', c8l1505: 'wheel',
 };
 
 /** A versioned map keeps the first edition's mixer and its saved scenes intact. */
@@ -20,6 +20,9 @@ export function spoonMix(view: GameView | null | undefined, key: string,
     if (scene.id === 'mill' && (scene.score as string) === 'quiet') music = undefined;
   }
   if (scene.id === 'hill') bed = ceremony ? undefined : 'n33skirts';
-  if (scene.id === 'mill' && ((scene.score as string) === 'turning' || key === 'c8l33turn')) bed = 'n33turning';
+  if (scene.id === 'mill' && ((scene.score as string) === 'turning' || key === 'c8l33turn')) {
+    if (music === 'turning') music = 'mill';
+    bed = 'n33turning';
+  }
   return [music, bed, cues[key] ?? cue];
 }

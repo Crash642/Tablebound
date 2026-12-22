@@ -129,6 +129,7 @@ def test_public_and_private_contacts(version):
     p.act("a", dict(type="dialogue_start", hero="a", npc=p.contact("fed").id))
     assert all(o["id"].startswith("leave") for o in p.dialogue()["render"]["options"])
 
+
 def test_bear_does_not_vouch_for_visitors(version):
     p = Party(version)
     p.walk(OPEN + FLIGHT.split("guest")[0])
@@ -148,7 +149,7 @@ def test_two_hands_at_drum_and_stone(version, reverse):
         p.walk("straw:0 straw:2" if p.pt.flags.get("knack") else "straw:0 straw:3")
         p.walk("watch:5", "b")
     assert p.pt.flags["passed"] and not p.pt.flags.get("alarm")
-    p.walk("braid:0 :2 hill guest:0")
+    p.walk("braid:0 :4 hill guest:0" if reverse else "braid:0 :2 hill guest:0")
     p.walk("dais:2", "b")
     p.walk(RITUAL + "well:3 :4 mill")
     if reverse:
