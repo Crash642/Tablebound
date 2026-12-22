@@ -1019,6 +1019,27 @@
      ],
      "once": true,
      "order": 4
+    },
+    {
+     "id": "thepath",
+     "source": "flag",
+     "condition": {
+      "flag": "passed"
+     },
+     "ops": [
+      {
+       "op": "npc_state",
+       "npc": "watch",
+       "state": "gone"
+      },
+      {
+       "op": "npc_state",
+       "npc": "outcry",
+       "state": "silent"
+      }
+     ],
+     "once": true,
+     "order": 20
     }
    ],
    "ambience": [
@@ -1152,6 +1173,75 @@
      ],
      "once": true,
      "order": 3
+    },
+    {
+     "id": "guests",
+     "source": "flag",
+     "condition": {
+      "flag": "dispute"
+     },
+     "ops": [
+      {
+       "op": "npc_state",
+       "npc": "guest",
+       "state": "gone"
+      }
+     ],
+     "once": true,
+     "order": 20
+    },
+    {
+     "id": "behind",
+     "source": "flag",
+     "condition": {
+      "flag": "access"
+     },
+     "ops": [
+      {
+       "op": "npc_state",
+       "npc": "guard",
+       "state": "silent",
+       "icon": "sp.art.steps"
+      },
+      {
+       "op": "npc_state",
+       "npc": "six",
+       "state": "silent"
+      },
+      {
+       "op": "npc_state",
+       "npc": "guest",
+       "state": "gone"
+      }
+     ],
+     "once": true,
+     "order": 20
+    },
+    {
+     "id": "after",
+     "source": "flag",
+     "condition": {
+      "flag": "resolved"
+     },
+     "ops": [
+      {
+       "op": "npc_state",
+       "npc": "girl",
+       "state": "gone"
+      },
+      {
+       "op": "npc_state",
+       "npc": "pot",
+       "state": "silent"
+      },
+      {
+       "op": "npc_state",
+       "npc": "dais",
+       "state": "silent"
+      }
+     ],
+     "once": true,
+     "order": 20
     }
    ],
    "ambience": [
@@ -1289,6 +1379,22 @@
      ],
      "once": true,
      "order": 4
+    },
+    {
+     "id": "peace",
+     "source": "flag",
+     "condition": {
+      "flag": "calm"
+     },
+     "ops": [
+      {
+       "op": "npc_state",
+       "npc": "blade",
+       "state": "silent"
+      }
+     ],
+     "once": true,
+     "order": 20
     }
    ],
    "ambience": [
@@ -1630,6 +1736,27 @@
        "op": "narrate",
        "text_id": "sp.c8l33exit",
        "audio": "sp.v.c8l33exit"
+      },
+      {
+       "op": "npc_state",
+       "npc": "ring",
+       "state": "gone"
+      },
+      {
+       "op": "npc_state",
+       "npc": "knot",
+       "state": "silent",
+       "icon": "sp.art.loose"
+      },
+      {
+       "op": "npc_state",
+       "npc": "pool",
+       "state": "silent"
+      },
+      {
+       "op": "npc_state",
+       "npc": "gate",
+       "state": "silent"
       }
      ],
      "once": true,
@@ -1742,10 +1869,32 @@
        "op": "narrate",
        "text_id": "sp.c8l1371",
        "audio": "sp.v.c8l1371"
+      },
+      {
+       "op": "npc_state",
+       "npc": "ring",
+       "state": "gone"
       }
      ],
      "once": true,
      "order": 14
+    },
+    {
+     "id": "running",
+     "source": "flag",
+     "condition": {
+      "flag": "wheel"
+     },
+     "ops": [
+      {
+       "op": "npc_state",
+       "npc": "gate",
+       "state": "silent",
+       "icon": "sp.art.turning"
+      }
+     ],
+     "once": true,
+     "order": 20
     }
    ],
    "ambience": [

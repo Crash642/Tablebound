@@ -1524,6 +1524,31 @@
         {
          "op": "set_flag",
          "flag": "wedding"
+        },
+        {
+         "op": "npc_state",
+         "npc": "fed",
+         "state": "gone"
+        },
+        {
+         "op": "npc_state",
+         "npc": "trade",
+         "state": "gone"
+        },
+        {
+         "op": "npc_state",
+         "npc": "hor",
+         "state": "gone"
+        },
+        {
+         "op": "npc_state",
+         "npc": "ost",
+         "state": "gone"
+        },
+        {
+         "op": "npc_state",
+         "npc": "yav",
+         "state": "gone"
         }
        ],
        "fail_ops": []
@@ -1534,6 +1559,26 @@
       }
      ],
      "audio": "sp.v.c1l33table"
+    },
+    {
+     "id": "empty",
+     "speaker": "Рассказчик",
+     "text": "Бочка опустела. Жених и гости ушли к воротам.",
+     "audio": "sp.v.c1l33seated",
+     "options": [
+      {
+       "id": "leave_empty",
+       "text": "К карте"
+      }
+     ]
+    }
+   ],
+   "starts": [
+    {
+     "node": "empty",
+     "condition": {
+      "flag": "wedding"
+     }
     }
    ]
   },
@@ -3685,6 +3730,21 @@
         {
          "op": "set_flag",
          "flag": "night"
+        },
+        {
+         "op": "npc_state",
+         "npc": "cat",
+         "state": "gone"
+        },
+        {
+         "op": "npc_state",
+         "npc": "dog",
+         "state": "silent"
+        },
+        {
+         "op": "npc_state",
+         "npc": "imp",
+         "state": "silent"
         }
        ],
        "fail_ops": [],
@@ -3707,6 +3767,21 @@
         {
          "op": "set_flag",
          "flag": "night"
+        },
+        {
+         "op": "npc_state",
+         "npc": "cat",
+         "state": "gone"
+        },
+        {
+         "op": "npc_state",
+         "npc": "dog",
+         "state": "silent"
+        },
+        {
+         "op": "npc_state",
+         "npc": "imp",
+         "state": "silent"
         }
        ],
        "fail_ops": [],
@@ -3729,6 +3804,21 @@
         {
          "op": "set_flag",
          "flag": "night"
+        },
+        {
+         "op": "npc_state",
+         "npc": "cat",
+         "state": "gone"
+        },
+        {
+         "op": "npc_state",
+         "npc": "dog",
+         "state": "silent"
+        },
+        {
+         "op": "npc_state",
+         "npc": "imp",
+         "state": "silent"
         }
        ],
        "next": "l20_n0"
@@ -3748,6 +3838,21 @@
         {
          "op": "set_flag",
          "flag": "night"
+        },
+        {
+         "op": "npc_state",
+         "npc": "cat",
+         "state": "gone"
+        },
+        {
+         "op": "npc_state",
+         "npc": "dog",
+         "state": "silent"
+        },
+        {
+         "op": "npc_state",
+         "npc": "imp",
+         "state": "silent"
         }
        ],
        "next": "l21_n0"
@@ -4450,6 +4555,29 @@
       }
      ],
      "audio": "sp.v.c3l33_36bbba6"
+    },
+    {
+     "id": "opened",
+     "speaker": "Рассказчик",
+     "text": "Крышка распахнута. Внутри пахнет полынью.",
+     "audio": "sp.v.c3l33empty",
+     "options": [
+      {
+       "id": "leave_opened",
+       "text": "К карте"
+      }
+     ]
+    }
+   ],
+   "starts": [
+    {
+     "node": "opened",
+     "condition": {
+      "flag": "spent",
+      "flags_all": [
+       "salve"
+      ]
+     }
     }
    ]
   },
@@ -8722,6 +8850,26 @@
       }
      ],
      "audio": "sp.v.c5l0821"
+    },
+    {
+     "id": "plain",
+     "speaker": "Рассказчик",
+     "text": "Под аркой в камень въелась чёрная полоса. Такая же тонкая, как волос.",
+     "audio": "sp.v.c5l33scar",
+     "options": [
+      {
+       "id": "leave_plain",
+       "text": "К карте"
+      }
+     ]
+    }
+   ],
+   "starts": [
+    {
+     "node": "plain",
+     "condition": {
+      "flag": "braided"
+     }
     }
    ]
   },
@@ -12071,6 +12219,85 @@
        "text": "К карте"
       }
      ]
+    },
+    {
+     "id": "return",
+     "speaker": "Рассказчик",
+     "text": "Вода дрожит от звона. Кто прочтёт имена, пока Катруся держит нож?",
+     "audio": "sp.v.c6l33team",
+     "options": [
+      {
+       "id": "o2",
+       "text": "Прочесть оба имени на ложке",
+       "condition": {
+        "flag": "witness",
+        "flag_absent": "history"
+       },
+       "ops": [
+        {
+         "op": "narrate",
+         "text_id": "sp.c6l1053",
+         "audio": "sp.v.c6l1053"
+        },
+        {
+         "op": "narrate",
+         "text_id": "sp.c6l33bargain",
+         "audio": "sp.v.c6l33bargain"
+        },
+        {
+         "op": "narrate",
+         "text_id": "sp.c6l33father",
+         "audio": "sp.v.c6l33father"
+        },
+        {
+         "op": "narrate",
+         "text_id": "sp.c6l33why",
+         "audio": "sp.v.c6l33why"
+        },
+        {
+         "op": "narrate",
+         "text_id": "sp.c6l33answer",
+         "audio": "sp.v.c6l33answer"
+        },
+        {
+         "op": "set_flag",
+         "flag": "history"
+        }
+       ],
+       "fail_ops": [],
+       "next": "rescue"
+      },
+      {
+       "id": "o8",
+       "text": "Отойти к надписи на ступенях или поручить её другому",
+       "condition": {
+        "flag": "witness",
+        "flag_absent": "history",
+        "flags_none": [
+         "relay"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "relay"
+        }
+       ]
+      },
+      {
+       "id": "leave_truth",
+       "text": "К карте"
+      }
+     ]
+    }
+   ],
+   "starts": [
+    {
+     "node": "return",
+     "condition": {
+      "flag": "witness",
+      "flag_absent": "history"
+     }
     }
    ]
   },
@@ -16002,6 +16229,225 @@
        "text": "К карте"
       }
      ]
+    },
+    {
+     "id": "slack",
+     "speaker": "Рассказчик",
+     "text": "Цепь ослабла. На этот раз петли можно снять без рывка.",
+     "audio": "sp.v.c8l33faint",
+     "options": [
+      {
+       "id": "o0",
+       "text": "Проверить белую дорожку",
+       "condition": {
+        "flag": "shore",
+        "flags_all": [
+         "unwound"
+        ],
+        "flag_absent": "flour",
+        "flags_none": [
+         "free"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "flour"
+        },
+        {
+         "op": "set_flag",
+         "flag": "clear"
+        }
+       ],
+       "fail_ops": [],
+       "next": "l0_t0"
+      },
+      {
+       "id": "o1",
+       "text": "Проверить белую дорожку",
+       "condition": {
+        "flag": "shore",
+        "flags_all": [
+         "shadows"
+        ],
+        "flag_absent": "flour",
+        "flags_none": [
+         "free",
+         "guardians",
+         "clear"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "flour"
+        }
+       ],
+       "fail_ops": [],
+       "next": "l1_t0"
+      },
+      {
+       "id": "o2",
+       "text": "Выйти на муку • два сторожа",
+       "condition": {
+        "flag": "flour",
+        "flags_all": [
+         "shadows"
+        ],
+        "flag_absent": "guardians",
+        "flags_none": [
+         "free"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "guardians"
+        },
+        {
+         "op": "start_quest",
+         "quest": "sp.q.knots"
+        },
+        {
+         "op": "spawn_encounter",
+         "encounter": "sp.enc.knots"
+        }
+       ],
+       "fail_ops": []
+      },
+      {
+       "id": "o3",
+       "text": "Рассмотреть петли",
+       "condition": {
+        "flag": "clear",
+        "flag_absent": "stone",
+        "flags_none": [
+         "free",
+         "chain",
+         "dead"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "stone"
+        },
+        {
+         "op": "set_flag",
+         "flag": "chain"
+        }
+       ],
+       "fail_ops": [],
+       "next": "l3_t0"
+      },
+      {
+       "id": "o4",
+       "text": "Рассмотреть петли",
+       "condition": {
+        "flag": "chain",
+        "flags_all": [
+         "clear"
+        ],
+        "flag_absent": "stone",
+        "flags_none": [
+         "free"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "stone"
+        }
+       ],
+       "fail_ops": [],
+       "next": "l4_t0"
+      },
+      {
+       "id": "o5",
+       "text": "Рассмотреть петли",
+       "condition": {
+        "flag": "dead",
+        "flags_all": [
+         "clear"
+        ],
+        "flag_absent": "chain",
+        "flags_none": [
+         "stone",
+         "free"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "stone"
+        }
+       ],
+       "fail_ops": [],
+       "next": "l5_t0"
+      },
+      {
+       "id": "o6",
+       "text": "Распустить петли руками • снять клятву",
+       "condition": {
+        "flag": "clear",
+        "flags_all": [
+         "stone",
+         "dead"
+        ],
+        "flag_absent": "free"
+       },
+       "ops": [
+        {
+         "op": "narrate",
+         "text_id": "sp.c8l1521",
+         "audio": "sp.v.c8l1521"
+        },
+        {
+         "op": "set_flag",
+         "flag": "manual"
+        },
+        {
+         "op": "set_flag",
+         "flag": "free"
+        }
+       ],
+       "fail_ops": []
+      },
+      {
+       "id": "o7",
+       "text": "Узнать цену единственной попытки • риск гибели",
+       "condition": {
+        "flag": "clear",
+        "flags_all": [
+         "stone"
+        ],
+        "flag_absent": "dead",
+        "flags_none": [
+         "free"
+        ]
+       },
+       "ops": [],
+       "fail_ops": [],
+       "next": "l7_t0"
+      },
+      {
+       "id": "leave_start",
+       "text": "К карте"
+      }
+     ]
+    }
+   ],
+   "starts": [
+    {
+     "node": "slack",
+     "condition": {
+      "flag": "dead",
+      "flag_absent": "free",
+      "flags_all": [
+       "clear",
+       "stone"
+      ]
+     }
     }
    ]
   },

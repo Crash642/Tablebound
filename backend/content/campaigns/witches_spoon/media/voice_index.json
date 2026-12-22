@@ -5021,6 +5021,33 @@
    "Дворовой? Так я и говорила! Вы постойте тут за меня. Я мигом всё село обегу."
   ]
  },
+ "sp.v.c3l33empty": {
+  "file": "sp.v.c3l33empty.ogg",
+  "text_sha": "3779f820e7e1904813295ba165fd8cdc5c7f1ac996b9bc51255e4bcd2c6150c8",
+  "speaker": "story",
+  "seconds": 3.741,
+  "read_as": [
+   "Крышка распахнута. Внутри пахнет полынью."
+  ]
+ },
+ "sp.v.c5l33scar": {
+  "file": "sp.v.c5l33scar.ogg",
+  "text_sha": "8a896dc63e3ea222c6260105d00ab4f53e7cc9f3acc02ac6f35a345bd5d2997b",
+  "speaker": "story",
+  "seconds": 5.438,
+  "read_as": [
+   "Под аркой в камень въелась чёрная полоса. Такая же тонкая, как волос."
+  ]
+ },
+ "sp.v.c1l33seated": {
+  "file": "sp.v.c1l33seated.ogg",
+  "text_sha": "4b0759df539b55849597c5ee520c315e7f46dd0045fca3e099cc9ea45b99f1d4",
+  "speaker": "story",
+  "seconds": 3.598,
+  "read_as": [
+   "Бочка опустела. Жених и гости ушли к воротам."
+  ]
+ },
  "sp.v.c3l33ointment": {
   "file": "sp.v.c3l33ointment.ogg",
   "text_sha": "b0ec663d8982d00a81d5859ac20165d37ce9eec0f133ee1a68f20c6f6a95edc9",
@@ -5244,6 +5271,15 @@
   "seconds": 12.277,
   "read_as": [
    "Справа жернов с кольцом, прямо под настилом логово. Слева перевёрнутая лодка, за ней встал жёлоб. Из-под лодки доносится сонное ворчание."
+  ]
+ },
+ "sp.v.c8l33faint": {
+  "file": "sp.v.c8l33faint.ogg",
+  "text_sha": "a1e893d6761d5bea98d6c058a5296c8ed773c99474ebdc3b6fff4df7dee1062e",
+  "speaker": "story",
+  "seconds": 5.104,
+  "read_as": [
+   "Цепь ослабла. На этот раз петли можно снять без рывка."
   ]
  },
  "sp.v.c5l33cloth": {
