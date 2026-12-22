@@ -165,3 +165,51 @@ def test_a_builtin_no_longer_shipped_leaves_the_new_game_catalog_but_keeps_its_v
     assert camps.get_version("black_tower", 1)["campaign_id"] == "black_tower"     # pinned saves keep working
     assert retired_campaigns(store) == {"black_tower"}
     store.close()
+
+
+def test_a_taken_name_never_keeps_the_new_content_away(tmp_path):
+    """0.3.3: a build ships a map under a new id and the title of the map it replaces, and a new definition the
+    owner already has something called like. Both used to stop the whole campaign at its old version."""
+    from app.game.builtin_campaigns import EXTRA_DIRS
+
+    src = next(d / "key_and_door" for d in EXTRA_DIRS if (d / "key_and_door").is_dir())
+    old, new = tmp_path / "old", tmp_path / "new"
+    shutil.copytree(src, old / "key_and_door")
+    shutil.copytree(src, new / "key_and_door")
+    store = open_store(tmp_path / "data", seed=False)
+    lib, camps = Library(store), Campaigns(store)
+    lib.seed_core()
+    assert install_builtin(store, root=old)["campaigns"]["key_and_door"]["published"]["version"] == 1
+    v1 = camps.get_version("key_and_door", 1)
+
+    def edit(rel, fn):
+        p = new / "key_and_door" / rel
+        data = json.loads(p.read_text(encoding="utf-8"))
+        p.write_text(json.dumps(fn(data) or data, ensure_ascii=False), encoding="utf-8")
+
+    edit("maps/kd.map.yard.json", lambda m: m.update(id="kd.map.yard.next", description="Двор после дождя"))
+    (new / "key_and_door/campaign.json").write_text(
+        (new / "key_and_door/campaign.json").read_text(encoding="utf-8").replace("kd.map.yard", "kd.map.yard.next"),
+        encoding="utf-8")
+    chest = next(d for d in json.loads((src / "defs.json").read_text(encoding="utf-8"))["definitions"]
+                 if d["id"] == "kd.chest.pantry")
+    # the chest gets a new title, and a new entry takes the old one: no conflict once the first is upgraded
+    edit("defs.json", lambda f: f.update(definitions=[
+        dict(d, name="Сундук старого охотника") if d["id"] == "kd.chest.pantry" else d for d in f["definitions"]
+    ] + [dict(chest, id="kd.chest.second"), dict(chest, id="kd.chest.mine", name="Мой сундук")]))
+    lib.create(dict(chest, id="own.chest", name="Мой сундук", version=1))        # the owner's own entry
+
+    rep = upgrade_builtin_content(store, campaigns_dir=new, ids=["key_and_door"])["campaigns"]["key_and_door"]
+    assert "error" not in rep and rep["published"]["version"] == 2, rep
+    assert sorted(rep["renamed"]) == ["kd.chest.mine", "kd.map.yard.next"]
+    names = {i: d["name"] for i, d in lib.all_current().items() if "chest" in i and i.startswith(("kd.", "own."))}
+    assert names == {"kd.chest.pantry": "Сундук старого охотника", "kd.chest.second": chest["name"],
+                     "own.chest": "Мой сундук", "kd.chest.mine": "Мой сундук (новая)"}
+    v2 = camps.get_version("key_and_door", 2)
+    assert "kd.map.yard.next@1" in v2["maps"] and camps.get_version("key_and_door", 1) == v1
+
+    # the next content change does not upgrade the renamed entries again
+    edit("campaign.json", lambda c: c.update(description="Новое описание"))
+    rep = upgrade_builtin_content(store, campaigns_dir=new, ids=["key_and_door"])["campaigns"]["key_and_door"]
+    assert rep["defs_upgraded"] == rep["defs_imported"] == rep["maps_created"] == 0 and "maps_differ" not in rep, rep
+    assert rep["published"]["version"] == 3

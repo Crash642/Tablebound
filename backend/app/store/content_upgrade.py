@@ -130,10 +130,23 @@ def record_fresh_install(store: Store, core_dir: Path | None = None, campaigns_d
     _set_meta(store, **{META_MANAGED: _canon(managed), META_STAMP: content_stamp(core_dir, campaigns_dir)})
 
 
+def _free_name(name: str, taken: set[str]) -> str:
+    """``name`` itself, or a marked one when another entry already holds it: the map or definition an earlier
+    build shipped under another id, or the owner's own. A taken title never keeps the new content away."""
+    from app.game.catalog import normalize_name
+
+    n, out = 1, name
+    while normalize_name(out) in taken:
+        tail = " (новая)" if n == 1 else f" (новая {n})"
+        out, n = name[:80 - len(tail)].rstrip() + tail, n + 1
+    return out
+
+
 def upgrade_builtin_content(store: Store, *, core_dir: Path | None = None, campaigns_dir: Path | None = None,
                             ids: list[str] | None = None, force: bool = False) -> dict:
     """See the module docstring. Returns a report; never raises for content problems (they are reported)."""
     from app.game.builtin_campaigns import builtin_ids, import_media, load_builtin
+    from app.game.catalog import normalize_name
     from app.store.campaigns import Campaigns, validate_campaign
     from app.store.errors import StoreError
     from app.store.library import Library, validate_definition
@@ -183,44 +196,69 @@ def upgrade_builtin_content(store: Store, *, core_dir: Path | None = None, campa
             pics = import_media(store, b)          # the campaign's own map backgrounds (idempotent)
             if pics is not None:
                 entry["media"] = pics
-            # campaign definitions: missing -> import; changed and untouched -> new version
+            # campaign definitions: changed and untouched -> new version; then missing -> import (an entry
+            # renamed by this build has freed its old name by then)
             have = lib.all_current()
-            missing = [d for d in b.defs if d["id"] not in have]
-            if missing:
-                entry["defs_imported"] = lib.batch_import(missing)["imported"]
+            names = {i: normalize_name(d["name"]) for i, d in have.items()}
+            renamed: list[str] = []
+
+            def titled(d: dict, names: dict[str, str] = names, renamed: list[str] = renamed) -> dict:
+                free = _free_name(d["name"], {n for i, n in names.items() if i != d["id"]})
+                if free != d["name"]:
+                    renamed.append(d["id"])
+                    d = dict(d, name=free)
+                return d
+
             with store.lock, store.sm() as db:
                 rows = []
                 for d in b.defs:
                     cur = lib._current(db, d["id"])
-                    if cur is None or d["id"] in {m["id"] for m in missing}:
+                    if cur is None:
                         continue
                     stored = json.loads(cur.data_json)
-                    want = validate_definition(d)
+                    want = validate_definition(titled(d))
                     if _canon({**stored, "version": 0}) == _canon({**want, "version": 0}):
                         continue
                     if cur.version != mdefs.get(d["id"], 1) or cur.kind != want["kind"]:
                         entry.setdefault("defs_owner_edited", []).append(d["id"])
                         continue
                     rows.append(lib._new_version(db, cur, want))
+                    names[d["id"]] = normalize_name(want["name"])
                 if rows:
                     lib._commit(db, rows)
                     for r in rows:
                         mdefs[r.id] = r.version
                     entry["defs_upgraded"] = len(rows)
-            existing_maps = {(m["id"], m["version"]) for m in maps_svc.list()}
+            missing = []
+            for d in b.defs:
+                if d["id"] not in have:
+                    missing.append(titled(d))
+                    names[d["id"]] = normalize_name(missing[-1]["name"])
+            if missing:
+                entry["defs_imported"] = lib.batch_import(missing)["imported"]
+            listed = maps_svc.list()
+            existing_maps = {(m["id"], m["version"]) for m in listed}
+            map_names = {normalize_name(m["name"]) for m in listed}
             for m in sorted(b.maps.values(), key=lambda m: (m.id, m.version)):
                 if (m.id, m.version) in existing_maps:
                     with store.sm() as db:
                         snap = maps_svc.snapshot(db, m.id, m.version)
-                    if snap is not None and _canon({**snap, "version": 0}) != _canon(
-                            {**json.loads(m.model_dump_json()), "version": 0}):
+                    if snap is not None and _canon({**snap, "version": 0, "name": ""}) != _canon(
+                            {**json.loads(m.model_dump_json()), "version": 0, "name": ""}):
                         entry.setdefault("maps_differ", []).append(f"{m.id}@{m.version}")
                     continue
                 if m.version != 1 or any(i == m.id for i, _ in existing_maps):
                     entry.setdefault("maps_not_created", []).append(f"{m.id}@{m.version}")
                     continue
-                maps_svc.create(json.loads(m.model_dump_json()))
+                made = json.loads(m.model_dump_json())
+                made["name"] = _free_name(m.name, map_names)
+                if made["name"] != m.name:
+                    renamed.append(m.id)
+                maps_svc.create(made)
+                map_names.add(normalize_name(made["name"]))
                 entry["maps_created"] += 1
+            if renamed:
+                entry["renamed"] = renamed
             # the draft: created when absent, refreshed only when the owner never edited it
             want_draft = json.loads(b.campaign.model_dump_json())
             if cid not in {c["id"] for c in camps.list()}:
