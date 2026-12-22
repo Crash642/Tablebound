@@ -199,3 +199,16 @@ def test_two_readers_and_one_revelation(version):
     assert audio.count("sp.v.c6l33read") == 1
     assert audio.index("sp.v.c8l1365") < audio.index("sp.v.c8l1367") < audio.index("sp.v.c8l33chain")
     assert not p.pt.flags.get("free")
+
+
+def test_wheel_can_be_operated_in_one_conversation(version):
+    p = Party(version)
+    p.walk(OPEN.split("box:")[0] + "shelf:0 shelf:1 box:0 box:4 door:1 slope fan:0 "
+           "watch:3 braid:0 :1 hill guard:0 :5 guest:0 dais:2 " + RITUAL + "road:0 well:3 :4 mill")
+    gate = p.contact("gate")
+    assert p.goto("a", gate.pos.cell(), near=True)
+    p.act("a", dict(type="dialogue_start", hero="a", npc=gate.id))
+    for choice in ("o2", "nl2_t0", "nl2_t1", "nl2_t2", "o4", "nl4_t0", "o5"):
+        p.select(choice)
+    assert not p.owns("a", "sp.item.needle")
+    assert p.pt.flags["wheel"] and not p.pt.flags.get("free")

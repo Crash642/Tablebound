@@ -4496,7 +4496,7 @@
       },
       {
        "id": "o1",
-       "text": "Разделить мазь • к трубе справа",
+       "text": "Потратить всю мазь на полёт • труба справа",
        "condition": {
         "has_item": "sp.item.pot",
         "flag": "burn",
@@ -4529,7 +4529,7 @@
       },
       {
        "id": "o2",
-       "text": "Натереть руки • к ручью слева",
+       "text": "Вся мазь на руки • запах полыни, к ручью слева",
        "condition": {
         "has_item": "sp.item.pot",
         "flag": "burn",
@@ -4562,7 +4562,7 @@
       },
       {
        "id": "o3",
-       "text": "Пешком • выход слева",
+       "text": "Идти налегке • без расхода мази, выход слева",
        "condition": {
         "flag": "burn",
         "flag_absent": "depart"
@@ -4586,7 +4586,7 @@
       },
       {
        "id": "o4",
-       "text": "Разделить мазь • к трубе справа",
+       "text": "Потратить всю мазь на полёт • труба справа",
        "condition": {
         "has_item": "sp.item.pot",
         "flag_absent": "burn",
@@ -4621,7 +4621,7 @@
       },
       {
        "id": "o5",
-       "text": "Натереть руки • к ручью слева",
+       "text": "Вся мазь на руки • запах полыни, к ручью слева",
        "condition": {
         "has_item": "sp.item.pot",
         "flag_absent": "burn",
@@ -4656,7 +4656,7 @@
       },
       {
        "id": "o6",
-       "text": "Пешком • выход слева",
+       "text": "Идти налегке • без расхода мази, выход слева",
        "condition": {
         "flag_absent": "burn",
         "flags_none": [
@@ -7361,7 +7361,7 @@
      "options": [
       {
        "id": "o0",
-       "text": "Скатиться за выступ",
+       "text": "Скатиться за выступ • укрыться от лопастей",
        "condition": {
         "flag": "flight",
         "flag_absent": "gate",
@@ -10742,9 +10742,34 @@
     },
     {
      "id": "deal",
-     "text": "Как поступить?",
-     "speaker": "Шестая у помоста",
+     "text": "А чем за вас ручаться? Хоть бы узнали, чьё имя на ступени вырезано. Что мне одной за всех отдуваться?",
+     "speaker": "Явдоха",
      "options": [
+      {
+       "id": "o7",
+       "text": "Показать имя под воском и попросить поручиться",
+       "condition": {
+        "flag": "edge",
+        "flag_absent": "access",
+        "flags_all": [
+         "law"
+        ],
+        "flags_none": [
+         "ritual"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "access"
+        },
+        {
+         "op": "set_flag",
+         "flag": "pledge"
+        }
+       ],
+       "next": "l12_n0"
+      },
       {
        "id": "o2",
        "text": "Может, рассказать в селе, чем ты по ночам занимаешься?",
@@ -10861,7 +10886,8 @@
        "id": "leave_deal",
        "text": "К карте"
       }
-     ]
+     ],
+     "audio": "sp.v.c6l33price"
     },
     {
      "id": "l6_t1",
@@ -11259,7 +11285,7 @@
         }
        ],
        "fail_ops": [],
-       "next": "truth"
+       "next": "strike"
       },
       {
        "id": "o1",
@@ -11298,7 +11324,7 @@
         }
        ],
        "fail_ops": [],
-       "next": "truth"
+       "next": "strike"
       },
       {
        "id": "o2",
@@ -11653,7 +11679,7 @@
     },
     {
      "id": "truth",
-     "text": "У котла можно смениться. Кто возьмёт ложку, когда умолкнет звон?",
+     "text": "Вода дрожит от звона. Кто прочтёт имена, пока Катруся держит нож?",
      "speaker": "Рассказчик",
      "options": [
       {
@@ -11697,6 +11723,139 @@
        "fail_ops": [],
        "next": "rescue"
       },
+      {
+       "id": "o8",
+       "text": "Отойти к надписи на ступенях или поручить её другому",
+       "condition": {
+        "flag": "witness",
+        "flag_absent": "history",
+        "flags_none": [
+         "relay"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "relay"
+        }
+       ]
+      },
+      {
+       "id": "leave_truth",
+       "text": "К карте"
+      }
+     ],
+     "audio": "sp.v.c6l33team"
+    },
+    {
+     "id": "rescue",
+     "text": "Как поступить?",
+     "speaker": "У седьмого места",
+     "options": [
+      {
+       "id": "o4",
+       "text": "Давно ты всё решила?",
+       "condition": {
+        "flag": "history",
+        "flag_absent": "resolved",
+        "flags_none": [
+         "since"
+        ]
+       },
+       "ops": [
+        {
+         "op": "narrate",
+         "text_id": "sp.c6l1081",
+         "audio": "sp.v.c6l1081"
+        },
+        {
+         "op": "narrate",
+         "text_id": "sp.c6l1083",
+         "audio": "sp.v.c6l1083"
+        },
+        {
+         "op": "set_flag",
+         "flag": "since"
+        }
+       ],
+       "fail_ops": [],
+       "next": "rescue"
+      },
+      {
+       "id": "o5",
+       "text": "Кто заставит её взять нож?",
+       "condition": {
+        "flag": "history",
+        "flag_absent": "resolved",
+        "flags_none": [
+         "force"
+        ]
+       },
+       "ops": [
+        {
+         "op": "narrate",
+         "text_id": "sp.c6l1085",
+         "audio": "sp.v.c6l1085"
+        },
+        {
+         "op": "narrate",
+         "text_id": "sp.c6l1087",
+         "audio": "sp.v.c6l1087"
+        },
+        {
+         "op": "narrate",
+         "text_id": "sp.c6l1089",
+         "audio": "sp.v.c6l1089"
+        },
+        {
+         "op": "set_flag",
+         "flag": "force"
+        }
+       ],
+       "fail_ops": [],
+       "next": "rescue"
+      },
+      {
+       "id": "o6",
+       "text": "Сломать нож вместе с Катрусей",
+       "condition": {
+        "flag": "history",
+        "flag_absent": "resolved"
+       },
+       "ops": [
+        {
+         "op": "narrate",
+         "text_id": "sp.c6l1093",
+         "audio": "sp.v.c6l1093"
+        },
+        {
+         "op": "narrate",
+         "text_id": "sp.c6l1099",
+         "audio": "sp.v.c6l1099"
+        },
+        {
+         "op": "narrate",
+         "text_id": "sp.c6l1101",
+         "audio": "sp.v.c6l1101"
+        },
+        {
+         "op": "set_flag",
+         "flag": "resolved"
+        }
+       ],
+       "fail_ops": []
+      },
+      {
+       "id": "leave_rescue",
+       "text": "К карте"
+      }
+     ]
+    },
+    {
+     "id": "strike",
+     "text": "Как поступить?",
+     "speaker": "Рассказчик",
+     "options": [
       {
        "id": "o10",
        "text": "Заслонить отражение в котле",
@@ -11908,129 +12067,7 @@
        "next": "truth"
       },
       {
-       "id": "o8",
-       "text": "Позвать товарища к надписи на ступенях",
-       "condition": {
-        "flag": "witness",
-        "flag_absent": "history",
-        "flags_none": [
-         "relay"
-        ]
-       },
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "relay"
-        }
-       ]
-      },
-      {
        "id": "leave_truth",
-       "text": "К карте"
-      }
-     ],
-     "audio": "sp.v.c6l33_57f8744"
-    },
-    {
-     "id": "rescue",
-     "text": "Как поступить?",
-     "speaker": "У седьмого места",
-     "options": [
-      {
-       "id": "o4",
-       "text": "Давно ты всё решила?",
-       "condition": {
-        "flag": "history",
-        "flag_absent": "resolved",
-        "flags_none": [
-         "since"
-        ]
-       },
-       "ops": [
-        {
-         "op": "narrate",
-         "text_id": "sp.c6l1081",
-         "audio": "sp.v.c6l1081"
-        },
-        {
-         "op": "narrate",
-         "text_id": "sp.c6l1083",
-         "audio": "sp.v.c6l1083"
-        },
-        {
-         "op": "set_flag",
-         "flag": "since"
-        }
-       ],
-       "fail_ops": [],
-       "next": "rescue"
-      },
-      {
-       "id": "o5",
-       "text": "Кто заставит её взять нож?",
-       "condition": {
-        "flag": "history",
-        "flag_absent": "resolved",
-        "flags_none": [
-         "force"
-        ]
-       },
-       "ops": [
-        {
-         "op": "narrate",
-         "text_id": "sp.c6l1085",
-         "audio": "sp.v.c6l1085"
-        },
-        {
-         "op": "narrate",
-         "text_id": "sp.c6l1087",
-         "audio": "sp.v.c6l1087"
-        },
-        {
-         "op": "narrate",
-         "text_id": "sp.c6l1089",
-         "audio": "sp.v.c6l1089"
-        },
-        {
-         "op": "set_flag",
-         "flag": "force"
-        }
-       ],
-       "fail_ops": [],
-       "next": "rescue"
-      },
-      {
-       "id": "o6",
-       "text": "Сломать нож вместе с Катрусей",
-       "condition": {
-        "flag": "history",
-        "flag_absent": "resolved"
-       },
-       "ops": [
-        {
-         "op": "narrate",
-         "text_id": "sp.c6l1093",
-         "audio": "sp.v.c6l1093"
-        },
-        {
-         "op": "narrate",
-         "text_id": "sp.c6l1099",
-         "audio": "sp.v.c6l1099"
-        },
-        {
-         "op": "narrate",
-         "text_id": "sp.c6l1101",
-         "audio": "sp.v.c6l1101"
-        },
-        {
-         "op": "set_flag",
-         "flag": "resolved"
-        }
-       ],
-       "fail_ops": []
-      },
-      {
-       "id": "leave_rescue",
        "text": "К карте"
       }
      ]
@@ -14401,7 +14438,7 @@
       },
       {
        "id": "o9",
-       "text": "Пусть колесо стучит хоть всю ночь.",
+       "text": "Колесо стучит. Снимай кольцо!",
        "condition": {
         "flag": "wheel",
         "flag_absent": "free"
@@ -14954,7 +14991,7 @@
       },
       {
        "id": "o4",
-       "text": "Подцепить шнур иглой",
+       "text": "Подцепить шнур иглой • игла сломается",
        "condition": {
         "has_item": "sp.item.needle",
         "flag": "exam",
@@ -15090,8 +15127,27 @@
      "options": [
       {
        "id": "nl1_t0",
-       "text": "К карте",
+       "text": "К карте • можно передать ход",
        "next": null
+      },
+      {
+       "id": "o5",
+       "text": "Потянуть рычаг заслонки",
+       "condition": {
+        "flag": "loose",
+        "flag_absent": "wheel",
+        "flags_none": [
+         "free"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wheel"
+        }
+       ],
+       "fail_ops": [],
+       "next": "l5_t0"
       }
      ],
      "audio": "sp.v.c8l33_eec8798"
@@ -15155,8 +15211,27 @@
      "options": [
       {
        "id": "nl3_t0",
-       "text": "К карте",
+       "text": "К карте • можно передать ход",
        "next": null
+      },
+      {
+       "id": "o5",
+       "text": "Потянуть рычаг заслонки",
+       "condition": {
+        "flag": "loose",
+        "flag_absent": "wheel",
+        "flags_none": [
+         "free"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wheel"
+        }
+       ],
+       "fail_ops": [],
+       "next": "l5_t0"
       }
      ],
      "audio": "sp.v.c8l33_eec8798"
@@ -15181,8 +15256,27 @@
      "options": [
       {
        "id": "nl4_t1",
-       "text": "К карте",
+       "text": "К карте • можно передать ход",
        "next": null
+      },
+      {
+       "id": "o5",
+       "text": "Потянуть рычаг заслонки",
+       "condition": {
+        "flag": "loose",
+        "flag_absent": "wheel",
+        "flags_none": [
+         "free"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wheel"
+        }
+       ],
+       "fail_ops": [],
+       "next": "l5_t0"
       }
      ],
      "audio": "sp.v.c8l33_5f1e1ff"
@@ -15234,8 +15328,27 @@
      "options": [
       {
        "id": "nl6_n0",
-       "text": "К карте",
+       "text": "К карте • можно передать ход",
        "next": null
+      },
+      {
+       "id": "o5",
+       "text": "Потянуть рычаг заслонки",
+       "condition": {
+        "flag": "loose",
+        "flag_absent": "wheel",
+        "flags_none": [
+         "free"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wheel"
+        }
+       ],
+       "fail_ops": [],
+       "next": "l5_t0"
       }
      ]
     },
@@ -15247,8 +15360,27 @@
      "options": [
       {
        "id": "nl7_n0",
-       "text": "К карте",
+       "text": "К карте • можно передать ход",
        "next": null
+      },
+      {
+       "id": "o5",
+       "text": "Потянуть рычаг заслонки",
+       "condition": {
+        "flag": "loose",
+        "flag_absent": "wheel",
+        "flags_none": [
+         "free"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "wheel"
+        }
+       ],
+       "fail_ops": [],
+       "next": "l5_t0"
       }
      ]
     },
@@ -15260,8 +15392,109 @@
      "options": [
       {
        "id": "nl41_n0",
-       "text": "К карте",
+       "text": "К карте • можно передать ход",
        "next": null
+      },
+      {
+       "id": "o1",
+       "text": "Рвануть рычаг • при промахе −1 ОЗ",
+       "condition": {
+        "flag": "shore",
+        "flags_all": [
+         "wheelpath",
+         "exam",
+         "melt"
+        ],
+        "flag_absent": "loose",
+        "flags_none": [
+         "free"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "loose"
+        }
+       ],
+       "fail_ops": [
+        {
+         "op": "damage",
+         "amount": 1,
+         "target": "self"
+        }
+       ],
+       "check": {
+        "stat": "strength",
+        "difficulty": "easy"
+       },
+       "next": "l1_t0",
+       "fail_next": "l1_f0"
+      },
+      {
+       "id": "o4",
+       "text": "Подцепить шнур иглой • игла сломается",
+       "condition": {
+        "has_item": "sp.item.needle",
+        "flag": "exam",
+        "flag_absent": "loose",
+        "flags_none": [
+         "free"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "loose"
+        },
+        {
+         "op": "remove_item",
+         "item": "sp.item.needle"
+        }
+       ],
+       "fail_ops": [],
+       "next": "l4_t0"
+      },
+      {
+       "id": "o6",
+       "text": "Снять ослабший шнур",
+       "condition": {
+        "flag": "exam",
+        "flag_absent": "loose",
+        "flags_all": [
+         "brace"
+        ],
+        "flags_none": [
+         "free"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "loose"
+        }
+       ],
+       "next": "l6_n0"
+      },
+      {
+       "id": "o7",
+       "text": "Поддеть скобу рогаткой из плетня",
+       "condition": {
+        "flag": "exam",
+        "flag_absent": "loose",
+        "flags_all": [
+         "fork"
+        ],
+        "flags_none": [
+         "free"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "loose"
+        }
+       ],
+       "next": "l7_n0"
       }
      ]
     },
@@ -15273,8 +15506,109 @@
      "options": [
       {
        "id": "nl43_n0",
-       "text": "К карте",
+       "text": "К карте • можно передать ход",
        "next": null
+      },
+      {
+       "id": "o3",
+       "text": "Рвануть рычаг • при промахе −1 ОЗ",
+       "condition": {
+        "flag": "shore",
+        "flags_all": [
+         "wheelpath",
+         "exam"
+        ],
+        "flag_absent": "loose",
+        "flags_none": [
+         "free",
+         "melt"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "loose"
+        }
+       ],
+       "fail_ops": [
+        {
+         "op": "damage",
+         "amount": 1,
+         "target": "self"
+        }
+       ],
+       "check": {
+        "stat": "strength",
+        "difficulty": "normal"
+       },
+       "next": "l3_t0",
+       "fail_next": "l3_f0"
+      },
+      {
+       "id": "o4",
+       "text": "Подцепить шнур иглой • игла сломается",
+       "condition": {
+        "has_item": "sp.item.needle",
+        "flag": "exam",
+        "flag_absent": "loose",
+        "flags_none": [
+         "free"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "loose"
+        },
+        {
+         "op": "remove_item",
+         "item": "sp.item.needle"
+        }
+       ],
+       "fail_ops": [],
+       "next": "l4_t0"
+      },
+      {
+       "id": "o6",
+       "text": "Снять ослабший шнур",
+       "condition": {
+        "flag": "exam",
+        "flag_absent": "loose",
+        "flags_all": [
+         "brace"
+        ],
+        "flags_none": [
+         "free"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "loose"
+        }
+       ],
+       "next": "l6_n0"
+      },
+      {
+       "id": "o7",
+       "text": "Поддеть скобу рогаткой из плетня",
+       "condition": {
+        "flag": "exam",
+        "flag_absent": "loose",
+        "flags_all": [
+         "fork"
+        ],
+        "flags_none": [
+         "free"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "loose"
+        }
+       ],
+       "next": "l7_n0"
       }
      ]
     }
