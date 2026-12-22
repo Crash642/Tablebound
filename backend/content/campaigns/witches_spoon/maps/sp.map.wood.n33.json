@@ -1,8 +1,8 @@
 {
- "id": "sp.map.wood",
+ "id": "sp.map.wood.n33",
  "version": 1,
  "name": "Седьмая ложка · Ночной лес",
- "image": "sp.map.wood.bg",
+ "image": "sp.map.wood.n33.bg",
  "grid": {
   "cols": 28,
   "rows": 20,

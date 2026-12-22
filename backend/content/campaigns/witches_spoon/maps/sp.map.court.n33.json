@@ -1,8 +1,8 @@
 {
- "id": "sp.map.court",
+ "id": "sp.map.court.n33",
  "version": 1,
  "name": "Седьмая ложка · Двор Ланцюжихи",
- "image": "sp.map.court.bg",
+ "image": "sp.map.court.n33.bg",
  "grid": {
   "cols": 14,
   "rows": 10,
