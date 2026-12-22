@@ -6,6 +6,8 @@
  */
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { navigate, setNavigationGuard } from '../app/router';
+import { holdWindow } from '../app/windowGuard';
+import { t } from '../i18n';
 
 export interface WorkInfo {
   /** The name of what is edited («Затерянная застава»). */
@@ -95,8 +97,10 @@ export function useWork(info: WorkInfo | null, save: () => Promise<boolean>, dis
       e.returnValue = '';
     };
     window.addEventListener('beforeunload', unload);
+    const release = holdWindow(t('ws.leave.window', { name: title || t('ws.untitled') }));
     return () => {
       off();
+      release();
       window.removeEventListener('beforeunload', unload);
     };
   }, [dirty, title]);

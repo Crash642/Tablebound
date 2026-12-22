@@ -203,6 +203,15 @@ def main() -> int:
         def is_fullscreen(self) -> bool:
             return state["fullscreen"]
 
+        def unsaved(self, question: str | None = None) -> bool:
+            """The page holds something a closed window would drop: a draft of the Workshop, a running game (``question``:
+            what to ask, in the page's language; None: nothing to lose). WebView2 runs no `beforeunload` when its window
+            closes, so the cross and Alt+F4 threw it away without a word; now pywebview asks before it closes the window."""
+            if question:
+                main_win.localization["global.quitConfirmation"] = str(question)[:300]
+            main_win.confirm_close = bool(question)
+            return bool(question)
+
         def quit(self) -> bool:
             """Main menu "Exit": close the main window -> on_main_closed closes projectors -> webview.start returns
             -> the normal shutdown below (backend.stop, WAL checkpoint). Destroyed from a short timer thread so the

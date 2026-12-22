@@ -308,6 +308,33 @@ test('S3: «Back» in a running game opens the way out and keeps everything, how
   expect((await viewOf(request, pid)).status).toBe('finished');
 });
 
+test('S3: the cross of the program window asks while a party is running, and only then', async ({ page, request }) => {
+  // the launcher's side of the bridge is Api.unsaved in desktop/launcher.py (backend/tests/test_launcher_unsaved.py)
+  await page.addInitScript(() => {
+    const w = window as unknown as { asked: (string | null)[]; pywebview: unknown };
+    w.asked = [];
+    w.pywebview = { api: { unsaved: (q: string | null) => { w.asked.push(q); return Promise.resolve(!!q); } } };
+  });
+  const asked = () => page.evaluate(() => (window as unknown as { asked: (string | null)[] }).asked.at(-1) ?? null);
+  const camp = await publishHall(request, 'cross', 1);
+  await startSolo(page, camp.id);
+  await expect.poll(asked).toContain('Партия идёт и не сохранена');
+  await menuSave(page);
+  await expect.poll(asked).toBeNull();                                // the book has nothing to lose
+  await page.getByTestId('continue').click();
+  await page.getByTestId('continue-pc').click();
+  await expect(page.getByTestId('solo-screen')).toBeVisible();
+  await expect.poll(asked).toContain('Партия идёт и не сохранена');
+  await page.reload();                                               // a reloaded page takes its question back
+  await expect(page.getByTestId('solo-screen')).toBeVisible();
+  await expect.poll(asked).toContain('Партия идёт и не сохранена');
+  await page.keyboard.press('Escape');
+  await page.getByTestId('session-exit').click();
+  await page.getByTestId('session-exit-confirm').click();
+  await expect(page.getByTestId('main-menu')).toBeVisible();
+  await expect.poll(asked).toBeNull();
+});
+
 test('S3: «Back» on a phone asks before it takes the player out; the hero stays theirs', async ({ page: pc, browser, request }) => {
   const camp = await publishHall(request, 'gest');
   const { pid, phones: [p1, p2] } = await phoneGame(browser, pc, camp.id);

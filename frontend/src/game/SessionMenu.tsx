@@ -11,14 +11,19 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ApiError } from '../api/http';
 import { useBack } from '../app/router';
 import { describeError } from '../app/ui';
+import { holdWindow } from '../app/windowGuard';
 import { useT } from '../i18n';
 import { useFullscreen } from '../app/fullscreen';
 import { play } from './api';
 import { toMenu } from './leave';
 
-/** `live`: a running game, whose unsaved progress a system «Back» must not drop. */
+/** `live`: a running game, whose unsaved progress neither a system «Back» nor the cross of the program's window may drop
+ * without a question. */
 export function useEscapeMenu(live = false): [boolean, (v: boolean) => void] {
+  const t = useT();
   const [open, setOpen] = useState(false);
+  const question = live ? t('session.window_close') : '';
+  useEffect(() => (question ? holdWindow(question) : undefined), [question]);
   useBack(live, () => setOpen(true), true);
   useBack(open, () => setOpen(false));
   useEffect(() => {
