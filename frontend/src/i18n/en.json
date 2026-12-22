@@ -857,6 +857,8 @@
   "hero.strong": "stronger",
   "hero.weak": "weaker",
   "lobby.custom_hero": "Create your own hero",
+  "lobby.free_point": "The class's free point: +1 to a stat",
+  "lobby.free_point_none": "not chosen",
   "lobby.class": "Class",
   "lobby.limit_used": "{used} of {n} taken",
   "lobby.budget": "Total {sum} of {budget}; each value {min}–{max}",

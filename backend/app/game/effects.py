@@ -220,9 +220,13 @@ def apply_effect(tx: "Tx", target: Character, ref: str, source: str | None) -> b
             tx.log("status_resisted", aud, target=target.id, effect=ref, canonical=e.canonical, reason="already_controlled")
             return False
         duration = min(duration, tx.ctx.ruleset.statuses.max_control_turns)
+    # C-ENG-04: an effect of N turns counts N turns the owner really has. A buff taken for free is used in this very
+    # turn, so it counts; a harm (a trap, a failed risk) and anything that lands after the turn's check do not:
+    # otherwise a one-turn effect ended with the turn it came in (the berserk elixir, the stun of a rune did nothing)
+    own = tx.pt.turn.active == target.id and not tx.turn_counted
+    late = e.mode == "periodic" or e.polarity != "buff" or tx.turn_spent == target.id
     inst = StatusInst(ref=ref, canonical=e.canonical, polarity=e.polarity, mode=e.mode,  # type: ignore[arg-type]
-                      potency=e.potency, remaining=duration, control=e.control, source=source,
-                      fresh=e.mode == "periodic" and tx.pt.turn.active == target.id)
+                      potency=e.potency, remaining=duration, control=e.control, source=source, fresh=own and late)
     if e.polarity == "buff":
         old = target.temp_buff
         target.temp_buff = inst

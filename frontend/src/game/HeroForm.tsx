@@ -28,12 +28,16 @@ export function HeroForm({ lb, seat, takenClasses, onSubmit, testPrefix }: {
   const [picked, setPicked] = useState<string | null>(seat.hero ? (seat.hero.template_id ?? '') : null);
   const [cls, setCls] = useState(seat.hero?.class_id ?? '');
   const [stats, setStats] = useState<Record<string, number>>(seat.hero?.base_stats ?? base());
+  // the class's free points: one select per point ('' = not placed)
+  const [free, setFree] = useState<string[]>(() => Object.entries(seat.hero?.bonus ?? {}).flatMap(([k, n]) => Array<string>(n).fill(k)));
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const sum = Object.values(stats).reduce((a, b) => a + b, 0);
   const tpl = lb.templates.find((x) => x.id === template);
   const clsId = tpl ? tpl.class_id : cls;
   const limit = lb.classes.find((c) => c.id === clsId)?.limit;
+  const freePoints = lb.classes.find((c) => c.id === clsId)?.free_points ?? 0;
+  const bonus = Object.fromEntries(STAT_KEYS.map((k) => [k, free.slice(0, freePoints).filter((x) => x === k).length]).filter(([, n]) => n));
   const full = limit != null && takenClasses.filter((c) => c === clsId).length >= limit;
   // D13: a class penalty is paid from the base points (base >= -modifier); the server refuses anything lower
   const mods = lb.classes.find((c) => c.id === clsId)?.stat_mods ?? {};
@@ -56,8 +60,9 @@ export function HeroForm({ lb, seat, takenClasses, onSubmit, testPrefix }: {
     setBusy(true);
     setErr(null);
     try {
-      await onSubmit(tpl ? { template_id: tpl.id, name: name.trim(), description: description.trim() }
-        : { class_id: cls, name: name.trim(), description: description.trim(), base_stats: stats });
+      const extra = freePoints ? { bonus } : {};
+      await onSubmit(tpl ? { template_id: tpl.id, name: name.trim(), description: description.trim(), ...extra }
+        : { class_id: cls, name: name.trim(), description: description.trim(), base_stats: stats, ...extra });
     } catch (e) {
       setErr(describeError(e));
     } finally {
@@ -129,6 +134,15 @@ export function HeroForm({ lb, seat, takenClasses, onSubmit, testPrefix }: {
           {low.length > 0 && <div className="field-error" data-testid={`${testPrefix}-class-min`}>{t('lobby.class_penalty_min', { stats: low.map((k) => `${t(`stat.${k}`)} ≥ ${minFor(k)}`).join(', ') })}</div>}
         </>
       )}
+          {Array.from({ length: freePoints }, (_, i) => (
+            <label key={i} className="field-block">{t('lobby.free_point')}
+              <select value={free[i] ?? ''} onChange={(e) => setFree((o) => Array.from({ length: freePoints }, (_x, j) => (j === i ? e.target.value : o[j] ?? '')))}
+                data-testid={`${testPrefix}-free-${i}`}>
+                <option value="">{t('lobby.free_point_none')}</option>
+                {STAT_KEYS.map((k) => <option key={k} value={k}>{t(`stat.${k}`)}</option>)}
+              </select>
+            </label>
+          ))}
           <label className="field-block">{t('lobby.hero_description')}
             <textarea maxLength={500} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} data-testid={`${testPrefix}-description`} />
           </label>

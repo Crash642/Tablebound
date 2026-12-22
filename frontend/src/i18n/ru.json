@@ -871,6 +871,8 @@
   "hero.strong": "сильнее",
   "hero.weak": "слабее",
   "lobby.custom_hero": "Создать своего героя",
+  "lobby.free_point": "Свободное очко класса: +1 к характеристике",
+  "lobby.free_point_none": "не выбрано",
   "lobby.class": "Класс",
   "lobby.limit_used": "занято {used} из {n}",
   "lobby.budget": "Сумма {sum} из {budget}; каждое значение {min}–{max}",

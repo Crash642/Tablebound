@@ -1,6 +1,6 @@
 {
  "catalog_contract": "rules-v2/catalog@a73542a",
- "corpus_sha256": "a35fbada2026049fbc170182b2ee7e5b8c287c7d31c8292c5527360d82fed9e0",
+ "corpus_sha256": "241c807d943eb43272d85a56fcd0a179d86c7c131dff1f1ed045226c45663b6a",
  "counts": {
   "ability": {
    "supported": 49,
@@ -527,20 +527,20 @@
   }
  ],
  "files": {
-  "ability.json": "c955e8f609c8fcf5d29ca971df82160396225c25f1f1a7305aeb1857ffe80704",
+  "ability.json": "cb54b10cb56bca815f9ec7b404d85144665d7c1d6669c5f89bb2942d822ba933",
   "class.json": "c95d7b73bd006f27ae2aa31a1eec1533cdb0160ba3f2ef53d4b425506633ef3c",
   "consumable.json": "b6d065996d4c1ef0c5b5cf2bbed5995d308c33c5783b8bb5bcc4e57262c29616",
   "effect.json": "0c6610288625857a2e774cf91d47720a8832bcce9aad01fd97a6452960223bc0",
   "encounter.json": "ee165125db9e0faabe0eb792a1bdcf11fe95bde38c2187bad5d9adad4de2cd06",
   "enemy.json": "0bed045ad6360e4d28e211ae2b8108e596873ef6a9c56c463a3587466af58fdf",
-  "event.json": "d6b0811987ca3755ecd2ec59f9fef763d2abf9bb7ab0fd5cd3c9e7dd1ff6873b",
+  "event.json": "42702052a22f12c1026abbc19720528ecddba289009c81e20cf73b4f22e9d4cd",
   "gear.json": "dc0d761e1ee4649b2ad51ea6cf5dbcf62d69613c5d91a6de4729c72794e66c0f",
   "group.json": "d9af0f856466b7367d7f9f3fcbfb436c26a329ee6d24b9e3ecaa3988e08e8090",
   "hero_template.json": "d06eaa0330e898a85365a61d495fc5412f494f35cd0f4d85237535fb0b9314c4",
   "item.json": "37112cb8937559780287a6b9a08d64275f8c3cc37ca5e149bd95d991350bd8f6",
   "tool.json": "c65b28032d1f615bed2a14511c6c4d789de772bd01efe3824f7bfa540c9069e7",
   "weapon.json": "f5cb31a45a8e1e07bb85bfb24aae6c758cf411905aacb227343617b6b227ab39",
-  "world_object.json": "847347ade992ca162833237635303a7f8761affa418a575320b3736241d16206"
+  "world_object.json": "92082703b4cafef0c932c7e6bc81dfa75902fc2fdb8ad9ff03203b61b67778b7"
  },
  "generator": "corpus-1.0.0",
  "not_supported": {},

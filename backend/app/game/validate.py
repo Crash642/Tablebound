@@ -50,12 +50,16 @@ from app.game.capacity import (
 )
 from app.game.catalog import (
     Catalog,
+    ClassDef,
     Condition,
     DialogueDef,
     EventDef,
+    GearDef,
     GroupDef,
+    HeroTemplateDef,
     NpcDef,
     QuestDef,
+    WeaponDef,
     WorldObjectDef,
     normalize_name,
 )
@@ -219,6 +223,17 @@ def party_defs(c: Campaign, catalog: Catalog) -> tuple[list[str], list[str]]:
         templates = sorted(d.id for d in catalog.defs.values() if usable(d, "hero_template")
                            and compatible_setting(d.setting, c.setting) and d.class_id in allowed)
     return classes, templates
+
+
+def _unwearable(catalog: Catalog, t: HeroTemplateDef) -> list[str]:
+    """Things a ready-made hero is listed as wearing and the engine leaves in the bag (engine._wear)."""
+    cls = catalog.defs.get(t.class_id)
+    worn = [d for d in (catalog.defs.get(r) for r in t.equipped) if d is not None]      # a missing one: ref_missing
+    out = [d.id for d in worn if not isinstance(d, (WeaponDef, GearDef)) or (
+        isinstance(d, WeaponDef) and isinstance(cls, ClassDef) and d.category not in cls.weapon_categories)]
+    if any(isinstance(d, WeaponDef) and d.two_handed and d.id not in out for d in worn):
+        out += [d.id for d in worn if isinstance(d, GearDef) and d.slot == "shield"]
+    return out
 
 
 def referenced_defs(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, *,
@@ -442,7 +457,11 @@ def _structure(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules
     for ht in c.party.hero_templates:
         if catalog.defs.get(ht) is None or catalog.defs[ht].kind != "hero_template":
             sink.add("error", "hero_template_missing", f"party rules name unknown hero template '{ht}'", None, ht)
-    classes, _ = party_defs(c, catalog)
+    classes, templates = party_defs(c, catalog)
+    for ht in templates:
+        for r in _unwearable(catalog, catalog.defs[ht]):
+            sink.add("warning", "hero_kit_unwearable", f"the ready-made hero '{catalog.defs[ht].name}' cannot wear "
+                     f"'{catalog.defs[r].name}': it will stay in the bag", None, ht)
     if not classes:
         if not any(d.kind == "class" and d.status == "supported" for d in catalog.defs.values()):
             sink.add("error", "no_class", "the library has no supported class: no hero can be created")
@@ -461,6 +480,7 @@ def _structure(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules
     for r in sorted(missing):
         sink.add("error", "ref_missing", f"definition '{r}' is referenced but does not exist in the library", None, r)
     _gift_checks(c, found, catalog, sink, maps)
+    _target_checks(c, found, catalog, sink)
     _removal_checks(c, maps, found, catalog, sink)
     _ending_exclusivity(c, maps, catalog, sink)
     used, _ = referenced_defs(c, maps, catalog, expand_groups=False)
@@ -505,6 +525,23 @@ def _find_op_dicts(obj: Any, op: str, out: list[dict[str, Any]]) -> None:
 def _placed(s: Scene, maps: dict[str, MapDef]) -> list[Placement]:
     m = maps.get(f"{s.map_id}@{s.map_version}")
     return [*(m.objects if m is not None else []), *s.placements]
+
+
+def _target_checks(c: Campaign, found: set[str], catalog: Catalog, sink: _Sink) -> None:
+    """An op whose target the engine cannot resolve is refused at the table (``effects._targets``): the trap does
+    nothing, the event never comes. A warning and not an error: the library offered such cards itself (the gas traps
+    before 0.3.3), and an author who edited one of them must still be able to publish."""
+    from app.game.world_ops import SUPPORTED_TARGETS
+    sources: list[tuple[str | None, Any]] = [(None, c.model_dump(mode="json"))]
+    sources += [(r, catalog.defs[r].model_dump(mode="json")) for r in sorted(found) if r in catalog.defs]
+    for ref, data in sources:
+        for op in ("damage", "heal", "apply_effect", "remove_effect"):
+            targets: list[str] = []
+            _find_ops(data, op, "target", targets)
+            for t in sorted(set(targets) - set(SUPPORTED_TARGETS)):
+                sink.add("warning", "op_target_unsupported",
+                         f"'{ref or c.name}': the engine cannot apply '{op}' to target '{t}': nothing would happen",
+                         None, ref)
 
 
 def _gift_checks(c: Campaign, found: set[str], catalog: Catalog, sink: _Sink, maps: dict[str, MapDef]) -> None:
@@ -1533,6 +1570,8 @@ class _Model:
                                                and targets & set(o.d.dialogues))) and self.accessible(o, region, need=True, w=w))
             return n >= 1
         if ob.type == "visit":
+            if ob.area in region and b.scene in (None, ob.area):
+                return True                      # entering a scene with this id counts as well (quests._scene_entered)
             for sid, cells in region.items():
                 if b.scene and sid != b.scene:
                     continue
@@ -2107,7 +2146,7 @@ def _out_of_reach_enemies(c: Campaign, maps: dict[str, MapDef], catalog: Catalog
     target of a required «defeat» task and no placement of it can be reached (the task could never be done)."""
     from app.game import reach
     from app.game.catalog import EncounterDef, EnemyDef
-    from app.game.catalog import ClassDef, ConsumableDef, WeaponDef
+    from app.game.catalog import ConsumableDef
     found, _ = referenced_defs(c, maps, catalog)
     holdable = [r for r in found if isinstance(catalog.defs.get(r), (WeaponDef, ConsumableDef))]
     for r in found:                                     # abilities a hero can have: its class's

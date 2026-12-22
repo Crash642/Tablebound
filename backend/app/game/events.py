@@ -59,6 +59,7 @@ from pydantic import Field
 
 from app.game import effects as fx
 from app.game.catalog import EffectDef, EventDef, OpApplyEffect, OpDamage, OpEndTurn
+from app.game.combat import passes
 from app.game.rules import EventRules
 from app.game.engine import Cmd
 from app.game.state import Character, EngineReject
@@ -226,7 +227,7 @@ def _apply_with_saves(tx: "Tx", d: EventDef, ops: list[Any], subject: Character 
         h = affected[hid]
         faces = tx.roll(tx.ctx.ruleset.dice.count, tx.ctx.ruleset.dice.sides)
         total = sum(faces) + fx.effective_stats(tx.ctx, h).get(d.save.stat, 0)
-        ok = total >= target
+        ok = passes(tx.ctx.ruleset, faces, total, target)
         if ok:
             saved.add(hid)
         tx.log("event_save", "all", event=d.id, hero=hid, stat=d.save.stat, faces=faces, total=total,

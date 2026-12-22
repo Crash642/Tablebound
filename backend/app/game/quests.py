@@ -195,11 +195,17 @@ def _complete(tx: "Tx", qid: str, hero: str | None) -> None:
     with tx.private(q.get("hero") if q.get("secret") else None):
         if d is not None and d.rewards and not q["rewarded"]:
             rcv = _receiver(tx, q, hero)
-            if safe_apply(tx, list(d.rewards), rcv, rcv, f"quest:{qid}", None, allow_end_turn=False):
+            paid = list(d.rewards)
+            if not safe_apply(tx, paid, rcv, rcv, f"quest:{qid}", None, allow_end_turn=False):
+                # one part that cannot run here (an area of another scene, no room for a helper) must not take the rest of
+                # the reward with it for good: the quest is done and is never paid again, the key of the next door included
+                paid = [op for op in d.rewards
+                        if safe_apply(tx, [op], rcv, rcv, f"quest:{qid}", None, allow_end_turn=False)]
+            if paid:
                 q["rewarded"] = True
                 # S4: how many things were given (their names are in the receiving hero's own journal, like any gain)
                 tx.log("quest_rewarded", audience(q), quest=qid, hero=rcv.id if rcv else None,
-                       given=sum(op.count for op in d.rewards if op.op == "give_item"))
+                       given=sum(op.count for op in paid if op.op == "give_item"))
         tx.emit("quest_updated", quest=qid, status="done", hero=q.get("hero"))
 
 

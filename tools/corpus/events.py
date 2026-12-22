@@ -188,7 +188,7 @@ def build(reg: Registry, E: dict, ENC: dict, FG: dict, RG: dict, IT: dict, CN: d
          lambda c, t: "Партия ослеплена, текущий ход заканчивается.")
     each(N, "false_alarm", "Ложная тревога", ["village", "road"], lambda c, t: [eff(("exposed", "weak"))],
          lambda c, t: "Партия получает «Открытая стойка» (защита −1).")
-    ev(N, "spores_forest", "Ядовитые споры в лесу", [eff(("poison", "weak"), "area")], "Все в области получают «Лёгкое отравление».", ["forest"])
+    ev(N, "spores_forest", "Ядовитые споры в лесу", [eff(("poison", "weak"), "party")], "Все в области получают «Лёгкое отравление».", ["forest"])
 
     # ------------------------------------------------------------ neutral (always do something: flag, quest, trade-off)
     U = "neutral"

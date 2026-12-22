@@ -37,9 +37,9 @@ class LoopbackClient(TestClient):
         return super().websocket_connect(url, *args, **kw)
 
 
-def publish(svc, placements=None, party=None, cid="camp.test"):
+def publish(svc, placements=None, party=None, cid="camp.test", extra_defs=None):
     cv = json.loads(factory.make_version(placements if placements is not None else ROOM,
-                                         party=party).model_dump_json())
+                                         party=party, extra_defs=extra_defs).model_dump_json())
     cv["campaign_id"] = cid
     with svc.store.sm() as db:
         Campaigns(svc.store).store_version(db, cv)

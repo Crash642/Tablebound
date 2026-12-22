@@ -43,6 +43,15 @@ JUSTIFY = {
 }
 
 
+# Records whose rules changed after a release. A library that was installed earlier takes the new text of an entry its
+# owner never touched only when the version is higher than the one it has (Library.seed_core).
+REVISED = {
+    "world_object.trap.gas_crude": 3,       # 0.3.3: the effect was aimed at an «area», which the engine cannot apply
+    "world_object.trap.gas_fine": 3,
+    "event.negative.spores_forest": 2,
+}
+
+
 def build_core(seed: int) -> Registry:
     reg = Registry(seed)
     E = effects.build(reg)
@@ -64,6 +73,8 @@ def build_core(seed: int) -> Registry:
     quests.build(reg, E, EN, I, C, WO, D, EV, grp["reward"], grp["fill"])
     npcs.build(reg, D)
     flavor.apply(reg.records)     # D28: player-facing text, separate from the technical description
+    for rid, version in REVISED.items():
+        reg.records[rid]["version"] = version
     finalize(reg)
     return reg
 

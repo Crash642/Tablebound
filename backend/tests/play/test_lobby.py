@@ -56,6 +56,31 @@ def test_hero_creation_validated_server_side(env):
     assert r.status_code == 409 and r.json()["error"]["code"] == "hero_missing"
 
 
+def test_the_free_point_of_a_class_is_placed_in_the_lobby(env):
+    """The class promises it, the engine accepts it — and the lobby had no field for it (0.3.3)."""
+    jack = {**factory.base_defs()["cls.fighter"], "id": "cls.jack", "name": "Jack", "free_points": 1}
+    publish(env.svc, cid="camp.jack", extra_defs=[jack])
+    pid = env.lobby("no_gm", cid="camp.jack", hero_count=1)
+    classes = {c["id"]: c["free_points"] for c in env.pc.get(f"{P}/{pid}/lobby").json()["classes"]}
+    assert classes["cls.jack"] == 1 and classes["cls.fighter"] == 0
+    h, _, _ = env.device(pid)
+    seat = f"{P}/{pid}/seats/h1"
+    assert env.lan.post(f"{seat}/claim", headers=h).status_code == 200
+    draft = {"class_id": "cls.jack", "name": "A", "base_stats": factory.STATS_OK}
+    for bad in ({"endurance": 2}, {"endurance": 1, "luck": 1}, {"endurance": -1}, {"charm": 1}):
+        r = env.lan.put(f"{seat}/hero", headers=h, json={**draft, "bonus": bad})
+        assert r.status_code == 422 and r.json()["error"]["code"] == "invalid_stats", bad
+    r = env.lan.put(f"{seat}/hero", headers=h, json={**draft, "class_id": "cls.fighter", "bonus": {"endurance": 1}})
+    assert r.status_code == 422                                                  # this class gives nothing to place
+    assert env.lan.put(f"{seat}/hero", headers=h, json={**draft, "bonus": {"endurance": 1}}).status_code == 200
+    mine = env.lan.get(f"{P}/{pid}/lobby", headers=h).json()["seats"][0]["hero"]
+    assert mine["bonus"] == {"endurance": 1}                                     # and is there when the form opens again
+    assert env.lan.post(f"{seat}/ready", headers=h, json={"ready": True}).status_code == 200
+    assert env.pc.post(f"{P}/{pid}/start").status_code == 200
+    got = env.pc.get(f"{P}/{pid}/view").json()["view"]["heroes"][0]["max_hp"]
+    assert got == 10 + 2 * (factory.STATS_OK["endurance"] + 1) + jack.get("hp_bonus", 0)
+
+
 def test_class_limit_race_two_threads(env):
     publish(env.svc, party={"class_limits": {"cls.rogue": 1}}, cid="camp.limit")
     pid = env.lobby("no_gm", cid="camp.limit", hero_count=2)

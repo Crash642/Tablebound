@@ -940,7 +940,7 @@
    {
     "effect": "effect.poison.weak",
     "op": "apply_effect",
-    "target": "area"
+    "target": "party"
    }
   ],
   "origin": "procedural",
@@ -958,7 +958,7 @@
    "forest",
    "negative"
   ],
-  "version": 1
+  "version": 2
  },
  {
   "category": "negative",

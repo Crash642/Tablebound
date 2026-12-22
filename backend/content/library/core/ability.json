@@ -12,6 +12,7 @@
   "cooldown_turns": 2,
   "description": "Атака силой: урон 5, точность −2. Перезарядка 2 х.",
   "family": "berserker",
+  "flavor": "Удар наотмашь, тяжёлый с любым оружием в руках. Попасть труднее обычного.",
   "id": "ability.berserker.crush",
   "kind": "ability",
   "name": "Сокрушительный удар",
@@ -25,13 +26,14 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "context": "combat",
   "cooldown_turns": 4,
   "description": "Себе: «Мощь» (урон +2, 2 х). Перезарядка 4 х.",
   "family": "berserker",
+  "flavor": "Кровь стучит в висках: ближайшие удары будут гораздо сильнее.",
   "id": "ability.berserker.rage",
   "kind": "ability",
   "name": "Ярость",
@@ -51,7 +53,7 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -72,6 +74,7 @@
   "cooldown_turns": 3,
   "description": "Атака силой: без урона, «Усталость» (урон цели −1). Перезарядка 3 х.",
   "family": "berserker",
+  "flavor": "Рёв, от которого у врага слабеют руки: бьёт он потом слабее. Ран рёв не наносит.",
   "id": "ability.berserker.roar",
   "kind": "ability",
   "name": "Устрашающий рёв",
@@ -85,7 +88,7 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -106,6 +109,7 @@
   "cooldown_turns": 2,
   "description": "Атака интеллектом: урон 1 и «Замедление». Перезарядка 2 х.",
   "family": "enemy",
+  "flavor": "Дыхание, от которого стынет кровь: ранит слегка, но ноги едва слушаются.",
   "id": "ability.enemy.chill",
   "kind": "ability",
   "name": "Дыхание холода",
@@ -119,7 +123,7 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -140,6 +144,7 @@
   "cooldown_turns": 3,
   "description": "Атака интеллектом: урон 1 и «Проклятие» (удача −2). Перезарядка 3 х.",
   "family": "enemy",
+  "flavor": "Слова, после которых удача отворачивается от того, кто их услышал.",
   "id": "ability.enemy.dark_curse",
   "kind": "ability",
   "name": "Тёмное проклятие",
@@ -153,7 +158,7 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -174,6 +179,7 @@
   "cooldown_turns": 2,
   "description": "Атака интеллектом: урон 3, при попадании восстанавливает себе 2 ОЗ. Перезарядка 2 х.",
   "family": "enemy",
+  "flavor": "Вытягивает жизнь и залечивает ею собственные раны.",
   "id": "ability.enemy.drain",
   "kind": "ability",
   "name": "Высасывание жизни",
@@ -187,7 +193,7 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -208,6 +214,7 @@
   "cooldown_turns": 3,
   "description": "Атака интеллектом по области: урон 3 и «Ожог». Перезарядка 3 х.",
   "family": "enemy",
+  "flavor": "Шар огня, после которого ещё долго тлеет одежда.",
   "id": "ability.enemy.fireball",
   "kind": "ability",
   "name": "Огненный шар",
@@ -221,13 +228,14 @@
   "status": "supported",
   "tags": [],
   "target": "area",
-  "version": 2
+  "version": 3
  },
  {
   "context": "combat",
   "cooldown_turns": 4,
   "description": "Себе: «Стойкость». Перезарядка 4 х.",
   "family": "enemy",
+  "flavor": "Кожа становится камнем: ранить такого врага труднее.",
   "id": "ability.enemy.harden",
   "kind": "ability",
   "name": "Окаменение",
@@ -247,7 +255,7 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -268,6 +276,7 @@
   "cooldown_turns": 3,
   "description": "Атака интеллектом: без урона, «Усталость». Перезарядка 3 х.",
   "family": "enemy",
+  "flavor": "Вой, от которого опускаются руки. Ран он не наносит.",
   "id": "ability.enemy.howl",
   "kind": "ability",
   "name": "Леденящий вой",
@@ -281,13 +290,14 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "context": "any",
   "cooldown_turns": 2,
   "description": "Союзнику в 3 клетках: 4 ОЗ. Перезарядка 2 х.",
   "family": "enemy",
+  "flavor": "Затягивает раны сородича.",
   "id": "ability.enemy.mend_kin",
   "kind": "ability",
   "name": "Лечение сородича",
@@ -307,7 +317,7 @@
   "status": "supported",
   "tags": [],
   "target": "ally",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -328,6 +338,7 @@
   "cooldown_turns": 4,
   "description": "Атака силой: урон 3 и «Оглушение» (выход — обычная проверка). Перезарядка 4 х.",
   "family": "enemy",
+  "flavor": "Удар, после которого звенит в голове и земля уходит из-под ног.",
   "id": "ability.enemy.stun_slam",
   "kind": "ability",
   "name": "Оглушающий удар",
@@ -341,13 +352,14 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "context": "combat",
   "cooldown_turns": 2,
   "description": "Союзнику: «Прилив сил». Перезарядка 2 х.",
   "family": "enemy",
+  "flavor": "Барабан разжигает своих: они бьют сильнее.",
   "id": "ability.enemy.war_drum",
   "kind": "ability",
   "name": "Боевой барабан",
@@ -367,13 +379,14 @@
   "status": "supported",
   "tags": [],
   "target": "ally",
-  "version": 2
+  "version": 3
  },
  {
   "context": "combat",
   "cooldown_turns": 2,
   "description": "Союзнику: «Осторожность». Перезарядка 2 х.",
   "family": "enemy",
+  "flavor": "Обряд, который прикрывает своих от ударов.",
   "id": "ability.enemy.ward_ritual",
   "kind": "ability",
   "name": "Защитный ритуал",
@@ -393,7 +406,7 @@
   "status": "supported",
   "tags": [],
   "target": "ally",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -414,6 +427,7 @@
   "cooldown_turns": 3,
   "description": "Атака ловкостью: «Сети» (обездвиживание 2 х). Перезарядка 3 х.",
   "family": "enemy",
+  "flavor": "Липкая сеть, из которой не сделать ни шагу.",
   "id": "ability.enemy.web",
   "kind": "ability",
   "name": "Липкая паутина",
@@ -427,13 +441,14 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "context": "combat",
   "cooldown_turns": 3,
   "description": "Союзнику в 4 клетках: «Прилив сил». Перезарядка 3 х.",
   "family": "envoy",
+  "flavor": "Песня, от которой крепнет рука: товарищ неподалёку бьёт сильнее.",
   "id": "ability.envoy.inspire",
   "kind": "ability",
   "name": "Вдохновляющая песня",
@@ -453,7 +468,7 @@
   "status": "supported",
   "tags": [],
   "target": "ally",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -474,6 +489,7 @@
   "cooldown_turns": 2,
   "description": "Атака удачей: без урона, «Рассеянность» (интеллект −1). Перезарядка 2 х.",
   "family": "envoy",
+  "flavor": "Едкая шутка сбивает врага с мысли, и чары удаются ему хуже. Ран она не наносит.",
   "id": "ability.envoy.mock",
   "kind": "ability",
   "name": "Насмешка",
@@ -487,13 +503,14 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "context": "any",
   "cooldown_turns": 4,
   "description": "Вся партия восстанавливает 2 ОЗ. Перезарядка 4 х.",
   "family": "envoy",
+  "flavor": "Тихая песня, под которую раны всего отряда понемногу затягиваются.",
   "id": "ability.envoy.rest_song",
   "kind": "ability",
   "name": "Песнь отдыха",
@@ -513,13 +530,14 @@
   "status": "supported",
   "tags": [],
   "target": "party",
-  "version": 2
+  "version": 3
  },
  {
   "context": "any",
   "cooldown_turns": 3,
   "description": "Союзнику рядом: снять яд, кровотечение, горение и недуг. Перезарядка 3 х.",
   "family": "fortune_seeker",
+  "flavor": "Снимает с товарища рядом яд, кровотечение, огонь и хворь.",
   "id": "ability.fortune_seeker.antidote",
   "kind": "ability",
   "name": "Быстрое противоядие",
@@ -539,13 +557,14 @@
   "status": "supported",
   "tags": [],
   "target": "ally",
-  "version": 2
+  "version": 3
  },
  {
   "context": "any",
   "cooldown_turns": 2,
   "description": "Союзнику рядом: восстановить 3 ОЗ. Перезарядка 2 х.",
   "family": "fortune_seeker",
+  "flavor": "Глоток тёплого настоя затягивает раны — свои или товарища рядом.",
   "id": "ability.fortune_seeker.draught",
   "kind": "ability",
   "name": "Целебный настой",
@@ -565,7 +584,7 @@
   "status": "supported",
   "tags": [],
   "target": "ally",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -586,6 +605,7 @@
   "cooldown_turns": 2,
   "description": "Атака удачей: урон 3 и «Открытая стойка» (защита −1). Перезарядка 2 х.",
   "family": "fortune_seeker",
+  "flavor": "Склянка летит наудачу: ранит врага и раскрывает его защиту.",
   "id": "ability.fortune_seeker.throw_vial",
   "kind": "ability",
   "name": "Счастливый бросок",
@@ -599,13 +619,14 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "context": "combat",
   "cooldown_turns": 2,
   "description": "Союзнику рядом: «Осторожность» (защита +1, 3 х). Перезарядка 2 х.",
   "family": "guardian",
+  "flavor": "Встать так, чтобы товарища рядом было труднее ранить.",
   "id": "ability.guardian.cover",
   "kind": "ability",
   "name": "Прикрыть союзника",
@@ -625,7 +646,7 @@
   "status": "supported",
   "tags": [],
   "target": "ally",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -646,6 +667,7 @@
   "cooldown_turns": 3,
   "description": "Атака силой: урон 1 и «Шок» (оглушение, выход — лёгкая проверка). Перезарядка 3 х.",
   "family": "guardian",
+  "flavor": "Щитом в лицо: рана невелика, зато враг оглушён и может пропустить свой черёд.",
   "id": "ability.guardian.shield_bash",
   "kind": "ability",
   "name": "Удар щитом",
@@ -659,13 +681,14 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "context": "combat",
   "cooldown_turns": 3,
   "description": "Себе: «Стойкость» (защита +2, 2 х). Перезарядка 3 х.",
   "family": "guardian",
+  "flavor": "Щит вперёд, ноги шире: ненадолго стража становится гораздо труднее ранить.",
   "id": "ability.guardian.stance",
   "kind": "ability",
   "name": "Защитная стойка",
@@ -685,13 +708,14 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 2
+  "version": 3
  },
  {
   "context": "any",
   "cooldown_turns": 3,
   "description": "Союзнику: «Попутный ветер» (удача +1, 3 х). Перезарядка 3 х.",
   "family": "healer",
+  "flavor": "Доброе слово, после которого товарищу какое-то время улыбается удача.",
   "id": "ability.healer.blessing",
   "kind": "ability",
   "name": "Благословение",
@@ -711,13 +735,14 @@
   "status": "supported",
   "tags": [],
   "target": "ally",
-  "version": 2
+  "version": 3
  },
  {
   "context": "any",
   "cooldown_turns": 2,
   "description": "Союзнику: снять проклятие и слабость. Перезарядка 2 х.",
   "family": "healer",
+  "flavor": "Снимает с товарища проклятие и слабость. Раны не лечит.",
   "id": "ability.healer.lift_curse",
   "kind": "ability",
   "name": "Изгнание порчи",
@@ -737,13 +762,14 @@
   "status": "supported",
   "tags": [],
   "target": "ally",
-  "version": 2
+  "version": 3
  },
  {
   "context": "any",
   "cooldown_turns": 2,
   "description": "Союзнику в 3 клетках: восстановить 5 ОЗ. Перезарядка 2 х.",
   "family": "healer",
+  "flavor": "Затягивает даже глубокие раны — свои или товарища неподалёку.",
   "id": "ability.healer.prayer",
   "kind": "ability",
   "name": "Исцеляющая молитва",
@@ -763,7 +789,7 @@
   "status": "supported",
   "tags": [],
   "target": "ally",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -784,6 +810,7 @@
   "cooldown_turns": 1,
   "description": "Атака интеллектом: дальность 6, урон 3 и «Ожог». Перезарядка 1 х.",
   "family": "mage",
+  "flavor": "Летит далеко, ранит и поджигает: огонь успевает обжечь врага ещё раз.",
   "id": "ability.mage.fire_bolt",
   "kind": "ability",
   "name": "Огненная стрела",
@@ -797,7 +824,7 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -818,6 +845,7 @@
   "cooldown_turns": 2,
   "description": "Атака интеллектом: урон 1 и «Замедление» (движение −2). Перезарядка 2 х.",
   "family": "mage",
+  "flavor": "Лёд сковывает ноги, и враг едва идёт. Сам удар слабый.",
   "id": "ability.mage.frost_chains",
   "kind": "ability",
   "name": "Ледяные оковы",
@@ -831,7 +859,7 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -846,6 +874,7 @@
   "cooldown_turns": 3,
   "description": "Атака интеллектом: дальность 7, урон 5, точность −1. Перезарядка 3 х.",
   "family": "mage",
+  "flavor": "Самый сильный удар мага, достаёт издалека. Попасть труднее обычного.",
   "id": "ability.mage.lightning",
   "kind": "ability",
   "name": "Цепная молния",
@@ -859,7 +888,7 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -880,6 +909,7 @@
   "cooldown_turns": 3,
   "description": "Атака интеллектом: урон 2 и «Сбитое дыхание» (немота 1 х). Перезарядка 3 х.",
   "family": "paladin",
+  "flavor": "Печать ранит издали и ненадолго лишает голоса: колдовать враг не сможет.",
   "id": "ability.paladin.banish",
   "kind": "ability",
   "name": "Печать изгнания",
@@ -893,13 +923,14 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "context": "combat",
   "cooldown_turns": 2,
   "description": "Себе: «Прилив сил». Перезарядка 2 х.",
   "family": "paladin",
+  "flavor": "Клинок наливается светом: несколько следующих ударов будут сильнее.",
   "id": "ability.paladin.consecrate",
   "kind": "ability",
   "name": "Освятить оружие",
@@ -919,7 +950,7 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -940,6 +971,7 @@
   "cooldown_turns": 2,
   "description": "Атака силой: урон 4 и «Открытая стойка». Перезарядка 2 х.",
   "family": "paladin",
+  "flavor": "Крепкий удар, после которого врага легче достать и остальным.",
   "id": "ability.paladin.smite",
   "kind": "ability",
   "name": "Карающий удар",
@@ -953,7 +985,7 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -968,6 +1000,7 @@
   "cooldown_turns": 2,
   "description": "Атака восприятием: дальность 8, урон 3, точность +2. Перезарядка 2 х.",
   "family": "ranger",
+  "flavor": "Задержать дыхание и выстрелить: точнее обычного, но слабее выстрела из хорошего лука.",
   "id": "ability.ranger.aimed_shot",
   "kind": "ability",
   "name": "Прицельный выстрел",
@@ -981,13 +1014,14 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "context": "any",
   "cooldown_turns": 3,
   "description": "Себе: «Острый глаз» (восприятие +1, 3 х). Перезарядка 3 х.",
   "family": "ranger",
+  "flavor": "Взгляд цепляется за каждую мелочь: глаз на время острее, рука вернее.",
   "id": "ability.ranger.keen_eye",
   "kind": "ability",
   "name": "Взгляд следопыта",
@@ -1007,7 +1041,7 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -1028,6 +1062,7 @@
   "cooldown_turns": 3,
   "description": "Атака ловкостью: урон 1 и «Подсечка» (обездвиживание 1 х). Перезарядка 3 х.",
   "family": "ranger",
+  "flavor": "Стрела прибивает полу к земле, и враг не сойдёт с места. Рана невелика.",
   "id": "ability.ranger.pinning_shot",
   "kind": "ability",
   "name": "Пригвождающий выстрел",
@@ -1041,13 +1076,14 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "context": "passive",
   "cooldown_turns": 0,
   "description": "Пассивно: постоянно восприятие +1 (не занимает слот усиления).",
   "family": "ranger",
+  "flavor": "Лес говорит с теми, кто умеет слушать: следопыт замечает больше других.",
   "id": "ability.ranger.trailwise",
   "kind": "ability",
   "name": "Чутьё следопыта",
@@ -1067,7 +1103,7 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -1088,6 +1124,7 @@
   "cooldown_turns": 2,
   "description": "Атака ловкостью: урон 3 и «Царапина» (кровотечение). Перезарядка 2 х.",
   "family": "rogue",
+  "flavor": "Удар туда, где не ждут. Рана ещё какое-то время кровоточит.",
   "id": "ability.rogue.backstab",
   "kind": "ability",
   "name": "Удар исподтишка",
@@ -1101,13 +1138,14 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "context": "any",
   "cooldown_turns": 2,
   "description": "Себе: «Лёгкий шаг» (движение +1, 3 х). Перезарядка 2 х.",
   "family": "rogue",
+  "flavor": "Лёгкий шаг: какое-то время можно уйти дальше обычного.",
   "id": "ability.rogue.evade",
   "kind": "ability",
   "name": "Ускользнуть",
@@ -1127,7 +1165,7 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -1148,6 +1186,7 @@
   "cooldown_turns": 2,
   "description": "Атака ловкостью: без урона, «Пыль в глазах» (восприятие −2). Перезарядка 2 х.",
   "family": "rogue",
+  "flavor": "Горсть песка в глаза: враг едва видит. Ран песок не наносит.",
   "id": "ability.rogue.sand",
   "kind": "ability",
   "name": "Бросок песка",
@@ -1161,7 +1200,7 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -1176,6 +1215,7 @@
   "cooldown_turns": 1,
   "description": "Атака восприятием: дальность 5, урон 3, точность +1. Перезарядка 1 х.",
   "family": "scout",
+  "flavor": "Быстрый бросок на глаз: летит дальше обычного.",
   "id": "ability.scout.flurry",
   "kind": "ability",
   "name": "Меткий бросок",
@@ -1189,13 +1229,14 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "context": "any",
   "cooldown_turns": 3,
   "description": "Себе: снять обездвиживание, немоту и замедление. Перезарядка 3 х.",
   "family": "scout",
+  "flavor": "Выдохнуть и стряхнуть с себя путы, немоту и тяжесть в ногах.",
   "id": "ability.scout.inner_calm",
   "kind": "ability",
   "name": "Внутренний покой",
@@ -1215,7 +1256,7 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -1236,6 +1277,7 @@
   "cooldown_turns": 3,
   "description": "Атака ловкостью: урон 1 и обездвиживание на 1 х. Перезарядка 3 х.",
   "family": "scout",
+  "flavor": "Сбить врага с ног, чтобы он не сделал ни шагу. Рана невелика.",
   "id": "ability.scout.sweep",
   "kind": "ability",
   "name": "Подсечка ногой",
@@ -1249,13 +1291,14 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "context": "passive",
   "cooldown_turns": 0,
   "description": "Пассивно: постоянно удача +1 (не занимает слот усиления).",
   "family": "wanderer",
+  "flavor": "Понемногу умеет всё, и удача к таким благосклонна.",
   "id": "ability.wanderer.jack",
   "kind": "ability",
   "name": "Мастер на все руки",
@@ -1275,7 +1318,7 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -1290,6 +1333,7 @@
   "cooldown_turns": 2,
   "description": "Атака ловкостью: урон 2, точность +2. Перезарядка 2 х.",
   "family": "wanderer",
+  "flavor": "Выверенный удар: ранит слабо, зато попасть гораздо легче.",
   "id": "ability.wanderer.precise_hit",
   "kind": "ability",
   "name": "Точный удар",
@@ -1303,13 +1347,14 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  },
  {
   "context": "any",
   "cooldown_turns": 3,
   "description": "Себе: «Гибкость» (ловкость +1, 3 х). Перезарядка 3 х.",
   "family": "wanderer",
+  "flavor": "Собраться и поймать ритм: на время движения становятся ловчее.",
   "id": "ability.wanderer.quick_wits",
   "kind": "ability",
   "name": "Смекалка",
@@ -1329,13 +1374,14 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 2
+  "version": 3
  },
  {
   "context": "any",
   "cooldown_turns": 3,
   "description": "Себе: восстановить 3 ОЗ. Перезарядка 3 х.",
   "family": "wanderer",
+  "flavor": "Перевести дух: часть собственных ран затягивается.",
   "id": "ability.wanderer.second_wind",
   "kind": "ability",
   "name": "Второе дыхание",
@@ -1355,13 +1401,14 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 2
+  "version": 3
  },
  {
   "context": "combat",
   "cooldown_turns": 3,
   "description": "Себе: «Прилив сил» (урон +1, 3 х). Перезарядка 3 х.",
   "family": "warrior",
+  "flavor": "Клич, от которого крепнет рука: ближайшие удары будут сильнее.",
   "id": "ability.warrior.battle_cry",
   "kind": "ability",
   "name": "Боевой клич",
@@ -1381,13 +1428,14 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 2
+  "version": 3
  },
  {
   "context": "passive",
   "cooldown_turns": 0,
   "description": "Пассивно: постоянно защита +1 (не занимает слот усиления).",
   "family": "warrior",
+  "flavor": "Старые шрамы научили держать удар: ранить такого бойца труднее.",
   "id": "ability.warrior.hardened",
   "kind": "ability",
   "name": "Закалка бойца",
@@ -1407,7 +1455,7 @@
   "status": "supported",
   "tags": [],
   "target": "self",
-  "version": 2
+  "version": 3
  },
  {
   "attack": {
@@ -1422,6 +1470,7 @@
   "cooldown_turns": 1,
   "description": "Атака силой: урон 4, точность −1. Перезарядка 1 х.",
   "family": "warrior",
+  "flavor": "Удар с размаху, крепкий даже плохим оружием. Попасть чуть труднее обычного.",
   "id": "ability.warrior.power_strike",
   "kind": "ability",
   "name": "Мощный удар",
@@ -1435,6 +1484,6 @@
   "status": "supported",
   "tags": [],
   "target": "enemy",
-  "version": 2
+  "version": 3
  }
 ]

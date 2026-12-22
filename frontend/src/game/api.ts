@@ -325,7 +325,7 @@ export function subscribe(pid: string, opts: {
 
 // ------------------------------------------------------------------ lobby / pairing
 
-export interface LobbyHero { name: string; class_id: string; template_id?: string | null; description?: string; base_stats?: Record<string, number> }
+export interface LobbyHero { name: string; class_id: string; template_id?: string | null; description?: string; base_stats?: Record<string, number>; bonus?: Record<string, number> }
 export interface LobbySeat {
   seat: string;
   position: number;
@@ -340,6 +340,8 @@ export interface LobbyClass {
   id: string; name: string; limit?: number | null; stat_mods?: Record<string, number>;
   /** U04: the class card */
   flavor?: string; weapon_categories?: ('melee' | 'ranged' | 'magic')[]; hp_bonus?: number;
+  /** extra stat points the player places here (ClassDef.free_points) */
+  free_points?: number;
 }
 /** A ready-made hero the seat may pick (server order: the recommended ones first). */
 export interface LobbyTemplate {

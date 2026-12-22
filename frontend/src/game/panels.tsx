@@ -223,6 +223,7 @@ export function Abilities({ me, nameOf, cmd, canAct, target, ally, compact, enem
   /** U9: the server's verdict on each ability against each enemy (`actions_by_hero[me].abilities`) */
   verdicts?: Record<string, Record<string, ActAvail & Reach>>; onDefer?: Defer }) {
   const t = useT();
+  const [about, setAbout] = useState<string | null>(null);
   if (!me.abilities.length) return null;
   // D15: the server says each ability's context and whether it can be used now; an ability of the other context
   // (combat buff while exploring, exploration skill in a fight) is not offered, passives have no use button
@@ -249,10 +250,15 @@ export function Abilities({ me, nameOf, cmd, canAct, target, ally, compact, enem
           const why = !o.usable && o.reason && o.reason !== 'cooldown' ? t(`play.ability_reason.${o.reason}`) : noTarget && o.usable ? t('play.ability_pick_target')
             : closed && v?.reason && !TURN_WIDE.has(v.reason) ? errorText({ code: `play.${v.reason}`, message: v.reason }) : '';
           const payload = { hero: me.id, ability: a, ...(chosen ? { target: chosen } : {}) };
+          const line = nameOf(a).flavor;
           return (
             <li key={a} className="ability-row" data-context={o.context}>
               <span className="grow ability-text">
-                <span className="ability-name">{nameOf(a).name}</span>
+                {/* what it does, in words: always on the hero sheet, by a tap on the name in the dock */}
+                {compact && line ? (
+                  <button type="button" className="ability-name ability-more" aria-expanded={about === a} onClick={() => setAbout(about === a ? null : a)}
+                    data-testid={`ability-about-${a}`}>{nameOf(a).name}<span className="muted small" aria-hidden="true"> {about === a ? '▴' : '▾'}</span></button>
+                ) : <span className="ability-name">{nameOf(a).name}</span>}
                 <span className="ability-meta">
                   {o.target === 'enemy' && o.range > 0 && <span className="muted small">{t('play.hint.range', { n: o.range })}</span>}
                   {!!o.accuracy && <span className="muted small" data-testid={`ability-accuracy-${a}`}>{accuracyText(t, o.accuracy)}</span>}
@@ -264,13 +270,18 @@ export function Abilities({ me, nameOf, cmd, canAct, target, ally, compact, enem
               <button disabled={!canAct || !o.usable || noTarget || closed} data-approach={step?.join(',')} data-reason={v?.reason ?? o.reason ?? ''}
                 onClick={() => void (step ? goThenDo(cmd, me.id, step, 'use_ability', payload, onDefer) : cmd('use_ability', payload))}
                 data-testid={`ability-${a}`}>{step && t('play.act.approach')}{chosen && chosen !== me.id ? t('play.use_on_target') : t('play.use')}</button>
+              {line && (!compact || about === a) && <span className="muted small ability-line" data-testid={`ability-line-${a}`}>{line}</span>}
             </li>
           );
         })}
       </ul>
       {!compact && passive.length > 0 && (
         <ul className="passives" data-testid="abilities-passive">
-          {passive.map((o) => <li key={o.id} className="row muted"><span className="grow">{nameOf(o.id).name}</span><span className="pill">{t('play.ability_passive')}</span></li>)}
+          {passive.map((o) => (
+            <li key={o.id} className="ability-row muted">
+              <span className="grow">{nameOf(o.id).name}</span><span className="pill">{t('play.ability_passive')}</span>
+              {nameOf(o.id).flavor && <span className="small ability-line" data-testid={`ability-line-${o.id}`}>{nameOf(o.id).flavor}</span>}</li>
+          ))}
         </ul>
       )}
       {!compact && hidden > 0 && <div className="muted small" data-testid="abilities-other-context">{t(me.ability_options?.some((o) => o.context === 'exploration' && o.reason === 'wrong_context') ? 'play.ability_hidden_exploration' : 'play.ability_hidden_combat', { n: hidden })}</div>}

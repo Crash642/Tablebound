@@ -356,6 +356,8 @@ class Tx:
         self.end_turn_requested = False
         self._in_auto = False
         self._private: list[str] = []     # stack of "hero:<id>" scopes (secret dialogue option / secret quest)
+        self.turn_spent: str | None = None    # whose check is being resolved: that turn can no longer use a new effect
+        self.turn_counted = False             # the end-of-turn countdown of the active character has already run
 
     # -- logging / hooks ---------------------------------------------------------
     def _named(self, data: dict[str, Any]) -> dict[str, Any]:
@@ -991,16 +993,23 @@ def _make_hero(tx: Tx, spec: HeroSpec, scene: str) -> Character:
     for it in equip:
         if it not in ch.inventory:
             ch.inventory.append(it)
-        _equip(tx, ch, it, log=False)
+        _wear(tx, ch, it)
     # auto-equip starting gear into empty slots
     for it in list(ch.inventory):
         d = ctx.catalog.get(it)
         slot = "weapon" if isinstance(d, WeaponDef) else (d.slot if isinstance(d, GearDef) else None)
         if slot and ch.equipped.get(slot) is None:  # type: ignore[call-overload]
-            if isinstance(d, WeaponDef) and d.category not in cls.weapon_categories:
-                continue
-            _equip(tx, ch, it, log=False)
+            _wear(tx, ch, it)
     return ch
+
+
+def _wear(tx: Tx, ch: Character, item: str) -> None:
+    """Put on a thing of the starting kit. What this hero cannot wear — a shield next to a two-handed weapon, a weapon of
+    another class — stays in the bag: one odd kit must neither refuse the start nor close the lobby for everybody."""
+    try:
+        _equip(tx, ch, item, log=False)
+    except EngineReject:
+        pass            # refused before anything changed; the campaign check tells the author (hero_kit_unwearable)
 
 
 def hero_preview(ctx: EngineContext, template_id: str) -> dict[str, Any]:
@@ -1328,7 +1337,9 @@ def _close_turn(tx: Tx) -> None:
     if ch.alive:
         fx.end_of_turn(tx, ch)
     tx.log("turn_ended", "gm" if tx.is_secret_char(ch) else "all", character=cid, round=pt.turn.round)
+    tx.turn_counted = True              # an event that strikes now (pool «every turn») is not skipped by a countdown
     tx.emit("turn_ended", character=cid)
+    tx.turn_counted = False
     pt.turn.last = cid
     pt.turn.active = None
     pt.turn.movement_left = 0
@@ -1567,7 +1578,7 @@ def _detect_trap(tx: Tx, ch: Character, trap: ObjectState) -> bool:
     faces = tx.roll(tx.ctx.ruleset.dice.count, tx.ctx.ruleset.dice.sides)
     total = sum(faces) + eff.get(d.trap_detect.stat, 0)
     target = tx.ctx.ruleset.target(d.trap_detect.difficulty)
-    ok = total >= target
+    ok = combat_mod.passes(tx.ctx.ruleset, faces, total, target)
     tx.log("trap_detect", f"hero:{ch.id}", hero=ch.id, faces=faces, total=total, target=target, success=ok)
     if ok:
         trap.hidden = False
@@ -1589,13 +1600,21 @@ def _fire_trap(tx: Tx, ch: Character, trap: ObjectState) -> None:
         faces = tx.roll(tx.ctx.ruleset.dice.count, tx.ctx.ruleset.dice.sides)
         total = sum(faces) + eff.get(d.trap_save.stat, 0)
         target = tx.ctx.ruleset.target(d.trap_save.difficulty)
-        saved = total >= target
+        saved = combat_mod.passes(tx.ctx.ruleset, faces, total, target)
         tx.log("trap_save", "all", character=ch.id, object=trap.id, stat=d.trap_save.stat, faces=faces,
                total=total, target=target, success=saved)
         if saved:
             ops = [o for o in ops if o.op == "end_turn"]   # harm avoided; a prepared interrupt still applies
     if ops:
-        fx.apply_ops(tx, ops, None, ch, trap.id, (trap.x, trap.y) if trap.x is not None else None)  # type: ignore[arg-type]
+        # a trap must never refuse the step that set it off: with an op the engine cannot run (an op target «area» in an
+        # older published version) the hero could not enter the cell at all and a corridor was closed for good
+        from app.game.world_ops import preflight
+        cell = (trap.x, trap.y) if trap.x is not None and trap.y is not None else None
+        reason = preflight(tx, ops, None, ch, cell)
+        if reason is None or reason == "spawn_limit":       # the limit is for world events; an alarm trap always calls
+            fx.apply_ops(tx, ops, None, ch, trap.id, cell)
+        else:
+            tx.log("world_refused", "gm", origin=trap.id, reason=reason)
 
 
 def _scene_object(tx: Tx, obj_id: str, ch: Character) -> ObjectState:
@@ -1935,7 +1954,8 @@ def _use_item_cont(tx: Tx, pc: PendingCheck, success: bool, faces: list[int], to
     d = tx.ctx.catalog.get(pc.context["item"])
     assert isinstance(d, ConsumableDef)
     target = tx.pt.characters.get(pc.context.get("target") or "")
-    fx.apply_ops(tx, list(d.ops), ch, target, d.id)
+    if not pc.context.get("risk_only"):          # the risk of an attack item: its effect was the attack itself
+        fx.apply_ops(tx, list(d.ops), ch, target, d.id)
     if not success and d.risk:
         fx.apply_ops(tx, list(d.risk), ch, target, d.id)
 
@@ -2095,9 +2115,10 @@ def ability_options(pt: Playthrough, ctx: EngineContext, hero_id: str) -> list[d
 
 def _derived(tx: Tx, ch: Character) -> dict[str, int]:
     ctx = tx.ctx
-    atk, _ = hero_attack(tx, ch)
+    atk, origin = hero_attack(tx, ch)
     return {**fx.effective_stats(ctx, ch), "defense": fx.defense(ctx, ch), "movement": fx.movement(ctx, ch),
-            "damage": atk.damage, "accuracy": atk.accuracy, "range": atk.range}
+            "damage": combat_mod.hit_damage(ctx, ch, atk, **combat_mod.strike_kind(ctx, atk, origin)),
+            "accuracy": atk.accuracy, "range": atk.range}
 
 
 def _delta(before: dict[str, int], after: dict[str, int]) -> dict[str, int]:

@@ -13,7 +13,7 @@ import pytest
 from app.game.builtin_campaigns import builtin_ids, core_definitions, load_builtin
 from app.game.views import _names
 
-PLAYER_KINDS = {"weapon", "gear", "consumable", "tool", "item", "world_object"}
+PLAYER_KINDS = {"weapon", "gear", "consumable", "tool", "item", "world_object", "ability"}
 TECHNICAL = re.compile(r"\d|\+|−|проверк|сложност|урон|бонус|группа|групп[ыу]|наполнени|без игровых свойств|"
                        r"механик[аи] |модификатор|перезарядк|слот|ОЗ\b|используется в заданиях", re.I)
 

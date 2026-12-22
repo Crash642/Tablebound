@@ -549,3 +549,19 @@ def test_media_ids_exist_in_local_asset_manifest(raw):
         for a in filter(None, ids):
             assert a in known, f"{r['id']} references unknown asset {a}"
             assert "/" not in a and "\\" not in a
+
+
+def test_a_card_changed_since_the_last_release_has_a_higher_version():
+    """An installed library takes the new text of a built-in card only when its version is higher than the one it has
+    (Library.seed_core). A changed card with the old number would reach new installations only. The index is the shipped
+    corpus of 0.3.2: id -> [version, hash of the card without its version]; replace it when a release goes out."""
+    released = json.loads((LEGACY.parent / "released_0_3_2.json").read_text(encoding="utf-8"))
+    same = []
+    for d in load_raw(CORE):
+        if d["id"] not in released:
+            continue
+        version, was = released[d["id"]]
+        body = json.dumps({k: v for k, v in d.items() if k != "version"}, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+        if hashlib.sha256(body.encode()).hexdigest()[:12] != was and d["version"] <= version:
+            same.append(d["id"])
+    assert not same

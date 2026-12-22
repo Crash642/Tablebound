@@ -50,8 +50,8 @@ class StatusInst(S):
     remaining: int                # own turns left; decremented at the end of the owner's turn
     control: Literal["none", "stun", "root", "silence"] = "none"
     source: str | None = None     # character id that applied it
-    # C-ENG-04: a periodic effect taken during the owner's own turn ticks first at its next turn start — the turn it
-    # was taken in does not count, so «3 turns» really gives 3 ticks (as the autobalance assumes)
+    # C-ENG-04: an effect that lands during the owner's own turn too late to be used in it (periodic, a harm, anything
+    # after the turn's check) starts counting with the next turn, so «3 turns» really gives 3 turns
     fresh: bool = False
 
 

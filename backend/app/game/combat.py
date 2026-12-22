@@ -80,6 +80,14 @@ def check_subject(pc: PendingCheck, pt: Playthrough) -> dict[str, Any]:
     return out
 
 
+def passes(ruleset: Any, faces: list[int], total: int, target: int) -> bool:
+    """«Double one always fails» holds for EVERY check (docs/BALANCE.md, audit C-ENG-01), also for the system saves that
+    are not a hero's action: noticing a trap, escaping it, the save against an event."""
+    if ruleset.combat.fumble == "min_roll_fail" and all(f == 1 for f in faces):
+        return False
+    return total >= target
+
+
 def resolve_check(tx: "Tx", pc: PendingCheck, faces: list[int], source: str) -> bool:
     # P1: a check made inside a private conversation stays private however it is resolved (digital at once or
     # physical faces entered later, outside the conversation command)
@@ -89,13 +97,12 @@ def resolve_check(tx: "Tx", pc: PendingCheck, faces: list[int], source: str) -> 
 
 def _resolve_check(tx: "Tx", pc: PendingCheck, faces: list[int], source: str) -> bool:
     total = sum(faces) + pc.modifier
-    success = total >= pc.target
-    fumble = crit = False
+    crit = False
     rules = tx.ctx.ruleset.combat
     # «double one always fails» holds for every check — a lock, a risky answer, a revival — not only an attack
     # (docs/BALANCE.md, the ruleset notes; audit C-ENG-01); the critical +2 damage stays an attack's
-    if rules.fumble == "min_roll_fail" and all(f == 1 for f in faces):
-        success, fumble = False, True
+    success = passes(tx.ctx.ruleset, faces, total, pc.target)
+    fumble = rules.fumble == "min_roll_fail" and all(f == 1 for f in faces)
     if pc.kind == "attack" and success and all(f == pc.dice_sides for f in faces) and rules.crit != "none":
         crit = True
     actor = tx.pt.characters.get(pc.hero)
@@ -106,7 +113,11 @@ def _resolve_check(tx: "Tx", pc: PendingCheck, faces: list[int], source: str) ->
     if tx.pt.pending is not None and tx.pt.pending.id == pc.id:
         tx.pt.pending = None
     pc.context["_crit"] = crit
-    CONTINUATIONS[pc.kind](tx, pc, success, faces, total)
+    tx.turn_spent = pc.hero             # what lands now comes after the turn's one action (effects.apply_effect)
+    try:
+        CONTINUATIONS[pc.kind](tx, pc, success, faces, total)
+    finally:
+        tx.turn_spent = None
     tx.request_end_turn(pc.hero)
     return success
 
@@ -117,21 +128,51 @@ def unarmed(tx: "Tx") -> Attack:
     return Attack(name="unarmed", stat="strength", range=1, damage=tx.ctx.ruleset.combat.unarmed_damage)
 
 
-def attack_check(tx: "Tx", attacker: Character, target: Character, attack: Attack, origin: str,
-                 extra_ops: list[Any] | None = None) -> PendingCheck | None:
-    """An active attack is ALWAYS a check vs the target's defense (no auto-hit, even 'unblockable')."""
+def strike_kind(ctx: Any, attack: Attack, origin: str) -> dict[str, bool]:
+    """Which bonus the damage of an attack takes."""
     from app.game.catalog import WeaponDef
-    src = tx.ctx.catalog.defs.get(origin)
+    src = ctx.catalog.defs.get(origin)
     # magic: a magic-category weapon, or a non-weapon attack (ability / item) driven by intellect
     magic = src.category == "magic" if isinstance(src, WeaponDef) else attack.stat == "intellect"
     # melee: a melee-category weapon (a spear reaching 2 cells is still melee), otherwise an adjacent attack
     melee = src.category == "melee" if isinstance(src, WeaponDef) else attack.range == 1
-    ctx = {"target": target.id, "attack": attack.model_dump(mode="json"), "origin": origin, "magic": magic, "melee": melee,
-           "extra_ops": [o.model_dump(mode="json") for o in (extra_ops or [])]}
+    return {"melee": melee, "magic": magic}
+
+
+def hit_damage(ctx: Any, attacker: Character, attack: Attack, *, melee: bool, magic: bool, crit: bool = False) -> int:
+    """What one hit takes off: in play and on every card that promises it (the lobby, the change of a weapon).
+    A control attack (damage 0: sand in the eyes, a net, a howl) only applies its on-hit effects — no stat bonus, no
+    critical and no minimum damage turn it into a wound."""
+    if attack.damage <= 0:
+        return 0
+    rules = ctx.ruleset.combat
+    dmg = attack.damage + damage_bonus(ctx, attacker, melee=melee, magic=magic)
+    if crit:
+        dmg = dmg * 2 if rules.crit == "max_roll_double" else dmg + 2
+    return max(rules.min_damage_on_hit, dmg)
+
+
+def attack_check(tx: "Tx", attacker: Character, target: Character, attack: Attack, origin: str,
+                 extra_ops: list[Any] | None = None) -> PendingCheck | None:
+    """An active attack is ALWAYS a check vs the target's defense (no auto-hit, even 'unblockable')."""
+    ctx = {"target": target.id, "attack": attack.model_dump(mode="json"), "origin": origin,
+           **strike_kind(tx.ctx, attack, origin), "extra_ops": [o.model_dump(mode="json") for o in (extra_ops or [])]}
     return start_check(tx, attacker, "attack", attack.stat, defense(tx.ctx, target), attack.accuracy, ctx)
 
 
 def _attack_cont(tx: "Tx", pc: PendingCheck, success: bool, faces: list[int], total: int) -> None:
+    from app.game.catalog import ConsumableDef
+    _strike(tx, pc, success)
+    # a thrown or read item with a declared risk («Риск: проверка ..., при провале — ...») is paid for whether it hit or
+    # not; the second roll is the system's (like a trap's save): the turn's one action was the attack
+    src = tx.ctx.catalog.defs.get(pc.context.get("origin", ""))
+    if isinstance(src, ConsumableDef) and src.risk_check is not None and src.risk and tx.pt.characters[pc.hero].alive:
+        start_check(tx, tx.pt.characters[pc.hero], "use_item", src.risk_check.stat,
+                    tx.ctx.ruleset.target(src.risk_check.difficulty), 0,
+                    {"item": src.id, "target": pc.hero, "risk_only": True}, system=True)
+
+
+def _strike(tx: "Tx", pc: PendingCheck, success: bool) -> None:
     from pydantic import TypeAdapter
 
     from app.game.catalog import Op
@@ -141,15 +182,9 @@ def _attack_cont(tx: "Tx", pc: PendingCheck, success: bool, faces: list[int], to
     if not success or target is None or not target.alive:
         return
     atk = Attack.model_validate(pc.context["attack"])
-    rules = tx.ctx.ruleset.combat
-    if atk.damage > 0:
-        # a control attack (damage 0: sand in the eyes, a net, a howl) only applies its on-hit effects — no stat
-        # bonus, no critical and no minimum damage turn it into a wound
-        melee = bool(pc.context.get("melee", atk.range == 1))
-        dmg = atk.damage + damage_bonus(tx.ctx, attacker, melee=melee, magic=bool(pc.context.get("magic")))
-        if pc.context.get("_crit"):
-            dmg = dmg * 2 if rules.crit == "max_roll_double" else dmg + 2
-        dmg = max(rules.min_damage_on_hit, dmg)
+    dmg = hit_damage(tx.ctx, attacker, atk, melee=bool(pc.context.get("melee", atk.range == 1)),
+                     magic=bool(pc.context.get("magic")), crit=bool(pc.context.get("_crit")))
+    if dmg > 0:
         deal_damage(tx, target, dmg, attacker.id, pc.context.get("origin", atk.name))
     ops = list(atk.on_hit) + [TypeAdapter(Op).validate_python(o) for o in pc.context.get("extra_ops", [])]
     if ops:

@@ -56,6 +56,7 @@ class HeroDraft(BaseModel):
     name: str = Field(min_length=1, max_length=40)
     description: str = Field(default="", max_length=500)
     base_stats: dict[str, int] | None = None
+    bonus: dict[str, int] | None = None              # ClassDef.free_points, placed by the player
 
 
 def _ruleset_stats(version: dict) -> dict:
@@ -118,7 +119,7 @@ def allowed_classes(version: dict) -> list[dict]:
                         "stat_mods": dict(d.get("stat_mods") or {}),    # D13: the form shows each class minimum
                         # U04: the class card — the player-facing text and how the class fights (never the reference)
                         "flavor": d.get("flavor", ""), "weapon_categories": list(d.get("weapon_categories") or []),
-                        "hp_bonus": int(d.get("hp_bonus") or 0)})
+                        "hp_bonus": int(d.get("hp_bonus") or 0), "free_points": int(d.get("free_points") or 0)})
     return out
 
 
@@ -374,9 +375,13 @@ class Lobby:
             if stats is None:
                 raise Invalid("invalid_stats", "Распределите характеристики", budget=rules["budget"])
         validate_stats(rules, dict(stats), ((cv.get("defs") or {}).get(class_id) or {}).get("stat_mods"))
+        bonus = {s: n for s, n in (draft.bonus or {}).items() if n}
+        free = int(((cv.get("defs") or {}).get(class_id) or {}).get("free_points") or 0)
+        if set(bonus) - set(STATS) or any(n < 0 for n in bonus.values()) or sum(bonus.values()) > free:
+            raise Invalid("invalid_stats", "Свободных очков у этого класса меньше", free_points=free)
         limit = party_of(cv)["class_limits"].get(class_id)
         hero = {"template_id": draft.template_id, "class_id": class_id, "name": draft.name.strip(),
-                "description": draft.description.strip(), "base_stats": dict(stats)}
+                "description": draft.description.strip(), "base_stats": dict(stats), "bonus": bonus}
         with self.store.lock, self.store.sm() as db:   # writer lock: the class-limit count and the write are atomic
             r = self._lobby(db, pid)
             self._open(r)
@@ -451,7 +456,8 @@ class Lobby:
             for seat in seats:
                 h = json.loads(seat.hero_json or "{}")
                 spec: dict[str, Any] = {"id": seat.seat_id, "name": h.get("name", seat.seat_id),
-                                        "base_stats": h.get("base_stats"), "controller": seat.owner}
+                                        "base_stats": h.get("base_stats"), "bonus": h.get("bonus") or {},
+                                        "controller": seat.owner}
                 if h.get("template_id"):
                     spec["template_id"] = h["template_id"]
                 else:
@@ -597,7 +603,7 @@ class Lobby:
                 hero = {"name": h["name"], "class_id": h["class_id"], "template_id": h.get("template_id"),
                         "description": h.get("description", "")}
                 if mine or who.kind == "pc":
-                    hero["base_stats"] = h["base_stats"]
+                    hero["base_stats"], hero["bonus"] = h["base_stats"], h.get("bonus") or {}
             out_seats.append({
                 "seat": seat.seat_id, "position": seat.position, "claimed": seat.owner is not None, "mine": mine,
                 "owner_kind": None if seat.owner is None else ("pc" if seat.owner == "pc" else "device"),
