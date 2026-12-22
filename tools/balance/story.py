@@ -11,6 +11,11 @@ consequences. ``POLICIES`` are labelled strategies; ``plan`` policies are ROUTES
 scenario (knowledge label ``route``) and use ordinary dice like everyone else.
 
 ``Recorder`` only measures. It reads the engine's logs, flags and definitions; no decision reads the recorder.
+
+The table of docs/BALANCE.md (every hero alone, every pair, twelve trios — the compositions and dice of matrix.py):
+
+    python -X utf8 -m tools.balance.story --out DIR/spoon.json [--strategy story] [--workers 4]
+    python -X utf8 -m tools.balance.story --table DIR/spoon.json
 """
 
 from __future__ import annotations
@@ -1204,4 +1209,76 @@ def play(version, party: list[str], seed: int, policy: str | Policy, *, knowledg
             **a.rec.result()}
 
 
+# ---------------------------------------------------------------------------------------- the table of docs/BALANCE.md
+
+def _job(j: tuple[str, str, tuple[str, ...], int, str]) -> dict:
+    from tools.balance import matrix as m
+    cid, kind, party, seed, strategy = j
+    r = play(m._version(cid), list(party), seed, strategy)
+    return {"campaign": cid, "kind": kind, "party": [m.SHORT[h] for h in party], "seed": seed, "strategy": r["strategy"],
+            "outcome": r["outcome"], "stopped": r["stopped"], "last_scene": r["last_scene"], "rounds": r["rounds"],
+            "commands": r["commands"], "alive": [s["alive"] for s in r["seats"]]}
+
+
+def table(runs: list[dict]) -> str:
+    """Wins of the finished games by party size and by hero; an unfinished game is neither a win nor a loss."""
+    from tools.balance.matrix import SHORT, wilson
+
+    def cell(rs: list[dict]) -> str:
+        fin = [r for r in rs if r["outcome"]]
+        w = sum(r["outcome"] == "victory" for r in fin)
+        lo, hi = wilson(w, len(fin))
+        rest = f", недоиграно {len(rs) - len(fin)}" if len(fin) < len(rs) else ""
+        return f"{w}/{len(fin)} ({100 * lo:.0f}–{100 * hi:.0f}%{rest})"
+    by = {k: [r for r in runs if r["kind"] == k] for k in ("solo", "pair", "trio")}
+    out = ["| Отряд | Победы (95% интервал) | Раундов в медиане | Дожили все |", "|---|---|---|---|"]
+    for k, name in (("solo", "Один"), ("pair", "Двое"), ("trio", "Трое")):
+        if by[k]:
+            rounds = sorted(r["rounds"] for r in by[k])
+            out.append(f"| {name} | {cell(by[k])} | {rounds[len(rounds) // 2]} | {sum(all(r['alive']) for r in by[k])} из {len(by[k])} |")
+    out += ["", "| Герой | Один | В паре | Где проигрывает |", "|---|---|---|---|"]
+    for h in SHORT.values():
+        lost = Counter(r["last_scene"] for r in runs if h in r["party"] and r["outcome"] == "defeat")
+        solo, pair = ([r for r in by[k] if h in r["party"]] for k in ("solo", "pair"))
+        out.append(f"| {h} | {cell(solo) if solo else '—'} | {cell(pair) if pair else '—'} | "
+                   f"{', '.join(f'{s} ×{n}' for s, n in lost.most_common(3)) or '—'} |")
+    return "\n".join(out)
+
+
+def main() -> None:
+    import argparse
+    import json
+    from concurrent.futures import ProcessPoolExecutor
+    from pathlib import Path
+
+    from tools.balance import matrix as m
+    ap = argparse.ArgumentParser(description="The balance table of a dialogue-driven campaign (docs/BALANCE.md)")
+    ap.add_argument("--out", help="where to save the runs (json)")
+    ap.add_argument("--table", help="print the table of saved runs")
+    ap.add_argument("--campaign", default="witches_spoon")
+    ap.add_argument("--strategy", default="story", choices=sorted(POLICIES))
+    ap.add_argument("--solo-seeds", type=int, default=8)
+    ap.add_argument("--pair-seeds", type=int, default=4)
+    ap.add_argument("--trio-seeds", type=int, default=4)
+    ap.add_argument("--workers", type=int, default=4)
+    a = ap.parse_args()
+    if a.table:
+        print(table(json.loads(Path(a.table).read_text(encoding="utf-8"))["runs"]))
+        return
+    jobs = [(a.campaign, kind, party, seed, a.strategy)
+            for kind, party, seed in m.compositions(a.solo_seeds, a.pair_seeds, a.trio_seeds)]
+    with ProcessPoolExecutor(max_workers=a.workers) as ex:
+        runs = list(ex.map(_job, jobs, chunksize=2))
+    if a.out:
+        v = m._version(a.campaign)
+        meta = {"campaign": a.campaign, "strategy": a.strategy, "git_sha": m._git("rev-parse", "HEAD"),
+                "content_hash": v.content_hash, "ruleset_hash": v.ruleset_hash, "runs": len(runs)}
+        Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.out).write_text(json.dumps({"meta": meta, "runs": runs}, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(table(runs))
+
+
 __all__ = ["POLICIES", "Policy", "StoryAgent", "play", "replace", "FAR"]
+
+if __name__ == "__main__":
+    main()

@@ -558,8 +558,11 @@ class Tx:
         self.emit("item_gained", hero=hero.id, item=item, origin=origin)
 
     def spawn_encounter(self, enc: EncounterDef, near: tuple[int, int] | None, origin: str) -> list[str]:
-        return _spawn_encounter(self, self.pt.scene or "", enc, near, f"spawn{len(self.pt.enemy_order)}",
-                                hidden=False)
+        # characters (helpers) never enter the enemy order: its length alone named the next group like the last one
+        n, taken = len(self.pt.enemy_order), {c.placement for c in self.pt.characters.values()}
+        while f"spawn{n}" in taken:
+            n += 1
+        return _spawn_encounter(self, self.pt.scene or "", enc, near, f"spawn{n}", hidden=False)
 
     def reveal_area(self, area_id: str) -> None:
         m = self.map()
