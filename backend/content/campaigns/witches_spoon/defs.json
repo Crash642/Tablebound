@@ -684,21 +684,6 @@
     {
      "op": "set_flag",
      "flag": "wheelpath"
-    },
-    {
-     "op": "narrate",
-     "text_id": "sp.c8l1365",
-     "audio": "sp.v.c8l1365"
-    },
-    {
-     "op": "narrate",
-     "text_id": "sp.c8l1367",
-     "audio": "sp.v.c8l1367"
-    },
-    {
-     "op": "narrate",
-     "text_id": "sp.c8l1371",
-     "audio": "sp.v.c8l1371"
     }
    ]
   },
@@ -4068,7 +4053,7 @@
       },
       {
        "id": "o2",
-       "text": "Пройти вдоль стены",
+       "text": "Держаться стены • обойти опасную доску",
        "condition": {
         "flag_absent": "side",
         "flags_none": [
@@ -4098,8 +4083,50 @@
      "options": [
       {
        "id": "nl0_t1",
-       "text": "К карте",
+       "text": "Отойти • доска опасна, можно позвать товарища",
        "next": null
+      },
+      {
+       "id": "o3",
+       "text": "Подпереть бочкой",
+       "condition": {
+        "flag": "seenboard",
+        "flag_absent": "board"
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "board"
+        },
+        {
+         "op": "set_flag",
+         "flag": "amulet"
+        },
+        {
+         "op": "give_item",
+         "item": "sp.item.medal"
+        }
+       ],
+       "fail_ops": [],
+       "next": "l1_t0"
+      },
+      {
+       "id": "o4",
+       "text": "Держаться стены • обойти опасную доску",
+       "condition": {
+        "flag_absent": "side",
+        "flags_none": [
+         "board"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "side"
+        }
+       ],
+       "fail_ops": [],
+       "next": "l2_t0"
       }
      ],
      "audio": "sp.v.c3l0363"
@@ -4337,8 +4364,7 @@
          "op": "give_item",
          "item": "sp.item.pot"
         }
-       ],
-       "next": "l14_n0"
+       ]
       },
       {
        "id": "leave_start",
@@ -4350,7 +4376,7 @@
     {
      "id": "l0_t0",
      "speaker": "Рассказчик",
-     "text": "За крышкой у самой петли горшок. Если подпереть полку пустой бочкой, с неё как раз можно дотянуться и придержать его.",
+     "text": "За крышкой у самой петли горшок. Придержать бы его сверху. С пустой бочки у полки рука как раз дотянется.",
      "options": [
       {
        "id": "nl0_t0",
@@ -4424,19 +4450,6 @@
       }
      ],
      "audio": "sp.v.c3l33_36bbba6"
-    },
-    {
-     "id": "l14_n0",
-     "speaker": "Рассказчик",
-     "text": "Вы зажали обломок крышки между петлёй и стенкой. Горшок цел, но хруст услышали наверху.",
-     "audio": "sp.v.c3l33gift",
-     "options": [
-      {
-       "id": "nl14_n0",
-       "text": "К карте",
-       "next": null
-      }
-     ]
     }
    ]
   },
@@ -4726,8 +4739,8 @@
     "flag": "depart"
    },
    "optional": true,
-   "hint": "Осмотрите полку и ларец. Выберите путь у двери слева. К ручью — через левый выход, к трубе — справа внизу.",
-   "flavor": "Осмотрите полку и ларец. Выберите путь у двери слева. К ручью — через левый выход, к трубе — справа внизу.",
+   "hint": "Не спешите к ларцу. Доска перед ним отнимет 2 ОЗ и уронит амулет. У полки выберите подпорку или обход. Путь выбирают у двери слева.",
+   "flavor": "Не спешите к ларцу. Доска перед ним отнимет 2 ОЗ и уронит амулет. У полки выберите подпорку или обход. Путь выбирают у двери слева.",
    "rewards": []
   },
   {
@@ -7761,10 +7774,10 @@
        "id": "o11",
        "text": "Вместе пройти, пока ворон занят",
        "condition": {
-        "flag": "bait",
+        "flag": "clamped",
         "flag_absent": "passed",
         "flags_all": [
-         "signal"
+         "bait"
         ],
         "flags_none": [
          "alarm"
@@ -7778,10 +7791,6 @@
         {
          "op": "set_flag",
          "flag": "passed"
-        },
-        {
-         "op": "set_flag",
-         "flag": "divert"
         }
        ],
        "next": "l11_n0"
@@ -8134,13 +8143,14 @@
          "alarm",
          "signal",
          "bait",
-         "splitlid"
+         "splitlid",
+         "clamped"
         ]
        },
        "ops": [
         {
          "op": "set_flag",
-         "flag": "signal"
+         "flag": "clamped"
         },
         {
          "op": "set_flag",
@@ -8156,7 +8166,8 @@
         "flag": "bait",
         "flag_absent": "alarm",
         "flags_none": [
-         "passed"
+         "passed",
+         "clamped"
         ]
        },
        "ops": [
@@ -8383,6 +8394,32 @@
        "fail_ops": []
       },
       {
+       "id": "o5",
+       "text": "Подцепить шестую петлю • знакомый шов",
+       "condition": {
+        "flag": "arch",
+        "flag_absent": "signal",
+        "flags_all": [
+         "knack"
+        ],
+        "flags_none": [
+         "braided",
+         "duel"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "unwound"
+        },
+        {
+         "op": "set_flag",
+         "flag": "braided"
+        }
+       ],
+       "next": "l2_t0"
+      },
+      {
        "id": "leave_start",
        "text": "К карте"
       }
@@ -8588,6 +8625,32 @@
         }
        ],
        "fail_ops": []
+      },
+      {
+       "id": "o5",
+       "text": "Подцепить шестую петлю • знакомый шов",
+       "condition": {
+        "flag": "arch",
+        "flag_absent": "signal",
+        "flags_all": [
+         "knack"
+        ],
+        "flags_none": [
+         "braided",
+         "duel"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "unwound"
+        },
+        {
+         "op": "set_flag",
+         "flag": "braided"
+        }
+       ],
+       "next": "l6_t0"
       },
       {
        "id": "leave_action",
@@ -9977,7 +10040,7 @@
    "nodes": [
     {
      "id": "start",
-     "text": "Шестая стучит ложкой по перилам. Шесть ударов, и слуга пропускает её свиту. Седьмая ступень засыпана свежей стружкой.",
+     "text": "На перилах вмятины от ложки. Слуги пропускают свиту на шестой удар. На седьмой ступени пахнет свежей стружкой.",
      "speaker": "Рассказчик",
      "options": [
       {
@@ -10057,8 +10120,8 @@
        "ops": [
         {
          "op": "narrate",
-         "text_id": "sp.c6l1053",
-         "audio": "sp.v.c6l1053"
+         "text_id": "sp.c6l33read",
+         "audio": "sp.v.c6l33read"
         },
         {
          "op": "narrate",
@@ -11156,7 +11219,7 @@
    "nodes": [
     {
      "id": "start",
-     "text": "Из-за пояса Катруси торчит ручка ложки. Катруся прижимает её локтем.",
+     "text": "Катруся ищет вас глазами. На виске блестит капля пота.",
      "speaker": "Рассказчик",
      "options": [
       {
@@ -13958,8 +14021,8 @@
      "options": [
       {
        "id": "nl0_t0",
-       "text": "К карте",
-       "next": null
+       "text": "Приглядеться к ремню",
+       "next": "l12_n0"
       }
      ],
      "audio": "sp.v.c8l1347"
@@ -13971,8 +14034,7 @@
      "options": [
       {
        "id": "nl1_t1",
-       "text": "Присмотреться",
-       "next": "l12_n0"
+       "text": "К карте"
       }
      ],
      "audio": "sp.v.c8l1357"

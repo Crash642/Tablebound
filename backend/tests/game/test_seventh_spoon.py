@@ -164,3 +164,38 @@ def test_two_hands_at_drum_and_stone(version, reverse):
     p.walk("dawn")
     assert p.pt.outcome == "victory"
     assert not p.logged("world_refused")
+
+
+def test_pressure_board_can_be_secured_at_first_inspection(version):
+    p = Party(version)
+    p.walk(OPEN.split("box:")[0])
+    shelf = p.contact("shelf")
+    assert p.goto("a", shelf.pos.cell(), near=True)
+    p.act("a", dict(type="dialogue_start", hero="a", npc=shelf.id))
+    p.select("o0")
+    p.select("nl0_t0")
+    p.select("o3")
+    assert p.pt.flags["board"] and p.owns("a", "sp.item.medal")
+
+
+def test_a_silenced_bell_does_not_teach_the_stitch(version):
+    p = Party(version, 2, "no_gm")
+    p.walk(OPEN + FOREST.split("straw")[0])
+    p.walk("outcry:2", "b")
+    p.walk("watch:10 watch:11 braid:0")
+    assert p.pt.flags["passed"] and p.pt.flags["clamped"]
+    choices = {o["id"] for o in p.dialogue()["render"]["options"] if o["available"]}
+    assert {"o1", "o4"} <= choices
+    assert not {"o2", "o3", "o5"} & choices
+
+
+def test_two_readers_and_one_revelation(version):
+    p = Party(version, 2, "no_gm")
+    p.walk(OPEN + FOREST + "pot:0 pot:2 girl:0 :14 :8")
+    p.walk("dais:4", "b")
+    assert p.pt.flags["assisted"] and p.pt.flags["reflected"]
+    p.walk("girl:6 court blade:6 cat:0 :5 well:3 :4 mill ring:0 ring:2")
+    audio = [e.data.get("audio") for e in p.logged("narrative")]
+    assert audio.count("sp.v.c6l33read") == 1
+    assert audio.index("sp.v.c8l1365") < audio.index("sp.v.c8l1367") < audio.index("sp.v.c8l33chain")
+    assert not p.pt.flags.get("free")

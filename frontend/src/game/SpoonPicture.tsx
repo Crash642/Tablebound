@@ -21,7 +21,7 @@ const portraits: Record<string, string> = {
 const stills: Record<string, string> = {
   c1l33gather: 'dish', c2l33evening: 'event_house', c3l33air: 'salve',
   c4l33root: 'leaves', c4l33reach: 'fire', c5l33hide: 'blades', c5l33hold: 'pan',
-  c6l33rule: 'event_hill', c6l33hunt: 'event_hill', c6l33stop: 'dish', c6l33needle: 'needle',
+  c6l33rule: 'event_hill', c6l33hunt: 'event_hill', c6l33sharp: 'dish', c6l33pin: 'needle',
   c8l33chain: 'knot', c8l33shade: 'chain', c8l33exit: 'loose', c9l33stay: 'event_home',
   c9l33leave: 'event_road', c9l33live: 'mother',
   c1l0015: 'event_fair', c2l0137: 'event_house', c3l0345: 'event_below', c4l0461: 'event_wood',
@@ -31,7 +31,7 @@ const stills: Record<string, string> = {
 };
 const moving: Record<string, string> = {
   c5l33loss: signal, c6l33shoe: shoe, c6l33false: shoe, c6l33rim: mirror,
-  c6l33show: mirror, c6l33pin: mirror, c9l33stay: breakfast,
+  c6l33show: oath, c9l33stay: breakfast,
   c2l0323: light, c3l0395: lid, c3l0439: flight, c6l1011: oath, c6l1023: oath,
   c6l1027: oath, c8l1505: sluice, c8l1543: release,
 };

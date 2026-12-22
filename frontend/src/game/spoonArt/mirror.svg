@@ -20,18 +20,21 @@
    <path d="M107 108Q125 78 166 76M187 185Q279 201 329 154M104 133Q129 112 168 114"/>
   </g>
   <style>@media (prefers-reduced-motion:no-preference){
-    .fracture{animation:crack .36s 2.55s backwards}
+    .fracture{animation:crack .36s 3.18s backwards}
     @keyframes crack{from{opacity:0;transform:translateY(-4px)}to{opacity:1}}
-    .star{animation:glow 2.35s 2.88s infinite alternate}
+    .knife{animation:crack .45s 7.95s backwards}
+    .star{animation:glow 1.5s 8.36s infinite alternate}
     @keyframes glow{to{opacity:.35}}
   }</style>
   <g class="fracture">
    <path d="M265 50L206 111L236 122L183 157L200 170L160 190L211 171L200 159L258 118L222 106Z" fill="#141229" stroke="#dcffff" stroke-width="3"/>
    <path d="M221 101L166 100L154 88L128 83M220 147L249 155L254 177L300 186" fill="none" stroke="#adf2ff" stroke-width="4"/>
+   <g class="knife">
    <path d="M392 19L323 65L336 85L406 43Z" fill="#722f26" stroke="#301824" stroke-width="5"/>
    <path d="M327 62L230 151Q299 125 349 90Z" fill="#f9ffef" stroke="#14273c" stroke-width="3"/>
    <path d="M310 57L348 103" stroke="#e3a246" stroke-width="11"/>
    <path class="star" d="M280 75L287 109L324 111L289 118L284 145L276 118L243 112L275 106Z" fill="white"/>
+   </g>
   </g>
  </g>
 </svg>
