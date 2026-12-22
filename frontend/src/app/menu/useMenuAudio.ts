@@ -1,21 +1,20 @@
 /**
- * D0: the menu's quiet ambience under the general «Музыка» volume (no separate slider). No licensed track
- * ships with the app: this is an honest slot — when the owner puts a file at `/audio/menu-ambient.ogg`
- * (frontend/public/audio, outside Git) it loops at master × music; otherwise nothing plays and nothing is
- * faked. The audio stops when the menu unmounts (no leak into the game screens).
+ * The mounted book ↔ the one owner of the menu's sound (menuSound.ts). The hook only says «on screen», passes on the
+ * live settings and the window's visibility, and reports the owner's optional track as `data-menu-audio`.
  *
- * D0-10: mute / master / music act live — Settings (a modal over the mounted menu) publishes every change, also
- * while a slider is dragged; raising the volume from 0 starts the track, 0 or mute pauses it. The only request
- * besides the settings is the local presence probe of the slot (same origin, never external content); with no
- * file nothing else is requested and the state is `absent`, never `playing`.
+ * D0-10: no licensed music ships with the app. When the owner puts a file at `/audio/menu-ambient.ogg`
+ * (frontend/public/audio, outside Git) it loops at master × music; otherwise the state is `absent`, nothing is faked and
+ * nothing is asked from outside. Mute / master / music act live, also while a slider is dragged: 0 or mute pauses it,
+ * raising it from 0 starts it. The answers of the menu follow «Эффекты», the fire and the lake «Атмосфера».
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
+import { menuSound, type MenuSoundState, type MenuTrackState } from './menuSound';
+import { trackVolume, type MenuAudioSettings } from './soundRules';
 
-export const MENU_AUDIO_SLOT = '/audio/menu-ambient.ogg';
-
-export type MenuAudioState = 'checking' | 'absent' | 'playing' | 'blocked' | 'silent';
-
-export interface AudioSettings { master?: number; music?: number; muted?: boolean }
+export { MENU_AUDIO_SLOT, menuAudioPresent } from './menuSound';
+export type MenuAudioState = MenuTrackState;
+export type AudioSettings = MenuAudioSettings;
+export const menuVolume = trackVolume;
 
 const EVENT = 'tb-audio-settings';
 
@@ -24,104 +23,21 @@ export function publishAudio(a: AudioSettings): void {
   window.dispatchEvent(new CustomEvent<AudioSettings>(EVENT, { detail: a }));
 }
 
-export function menuVolume(a: AudioSettings): number {
-  return a.muted ? 0 : Math.max(0, Math.min(1, (a.master ?? 0.8) * (a.music ?? 0.6)));
-}
-
-export async function menuAudioPresent(signal?: AbortSignal): Promise<boolean> {
-  try {
-    // GET with a one-byte range (the SPA route has no HEAD); the fallback answers unknown paths with index.html,
-    // so only a real audio file counts
-    const r = await fetch(MENU_AUDIO_SLOT, { signal, cache: 'no-store', headers: { Range: 'bytes=0-0' } });
-    const ok = (r.ok || r.status === 206) && (r.headers.get('content-type') ?? '').startsWith('audio/');
-    void r.body?.cancel();
-    return ok;
-  } catch {
-    return false;
-  }
-}
-
-export function useMenuAudio(): MenuAudioState {
-  const [state, setState] = useState<MenuAudioState>('checking');
+export function useMenuAudio(): { track: MenuAudioState; sound: MenuSoundState } {
+  const track = useSyncExternalStore(menuSound.watch, menuSound.trackState);
+  const sound = useSyncExternalStore(menuSound.watch, menuSound.state);
   useEffect(() => {
-    const ctl = new AbortController();
-    let audio: HTMLAudioElement | null = null;
-    let present = false;
-    let current: AudioSettings = {};
-    let waiting = false;
-
-    // A browser may refuse playback until a user gesture. Which events count differs: a mouse press does,
-    // a finger touching an iPhone screen does not (its touchend / click do). Every listed event retries
-    // once; a refused retry re-arms the listeners, so the next event of the same tap can still start it.
-    const GESTURES = ['pointerdown', 'touchend', 'click', 'keydown'] as const;
-    const unlock = () => {
-      waiting = false;
-      for (const g of GESTURES) window.removeEventListener(g, unlock);
-      apply();
-    };
-    const waitForGesture = () => {
-      if (waiting) return;
-      waiting = true;
-      for (const g of GESTURES) window.addEventListener(g, unlock);
-    };
-    function apply() {
-      if (ctl.signal.aborted || !present) return;
-      const volume = menuVolume(current);
-      if (volume === 0) {
-        audio?.pause();
-        setState('silent');
-        return;
-      }
-      if (!audio) {
-        audio = new Audio(MENU_AUDIO_SLOT);
-        audio.loop = true;
-      }
-      audio.volume = volume;
-      if (!audio.paused) {
-        setState('playing');
-        return;
-      }
-      const a = audio;
-      a.play().then(() => {
-        if (!ctl.signal.aborted && audio === a && !a.paused) setState('playing');
-      }, () => {
-        if (ctl.signal.aborted) return;
-        setState('blocked');
-        waitForGesture();
-      });
-    }
-    const onChange = (e: Event) => {
-      current = { ...current, ...(e as CustomEvent<AudioSettings>).detail };
-      apply();
-    };
-    window.addEventListener(EVENT, onChange);
-
-    void (async () => {
-      if (!(await menuAudioPresent(ctl.signal))) {
-        if (!ctl.signal.aborted) setState('absent');
-        return;
-      }
-      try {
-        const r = await fetch('/api/settings', { signal: ctl.signal });
-        if (r.ok) current = { ...((await r.json()) as { audio?: AudioSettings }).audio ?? {}, ...current };
-      } catch {
-        /* defaults */
-      }
-      if (ctl.signal.aborted) return;
-      present = true;
-      apply();
-    })();
-
+    const onSettings = (e: Event) => menuSound.settings((e as CustomEvent<AudioSettings>).detail);
+    const onVisible = () => menuSound.visible(document.visibilityState !== 'hidden');
+    onVisible();
+    window.addEventListener(EVENT, onSettings);
+    document.addEventListener('visibilitychange', onVisible);
+    const leave = menuSound.attach();
     return () => {
-      ctl.abort();
-      window.removeEventListener(EVENT, onChange);
-      for (const g of GESTURES) window.removeEventListener(g, unlock);
-      if (audio) {
-        audio.pause();
-        audio.src = '';
-      }
-      audio = null;
+      leave();
+      window.removeEventListener(EVENT, onSettings);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, []);
-  return state;
+  return { track, sound };
 }

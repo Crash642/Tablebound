@@ -5,7 +5,8 @@
  * (305, 735). A narrow or portrait window (below) stacks the same elements instead. */
 
 .tb-book-menu { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; background: #0b1530; font-size: 16px; }
-.tb-book-backdrop { position: absolute; inset: -48px; background-size: cover; background-position: center; filter: blur(30px) brightness(.34) saturate(1.1); pointer-events: none; }
+/* the dark margins around the picture: blurred once in the file (light/backdrop.webp), never by the browser */
+.tb-book-backdrop { position: absolute; inset: -48px; background: var(--soft) center / cover; pointer-events: none; }
 
 .tb-book-stage {
   --u: 1cqw;
@@ -17,17 +18,6 @@
   font-family: Cambria, "Cambria Math", Georgia, "Times New Roman", serif;
 }
 .tb-book-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; pointer-events: none; }
-
-/* ---- the living light: a faint aurora breathing over the left sky, the fire's glow; nothing follows the cursor ---- */
-.tb-glow { position: absolute; left: 0; top: 0; width: 28.6%; height: 100%; overflow: hidden; pointer-events: none; }
-.tb-aurora { position: absolute; border-radius: 50%; mix-blend-mode: screen; filter: blur(calc(var(--u) * 1.6)); will-change: transform, opacity; }
-.tb-aurora.a1 { left: 2%; top: 3%; width: 82%; height: 34%; transform: rotate(-24deg); background: radial-gradient(closest-side, rgba(96, 255, 196, .34), rgba(60, 220, 180, .12) 60%, transparent); animation: tb-aur1 9s ease-in-out -3s infinite alternate; }
-.tb-aurora.a2 { left: -14%; top: 22%; width: 96%; height: 26%; transform: rotate(-12deg); background: radial-gradient(closest-side, rgba(80, 200, 255, .22), rgba(70, 255, 190, .1) 60%, transparent); animation: tb-aur2 13s ease-in-out -6s infinite alternate; }
-.tb-firelight { position: absolute; left: 63.8%; top: 78.1%; width: 26%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(255, 170, 80, .32), rgba(255, 120, 40, .1) 55%, transparent); animation: tb-fire 1.9s ease-in-out infinite alternate; }
-@keyframes tb-aur1 { from { transform: translateX(-7%) rotate(-24deg); opacity: .55; } to { transform: translateX(8%) rotate(-20deg); opacity: 1; } }
-@keyframes tb-aur2 { from { transform: translateX(6%) rotate(-12deg); opacity: .9; } to { transform: translateX(-7%) rotate(-15deg); opacity: .45; } }
-@keyframes tb-fire { 0% { opacity: .6; transform: translate(-50%, -50%) scale(.95); } 45% { opacity: .9; } 100% { opacity: .72; transform: translate(-50%, -50%) scale(1.05); } }
-@media (prefers-reduced-motion: reduce) { .tb-aurora, .tb-firelight { animation: none; } }
 
 /* ---- «TABLE / BOUND» ---- */
 .tb-book-logo { position: absolute; left: 3.4%; top: 8.6%; width: 25%; display: flex; flex-direction: column; align-items: center; color: #eef8f3; }
@@ -59,6 +49,8 @@
 .tb-page-title { margin: 0; max-width: 100%; font-size: calc(var(--u) * 2.85); font-weight: 600; line-height: 1.12; color: #15203f; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: none; }
 .tb-save .tb-page-title { -webkit-line-clamp: 1; }
+/* a name of up to some 25 letters («Ведьмы. Седьмая ложка») keeps its one line by being a little smaller, not by losing its end */
+.tb-save .tb-page-title[data-long] { font-size: calc(var(--u) * 2.3); padding: calc(var(--u) * .3) 0; }
 .tb-save .tb-where { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 .tb-page-rule { position: relative; flex: none; display: block; width: 62%; height: calc(var(--u) * 1); color: var(--gold); }
 .tb-page-rule::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: linear-gradient(90deg, transparent, var(--gold) 18%, var(--gold) 82%, transparent); }
@@ -82,7 +74,6 @@
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m12 1 2.2 8.8L23 12l-8.8 2.2L12 23l-2.2-8.8L1 12l8.8-2.2Z' fill='%23dfe5ee'/%3E%3C/svg%3E") center / calc(var(--u) * 1) no-repeat,
     linear-gradient(90deg, transparent, rgba(207, 213, 223, .55) 18%, rgba(207, 213, 223, .55) 82%, transparent) center / 100% 1px no-repeat; pointer-events: none; }
 .tb-book-cmd:hover:not(:disabled) { color: #fffaf0; text-shadow: 0 0 calc(var(--u) * 1) rgba(150, 255, 220, .55), 0 calc(var(--u) * .1) calc(var(--u) * .4) rgba(0, 0, 0, .6); }
-.tb-book-cmd:active:not(:disabled) { transform: translateY(1px); }
 .tb-book-cmd:focus-visible { outline: max(2px, calc(var(--u) * .16)) solid #f1d48f; outline-offset: calc(var(--u) * -.2); border-radius: calc(var(--u) * .4); }
 .tb-book-primary { width: 96%; align-self: center; margin-bottom: calc(var(--u) * .5); padding: calc(var(--u) * .9) calc(var(--u) * 1.1); font-size: calc(var(--u) * 2.75); color: #dcfbea;
   border: max(1px, calc(var(--u) * .1)) solid rgba(166, 232, 207, .85); outline: max(1px, calc(var(--u) * .06)) solid rgba(166, 232, 207, .45); outline-offset: calc(var(--u) * .3);
@@ -93,6 +84,9 @@
 .tb-book-primary:focus-visible { outline: max(2px, calc(var(--u) * .16)) solid #f1d48f; outline-offset: calc(var(--u) * .3); border-radius: 0; }
 .tb-book-minor { width: auto; align-self: center; padding: calc(var(--u) * .5) calc(var(--u) * 1); margin-bottom: calc(var(--u) * .6); font-size: calc(var(--u) * 1.6); color: #b9c1cf; }
 .tb-book-minor:disabled { opacity: .45; cursor: default; }
+/* the place of the first two commands while the saves are on their way */
+.tb-reserved { cursor: default; opacity: .4; }
+.tb-reserved.tb-book-minor { visibility: hidden; }
 .tb-book-hint { position: absolute; left: 0; right: 0; bottom: calc(var(--u) * -1.2); margin: 0; text-align: center; font-size: calc(var(--u) * 1.1); color: #cfd8e6; font-family: "Segoe UI", system-ui, sans-serif; }
 
 /* ---- full screen: the bare corner icon of the reference ---- */
@@ -106,10 +100,10 @@
 /* ---- a narrow or portrait window: the same elements stacked (the picture's proportions no longer fit) ---- */
 @media (max-aspect-ratio: 5/4), (max-width: 760px), (max-height: 380px) {
   .tb-book-menu { height: auto; min-height: 100vh; min-height: 100dvh; overflow: auto; }
-  .tb-book-backdrop { position: fixed; inset: 0; filter: brightness(.62); background-position: 0% 40%; }
+  .tb-book-backdrop { position: fixed; inset: 0; background: linear-gradient(rgba(0, 0, 0, .38), rgba(0, 0, 0, .38)), var(--art) 0% 40% / cover; }
   .tb-book-stage { --u: clamp(8.5px, 2.4vw, 11px); position: relative; left: auto; top: auto; transform: none; width: auto; max-width: 620px; aspect-ratio: auto; margin: 0 auto;
     container-type: normal; padding: 22px 16px 84px; display: flex; flex-direction: column; gap: 18px; }
-  .tb-book-art, .tb-glow { display: none; }
+  .tb-book-art { display: none; }
   .tb-book-logo { position: static; width: auto; }
   .tb-logo-text { font-size: clamp(40px, 13vw, 64px); }
   .tb-logo-rule { width: min(70%, 320px); height: 14px; margin-top: 8px; }
@@ -118,7 +112,7 @@
   .tb-page-light { padding: 18px 18px 16px; border-radius: 6px; background: linear-gradient(180deg, #f1e8d4, #e6d9bd); box-shadow: inset 0 0 0 1px #b99c63, inset 0 0 0 5px #f1e8d4, inset 0 0 0 6px #c9ad74, 0 10px 34px #0009; font-size: max(15px, calc(var(--u) * 1.32)); }
   .tb-save, .tb-empty { height: auto; gap: 7px; }
   .tb-page-picture { flex: none; width: 100%; height: clamp(140px, 38vw, 220px); margin: 4px 0 8px; padding: 3px; border-width: 1px; box-shadow: 0 0 0 3px #efe5cf, 0 0 0 4px rgba(154, 122, 66, .55); }
-  .tb-page-title { font-size: max(24px, calc(var(--u) * 2.55)); }
+  .tb-page-title, .tb-save .tb-page-title[data-long] { font-size: max(24px, calc(var(--u) * 2.55)); }
   .tb-page-rule { height: 12px; }
   .tb-page-rule svg { width: 12px; height: 12px; }
   .tb-page-text { font-size: max(15px, calc(var(--u) * 1.22)); -webkit-line-clamp: 6; }

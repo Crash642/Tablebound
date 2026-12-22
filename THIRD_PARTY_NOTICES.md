@@ -88,6 +88,8 @@ Python and Node.js themselves are required at runtime and are distributed under 
 | `frontend/src/app/menu/menu-book.webp`, `menu-book-small.webp` | **Temporary, pending the owner's manual acceptance.** The owner's clean base of the chosen D0 «Northern Lights» main menu (menu-blank.png supplied with the 0.3.2 task, no text baked in), re-encoded to WebP at 1671 px and 1120 px; all words and controls are live UI laid over it | Supplied by the project owner for Tablebound; same terms as `tablebound-cover.jpg` |
 | `frontend/src/app/menu/menu-empty-cover.webp` | A crop of `assets/branding/tablebound-cover.jpg` (right of the baked-in title) used as the empty-menu illustration; temporary like the base above | As `tablebound-cover.jpg` |
 | `frontend/src/app/menu/menu-cover-north.webp` | A crop (440×304, the aurora over the snowy ridge, no figures, no book) of the same owner's base `menu-blank.png`, used as the neutral framed picture of the menu's light page when a save has no assigned illustration (0.3.2); temporary like the base above | As `menu-book.webp` |
+| `frontend/src/app/menu/sound/*.ogg` (the greeting, the answers, the fire and the lake of the main menu) | Original procedural synthesis for Tablebound: written and rendered offline on the CPU (NumPy) by the project's own generator, with fixed seeds; no recordings, no samples, no generative model. Encoded with FFmpeg/libopus, which is not shipped | MIT, as part of Tablebound |
+| `frontend/src/app/menu/light/*.webp` | Computed from `menu-book.webp` and nothing else: light maps (only the added light of the campfire and of the aurora) and `backdrop.webp`, the same picture blurred for the margins around it | As `menu-book.webp` |
 | Built-in campaign data, maps and core content (`backend/content/`, subject to the media exceptions below) | Written and generated for this project | MIT, as part of Tablebound |
 | `tools/llm/sources/gogol_propavshaya_gramota.txt` | N. V. Gogol, «Пропавшая грамота» (1831), text from ru.wikisource.org | Public domain (author died 1852) |
 | `tools/llm/sources/howard_shadow_kingdom.txt` | Robert E. Howard, «The Shadow Kingdom» (Weird Tales, 1929), text from Project Gutenberg eBook #70830 with the Gutenberg header and licence removed | Public domain (U.S. copyright not renewed; author died 1936) |
@@ -101,7 +103,7 @@ Python and Node.js themselves are required at runtime and are distributed under 
 
 Per-file credits and hashes are in each campaign’s `media/asset_manifest.json`. The application includes rendered media only. No model weights are distributed. The Windows package includes the original Silero tracks for «Царство теней». The noncommercial restriction on these tracks applies to their redistribution in the package as well.
 
-The UI uses system fonts. The optional menu ambience file (`frontend/public/audio/menu-ambient.ogg`) is local and outside Git.
+The UI uses system fonts. The optional menu music file (`frontend/public/audio/menu-ambient.ogg`) is local and outside Git; the program neither contains nor needs it.
 
 ## Reference projects (studied, not included)
 

@@ -63,7 +63,7 @@ function SettingsTabs({ tab }: { tab: 'general' | 'game' | 'sound' }) {
   return <LoadState value={loaded} testId="settings">{(s) => <SettingsForm initial={s} tab={tab} />}</LoadState>;
 }
 
-function Row({ label, hint, children, htmlFor }: { label: string; hint?: string; children: ReactNode; htmlFor?: string }) {
+function Row({ label, hint, children, htmlFor }: { label: string; hint?: ReactNode; children: ReactNode; htmlFor?: string }) {
   return (
     <div className="tb-set-row">
       <label className="tb-set-label" htmlFor={htmlFor}>{label}{hint && <small>{hint}</small>}</label>
@@ -128,10 +128,13 @@ function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' |
     if (save) void put(next);
     else setS(next);
   };
-  const vol = (k: 'master' | 'music' | 'sfx' | 'voice') => {
+  const vol = (k: 'master' | 'music' | 'ambience' | 'sfx' | 'voice') => {
     const value = Math.round((s.audio[k] ?? 0.8) * 100);
+    // the menu's own fire, lake and answers are part of «Атмосфера» and «Эффекты»; the optional track is «Музыка»
+    const track = menuAudio.data === undefined ? t('common.loading') : t(menuAudio.data ? 'settings.audio.menu_track_on' : 'settings.audio.menu_track_off', { path: MENU_AUDIO_SLOT });
+    const hint = k === 'music' ? <span data-testid="menu-audio-slot">{track}</span> : k === 'master' ? undefined : t(`settings.audio.${k}_hint`);
     return (
-      <Row key={k} label={t(`settings.audio.${k}`)} hint={k === 'music' ? t('settings.audio.music_hint') : k === 'voice' ? t('settings.audio.voice_hint') : undefined} htmlFor={`vol-${k}`}>
+      <Row key={k} label={t(`settings.audio.${k}`)} hint={hint} htmlFor={`vol-${k}`}>
         <div className="tb-range">
           <input id={`vol-${k}`} type="range" min={0} max={100} value={value} data-testid={`vol-${k}`}
             onChange={(e) => setS(audioInput({ ...s.audio, [k]: Number(e.target.value) / 100 }))}
@@ -194,7 +197,7 @@ function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' |
       {tab === 'sound' && (
         <>
           <p className="tb-hint">{t('settings.audio_hint')}</p>
-          {(['master', 'music', 'sfx', 'voice'] as const).map(vol)}
+          {(['master', 'music', 'ambience', 'sfx', 'voice'] as const).map(vol)}
           <Row label={t('settings.audio.muted')}>
             <label className="toggle"><input type="checkbox" checked={s.audio.muted} onChange={(e) => void put(audioInput({ ...s.audio, muted: e.target.checked }))} data-testid="audio-muted" /> {t('settings.audio.muted_on')}</label>
           </Row>
@@ -207,9 +210,6 @@ function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' |
               <option value="game_window">{t('settings.audio.output.game_window')}</option>
               <option value="projector_window">{t('settings.audio.output.projector_window')}</option>
             </select>
-          </Row>
-          <Row label={t('settings.audio.menu_track')}>
-            <span className="tb-hint" data-testid="menu-audio-slot">{menuAudio.data === undefined ? t('common.loading') : menuAudio.data ? t('settings.audio.menu_track_on', { path: MENU_AUDIO_SLOT }) : t('settings.audio.menu_track_off', { path: MENU_AUDIO_SLOT })}</span>
           </Row>
         </>
       )}

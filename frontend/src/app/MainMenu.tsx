@@ -9,35 +9,47 @@
  *   DESCRIPTION, location, every hero with their class, date and time; with no save, an invitation with the
  *   project's cover art;
  * - the dark page: «Продолжить игру», «Другие сохранения», «Начать игру», «Мастерская», «Настройки», «Выход».
- * The book is open from the start (no opening animation, no parallax, nothing follows the cursor); only a faint
- * aurora glow and the fire's light breathe, and reduced motion stills them. The whole composition is one stage with
- * the picture's proportions, scaled as a unit (text in container units), so nothing slides off a page; a narrow or
- * portrait window gets an honest stacked layout instead.
+ * The book is open from the start (no opening animation, no parallax, nothing follows the cursor). Its life is light
+ * and sound: the aurora and the campfire breathe, the commands answer a press (menu/MenuLight.tsx, menu/answers.ts,
+ * menu/menuSound.ts), and reduced motion stills all of it. The whole composition is one stage with the picture's
+ * proportions, scaled as a unit (text in container units), so nothing slides off a page; a narrow or portrait window
+ * gets an honest stacked layout instead.
  *
  * 0.3.2 (owner's remark 2): ONE book. Root renders MenuHost once; the route components (`/start`, `/settings`, the
  * lobby, notices) render `<MainMenu modal=…/>`, which only claims the book and puts its step window into the book's
  * slot. So a step opening or closing never remounts the book, and its data (menuData.ts) is the last consistent
  * pair: no «Загрузка…» frame, no dark page without «Продолжить», no restarted glow or menu sound between clicks.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { type LaunchItem, type SaveSummary } from '../api/v2';
 import { imageSrc } from '../game/api';
 import { getLanguage, useT } from '../i18n';
 import { useLibraryIndex } from '../workshop/libraryIndex';
 import { exitFullscreen, useFullscreen } from './fullscreen';
+import { bindAnswers, enterMenu } from './menu/answers';
 import { CoverArt } from './menu/art';
-import { claimMenu, refreshMenuData, releaseMenu, setMenuSlot, useMenuData, useMenuHost } from './menu/menuData';
+import { claimMenu, expectsSaves, refreshMenuData, releaseMenu, setMenuSlot, useMenuData, useMenuHost } from './menu/menuData';
+import { Command, MenuLight, Northern, RuleGleam } from './menu/MenuLight';
 import { Modal } from './menu/Modal';
+import { REPORTED, usePictureShown, watchPicture } from './menu/picture';
+import { entersDirectly } from './menu/soundRules';
 import { useMenuAudio } from './menu/useMenuAudio';
+import { MENU_VARIANT } from './menu/variant';
+import { setLeavingLayer, useWindowOpen } from './menu/windows';
 import { linkTo, navigate, useRoute } from './router';
 import { isMissing } from './ui';
 import bookArt from './menu/menu-book.webp';
 import bookArtSmall from './menu/menu-book-small.webp';
 import northArt from './menu/menu-cover-north.webp';
 import emptyArt from './menu/menu-empty-cover.webp';
+import backdropArt from './menu/light/backdrop.webp';
 import './menu/menu.css';
 import './menu/book.css';
+import './menu/light.css';
+
+/** What lies around the picture: its blurred margins, and the picture itself for the stacked layout (book.css). */
+const MARGINS = { '--soft': `url(${backdropArt})`, '--art': `url(${bookArtSmall})` } as CSSProperties;
 
 interface PyWebview { api?: { quit?: () => unknown } }
 type T = ReturnType<typeof useT>;
@@ -116,6 +128,12 @@ function MenuBook({ stepOpen }: { stepOpen: boolean }) {
   const last = list[0];
   const showSaves = route.path === '/' && route.query.get('saves') === 'all';
   const modalOpen = stepOpen || showSaves;
+  const windowOpen = useWindowOpen();
+  const root = useRef<HTMLDivElement>(null), art = useRef<HTMLImageElement>(null);
+  useEffect(() => bindAnswers(root.current!), []);
+  // first the picture, then its life: the light is mounted when the book is really on the screen
+  useEffect(() => watchPicture(art.current!), []);
+  const lit = usePictureShown();
 
   const exit = () => {
     const pw = (window as unknown as { pywebview?: PyWebview }).pywebview;
@@ -140,6 +158,9 @@ function MenuBook({ stepOpen }: { stepOpen: boolean }) {
   const loading = data.status === 'initial';
   const empty = data.status === 'ready' && !last;
   const unreadable = data.status === 'error' && !isMissing(data.error);
+  // before the saves answer (and when they cannot be read) the rows of «Continue» keep their place if there were saves
+  // the last time, so the four commands that already work never move under the pointer
+  const [reserve] = useState(expectsSaves);
   const [brandA, brandB] = splitLogo(t('menu.logo'));
   const item = last ? data.catalog?.find((i) => i.campaign_id === last.campaign_id) : undefined;
   // the first command takes the focus once the page knows what it holds; a closed step returns the focus to the
@@ -150,24 +171,23 @@ function MenuBook({ stepOpen }: { stepOpen: boolean }) {
     const a = document.activeElement;
     if (!a || a === document.body || !document.contains(a)) firstRef.current?.focus({ preventScroll: true });
   }, [loading, modalOpen, last?.playthrough_id]);
+  // the greeting of the first entry: over the bare book, as soon as the main command is known
+  const bare = route.path === '/' && !modalOpen;
+  useEffect(() => (bare ? enterMenu(root.current!, !loading) : undefined), [bare, loading]);
 
   return (
-    <div className={`tb-menu tb-book-menu${empty ? ' tb-menu-empty' : ''}`} data-testid="main-menu" data-menu-audio={audio}
-      data-menu-state={data.status}>
-      <div className="tb-book-backdrop" aria-hidden="true" style={{ backgroundImage: `url(${bookArtSmall})` }} />
+    <div ref={root} className={`tb-menu tb-book-menu${empty ? ' tb-menu-empty' : ''}`} data-testid="main-menu" data-menu-audio={audio.track}
+      data-menu-sound={audio.sound} data-menu-state={data.status} data-variant={MENU_VARIANT} data-still={windowOpen ? '' : undefined}>
+      <div className="tb-book-backdrop" aria-hidden="true" style={MARGINS} />
       <div className="tb-book-stage" inert={modalOpen ? true : undefined}>
-        <img className="tb-book-art" src={bookArt} srcSet={`${bookArtSmall} 1120w, ${bookArt} 1671w`}
+        <img ref={art} {...REPORTED} className="tb-book-art" fetchPriority="high" src={bookArt} srcSet={`${bookArtSmall} 1120w, ${bookArt} 1671w`}
           sizes="min(100vw, 177.6vh)" alt="" aria-hidden="true" draggable={false} />
-        <div className="tb-glow" aria-hidden="true">
-          <span className="tb-aurora a1" />
-          <span className="tb-aurora a2" />
-          <span className="tb-firelight" />
-        </div>
+        {lit && <MenuLight />}
         <header className="tb-book-logo">
           <h1 id="menu-title" className="tb-logo-text" aria-label={t('menu.logo')}>
             <span aria-hidden="true">{brandA}</span>{brandB && <span aria-hidden="true">{brandB}</span>}
           </h1>
-          <span className="tb-logo-rule" aria-hidden="true"><Star /></span>
+          <span className="tb-logo-rule" aria-hidden="true"><Star /><RuleGleam /></span>
           <span className="tb-sr">{t('menu.scene_label')}</span>
         </header>
 
@@ -187,25 +207,26 @@ function MenuBook({ stepOpen }: { stepOpen: boolean }) {
 
         <main className="tb-page tb-page-dark" aria-labelledby="menu-title">
           <nav className="tb-menu-col tb-menu-nav" aria-label={t('menu.nav')} onKeyDown={moveFocus}>
+            {!last && !empty && reserve && <Reserved />}
             {last && (
               <>
-                <button type="button" className="tb-book-cmd tb-book-primary" data-testid="continue"
+                <button type="button" className="tb-book-cmd tb-book-primary" data-testid="continue" data-menu-launch={launches(last, item)}
                   ref={(el) => { firstRef.current = el; }} onClick={() => continueSave(last)}>
-                  <span>{t(last.progress?.outcome ? 'menu.view_ending' : 'menu.continue')}</span>
+                  <Command>{t(last.progress?.outcome ? 'menu.view_ending' : 'menu.continue')}</Command>
                 </button>
                 <button type="button" className="tb-book-cmd tb-book-minor" data-testid="other-saves" disabled={list.length < 2}
                   title={list.length < 2 ? t('menu.no_other_saves') : undefined} onClick={() => navigate('/?saves=all')}>
-                  <span>{t('menu.other_saves_btn')}</span>
+                  <Command>{t('menu.other_saves_btn')}</Command>
                 </button>
               </>
             )}
             <a className={`tb-book-cmd${empty ? ' tb-book-primary' : ''}`} href="/start" onClick={linkTo('/start')} data-testid="menu-start"
               ref={(el) => { if (!last) firstRef.current = el; }}>
-              <span>{t('menu.start')}</span>
+              <Command>{t('menu.start')}</Command>
             </a>
-            <a className="tb-book-cmd" href="/workshop" onClick={linkTo('/workshop')} data-testid="menu-workshop"><span>{t('menu.workshop')}</span></a>
-            <a className="tb-book-cmd" href="/settings" onClick={linkTo('/settings')} data-testid="menu-settings"><span>{t('menu.settings')}</span></a>
-            <button type="button" className="tb-book-cmd" onClick={exit} data-testid="menu-exit"><span>{t('menu.exit')}</span></button>
+            <a className="tb-book-cmd" href="/workshop" onClick={linkTo('/workshop')} data-testid="menu-workshop"><Command>{t('menu.workshop')}</Command></a>
+            <a className="tb-book-cmd" href="/settings" onClick={linkTo('/settings')} data-testid="menu-settings"><Command>{t('menu.settings')}</Command></a>
+            <button type="button" className="tb-book-cmd" onClick={exit} data-testid="menu-exit"><Command>{t('menu.exit')}</Command></button>
           </nav>
           {exitHint && <p className="tb-book-hint" role="status">{t('menu.exit_hint')}</p>}
         </main>
@@ -218,12 +239,26 @@ function MenuBook({ stepOpen }: { stepOpen: boolean }) {
           </button>
         )}
       </div>
+      <div className="tb-dim" aria-hidden="true" data-on={windowOpen ? '' : undefined} />
+      <Northern />
+      <div ref={setLeavingLayer} className="tb-leaving-layer" aria-hidden="true" />
       {showSaves && !stepOpen && <SavesModal list={list} catalog={data.catalog} />}
       {/* the step windows of the routes (portals of MainMenu) */}
       <div ref={setMenuSlot} className="tb-menu-slot" data-testid="menu-slot" />
     </div>
   );
 }
+
+/** The place of «Continue» and «Other saves» while the saves are on their way: the frame alone, no text, no command. */
+const Reserved = () => (
+  <>
+    <span className="tb-book-cmd tb-book-primary tb-reserved" aria-hidden="true"><span>{'\u00a0'}</span></span>
+    <span className="tb-book-cmd tb-book-minor tb-reserved" aria-hidden="true"><span>{'\u00a0'}</span></span>
+  </>
+);
+
+/** «Continue» of this save enters the game at once (else it first asks who controls the heroes in a window). */
+const launches = (s: SaveSummary, item: LaunchItem | undefined) => (entersDirectly(s, item?.modes) ? '' : undefined);
 
 /** «TABLE BOUND» → «TABLE» / «BOUND», the two lines of the reference logo. */
 function splitLogo(text: string): [string, string] {
@@ -265,7 +300,7 @@ function LastSave({ s, item }: { s: SaveSummary; item?: LaunchItem }) {
   return (
     <div className="tb-save" data-testid="last-save">
       <BookPicture image={s.image} />
-      <h2 className="tb-page-title" title={s.campaign_name}>{s.campaign_name}</h2>
+      <h2 className="tb-page-title" title={s.campaign_name} data-long={(s.campaign_name?.length ?? 0) > 17 ? '' : undefined}>{s.campaign_name}</h2>
       <PageRule />
       {item?.premise && <p className="tb-page-text tb-premise" data-testid="last-save-premise" title={item.premise}>{item.premise}</p>}
       {where && <p className="tb-page-line tb-where" data-testid="last-save-where" title={where}>{where}</p>}
@@ -304,7 +339,7 @@ function SavesModal({ list, catalog }: { list: SaveSummary[]; catalog?: LaunchIt
                 {item?.premise && <div className="tb-hint clamp">{item.premise}</div>}
                 {where && <p className="tb-save-progress">{where}</p>}
               </div>
-              <button className="tb-btn primary" onClick={() => continueSave(s)} data-testid="save-continue">{t(s.progress?.outcome ? 'menu.view_ending' : 'menu.continue')}</button>
+              <button className="tb-btn primary" onClick={() => continueSave(s)} data-testid="save-continue" data-menu-launch={launches(s, item)}>{t(s.progress?.outcome ? 'menu.view_ending' : 'menu.continue')}</button>
             </li>
           );
         })}

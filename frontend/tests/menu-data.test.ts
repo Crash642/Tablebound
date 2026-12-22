@@ -91,8 +91,8 @@ describe('menu data store', () => {
 });
 
 describe('menu window styles stay scoped (0.3.2 owner\'s remark 3)', () => {
-  it('every rule of menu.css and book.css names a menu class (or the reduced-motion root switch), never a bare element', () => {
-    for (const f of ['menu.css', 'book.css']) {
+  it('every rule of menu.css, book.css and light.css names a menu class (or the reduced-motion root switch), never a bare element', () => {
+    for (const f of ['menu.css', 'book.css', 'light.css']) {
       const css = readFileSync(new URL(`../src/app/menu/${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
       const selectors = [...css.matchAll(/([^{}@;]+)\{/g)].map((m) => m[1].trim())
         .filter((s) => s && !/^(from|to|\d+%)/.test(s) && !s.startsWith('@'));

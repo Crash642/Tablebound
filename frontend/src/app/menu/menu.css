@@ -54,7 +54,8 @@
 .tb-save-row:hover { border-color: var(--tb-accent-2); background: #1f2f5a; }
 .tb-save-row strong { font-size: 18px; }
 .tb-save-row .tb-hint { font-size: 15px; line-height: 1.35; margin-top: 3px; }
-.tb-save-thumb { width: 120px; flex: none; aspect-ratio: 16 / 10; border-radius: 12px; }
+/* named with its row: a campaign's own picture is also a .tb-cover-img, which is as wide as its card */
+.tb-save-row .tb-save-thumb { width: 120px; flex: none; aspect-ratio: 16 / 10; border-radius: 12px; }
 
 /* ---- modal (the reference dialog: dimmed menu behind, no blur) ---- */
 .tb-modal-back { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 21px 24px; background: rgba(3, 7, 19, .74); color: var(--tb-text); font-size: 18px; animation: tb-fade .17s ease-out; }
@@ -228,7 +229,9 @@
   .tb-set { padding: 13px; }
   .tb-set-row { flex-direction: column; align-items: stretch; }
   .tb-set-row > div { justify-content: flex-start; }
-  .tb-save-thumb { width: 80px; }
+  .tb-save-row .tb-save-thumb { width: 80px; }
+  .tb-save-row { flex-wrap: wrap; }
+  .tb-save-row > .tb-btn { flex: 1 0 100%; }                                 /* under the words: beside them it would leave the window */
 }
 
 /* D1-06: who controls the heroes of a saved game */

@@ -52,6 +52,7 @@ export function refreshMenuData(): Promise<void> {
     const next: MenuData = { ...data, refreshing: false };
     if (s.status === 'fulfilled') {
       next.saves = s.value;
+      remember(s.value);
       next.error = undefined;
       next.status = 'ready';
     } else {
@@ -71,6 +72,19 @@ export function refreshMenuData(): Promise<void> {
 /** The current pair, as the hook reads it. */
 export function menuDataSnapshot(): MenuData {
   return data;
+}
+
+/**
+ * Did the menu show saves the last time? A cookie, because the desktop program's page has another port (another local
+ * storage) at every start and cookies do not look at the port. It only keeps the place of two rows for the first
+ * milliseconds; a wrong or missing hint costs one move of the commands, as before.
+ */
+const HINT = 'tb_menu_saves';
+export function expectsSaves(): boolean {
+  return typeof document !== 'undefined' && document.cookie.split('; ').includes(`${HINT}=1`);
+}
+function remember(saves: SaveSummary[]) {
+  if (typeof document !== 'undefined') document.cookie = `${HINT}=${saves.length ? 1 : 0}; path=/; max-age=31536000; SameSite=Strict`;
 }
 
 export function useMenuData(): MenuData {
@@ -116,6 +130,14 @@ export function setMenuSlot(el: HTMLElement | null): void {
 /** Is the book on screen right now (a game page opened from it keeps it while it loads). */
 export function menuShown(): boolean {
   return host.shown;
+}
+/** Does a route hold the book for a step: its window, or the loading veil before the next window (windows.ts). */
+export function stepClaimed(): boolean {
+  return host.modal;
+}
+export function onClaims(f: () => void): () => void {
+  hostListeners.add(f);
+  return () => hostListeners.delete(f);
 }
 
 export function useMenuHost(): HostState {

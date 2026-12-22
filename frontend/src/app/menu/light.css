@@ -1,0 +1,147 @@
+/* The living light of the menu (MenuLight.tsx). All places are percent of the picture 1671×941; the maps carry only added
+ * light, so `opacity` is the brightness of the fire. Everything idle changes on one grid of 0.12 s (steps), which keeps
+ * a menu left open for an evening at about 8 redraws a second; no filter, no blend mode, no canvas, no video. */
+
+/* two whole books over each other would cost a layer each: .tb-glow is only a box */
+.tb-glow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; animation: tb-lit .6s ease-out; }
+@keyframes tb-lit { from { opacity: 0; } }
+.tb-glow span, .tb-glow i { position: absolute; display: block; background-size: 100% 100%; background-repeat: no-repeat; }
+
+/* ---- the aurora: two soft windows glide over a still map, the light moves along the curtains ---- */
+.tb-sky { position: absolute; left: 0; top: 0; width: 28.845%; height: 76.514%; overflow: hidden; }
+.tb-aurora { top: 0; left: 0; width: 60%; height: 100%; overflow: hidden; opacity: 0; will-change: transform;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 42%, #000 58%, transparent); mask-image: linear-gradient(90deg, transparent, #000 42%, #000 58%, transparent); }
+.tb-drift { left: 0; top: 0; width: 166.667%; height: 100%; will-change: transform; }
+.tb-aurora.a1 { opacity: .95; animation: tb-aur1 31.2s steps(130) -8.4s infinite alternate; }
+.tb-aurora.a1 .tb-drift { animation: tb-aur1i 31.2s steps(130) -8.4s infinite alternate; }
+.tb-aurora.a2 { opacity: .7; animation: tb-aur2 44.4s steps(185) -30s infinite alternate; }
+.tb-aurora.a2 .tb-drift { animation: tb-aur2i 44.4s steps(185) -30s infinite alternate; }
+@keyframes tb-aur1 { from { transform: translateX(-52%); } to { transform: translateX(104%); } }
+@keyframes tb-aur1i { from { transform: translateX(31.2%); } to { transform: translateX(-62.4%); } }
+@keyframes tb-aur2 { from { transform: translateX(112%); } to { transform: translateX(-46%); } }
+@keyframes tb-aur2i { from { transform: translateX(-67.2%); } to { transform: translateX(27.6%); } }
+
+/* ---- the campfire: quick small flames, slower light on the stones and on the edge of the book ---- */
+.tb-firelight, .tb-swell { left: 0; top: 59.512%; width: 56.254%; height: 40.489%; }
+.tb-flames { left: 7.780%; top: 57.917%; width: 20.946%; height: 36.132%; }
+.tb-firelight { opacity: .42; will-change: opacity; animation: tb-ground 7.08s step-end infinite; }
+.tb-flames { opacity: .5; will-change: opacity; animation: tb-flames 4.92s step-end infinite; }
+/* 41 steps of 0.12 s and 59 steps of 0.12 s: together the pattern returns after 290 s (light_rhythm.py) */
+@keyframes tb-flames { 0% { opacity: .70; } 2.439% { opacity: .56; } 4.878% { opacity: .41; } 7.317% { opacity: .43; } 14.63% { opacity: .45; } 17.07% { opacity: .43; } 19.51% { opacity: .35; } 24.39% { opacity: .40; } 31.71% { opacity: .52; } 34.15% { opacity: .48; } 43.9% { opacity: .39; } 46.34% { opacity: .51; } 53.66% { opacity: .67; } 56.1% { opacity: .72; } 58.54% { opacity: .66; } 60.98% { opacity: .60; } 63.41% { opacity: .57; } 68.29% { opacity: .65; } 70.73% { opacity: .54; } 73.17% { opacity: .51; } 78.05% { opacity: .45; } 80.49% { opacity: .41; } 85.37% { opacity: .44; } 87.8% { opacity: .51; } 90.24% { opacity: .59; } 95.12% { opacity: .71; } }
+@keyframes tb-ground { 0% { opacity: .43; } 8.475% { opacity: .37; } 11.86% { opacity: .25; } 15.25% { opacity: .29; } 16.95% { opacity: .32; } 18.64% { opacity: .34; } 35.59% { opacity: .46; } 38.98% { opacity: .44; } 42.37% { opacity: .50; } 44.07% { opacity: .52; } 50.85% { opacity: .44; } 52.54% { opacity: .40; } 54.24% { opacity: .44; } 55.93% { opacity: .47; } 62.71% { opacity: .54; } 64.41% { opacity: .51; } 67.8% { opacity: .44; } 72.88% { opacity: .41; } 81.36% { opacity: .46; } 84.75% { opacity: .50; } 88.14% { opacity: .47; } 91.53% { opacity: .52; } 93.22% { opacity: .56; } }
+
+/* ---- 1–3 sparks, rarely; each rests for most of its cycle and is gone at y ≈ 62 % (the letters end at 37 %) ---- */
+.tb-spark { left: 18.1%; top: 75.6%; width: .2%; aspect-ratio: 1; border-radius: 50%; opacity: 0; background: radial-gradient(circle, #fff0c8, #ffb45a 45%, rgba(255, 120, 40, 0) 72%); }
+.tb-spark.s1 { animation: tb-spark1 17s linear 3.1s infinite; }
+.tb-spark.s2 { left: 18.7%; width: .16%; animation: tb-spark2 23s linear 9.7s infinite; }
+.tb-spark.s3 { left: 17.7%; width: .18%; animation: tb-spark3 31s linear 5.2s infinite; }
+@keyframes tb-spark1 { 0% { opacity: 0; transform: none; } 1% { opacity: .95; } 4% { opacity: .8; transform: translate(310%, -1500%); } 7% { opacity: .5; transform: translate(80%, -2900%); } 9.5%, 100% { opacity: 0; transform: translate(420%, -3900%); } }
+@keyframes tb-spark2 { 0% { opacity: 0; transform: none; } 0.8% { opacity: .9; } 3% { opacity: .75; transform: translate(-260%, -1900%); } 5.6%, 100% { opacity: 0; transform: translate(120%, -3700%); } }
+@keyframes tb-spark3 { 0% { opacity: 0; transform: none; } 0.6% { opacity: 1; } 2.4% { opacity: .85; transform: translate(420%, -1300%); } 4.2% { opacity: .5; transform: translate(260%, -2700%); } 6%, 100% { opacity: 0; transform: translate(700%, -4300%); } }
+
+/* under a window the fire rests: nothing to redraw behind the dim. The layers are named one by one: a universal selector
+ * here would restyle the whole menu with every window */
+.tb-menu[data-still] :is(.tb-aurora, .tb-drift, .tb-firelight, .tb-flames, .tb-spark) { animation-play-state: paused; }
+
+/* ---- the first entry: fire → star → the frame of the main command, 0.9 s, once per launch ---- */
+.tb-menu { --tb-gleam: 255, 224, 158; --tb-touch: 255, 182, 92; }
+.tb-menu[data-variant='b'] { --tb-gleam: 196, 230, 255; --tb-touch: 120, 196, 255; }
+.tb-swell, .tb-gleam, .tb-flare { opacity: 0; pointer-events: none; }
+.tb-gleam, .tb-flare { position: absolute; display: block; }
+.tb-gleam { left: 0; top: 50%; width: 34%; height: max(2px, calc(var(--u) * .14)); margin-top: calc(max(2px, var(--u) * .14) / -2); border-radius: 50%; background: linear-gradient(90deg, transparent, rgb(var(--tb-gleam)) 55%, #fffdf6 72%, transparent); }
+.tb-flare { left: 50%; top: 50%; width: calc(var(--u) * 5.2); height: calc(var(--u) * 5.2); margin: calc(var(--u) * -2.6) 0 0 calc(var(--u) * -2.6);
+  background: radial-gradient(closest-side, rgba(255, 252, 240, .95), rgba(var(--tb-gleam), .4) 26%, transparent 62%), linear-gradient(90deg, transparent 6%, rgba(var(--tb-gleam), .9) 50%, transparent 94%) center / 100% max(1px, calc(var(--u) * .09)) no-repeat, linear-gradient(transparent 14%, rgba(var(--tb-gleam), .75) 50%, transparent 86%) center / max(1px, calc(var(--u) * .09)) 100% no-repeat; }
+.tb-menu[data-intro='on'] .tb-swell { animation: tb-swell .95s ease-in-out both; }
+.tb-menu[data-intro='on'] .tb-gleam { animation: tb-gleam .52s cubic-bezier(.35, .1, .4, 1) .1s both; }
+.tb-menu[data-intro='on'] .tb-flare { animation: tb-flare .56s ease-out .2s both; }
+/* the main command has the focus from the start; its gold waits for the gleam and stays when it has settled. A pointer on
+ * it ends the waiting at once */
+.tb-menu[data-intro='wait'] .tb-book-primary:not(:hover, :active) :is(.tb-cmd-fx, .tb-cmd-line) { opacity: 0; transition: none; }
+.tb-menu[data-intro='on'] .tb-book-primary:not(:hover, :active) .tb-cmd-fx { animation: tb-settle .62s ease-out .4s backwards; }
+.tb-menu[data-intro='on'] .tb-book-primary:not(:hover, :active) .tb-cmd-line { animation: tb-gather .62s ease-out .4s backwards; }
+@keyframes tb-swell { 0%, 100% { opacity: 0; } 36% { opacity: 1; } }
+@keyframes tb-gleam { 0% { opacity: 0; transform: translateX(-20%); } 25% { opacity: 1; } 80% { opacity: .9; } 100% { opacity: 0; transform: translateX(215%); } }
+@keyframes tb-flare { 0% { opacity: 0; transform: scale(.45) rotate(-12deg); } 38% { opacity: 1; transform: scale(1) rotate(0); } 100% { opacity: 0; transform: scale(.8) rotate(4deg); } }
+@keyframes tb-settle { 0% { opacity: 0; } 40% { opacity: 1; } }
+@keyframes tb-gather { 0% { opacity: 0; transform: scaleX(.1); } 40% { opacity: 1; transform: none; } }
+
+/* ---- the commands answer: a gold line gathers to a diamond on each side, the page gets a little deeper, light under the
+ * press; no size and no place changes, the click zone stays where it is ---- */
+.tb-book-cmd > span { position: relative; }
+.tb-cmd-fx { position: absolute; inset: calc(var(--u) * .1) 0; display: block; opacity: 0; pointer-events: none; transition: opacity .14s ease-out;
+  background: radial-gradient(ellipse 50% 62% at 50% 50%, rgba(3, 8, 24, .72), rgba(3, 8, 24, .3) 55%, rgba(3, 8, 24, 0) 100%); }
+.tb-cmd-line { position: relative; flex: 1 1 0; min-width: 0; max-width: calc(var(--u) * 5.2); height: max(1px, calc(var(--u) * .09)); display: block; opacity: 0; pointer-events: none;
+  transition: opacity .12s ease-out, transform .17s cubic-bezier(.2, .75, .3, 1); transform: scaleX(.25); }
+.tb-cmd-line.l { margin-right: calc(var(--u) * .9); transform-origin: 100% 50%; background: linear-gradient(270deg, rgba(241, 212, 143, 0), #f1d48f 78%); }
+.tb-cmd-line.r { margin-left: calc(var(--u) * .9); transform-origin: 0 50%; background: linear-gradient(90deg, rgba(241, 212, 143, 0), #f1d48f 78%); }
+.tb-cmd-line::after { content: ""; position: absolute; top: 50%; width: calc(var(--u) * .56); height: calc(var(--u) * .56); margin: calc(var(--u) * -.28); background: #f6dca0; transform: rotate(45deg); box-shadow: 0 0 calc(var(--u) * .5) rgba(255, 214, 140, .6); }
+.tb-cmd-line.l::after { left: 0; }
+.tb-cmd-line.r::after { left: 100%; }
+.tb-book-minor .tb-cmd-line { max-width: calc(var(--u) * 3.4); }
+.tb-book-cmd:hover:not(:disabled) .tb-cmd-fx, .tb-book-cmd:focus-visible .tb-cmd-fx { opacity: 1; }
+.tb-book-cmd:hover:not(:disabled) .tb-cmd-line, .tb-book-cmd:focus-visible .tb-cmd-line { opacity: 1; transform: none; }
+/* the main command has its own frame and diamonds: the lines run up to them and they turn gold */
+.tb-book-primary .tb-cmd-line { max-width: none; z-index: 1; }
+.tb-book-primary { --side: calc(var(--u) * 1.1); }                       /* its padding: from the words' box to the frame */
+.tb-book-primary .tb-cmd-line.l { margin-left: calc(var(--u) * .4 - var(--side)); transform-origin: calc(var(--u) * -.4) 50%; }
+.tb-book-primary .tb-cmd-line.r { margin-right: calc(var(--u) * .4 - var(--side)); transform-origin: calc(100% + var(--u) * .4) 50%; }
+.tb-book-primary .tb-cmd-line::after { width: calc(var(--u) * .8); height: calc(var(--u) * .8); margin: calc(var(--u) * -.4); background: #ffe3a0; }
+.tb-book-primary .tb-cmd-line.l::after { left: calc(var(--u) * -.4); }
+.tb-book-primary .tb-cmd-line.r::after { left: calc(100% + var(--u) * .4); }
+.tb-book-primary .tb-cmd-fx { inset: 0; background: radial-gradient(ellipse 60% 90% at 50% 50%, rgba(4, 14, 26, .5), rgba(4, 14, 26, 0) 100%); box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .07)) rgba(255, 224, 150, .75), inset 0 0 calc(var(--u) * 1.2) rgba(255, 205, 120, .28), 0 0 calc(var(--u) * 1.3) rgba(255, 205, 120, .3); }
+/* --px/--py: where the pointer touched, in the command's own box (answers.ts); the keyboard touches the middle */
+.tb-cmd-hit { --at: var(--px, 50%) calc(var(--py, 50% - var(--u) * .5) + var(--u) * .5); position: absolute; inset: calc(var(--u) * -.6) 0; display: block; opacity: 0; transition: opacity .34s ease-out;
+  background: radial-gradient(circle calc(var(--u) * 2.2) at var(--at), rgba(255, 228, 176, .46), rgba(255, 200, 120, 0)), radial-gradient(ellipse calc(var(--u) * 9) calc(var(--u) * 3.4) at var(--at), rgba(var(--tb-touch), .42), rgba(var(--tb-touch), .16) 45%, rgba(var(--tb-touch), 0) 100%); }
+.tb-book-cmd:active:not(:disabled) .tb-cmd-fx, .tb-book-cmd[data-hit] .tb-cmd-fx { opacity: 1; transition: none; }
+.tb-book-cmd:active:not(:disabled) .tb-cmd-hit, .tb-book-cmd[data-hit] .tb-cmd-hit { opacity: 1; transition: none; }
+
+/* ---- the dim behind the windows: one sheet that stays while the steps change, so the book never flashes between them ---- */
+.tb-dim { position: fixed; inset: 0; z-index: 30; background: rgb(3, 7, 19); opacity: 0; pointer-events: none; transition: opacity .16s ease-out; }
+.tb-dim[data-on] { opacity: .74; }
+.tb-menu[data-launch] .tb-dim { opacity: .86; transition: opacity .38s ease-in; }
+.tb-menu .tb-modal-back { background: transparent; }
+/* a window that has just gone leaves its empty panel for a moment (windows.ts leaveFrame; the middle colour of .tb-modal, menu.css) */
+.tb-leaving-layer { position: fixed; inset: 0; z-index: 39; pointer-events: none; }
+.tb-leaving { position: absolute; box-sizing: border-box; display: block; border-radius: 18px; background: #131f42; border: 1px solid rgba(201, 170, 110, .55); animation: tb-leave .15s ease-out both; }
+.tb-leaving.step { animation-duration: .12s; }
+@keyframes tb-leave { from { opacity: .8; } to { opacity: 0; transform: translateY(5px) scale(.992); } }        /* see-through from its first frame: an empty window is never shown */
+/* a step inside the flow: the next page lies on the same dim at once, it does not rise from nothing again */
+.tb-menu[data-step] :is(.tb-modal-back, .tb-modal) { animation: none; }
+
+/* ---- a game really starts: two gold diamonds beside the pressed action, and the scene comes out of the same dark. Both
+ * lie on the body, because the book is already gone when they end ---- */
+.tb-curtain { position: fixed; inset: 0; z-index: 44; display: block; background: rgb(3, 7, 19); pointer-events: none; animation: tb-curtain .4s ease-out both; }
+@keyframes tb-curtain { from { opacity: .86; } to { opacity: 0; } }
+.tb-mark { position: fixed; z-index: 45; pointer-events: none; }
+.tb-mark::before, .tb-mark::after { content: ""; position: absolute; top: 50%; width: 13px; height: 13px; margin: -7px; background: #ffe3a0; box-shadow: 0 0 14px 3px rgba(255, 205, 120, .75); transform: rotate(45deg) scale(0); animation: tb-mark .62s cubic-bezier(.2, .8, .3, 1) both; }
+.tb-mark::before { left: 0; }
+.tb-mark::after { left: 100%; }
+@keyframes tb-mark { 0% { opacity: 0; transform: rotate(45deg) scale(.2); } 30% { opacity: 1; transform: rotate(45deg) scale(1.15); } 65% { opacity: 1; transform: rotate(45deg) scale(.95); } 100% { opacity: 0; transform: rotate(45deg) scale(.7); } }
+
+/* ---- variant (b) «Северная звезда»: cold gleam, and one constellation line at entry and at a real start; it lies over the
+ * dim, on the very place of the stage (book.css) ---- */
+.tb-northern { position: absolute; left: 50%; top: 50%; z-index: 35; width: min(100vw, calc(100vh * 1671 / 941)); width: min(100vw, calc(100dvh * 1671 / 941)); aspect-ratio: 1671 / 941; transform: translate(-50%, -50%); opacity: 0; pointer-events: none; }
+.tb-northern path { fill: none; stroke: #e6f4ff; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.tb-northern circle { fill: #f4fbff; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.tb-menu[data-variant='b'][data-intro='on'] .tb-northern, .tb-menu[data-variant='b'][data-launch] .tb-northern { animation: tb-north 1.7s linear both; }
+.tb-menu[data-variant='b'][data-intro='on'] .tb-northern path, .tb-menu[data-variant='b'][data-launch] .tb-northern path { animation: tb-north-draw .72s cubic-bezier(.4, .1, .3, 1) .06s both; }
+.tb-menu[data-variant='b'][data-intro='on'] .tb-northern circle, .tb-menu[data-variant='b'][data-launch] .tb-northern circle { animation: tb-north-star .9s ease-out .6s both; }
+@keyframes tb-north { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tb-north-draw { to { stroke-dashoffset: 0; } }
+@keyframes tb-north-star { 0% { opacity: 0; transform: scale(.2); } 35% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(.7); } }
+.tb-menu[data-variant='b'] .tb-aurora.a2 { opacity: .95; }
+
+/* ---- a narrow or portrait window: the pages are stacked over the cropped picture (background-size cover, position
+ * 0% 40%, book.css); the light follows the very same crop ---- */
+@media (max-aspect-ratio: 5/4), (max-width: 760px), (max-height: 380px) {
+  .tb-book-stage { isolation: isolate; }
+  .tb-glow { --w: max(100vw, 100dvh * 1671 / 941); position: fixed; z-index: -1; inset: auto; left: 0; width: var(--w); height: calc(var(--w) * 941 / 1671); top: calc((100dvh - var(--w) * 941 / 1671) * .4); opacity: .7; }
+  .tb-northern { display: none; }
+  .tb-book-primary { --side: 22px; }
+}
+
+/* ---- nothing moves (the computer's setting or the system's): the fire simply glows; frames and hints stay ---- */
+@media (prefers-reduced-motion: reduce) {
+  .tb-aurora, .tb-spark { visibility: hidden; }
+}
+:root[data-motion='reduce'] .tb-aurora, :root[data-motion='reduce'] .tb-spark { visibility: hidden; }

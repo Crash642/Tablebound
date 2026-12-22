@@ -2,9 +2,11 @@
  * D1: every preparation step and the general settings open as a large modal over the main menu (dimmed
  * backdrop, a «back» step and a close cross). Escape closes; Tab stays inside; the focus returns to where it
  * was. The body scrolls inside the dialog and the footer (main action) stays visible on short screens.
+ * The dim, the sound of the page and the focus of a flow of several steps are counted in windows.ts.
  */
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useT } from '../../i18n';
+import { leaveFrame, windowMounted, windowUnmounted } from './windows';
 
 export function Modal({ title, onClose, back, crumbs, footer, children, size = 'large', testId }: {
   title: string;
@@ -23,6 +25,15 @@ export function Modal({ title, onClose, back, crumbs, footer, children, size = '
   useEffect(() => {
     closeRef.current = onClose;
   });
+
+  useLayoutEffect(() => {
+    const el = box.current;
+    windowMounted();
+    return () => {
+      leaveFrame(el);
+      windowUnmounted();
+    };
+  }, []);
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
