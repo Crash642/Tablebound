@@ -31,7 +31,7 @@ from typing import Any, Callable
 from fastapi import Request
 from sqlalchemy import select, update
 
-from app.play.db import DeviceRow, InviteRow
+from app.play.db import DeviceRow, InviteRow, LobbyRow, SeatRow
 from app.services.lan import is_lan
 from app.store.db import Store, utcnow
 from app.store.playthroughs import Actor, EngineAdapter, PlayCommand, PlayCtx, Reduced, controlled_heroes
@@ -172,23 +172,40 @@ class Pairing:
         """Revoke a device. In a running game its heroes pass to this computer (controller ``pc``): a lost or broken
         phone must not lock the table — with a physical check open, nobody else could enter the faces, a new phone
         could not take the seat and the game could not be saved (audit C-SRV-01). The computer plays the hero (or
-        enters its dice) and, after a save, may hand the heroes to phones again (switch_control)."""
+        enters its dice) and, after a save, may hand the heroes to phones again (switch_control).
+
+        The same holds for the SAVE and for a game that is not running: otherwise «continue» brings the revoked phone
+        back as the controller and nobody can move its hero. A seat it held in an open / hand-over lobby is free again."""
         import json
 
-        from app.store.db import PlaythroughRow
+        from app.store.db import PlaythroughRow, PlaythroughSaveRow
         with self.store.lock, self.store.sm() as db:
             row = db.get(DeviceRow, device_id)
             if row is None or row.playthrough_id != pid:
                 return False
-            row.revoked = 1
+            row.revoked, row.seat_id = 1, None
+            lobby = db.get(LobbyRow, pid)
+            for seat in db.scalars(select(SeatRow).where(SeatRow.playthrough_id == pid,
+                                                         SeatRow.owner == f"device:{device_id}")):
+                if lobby is not None and lobby.status in ("open", "handover"):
+                    seat.owner, seat.ready = None, 0
+                    if lobby.status == "open":
+                        seat.hero_json, seat.class_id = None, None     # as Lobby.release: the class slot is free
+                    lobby.revision += 1
+                else:
+                    seat.owner, seat.ready = "pc", 1
             pr = db.get(PlaythroughRow, pid)
-            if pr is not None and pr.status == "active":
-                st = json.loads(pr.state_json)
+            for holder in (pr, db.get(PlaythroughSaveRow, pid)):
+                if holder is None:
+                    continue
+                st = json.loads(holder.state_json)
                 mine = controlled_heroes(st, device_id)
-                if mine:
-                    for h in mine:
-                        st["characters"][h]["controller"] = "pc"
-                    pr.state_json = json.dumps(st, ensure_ascii=False)
+                if not mine:
+                    continue
+                for h in mine:
+                    st["characters"][h]["controller"] = "pc"
+                holder.state_json = json.dumps(st, ensure_ascii=False)
+                if holder is pr:
                     pr.revision += 1           # clients holding the old control are refused and reload
             db.commit()
             return True

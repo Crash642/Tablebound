@@ -475,7 +475,7 @@ class Lobby:
             return res
 
     # ------------------------------------------------------------------ D1-06: continue with another control
-    def switch_control(self, pid: str, who: PlayPrincipal, control: str) -> dict:
+    def switch_control(self, pid: str, who: PlayPrincipal, control: str, again: bool = False) -> dict:
         """Before continuing a SAVED solo / no-GM game, the computer chooses who controls the heroes.
 
         pc     -> mode solo; every hero is controlled by this computer; every phone paired to this game is
@@ -484,6 +484,9 @@ class Lobby:
                   each phone takes the seat of an EXISTING hero (no class or stats are chosen again) and marks
                   ready; `complete_handover` (on resume) writes the controllers. Heroes, positions, inventory,
                   quests, the turn, the rules and the pinned campaign version are untouched — only who controls.
+        ``again`` (phones only, also in a game with a GM): the heroes are handed to phones ANEW although phones
+        already control them — the way back for a lost, broken or replaced phone. Without it the same happens when a
+        hero of a no-GM game has no phone any more (its device was revoked and the computer took the hero).
         Refused while the game is running (resume first saves nothing), for an editor test, without a save, or
         when the campaign does not allow the target mode. Returns {mode, status, revoked: [device ids]}."""
         from app.store.db import PlaythroughRow, PlaythroughSaveRow
@@ -491,7 +494,9 @@ class Lobby:
             raise Forbidden("forbidden", "Способ управления выбирает компьютер")
         if control not in ("pc", "phones"):
             raise Invalid("bad_control", "Управление: pc или phones")
-        target = "solo" if control == "pc" else "no_gm"
+        info, _ = self.plays.load(pid)
+        again = again and control == "phones"
+        target = "gm" if again and info["mode"] == "gm" else "solo" if control == "pc" else "no_gm"
         party = party_of(self.plays.version_of(pid))
         if target not in party["modes"]:
             raise Invalid("mode_not_allowed", "Кампания не допускает этот способ игры", allowed=party["modes"])
@@ -502,7 +507,7 @@ class Lobby:
                 raise NotFound("playthrough_not_found", "Прохождение не найдено", id=pid)
             if pr.test:
                 raise Forbidden("forbidden", "Тестовое прохождение не переключается")
-            if pr.mode not in ("solo", "no_gm"):
+            if pr.mode not in ("solo", "no_gm") and not (again and pr.mode == "gm"):
                 raise Conflict("control_fixed", "В игре с ведущим управление не переключается")
             if pr.status == "active":
                 raise Conflict("game_running", "Способ управления выбирается только при продолжении сохранения")
@@ -510,7 +515,8 @@ class Lobby:
             if save is None:
                 raise NotFound("no_save", "У этого прохождения нет сохранения", id=pid)
             r = self._lobby(db, pid)
-            if pr.mode == target and r.status != "handover":
+            if pr.mode == target and r.status != "handover" and not again and not (
+                    control == "phones" and self._without_phone(db, pid, json.loads(save.state_json))):
                 return {"mode": pr.mode, "status": r.status, "revoked": []}     # nothing to change (idempotent)
             seats = list(db.scalars(select(SeatRow).where(SeatRow.playthrough_id == pid).order_by(SeatRow.position)))
             for d in db.scalars(select(DeviceRow).where(DeviceRow.playthrough_id == pid, DeviceRow.revoked == 0,
@@ -535,6 +541,13 @@ class Lobby:
             self._bump(r)
             db.commit()
             return {"mode": target, "status": r.status, "revoked": revoked}
+
+    @staticmethod
+    def _without_phone(db: Any, pid: str, st: dict) -> bool:
+        """A hero of the saved game whose controller is not a phone that still belongs to it."""
+        live = {f"device:{d}" for d in db.scalars(select(DeviceRow.id).where(
+            DeviceRow.playthrough_id == pid, DeviceRow.revoked == 0, DeviceRow.role == "hero"))}
+        return any((st.get("characters") or {}).get(h, {}).get("controller") not in live for h in st.get("heroes") or [])
 
     def handover_problems(self, pid: str) -> list[dict]:
         with self.store.sm() as db:

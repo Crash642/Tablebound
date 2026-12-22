@@ -151,7 +151,7 @@ export const play = {
   /** D2: «repeat placement» / «table ready» (the computer only; presentation, no game revision) */
   table: async (pid: string, action: 'place_again' | 'place_ready') => toState(await call<ViewBody>('POST', `${PLAY}/${enc(pid)}/table`, { action })),
   /** D1-06: before continuing a saved solo / no-GM game — heroes on this computer or on phones */
-  control: (pid: string, control: 'pc' | 'phones') => call<{ mode: string; lobby_status: string; revoked: number }>('POST', `${PLAY}/${enc(pid)}/control`, { control }),
+  control: (pid: string, control: 'pc' | 'phones', again = false) => call<{ mode: string; lobby_status: string; revoked: number }>('POST', `${PLAY}/${enc(pid)}/control`, again ? { control, again } : { control }),
   resume: async (pid: string, discard_unsaved = false) => toState(await call<ViewBody>('POST', `${PLAY}/${enc(pid)}/resume`, { discard_unsaved })),
   exit: (pid: string) => call<{ exited: string; saved: boolean }>('POST', `${PLAY}/${enc(pid)}/exit`, {}),
 };

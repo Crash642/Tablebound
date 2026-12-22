@@ -123,7 +123,7 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
     return () => window.clearInterval(id);
   }, [phase, pid]);
 
-  const choose = async (control: 'pc' | 'phones') => {
+  const choose = async (control: 'pc' | 'phones', again = false) => {
     setBusy(true);
     try {
       if (control === 'phones' && handing) {
@@ -132,11 +132,11 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
         return;
       }
       const same = (control === 'pc') === (current === 'solo');
-      if (same) {
+      if (same && !again) {
         await resume();
         return;
       }
-      await play.control(pid, control);
+      await play.control(pid, control, again);
       if (control === 'pc') {
         setHanding(false);
         await resume();
@@ -168,7 +168,15 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
       <MainMenu modal={
         <Modal title={t('game.control.title')} onClose={() => navigate('/')} size="medium" testId="continue-control">
           <p>{t('game.control.question')}</p>
-          <div className="tb-choices">{opt('pc')}{opt('phones')}</div>
+          <div className="tb-choices">{opt('pc')}{opt('phones')}
+            {/* a lost or replaced phone: the only way for a new one to take an existing hero */}
+            {current === 'no_gm' && !handing && (
+              <button className="tb-choice" disabled={busy || resuming} onClick={() => void choose('phones', true)} data-testid="continue-phones-again" aria-describedby="continue-phones-again-hint">
+                <strong>{t('game.control.phones_again')}</strong>
+                <span className="tb-hint" id="continue-phones-again-hint">{t('game.control.phones_again_hint')}</span>
+              </button>
+            )}
+          </div>
           <p className="tb-hint">{t('game.control.keeps')}</p>
           {resuming && <p className="tb-hint" aria-busy="true">{t('game.resuming')}</p>}
         </Modal>

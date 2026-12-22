@@ -96,6 +96,7 @@ class TableIn(BaseModel):
 
 class ControlIn(BaseModel):
     control: Literal["pc", "phones"]
+    again: bool = False                 # phones: hand the heroes out anew (a lost or replaced phone)
 
 
 class _Denied(Exception):
@@ -410,7 +411,7 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
         (this computer or phones). Only the computer; never during a running game; the game state is untouched
         except the controllers (see Lobby.switch_control)."""
         p = pc(request)
-        res = svc.lobby.switch_control(pid, p, body.control)
+        res = svc.lobby.switch_control(pid, p, body.control, body.again)
         for device_id in res["revoked"]:
             svc.hub.close_device(device_id)
         svc.lobby_changed(pid)
