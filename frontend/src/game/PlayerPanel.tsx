@@ -408,7 +408,8 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
               {tab === 'hero' && hero && <><HeroSheet me={hero} nameOf={nameOf} /><Abilities me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} target={target} ally={ally}
                 verdicts={view.actions_by_hero?.[hero.id]?.abilities} onDefer={defer} /></>}
               {tab === 'items' && hero && <Inventory me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} big={layout === 'phone'} target={target} ally={ally} />}
-              {tab === 'quests' && <QuestList view={view} me={hero?.id} />}
+              {tab === 'quests' && <QuestList view={view} me={hero?.id} canAct={canAct && !!hero && hero.id === activeMine?.id}
+                onDeliver={(q) => { if (hero) void cmd('quest_deliver', { hero: hero.id, quest: q }); }} />}
               {tab === 'journal' && <><section className="recap plain"><RecapLines view={view} nameOf={nameOf} /></section><LogList view={view} logs={g.logs} nameOf={nameOf} /></>}
               {tab === 'team' && <TeamList view={view} nameOf={nameOf} />}
             </div>

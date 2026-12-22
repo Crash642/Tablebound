@@ -232,6 +232,19 @@ def _per_hero_exits(pt: Playthrough, ctx: "EngineContext", view: dict[str, Any],
             e["can_pass"] = [h for h in party if condition_ok(tx, t.condition, pt.characters[h])]
 
 
+def _deliveries(pt: Playthrough, ctx: "EngineContext", view: dict[str, Any], mine: list[str]) -> None:
+    """E3: a «deliver» goal is closed by a command, so its card says for every hero of this device whether the thing
+    can be handed over right here (``deliver_by`` = {hero: {allowed, reason}}); nothing is told about other bags."""
+    from app.game import quests as quests_mod
+    from app.game.engine import Tx
+    tx = None
+    for q in view.get("quests", []):
+        if q.get("status") == "active" and q.get("objective") == "deliver":
+            tx = tx or Tx(pt, ctx)          # read-only use
+            q["deliver_by"] = {h: quests_mod.deliver_status(tx, h, q["id"]) for h in mine
+                               if not q.get("secret") or pt.quests[q["id"]].get("hero") == h}
+
+
 def _quest_controls(pt: Playthrough, ctx: "EngineContext", view: dict[str, Any], gm: bool) -> None:
     """F01: whether a quest may be dropped (``abandon``) / failed by the GM (``gm_fail``, GM view only) right now and
     why not — {allowed, reason}; reason ``quest_required_for_ending`` when no ending would be reachable without it.
@@ -457,6 +470,7 @@ def hero_view(pt: Playthrough, ctx: "EngineContext", hero_id: str, logs: Iterabl
     view["actions_by_hero"] = {h: hero_actions(pt, ctx, h) for h in mine}
     view["abilities_by_hero"] = {h: ability_options(pt, ctx, h) for h in mine}
     _per_hero_exits(pt, ctx, view, mine)
+    _deliveries(pt, ctx, view, mine)
     _quest_controls(pt, ctx, view, gm=False)
     for o in view["objects"]:
         o["actions"] = interaction_options(pt, ctx, hero_id, o["id"])

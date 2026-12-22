@@ -265,6 +265,7 @@ export function PlacementDetails({ p, set }: { p: Placement; set: (patch: Partia
   const it = idx.byId(p.ref);
   return (
     <div className="stack" style={{ flexBasis: '100%', gap: 8 }} data-testid="placement-details">
+      <span className="caption">{t('d4.camp.placement_code')} <code data-testid="placement-code">{p.id}</code></span>
       <label className="check"><input type="checkbox" checked={!!p.hidden} onChange={(e) => set({ hidden: e.target.checked })} /> {t('d4.camp.hidden')}</label>
       {it?.kind === 'world_object' && (
         <>

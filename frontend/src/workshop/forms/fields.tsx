@@ -436,24 +436,59 @@ export function MembersEditor({ value, onChange }: { value: unknown; onChange: (
   );
 }
 
+const THINGS: Kind[] = ['weapon', 'gear', 'consumable', 'tool', 'item', 'world_object'];
+/** What each type of goal really reads (app.game.quests): the kinds of its target, whether a group or a number makes
+ *  sense, the meaning of the free codes. Anything else is not offered: «visit» with an item for a target was a quest
+ *  nobody could ever finish, and the form did not say why. */
+const GOALS: Record<string, { target?: Kind[]; group?: boolean; count?: boolean; area?: 'visit' | 'deliver'; flag?: 'flag' | 'option' }> = {
+  collect: { target: THINGS, group: true, count: true },
+  deliver: { target: THINGS, group: true, count: true, area: 'deliver' },
+  use_item: { target: THINGS, group: true, count: true },
+  defeat: { target: ['enemy', 'npc'], group: true, count: true },
+  visit: { area: 'visit' },
+  interact: { target: ['world_object'], group: true, count: true },
+  dialogue: { target: ['dialogue'], flag: 'option' },
+  event: { target: ['event'], group: true, count: true },
+  flag: { flag: 'flag' },
+  quest: { target: ['quest'] },
+  real_world: {},
+};
+
+/** A goal of another type keeps only what that type reads. */
+export function retype(o: Objective, type: string, kindOf: (id: string) => Kind | undefined): Objective {
+  const g = GOALS[type] ?? {};
+  const kind = o.target ? kindOf(o.target) : undefined;
+  return { ...o, type: type as Objective['type'], target: kind && g.target?.includes(kind) ? o.target : null, group: g.group ? o.group : null,
+    count: g.count ? o.count : 1, area: g.area ? o.area : null, flag: g.flag === GOALS[o.type]?.flag ? o.flag : null };
+}
+
 export function ObjectiveEditor({ value, onChange }: { value: unknown; onChange: (v: Objective) => void }) {
   const t = useT();
+  const idx = useLibraryIndex();
   const o = (value ?? { type: 'visit' }) as Objective;
+  const g = GOALS[o.type] ?? {};
   const set = (k: keyof Objective, v: unknown) => onChange({ ...o, [k]: v });
+  // a value the type does not read (an older card) stays on screen, so nothing is kept in secret
   return (
-    <div className="sub-card">
+    <div className="sub-card" data-testid="objective">
       <div className="row">
-        <label className="inline"><span>{t('field.objective_type')}</span><EnumSelect list="objective_type" value={o.type} onChange={(v) => set('type', v ?? 'visit')} /></label>
-        <label className="inline"><span>{t('field.count')}</span><NumberField value={o.count ?? 1} min={1} max={50} onChange={(n) => set('count', n)} /></label>
+        <label className="inline"><span>{t('field.objective_type')}</span><EnumSelect list="objective_type" value={o.type} testId="objective-type" label={t('field.objective_type')}
+          onChange={(v) => onChange(retype(o, v ?? 'visit', (id) => idx.byId(id)?.kind))} /></label>
+        {(g.count || (o.count ?? 1) > 1) && <label className="inline"><span>{t('field.count')}</span><NumberField value={o.count ?? 1} min={1} max={50} onChange={(n) => set('count', n)} /></label>}
       </div>
-      <div className="row">
-        <label className="inline"><span>{t('field.target')}</span><RefSelect kinds={[]} value={o.target} optional onChange={(v) => set('target', v)} /></label>
-        <label className="inline"><span>{t('field.group')}</span><RefSelect kinds={['group']} purpose="quest_target" value={o.group} optional onChange={(v) => set('group', v)} /></label>
-      </div>
-      <div className="row">
-        <label className="inline"><span>{t('field.area')}</span><input value={o.area ?? ''} onChange={(e) => set('area', e.target.value || null)} /></label>
-        <label className="inline"><span>{t('field.flag')}</span><input value={o.flag ?? ''} onChange={(e) => set('flag', e.target.value || null)} /></label>
-      </div>
+      <span className="caption" data-testid="objective-hint">{t(`ws.goal.${o.type}`)}</span>
+      {(g.target || g.group || o.target || o.group) && (
+        <div className="row">
+          {(g.target || o.target) && <label className="inline"><span>{t('field.target')}</span><RefSelect kinds={g.target ?? []} value={o.target} optional onChange={(v) => set('target', v)} label={t('field.target')} testId="objective-target" /></label>}
+          {(g.group || o.group) && <label className="inline"><span>{t('field.group')}</span><RefSelect kinds={['group']} purpose={o.type === 'event' ? undefined : 'quest_target'} value={o.group} optional onChange={(v) => set('group', v)} /></label>}
+        </div>
+      )}
+      {(g.area || o.area || g.flag || o.flag) && (
+        <div className="row">
+          {(g.area || o.area) && <label className="inline"><span>{t(g.area ? `ws.goal.area.${g.area}` : 'field.area')}</span><input value={o.area ?? ''} data-testid="objective-area" onChange={(e) => set('area', e.target.value || null)} /></label>}
+          {(g.flag || o.flag) && <label className="inline"><span>{t(g.flag === 'option' ? 'ws.goal.option' : 'field.flag')}</span><input value={o.flag ?? ''} data-testid="objective-flag" onChange={(e) => set('flag', e.target.value || null)} /></label>}
+        </div>
+      )}
       {o.type === 'real_world' && <label className="inline"><span>{t('field.instruction')}</span><textarea maxLength={400} value={o.instruction ?? ''} onChange={(e) => set('instruction', e.target.value)} /></label>}
     </div>
   );

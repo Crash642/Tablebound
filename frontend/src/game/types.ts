@@ -178,6 +178,8 @@ export interface QuestView {
   progress?: unknown;
   count?: number;
   hero?: string;
+  /** E3: a «deliver» goal, for every hero of this device: whether the thing can be handed over right here. */
+  deliver_by?: Record<string, { allowed: boolean; reason: string | null }>;
   /** D38: the goal from the pinned definition (target by name, real progress). */
   goal?: { type: string; target: string | null; count: number; done: number | null; instruction: string | null };
 }

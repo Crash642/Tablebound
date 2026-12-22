@@ -30,9 +30,9 @@ function LeftFile({ note, side, onRights }: { note: PackageNote; side: 'export' 
   const t = useT();
   const uses = note.used_in ?? [];
   const where = uses.map((u) => t(`transfer.use.${u.use}`, { name: u.name })).join(', ');
-  const then = [...new Set(note.code === 'map_missing' ? ['map_missing'] : uses.map((u) => (u.use === 'background' || u.use === 'card' ? u.use : 'other')))];
+  const then = note.ref ? [] : [...new Set(note.code === 'map_missing' ? ['map_missing'] : uses.map((u) => (u.use === 'background' || u.use === 'card' ? u.use : 'other')))];
   return (
-    <div className="left-file" data-testid="left-out-file" data-asset={note.asset_id ?? note.map ?? ''}>
+    <div className="left-file" data-testid="left-out-file" data-asset={note.asset_id ?? note.map ?? note.ref ?? ''}>
       <span>{[note.file, where].filter(Boolean).join(' · ') || t('transfer.unused')}</span>
       {then.map((k) => <span key={k} className="caption">{t(`transfer.then.${side}.${k}`)}</span>)}
       {side === 'export' && note.code === 'media_license_unknown' && isUpload(note.asset_id) && <Rights id={note.asset_id} onChange={onRights} />}
@@ -53,7 +53,7 @@ export function LeftOut({ notes, side, onRights }: { notes: PackageNote[]; side:
       <ul className="left-out">{[...by].map(([code, list]) => (
         <li key={code} data-code={code} data-count={list.length}>
           {tOr(t, `transfer.why.${side}.${code}`, t(`transfer.why.${side}.other`))}
-          {list.map((n) => <LeftFile key={n.asset_id ?? n.map ?? n.code} note={n} side={side} onRights={onRights} />)}
+          {list.map((n) => <LeftFile key={n.asset_id ?? n.map ?? n.ref ?? n.code} note={n} side={side} onRights={onRights} />)}
         </li>
       ))}</ul>
       {!all && notes.length > SHOWN && <button type="button" className="small" onClick={() => setAll(true)} data-testid="left-out-all">{t('transfer.show_all', { n: notes.length })}</button>}

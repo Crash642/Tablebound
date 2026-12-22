@@ -63,6 +63,7 @@
   "d4.camp.final": "Final",
   "d4.camp.from": "From",
   "d4.camp.hidden": "Hidden from players until found",
+  "d4.camp.placement_code": "Code on the scene:",
   "d4.camp.hook": "Hook",
   "d4.camp.instance_editor": "Instance map editor",
   "d4.camp.instance_hint": "Changes apply to this campaign only, not to the library map.",

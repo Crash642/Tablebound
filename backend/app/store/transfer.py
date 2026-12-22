@@ -32,6 +32,7 @@ import re
 import zipfile
 from collections import Counter
 from collections.abc import Iterable
+from functools import lru_cache
 from pathlib import Path
 from typing import IO, Any, Literal
 
@@ -40,6 +41,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.game.catalog import ASSET_ID, DEF_ID, normalize_name
+from app.game.validate import compatible_setting
 from app.services.assets import FORMATS, AssetError, inspect_image
 from app.storage.db import AssetRow
 from app.store.campaigns import validate_campaign
@@ -126,6 +128,43 @@ def media_uses(maps: Iterable[dict], defs: Iterable[dict], campaign: dict | None
     return out
 
 
+@lru_cache(maxsize=1)
+def _shipped_cards() -> dict[str, frozenset[str]]:
+    """Card id → its pictures, for every card of the shipped library."""
+    from app.game.builtin_campaigns import core_definitions
+
+    return {d["id"]: frozenset(media_refs(d)) for d in core_definitions()}
+
+
+def _game_icons(uses: dict[str, list[dict]], defs: Iterable[dict]) -> set[str]:
+    """Pictures seen only on the game's own cards: every install has the same card and draws the same icon for it,
+    with the media pack or without, so their absence here is not a loss of this package and is not reported."""
+    names: dict[str, set[str]] = {}
+    for d in defs:
+        for aid in _shipped_cards().get(d["id"], frozenset()) & set(media_refs(d)):
+            names.setdefault(aid, set()).add(str(d.get("name")))
+    return {aid for aid, own in names.items()
+            if all(u["use"] == "card" and u["name"] in own for u in uses.get(aid, []))}
+
+
+def _unlisted(campaign: dict, current: dict[str, dict], packed: Iterable[str]) -> list[dict]:
+    """The author's own classes and ready heroes which the lobby offers on this computer only because the campaign
+    names none (``party_defs``): a package carries what the campaign names, so another computer will not have them."""
+    party = campaign.get("party") or {}
+    classes = party.get("allowed_classes") or []
+
+    def own(kind: str) -> list[dict]:
+        return [d for i, d in sorted(current.items()) if d.get("kind") == kind and i not in _shipped_cards()
+                and i not in packed and d.get("status") == "supported"
+                and compatible_setting(str(d.get("setting")), str(campaign.get("setting")))]
+
+    out = [] if classes else [("class_not_listed", d) for d in own("class")]
+    if not party.get("hero_templates"):
+        out += [("hero_not_listed", d) for d in own("hero_template") if not classes or d.get("class_id") in classes]
+    return [{"code": code, "ref": d["id"], "message": "своя карточка не названа в кампании — не упакована",
+             "used_in": [{"use": "card", "name": str(d.get("name"))}]} for code, d in out]
+
+
 def _same_def(a: dict, b: dict) -> bool:
     strip = ("version", "origin")
     return {k: v for k, v in a.items() if k not in strip} == {k: v for k, v in b.items() if k not in strip}
@@ -149,7 +188,8 @@ class Exporter:
             todo.extend(x for x in def_refs(current[d], known, d) if x not in out)
         return out
 
-    def _media(self, db, uses: dict[str, list[dict]], warnings: list[dict]) -> list[tuple[FileEntry, bytes]]:
+    def _media(self, db, uses: dict[str, list[dict]], warnings: list[dict],
+               known: set[str]) -> list[tuple[FileEntry, bytes]]:
         from app.store import media as media_pack
 
         out = []
@@ -161,7 +201,7 @@ class Exporter:
                 warnings.append({"code": code, "asset_id": aid, "message": message,
                                  "file": row.filename if row else "", "used_in": uses[aid][:USES_SHOWN]})
 
-            if row is None and aid in shipped:
+            if row is None and (aid in shipped or aid in known):
                 continue        # the game's own media pack: every install has it, the package names it only
             if row is None:
                 leave("media_not_local", "медиа нет в локальной библиотеке — не упаковано")
@@ -240,7 +280,8 @@ class Exporter:
             current = Library(self.store).all_current(db)
             defs = self._defs_closure(db, def_refs(data, set(current)), current)
             warnings: list[dict] = []
-            media = self._media(db, media_uses([data], defs.values()), warnings)
+            uses = media_uses([data], defs.values())
+            media = self._media(db, uses, warnings, _game_icons(uses, defs.values()))
             members = [self._entry("data/map.json", "data", _canon(data))]
             members += [self._entry(f"definitions/{i}.json", "definition", _canon(d)) for i, d in sorted(defs.items())]
             members += media
@@ -268,12 +309,15 @@ class Exporter:
             current = Library(self.store).all_current(db)
             roots = def_refs(data, set(current)).union(*[def_refs(md, set(current)) for md in maps.values()])
             defs = self._defs_closure(db, roots, current)
-            media = self._media(db, media_uses(maps.values(), defs.values(), data), warnings)
+            uses = media_uses(maps.values(), defs.values(), data)
+            media = self._media(db, uses, warnings, _game_icons(uses, defs.values()))
             members = [self._entry("data/campaign.json", "data", _canon(data))]
             members += [self._entry(f"data/maps/{k}.json", "map", _canon(v)) for k, v in sorted(maps.items())]
             members += [self._entry(f"definitions/{i}.json", "definition", _canon(d)) for i, d in sorted(defs.items())]
             members += media
-            return self._manifest(members, warnings, kind="campaign", root_id=cid, name=r.name), members, warnings
+            # the heroes left at home are the author's own business: the manifest does not mention them
+            return (self._manifest(members, warnings, kind="campaign", root_id=cid, name=r.name), members,
+                    warnings + _unlisted(data, current, defs))
 
 
 # ====================================================================== import
@@ -518,10 +562,10 @@ class Importer:
         documents: the manifest's own list only adds the reason (it is the sender's word)."""
         from app.store import media as media_pack
 
-        here = {e.asset_id for e, _ in pkg.media} | set(media_pack.available_ids(self.store))
         said = {w["asset_id"]: w for w in pkg.manifest.warnings if isinstance(w.get("asset_id"), str)}
         maps = [pkg.data] if pkg.manifest.kind == "map" else list(pkg.maps.values())
         uses = media_uses(maps, pkg.defs.values(), pkg.data if pkg.manifest.kind == "campaign" else None)
+        here = {e.asset_id for e, _ in pkg.media} | set(media_pack.available_ids(self.store)) | _game_icons(uses, pkg.defs.values())
         out = []
         for aid in sorted(uses):
             if aid in here or db.get(AssetRow, aid) is not None:

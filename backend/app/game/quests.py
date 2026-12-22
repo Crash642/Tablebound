@@ -138,6 +138,17 @@ def _check_state_objective(tx: "Tx", qid: str, d: QuestDef) -> None:
         progress(tx, qid, f"flag:{o.flag}", None, fill=True)
     elif o.type == "quest" and o.target and tx.pt.quests.get(o.target, {}).get("status") == "done":
         progress(tx, qid, f"quest:{o.target}", None, fill=True)
+    elif o.type == "visit" and o.area is None and tx.pt.scene is not None and _visit_scene(tx, qid, d) == tx.pt.scene:
+        progress(tx, qid, f"visit:{tx.pt.scene}", None)
+
+
+def _visit_scene(tx: "Tx", qid: str, d: QuestDef) -> str | None:
+    """The scene a «visit» goal means: its own code (a scene or a region of a map), else the scene the author chose
+    for the quest in the campaign (E3: the check read the choice, the engine did not, and the quest never ended)."""
+    if d.objective.area is not None:
+        return d.objective.area
+    b = _binding(tx, qid)
+    return b.scene if b is not None else None
 
 
 def _op_start_quest(tx: "Tx", op: Any, source: Character | None, primary: Character | None, origin: str) -> None:
@@ -213,7 +224,7 @@ def _scene_entered(tx: "Tx", scene: str = "", **_: Any) -> None:
             if d is not None and d.activation == "initial":
                 activate(tx, b.quest, None, "initial")
     for qid, q, d in _active_of(tx, "visit"):
-        if d.objective.area == scene:
+        if _visit_scene(tx, qid, d) == scene:
             progress(tx, qid, f"visit:{scene}", None)
 
 
@@ -301,10 +312,11 @@ class QuestDeliverCmd(Cmd):
     quest: str = Field(min_length=1, max_length=96)
 
 
-def _h_deliver(tx: "Tx", cmd: QuestDeliverCmd) -> None:
-    ch = require_turn(tx, cmd.hero)
-    q = visible_quest(tx, cmd.quest)
-    d = _def(tx, cmd.quest)
+def deliver_item(tx: "Tx", ch: Character, qid: str) -> str:
+    """What this hero would hand over for the quest here and now; refuses as the command does. The hero's view asks
+    the same question, so the button and the server can never disagree."""
+    q = visible_quest(tx, qid)
+    d = _def(tx, qid)
     if d is None or d.objective.type != "deliver" or q["status"] != "active":
         raise EngineReject("not_deliverable", "nothing to deliver for that quest")
     if q.get("hero") and q["hero"] != ch.id:
@@ -323,6 +335,24 @@ def _h_deliver(tx: "Tx", cmd: QuestDeliverCmd) -> None:
             for rc in region.rects)
         if not (near_npc or in_region):
             raise EngineReject("too_far", "you are not where it can be handed over")
+    return item
+
+
+def deliver_status(tx: "Tx", hero: str, qid: str) -> dict[str, Any]:
+    ch = tx.pt.characters[hero]
+    if not ch.alive:
+        return {"allowed": False, "reason": "dead"}
+    try:
+        deliver_item(tx, ch, qid)
+    except EngineReject as e:
+        return {"allowed": False, "reason": e.code}
+    return {"allowed": True, "reason": None}
+
+
+def _h_deliver(tx: "Tx", cmd: QuestDeliverCmd) -> None:
+    ch = require_turn(tx, cmd.hero)
+    item = deliver_item(tx, ch, cmd.quest)
+    q = visible_quest(tx, cmd.quest)
     ch.inventory.remove(item)
     tx.log("item_delivered", audience(q), hero=ch.id, item=item, quest=cmd.quest)
     progress(tx, cmd.quest, f"deliver:{tx.pt.log_seq}", ch.id)

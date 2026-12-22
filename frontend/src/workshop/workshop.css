@@ -62,8 +62,8 @@
 .wsx .check{display:flex;align-items:center;gap:7px;padding:7px 0;color:#d7e5e0}
 .wsx .field input[readonly]{color:#afc5c6;background:#1b2c37}
 .wsx .notice{border:1px solid #516b66;background:#203d3a;padding:12px 14px;border-radius:9px;color:#c9e5d9;font-size:13px}
-.wsx .notice.warning{border-color:#746344;background:#39372e;color:#ecd5a9}
-.wsx .notice.error{border-color:#855656;background:#463238;color:#ffcec4}
+.wsx .notice.warning,.wsx .notice.warn{border-color:#746344;background:#39372e;color:#ecd5a9}
+.wsx .notice.error,.wsx .notice.err{border-color:#855656;background:#463238;color:#ffcec4}
 .wsx .meter{height:7px;background:#10232c;border-radius:8px;overflow:hidden}
 .wsx .meter i{display:block;height:100%;background:#80bea9;border-radius:8px}
 .wsx .num{font-variant-numeric:tabular-nums}
@@ -489,6 +489,8 @@
 @media (max-width: 700px) { .ec { grid-template-columns: 1fr; } }
 
 /* packages: what goes in and what stays at home */
+.wsx .notice .notice { margin-top: 10px; }
+.wsx .notice > button.primary { margin-top: 12px; }
 .wsx .left-out { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
 .wsx .left-file { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; padding-left: 10px; border-left: 2px solid #746344; overflow-wrap: anywhere; }
 .wsx .rights { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }

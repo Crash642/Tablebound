@@ -770,7 +770,11 @@ export function questOrder(quests: QuestView[]): QuestView[] {
   return [...quests.filter(active), ...quests.filter((q) => !active(q))];
 }
 
-export function QuestList({ view, me, onFail, busy }: { view: GameView; me?: string | null; onFail?: (id: string) => void; busy?: boolean }) {
+export function QuestList({ view, me, onFail, onDeliver, canAct, busy }: {
+  view: GameView; me?: string | null; onFail?: (id: string) => void; busy?: boolean;
+  /** E3: hands the thing of a «deliver» goal over; `canAct` = it is this hero's turn. */
+  onDeliver?: (id: string) => void; canAct?: boolean;
+}) {
   const t = useT();
   // F01: failing a quest is asked once more, naming it (it may change which endings remain)
   const [confirm, setConfirm] = useState<string | null>(null);
@@ -802,6 +806,16 @@ export function QuestList({ view, me, onFail, busy }: { view: GameView; me?: str
           {q.description && <p className="quest-desc" data-testid={`quest-desc-${q.id}`}>{q.description}</p>}
           {active && q.hint && <p className="quest-hint" data-testid={`quest-hint-${q.id}`}>{t('play.quest.hint', { hint: q.hint })}</p>}
           {q.done_text && <p className="quest-result" data-testid={`quest-result-${q.id}`}>{t('play.quest.result', { text: q.done_text })}</p>}
+          {onDeliver && me && q.deliver_by?.[me] && (() => {
+            const d = q.deliver_by[me];
+            const why = d.allowed ? (canAct ? null : 'turn') : d.reason ?? 'unknown';
+            return (
+              <div className="row wrap">
+                <button disabled={busy || why !== null} onClick={() => onDeliver(q.id)} data-testid={`quest-deliver-${q.id}`} data-reason={why ?? ''}>{t('play.quest.deliver')}</button>
+                {why && <span className="muted small">{tOr(t, `play.quest.deliver_why.${why}`, t('play.quest.deliver_why.unknown'))}</span>}
+              </div>
+            );
+          })()}
           {/* D3/C-FTS-03: the GM may fail an active quest from the desktop (gm_quest_fail; the server decides) */}
           {onFail && (q.status ?? 'active') === 'active' && (() => {
             const st = gmFailState(q);

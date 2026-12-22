@@ -106,12 +106,12 @@ export function ImportPanel({ onDone }: { onDone: () => void }) {
       )}
       {summary && conflicts.length === 0 && (
         <div className={`notice ${summary.dry_run ? '' : 'ok'}`} data-testid="import-summary">
-          <span>{summary.dry_run ? t('ws.import.ready', { name: summary.name ?? '' }) : t('ws.import.done', { name: summary.name ?? '' })}</span>
-          <span className="muted">{[
+          <div>{summary.dry_run ? t('ws.import.ready', { name: summary.name ?? '' }) : t('ws.import.done', { name: summary.name ?? '' })}</div>
+          <div className="muted">{[
             t('ws.import.counts', { defs: summary.definitions?.length ?? 0, maps: summary.maps?.length ?? 0 }),
             t('ws.import.pictures', { n: summary.media?.length ?? 0 }),
             ...(reused ? [t('ws.import.reused', { n: reused })] : []),
-          ].join(', ')}</span>
+          ].join(', ')}</div>
           <LeftOut notes={summary.left_out ?? []} side="import" />
           {summary.dry_run && <button className="primary" disabled={busy} onClick={() => file && run(file, false)} data-testid="import-commit">{t('ws.import.commit')}</button>}
         </div>

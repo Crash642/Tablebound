@@ -125,6 +125,61 @@ def test_an_older_package_and_a_strange_one_are_described_from_their_own_documen
     assert {w["code"] for w in odd["left_out"]} == {"media_not_packed"} and len(odd["left_out"]) == 2
 
 
+def test_the_icons_of_the_games_own_cards_are_nobodys_loss(src, dst):
+    """Every install has the same shipped card and draws the same icon for it: neither side is bothered with it. The
+    same id on the author's own card is still named."""
+    from app.game.builtin_campaigns import core_definitions
+
+    sword = next(d for d in core_definitions() if (d.get("media") or {}).get("icon") == "icon.item.sword")
+    Library(src).create(sword)
+    Campaigns(src).create(a_campaign("camp.two", "Меч и ключ", placements=[
+        {"id": "k", "ref": sword["id"], "cell": {"x": 1, "y": 0}}]))
+    assert [w["asset_id"] for w in Exporter(src).preview_campaign("camp.two")["warnings"]] == [src.bg]
+    data, _ = Exporter(src).export_campaign("camp.two")
+    assert [w["asset_id"] for w in Importer(dst).import_package(data, dry_run=True)["left_out"]] == [src.bg]
+    Library(src).create(item("item.mine", "Мой меч", media={"icon": "icon.item.sword"}))
+    Campaigns(src).create(a_campaign("camp.three", "Мой меч", placements=[
+        {"id": "k", "ref": sword["id"], "cell": {"x": 1, "y": 0}}, {"id": "m", "ref": "item.mine", "cell": {"x": 2, "y": 0}}]))
+    assert {w["asset_id"] for w in Exporter(src).preview_campaign("camp.three")["warnings"]} == {src.bg, "icon.item.sword"}
+
+
+def test_a_ready_hero_the_campaign_does_not_name_is_told_before_the_export(src, dst):
+    """An empty list means «every suitable hero on this computer»: the author plays with their own hero and the
+    receiver never sees it. The preview says so, by name, until the campaign names the hero; heroes that the campaign
+    cannot offer, and the shipped ones, are not mentioned, and the manifest never tells what stayed at home."""
+    from app.game.builtin_campaigns import core_definitions
+
+    core = {d["id"]: d for d in core_definitions()}
+    shipped = next(d for d in core.values() if d["kind"] == "hero_template")
+    klass, foreign = (core[i] for i in sorted(i for i, d in core.items() if d["kind"] == "class")[:2])
+    Library(src).create(klass), Library(src).create(foreign)
+    mine = {**shipped, "id": "hero_template.mine", "name": "Сборщик долгов", "class_id": klass["id"], "origin": "manual", "version": 1}
+    Library(src).create(mine)
+    Library(src).create({**mine, "id": "hero_template.other", "name": "Чужой класс", "class_id": foreign["id"]})
+    if shipped["class_id"] in (klass["id"], foreign["id"]):
+        Library(src).create(shipped)
+    doc = a_campaign()
+    doc["party"]["allowed_classes"] = [klass["id"]]
+    Campaigns(src).update("camp.one", doc)
+    told = [w for w in Exporter(src).preview_campaign("camp.one")["warnings"] if "ref" in w]
+    assert [(w["code"], w["ref"], w["used_in"]) for w in told] == [
+        ("hero_not_listed", "hero_template.mine", [{"use": "card", "name": "Сборщик долгов"}])]
+    data, _ = Exporter(src).export_campaign("camp.one")
+    assert "Сборщик" not in json.dumps(json.loads(zipfile.ZipFile(io.BytesIO(data)).read("manifest.json")), ensure_ascii=False)
+
+    doc["party"]["allowed_classes"] = []
+    Campaigns(src).update("camp.one", doc)                     # no class named either: both heroes, still no shipped card
+    told = [w for w in Exporter(src).preview_campaign("camp.one")["warnings"] if "ref" in w]
+    assert {w["ref"] for w in told} == {"hero_template.mine", "hero_template.other"}
+
+    doc["party"]["hero_templates"] = ["hero_template.mine"]
+    Campaigns(src).update("camp.one", doc)
+    assert not [w for w in Exporter(src).preview_campaign("camp.one")["warnings"] if "ref" in w]
+    data, _ = Exporter(src).export_campaign("camp.one")
+    Importer(dst).import_package(data)
+    assert Library(dst).get("hero_template.mine")["name"] == "Сборщик долгов"
+
+
 def test_a_scene_without_its_map_is_told_as_a_package_nobody_can_open(src, dst):
     from app.storage.db import AssetRow  # noqa: F401  (the store's tables are ready)
     from app.store.db import MapRow

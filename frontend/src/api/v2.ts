@@ -73,7 +73,7 @@ export interface ValidationReport { issues: Issue[]; ok?: boolean; errors?: numb
 
 /** A file a package does not carry: why, and where the author sees it (`file` — only in the author's own preview). */
 export interface PackageNote {
-  code: string; asset_id?: string | null; map?: string | null; file?: string;
+  code: string; asset_id?: string | null; map?: string | null; ref?: string; file?: string;
   used_in?: { use: 'background' | 'map' | 'card' | 'scene' | 'campaign'; name: string }[];
 }
 export interface PackagePreview {
