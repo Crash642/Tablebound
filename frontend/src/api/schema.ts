@@ -260,6 +260,7 @@ export const OP_FIELDS: Record<string, { name: string; k: 'int' | 'target' | 're
   narrate: [{ name: 'text_id', k: 'text' }],
   reveal_area: [{ name: 'area', k: 'text' }],
   atmosphere: [{ name: 'asset', k: 'text' }],
+  npc_state: [{ name: 'npc', k: 'text' }, { name: 'state', k: 'choice', choices: ['silent', 'gone', 'active'] }, { name: 'scene', k: 'text', optional: true }],
   end_turn: [],
 };
 
@@ -277,6 +278,7 @@ export function blankOp(op: string): Record<string, unknown> {
     case 'narrate': return { op, text_id: '' };
     case 'reveal_area': return { op, area: '' };
     case 'atmosphere': return { op, asset: '' };
+    case 'npc_state': return { op, npc: '', state: 'silent' };
     default: return { op };
   }
 }

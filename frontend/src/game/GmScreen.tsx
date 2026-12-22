@@ -309,7 +309,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
                 <section className="card-section" data-testid="gm-scene-panel">
                   <h4>{view.scene?.name ?? '—'}</h4>
                   <SceneKit view={view} g={g} nameOf={nameOf} onPick={pick} />
-                  {view.scene?.atmosphere && <p className="muted">{t('gm.atmosphere', { name: view.scene.atmosphere })}</p>}
+                  {view.scene?.atmosphere && <p className="muted">{t('gm.atmosphere')}</p>}
                   <p className="muted small">{t('gm.explored', { n: view.scene?.explored.length ?? 0 })}</p>
                   <p className="muted small">{t('gm.fog_hint')}</p>
                   <p className="muted small">{t('gm.public_hint')}</p>

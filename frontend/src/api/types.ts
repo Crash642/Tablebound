@@ -57,10 +57,12 @@ export type Op =
   | { op: 'narrate'; text_id: string }
   | { op: 'reveal_area'; area: string }
   | { op: 'atmosphere'; asset: string }
+  /** 0.3.3: an NPC placed on a scene leaves, falls silent or comes back (`npc` — its id on that scene) */
+  | { op: 'npc_state'; npc: string; state: 'active' | 'silent' | 'gone'; scene?: string | null; icon?: string | null }
   | { op: 'end_turn' };
 export type OpName = Op['op'];
 export const OP_NAMES: OpName[] = ['damage', 'heal', 'apply_effect', 'remove_effect', 'give_item', 'remove_item', 'spawn_encounter',
-  'set_flag', 'start_quest', 'narrate', 'reveal_area', 'atmosphere', 'end_turn'];
+  'set_flag', 'start_quest', 'narrate', 'reveal_area', 'atmosphere', 'npc_state', 'end_turn'];
 
 export interface Condition {
   has_item?: string | null;
@@ -68,6 +70,8 @@ export interface Condition {
   stat_at_least?: Partial<Record<Stat, number>>;
   flag?: string | null;
   flag_absent?: string | null;
+  flags_all?: string[];
+  flags_none?: string[];
   quest_active?: string | null;
   quest_done?: string | null;
 }
@@ -161,6 +165,8 @@ export interface DialogueOption {
   fail_next?: string | null;
 }
 export interface DialogueNode { id: string; speaker: string; text: string; options?: DialogueOption[] }
+/** 0.3.3: another opening line — the first entry whose condition holds replaces `start` */
+export interface DialogueStart { node: string; condition: Condition }
 
 export interface GroupQuery { kinds?: string[]; subtypes?: string[]; tags_all?: string[]; setting?: string | null }
 

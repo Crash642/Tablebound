@@ -75,3 +75,43 @@ test('F03: «show» vs «give» — the give toggle next to a required item adds
   await give.uncheck();
   await expect(opRows).toHaveCount(0);
 });
+
+test('0.3.3: another opening line by a condition and a character that falls silent are edited and kept', async ({ page }) => {
+  const N = Date.now() % 100000;
+  const id = `dialogue.e2e_start_${N}`;
+  const definition = {
+    id, kind: 'dialogue', name: `Мельник ${N}`, universal: true, start: 'start',
+    nodes: [
+      { id: 'start', speaker: 'Мельник', text: 'Вы от старосты?', options: [{ id: 'o1', text: 'Да', next: null }] },
+      { id: 'later', speaker: 'Мельник', text: 'Я уже всё рассказал.', options: [] },
+    ],
+  };
+  const r = await page.request.post('/api/v2/library/definitions', { data: { definition } });
+  expect(r.status(), await r.text()).toBe(201);
+  await page.goto(`/workshop/content/${encodeURIComponent(id)}`);
+  await expect(page.getByTestId('edit-card')).toBeVisible();
+
+  // a second visit opens with the other line when the story has its flag
+  await page.getByTestId('add-start').click();
+  await expect(page.getByTestId('dlg-start-node-0')).toHaveValue('later');
+  const start = page.getByTestId('dlg-start');
+  await start.getByRole('button', { name: /условие|condition/i }).click();
+  await start.getByLabel(/^(Флаг установлен|Flag is set)/).fill('miller_told');
+
+  // the answer makes the miller fall silent
+  const answer = page.getByTestId('dlg-option').first();
+  await answer.locator('select').filter({ has: page.locator('option[value="npc_state"]') }).last().selectOption('npc_state');
+  await answer.getByLabel(/код на сцене|code on the scene/).fill('miller');
+  await expect(answer.getByLabel(/что делает|what it does/)).toHaveValue('silent');
+  await page.getByTestId('save').click();
+  await expect(page.getByTestId('card-msg')).toBeVisible();
+  await expect(page.getByTestId('card-msg')).not.toHaveClass(/error/);
+
+  await page.reload();
+  await expect(page.getByTestId('dlg-start-node-0')).toHaveValue('later');
+  const stored = await (await page.request.get(`/api/v2/library/definitions/${encodeURIComponent(id)}`)).json();
+  const d = stored.definition ?? stored;
+  expect(d.starts).toHaveLength(1);
+  expect(d.starts[0]).toMatchObject({ node: 'later', condition: { flag: 'miller_told' } });
+  expect(d.nodes[0].options[0].ops).toEqual([expect.objectContaining({ op: 'npc_state', npc: 'miller', state: 'silent' })]);
+});

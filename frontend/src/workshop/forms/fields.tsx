@@ -8,7 +8,7 @@ import { ENUMS, OP_FIELDS, blankOp, type EnumName, type FieldSpec } from '../../
 import {
   BEHAVIOUR_ACTIONS, OP_NAMES, STATS,
   type Attack, type Behaviour, type CharacterBody, type CheckSpec, type Condition, type DialogueNode, type DialogueOption,
-  type EffectBody, type EncounterMember, type GroupQuery, type Interaction, type Kind, type Objective, type Op,
+  type DialogueStart, type EffectBody, type EncounterMember, type GroupQuery, type Interaction, type Kind, type Objective, type Op,
 } from '../../api/types';
 import { useT } from '../../i18n';
 import { useLibraryIndex } from '../libraryIndex';
@@ -176,12 +176,13 @@ export function OpsEditor({ value, onChange, testId }: { value: unknown; onChang
               {f.k === 'int' && <NumberField value={o[f.name] as number} min={f.min ?? 0} max={f.max ?? 50} onChange={(n) => setAt(i, { ...o, [f.name]: n })} label={t(`opf.${f.name}`)} />}
               {f.k === 'target' && <EnumSelect list="target" value={o[f.name] ?? 'self'} onChange={(x) => setAt(i, { ...o, [f.name]: x })} label={t(`opf.${f.name}`)} />}
               {f.k === 'ref' && <RefSelect kinds={f.kinds ?? []} value={o[f.name]} optional={f.optional} onChange={(x) => setAt(i, { ...o, [f.name]: x })} label={t(`opf.${f.name}`)} />}
-              {f.k === 'text' && <input value={String(o[f.name] ?? '')} onChange={(e) => setAt(i, { ...o, [f.name]: e.target.value })} aria-label={t(`opf.${f.name}`)} />}
+              {f.k === 'text' && <input value={String(o[f.name] ?? '')} onChange={(e) => setAt(i, { ...o, [f.name]: e.target.value || (f.optional ? null : '') })} aria-label={t(`opf.${f.name}`)} />}
               {f.k === 'bool' && <input type="checkbox" checked={o[f.name] !== false} onChange={(e) => setAt(i, { ...o, [f.name]: e.target.checked })} aria-label={t(`opf.${f.name}`)} />}
               {f.k === 'choice' && <EnumSelect list={f.choices ?? []} value={o[f.name] ?? f.choices?.[0]} labelOf={(v) => t(`opf.${f.name}.${v}`)} onChange={(x) => setAt(i, { ...o, [f.name]: x ?? f.choices?.[0] })} label={t(`opf.${f.name}`)} />}
             </label>
           ))}
           <button className="chip-x" aria-label={t('common.remove')} onClick={() => { rk.drop('ops', i); onChange(ops.filter((_, j) => j !== i) as Op[]); }}>×</button>
+          {o.op === 'npc_state' && <span className="caption">{t('ws.op.npc_state_hint')}</span>}
         </div>
       ))}
       <select value="" aria-label={t('ws.add_op')} data-testid={testId ? `${testId}-add` : undefined} onChange={(e) => e.target.value && onChange([...ops, blankOp(e.target.value)] as Op[])}>
@@ -211,6 +212,8 @@ export function ConditionEditor({ value, onChange }: { value: unknown; onChange:
       <label className="inline"><span>{t('cond.quest_done')}</span><RefSelect kinds={['quest']} value={c.quest_done} optional onChange={(v) => set('quest_done', v)} /></label>
       <label className="inline"><span>{t('cond.flag')}</span><input value={c.flag ?? ''} onChange={(e) => set('flag', e.target.value)} /></label>
       <label className="inline"><span>{t('cond.flag_absent')}</span><input value={c.flag_absent ?? ''} onChange={(e) => set('flag_absent', e.target.value)} /></label>
+      <div className="inline"><span>{t('cond.flags_all')}</span><StrList value={c.flags_all} max={32} label={t('cond.flags_all')} onChange={(v) => set('flags_all', v)} /></div>
+      <div className="inline"><span>{t('cond.flags_none')}</span><StrList value={c.flags_none} max={32} label={t('cond.flags_none')} onChange={(v) => set('flags_none', v)} /></div>
       <div className="muted">{t('cond.stat_at_least')}</div>
       <Stats value={c.stat_at_least} min={-5} max={30} onChange={(v) => set('stat_at_least', v)} />
     </div>
@@ -462,11 +465,27 @@ export function DialogueEditor({ def, set }: { def: Rec; set: (name: string, v: 
   const ids = nodes.map((n) => n.id);
   const setNode = (i: number, n: DialogueNode) => set('nodes', nodes.map((x, j) => (j === i ? n : x)));
   const setOpt = (i: number, k: number, o: DialogueOption) => setNode(i, { ...nodes[i], options: (nodes[i].options ?? []).map((x, j) => (j === k ? o : x)) });
+  const starts = Array.isArray(def.starts) ? (def.starts as DialogueStart[]) : [];
+  const setStart = (i: number, s: DialogueStart) => set('starts', starts.map((x, j) => (j === i ? s : x)));
   const rk = useRowKeys();
   const nkeys = rk.keys('nodes', nodes.length);
+  const skeys = rk.keys('starts', starts.length);
   return (
     <div className="col" data-testid="dialogue">
       <label className="inline"><span>{t('field.start')}</span><EnumSelect list={ids} value={def.start} onChange={(v) => set('start', v ?? ids[0])} /></label>
+      {starts.map((s, i) => (
+        <div key={skeys[i]} className="sub-card" data-testid="dlg-start">
+          <div className="row">
+            <label className="inline"><span>{t('ws.dialogue.start_other')}</span><EnumSelect list={ids} value={s.node} label={t('ws.dialogue.start_other')} testId={`dlg-start-node-${i}`} onChange={(v) => setStart(i, { ...s, node: v ?? ids[0] })} /></label>
+            <button className="chip-x" aria-label={t('common.remove')} onClick={() => { rk.drop('starts', i); set('starts', starts.filter((_, j) => j !== i)); }}>×</button>
+          </div>
+          <ConditionEditor value={s.condition} onChange={(v) => setStart(i, { ...s, condition: v })} />
+        </div>
+      ))}
+      <div className="row">
+        <button className="link" data-testid="add-start" disabled={!ids.length || starts.length >= 16} onClick={() => set('starts', [...starts, { node: ids[ids.length - 1], condition: {} }])}>{t('ws.dialogue.add_start')}</button>
+        <span className="caption">{t('ws.dialogue.start_hint')}</span>
+      </div>
       {nodes.map((n, i) => (
         <div key={nkeys[i]} className="sub-card">
           <div className="row">
