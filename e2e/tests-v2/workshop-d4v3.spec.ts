@@ -134,10 +134,11 @@ test('contract: a library map story point is copied into the new scene; the copy
   await page.getByTestId('sp-name').fill('Скрип колеса (кампания)');
   await page.getByTestId('sp-text').fill('Только в этой кампании колесо молчит.');
   await page.getByTestId('scene-save').click();
-  await expect(page.getByTestId('scene-save')).toBeDisabled();
-
-  stored = await (await page.request.get(`/api/v2/campaigns/${encodeURIComponent(cid)}`)).json();
-  expect(stored.campaign.scenes[0].narrative[0].name).toBe('Скрип колеса (кампания)');
+  // the button is also disabled while the save is on its way: wait for what the server keeps, not for the button
+  await expect.poll(async () => {
+    stored = await (await page.request.get(`/api/v2/campaigns/${encodeURIComponent(cid)}`)).json();
+    return stored.campaign.scenes[0].narrative[0].name;
+  }).toBe('Скрип колеса (кампания)');
   expect(stored.campaign.texts[copy.text_id]).toBe('Только в этой кампании колесо молчит.');
   const lib = await (await page.request.get(`/api/v2/maps/${encodeURIComponent(mapId)}`)).json();
   const tpl = (lib.map ?? lib).story_points[0];
