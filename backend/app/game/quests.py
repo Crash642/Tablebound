@@ -378,6 +378,11 @@ def _h_abandon(tx: "Tx", cmd: QuestAbandonCmd) -> None:
 #
 # The consequence model is the one the validator's search applies (validate._Model.apply_ops): a completed quest
 # hands over its ``rewards``; ``give_item`` adds the item (a group gift: any member), ``set_flag`` sets / clears.
+#
+# E1 (0.3.3): the rule above looks at the whole world at once, so a spare key behind a one-way passage or in a chest
+# nobody can open still counted. When it lets a loss through, ``app.game.prospects`` walks from the place where the
+# party stands and has the last word: a loss is refused when an ending is ahead now and PROVED not to be after it.
+# When the walk stops at its limit the loss is allowed and marked ``undecided`` (an open question is not a proof).
 
 _Src = tuple[Condition, "str | None", bool]          # (condition, reward-of-quest or None, spent)
 
@@ -588,14 +593,29 @@ def _read_flags(ctx: "EngineContext") -> set[str]:
     return out
 
 
-def ending_blocker(pt: "Playthrough", ctx: "EngineContext", qid: str) -> str | None:
-    """``quest_required_for_ending`` when losing ``qid`` (failed or abandoned) leaves no reachable ending, else None."""
+def ending_judgement(pt: "Playthrough", ctx: "EngineContext", qid: str) -> tuple[str | None, bool]:
+    """(refusal, undecided) for losing ``qid`` (failed or abandoned): ``quest_required_for_ending`` when it leaves no
+    reachable ending; undecided = the search could not finish, so the loss is allowed without a proof."""
+    from app.game import prospects
     camp = ctx.version.campaign
     if pt.outcome is not None or not any(sc.role == "terminal" or sc.outcome is not None for sc in camp.scenes):
-        return None
+        return None, False
     if not _ending_reachable(pt, ctx, set()):
-        return None              # nothing to protect any more: this loss does not change it
-    return None if _ending_reachable(pt, ctx, {qid}) else "quest_required_for_ending"
+        return None, False       # nothing to protect any more: this loss does not change it
+    if not _ending_reachable(pt, ctx, {qid}):
+        return "quest_required_for_ending", False
+    after = prospects.ending_ahead(pt, ctx, {qid})
+    if after:
+        return None, False
+    now = prospects.ending_ahead(pt, ctx)
+    if after is None or now is None:
+        return None, True
+    return ("quest_required_for_ending" if now else None), False
+
+
+def ending_blocker(pt: "Playthrough", ctx: "EngineContext", qid: str) -> str | None:
+    """``quest_required_for_ending`` when losing ``qid`` (failed or abandoned) leaves no reachable ending, else None."""
+    return ending_judgement(pt, ctx, qid)[0]
 
 
 def gm_fail_status(pt: "Playthrough", ctx: "EngineContext", qid: str) -> dict[str, Any]:
@@ -604,8 +624,12 @@ def gm_fail_status(pt: "Playthrough", ctx: "EngineContext", qid: str) -> dict[st
     q = pt.quests.get(qid)
     if q is None or q.get("status") != "active":
         return {"allowed": False, "reason": "not_active"}
-    reason = ending_blocker(pt, ctx, qid)
-    return {"allowed": reason is None, "reason": reason}
+    return _loss_status(pt, ctx, qid)
+
+
+def _loss_status(pt: "Playthrough", ctx: "EngineContext", qid: str) -> dict[str, Any]:
+    reason, undecided = ending_judgement(pt, ctx, qid)
+    return {"allowed": reason is None, "reason": reason, **({"undecided": True} if undecided else {})}
 
 
 def abandon_status(pt: "Playthrough", ctx: "EngineContext", qid: str) -> dict[str, Any]:
@@ -615,8 +639,7 @@ def abandon_status(pt: "Playthrough", ctx: "EngineContext", qid: str) -> dict[st
         return {"allowed": False, "reason": "not_active"}
     if not q.get("optional", True):
         return {"allowed": False, "reason": "not_optional"}
-    reason = ending_blocker(pt, ctx, qid)
-    return {"allowed": reason is None, "reason": reason}
+    return _loss_status(pt, ctx, qid)
 
 
 class GmQuestFailCmd(Cmd):

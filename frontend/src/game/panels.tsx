@@ -725,7 +725,7 @@ export function exitAvailability(e: ExitView, H: string, combat = false): { avai
 }
 
 /** F01: whether the GM may fail the quest (the server's verdict; an older server sends none: allowed). */
-export function gmFailState(q: QuestView): { allowed: boolean; reason: string | null } {
+export function gmFailState(q: QuestView): NonNullable<QuestView['gm_fail']> {
   return q.gm_fail ?? { allowed: true, reason: null };
 }
 
@@ -816,7 +816,7 @@ export function QuestList({ view, me, onFail, busy }: { view: GameView; me?: str
             if (confirm === q.id) {
               return (
                 <div className="quest-fail-confirm row wrap" role="group" data-testid={`quest-fail-ask-${q.id}`}>
-                  <span>{t('gm.quest_fail_ask', { name })}</span>
+                  <span>{t(st.undecided ? 'gm.quest_fail_ask_undecided' : 'gm.quest_fail_ask', { name })}</span>
                   <button className="danger small" disabled={busy} onClick={() => { setConfirm(null); onFail(q.id); }} data-testid={`quest-fail-confirm-${q.id}`}>{t('gm.quest_fail')}</button>
                   <button className="quiet small" onClick={() => setConfirm(null)} data-testid={`quest-fail-cancel-${q.id}`}>{t('common.cancel')}</button>
                 </div>

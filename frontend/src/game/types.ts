@@ -172,9 +172,9 @@ export interface QuestView {
   hint?: string;
   done_text?: string;
   /** F01 (GM view): whether the GM may fail this quest now, and why not (failing it would leave no reachable ending) */
-  gm_fail?: { allowed: boolean; reason: string | null } | null;
+  gm_fail?: { allowed: boolean; reason: string | null; /** E1: the search stopped before an answer */ undecided?: boolean } | null;
   /** F01 (hero and GM view): whether the quest may be abandoned (no abandon button in this UI yet) */
-  abandon?: { allowed: boolean; reason: string | null } | null;
+  abandon?: { allowed: boolean; reason: string | null; undecided?: boolean } | null;
   progress?: unknown;
   count?: number;
   hero?: string;
