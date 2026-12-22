@@ -15,7 +15,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { played } from './useSpoonScore';
 import { imageSrc } from './api';
-import { useDiceBusy } from './rollStage';
+import { useAfterDice, useDiceBusy } from './rollStage';
 import { loadSoundSettings, playsHere, type AudioOutput, type SoundWindow } from './sfx';
 import type { GameView, LogEntry } from './types';
 
@@ -80,7 +80,7 @@ export function useSpeechLine(view: GameView | null | undefined, logs: LogEntry[
   const seen = useRef<number | null>(null);
   const [say, setSay] = useState<{ seq: number; audio: string } | null>(null);
   const pause = view?.pause?.kind === 'narrative' ? view.pause : null;
-  const dlg = view?.world?.dialogue ?? null;
+  const { told: dlg } = useAfterDice(view?.world?.dialogue ?? null, logs);      // … and an answer that a check decided
   const dice = useDiceBusy(logs);       // U3: on a page with the shared dice the text of a pause waits for them, its voice too
   const top = logs.reduce((m, e) => Math.max(m, e.seq), 0);
   useEffect(() => {

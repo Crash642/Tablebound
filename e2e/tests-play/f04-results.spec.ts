@@ -53,6 +53,7 @@ test('F04: unread result cards survive a tab switch and a reload; read ones neve
   await page.reload();
   await expect(page.getByTestId('solo-screen')).toBeVisible();
   await expect(card).toHaveAttribute('data-beat', first!);
+  expect(await card.getByTestId('roll-dice').getAttribute('data-rolling'), 'the dice that fell before the reload are thrown again').toBe('0');
   await expect(card.getByTestId('roll-next')).toHaveText(label);
   await shot(page, 'f04-02-after-reload');
 

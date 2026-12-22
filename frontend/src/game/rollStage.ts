@@ -18,7 +18,7 @@
  * The page has one shared map, so there is one stage: `PublicRolls` drives it, the other parts only read it. On a page
  * without a shared map (a phone, the GM's screen) it is closed and everything behaves as if it did not exist.
  */
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import type { CharView, GameView, LogEntry } from './types';
 
 /** The motion before the server's faces (decoration; none for physical dice and with reduced motion). */
@@ -97,6 +97,8 @@ export interface Stage {
   top: number; since: number; left: number;
   /** the player has opened this roll on a card of this page: the ones before it need no more waiting */
   want: number;
+  /** no shared map here (a phone): the viewer's own roll whose dice are still falling on their card */
+  hand?: number;
 }
 
 export const CLOSED: Stage = { open: false, start: 0, slots: [], started: NONE, landed: NONE, top: 0, since: 0, left: 0, want: 0 };
@@ -153,7 +155,7 @@ export function advance(s: Stage, rolls: Roll[], now: number, event = false, roo
 
 /** The first check whose dice have not landed on this page's map yet; Infinity = everything that happened is shown. */
 export function cutOf(logs: LogEntry[], s: Stage): number {
-  if (!s.open) return Infinity;
+  if (!s.open) return s.hand ?? Infinity;
   const waiting = publicChecks(logs, s.start, s.landed);
   return waiting.length ? waiting[0].seq : Infinity;
 }
@@ -247,6 +249,8 @@ export const rollStage = {
   subscribe: (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; },
   open: (start: number) => put({ ...CLOSED, open: true, start }),
   close: () => put(CLOSED),
+  /** A page without a shared map throws the viewer's own dice on their card: until they land (null) it holds the rest back too. */
+  hold: (seq: number | null) => { if (!stage.open && (stage.hand ?? null) !== seq) put(seq === null ? CLOSED : { ...CLOSED, hand: seq }); },
   /** Bring the stage to `now`; returns when to look again. */
   run(rolls: Roll[], now: number, event: boolean, room: number): number | null {
     const r = advance(stage, rolls, now, event, room);
@@ -284,6 +288,15 @@ export function useToldBeats<B extends { id: number; check: LogEntry | null }>(b
 export function useDiceBusy(logs: LogEntry[]): boolean {
   const { slots } = useRollStage(), cut = useStageCut(logs);
   return cut !== Infinity || slots.length > 0;
+}
+
+/** A talk goes on with its check: until the dice land on this page's shared map it stays where the player left it, and
+ * `waiting` says so (nothing on the old step may be answered). Without a shared map the talk goes on at once. */
+export function useAfterDice<T>(now: T, logs: LogEntry[]): { told: T; waiting: boolean } {
+  const waiting = useStageCut(logs) !== Infinity;
+  const [told, setTold] = useState<{ v: T }>({ v: now });
+  if (!waiting && told.v !== now) setTold({ v: now });          // adjusted during render: never a frame behind
+  return { told: waiting ? told.v : now, waiting };
 }
 
 /** The view a page draws: health, fallen figures and the end of the game follow the dice on its shared map. */

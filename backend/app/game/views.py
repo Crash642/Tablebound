@@ -22,7 +22,8 @@ Batch-4 additions (all role-filtered):
                  target name only for scenes already entered; condition_met as a bare yes/no), pause.text for a
                  narrative pause, pause.to_scene_name for a transition pause only when that scene was entered before.
   hero_view   -> objects[i].actions = engine.interaction_options for the viewing hero (same legality code as
-                 ``interact``), legal_moves_by_hero {hero: cells} for every hero the device controls (solo: all).
+                 ``interact``), legal_moves_by_hero {hero: cells} for every hero the device controls (solo: all;
+                 GM view: the heroes entered at the computer).
   gm_view     -> enemies[i].attacks [{index, name, stat, range, damage, accuracy}] for manual ``enemy_act``.
 """
 
@@ -497,8 +498,11 @@ def gm_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] = ()
     view["enemy_control_requested"] = pt.enemy_control.requested
     view["state"] = pt.model_dump(mode="json", exclude={"rng_seed"})
     view["world"] = _world(pt, "gm")
-    from app.game.engine import hero_actions
+    from app.game.engine import hero_actions, legal_moves
     view["actions_by_hero"] = {h: hero_actions(pt, ctx, h) for h in pt.heroes}     # D17: what each hero may do now
+    # S2: a hero entered at this computer (its phone is lost, the party started without phones) walks from here
+    view["legal_moves_by_hero"] = {h: [list(c) for c in legal_moves(pt, ctx, h)] for h in pt.heroes
+                                   if pt.characters[h].controller == "pc"}
     _quest_controls(pt, ctx, view, gm=True)
     view["names"] = _names(ctx, view, pt)
     return view

@@ -1,13 +1,14 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { clickCell, openSection, savesOf, shot, tapCell, viewOf } from './helpers';
-import { heroAt, menuSave, moveTo, phoneGame, startSolo, tokenOf } from './party';
+import { heroAt, menuSave, moveTo, newCode, pairPhone, phoneGame, startSolo, tokenOf } from './party';
 
 /**
  * 0.3.3 S1–S3: the party is never lost behind a screen that cannot be played.
  * S1 — a game closed by «exit without saving», by another window or by a lost answer opens as a game that runs (or
  *      says plainly why it does not), from both entries of the book, solo and with phones, with one save throughout.
  * S2 — a passage waiting for a phone that is gone is taken back by the one who called or by the host; saving works
- *      again and the late answer moves nobody.
+ *      again and the late answer moves nobody. A game with a Game Master hands the hero of a lost phone to a new one or
+ *      leaves it to the Game Master, who can walk with it.
  * S3 — the system «Back» of a running game opens the way out with a choice; it never drops unsaved progress.
  *      Emulated here: history.back(), the browser's own step to an EARLIER entry (a real press of the button skips
  *      entries added without a click), the mouse's side button through CDP, a phone's viewport and touch. Not a real
@@ -138,6 +139,13 @@ test('S1: a game closed behind the screen says so and goes on; a lost answer and
   await page.reload();
   await expect(page.getByTestId('solo-screen')).toBeVisible();
   expect(await heroAt(request, pid)).toMatchObject({ x: 2, y: 0 });
+
+  // the window that saves waits for a slow book: it closed the game itself, so it does not say that somebody else did
+  await page.route('**/api/v2/saves', async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue().catch(() => undefined); });
+  const foreign = page.getByTestId('game-closed').waitFor({ timeout: 3000 }).then(() => true, () => false);
+  await menuSave(page);
+  expect(await foreign, 'the player\'s own save is announced as somebody else\'s').toBe(false);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 // ------------------------------------------------------------------ S1 with phones, S2
@@ -209,6 +217,36 @@ test('S1, S2: two phones — the party returns after an exit; a passage a lost p
   await p2.page.getByTestId('pause-ack').tap();
   await expect.poll(async () => ((await viewOf(request, pid)).view as { scene?: { id: string } }).scene!.id).toBe('s2');
   await Promise.all([p1.ctx.close(), p2.ctx.close()]);
+});
+
+test('S2: with a Game Master — a lost phone is replaced; the hero nobody takes is played at the computer', async ({ page: pc, browser, request }) => {
+  test.setTimeout(120_000);
+  const camp = await publishHall(request, 'master');
+  const { pid, phones: [p1, p2] } = await phoneGame(browser, pc, camp.id, 'gm');
+  await p1.ctx.close();                                               // gone between two evenings
+  await pc.getByTestId('open-menu').click();
+  await pc.getByTestId('session-save').click();
+  await expect(pc.getByTestId('main-menu')).toBeVisible();
+
+  await pc.getByTestId('continue').click();
+  await expect(pc.getByTestId('continue-gm')).toBeVisible();
+  await shot(pc, 's2-gm-continue');
+  await pc.getByTestId('continue-phones-again').click();
+  await expect(pc.getByTestId('lobby-handover')).toBeVisible();
+  const fresh = await pairPhone(browser, 'Pixel 5', await newCode(pc));
+  await fresh.page.getByTestId('phone-claim-h2').click();
+  await fresh.page.getByTestId('phone-handover-ready').click();
+  await expect(pc.getByTestId('lobby-ready-count')).toContainText('1');
+  await shot(pc, 's2-gm-handover');
+  await pc.getByTestId('lobby-start').click();                        // the first hero has no phone: the Game Master plays it
+  await expect(pc.getByTestId('gm-screen')).toBeVisible();
+  await expect(pc.getByTestId('gm-hero-turn')).toBeVisible();
+  await moveTo(pc, request, pid, 0, 1);
+  await shot(pc, 's2-gm-walks');
+  await pc.getByTestId('end-turn').click();
+  await expect(fresh.page.getByTestId('phone-hero')).toHaveAttribute('data-hero', 'h2');
+  await expect(fresh.page.getByTestId('end-turn')).toBeEnabled();     // … and the new phone its own hero
+  await Promise.all([p2.ctx.close(), fresh.ctx.close()]);
 });
 
 // ------------------------------------------------------------------ S3

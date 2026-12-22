@@ -241,7 +241,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
       <PhysicalRoll view={view} heroIds={heroIds} cmd={cmd} />
       {view.pause && <PausePanel view={view} heroIds={heroIds} cmd={cmd} logs={g.logs} host={layout === 'side'} busy={g.busy} />}
       {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host={layout === 'side'} saved={!isLive(g)} />}
-      <DialoguePanel view={view} heroIds={heroIds} cmd={cmd} busy={g.busy} />
+      <DialoguePanel view={view} logs={g.logs} heroIds={heroIds} cmd={cmd} busy={g.busy} />
       <ChallengesPanel view={view} heroIds={heroIds} cmd={cmd} busy={g.busy} />
     </>
   );
@@ -273,8 +273,9 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
   // an object, a dialogue, an event or a choice of THIS player is a screen of its own over the (still mounted) map:
   // the text scrolls, the actions stay at the bottom; «to the map» peeks at the map without losing the choice
   const myEvent = myPending || myPause || myDialogue;
-  const eventKey = myEvent ? `${hud.key}:${view.world?.dialogue?.step ?? ''}:${view.pause?.kind ?? ''}` : '';
+  const eventKey = myEvent ? `${hud.key}:${view.world?.dialogue?.session ?? ''}:${view.world?.dialogue?.step ?? ''}:${view.pause?.kind ?? ''}:${view.pause?.id ?? ''}` : '';
   const [peek, setPeek] = useState<string | null>(null);
+  useEffect(() => { if (!myEvent) setPeek(null); }, [myEvent]);       // the look at the map was about that event, not about the next one
   const screen: string = tab !== 'map' ? tab : myEvent && peek !== eventKey ? 'event' : 'map';
   // «Перейти в …»: an exit this hero stands at, its own command next to «end turn» (not hidden in a cell panel and
   // still there after a declined proposal, without choosing the hero again); the server judges `travel` (F20)

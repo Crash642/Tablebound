@@ -288,6 +288,7 @@ function LobbyStep2({ pid, lb, refresh, onContinue, onBack }: { pid: string; lb:
     }
   };
   const handover = !!onContinue;
+  const gmRest = handover && lb.mode === 'gm' && lb.problems.length > 0;      // S2: the GM plays the heroes nobody has taken
   const start = () => run(async () => {
     if (onContinue) return onContinue();
     await lobbyApi.start(pid);
@@ -300,9 +301,9 @@ function LobbyStep2({ pid, lb, refresh, onContinue, onBack }: { pid: string; lb:
       crumbs={<>{lb.campaign.name ?? lb.campaign.id} / <b>{t(handover ? 'lobby.handover.crumb' : 'lobby.step2.crumb')}</b></>}
       footer={(
         <>
-          <span className="tb-hint">{lb.problems.length ? t('lobby.start_when_ready') : t('lobby.all_ready')}</span>
+          <span className="tb-hint">{gmRest ? t('lobby.handover.gm_rest') : lb.problems.length ? t('lobby.start_when_ready') : t('lobby.all_ready')}</span>
           {err && <div className="notice err" role="alert" data-testid="lobby-error">{err}</div>}
-          <button className="tb-btn primary big" style={{ width: 'auto' }} disabled={busy || lb.problems.length > 0} onClick={() => void start()} data-testid="lobby-start">
+          <button className="tb-btn primary big" style={{ width: 'auto' }} disabled={busy || (lb.problems.length > 0 && !gmRest)} onClick={() => void start()} data-testid="lobby-start">
             {t(handover ? 'lobby.handover.continue' : 'lobby.start')}
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>

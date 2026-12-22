@@ -11,12 +11,12 @@
  * Idempotent by `seq`: a repeated REST/WS delivery or a reconnect never replays a beat, and the open card survives a
  * tab switch, a reload and a reconnect (F04: the state is kept per playthrough + viewer, see resultQueue.ts).
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useT } from '../i18n';
 import { charName, logLine, type NameOf } from './panels';
 import { CheckResult, Die, reduced } from './rolls';
 import { closeUpTo, currentBeats, initialState, lastSeq, loadState, maxSeq, saveState, staleFor, storageKey, withSaved, type QueueState } from './resultQueue';
-import { useToldBeats } from './rollStage';
+import { rollStage, useToldBeats } from './rollStage';
 import type { GameView, LogEntry } from './types';
 
 type T = ReturnType<typeof useT>;
@@ -192,12 +192,15 @@ function BeatLine({ view, beat, nameOf }: { view: GameView; beat: Beat; nameOf: 
 export function BeatCard({ view, beats, nameOf, action, logs, heroIds = [] }: { view: GameView; beats: Beat[]; nameOf: NameOf; action: React.ReactNode; logs: LogEntry[]; heroIds?: string[] }) {
   const t = useT();
   const beat = beats[0];
-  // the viewer's own digital roll is thrown on the card once (reduced motion: shown still); the result is the same
+  // the viewer's own digital roll is thrown on the card once (reduced motion: shown still); the result is the same. A card
+  // kept over a reload is not in this page's log: its dice fell before
   const own = !!beat.check && heroIds.includes(String(beat.check.data.actor ?? ''));
   const throwKey = `${view.id}:${beat.check?.seq ?? ''}`;
-  const [animate] = useState(() => own && beat.check?.data.source !== 'physical' && !THROWN.has(throwKey) && !reduced());
+  const [animate] = useState(() => own && beat.check?.data.source !== 'physical' && !THROWN.has(throwKey) && !reduced() && logs.some((e) => e.seq === beat.check!.seq));
   const [settled, setSettled] = useState(!animate);
   useEffect(() => { if (own) THROWN.add(throwKey); }, [own, throwKey]);
+  const inHand = settled ? null : beat.check?.seq ?? null;       // no shared map (a phone): its health waits for these dice
+  useLayoutEffect(() => { rollStage.hold(inHand); return () => rollStage.hold(null); }, [inHand]);
   const { lines, texts } = beatLines(view, beat, nameOf, t);
   const more = useToldBeats(beats, logs).slice(1);     // U3: next to the shared map an answer is told when its dice have landed there
   const enemy = beat.side === 'enemy';

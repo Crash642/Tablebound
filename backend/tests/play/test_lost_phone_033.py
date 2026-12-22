@@ -104,3 +104,46 @@ def test_a_new_phone_takes_the_hero_of_a_revoked_one_after_the_computer_played(e
     h, _, _ = env.device(pid, name="new phone")
     r = env.lan.post(f"{P}/{pid}/seats/h1/claim", headers=h)
     assert r.status_code == 200, r.text
+
+
+def test_the_game_master_walks_with_the_hero_of_a_lost_phone(env):
+    """The GM's screen offers «go» only for the cells the server lists: 0.3.2 never listed any, so a hero without its
+    phone could strike and wait, but not take a step."""
+    pid, devs = env.group("gm", 2)
+    env.start(pid)
+    assert env.pc.get(f"{P}/{pid}/view").json()["view"]["legal_moves_by_hero"] == {}       # both heroes have their phones
+    lose(env, pid, devs[0])
+    moves = env.pc.get(f"{P}/{pid}/view").json()["view"]["legal_moves_by_hero"]
+    assert set(moves) == {"h1"} and moves["h1"]
+    x, y = moves["h1"][0]
+    r = env.cmd(env.pc, pid, "move", hero="h1", x=x, y=y).json()
+    assert r["status"] == "committed", r["error"]
+
+
+def test_a_game_master_goes_on_with_one_phone_and_plays_the_other_hero(env):
+    pid, _ = saved_game(env, "gm")
+    assert env.pc.post(f"{P}/{pid}/control", json={"control": "phones", "again": True}).status_code == 200
+    h, d, _ = env.device(pid, name="the only phone")
+    assert env.lan.post(f"{P}/{pid}/seats/h2/claim", headers=h).status_code == 200
+    assert env.lan.post(f"{P}/{pid}/seats/h2/ready", headers=h, json={"ready": True}).status_code == 200
+    assert env.pc.post(f"{P}/{pid}/resume", json={}).status_code == 200
+    assert controllers(env, pid) == {"h1": "pc", "h2": f"device:{d}"}
+    r = env.cmd(env.pc, pid, "end_turn", hero="h1").json()
+    assert r["status"] == "committed", r["error"]
+
+
+def test_without_a_game_master_every_hero_still_waits_for_its_phone(env):
+    pid, _ = saved_game(env)
+    assert env.pc.post(f"{P}/{pid}/control", json={"control": "phones", "again": True}).status_code == 200
+    r = env.pc.post(f"{P}/{pid}/resume", json={})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "lobby_not_ready", r.text
+
+
+def test_a_code_shown_before_the_new_hand_over_is_void(env):
+    pid, _ = env.group("no_gm", 2)
+    old = env.pc.post(f"{P}/{pid}/invitations", json={"role": "hero"}).json()["code"]
+    env.start(pid)
+    assert env.pc.post(f"{P}/{pid}/save-and-finish", json={}).status_code == 200
+    assert env.pc.post(f"{P}/{pid}/control", json={"control": "phones", "again": True}).status_code == 200
+    r = env.lan.post(f"{P}/pair", json={"code": old, "name": "somebody else"})
+    assert r.status_code in (400, 403, 404, 409, 410), r.text

@@ -21,6 +21,7 @@ import { PlayerPanel } from './PlayerPanel';
 import { useCampaignName } from './SoloScreen';
 import type { GameHandle } from './useGame';
 import { useGame } from './useGame';
+import { useShown } from './rollStage';
 import './game.css';
 
 type Me = { device_id: string | null; role: string; playthrough_id: string | null; seat_id: string | null };
@@ -285,8 +286,10 @@ function PhoneLobby({ pid, lb, refresh, live }: { pid: string; lb: Lobby; refres
 // ------------------------------------------------------------------ hero phone
 
 /** D2: the phone is the personal player interface full screen — the same `PlayerPanel` as the solo PC. */
-function PhoneHero({ g, pid, onAway }: { g: GameHandle; pid: string; onAway: () => void }) {
+function PhoneHero({ g: live, pid, onAway }: { g: GameHandle; pid: string; onAway: () => void }) {
   const t = useT();
+  const view = useShown(live.data?.state ?? null, live.logs);     // U3: health follows the player's own dice, as on the shared map
+  const g = useMemo<GameHandle>(() => (live.data && view !== live.data.state ? { ...live, data: { ...live.data, state: view ?? undefined } } as GameHandle : live), [live, view]);
   const [sel, setSel] = useState<{ x: number; y: number } | null>(null);
   const [asking, setAsking] = useState(false);
   const title = useCampaignName(pid);

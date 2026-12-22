@@ -23,7 +23,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import select, update
 
-from app.play.db import DeviceRow, LobbyRow, SeatRow
+from app.play.db import DeviceRow, InviteRow, LobbyRow, SeatRow
 from app.play.principal import PlayPrincipal
 from app.store.db import Store, utcnow
 from app.store.campaigns import voice_coverage
@@ -529,6 +529,8 @@ class Lobby:
                                                          DeviceRow.role == "hero")):
                 d.revoked, d.seat_id = 1, None                              # the old phones lose this game
                 revoked.append(d.id)
+            # … and the codes shown before: whoever kept one would take a hero of the new hand-over
+            db.execute(update(InviteRow).where(InviteRow.playthrough_id == pid, InviteRow.role == "hero").values(used=1))
             ctrl = "pc" if control == "pc" else None
             for row in (pr, save):
                 st = json.loads(row.state_json)
@@ -563,16 +565,20 @@ class Lobby:
 
     def complete_handover(self, pid: str) -> bool:
         """On resume after `switch_control(phones)`: every hero must have its phone; the controllers are written into
-        the save the game continues from. A lobby that is not handing over is left alone."""
-        from app.store.db import PlaythroughSaveRow
+        the save the game continues from. A lobby that is not handing over is left alone. In a game with a GM a hero
+        nobody has taken is played at the GM's computer, as after a phone is revoked: one phone is no reason to wait."""
+        from app.store.db import PlaythroughRow, PlaythroughSaveRow
         with self.store.lock, self.store.sm() as db:
             r = db.get(LobbyRow, pid)
             if r is None or r.status != "handover":
                 return False
             problems = self.handover_problems(pid)
-            if problems:
+            rows = list(db.scalars(select(SeatRow).where(SeatRow.playthrough_id == pid)))
+            if problems and db.get(PlaythroughRow, pid).mode != "gm":
                 raise Conflict("lobby_not_ready", "Не все герои получили телефон", problems=problems)
-            seats = {s.seat_id: s.owner for s in db.scalars(select(SeatRow).where(SeatRow.playthrough_id == pid))}
+            for seat in rows:
+                seat.owner, seat.ready = seat.owner or "pc", 1
+            seats = {s.seat_id: s.owner for s in rows}
             save = db.get(PlaythroughSaveRow, pid)
             st = json.loads(save.state_json)
             for h in st.get("heroes") or []:

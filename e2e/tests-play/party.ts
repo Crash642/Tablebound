@@ -36,26 +36,35 @@ export async function tokenOf(p: Page) {
   return (JSON.parse((await p.evaluate(() => localStorage.getItem('tb.v2.device')))!) as { token: string }).token;
 }
 
-export async function phoneGame(browser: Browser, pc: Page, camp: string) {
-  await pc.goto(`/game?campaign=${encodeURIComponent(camp)}&version=1&mode=no_gm`);
+/** The code of a new invitation on the computer (the one shown before is replaced). */
+export async function newCode(pc: Page): Promise<string> {
+  const shown = pc.getByTestId('lobby-code');
+  const before = (await shown.count()) ? await shown.textContent() : '';
+  await pc.getByTestId('lobby-invite').click();
+  await expect(shown).toBeVisible();
+  await expect(shown).not.toHaveText(before ?? '');
+  return (await shown.textContent())!.trim();
+}
+
+export async function pairPhone(browser: Browser, device: string, code: string): Promise<{ ctx: BrowserContext; page: Page }> {
+  const ctx = await browser.newContext({ ...devices[device] });
+  const page = await ctx.newPage();
+  await page.goto('/phone');
+  await page.getByTestId('phone-code').fill(code);
+  await page.getByTestId('phone-pair-submit').click();
+  return { ctx, page };
+}
+
+export async function phoneGame(browser: Browser, pc: Page, camp: string, mode: 'no_gm' | 'gm' = 'no_gm') {
+  await pc.goto(`/game?campaign=${encodeURIComponent(camp)}&version=1&mode=${mode}`);
   await pc.getByTestId('lobby-count').fill('2');
-  await pc.getByTestId('devices-phones').check();
+  if (mode === 'no_gm') await pc.getByTestId('devices-phones').check();
   await pc.getByTestId('lobby-next').click();
   await expect(pc.getByTestId('lobby-step2')).toBeVisible();
   const pid = new URL(pc.url()).searchParams.get('playthrough')!;
   const phones: { ctx: BrowserContext; page: Page }[] = [];
   for (const [i, device] of (['Pixel 5', 'iPhone 12'] as const).entries()) {
-    const shown = pc.getByTestId('lobby-code');
-    const before = (await shown.count()) ? await shown.textContent() : '';
-    await pc.getByTestId('lobby-invite').click();
-    await expect(shown).toBeVisible();
-    await expect(shown).not.toHaveText(before ?? '');
-    const code = (await shown.textContent())!.trim();
-    const ctx = await browser.newContext({ ...devices[device] });
-    const page = await ctx.newPage();
-    await page.goto('/phone');
-    await page.getByTestId('phone-code').fill(code);
-    await page.getByTestId('phone-pair-submit').click();
+    const { ctx, page } = await pairPhone(browser, device, await newCode(pc));
     await page.getByTestId(`phone-claim-h${i + 1}`).click();
     await pickHero(page, 'phone-hero', { index: i + 1 });
     await page.getByTestId('phone-hero-name').fill(['Ария', 'Брен'][i]);
@@ -64,7 +73,7 @@ export async function phoneGame(browser: Browser, pc: Page, camp: string) {
     phones.push({ ctx, page });
   }
   await pc.getByTestId('lobby-start').click();
-  await expect(pc.getByTestId('host-screen')).toBeVisible();
+  await expect(pc.getByTestId(mode === 'gm' ? 'gm-screen' : 'host-screen')).toBeVisible();
   for (const p of phones) await expect(p.page.getByTestId('phone-hero')).toBeVisible();
   return { pid, phones };
 }

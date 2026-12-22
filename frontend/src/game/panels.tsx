@@ -10,6 +10,7 @@ import { play } from './api';
 import { cellAt } from './Board';
 import { DefIcon } from './Icon';
 import { toMenu } from './leave';
+import { useAfterDice } from './rollStage';
 import type { DefInfo } from './names';
 import type { AbilityOption, ActAvail, CharView, DialogueOptionView, DialogueView, ExitView, GameView, LogEntry, MeView, ObjView, QuestView, Reach, ReviveState, UnmetReason } from './types';
 import { STAT_KEYS } from './types';
@@ -537,7 +538,9 @@ export function PausePanel({ view, heroIds, gm, cmd, logs, host, busy }: { view:
   const t = useT();
   const p = view.pause;
   if (!p) return null;
-  const text = p.text || view.world?.narrative?.text || (p.data?.text as string | undefined) || lastNarration(logs);
+  // a call to go on has only its own words: the last story text was read before and is not about the way ahead
+  const own = p.text || (p.data?.text as string | undefined);
+  const text = p.kind === 'transition' ? own : own || view.world?.narrative?.text || lastNarration(logs);
   const mine = gm ? p.awaiting.includes('gm') : heroIds.filter((h) => p.awaiting.includes(h));
   const canAck = gm ? p.awaiting.includes('gm') : (mine as string[]).length > 0;
   // playtest: «waiting for…» and «don't wait» only concern other people — never the viewer's own heroes (solo)
@@ -634,9 +637,12 @@ export function mayAnswer(d: DialogueView, heroIds: string[], gm: boolean, o?: D
   return heroIds.includes(d.hero) || (gm && !d.private && !o?.secret);
 }
 
-export function DialoguePanel({ view, heroIds, gm = false, cmd, busy }: { view: GameView; heroIds: string[]; gm?: boolean; cmd: Cmd; busy?: boolean }) {
+export function DialoguePanel({ view: now, logs, heroIds, gm = false, cmd, busy }: { view: GameView; logs: LogEntry[]; heroIds: string[]; gm?: boolean; cmd: Cmd; busy?: boolean }) {
   const t = useT();
-  const d = view.world?.dialogue;
+  // U3: what the other side says to a risky answer is the result of the roll: it is read after the dice, not before them
+  const { told: view, waiting } = useAfterDice(now, logs);
+  const talk = view.world?.dialogue;
+  const d = talk && waiting ? { ...talk, awaiting_check: true } : talk;
   if (!d || (view.scene?.image?.startsWith('sp.map.') && view.pause)) return null;
   const contact = view.npcs.find((npc) => npc.id === d.npc);
   const step = Number(d.step);

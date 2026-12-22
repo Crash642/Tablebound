@@ -131,8 +131,20 @@ test('U1, S4, U10, U11: the talk goes on in its window; after a break the place,
   await expect(recap).toBeVisible();
   await more.click();
   await expect(recap).toHaveCount(0);
+  // U3: what comes of a risky answer is the result of its roll: it is read when the dice land, not before them
+  const early = page.evaluate(() => new Promise<boolean>((done) => {
+    let thrown = false;
+    const look = () => {
+      const phase = document.querySelector<HTMLElement>('[data-testid="field-roll"]')?.dataset.phase;
+      thrown ||= phase === 'tumble';
+      if (/поддаётся|заклинило/.test(document.querySelector('[data-testid="dialogue-text"]')?.textContent ?? '')) done(!thrown || phase === 'tumble');
+      else requestAnimationFrame(look);
+    };
+    look();
+  }));
   await page.getByTestId('dlg-force').click();                                // the check spends the turn: later, not «no way back»
   await expect(page.getByTestId('dialogue-text')).toContainText(/поддаётся|заклинило/);
+  expect(await early, 'the outcome is told before its dice land').toBe(false);
   await expect(more).toHaveCount(0);
   await page.getByTestId('dlg-map').click();
   await expect(page.getByTestId('dialogue')).toHaveCount(0);

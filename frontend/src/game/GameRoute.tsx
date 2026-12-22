@@ -4,7 +4,8 @@
  *   ?playthrough=<id>[&step=1] → lobby while not started, then the screen of the mode:
  *                                solo PC, GM desktop, or the no-GM host (public table + session menu).
  * A closed playthrough (`finished` by «save and finish», `exited` without saving or by a restart) opened from the main
- * menu («Продолжить») is resumed from its single save (same heroes, same pinned version); an active one is simply
+ * menu («Продолжить») is resumed from its single save (same heroes, same pinned version; a game with phones first asks
+ * whether the heroes stay with their phones); an active one is simply
  * re-joined (live session, not a save). S1: the play screen with its controls is shown only for a game the server
  * runs; an ending is looked at as it is.
  */
@@ -23,6 +24,7 @@ import { HandoverLobby, LobbyPage, LobbyStep1, type LaunchMode } from './Lobby';
 import { loadTableSettings } from './settings';
 import { SoloScreen } from './SoloScreen';
 import { useGame } from './useGame';
+import { isLeaving } from './leave';
 import { useNarrationVoice, useSpeechLine } from './useNarrationVoice';
 import { useSpoonScore } from './useSpoonScore';
 import { useGameSfx } from './sfx';
@@ -45,7 +47,8 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
   const t = useT();
   // D1-06: a saved solo / no-GM game first asks who controls the heroes (when the campaign allows both)
   const [phase, setPhase] = useState<'loading' | 'choose' | 'handover' | 'no_save' | 'ready'>('loading');
-  const [current, setCurrent] = useState<'solo' | 'no_gm'>('solo');
+  const [current, setCurrent] = useState<'solo' | 'no_gm' | 'gm'>('solo');
+  const [pcToo, setPcToo] = useState(true);      // the campaign lets this computer play the heroes without a GM
   // back from the hand-over to the choice: «phones» returns to the waiting hand-over, «this computer» takes the heroes back
   const [handing, setHanding] = useState(false);
   const [handLb, setHandLb] = useState<Lobby | null>(null);
@@ -85,18 +88,21 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
           setPhase('no_save');
           return;
         }
-        if (!ended && (s.mode === 'solo' || s.mode === 'no_gm')) {
+        if (!ended && (s.mode === 'solo' || s.mode === 'no_gm' || s.mode === 'gm')) {
           const lb = await lobbyApi.get(pid).catch(() => null);
           if (!live) return;
+          const modes = lb?.party.modes ?? [];
+          setCurrent(s.mode);
+          setPcToo(s.mode !== 'gm' && modes.includes('solo'));
           if (lb?.status === 'handover') {
             setHanding(true);
             setHandLb(lb);
             setPhase('handover');
             return;
           }
-          const modes = lb?.party.modes ?? [];
-          if (modes.includes('solo') && modes.includes('no_gm')) {
-            setCurrent(s.mode);
+          // S2: a phone may be lost between two evenings, so every game with phones asks — with a GM and in a story
+          // that is played only from phones too
+          if (lb && (s.mode !== 'solo' || modes.includes('no_gm'))) {
             setPhase('choose');
             return;
           }
@@ -122,6 +128,17 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
     const id = window.setInterval(() => void lobbyApi.get(pid).then(setHandLb, () => undefined), 1500);
     return () => window.clearInterval(id);
   }, [phase, pid]);
+
+  const goOn = async () => {
+    setBusy(true);
+    try {
+      await resume();
+    } catch (e) {
+      setFail(e as ApiError);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const choose = async (control: 'pc' | 'phones', again = false) => {
     setBusy(true);
@@ -168,9 +185,17 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
       <MainMenu modal={
         <Modal title={t('game.control.title')} onClose={() => navigate('/')} size="medium" testId="continue-control">
           <p>{t('game.control.question')}</p>
-          <div className="tb-choices">{opt('pc')}{opt('phones')}
+          <div className="tb-choices">
+            {current === 'gm' && (
+              <button className="tb-choice current" disabled={busy || resuming} onClick={() => void goOn()} data-testid="continue-gm" aria-describedby="continue-gm-hint">
+                <strong>{t('game.control.gm')}</strong>
+                <span className="tb-hint" id="continue-gm-hint">{t('game.control.gm_hint')}</span>
+              </button>
+            )}
+            {pcToo && opt('pc')}
+            {(current !== 'gm' || handing) && opt('phones')}
             {/* a lost or replaced phone: the only way for a new one to take an existing hero */}
-            {current === 'no_gm' && !handing && (
+            {current !== 'solo' && !handing && (
               <button className="tb-choice" disabled={busy || resuming} onClick={() => void choose('phones', true)} data-testid="continue-phones-again" aria-describedby="continue-phones-again-hint">
                 <strong>{t('game.control.phones_again')}</strong>
                 <span className="tb-hint" id="continue-phones-again-hint">{t('game.control.phones_again_hint')}</span>
@@ -185,7 +210,7 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
   }
   if (phase === 'handover' && handLb) {
     return <HandoverLobby pid={pid} lb={handLb} refresh={() => void lobbyApi.get(pid).then(setHandLb, () => undefined)} onContinue={resume}
-      onBack={() => { setCurrent('no_gm'); setPhase('choose'); }} />;
+      onBack={() => { setCurrent((c) => (c === 'gm' ? c : 'no_gm')); setPhase('choose'); }} />;
   }
   if (phase !== 'ready') return <MenuWait text={resuming ? t('game.resuming') : t('common.loading')} />;
   return <LivePlaythrough pid={pid} step={step} err={err} onReopen={reopen} />;
@@ -217,7 +242,7 @@ function LivePlaythrough({ pid, step, err, onReopen }: { pid: string; step: 1 | 
       setShut(false);
       return;
     }
-    const id = window.setTimeout(() => setShut(true), 700);
+    const id = window.setTimeout(() => setShut(!isLeaving()), 700);
     return () => window.clearTimeout(id);
   }, [closed]);
   if (closed && shut) return <ClosedGame status={g.data!.status} saved={g.data!.has_save !== false} onContinue={onReopen} />;
