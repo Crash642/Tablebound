@@ -212,3 +212,28 @@ def test_wheel_can_be_operated_in_one_conversation(version):
         p.select(choice)
     assert not p.owns("a", "sp.item.needle")
     assert p.pt.flags["wheel"] and not p.pt.flags.get("free")
+
+
+def test_return_to_empty_table_and_missing_bride_survive_reload(version):
+    p = Party(version)
+    p.walk("fed:0 :2")
+    assert any(n["id"] == "fair.fed" for n in hero_view(p.pt, p.ctx, "a")["npcs"])
+    p.walk("table:0")
+    p.close_talk()
+    p.pt = type(p.pt).model_validate_json(p.pt.model_dump_json())
+    assert {n["id"] for n in hero_view(p.pt, p.ctx, "a")["npcs"]} == {"fair.table"}
+    p.act("a", dict(type="dialogue_start", hero="a", npc="fair.table"))
+    assert p.dialogue()["render"]["audio"] == "sp.v.c1l33seated"
+    p.close_talk()
+    p.walk("house stove:0 cellar:3")
+    p.close_talk()
+    p.pt = type(p.pt).model_validate_json(p.pt.model_dump_json())
+    views = (hero_view(p.pt, p.ctx, "a"), public_view(p.pt, p.ctx))
+    for view in views:
+        assert "house.cat" not in {n["id"] for n in view["npcs"]}
+    p.walk("below shelf:0 shelf:1 box:0 box:4")
+    p.close_talk()
+    p.pt = type(p.pt).model_validate_json(p.pt.model_dump_json())
+    p.act("a", dict(type="dialogue_start", hero="a", npc="below.box"))
+    assert p.dialogue()["render"]["audio"] == "sp.v.c3l33empty"
+    assert [o["id"] for o in p.dialogue()["render"]["options"]] == ["leave_opened"]
