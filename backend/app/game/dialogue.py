@@ -37,7 +37,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from pydantic import Field
 
 from app.game import combat as combat_mod
-from app.game.catalog import Catalog, DialogueDef, DialogueOption, NpcDef, ToolDef
+from app.game.catalog import Catalog, DialogueDef, DialogueOption, DialogueStart, NpcDef, ToolDef
 from app.game.engine import Cmd, npc_talks
 from app.game.state import Character, EngineReject, PendingCheck
 from app.game.world_ops import condition_ok, is_gm, require_turn, safe_apply, wstate
@@ -93,8 +93,8 @@ def _ddef(tx: "Tx", did: str) -> DialogueDef:
     return d
 
 
-def _secret_owner(tx: "Tx", opt: DialogueOption) -> str | None:
-    """The hero owning a secret quest named by the option's condition (None = not a secret option)."""
+def _secret_owner(tx: "Tx", opt: DialogueOption | DialogueStart) -> str | None:
+    """The hero owning a secret quest named by the condition of an option or of an opening line (None = no secret)."""
     for qid in (opt.condition.quest_active, opt.condition.quest_done):
         if qid:
             q = tx.pt.quests.get(qid)
@@ -164,9 +164,20 @@ def _removal_unmet(tx: "Tx", session: dict[str, Any], opt: DialogueOption, hero:
 MORE = "@more"      # the server's own option (an author's id has no "@"): back to what else can be done here
 
 
-def _start_node(tx: "Tx", d: DialogueDef, hero: Character) -> str:
+def _opening(tx: "Tx", d: DialogueDef, hero: Character, private: bool) -> DialogueStart | None:
+    """The first of ``starts`` whose condition holds. A line that names a SECRET quest speaks of its owner's motive: it
+    opens for the owner alone and only in private — the rule of the secret answers (D01)."""
+    for s in d.starts:
+        owner = _secret_owner(tx, s)
+        if (owner is None or (private and owner == hero.id)) and condition_ok(tx, s.condition, hero):
+            return s
+    return None
+
+
+def _start_node(tx: "Tx", d: DialogueDef, hero: Character, private: bool) -> str:
     """The node a conversation opens with now: the first of ``starts`` whose condition holds, else ``start``."""
-    return next((s.node for s in d.starts if condition_ok(tx, s.condition, hero)), d.start)
+    s = _opening(tx, d, hero, private)
+    return s.node if s is not None else d.start
 
 
 def _is_exit(o: DialogueOption) -> bool:
@@ -178,7 +189,7 @@ def _further(tx: "Tx", session: dict[str, Any]) -> bool:
     """U1: does the first node now hold anything this hero can still do (judged on the state as it is now)?"""
     d = _ddef(tx, session["dialogue"])
     hero = tx.pt.characters[session["hero"]]
-    first = _start_node(tx, d, hero)
+    first = _start_node(tx, d, hero, session["private"])
     start = next(n for n in d.nodes if n.id == first)
     return any(not _is_exit(o) and _available(tx, o, hero) and not (o.ops and _option_done(tx, session, o))
                and not (o.check is not None and _option_tried(tx, session, o, hero))
@@ -202,7 +213,7 @@ def _foes(tx: "Tx") -> int:
 
 def _go_on(tx: "Tx", session: dict[str, Any]) -> None:
     """Back to the first node in the same window. Nothing is chosen for the player and its voice is not repeated."""
-    session["node"] = _start_node(tx, _ddef(tx, session["dialogue"]), tx.pt.characters[session["hero"]])
+    session["node"] = _start_node(tx, _ddef(tx, session["dialogue"]), tx.pt.characters[session["hero"]], session["private"])
     _render(tx, session)
     session["render"]["audio"] = None
     tx.log("dialogue_node", _aud(session), session=session["id"], node=session["node"], again=True)
@@ -245,7 +256,7 @@ def _render(tx: "Tx", session: dict[str, Any]) -> None:
                     for o in node.options if tx.pt.campaign_id != "witches_spoon"
                     or not d.id.startswith("sp.dlg.") or _available(tx, o, hero)],
     }
-    if node.id != _start_node(tx, d, hero) and all(_is_exit(o) for o in node.options) and _further(tx, session):
+    if node.id != _start_node(tx, d, hero, session["private"]) and all(_is_exit(o) for o in node.options) and _further(tx, session):
         # U1: the outcome was the last word of this branch, but the hero can still do something here
         if _may_go_on(tx, session):
             session["render"]["options"].append({          # last: the author's own answers keep their order
@@ -315,8 +326,10 @@ def _h_start(tx: "Tx", cmd: DialogueStartCmd) -> None:
     ):
         raise EngineReject("forbidden", "this scene is shared by the whole party")
     st["seq"] += 1
-    session = {"id": f"dlg-{st['seq']}", "dialogue": d.id, "node": _start_node(tx, d, ch), "npc": npc.id, "hero": ch.id,
-               "private": cmd.private, "step": 0, "awaiting_check": False, "render": {}}
+    own = _opening(tx, d, ch, tx.ctx.actor.role in ("player", "system"))
+    private = cmd.private or (own is not None and _secret_owner(tx, own) is not None)    # the whole talk is its owner's
+    session = {"id": f"dlg-{st['seq']}", "dialogue": d.id, "node": _start_node(tx, d, ch, private), "npc": npc.id,
+               "hero": ch.id, "private": private, "step": 0, "awaiting_check": False, "render": {}}
     _render(tx, session)
     st["active"] = session
     tx.log("dialogue_started", _aud(session), session=session["id"], dialogue=d.id, npc=npc.id, hero=ch.id)

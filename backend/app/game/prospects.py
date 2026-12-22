@@ -72,11 +72,17 @@ class _World:
     anywhere: _Ops                      # what may come in any place: events, traps, abilities, things that are used
     rewards: dict[str, _Ops]
     awaited: frozenset[str]             # quests that give something or that something waits for
-    loose_talks: list[tuple[Condition, _Ops]]          # answers of dialogues tied to no placed NPC
-    talks: dict[str, list[tuple[str, str, Condition, _Ops]]]   # NPC definition -> (dialogue, answer, condition, ops)
+    loose_talks: list[tuple[Condition, _Ops, "_Ways"]]  # answers of dialogues tied to no placed NPC
+    # NPC definition -> (dialogue, answer, condition, ops, the opening lines that lead to it)
+    talks: dict[str, list[tuple[str, str, Condition, _Ops, "_Ways"]]]
     recalled: frozenset[str]            # NPC placements an op can bring back to talk
     spawned: frozenset[str]             # definitions any encounter op can put on a map
     object_ops: dict[str, list[_Ops]]   # world object definition -> per interaction
+
+
+# The opening lines a conversation comes to an answer from: (the condition of the line, None = the usual first one; the
+# conditions of the lines that go before it and shut it while they hold).
+_Ways = tuple[tuple[Condition | None, tuple[Condition, ...]], ...]
 
 
 @dataclass(frozen=True)
@@ -112,7 +118,25 @@ def _conditions(ctx: "EngineContext") -> Iterable[Condition]:
         if isinstance(d, WorldObjectDef):
             yield from (it.condition for it in d.interactions)
         elif isinstance(d, DialogueDef):
+            yield from (s.condition for s in d.starts)
             yield from (o.condition for n in d.nodes for o in n.options)
+
+
+def _openings(d: DialogueDef) -> dict[str, _Ways]:
+    """Node -> the opening lines it is reached from (a node nothing leads to is never shown)."""
+    by = {n.id: n for n in d.nodes}
+    before = tuple(s.condition for s in d.starts)
+    out: dict[str, list[tuple[Condition | None, tuple[Condition, ...]]]] = {}
+    for i, (way, first) in enumerate([*((s.condition, s.node) for s in d.starts), (None, d.start)]):
+        seen, todo = set(), [first]
+        while todo:
+            nid = todo.pop()
+            if nid in seen or nid not in by:
+                continue
+            seen.add(nid)
+            out.setdefault(nid, []).append((way, before[:i]))
+            todo += [x for o in by[nid].options for x in (o.next, o.fail_next) if x]
+    return {nid: tuple(ways) for nid, ways in out.items()}
 
 
 def _world(ctx: "EngineContext") -> _World:
@@ -123,7 +147,7 @@ def _world(ctx: "EngineContext") -> _World:
     cat, camp = ctx.catalog, v.campaign
     judged: list[Any] = []              # ops of the sources this module judges place by place
     free: list[Any] = []                # ops that may run in any place
-    talks: dict[str, list[tuple[str, str, Condition, _Ops]]] = {}
+    talks: dict[str, list[tuple[str, str, Condition, _Ops, _Ways]]] = {}
     in_encounters = {m.ref for d in cat.defs.values() if isinstance(d, EncounterDef) for m in d.members}
     scenes: dict[str, _Scene] = {}
     placed: set[str] = set()
@@ -139,14 +163,16 @@ def _world(ctx: "EngineContext") -> _World:
                                {r.id: frozenset(c for rect in r.rects for c in rect.cells()) for r in (m.regions if m else [])})
     object_ops: dict[str, list[_Ops]] = {}
     rewards: dict[str, _Ops] = {}
-    own: dict[str, list[tuple[str, str, Condition, _Ops]]] = {}
+    own: dict[str, list[tuple[str, str, Condition, _Ops, _Ways]]] = {}
     for d in cat.defs.values():
         if isinstance(d, WorldObjectDef):
             object_ops[d.id] = [_ops(ctx, it.ops) for it in d.interactions]
             judged += [op for it in d.interactions for op in it.ops]
             free += d.trap
         elif isinstance(d, DialogueDef):
-            own[d.id] = [(d.id, o.id, o.condition, _ops(ctx, [*o.ops, *o.fail_ops])) for n in d.nodes for o in n.options]
+            ways = _openings(d)
+            own[d.id] = [(d.id, o.id, o.condition, _ops(ctx, [*o.ops, *o.fail_ops]), ways.get(n.id, ()))
+                         for n in d.nodes for o in n.options]
             judged += [op for n in d.nodes for o in n.options for op in (*o.ops, *o.fail_ops)]
         elif isinstance(d, QuestDef):
             judged += d.rewards
@@ -171,7 +197,7 @@ def _world(ctx: "EngineContext") -> _World:
                settable=_ops(ctx, judged).flags - anywhere.flags,
                cleared=frozenset(op.flag for op in every if op.op == "set_flag" and not op.value),
                anywhere=anywhere, rewards=rewards, awaited=frozenset(awaited),
-               loose_talks=[(c, o) for did, xs in own.items() if did not in tied for _, _, c, o in xs],
+               loose_talks=[(c, o, ways) for did, xs in own.items() if did not in tied for _, _, c, o, ways in xs],
                talks=talks,
                recalled=frozenset(op.npc for op in every if op.op == "npc_state" and op.state == "active"),
                spawned=_ops(ctx, every).foes, object_ops=object_ops)
@@ -272,6 +298,17 @@ class _Search:
             return False
         return not c.has_item_in_group or any(m in k.items for m in self._members(c.has_item_in_group))
 
+    def _settled(self, c: Condition) -> bool:
+        """Does the condition hold already and for good (a finished quest, a flag nothing takes back)?"""
+        if c.has_item or c.has_item_in_group or c.stat_at_least or c.quest_active or c.flag_absent or c.flags_none:
+            return False
+        return (not c.quest_done or self.status.get(c.quest_done) == "done") and all(
+            self.pt.flags.get(f) and f not in self.w.cleared for f in ([c.flag] if c.flag else []) + c.flags_all)
+
+    def heard(self, ways: _Ways, k: _Known) -> bool:
+        """Can a conversation still come to an answer: by an opening line that may open and is not shut for good?"""
+        return any((c is None or self.cond(c, k)) and not any(self._settled(x) for x in before) for c, before in ways)
+
     def _can(self, o: ObjectState, d: WorldObjectDef, k: _Known):
         from app.game.engine import _group_for
         return lambda it: (self.cond(it.condition, k) and reach.interaction_possible(
@@ -335,8 +372,8 @@ class _Search:
             started.update(o.quests)
 
         give(self.w.anywhere)
-        for c, o in self.w.loose_talks:
-            if self.cond(c, k):
+        for c, o, ways in self.w.loose_talks:
+            if self.cond(c, k) and self.heard(ways, k):
                 give(o)
         things: set[str] = set()                    # refs and placements somebody can act on here
         for sid, mine in here.items():
@@ -362,8 +399,8 @@ class _Search:
                     if i not in o.used_ops:
                         give(self.w.object_ops[d.id][i])
             for pid, ref in self.people[sid]:
-                for did, oid, c, o in self.w.talks.get(ref, []):
-                    if f"{sid}.{pid}|{did}|{oid}" not in self.granted and self.cond(c, k):
+                for did, oid, c, o, ways in self.w.talks.get(ref, []):
+                    if f"{sid}.{pid}|{did}|{oid}" not in self.granted and self.cond(c, k) and self.heard(ways, k):
                         give(o)
         for qid, d in self.quests.items():
             if qid not in done and qid in k.started and self._feasible(d, here, maps, things, k):

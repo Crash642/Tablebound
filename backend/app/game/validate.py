@@ -81,6 +81,31 @@ def live_nodes(dd: "DialogueDef") -> list:
         seen.add(nid)
         todo += [n for o in by[nid].options for n in (o.next, o.fail_next) if n]   # U32: a failed check leads on too
     return [n for n in dd.nodes if n.id in seen]
+
+
+def opening_lines(dd: "DialogueDef") -> list[tuple["Condition | None", frozenset[str]]]:
+    """0.3.3: the lines a conversation may open with, in the order the engine tries them (``starts``, then the usual first
+    one with the condition None), each with the nodes it leads to."""
+    by = {n.id: n for n in dd.nodes}
+    out: list[tuple[Condition | None, frozenset[str]]] = []
+    for c, first in [*((s.condition, s.node) for s in dd.starts), (None, dd.start)]:
+        seen: set[str] = set()
+        todo = [first]
+        while todo:
+            nid = todo.pop()
+            if nid not in seen and nid in by:
+                seen.add(nid)
+                todo += [n for o in by[nid].options for n in (o.next, o.fail_next) if n]
+        out.append((c, frozenset(seen)))
+    return out
+
+
+def lasting(c: "Condition") -> bool:
+    """A condition that stays true once it is (finished quests, flags): a line opened by it shuts the lines after it. A line
+    of an active quest, a carried thing or a characteristic may close again, so it is never counted against the players."""
+    return not (c.quest_active or c.has_item or c.has_item_in_group or c.stat_at_least or c.flag_absent or c.flags_none)
+
+
 MAX_STATES = 20_000
 NOGRID: Cell = (-1, -1)
 
@@ -113,6 +138,7 @@ BLIND_TEXT = {
     "quest_unreachable": "A required task cannot be completed.",
     "quest_never_activated": "A required task is never given.",
     "dialogue_node_unreachable": "A part of a conversation is never reached, so its answers cannot be chosen.",
+    "dialogue_line_shuts_gain": "A later opening line of a conversation closes an answer that gives something.",
     "analysis_limit": "Part of the campaign could not be fully checked automatically.",
     # audit F08
     "enemy_out_of_reach": "An enemy is walled off: no hero can ever reach it and it can never reach a hero.",
@@ -1078,6 +1104,7 @@ class _Model:
             d.id: [(n.id, o) for n in live_nodes(d) for o in n.options if o.ops]
             for d in self.cat.defs.values() if isinstance(d, DialogueDef)
         }
+        self._lines = {d.id: opening_lines(d) for d in self.cat.defs.values() if isinstance(d, DialogueDef) and d.starts}
         # Map and adjacency are fixed for the lifetime of this search.
         self._regions: dict[tuple[str, Cell, frozenset[Cell]], set[Cell]] = {}
         self.scenes: dict[str, _SceneM] = {}
@@ -1359,6 +1386,16 @@ class _Model:
                     return False
         return True
 
+    def heard(self, dl: str, node_id: str, w: _W) -> bool:
+        """0.3.3: does a conversation come to this node now? The engine opens it with the first line whose condition holds."""
+        for c, nodes in self._lines.get(dl, ()):
+            if c is None or self.cond(c, w):
+                if node_id in nodes:
+                    return True
+                if c is not None and lasting(c):
+                    return False
+        return dl not in self._lines
+
     def state(self, o: _Obj, w: _W) -> str:
         return w.objst.get((o.sid, o.pid), o.state0)
 
@@ -1561,7 +1598,8 @@ class _Model:
         if ob.target:
             targets.add(ob.target)
         if ob.type in ("collect", "deliver", "use_item"):
-            return sum(w.inv.get(t, 0) for t in targets) >= ob.count
+            return sum(w.inv.get(t, 0) for t in targets) >= ob.count and (
+                ob.type != "deliver" or not ob.area or self._place_of_delivery(ob.area, w, region))
         if ob.type == "defeat":
             return self.defeat_sources(targets, w, region) >= ob.count
         if ob.type in ("interact", "dialogue"):
@@ -1590,6 +1628,18 @@ class _Model:
         if ob.type == "quest":
             return bool(ob.target) and ob.target in w.qd
         return self.unk(f"objective type {ob.type}")
+
+    def _place_of_delivery(self, area: str, w: _W, region: dict[str, set[Cell]]) -> bool:
+        """The engine's rule (``quests.deliver_item``): beside the character placed under this code or inside the region
+        of this code. A code nobody and nothing bears is a place where the thing can never be handed over."""
+        for sid, cells in region.items():
+            sm = self.scenes[sid]
+            if any(o.pid == area and o.d.kind in ("npc", "enemy") and self.accessible(o, region, need=True, w=w) for o in sm.objs):
+                return True
+            if sm.grid and any(r.id == area and any(c in cells for rect in r.rects for c in rect.cells())
+                               for r in (sm.m.regions if sm.m else [])):
+                return True
+        return False
 
     # -- closure -----------------------------------------------------------------------
     def closure(self, w: _W) -> tuple[dict[str, set[Cell]], list[tuple]]:
@@ -1628,7 +1678,7 @@ class _Model:
                                 continue
                             for node_id, op in self._live_actions[dl]:
                                 key = ("d", sid, o.pid, dl, node_id, op.id)
-                                if key in w.taken or not self.cond(op.condition, w):
+                                if key in w.taken or not self.cond(op.condition, w) or not self.heard(dl, node_id, w):
                                     continue
                                 if not self.removable(f"{dl}:{op.id}", op.ops, w):
                                     continue
@@ -2230,6 +2280,19 @@ def _dead_dialogue_nodes(campaign: Campaign, maps: dict[str, MapDef], catalog: C
                     sink.add("warning", "dialogue_node_unreachable",
                              f"dialogue '{dd.name}': node '{n.id}' is never reached from the start — its answers "
                              "cannot be chosen", None, dl)
+            lines = opening_lines(dd) if dd.starts else []
+
+            def gives(o) -> set[tuple]:
+                return {(op.op, getattr(op, "item", None), getattr(op, "group", None), getattr(op, "quest", None))
+                        for op in o.ops if op.op in ("give_item", "start_quest")}
+            for i, (c, nodes) in enumerate(lines[:-1]):     # the search takes a gain as soon as it can: the author is told
+                shut = frozenset().union(*(x for _, x in lines[i + 1:])) - nodes
+                still = set().union(*(gives(o) for n in dd.nodes if n.id in nodes for o in n.options))
+                lost = sorted(o.id for n in dd.nodes if n.id in shut for o in n.options if gives(o) - still)
+                if c is not None and lasting(c) and lost:
+                    sink.add("warning", "dialogue_line_shuts_gain",
+                             f"dialogue '{dd.name}': once its opening line '{dd.starts[i].node}' holds, the answers "
+                             f"{', '.join(lost)} can no longer be chosen — what they give is lost if not taken before", None, dl)
 
 
 def validate_campaign(campaign: Campaign, maps: dict[str, MapDef], catalog: Catalog,

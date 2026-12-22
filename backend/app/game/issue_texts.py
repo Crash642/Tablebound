@@ -56,6 +56,7 @@ RU: dict[str, str] = {
     "quest_missing": "Задание не найдено",
     "quest_never_activated": "Задание никогда не активируется",
     "dialogue_node_unreachable": "Часть разговора недостижима: её ответы нельзя выбрать",
+    "dialogue_line_shuts_gain": "Новая первая реплика закрывает ответ, который что-то даёт: не взятое до неё пропадёт",
     "quest_reachable": "Задание выполнимо",
     "quest_scene_missing": "Сцена задания не найдена",
     "quest_slot_missing": "Нет места для цели задания",
