@@ -5,6 +5,7 @@ import { PNG } from 'playwright-core/lib/utilsBundle';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { runDir } from '../run-dir';
 import { UiPlayer, type View } from '../tests-play/campaign-player';
+import { start } from './play';
 
 /**
  * 0.3.3 E3 — an author's whole road through the interface, nothing prepared through the API:
@@ -100,27 +101,6 @@ async function publish(page: Page) {
   await page.getByTestId('publish').click();
   await page.getByTestId('publish-confirm-ok').click();
   await expect(page.getByTestId('published')).toBeVisible();
-}
-
-/** A new game from the main menu: without a GM, on this computer, one hero, the player's own dice. */
-async function start(page: Page, campaign: string, hero: string, name: string): Promise<string> {
-  await page.goto('/');
-  await page.getByTestId('menu-start').click();
-  await page.getByTestId('mode-campaign').click();
-  await page.getByTestId('mode-no_gm').click();
-  await page.getByTestId('catalog-list').locator('li', { hasText: campaign }).getByTestId('catalog-choose').click();
-  await page.getByTestId('detail-prepare').click();
-  await page.getByTestId('devices-pc').check();
-  await page.getByTestId('lobby-count').fill('1');
-  await page.getByTestId('lobby-dice-physical').check();
-  await page.getByTestId('lobby-next').click();
-  await page.getByTestId(`solo-h1-pick-${hero}`).click();
-  await page.getByTestId('solo-h1-name').fill(name);
-  await page.getByTestId('solo-h1-ready').click();
-  await expect(page.getByTestId('seat-ready-h1')).toHaveText(/готов|ready/);
-  await page.getByTestId('lobby-start').click();
-  await expect(page.getByTestId('solo-screen')).toBeVisible();
-  return new URL(page.url()).searchParams.get('playthrough')!;
 }
 
 /** The story itself, by clicks: up to the miller, the check with the wanted dice, what follows from it, the exit. */

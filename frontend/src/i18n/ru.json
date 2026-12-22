@@ -1873,7 +1873,7 @@
   "play.quest.result": "Итог: {text}",
   "play.quest.deliver": "Отдать",
   "play.quest.deliver_why.no_item": "Нужной вещи нет у этого героя.",
-  "play.quest.deliver_why.too_far": "Подойдите туда, где её ждут.",
+  "play.quest.deliver_why.too_far": "Подойдите туда, где это ждут.",
   "play.quest.deliver_why.turn": "Отдать можно в ход этого героя.",
   "play.quest.deliver_why.unknown": "Сейчас отдать нельзя.",
   "play.quest.progress": "Прогресс: {n} из {of}",

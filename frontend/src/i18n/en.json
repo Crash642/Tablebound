@@ -1851,7 +1851,7 @@
   "play.quest.result": "Result: {text}",
   "play.quest.deliver": "Hand over",
   "play.quest.deliver_why.no_item": "This hero does not have the thing.",
-  "play.quest.deliver_why.too_far": "Go to where it is awaited.",
+  "play.quest.deliver_why.too_far": "Come closer to where it is awaited.",
   "play.quest.deliver_why.turn": "It can be handed over on this hero’s turn.",
   "play.quest.deliver_why.unknown": "It cannot be handed over now.",
   "play.quest.progress": "Progress: {n} of {of}",
