@@ -72,7 +72,10 @@ test('C-FTS-12: export a campaign with references and a picture → delete → i
   await page.goto('/workshop/campaigns');
   await page.getByTestId('ws-export').click();
   await expect(page.getByTestId('transfer-export')).toBeVisible();
-  const row = page.getByTestId('transfer-export').locator('.list-row', { hasText: NAME });
+  // the package is described before it is downloaded: the uploaded picture has no confirmed right and stays behind
+  const row = page.getByTestId('export-row').filter({ hasText: NAME });
+  await row.getByTestId('export-look').click();
+  await expect(row.getByTestId('left-out-file')).toContainText(`фон карты «Склеп ${sfx}»`);
   const [download] = await Promise.all([page.waitForEvent('download'), row.getByTestId('export-one').click()]);
   const zipPath = await download.path();
   const zip = readFileSync(zipPath);

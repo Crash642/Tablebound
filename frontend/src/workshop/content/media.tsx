@@ -13,6 +13,7 @@ import { useLoad } from '../../app/ui';
 import { imageSrc } from '../../game/api';
 import { useT } from '../../i18n';
 import { InteractionsEditor, StatesEditor } from '../forms/fields';
+import { isUpload, Rights } from '../rights';
 import { Field, tOr } from '../ui';
 import type { Rec } from './model';
 
@@ -76,30 +77,6 @@ async function upload(f: File): Promise<string> {
   return String(b.id);
 }
 
-interface LicenseInfo { id: string; license: string | null; exportable: boolean }
-
-/** An uploaded image carries no licence, so a campaign export leaves it out (`media_license_unknown`). The author
- *  marks their own work as distributable here; a picked licence is never removed silently. */
-function OwnWork({ id }: { id: string }) {
-  const t = useT();
-  const [rev, setRev] = useState(0);
-  const info = useLoad<LicenseInfo>(() => api.get(`/api/v2/assets/${id}/license`), `${id}:${rev}`);
-  const [err, setErr] = useState<string | null>(null);
-  if (!info.data) return null;
-  if (info.data.exportable) return <span className="caption" data-testid="media-license" data-exportable="true">{t('d4.media.exportable', { license: info.data.license ?? '' })}</span>;
-  return (
-    <label className="row" style={{ gap: 6 }} data-testid="media-license" data-exportable="false">
-      <input type="checkbox" data-testid="media-own" onChange={async (e) => {
-        if (!e.target.checked) return;
-        setErr(null);
-        try { await api.put(`/api/v2/assets/${id}/license`, { license: 'original' }); setRev((r) => r + 1); } catch (x) { setErr((x as Error).message); }
-      }} />
-      <span>{t('d4.media.own')}</span>
-      <span className="caption">{err ?? t('d4.media.own_hint')}</span>
-    </label>
-  );
-}
-
 function Attachment({ a, slots, used, pack, onChange, onRemove }: {
   a: Att; slots: string[]; used: string[]; pack: PackItem[] | null; onChange: (next: Att) => void; onRemove: () => void;
 }) {
@@ -153,7 +130,7 @@ function Attachment({ a, slots, used, pack, onChange, onRemove }: {
       {a.id && broken === a.id && <span className="pill warn" data-testid="media-missing">{t('d4.media.missing')}</span>}
       {a.id && a.kind === 'sound' && <audio controls src={imageSrc(a.id)} data-testid="media-audio" />}
       {a.id && broken !== a.id && <span className="caption">{t('d4.media.attached')}</span>}
-      {a.id && broken !== a.id && /^[0-9a-f]{64}$/.test(a.id) && <OwnWork id={a.id} />}
+      {isUpload(a.id) && broken !== a.id && <Rights id={a.id} />}
       <button type="button" className="small danger" onClick={onRemove} data-testid="media-remove">{t('d4.media.remove')}</button>
     </div>
   );

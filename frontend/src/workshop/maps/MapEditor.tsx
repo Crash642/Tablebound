@@ -19,8 +19,10 @@ import {
   unplacedStory, type Impact, type UndoEntry,
 } from './destructive';
 import { useLibraryIndex } from '../libraryIndex';
+import { isUpload, Rights } from '../rights';
 import { leaveSaved, useWork } from '../session';
 import { SETTINGS } from '../campaigns/ParamsForm';
+import { ExportPreview, startDownload } from '../transfer';
 import { Dialog, EditorTop, Field, Pill, showToast, tOr } from '../ui';
 import {
   cellsToRects, coord, FillDialog, GENERATED, glyphOfItem, inRect, isBlocked, Legend, MapBoard, MapStatus, PlacementPicker,
@@ -116,6 +118,7 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
   // operation and keeps the edits made since (a later name or tags are not rolled back)
   const [undo, setUndo] = useState<UndoEntry[]>([]);
   const [ask, setAsk] = useState<Ask | null>(null);
+  const [exporting, setExporting] = useState(false);
   const undoRef = useRef(undo);
   const mapRef = useRef(map);
   useEffect(() => { undoRef.current = undo; mapRef.current = map; });
@@ -296,7 +299,7 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
           ↶ {t('d4.map.undo')}
         </button>
         <button onClick={check} data-testid="map-check">{t('d4.map.check')}</button>
-        {id && !dirty && <a className="button" href={v2.mapExportUrl(id)} download data-testid="map-export">{t('ws.map.export')}</a>}
+        {id && !dirty && <button onClick={() => setExporting(true)} data-testid="map-export">{t('ws.map.export')}</button>}
         {returnTo
           ? <button className="primary" disabled={busy} onClick={() => void save(true)} data-testid="map-save-return">{t('ws.map.save_return')}</button>
           : <button className="primary" disabled={busy || (!dirty && !!id)} onClick={() => void save(false)} data-testid="map-save">{t('d4.map.save')}</button>}
@@ -443,6 +446,14 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
         </div>
       )}
       {ask && <LossDialog ask={ask} onClose={() => setAsk(null)} nameOf={(ref) => idx.byId(ref)?.name ?? ref} />}
+      {exporting && id && (
+        <Dialog title={t('ws.map.export')} onClose={() => setExporting(false)} testId="map-export-dialog">
+          <div className="stack">
+            <ExportPreview kind="map" id={id} stamp={map.version ?? 1} />
+            <button className="primary" onClick={() => startDownload(v2.mapExportUrl(id))} data-testid="map-export-download">{t('ws.export_one')}</button>
+          </div>
+        </Dialog>
+      )}
       {picker && (
         <PlacementPicker setting={map.setting ?? ''} onClose={() => setPicker(false)} onCreate={createTemplate}
           onPick={(rid) => { setAsset(rid); setTool('place'); setPicker(false); }} />
@@ -564,6 +575,7 @@ function Details({ map, update, commit, guarded }: {
       </div>
       <div className="card stack">
         {map.image ? <img src={imageSrc(map.image)} alt="" className="wide-img" style={{ aspectRatio: 'auto' }} /> : <div className="wide-img thumb noimg" />}
+        {isUpload(map.image) && <Rights id={map.image} />}
         <div className="caption">{g ? t('d4.map.cells', { cols: g.cols, rows: g.rows }) : t('ws.map.no_grid')} · v{map.version ?? 1}</div>
       </div>
     </div>

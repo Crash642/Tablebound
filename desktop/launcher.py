@@ -165,11 +165,15 @@ def main() -> int:
 
     import webview
 
+    # pywebview cancels every download by default: in the installed game «Экспорт» of a campaign or a map did nothing
+    # at all, without a word. The pages come only from our own backend; the system asks where to save the file.
+    webview.settings["ALLOW_DOWNLOADS"] = True
+
     log.info("start frozen=%s data=%s no_gpu=%s", config.FROZEN, DATA_DIR, ARGS.no_gpu)
     backend = Backend()
     backend.start()
     report: dict = {"frozen": config.FROZEN, "no_gpu": ARGS.no_gpu, "port": backend.port,
-                    "t_backend_ready_s": elapsed()}
+                    "t_backend_ready_s": elapsed(), "downloads": bool(webview.settings["ALLOW_DOWNLOADS"])}
     log.info("backend on %s after %.2fs", backend.url, report["t_backend_ready_s"])
 
     projectors: list = []
@@ -257,6 +261,7 @@ def main() -> int:
         return 0
     m, p = report.get("main") or {}, report.get("projector") or {}
     report["checks"] = checks = {
+        "downloads": report["downloads"],
         "main_webgl2": bool(m.get("webgl2")),
         "projector_webgl2": bool(p.get("webgl2")),
         "projector_canvas": bool(p.get("canvas")),

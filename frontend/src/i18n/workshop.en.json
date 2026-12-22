@@ -932,6 +932,15 @@
   "d4.card.flavor_ph": "What the players see — a sentence or two",
   "d4.card.no_media": "No picture attached — the game draws its own pictogram. Attach one under «Media and states».",
   "d4.media.own": "This is my own work — it may travel in the campaign package",
-  "d4.media.own_hint": "Unmarked, a campaign export leaves the picture behind: its licence is unknown.",
-  "d4.media.exportable": "Goes into the campaign export (licence: {license})."
+  "d4.media.own_hint": "Until this is confirmed the picture stays with you: an export does not pack it.",
+  "d4.media.open_license": "Somebody else’s work under an open licence",
+  "d4.media.license": "Licence",
+  "d4.media.attribution": "Author and source",
+  "d4.media.license_ok": "Confirm",
+  "d4.media.lic.original": "your own work",
+  "d4.media.lic.cc0-1.0": "CC0, no conditions",
+  "d4.media.lic.public-domain": "public domain",
+  "d4.media.lic.cc-by-4.0": "CC BY 4.0, with the author’s name",
+  "d4.media.lic.cc-by-sa-4.0": "CC BY-SA 4.0, with the author’s name",
+  "d4.media.exportable": "Goes into the package: {license}."
 }

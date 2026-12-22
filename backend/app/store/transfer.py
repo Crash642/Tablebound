@@ -8,7 +8,8 @@ Package = zip:
   media/<asset id>.<ext>           local media by asset id (= sha256 of the bytes)
 
 Export packs only media with a distributable licence; unknown/missing licences are excluded with a warning
-(text fallback on the other side). A campaign package is an AUTHOR package (it contains the whole story):
+(text fallback on the other side). `preview_*` tells the same before anything is downloaded, with the name of every
+file left behind and the map / card / scene it is seen on; an import tells what will be missing on this computer. A campaign package is an AUTHOR package (it contains the whole story):
 it is never a public preview. Projector calibration is never part of a package.
 
 Import is strict and all-or-nothing:
@@ -29,6 +30,8 @@ import io
 import json
 import re
 import zipfile
+from collections import Counter
+from collections.abc import Iterable
 from pathlib import Path
 from typing import IO, Any, Literal
 
@@ -96,6 +99,33 @@ def _canon(obj: Any) -> bytes:
     return json.dumps(obj, ensure_ascii=False, sort_keys=True, indent=1).encode("utf-8")
 
 
+LEFT_OUT = frozenset({"media_not_local", "media_license_unknown", "media_missing", "media_corrupt"})
+USES_SHOWN = 6                        # a picture used on every second card must not make a page of names
+
+
+def media_uses(maps: Iterable[dict], defs: Iterable[dict], campaign: dict | None = None) -> dict[str, list[dict]]:
+    """Asset id → where the author sees it: a map's background, a card, a scene, the campaign itself."""
+    out: dict[str, list[dict]] = {}
+
+    def add(doc: dict, use: str, background: str | None = None) -> None:
+        name = str(doc.get("name") or doc.get("id") or "")
+        for aid in media_refs(doc):
+            row = {"use": "background" if aid == background else use, "name": name}
+            rows = out.setdefault(aid, [])
+            if row not in rows:
+                rows.append(row)
+
+    for m in maps:
+        add(m, "map", m.get("image"))
+    for d in defs:
+        add(d, "card")
+    if campaign:
+        for s in campaign.get("scenes") or []:
+            add(s, "scene")
+        add(dict(campaign, scenes=[]), "campaign")
+    return out
+
+
 def _same_def(a: dict, b: dict) -> bool:
     strip = ("version", "origin")
     return {k: v for k, v in a.items() if k not in strip} == {k: v for k, v in b.items() if k not in strip}
@@ -119,32 +149,36 @@ class Exporter:
             todo.extend(x for x in def_refs(current[d], known, d) if x not in out)
         return out
 
-    def _media(self, db, ids: set[str], warnings: list[dict]) -> list[tuple[FileEntry, bytes]]:
+    def _media(self, db, uses: dict[str, list[dict]], warnings: list[dict]) -> list[tuple[FileEntry, bytes]]:
         from app.store import media as media_pack
 
         out = []
         shipped = media_pack.available_ids(self.store)
-        for aid in sorted(ids):
+        for aid in sorted(uses):
             row = db.get(AssetRow, aid)
+
+            def leave(code: str, message: str) -> None:
+                warnings.append({"code": code, "asset_id": aid, "message": message,
+                                 "file": row.filename if row else "", "used_in": uses[aid][:USES_SHOWN]})
+
             if row is None and aid in shipped:
                 continue        # the game's own media pack: every install has it, the package names it only
             if row is None:
-                warnings.append({"code": "media_not_local", "asset_id": aid,
-                                 "message": "медиа нет в локальной библиотеке — не упаковано"})
+                leave("media_not_local", "медиа нет в локальной библиотеке — не упаковано")
                 continue
             meta = db.get(AssetMetaRow, aid)
             lic = (meta.license if meta else "").strip().lower()
             if lic not in DISTRIBUTABLE:
-                warnings.append({"code": "media_license_unknown", "asset_id": aid,
-                                 "message": "лицензия медиа неизвестна или не допускает распространения — не упаковано"})
+                leave("media_license_unknown",
+                      "лицензия медиа неизвестна или не допускает распространения — не упаковано")
                 continue
             p = (self.store.assets_dir / row.rel_path).resolve()
             if self.store.assets_dir.resolve() not in p.parents or not p.is_file():
-                warnings.append({"code": "media_missing", "asset_id": aid, "message": "файл медиа не найден"})
+                leave("media_missing", "файл медиа не найден")
                 continue
             data = p.read_bytes()
             if hashlib.sha256(data).hexdigest() != aid:
-                warnings.append({"code": "media_corrupt", "asset_id": aid, "message": "файл медиа повреждён"})
+                leave("media_corrupt", "файл медиа повреждён")
                 continue
             ext = MIME_EXT.get(row.mime, "bin")
             out.append((FileEntry(path=f"media/{aid}.{ext}", sha256=aid, size=len(data), role="media",
@@ -164,7 +198,37 @@ class Exporter:
     def _entry(path: str, role: str, data: bytes) -> tuple[FileEntry, bytes]:
         return FileEntry(path=path, sha256=hashlib.sha256(data).hexdigest(), size=len(data), role=role), data
 
+    @staticmethod
+    def _manifest(members: list[tuple[FileEntry, bytes]], warnings: list[dict], **root: Any) -> Manifest:
+        """The package says what is missing and why; the names of the author's own files stay on this computer."""
+        return Manifest(format=FORMAT_NAME, format_version=FORMAT_VERSION, created_at=utcnow(),
+                        files=[e for e, _ in members], **root,
+                        warnings=[{k: v for k, v in w.items() if k not in ("file", "used_in")} for w in warnings])
+
+    @staticmethod
+    def _preview(man: Manifest, warnings: list[dict]) -> dict:
+        n = Counter(e.role for e in man.files)
+        return {"kind": man.kind, "root_id": man.root_id, "name": man.name,
+                "maps": n["map"] + (man.kind == "map"), "definitions": n["definition"], "media": n["media"],
+                "bytes": sum(e.size for e in man.files), "warnings": warnings}
+
+    def preview_map(self, map_id: str, version: int | None = None) -> dict:
+        man, _, warnings = self._map_package(map_id, version)
+        return self._preview(man, warnings)
+
+    def preview_campaign(self, cid: str) -> dict:
+        man, _, warnings = self._campaign_package(cid)
+        return self._preview(man, warnings)
+
     def export_map(self, map_id: str, version: int | None = None) -> tuple[bytes, list[dict]]:
+        man, members, warnings = self._map_package(map_id, version)
+        return self._zip(man, members), warnings
+
+    def export_campaign(self, cid: str) -> tuple[bytes, list[dict]]:
+        man, members, warnings = self._campaign_package(cid)
+        return self._zip(man, members), warnings
+
+    def _map_package(self, map_id: str, version: int | None) -> tuple[Manifest, list[tuple[FileEntry, bytes]], list[dict]]:
         from app.store.library import Library
 
         with self.store.sm() as db:
@@ -176,17 +240,14 @@ class Exporter:
             current = Library(self.store).all_current(db)
             defs = self._defs_closure(db, def_refs(data, set(current)), current)
             warnings: list[dict] = []
-            media = self._media(db, media_refs(data) | set().union(*[media_refs(d) for d in defs.values()]),
-                                warnings)
+            media = self._media(db, media_uses([data], defs.values()), warnings)
             members = [self._entry("data/map.json", "data", _canon(data))]
             members += [self._entry(f"definitions/{i}.json", "definition", _canon(d)) for i, d in sorted(defs.items())]
             members += media
-            man = Manifest(format=FORMAT_NAME, format_version=FORMAT_VERSION, kind="map", root_id=map_id,
-                           root_version=r.version, name=r.name, created_at=utcnow(),
-                           files=[e for e, _ in members], warnings=warnings)
-            return self._zip(man, members), warnings
+            return (self._manifest(members, warnings, kind="map", root_id=map_id, root_version=r.version, name=r.name),
+                    members, warnings)
 
-    def export_campaign(self, cid: str) -> tuple[bytes, list[dict]]:
+    def _campaign_package(self, cid: str) -> tuple[Manifest, list[tuple[FileEntry, bytes]], list[dict]]:
         from app.store.library import Library
 
         with self.store.sm() as db:
@@ -199,21 +260,20 @@ class Exporter:
             for m, v in sorted(map_refs(data)):
                 mr = db.get(MapRow, (m, v))
                 if mr is None:
-                    warnings.append({"code": "map_missing", "map": f"{m}@{v}", "message": "карта сцены не найдена"})
+                    warnings.append({"code": "map_missing", "map": f"{m}@{v}", "message": "карта сцены не найдена",
+                                     "used_in": [{"use": "scene", "name": str(s.get("name") or s["id"])}
+                                                 for s in data["scenes"] if (s.get("map_id"), int(s.get("map_version") or 1)) == (m, v)][:USES_SHOWN]})
                     continue
                 maps[f"{m}@{v}"] = json.loads(mr.data_json)
             current = Library(self.store).all_current(db)
             roots = def_refs(data, set(current)).union(*[def_refs(md, set(current)) for md in maps.values()])
             defs = self._defs_closure(db, roots, current)
-            media_ids = media_refs(data).union(*[media_refs(x) for x in list(maps.values()) + list(defs.values())])
-            media = self._media(db, media_ids, warnings)
+            media = self._media(db, media_uses(maps.values(), defs.values(), data), warnings)
             members = [self._entry("data/campaign.json", "data", _canon(data))]
             members += [self._entry(f"data/maps/{k}.json", "map", _canon(v)) for k, v in sorted(maps.items())]
             members += [self._entry(f"definitions/{i}.json", "definition", _canon(d)) for i, d in sorted(defs.items())]
             members += media
-            man = Manifest(format=FORMAT_NAME, format_version=FORMAT_VERSION, kind="campaign", root_id=cid,
-                           name=r.name, created_at=utcnow(), files=[e for e, _ in members], warnings=warnings)
-            return self._zip(man, members), warnings
+            return self._manifest(members, warnings, kind="campaign", root_id=cid, name=r.name), members, warnings
 
 
 # ====================================================================== import
@@ -453,6 +513,24 @@ class Importer:
                     plan["campaign"] = c
         return plan, conflicts
 
+    def _left_out(self, db, pkg: Package) -> list[dict]:
+        """Files the package speaks of but does not carry and this computer does not have either. Worked out from the
+        documents: the manifest's own list only adds the reason (it is the sender's word)."""
+        from app.store import media as media_pack
+
+        here = {e.asset_id for e, _ in pkg.media} | set(media_pack.available_ids(self.store))
+        said = {w["asset_id"]: w for w in pkg.manifest.warnings if isinstance(w.get("asset_id"), str)}
+        maps = [pkg.data] if pkg.manifest.kind == "map" else list(pkg.maps.values())
+        uses = media_uses(maps, pkg.defs.values(), pkg.data if pkg.manifest.kind == "campaign" else None)
+        out = []
+        for aid in sorted(uses):
+            if aid in here or db.get(AssetRow, aid) is not None:
+                continue
+            code = said.get(aid, {}).get("code")
+            out.append({"code": code if isinstance(code, str) and code in LEFT_OUT else "media_not_packed",
+                        "asset_id": aid, "used_in": uses[aid][:USES_SHOWN]})
+        return out
+
     def import_package(self, src: bytes | IO[bytes], *, resolutions: dict[str, dict] | None = None,
                        dry_run: bool = False) -> dict:
         pkg = read_package(src)
@@ -463,7 +541,8 @@ class Importer:
                        "definitions": [d["id"] for d in plan["defs"]], "reused_definitions": plan["reuse_defs"],
                        "maps": [f"{m['id']}@{m['version']}" for m in plan["maps"]], "reused_maps": plan["reuse_maps"],
                        "campaign": plan["campaign"]["id"] if plan["campaign"] else None,
-                       "media": [e.asset_id for e, _ in pkg.media], "warnings": pkg.manifest.warnings}
+                       "media": [e.asset_id for e, _ in pkg.media], "warnings": pkg.manifest.warnings,
+                       "left_out": self._left_out(db, pkg)}
             if conflicts:
                 raise Conflict("import_conflicts", f"Конфликтов: {len(conflicts)}; ничего не импортировано",
                                conflicts=conflicts, summary=summary)

@@ -12,6 +12,7 @@ import { LoadState, useLoad } from '../app/ui';
 import { useT } from '../i18n';
 import { ImportPanel } from './ImportPanel';
 import { answerLeave, titleOf, useWorkshopSession } from './session';
+import { ExportPreview, startDownload } from './transfer';
 import { Dialog, Toast } from './ui';
 import './workshop.css';
 import { CampaignsSection } from './campaigns/CampaignsSection';
@@ -136,19 +137,35 @@ function ExportList() {
   const t = useT();
   const campaigns = useLoad((s) => v2.campaigns.list(s), 'export-campaigns');
   const maps = useLoad((s) => v2.maps.list(s), 'export-maps');
-  const row = (key: string, name: string, href: string) => (
-    <div key={key} className="list-row"><span className="name grow">{name}</span><a className="btnlink small" href={href} download data-testid="export-one">{t('ws.export_one')}</a></div>
-  );
+  const [open, setOpen] = useState<string | null>(null);
+  // the package is described first and downloaded second: what stays behind must not be a surprise on the other side
+  const row = (kind: 'campaign' | 'map', id: string, name: string, href: string) => {
+    const key = `${kind}:${id}`;
+    return (
+      <div key={key} className="export-row" data-testid="export-row">
+        <div className="list-row">
+          <span className="name grow">{name}</span>
+          <button className="small" aria-expanded={open === key} onClick={() => setOpen(open === key ? null : key)} data-testid="export-look">{t('ws.export_look')}</button>
+        </div>
+        {open === key && (
+          <div className="sub-card">
+            <ExportPreview kind={kind} id={id} />
+            <button className="primary" onClick={() => startDownload(href)} data-testid="export-one">{t('ws.export_one')}</button>
+          </div>
+        )}
+      </div>
+    );
+  };
   return (
     <div className="stack">
       <p className="caption">{t('ws.export_hint')}</p>
       <h3>{t('ws.section.campaigns')}</h3>
       <LoadState value={campaigns} testId="export-campaigns">
-        {(list) => <div className="stack" style={{ gap: 6 }}>{list.map((c) => row(c.id, c.name, v2.campaigns.exportUrl(c.id)))}</div>}
+        {(list) => <div className="stack" style={{ gap: 6 }}>{list.map((c) => row('campaign', c.id, c.name, v2.campaigns.exportUrl(c.id)))}</div>}
       </LoadState>
       <h3>{t('ws.section.maps')}</h3>
       <LoadState value={maps} testId="export-maps">
-        {(list) => <div className="stack" style={{ gap: 6 }}>{list.map((m) => row(m.id, m.name, v2.mapExportUrl(m.id)))}</div>}
+        {(list) => <div className="stack" style={{ gap: 6 }}>{list.map((m) => row('map', m.id, m.name, v2.mapExportUrl(m.id)))}</div>}
       </LoadState>
     </div>
   );

@@ -71,6 +71,16 @@ export interface FillOptions { clear?: boolean; allowPartial?: boolean; keepGene
 
 export interface ValidationReport { issues: Issue[]; ok?: boolean; errors?: number; warnings?: number }
 
+/** A file a package does not carry: why, and where the author sees it (`file` — only in the author's own preview). */
+export interface PackageNote {
+  code: string; asset_id?: string | null; map?: string | null; file?: string;
+  used_in?: { use: 'background' | 'map' | 'card' | 'scene' | 'campaign'; name: string }[];
+}
+export interface PackagePreview {
+  kind: 'campaign' | 'map'; root_id: string; name: string; maps: number; definitions: number; media: number; bytes: number;
+  warnings: PackageNote[];
+}
+
 /** POST /library/validate: dry run (schema, references, uniqueness, autobalance); nothing is written. */
 export interface LibraryValidation extends ValidationReport {
   mode?: 'create' | 'update' | null;
@@ -288,6 +298,8 @@ export const v2 = {
       return unwrap(await api.get(`${V2}/campaigns/${enc(id)}/versions`), 'versions');
     },
     exportUrl: (id: string) => `${V2}/campaigns/${enc(id)}/export`,
+    /** What the package would carry and what it would leave behind (nothing is downloaded). */
+    exportPreview: (id: string, signal?: AbortSignal) => api.get<PackagePreview>(`${V2}/campaigns/${enc(id)}/export/preview`, signal),
   },
 
   // --- playthroughs ----------------------------------------------------------------------
@@ -305,4 +317,5 @@ export const v2 = {
     return unwrap<SaveSummary>(await api.get(`${V2}/saves`, signal), 'saves');
   },
   mapExportUrl: (id: string) => `${V2}/maps/${encodeURIComponent(id)}/export`,
+  mapExportPreview: (id: string, signal?: AbortSignal) => api.get<PackagePreview>(`${V2}/maps/${encodeURIComponent(id)}/export/preview`, signal),
 };

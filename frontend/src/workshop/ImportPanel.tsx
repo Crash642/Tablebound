@@ -5,13 +5,19 @@
  */
 import { useRef, useState } from 'react';
 import { ApiError, langHeaders } from '../api/http';
-import { V2 } from '../api/v2';
+import { V2, type PackageNote } from '../api/v2';
 import { describeError } from '../app/ui';
 import { useT } from '../i18n';
 import { invalidateLibrary } from './libraryIndex';
+import { LeftOut } from './transfer';
 
 interface Conflict { entry: string; code: string; name: string; existing?: { id: string; name?: string }; resolutions: string[] }
-interface Summary { kind?: string; name?: string; definitions?: string[]; maps?: string[]; campaign?: string | null; warnings?: unknown[]; dry_run?: boolean }
+interface Summary {
+  kind?: string; name?: string; definitions?: string[]; reused_definitions?: string[]; maps?: string[]; reused_maps?: string[];
+  campaign?: string | null; media?: string[]; dry_run?: boolean;
+  /** Files the package speaks of but does not carry and this computer does not have (worked out by the server). */
+  left_out?: PackageNote[];
+}
 type Resolution = { action: string; name?: string };
 
 async function send(file: File, resolutions: Record<string, Resolution>, dryRun: boolean): Promise<Summary> {
@@ -61,6 +67,8 @@ export function ImportPanel({ onDone }: { onDone: () => void }) {
   };
   const resolved = conflicts.every((c) => res[c.entry] && (res[c.entry].action === 'use_existing' || (res[c.entry].name ?? '').trim()));
 
+  const reused = (summary?.reused_definitions?.length ?? 0) + (summary?.reused_maps?.length ?? 0);
+
   return (
     <div className="sub-card" data-testid="import-panel">
       <div className="row">
@@ -99,7 +107,12 @@ export function ImportPanel({ onDone }: { onDone: () => void }) {
       {summary && conflicts.length === 0 && (
         <div className={`notice ${summary.dry_run ? '' : 'ok'}`} data-testid="import-summary">
           <span>{summary.dry_run ? t('ws.import.ready', { name: summary.name ?? '' }) : t('ws.import.done', { name: summary.name ?? '' })}</span>
-          <span className="muted">{t('ws.import.counts', { defs: summary.definitions?.length ?? 0, maps: summary.maps?.length ?? 0 })}</span>
+          <span className="muted">{[
+            t('ws.import.counts', { defs: summary.definitions?.length ?? 0, maps: summary.maps?.length ?? 0 }),
+            t('ws.import.pictures', { n: summary.media?.length ?? 0 }),
+            ...(reused ? [t('ws.import.reused', { n: reused })] : []),
+          ].join(', ')}</span>
+          <LeftOut notes={summary.left_out ?? []} side="import" />
           {summary.dry_run && <button className="primary" disabled={busy} onClick={() => file && run(file, false)} data-testid="import-commit">{t('ws.import.commit')}</button>}
         </div>
       )}

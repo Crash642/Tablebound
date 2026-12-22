@@ -368,6 +368,11 @@ def build_router(store: Store, principal: Callable[[Request], Any], *,
         data, warnings = exporter.export_map(map_id, version)
         return _zip_response(data, f"{map_id}.map.zip", warnings)
 
+    @ep("get", "/maps/{map_id}/export/preview")
+    def maps_export_preview(map_id: str, request: Request, version: int | None = None):
+        author(request)
+        return exporter.preview_map(map_id, version)
+
     # ------------------------------------------------------------ campaigns
     @ep("get", "/campaigns")
     def camps_list(request: Request):
@@ -431,6 +436,11 @@ def build_router(store: Store, principal: Callable[[Request], Any], *,
         author(request)
         data, warnings = exporter.export_campaign(cid)
         return _zip_response(data, f"{cid}.campaign.zip", warnings)
+
+    @ep("get", "/campaigns/{cid}/export/preview")
+    def camps_export_preview(cid: str, request: Request):
+        author(request)
+        return exporter.preview_campaign(cid)
 
     @ep("post", "/import")
     def package_import(request: Request, file: UploadFile = File(...), resolutions: str = Form("{}"),
