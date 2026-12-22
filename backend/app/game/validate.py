@@ -262,6 +262,17 @@ def _unwearable(catalog: Catalog, t: HeroTemplateDef) -> list[str]:
     return out
 
 
+def _illegal_points(rs: rules_mod.Ruleset, catalog: Catalog, t: HeroTemplateDef) -> str | None:
+    """Why the lobby leaves a ready-made hero out (play/lobby.template_problem): its points break the rules of a hero."""
+    st, cls, got = rs.stats, catalog.defs.get(t.class_id), t.base_stats
+    if set(got) != set(rules_mod.STATS) or any(not st.base_min <= v <= st.base_max for v in got.values()):
+        return f"each of the six characteristics must be from {st.base_min} to {st.base_max}"
+    if sum(got.values()) > st.budget:
+        return f"{sum(got.values())} points are spent, {st.budget} are allowed"
+    low = sorted(s for s, m in (cls.stat_mods if isinstance(cls, ClassDef) else {}).items() if got[s] + m < 0)
+    return f"the penalty of the class is not covered: {', '.join(low)}" if low else None
+
+
 def referenced_defs(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, *,
                     expand_groups: bool = True) -> tuple[set[str], set[str]]:
     """(found, missing) definition ids reachable from the campaign, transitively through definitions.
@@ -488,6 +499,13 @@ def _structure(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules
         for r in _unwearable(catalog, catalog.defs[ht]):
             sink.add("warning", "hero_kit_unwearable", f"the ready-made hero '{catalog.defs[ht].name}' cannot wear "
                      f"'{catalog.defs[r].name}': it will stay in the bag", None, ht)
+        why = _illegal_points(rs, catalog, catalog.defs[ht])
+        if why is not None:
+            sink.add("warning", "hero_points_illegal", f"the lobby will not offer the ready-made hero "
+                     f"'{catalog.defs[ht].name}': {why}", None, ht)
+        elif catalog.defs[ht].class_id not in classes:
+            sink.add("warning", "hero_class_not_allowed", f"the lobby will not offer the ready-made hero "
+                     f"'{catalog.defs[ht].name}': the campaign does not allow its class", None, ht)
     if not classes:
         if not any(d.kind == "class" and d.status == "supported" for d in catalog.defs.values()):
             sink.add("error", "no_class", "the library has no supported class: no hero can be created")

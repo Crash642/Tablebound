@@ -314,6 +314,41 @@ def test_a_class_with_an_odd_kit_starts_too():
     assert g.ch("a").equipped["weapon"] == SWORD2 and SHIELD in g.ch("a").inventory
 
 
+VETERAN = D["hero_template.warrior.veteran"]
+TITAN = "hero_template.probe.titan"
+
+
+def with_titan(points: dict | None = None, classes=(), templates=()):
+    v = sandbox(open_field(5, 3), extra_defs=[{**VETERAN, "id": TITAN, "name": "Титан", "base_stats": points or VETERAN["base_stats"]}])
+    c = json.loads(v.campaign.model_dump_json())
+    c["party"].update(allowed_classes=list(classes), hero_templates=list(templates))
+    return v.model_copy(update={"campaign": type(v.campaign).model_validate(c)})
+
+
+def told(v) -> tuple[bool, set[tuple[str, str | None]]]:
+    """(does the lobby offer the hero, what the check of the campaign says about it)"""
+    offered = TITAN in {t["id"] for t in lobby.allowed_templates(json.loads(v.model_dump_json()))}
+    return offered, {(i.code, i.ref) for i in validate_campaign(v.campaign, v.maps, build_catalog(v))
+                     if i.code in ("hero_points_illegal", "hero_class_not_allowed")}
+
+
+@pytest.mark.parametrize("points", [stats(STR=4, END=4, DEX=2, INT=1, LUCK=1), stats(STR=5, END=3, INT=1, LUCK=1),
+                                    stats(STR=4, END=4, DEX=2)], ids=["twelve points", "a five", "below the class penalty"])
+def test_an_author_hears_that_the_lobby_leaves_the_hero_out(points):
+    assert told(with_titan(points, templates=[TITAN])) == (False, {("hero_points_illegal", TITAN)})
+    assert told(with_titan(points)) == (False, {("hero_points_illegal", TITAN)})               # «every hero of the library»
+
+
+def test_an_author_hears_that_the_class_of_a_hero_is_not_allowed():
+    v = with_titan(classes=["class.class.mage"], templates=[TITAN, "hero_template.mage.cryomancer"])
+    assert told(v) == (False, {("hero_class_not_allowed", TITAN)})
+
+
+def test_nothing_is_said_about_a_hero_the_lobby_offers():
+    for v in (with_titan(), with_titan({**VETERAN["base_stats"], "strength": 2}), with_titan(templates=[TITAN])):
+        assert told(v) == (True, set())
+
+
 # ------------------------------------------------------------------ 9. the damage a card promises
 
 READY = sorted(k.removeprefix("hero_template.") for k, d in D.items() if d["kind"] == "hero_template" and "recommended" in d["tags"])
