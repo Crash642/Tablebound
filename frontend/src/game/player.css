@@ -552,6 +552,15 @@
 .beat-line > .ok { color: var(--pp-go, #6fd69a); font-weight: 700; }
 .beat-line > .err { color: var(--pp-err, #ff9b8a); font-weight: 700; }
 
+/* several results in one card: the outcome and what it changed share a line and the small map gives way a little, so the
+   answers of two enemies are read without scrolling at 1280×720 too */
+.beat-card:not([data-count='1']) .roll-result { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.beat-card:not([data-count='1']) .roll-math { display: contents; }
+.beat-card:not([data-count='1']) .roll-verdict { flex: none; margin-left: 0; font-size: 16px; }
+.beat-card:not([data-count='1']) .roll-fx { flex: 1 1 130px; min-width: 0; padding-left: 0; list-style: none; }
+.beat-card:not([data-count='1']) .die { width: 30px; height: 30px; }
+.beat-card:not([data-count='1']) .beat-title { font-size: 15px; line-height: 1.2; }
+.pp-side:not([data-dock='focus']) .pp-main[data-tab='map']:has(.beat-more) { grid-template-rows: minmax(0, .72fr) minmax(0, 1fr); }
 /* an own result with the enemy's answer under it is read whole on a short phone too */
 .pp-phone[data-dock='play'] .pp-main[data-tab='map'] > .pp-dock:has(.beat-more) { max-height: 68%; }
 

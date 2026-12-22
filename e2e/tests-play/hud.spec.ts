@@ -174,7 +174,7 @@ test('U2: one card tells the own attack and the enemy\'s answer to it; one tap p
   expect(Number(await answer.getAttribute('data-beat'))).toBeGreaterThan(ownSeq);
   // told from the player's side: the enemy's hit is bad news (red), its miss is good news
   const verdict = answer.getByTestId('beat-line-roll');
-  await expect(verdict).toHaveText(/попал|hit|промах|miss/i);
+  await expect(verdict).toHaveText(/попал|hit|мимо|miss/i);
   await expect(verdict).toHaveClass(/попал|\bhit/i.test((await verdict.textContent())!) ? /\berr\b/ : /\bok\b/);
   await shot(p, 'hud-roll-01-own-and-answer');
   await expect(card).toBeInViewport({ ratio: 1 });

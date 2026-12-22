@@ -176,11 +176,12 @@ function BeatLine({ view, beat, nameOf }: { view: GameView; beat: Beat; nameOf: 
   const { lines, texts } = beatLines(view, beat, nameOf, t);
   const d = beat.check?.data;
   const ok = !!d?.success, foe = beat.side === 'enemy';
-  const verdict = !d ? '' : t(foe && d.kind === 'attack' ? (ok ? 'roll.hit_you' : 'roll.missed_you') : ok ? 'roll.success' : 'roll.fail');
+  const blow = beat.entries.find((e) => e.kind === 'attack');
+  const verdict = !d ? '' : t(blow ? (ok ? 'result.line_hit' : 'result.line_miss') : ok ? 'roll.success' : 'roll.fail');
   return (
     <li className={`beat-line beat-${beat.side}`} data-testid="beat-line" data-beat={beat.id} data-side={beat.side}>
-      <strong>{beatTitle(view, beat, t)}</strong>
-      {d && <span className={(foe ? !ok : ok) ? 'ok' : 'err'} data-testid="beat-line-roll">{t('result.roll', { total: Number(d.total), target: Number(d.target) })} · {verdict}</span>}
+      <strong>{blow && beat.actor ? t('result.line_attack', { a: charName(view, beat.actor), b: charName(view, String(blow.data.target ?? '')) }) : beatTitle(view, beat, t)}</strong>
+      {d && <span className={(foe ? !ok : ok) ? 'ok' : 'err'} data-testid="beat-line-roll">{t('result.roll', { total: Number(d.total), target: Number(d.target) })}, {verdict}</span>}
       {lines.map((l) => <span key={l}>{l}</span>)}
       {texts.map((x, i) => <em key={i} data-testid="beat-text">{x}</em>)}
     </li>

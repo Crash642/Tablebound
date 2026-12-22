@@ -212,6 +212,25 @@ test('U2: the newest result is the only card; the next action replaces it, a tab
   await expect(card).toHaveCount(0);
 });
 
+test('U2: the answers of two enemies are read whole under the own result, on the smallest computer screen too', async ({ page, request }) => {
+  const camp = await publishCampaign(request, 'uianswer', { twoEnemies: true, maxHeroes: 1 });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const pid = await startSolo(page, camp.id, 'Ирма', 'hero_template.berserker.raging');
+  await page.getByTestId(`combat-card-${(await foesOf(request, pid))[0].id}`).click();
+  await page.getByTestId('pp-attack').click();
+  const card = page.getByTestId('beat-card');
+  await expect(card.getByTestId('beat-line')).toHaveCount(2, { timeout: 15_000 });
+  for (const [w, h] of [[1280, 720], [1366, 820], [1920, 1080]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    // nothing of the card is under the edge of its scrolling area: no answer has to be looked for
+    await expect.poll(() => card.evaluate((c) => {
+      const box = c.getBoundingClientRect(), area = c.closest('.pp-dock')!.getBoundingClientRect();
+      return box.top >= area.top - 1 && box.bottom <= area.bottom + 1;
+    }), { message: `${w}×${h}` }).toBe(true);
+    await shot(page, `u2-two-answers-${w}x${h}`);
+  }
+});
+
 test('U4, U7, U8, U9: both enemies on one screen, the attack in the bottom bar with its reason, a lost target is never swapped', async ({ page, request }) => {
   const camp = await publishCampaign(request, 'uifight', { twoEnemies: true, maxHeroes: 1 });
   await page.setViewportSize({ width: 1366, height: 820 });
