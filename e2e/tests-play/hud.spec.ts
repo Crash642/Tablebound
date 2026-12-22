@@ -143,7 +143,7 @@ test('phone HUD: a tap picks the cell under the finger at touch-down even if the
   await ctx.close();
 });
 
-test('roll card: own attack first, then the enemy attack from the same answer; each once, not replayed on reload', async ({ page: pc, browser, request }) => {
+test('U2: one card tells the own attack and the enemy\'s answer to it; one tap puts it away, a reload does not replay it', async ({ page: pc, browser, request }) => {
   const { p, pid, token, ctx } = await phoneGame(browser, pc, request, 'hudroll', true);
   const v = await viewOf(request, pid, token);
   const enemy = (v.view.enemies as { id: string; pos: { x: number; y: number } }[])[0];
@@ -152,7 +152,11 @@ test('roll card: own attack first, then the enemy attack from the same answer; e
   const attack = p.getByTestId(`act-attack-${enemy.id}`);
   await expect(attack).toHaveAttribute('data-approach', /\d+,\d+/);
   await expect(attack).toContainText(/Подойти|Approach/);
-  await attack.click();
+  // U4: the same command stands in the bottom bar, without scrolling to it
+  const strike = p.getByTestId('pp-attack');
+  await expect(strike).toBeInViewport({ ratio: 1 });
+  await expect(strike).toHaveAttribute('data-approach', (await attack.getAttribute('data-approach'))!);
+  await strike.click();
 
   const card = p.getByTestId('beat-card');
   await expect(card).toBeVisible();
@@ -161,27 +165,21 @@ test('roll card: own attack first, then the enemy attack from the same answer; e
   await expect(card.getByTestId('roll-dice')).toHaveAttribute('data-rolling', '0', { timeout: 4000 });
   await expect(card.getByTestId('last-check-result')).toBeVisible();
   expect(Number(await card.getByTestId('roll-total').textContent())).not.toBeNaN();
-  await shot(p, 'hud-roll-01-own');
-  await expect(card).toBeInViewport({ ratio: 1 });
   await expect(p.getByTestId('board')).toBeInViewport();       // the map stays on screen under the card
   const ownSeq = Number(await card.getByTestId('roll-result').getAttribute('data-seq'));
-  await card.getByTestId('roll-next').click();
 
-  // the thug (adjacent now) answered in the same server reply: its attack on this hero comes next
-  const enemyCard = p.getByTestId('beat-card');
-  await expect(enemyCard).toBeVisible();
-  await expect(enemyCard).toHaveAttribute('data-own', '0');
-  expect(Number(await enemyCard.getByTestId('roll-result').getAttribute('data-seq'))).toBeGreaterThan(ownSeq);
-  await expect(enemyCard.getByTestId('roll-dice')).toHaveAttribute('data-rolling', '0', { timeout: 4000 });
+  // the thug (adjacent now) answered in the same server reply: its attack stands in the same card, after the own dice
+  const answer = card.getByTestId('beat-line').first();
+  await expect(answer).toHaveAttribute('data-side', 'enemy');
+  expect(Number(await answer.getAttribute('data-beat'))).toBeGreaterThan(ownSeq);
   // told from the player's side: the enemy's hit is bad news (red), its miss is good news
-  const verdict = enemyCard.getByTestId('last-check-result');
-  const hit = (await verdict.getAttribute('data-success')) === '1';
-  await expect(verdict).toHaveText(hit ? /попали|hit/i : /Промах|Missed/i);
-  await expect(verdict).toHaveClass(hit ? /\berr\b/ : /\bok\b/);
-  await expect(enemyCard).toBeInViewport({ ratio: 1 });
-  await shot(p, 'hud-roll-02-enemy');
-  await enemyCard.getByTestId('roll-next').click();
-  await expect(p.getByTestId('beat-card')).toHaveCount(0);
+  const verdict = answer.getByTestId('beat-line-roll');
+  await expect(verdict).toHaveText(/попал|hit|промах|miss/i);
+  await expect(verdict).toHaveClass(/попал|\bhit/i.test((await verdict.textContent())!) ? /\berr\b/ : /\bok\b/);
+  await shot(p, 'hud-roll-01-own-and-answer');
+  await expect(card).toBeInViewport({ ratio: 1 });
+  await card.getByTestId('roll-next').click();
+  await expect(p.getByTestId('beat-card')).toHaveCount(0);       // one tap, no chain of older cards
 
   await p.reload();
   await expect(p.getByTestId('phone-hero')).toBeVisible();

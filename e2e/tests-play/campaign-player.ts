@@ -62,7 +62,9 @@ class Oracle {
     const root = resolve(process.cwd(), '..');
     const py = process.env.TABLETOP_PYTHON
       ?? resolve(root, 'backend', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
-    this.proc = spawn(py, ['-X', 'utf8', resolve(root, 'e2e', 'tests-play', 'campaign_oracle.py')], { cwd: root });
+    // the regression campaigns are test fixtures: the oracle reads them from where the server under test does
+    const env = { ...process.env, TABLETOP_EXTRA_CAMPAIGNS: resolve(root, 'backend', 'tests', 'fixtures', 'campaigns') };
+    this.proc = spawn(py, ['-X', 'utf8', resolve(root, 'e2e', 'tests-play', 'campaign_oracle.py')], { cwd: root, env });
     this.proc.stderr.on('data', (d) => { this.stderr = (this.stderr + String(d)).slice(-4000); });
     this.lines = createInterface({ input: this.proc.stdout });
     this.lines.on('line', (l) => {
@@ -298,7 +300,8 @@ export class UiPlayer {
       }
       // an answer may itself be called «leave» (its button is then dlg-leave too): answers live in the list,
       // the panel's own «end the conversation» button follows the list
-      case 'dialogue_choose': return this.commit(this.page.locator('[data-testid="dialogue"] ol.dialogue-options').getByTestId(`dlg-${cmd.option}`), cmd.type);
+      case 'dialogue_choose': if (cmd.option === '@more') return this.commit(this.page.getByTestId('dlg-more'), cmd.type);   // U1: go on in the same window
+        return this.commit(this.page.locator('[data-testid="dialogue"] ol.dialogue-options').getByTestId(`dlg-${cmd.option}`), cmd.type);
       case 'dialogue_leave': return this.commit(this.page.locator('[data-testid="dialogue"] > [data-testid="dlg-leave"]'), cmd.type);
       case 'end_turn': return this.commit(this.page.getByTestId('end-turn'), cmd.type);
       default: return miss(`unknown command ${cmd.type}`);

@@ -27,7 +27,7 @@ const MEDIC = 'hero_template.healer.field_medic';
 async function lobbyFromMenu(page: Page, kind: 'no_gm' | 'gm' | 'free_table', title: string) {
   if (title === 'Ведьмы') {
     // Replay the original launch card for this legacy route only. Gameplay uses the pinned real campaign.
-    const old = JSON.parse(readFileSync(new URL('../../backend/content/campaigns/witches/campaign.json', import.meta.url), 'utf8'));
+    const old = JSON.parse(readFileSync(new URL('../../backend/tests/fixtures/campaigns/witches/campaign.json', import.meta.url), 'utf8'));
     await page.route('**/api/v2/catalog', async route => {
       const response = await route.fetch();
       const cards = await response.json();

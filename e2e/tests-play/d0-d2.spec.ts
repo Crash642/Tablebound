@@ -278,6 +278,7 @@ test('D2 solo: 75/25, clean public field, physical-figure highlights expire with
   // save, leave, continue the SAME map: a new entry — place the figures again (audit D1/D2-04)
   const rev = (await viewOf(request, pid)).revision;
   expect((await request.post(`/api/v2/play/${pid}/save-and-finish`, { data: { expected_revision: rev } })).status()).toBe(200);
+  await expect(page.getByTestId('game-closed')).toBeVisible();            // 0.3.3 S1: the open screen learns of it first
   await page.goto(`/game?playthrough=${pid}`);
   await page.getByTestId('continue-pc').click();                          // D1-06: keep this computer
   await expect(page.getByTestId('solo-screen')).toBeVisible();
@@ -382,6 +383,7 @@ test('0.3.2 content card: the picture and the text are independent areas at ever
     await expect(page.locator('.tb-facts')).toBeInViewport();
     for (const id of ['start-back', 'modal-close', 'detail-prepare']) await expect(page.getByTestId(id), `${at}: ${id}`).toBeInViewport();
     if (deviceScaleFactor === 1 && [1366, 390].includes(width)) await page.locator('.tb-modal').screenshot({ path: `${DIR}/d1-detail-032-${width}x${height}.png` });
+    await page.unrouteAll({ behavior: 'wait' });      // a catalog answer may still be on its way through the route above
     await ctx.close();
   }
 });
