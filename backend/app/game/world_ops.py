@@ -104,6 +104,16 @@ def spawn_cap(tx: "Tx") -> int:
     return max(2, int(m.free_cells() // tx.ctx.ruleset.capacity.cells_per_enemy))
 
 
+def spawned_alive(tx: "Tx") -> int:
+    """Characters the WORLD systems added to the current scene that still hold a place there. The limit is about
+    room (cells per enemy): a fallen one frees its cell, so a story fight after a won one is not refused — the
+    answer that starts it would otherwise tell of a fight that never comes and block the way for good."""
+    here = tx.pt.scene or ""
+    alive = sum(1 for c in tx.pt.characters.values() if c.side != "hero" and c.alive and c.pos.scene == here
+                and (c.placement or "").startswith("spawn"))
+    return min(int(wstate(tx, "spawns").get(here, 0)), alive)
+
+
 def spawn_anchor(tx: "Tx", preferred: tuple[int, int] | None, fallback: Character | None) -> tuple[int, int] | None:
     """Author-prepared anchor first (trigger area / object), then a map spawn point, then the hero's cell."""
     if preferred is not None:
@@ -162,7 +172,7 @@ def preflight(tx: "Tx", ops: list[Any], source: Character | None, primary: Chara
                 if not isinstance(cat.get(mem.ref), (EnemyDef, NpcDef)):
                     return f"bad_member:{mem.ref}"
             total = sum(mem.count for mem in enc.members_for(tx.pt.party_size()))
-            already = int(wstate(tx, "spawns").get(tx.pt.scene or "", 0))
+            already = spawned_alive(tx)
             if already + spawned + total > spawn_cap(tx):
                 return "spawn_limit"
             sp = tx.space(None)

@@ -745,7 +745,7 @@ def _gate(tx: Tx, cmd: Cmd) -> None:
         return
     if cmd.type == "start":
         raise EngineReject("already_started", "the playthrough has already started")
-    if pt.outcome is not None and not (cmd.type == "ack" and pt.pause is not None):
+    if pt.outcome is not None and not (cmd.type in ("ack", "narrative_skip_wait") and pt.pause is not None):
         # the ending's own narration (shown on entering the final scene) is still read and closed
         raise EngineReject("game_over", "the playthrough has ended")
     allowed_pause = cmd.type in ("ack", "gm_set_enemy_control") or cmd.type.startswith("debug_") or (

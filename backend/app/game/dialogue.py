@@ -212,6 +212,15 @@ def _render(tx: "Tx", session: dict[str, Any]) -> None:
     d = _ddef(tx, session["dialogue"])
     node = next(n for n in d.nodes if n.id == session["node"])
     hero = tx.pt.characters[session["hero"]]
+    t = tx.pt.turn
+
+    def held(o: DialogueOption) -> dict[str, Any] | None:
+        """What stops every answer or this one right now, exactly as ``_h_choose`` / ``_choose_inner`` judge it."""
+        if not hero.alive:
+            return {"code": "fallen"}
+        if o.check is not None and (t.side != "heroes" or t.active != hero.id or t.acted):
+            return {"code": "turn_spent"}      # one risky deed a turn: the next one waits for the hero's next turn
+        return None
 
     def why(o: DialogueOption) -> dict[str, Any] | None:
         owner = _secret_owner(tx, o)
@@ -219,13 +228,13 @@ def _render(tx: "Tx", session: dict[str, Any]) -> None:
             return {"code": "not_yet"}
         if o.check is not None and _option_tried(tx, session, o, hero):
             return {"code": "tried"}
-        return unmet_reason(tx, o.condition, hero) or _removal_unmet(tx, session, o, hero)
+        return unmet_reason(tx, o.condition, hero) or _removal_unmet(tx, session, o, hero) or held(o)
 
     session["render"] = {
         "speaker": node.speaker, "text": node.text, "audio": node.audio,
         "options": [{"id": o.id, "text": o.text,
                      "available": _available(tx, o, hero) and not (o.check is not None and _option_tried(tx, session, o, hero))
-                     and _removal_unmet(tx, session, o, hero) is None,
+                     and _removal_unmet(tx, session, o, hero) is None and held(o) is None,
                      "risky": o.check is not None, "done": bool(o.ops) and _option_done(tx, session, o),
                      "tried": o.check is not None and _option_tried(tx, session, o, hero),
                      # §2.1: before a meaningful check the player sees which stat and how hard (never the target number
@@ -464,7 +473,16 @@ def _h_leave(tx: "Tx", cmd: DialogueLeaveCmd) -> None:
     _end(tx, session, "left")
 
 
+def _on_outcome(tx: "Tx", outcome: str, **_: Any) -> None:
+    """The game ended in the middle of a conversation (the last hero fell by the consequences of an answer): nobody can
+    answer or leave any more (``game_over``), so the conversation ends with the game instead of staying on screen."""
+    session = _st(tx)["active"]
+    if session is not None:
+        _end(tx, session, "game_over")
+
+
 def install(hooks: "Hooks") -> None:
+    hooks.on("outcome", _on_outcome)
     hooks.register_command(DialogueStartCmd, _h_start)
     hooks.register_command(DialogueChooseCmd, _h_choose)
     hooks.register_command(DialogueLeaveCmd, _h_leave)
