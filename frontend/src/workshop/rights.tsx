@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from 'react';
 import { api } from '../api/http';
-import { useLoad } from '../app/ui';
+import { describeError, useLoad } from '../app/ui';
 import { useT } from '../i18n';
 import { tOr } from './ui';
 
@@ -38,7 +38,7 @@ export function Rights({ id, onChange }: { id: string; onChange?: () => void }) 
       await api.put(`/api/v2/assets/${id}/license`, body);
       info.reload();
       onChange?.();
-    } catch (x) { setErr((x as Error).message); setSending(false); }
+    } catch (x) { setErr(describeError(x)); setSending(false); }
   };
   return (
     <div className="rights" data-testid="media-license" data-exportable="false">

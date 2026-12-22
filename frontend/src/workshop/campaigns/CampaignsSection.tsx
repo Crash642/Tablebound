@@ -11,6 +11,7 @@ import { describeError, LoadState, useLoad } from '../../app/ui';
 import { imageSrc } from '../../game/api';
 import { useT } from '../../i18n';
 import { newId } from '../ids';
+import { leaveSaved, useWork } from '../session';
 import { EditorTop, Empty, norm, Pill, showToast, tOr } from '../ui';
 import { CampaignWorkspace } from './CampaignWorkspace';
 import { ParamsForm, SETTINGS } from './ParamsForm';
@@ -150,20 +151,32 @@ function CampaignCreate() {
     party: { min_heroes: 1, max_heroes: 2 }, setting: 'fantasy', sets: [], scenes: [], transitions: [], quests: [], texts: {}, seed: 0, tags: [] });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  const create = async () => {
+  const [dirty, setDirty] = useState(false);
+  /** Stores the draft; null: refused, the card says why. */
+  const store = async (): Promise<string | null> => {
+    if (!c.name.trim()) {
+      setErrors({ name: t('d4.camp.name_required') });
+      return null;
+    }
     setBusy(true);
     setErrors({});
     try {
       const body = { ...c, id: newId('campaign', c.name), seed: Math.floor(Math.random() * 2 ** 31) };
-      const r = await v2.campaigns.create(body);
-      navigate(`/workshop/campaigns/${encodeURIComponent(r?.id ?? body.id)}?tab=scenes`, true);
+      return (await v2.campaigns.create(body))?.id ?? body.id;
     } catch (e) {
       const msg = describeError(e);
       setErrors(/name/.test((e as { code?: string }).code ?? '') ? { name: msg } : { general: msg });
+      return null;
     } finally {
       setBusy(false);
     }
   };
+  const create = async () => {
+    const id = await store();
+    if (id) leaveSaved(`/workshop/campaigns/${encodeURIComponent(id)}?tab=scenes`, true);
+  };
+  // what is typed here is work like a map or a card: the menu, «Back» and a reload ask before it is thrown away
+  useWork({ title: c.name || t('d4.camp.new'), what: t('ws.what.campaign'), href: '/workshop/campaigns/new', dirty }, async () => !!(await store()));
   return (
     <div className="page" data-testid="campaign-create-card">
       <EditorTop onBack={() => navigate('/workshop/campaigns')} title={c.name || t('d4.camp.new')}
@@ -175,7 +188,7 @@ function CampaignCreate() {
           <button key={x} className={x === 'params' ? 'active' : ''} disabled={x !== 'params'}>{t(`d4.camp.tab.${x}`)}</button>
         ))}
       </div>
-      <ParamsForm c={c} set={(p) => setC((x) => ({ ...x, ...p }))} errors={errors} />
+      <ParamsForm c={c} set={(p) => { setC((x) => ({ ...x, ...p })); setDirty(true); }} errors={errors} />
       {errors.general && <div className="notice error" role="alert" data-testid="save-error" style={{ marginTop: 12 }}>{errors.general}</div>}
       <div className="row" style={{ justifyContent: 'flex-end', marginTop: 14 }}>
         <button className="primary" disabled={busy || !c.name.trim()} onClick={create} data-testid="campaign-create-next">{t('d4.camp.to_maps')} ›</button>

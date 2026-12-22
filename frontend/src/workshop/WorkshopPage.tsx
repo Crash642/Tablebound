@@ -70,7 +70,8 @@ export function WorkshopPage() {
         {section === 'maps' && <MapsSection />}
         {section === 'content' && <ContentSection />}
       </main>
-      {transfer && <TransferDialog mode={transfer} onClose={(changed) => { setTransfer(null); if (changed) setReload((n) => n + 1); }} />}
+      {/* a fresh catalogue shows what was imported; an open editor with unsaved work must not be built anew: it would come back empty */}
+      {transfer && <TransferDialog mode={transfer} onClose={(changed) => { setTransfer(null); if (changed && !work?.dirty) setReload((n) => n + 1); }} />}
       <LeaveDialog />
       <Toast />
     </div>

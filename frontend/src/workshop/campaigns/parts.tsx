@@ -26,6 +26,20 @@ export function SceneTags({ s }: { s: Scene }) {
   );
 }
 
+/** The library map was corrected after the scene was made from it: say so and offer the new version. */
+export function NewerMap({ s }: { s: Scene }) {
+  const t = useT();
+  const ws = useWorkspace();
+  const v = ws.newerMap(s);
+  if (!v) return null;
+  return (
+    <div className="notice warning stack" role="status" data-testid="map-newer">
+      <span>{t('d4.camp.map_newer', { v })}</span>
+      <button onClick={() => void ws.takeMap(s)} data-testid="map-take">{t('d4.camp.map_take')}</button>
+    </div>
+  );
+}
+
 /** The structure list of scenes: thumbnail, name (selects), template · version, tags, an optional ⋯ menu. */
 export function SceneList({ onMenu }: { onMenu?: (s: Scene) => void }) {
   const t = useT();

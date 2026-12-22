@@ -13,7 +13,7 @@ import { ConditionEditor, EnumSelect } from '../forms/fields';
 import { localId } from '../ids';
 import { Dialog, Empty, Field } from '../ui';
 import { useWorkspace } from './CampaignWorkspace';
-import { SceneList } from './parts';
+import { NewerMap, SceneList } from './parts';
 
 export function ScenesTab() {
   const t = useT();
@@ -69,19 +69,28 @@ function SelectedScene({ s }: { s: Scene }) {
         </Field>
       )}
       <span className="caption" data-testid="scene-template">{t('d4.camp.template_of', { name: map?.name ?? s.map_id, v: s.map_version })}</span>
+      <NewerMap s={s} />
       <button className="primary" onClick={() => ws.openSceneMap(s.id)} disabled={!map} data-testid="edit-scene-map">{t('d4.camp.edit_instance')}</button>
       <p className="caption">{t('d4.camp.instance_hint')}</p>
     </>
   );
 }
 
-/** ⋯ of a scene card: rename, role, make it the start, delete (not while a transition uses it). */
+/** ⋯ of a scene card: rename, role, make it the start, delete (not while a transition uses it; a filled scene asks first). */
 function SceneMenu({ s, onClose }: { s: Scene; onClose: () => void }) {
   const t = useT();
   const ws = useWorkspace();
   const cur = (ws.c.scenes ?? []).find((x) => x.id === s.id) ?? s;
   const used = (ws.c.transitions ?? []).some((tr) => tr.from_scene === s.id || tr.to_scene === s.id);
   const entries = (ws.mapOf(cur)?.points ?? []).filter((p) => p.kind === 'entry' || p.kind === 'spawn');
+  const [asking, setAsking] = useState(false);
+  const loss = ([['placements', cur.placements], ['narrative', cur.narrative], ['triggers', cur.triggers], ['events', cur.event_pool?.events]] as const)
+    .filter(([, list]) => list?.length).map(([k, list]) => t(`d4.camp.loss.${k}`, { n: list!.length }));
+  const drop = () => {
+    ws.update((c) => ({ ...c, scenes: (c.scenes ?? []).filter((x) => x.id !== s.id), start_scene: c.start_scene === s.id ? null : c.start_scene, start_point: c.start_scene === s.id ? null : c.start_point }));
+    ws.selectScene(null);
+    onClose();
+  };
   return (
     <Dialog title={cur.name} onClose={onClose} testId="scene-menu-dialog">
       <div className="stack">
@@ -95,11 +104,18 @@ function SceneMenu({ s, onClose }: { s: Scene; onClose: () => void }) {
           onClick={() => ws.update((c) => ({ ...c, start_scene: s.id, start_point: entries[0]?.id ?? null }))}>
           {ws.c.start_scene === s.id ? t('d4.camp.is_start') : t('d4.camp.make_start')}
         </button>
-        <button className="danger" disabled={used} title={used ? t('campaign.scene_in_use') : ''} data-testid="scene-delete" onClick={() => {
-          ws.update((c) => ({ ...c, scenes: (c.scenes ?? []).filter((x) => x.id !== s.id), start_scene: c.start_scene === s.id ? null : c.start_scene, start_point: c.start_scene === s.id ? null : c.start_point }));
-          ws.selectScene(null);
-          onClose();
-        }}>{t('d4.camp.delete_scene')}</button>
+        {asking ? (
+          <div className="notice warning stack" role="alert" data-testid="scene-delete-loss">
+            <span>{t('d4.camp.delete_scene_loss', { list: loss.join(', ') })}</span>
+            <div className="row" style={{ justifyContent: 'flex-end' }}>
+              <button autoFocus onClick={() => setAsking(false)} data-testid="scene-delete-no">{t('common.cancel')}</button>
+              <button className="danger" onClick={drop} data-testid="scene-delete-yes">{t('d4.camp.delete_scene')}</button>
+            </div>
+          </div>
+        ) : (
+          <button className="danger" disabled={used} title={used ? t('campaign.scene_in_use') : ''} data-testid="scene-delete"
+            onClick={() => (loss.length ? setAsking(true) : drop())}>{t('d4.camp.delete_scene')}</button>
+        )}
         {used && <span className="caption">{t('campaign.scene_in_use')}</span>}
       </div>
     </Dialog>

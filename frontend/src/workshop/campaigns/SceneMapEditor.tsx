@@ -23,6 +23,7 @@ import { Dialog, EditorTop, Empty, Field, Pill, showToast, tOr } from '../ui';
 import { useWorkspace } from './CampaignWorkspace';
 import { PoolEditor, runSceneFill, clearSceneFill } from './EventsTab';
 import { addAreaTrigger, addPlacement, addStoryPoint, mapScene, removeStoryPoint, setStoryPoint, setText } from './model';
+import { NewerMap } from './parts';
 import { PlacementDetails, TriggerCard } from './StoryTab';
 
 export const SCENE_TOOLS = [['select', '↖'], ['place', '＋'], ['erase', '×'], ['narration', '❧'], ['trigger', '✧']] as const;
@@ -235,6 +236,7 @@ export function SceneMapEditor({ s }: { s: Scene }) {
                 </Field>
               </div>
               <div className="notice">{t('d4.scene.geometry_note', { name: map.name, v: s.map_version })}</div>
+              <NewerMap s={s} />
               <button onClick={() => navigate(`/workshop/maps/${encodeURIComponent(s.map_id)}`)} data-testid="scene-open-template">{t('d4.scene.open_template')}</button>
             </div>
             <div className="card stack">
@@ -319,7 +321,10 @@ export function SceneMapEditor({ s }: { s: Scene }) {
                     {placed.pinned ? t('d4.map.unpin') : t('d4.map.pin')}
                   </button>
                   <PlacementDetails p={placed} set={(patch) => setScene((x) => ({ ...x, placements: (x.placements ?? []).map((p) => (p.id === placed.id ? { ...p, ...patch } : p)) }))} />
-                  <button className="small danger" data-testid="object-delete" onClick={() => setScene((x) => ({ ...x, placements: (x.placements ?? []).filter((p) => p.id !== placed.id) }))}>{t('d4.map.remove_object')}</button>
+                  <button className="small danger" data-testid="object-delete" onClick={() => {
+                    remember(t('d4.map.op.object_delete', { name: idx.byId(placed.ref)?.name ?? placed.ref }));
+                    setScene((x) => ({ ...x, placements: (x.placements ?? []).filter((p) => p.id !== placed.id) }));
+                  }}>{t('d4.map.remove_object')}</button>
                 </div>
               )}
               {baseObj && (

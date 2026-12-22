@@ -29,7 +29,9 @@ import hashlib
 import io
 import json
 import re
+import uuid
 import zipfile
+import zlib
 from collections import Counter
 from collections.abc import Iterable
 from functools import lru_cache
@@ -37,7 +39,7 @@ from pathlib import Path
 from typing import IO, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.game.catalog import ASSET_ID, DEF_ID, normalize_name
@@ -339,11 +341,15 @@ def _check_name(name: str) -> None:
 def _read_capped(zf: zipfile.ZipFile, info: zipfile.ZipInfo, cap: int) -> bytes:
     """Decompress counting real bytes: never trusts the header sizes."""
     out = bytearray()
-    with zf.open(info) as f:
-        while chunk := f.read(CHUNK):
-            out += chunk
-            if len(out) > cap:
-                raise _bad("member_too_large", "Файл в пакете больше допустимого", member=info.filename)
+    try:
+        with zf.open(info) as f:
+            while chunk := f.read(CHUNK):
+                out += chunk
+                if len(out) > cap:
+                    raise _bad("member_too_large", "Файл в пакете больше допустимого", member=info.filename)
+    except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError):
+        # W16: the directory of the archive is whole and a member is not (a broken download): zlib or the CRC says so here
+        raise _bad("damaged_package", "Файл пакета повреждён. Скачайте его или попросите прислать ещё раз", member=info.filename) from None
     return bytes(out)
 
 
@@ -471,6 +477,14 @@ def read_package(src: bytes | IO[bytes]) -> Package:
     return Package(manifest, data, maps, defs, media)
 
 
+def _supersede(db, row_type, rid: str) -> None:
+    """The current version of a card or a map steps back before a newer one is added (as an ordinary save does it)."""
+    cur = db.scalar(select(row_type).where(row_type.id == rid, row_type.superseded == 0))
+    if cur is not None:
+        cur.superseded = 1
+        db.flush()
+
+
 class Importer:
     def __init__(self, store: Store) -> None:
         self.store = store
@@ -492,15 +506,20 @@ class Importer:
                 if _same_def(json.loads(cur.data_json), d) or r.get("action") == "use_existing":
                     plan["reuse_defs"].append(did)
                     continue
-                conflicts.append({"entry": f"definition:{did}", "code": "id_exists_different", "name": d["name"],
-                                  "existing": {"id": cur.id, "name": cur.name, "version": cur.version},
-                                  "resolutions": ["use_existing"]})
-                continue
-            if r.get("action") == "rename" and isinstance(r.get("name"), str):
+                # never in place of a card of the program: an older copy of it would shut out every later correction
+                own = cur.kind == d["kind"] and did not in _shipped_cards()
+                if r.get("action") != "take" or not own:
+                    conflicts.append({"entry": f"definition:{did}", "code": "id_exists_different", "name": d["name"],
+                                      "existing": {"id": cur.id, "name": cur.name, "version": cur.version},
+                                      "resolutions": ["use_existing", "take"] if own else ["use_existing"]})
+                    continue
+                d = dict(d, version=cur.version + 1)            # W11: the sender's card as the next version of ours
+            elif r.get("action") == "rename" and isinstance(r.get("name"), str):
                 d = dict(d, name=r["name"])
                 validate_definition(d, where=f"definition:{did}")
             n = normalize_name(d["name"])
-            holder = db.scalar(select(DefinitionRow).where(DefinitionRow.norm_name == n, DefinitionRow.superseded == 0))
+            holder = db.scalar(select(DefinitionRow).where(DefinitionRow.norm_name == n, DefinitionRow.superseded == 0,
+                                                           DefinitionRow.id != did))
             if holder is not None or n in names_taken:
                 ex = {"id": holder.id, "name": holder.name, "kind": holder.kind} if holder else {"id": names_taken[n]}
                 conflicts.append({"entry": f"definition:{did}", "code": "name_taken", "name": d["name"],
@@ -510,37 +529,49 @@ class Importer:
             plan["defs"].append(d)
 
         map_names: dict[str, str] = {}
+        renumbered: dict[tuple[str, int], int] = {}             # (map, the sender's version) -> its version here
+        planned: dict[str, int] = {}                            # map -> the highest version this import adds
         maps = dict(pkg.maps)
         if pkg.manifest.kind == "map":
             maps = {f"{pkg.data['id']}@{pkg.data['version']}": pkg.data}
-        for key, m in sorted(maps.items()):
+        for key, m in sorted(maps.items(), key=lambda kv: (kv[1]["id"], kv[1]["version"])):
             r = res(f"map:{m['id']}")
             exact = db.get(MapRow, (m["id"], m["version"]))
-            any_ver = db.scalar(select(MapRow.id).where(MapRow.id == m["id"]).limit(1))
+            latest = db.scalar(select(func.max(MapRow.version)).where(MapRow.id == m["id"]))
             if exact is not None and (json.loads(exact.data_json) == m or r.get("action") == "use_existing"):
                 plan["reuse_maps"].append(key)
                 continue
-            if any_ver is not None:
-                conflicts.append({"entry": f"map:{m['id']}", "code": "id_exists_different", "name": m["name"],
-                                  "resolutions": ["use_existing"] if exact is not None else []})
-                continue
-            if r.get("action") == "rename" and isinstance(r.get("name"), str):
+            if latest is not None:
+                if r.get("action") != "take":
+                    conflicts.append({"entry": f"map:{m['id']}", "code": "id_exists_different", "name": m["name"],
+                                      "resolutions": ["use_existing", "take"] if exact is not None else ["take"]})
+                    continue
+                # W11: beside the versions that are here already; the campaign's scenes are told its number below
+                top = max(latest, planned.get(m["id"], 0))
+                if m["version"] <= top:
+                    renumbered[(m["id"], m["version"])] = top + 1
+                    m = dict(m, version=top + 1)
+            elif r.get("action") == "rename" and isinstance(r.get("name"), str):
                 m = validate_map(dict(m, name=r["name"]))
             n = normalize_name(m["name"])
-            holder = db.scalar(select(MapRow).where(MapRow.norm_name == n, MapRow.superseded == 0))
-            if holder is not None or n in map_names:
+            holder = db.scalar(select(MapRow).where(MapRow.norm_name == n, MapRow.superseded == 0, MapRow.id != m["id"]))
+            if holder is not None or map_names.get(n, m["id"]) != m["id"]:     # W29: two versions of one map share its name
                 conflicts.append({"entry": f"map:{m['id']}", "code": "name_taken", "name": m["name"],
                                   "existing": {"id": holder.id, "name": holder.name} if holder else {"id": map_names[n]},
                                   "resolutions": ["rename"]})
                 continue
             map_names[n] = m["id"]
+            planned[m["id"]] = m["version"]
             plan["maps"].append(m)
 
         if pkg.manifest.kind == "campaign":
             c = dict(pkg.data)
             r = res(f"campaign:{c['id']}")
-            if r.get("action") == "new_id" and isinstance(r.get("id"), str):
-                c["id"] = r["id"]
+            if r.get("action") == "new_id":                     # the import window sends a name: the id is ours to make
+                c["id"] = r["id"] if isinstance(r.get("id"), str) else f"{c['id'][:80]}.c{uuid.uuid4().hex[:6]}"
+            if renumbered:
+                c["scenes"] = [dict(s, map_version=renumbered.get((s["map_id"], s["map_version"]), s["map_version"]))
+                               for s in c.get("scenes", [])]
             if r.get("action") in ("rename", "new_id") and isinstance(r.get("name"), str):
                 c["name"] = r["name"]
             c = validate_campaign(c)
@@ -613,9 +644,12 @@ class Importer:
                         db.add(AssetMetaRow(asset_id=entry.asset_id, license=(entry.license or "").lower(),
                                             author=entry.author[:120], attribution=entry.attribution))
                 for d in plan["defs"]:
+                    _supersede(db, DefinitionRow, d["id"])
                     db.add(def_row(d, d.get("version", 1)))
                 for m in plan["maps"]:
+                    _supersede(db, MapRow, m["id"])
                     db.add(map_row(m, m["version"]))
+                    db.flush()
                 if plan["campaign"]:
                     c = plan["campaign"]
                     now = utcnow()

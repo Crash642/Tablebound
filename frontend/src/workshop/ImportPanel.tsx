@@ -1,6 +1,6 @@
 /**
  * Package import (map / campaign zip from the export button): a dry run first; every conflict is
- * shown with the resolutions the server allows (rename / use existing / new id) and nothing is
+ * shown with the resolutions the server allows (rename / use existing / take the package's / new id) and nothing is
  * imported until all are resolved — never a silent overwrite, never a partial import.
  */
 import { useRef, useState } from 'react';
@@ -43,41 +43,48 @@ export function ImportPanel({ onDone }: { onDone: () => void }) {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const turn = useRef(0);       // the newest question: an answer about a package picked before it is not shown under this one
 
   const run = async (f: File, dryRun: boolean, resolutions = res) => {
+    const mine = ++turn.current;
     setBusy(true);
     setErr(null);
     try {
       const s = await send(f, resolutions, dryRun);
-      setConflicts([]);
-      setSummary(s);
+      if (mine === turn.current) {
+        setConflicts([]);
+        setSummary(s);
+      }
       if (!dryRun) {
         invalidateLibrary();
         onDone();
       }
     } catch (e) {
+      if (mine !== turn.current) return;
       const c = e instanceof ApiError ? (e.params.conflicts as unknown as Conflict[] | undefined) : undefined;
       if (c && c.length) {
         setConflicts(c);
         setSummary(((e as ApiError).params.summary as unknown as Summary) ?? null);
       } else setErr(describeError(e));
     } finally {
-      setBusy(false);
+      if (mine === turn.current) setBusy(false);
     }
   };
-  const resolved = conflicts.every((c) => res[c.entry] && (res[c.entry].action === 'use_existing' || (res[c.entry].name ?? '').trim()));
+  const resolved = conflicts.every((c) => res[c.entry] && (['use_existing', 'take'].includes(res[c.entry].action) || (res[c.entry].name ?? '').trim()));
 
   const reused = (summary?.reused_definitions?.length ?? 0) + (summary?.reused_maps?.length ?? 0);
 
   return (
     <div className="sub-card" data-testid="import-panel">
       <div className="row">
-        <button onClick={() => fileRef.current?.click()} data-testid="import-pick">{t('ws.import.pick')}</button>
+        <button disabled={busy && !!summary} onClick={() => fileRef.current?.click()} data-testid="import-pick">{t('ws.import.pick')}</button>
         <input ref={fileRef} type="file" accept=".zip,application/zip" hidden onChange={(e) => {
           const f = e.target.files?.[0];
           if (!f) return;
           setFile(f);
+          e.target.value = '';                 // the same file, corrected on the disk, may be picked again
           setRes({});
+          setConflicts([]);
           setSummary(null);
           void run(f, true, {});
         }} data-testid="import-file" />
@@ -90,10 +97,10 @@ export function ImportPanel({ onDone }: { onDone: () => void }) {
             <div key={c.entry} className="row">
               <span>{c.name}</span>
               <span className="muted">{c.entry} · {t(`ws.import.code.${c.code}`)}</span>
-              {c.resolutions.includes('use_existing') && (
-                <label className="toggle"><input type="checkbox" checked={res[c.entry]?.action === 'use_existing'}
-                  onChange={(e) => setRes({ ...res, [c.entry]: e.target.checked ? { action: 'use_existing' } : { action: '' } })} /> {t('ws.import.use_existing')}</label>
-              )}
+              {(['use_existing', 'take'] as const).filter((a) => c.resolutions.includes(a)).map((a) => (
+                <label key={a} className="toggle"><input type="checkbox" checked={res[c.entry]?.action === a} data-testid={`import-${a}`}
+                  onChange={(e) => setRes({ ...res, [c.entry]: { action: e.target.checked ? a : '' } })} /> {t(`ws.import.${a}`)}</label>
+              ))}
               {(c.resolutions.includes('rename') || c.resolutions.includes('new_id')) && (
                 <input placeholder={t('ws.import.new_name')} value={res[c.entry]?.name ?? ''} data-testid="import-rename"
                   onChange={(e) => setRes({ ...res, [c.entry]: { action: c.resolutions.includes('rename') ? 'rename' : 'new_id', name: e.target.value } })} />

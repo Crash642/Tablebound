@@ -7,6 +7,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Campaign, Kind, MapDef, Scene } from '../../api/types';
+import { ApiError } from '../../api/http';
 import { v2 } from '../../api/v2';
 import { navigate, setQuery, useRoute } from '../../app/router';
 import { describeError, isMissing, NotAvailable } from '../../app/ui';
@@ -15,7 +16,7 @@ import { leaveSaved, useWork } from '../session';
 import { EditorTop, Pill, showToast } from '../ui';
 import { CheckTab } from './CheckTab';
 import { PointsTab } from './EventsTab';
-import { applyBinding, triggersWithoutOps, withSceneFromMap } from './model';
+import { applyBinding, mapScene, triggersWithoutOps, withSceneFromMap } from './model';
 import { ParamsForm } from './ParamsForm';
 import { SceneMapEditor } from './SceneMapEditor';
 import { ScenesTab } from './ScenesTab';
@@ -37,6 +38,10 @@ export interface Workspace {
   save: () => Promise<boolean>;
   maps: Record<string, MapDef>;
   mapOf: (s: Scene) => MapDef | undefined;
+  /** The library version of the scene's map when it is newer than the one the scene was made from. */
+  newerMap: (s: Scene) => number | null;
+  /** Put the scene on the current library version of its map; what is placed in the scene stays on its cells. */
+  takeMap: (s: Scene) => Promise<void>;
   /** The selected scene (`?scene=`, else the first one). */
   scene: Scene | undefined;
   selectScene: (id: string | null) => void;
@@ -53,6 +58,8 @@ const Ctx = createContext<Workspace | null>(null);
 export const useWorkspace = () => useContext(Ctx)!;
 
 const backupKey = (id: string) => `tb.campaign.draft.${id}`;
+/** Edits of this window made to a revision that another window has replaced meanwhile (offered back, see `stale`). */
+const staleKey = (id: string) => `tb.campaign.stale.${id}`;
 
 export const mapKey = (id: string, v: number) => `${id}@${v}`;
 
@@ -67,7 +74,9 @@ export function CampaignWorkspace({ id }: { id: string }) {
   const [dirty, setDirty] = useState(false);
   const [loadErr, setLoadErr] = useState<unknown>(null);
   const [maps, setMaps] = useState<Record<string, MapDef>>({});
+  const [library, setLibrary] = useState<Record<string, number>>({});      // map id -> its latest version
   const [restored, setRestored] = useState(false);
+  const [stale, setStale] = useState<Campaign | null>(null);
   const [published, setPublished] = useState<number | null>(null);
   const cRef = useRef<Campaign | null>(null);
   const revRef = useRef<number | undefined>(undefined);
@@ -90,15 +99,29 @@ export function CampaignWorkspace({ id }: { id: string }) {
             data = b.data;
             setDirty(true);
             setRestored(true);
-          } else sessionStorage.removeItem(backupKey(id));
+          } else {
+            // stored from another window meanwhile: this window's edits are offered back, never dropped in silence
+            sessionStorage.setItem(staleKey(id), JSON.stringify(b.data));
+            sessionStorage.removeItem(backupKey(id));
+          }
         } catch {
           sessionStorage.removeItem(backupKey(id));
         }
+      }
+      try {
+        setStale(JSON.parse(sessionStorage.getItem(staleKey(id)) ?? 'null') as Campaign | null);
+      } catch {
+        sessionStorage.removeItem(staleKey(id));
       }
       setC(data);
       setRev(r.rev);
     }, setLoadErr);
     v2.campaigns.versions(id).then((list) => setPublished(list.reduce<number | null>((m, v) => Math.max(m ?? 0, v.version), null)), () => {});
+  }, [id]);
+
+  // a scene is pinned to the map version it was made from: a map corrected later has to be offered to it
+  useEffect(() => {
+    v2.maps.list().then((list) => setLibrary(Object.fromEntries(list.map((m) => [m.id, m.version ?? 1]))), () => {});
   }, [id]);
 
   // load the map snapshot of every scene (pinned id@version)
@@ -128,7 +151,7 @@ export function CampaignWorkspace({ id }: { id: string }) {
     else sessionStorage.removeItem(backupKey(id));
   }, [id]);
 
-  const save = useCallback(async (): Promise<boolean> => {
+  const store = useCallback(async (): Promise<boolean> => {
     const cur = cRef.current;
     if (!cur) return false;
     const empty = triggersWithoutOps(cur);
@@ -141,16 +164,31 @@ export function CampaignWorkspace({ id }: { id: string }) {
       setRev(r?.rev);
       revRef.current = r?.rev;
       savedRef.current = cur;
-      setDirty(false);
       setRestored(false);
-      sessionStorage.removeItem(backupKey(id));
+      const now = cRef.current;
+      if (now && now !== cur) sessionStorage.setItem(backupKey(id), JSON.stringify({ rev: r?.rev, data: now }));   // edited meanwhile: that part is not stored yet
+      else {
+        setDirty(false);
+        sessionStorage.removeItem(backupKey(id));
+      }
       showToast(t('campaign.saved'));
       return true;
     } catch (e) {
-      showToast(t('campaign.save_failed', { reason: describeError(e) }), 'err');
+      showToast(e instanceof ApiError && e.code === 'stale_version' ? t('d4.camp.save_stale') : t('campaign.save_failed', { reason: describeError(e) }), 'err');
       return false;
     }
   }, [id, t]);
+  // one save at a time: a second click waits for the first (it is not refused as «changed elsewhere») and stores what was
+  // written meanwhile, if anything was
+  const flying = useRef<Promise<boolean> | null>(null);
+  const save = useCallback(async (): Promise<boolean> => {
+    while (flying.current) {
+      const ok = await flying.current;
+      if (!ok || cRef.current === savedRef.current) return ok;
+    }
+    flying.current = store().finally(() => { flying.current = null; });
+    return flying.current;
+  }, [store]);
 
   const addSceneFromMap = useCallback(async (mapId: string) => {
     try {
@@ -213,6 +251,19 @@ export function CampaignWorkspace({ id }: { id: string }) {
   const ws: Workspace = {
     c, id, dirty, published, setPublished, update, restore, save, maps,
     mapOf: (s) => maps[mapKey(s.map_id, s.map_version)],
+    newerMap: (s) => ((library[s.map_id] ?? 0) > s.map_version ? library[s.map_id] : null),
+    takeMap: async (s) => {
+      try {
+        const m = await v2.maps.get(s.map_id);
+        const v = m.version ?? 1;
+        setMaps((x) => ({ ...x, [mapKey(s.map_id, v)]: m }));
+        setLibrary((x) => ({ ...x, [s.map_id]: v }));
+        update((cur) => mapScene(cur, s.id, (x) => ({ ...x, map_version: v })));
+        showToast(t('d4.camp.map_taken', { v }));
+      } catch (e) {
+        showToast(describeError(e), 'err');
+      }
+    },
     scene: scenes.find((s) => s.id === route.query.get('scene')) ?? scenes[0],
     selectScene: (sid) => setQuery('scene', sid),
     openTab: (tb, sid) => {
@@ -264,6 +315,19 @@ export function CampaignWorkspace({ id }: { id: string }) {
           ))}
         </div>
         {restored && <div className="notice warning" role="status" style={{ marginBottom: 12 }} data-testid="draft-restored">{t('campaign.restored')}</div>}
+        {stale && (
+          <div className="notice warning stack" role="alert" style={{ marginBottom: 12 }} data-testid="draft-stale">
+            <span>{t('d4.camp.stale')}</span>
+            <div className="row wrap">
+              <button className="primary" data-testid="stale-take" onClick={() => {
+                update(() => stale);
+                sessionStorage.removeItem(staleKey(id));
+                setStale(null);
+              }}>{t('d4.camp.stale_take')}</button>
+              <button data-testid="stale-drop" onClick={() => { sessionStorage.removeItem(staleKey(id)); setStale(null); }}>{t('d4.camp.stale_drop')}</button>
+            </div>
+          </div>
+        )}
         <div role="tabpanel">
           {tab === 'params' && <ParamsForm c={c} full set={(p) => update((x) => ({ ...x, ...p }))} />}
           {tab === 'scenes' && <ScenesTab />}

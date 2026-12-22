@@ -45,10 +45,11 @@ from sqlalchemy import func, select
 from app.game import autobalance, issue_texts
 from app.game import rules as rules_mod
 from app.game.catalog import Catalog
+from app.game.validate import idle_card
 from app.services.lan import is_lan
 from app.store.db import DefinitionRow, Store
 from app.store.errors import Invalid, StoreError
-from app.store.library import Library, validate_definition
+from app.store.library import DEFINITION, Library, validate_definition
 from app.store.playthroughs import Actor, Playthroughs
 from app.store.refs import TARGET_LITERALS, candidate_def_refs
 
@@ -363,7 +364,11 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, playthrou
         if canon.get("status", "supported") != "supported":
             issues.append({"level": "warning", "code": "status_not_supported",
                            "message": f"status {canon['status']}: not launchable", "params": {"status": canon["status"]}})
-        a = autobalance.evaluate(canon, ruleset_of(ruleset), catalog())
+        cat = catalog()
+        idle = idle_card(DEFINITION.validate_python(canon), cat)
+        if idle is not None:
+            issues.append({"level": "warning", "code": idle[0], "message": idle[1], "params": {"ref": f"«{canon['name']}»"}})
+        a = autobalance.evaluate(canon, ruleset_of(ruleset), cat)
         for i in a.issues:
             issues.append(i.model_dump())
         return _report(issues, canon, a, lang, mode)

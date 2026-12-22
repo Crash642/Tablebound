@@ -120,5 +120,11 @@ export async function answerLeave(choice: 'save' | 'discard' | 'stay'): Promise<
   }
   if (choice === 'discard') p.discard?.();
   emit({ pending: null, work: null });
-  p.go();
+  // the editor's guard is still set until it renders or goes away: a held «Back» moves by `navigate` and would be asked again
+  saved = true;
+  try {
+    p.go();
+  } finally {
+    saved = false;
+  }
 }

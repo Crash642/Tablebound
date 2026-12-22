@@ -15,6 +15,7 @@ import { useLibraryIndex } from '../libraryIndex';
 import { ExportPreview, startDownload } from '../transfer';
 import { Dialog, Pill, showToast } from '../ui';
 import { useWorkspace, type Tab } from './CampaignWorkspace';
+import { issueName, named } from './issueName';
 import { SceneChooser } from './parts';
 
 /** Where an issue leads: the tab and scene of the thing it names (a transition, a placement, a point, a trigger…). */
@@ -195,12 +196,13 @@ function IssueRows({ issues, onOpen }: { issues: Issue[]; onOpen: (i: Issue) => 
       {shown.map((i, k) => {
         const to = issueTarget(ws.c, i, (id) => !!idx.byId(id));
         const sc = to?.scene ? (ws.c.scenes ?? []).find((s) => s.id === to.scene)?.name : null;
+        const say = named(i.text || i.message, i.ref, issueName(ws.c, i, (id) => idx.byId(id)?.name, ws.mapOf));
         return (
           <div key={k} className="list-row" data-testid="issue" data-level={i.level}>
             <Pill tone={i.level === 'error' ? 'bad' : 'warn'}>{t(i.level === 'error' ? 'd4.camp.level.error' : 'd4.camp.level.warning')}</Pill>
             <div className="grow">
-              <div>{i.text || i.message}</div>
-              {(sc || to) && <div className="caption">{to ? t(`d4.camp.tab.${to.tab}`) : ''}{sc ? ` · ${sc}` : ''}</div>}
+              <div>{say.text}</div>
+              {(sc || to || say.rest) && <div className="caption">{[to ? t(`d4.camp.tab.${to.tab}`) : '', sc ?? '', say.rest && say.rest !== sc ? `«${say.rest}»` : ''].filter(Boolean).join(' · ')}</div>}
             </div>
             <button className="small" disabled={!to} onClick={() => onOpen(i)} data-testid="issue-open">{t('d4.camp.open')}</button>
           </div>

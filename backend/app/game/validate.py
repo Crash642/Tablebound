@@ -49,10 +49,12 @@ from app.game.capacity import (
     static_free,
 )
 from app.game.catalog import (
+    AbilityDef,
     Catalog,
     ClassDef,
     Condition,
     DialogueDef,
+    EnemyDef,
     EventDef,
     GearDef,
     GroupDef,
@@ -132,6 +134,8 @@ BLIND_TEXT = {
     "key_hidden": "A required item is hidden and nothing in the campaign ever reveals it.",
     "hidden_never_revealed": "A hidden object can never be revealed, so players can never find or use it.",
     "transition_never_usable": "A passage the party reaches can never be used.",
+    "ending_never_reached": "One of the endings can never be reached.",
+    "scene_never_reached": "A scene can never be entered.",
     "no_terminal_reachable": "No ending of the story can be reached from the start.",
     "soft_lock": "Players can get stuck in a situation from which no ending can be reached.",
     "quest_target_before_activation": "A required task can only be completed before it is given.",
@@ -151,6 +155,9 @@ BLIND_TEXT = {
     "quest_needs_party_stats": "A required task needs a hero with a higher characteristic than an allowed party may "
                                "have: restrict the party or add another way.",
     "point_in_wall": "A required point is placed inside a wall.",
+    "trap_without_effect": "A trap does nothing when it is triggered.",
+    "door_never_blocks": "A door never stops anybody, even when it is closed.",
+    "enemy_ability_never_used": "An enemy never uses one of its abilities.",
     "empty_pool": "A random pool has no usable content.",
     "unsupported_definition": "The campaign uses content whose mechanics are not supported.",
     "reserve_failed": "A required item could not be placed where it is needed.",
@@ -530,6 +537,9 @@ def _structure(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules
     used, _ = referenced_defs(c, maps, catalog, expand_groups=False)
     for r in sorted(used):
         d = catalog.defs[r]
+        idle = idle_card(d, catalog)
+        if idle is not None:
+            sink.add("warning", *idle, None, r)
         if d.status != "supported":
             sink.add("error" if published else "warning", "unsupported_definition",
                      f"'{d.name}' ({r}) has status {d.status}: only supported mechanics can be published", None, r)
@@ -664,6 +674,25 @@ def _placement_checks(p: Placement, m: MapDef | None, catalog: Catalog, sink: _S
         else:
             sink.add("warning", "placement_on_wall",
                      f"object '{p.id}' stands on a blocked cell; it is used from an adjacent free cell", s.id, p.id)
+
+
+def idle_card(d: Any, catalog: Catalog) -> tuple[str, str] | None:
+    """0.3.3 W03/W09/W10: a card that is valid and does nothing at the table, because one field in another section was left
+    as the form offers it. A warning (code, message): decoration may be meant, but the author has to know."""
+    if isinstance(d, WorldObjectDef) and d.subtype == "trap" and not d.trap:
+        return "trap_without_effect", f"trap '{d.name}' has no action: a hero who steps on it suffers nothing"
+    if isinstance(d, WorldObjectDef) and d.subtype == "door" and len(d.states) > 1 and not any(d.blocks_movement.values()):
+        return "door_never_blocks", f"door '{d.name}' blocks the way in none of its states: heroes walk through it closed"
+    if isinstance(d, EnemyDef):
+        for r in d.body.abilities:
+            a = catalog.defs.get(r)
+            if not isinstance(a, AbilityDef) or a.passive:
+                continue                # a passive one works by itself; a missing one is reported as such
+            # enemy_ai: what strikes the heroes is chosen by the weight «ability», what helps the enemies by «support»
+            if not d.behaviour.weights.get("ability" if a.attack is not None or a.target == "enemy" else "support"):
+                return "enemy_ability_never_used", (f"enemy '{d.name}' never uses '{a.name}': the behaviour gives that "
+                                                    "kind of action no weight")
+    return None
 
 
 def _spawn_fit_checks(s: Scene, m: MapDef, eff: list, catalog: Catalog, rs: rules_mod.Ruleset, max_heroes: int,
@@ -2100,6 +2129,14 @@ def _reachability(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: ru
                 sink.add("warning", "hidden_never_revealed",
                          f"'{o.d.name}' ({o.pid}) is hidden and nothing in the campaign reveals it (no reveal_area "
                          "covers its cell and it does not block the way): players can never find or use it", sid, o.pid)
+    # 0.3.3 W08: a scene no play can enter. Another ending being reachable used to hide a forgotten one completely
+    if story and not proven_dead and ro.complete:
+        for s in c.scenes:
+            if s.id not in ro.scenes:
+                ending = s.role == "terminal" or s.outcome is not None
+                sink.add("warning", "ending_never_reached" if ending else "scene_never_reached",
+                         f"scene '{s.name}' can never be entered: no passage leads to it, or its condition is never met",
+                         s.id, s.id)
     # conditional transitions reached but never usable while no ending can be reached: name each one
     if proven_dead:
         for t in c.transitions:
