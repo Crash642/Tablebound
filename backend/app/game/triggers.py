@@ -20,7 +20,9 @@ itself during its own ops (flag loops); nothing fires on idle, a frame, a reject
 command — triggers only react to engine events produced by an executed command. Ops run through
 ``world_ops.safe_apply``: spawns only from pinned encounters into legal free cells (mask, objects,
 occupancy) within the world spawn limit, items only from pinned items/item groups; anything else is
-refused with a GM log and the trigger stays unused. Movement stops on an area trigger only when its
+refused with a GM log and the trigger stays unused. An occasion that does not come twice (a flag, a quest, an answer,
+the arrival) is not lost when the scene is only too full at that moment: the trigger waits (``world.triggers.waiting``)
+and fires at the end of the first turn that finds room. Movement stops on an area trigger only when its
 ops explicitly end the turn (``end_turn``) or open a pause.
 
 GM command ``gm_fire_trigger {trigger}``: GM only; scene of the trigger = current scene; ``once``
@@ -37,10 +39,14 @@ from app.game.catalog import OpEndTurn
 from app.game.engine import Cmd, StepSignal
 from app.game.state import Character, EngineReject
 from app.game.world import Trigger
-from app.game.world_ops import condition_ok, in_rects, living_heroes, require_gm, safe_apply, spawn_anchor, wstate
+from app.game.world_ops import (condition_ok, in_rects, living_heroes, preflight, require_gm, safe_apply, spawn_anchor,
+                                wstate)
 
 if TYPE_CHECKING:
     from app.game.engine import Hooks, Tx
+
+
+ONE_TIME = frozenset({"flag", "quest", "dialogue", "scene_enter"})      # sources whose occasion does not come again
 
 
 def _key(scene: str, t: Trigger) -> str:
@@ -70,6 +76,17 @@ def used(tx: "Tx", scene: str, t: Trigger) -> bool:
     return bool(wstate(tx, "triggers").get("fired", {}).get(_key(scene, t)))
 
 
+def _cell(tx: "Tx", t: Trigger, hero: Character | None, anchor: tuple[int, int] | None) -> tuple[int, int] | None:
+    if anchor is None and t.area:
+        anchor = (t.area[0].x, t.area[0].y)
+    return spawn_anchor(tx, anchor, hero)
+
+
+def _full(tx: "Tx", t: Trigger, hero: Character | None, cell: tuple[int, int] | None) -> bool:
+    """Only the room is missing: the step would run if some of those who stand on the scene were not there."""
+    return preflight(tx, list(t.ops), hero, hero, cell) == "spawn_limit"
+
+
 def fire(tx: "Tx", t: Trigger, hero: Character | None, anchor: tuple[int, int] | None, how: str) -> bool:
     """Fire one trigger of the current scene if allowed. Returns True when its ops ran."""
     assert tx.pt.scene is not None
@@ -79,9 +96,8 @@ def fire(tx: "Tx", t: Trigger, hero: Character | None, anchor: tuple[int, int] |
         return False
     if not condition_ok(tx, t.condition, hero):
         return False
-    if anchor is None and t.area:
-        anchor = (t.area[0].x, t.area[0].y)
-    cell = spawn_anchor(tx, anchor, hero)
+    cell = _cell(tx, t, hero, anchor)
+    waits = t.source in ONE_TIME and _full(tx, t, hero, cell)
     fired[key] = int(fired.get(key, 0)) + 1
     _firing(tx).add(key)
     try:
@@ -92,7 +108,12 @@ def fire(tx: "Tx", t: Trigger, hero: Character | None, anchor: tuple[int, int] |
         fired[key] -= 1
         if fired[key] <= 0:
             del fired[key]
+        waiting = wstate(tx, "triggers").setdefault("waiting", []) if waits else []
+        if waits and key not in waiting:
+            waiting.append(key)
         return False
+    if key in ((tx.pt.world.get("triggers") or {}).get("waiting") or []):       # it has come by itself: not a second time
+        tx.pt.world["triggers"]["waiting"].remove(key)
     tx.log("trigger_fired", "gm", trigger=t.id, scene=tx.pt.scene, how=how, hero=hero.id if hero else None)
     return True
 
@@ -103,6 +124,19 @@ def _fire_all(tx: "Tx", ts: list[Trigger], hero: Character | None, anchor: tuple
 
 
 # ------------------------------------------------------------------ hook handlers
+
+def _room(tx: "Tx", **_: Any) -> None:
+    """Somebody may have fallen or left: what waited for room on this scene happens now, by the usual rules."""
+    waiting: list[str] = (tx.pt.world.get("triggers") or {}).get("waiting") or []
+    if not waiting or tx.pt.scene is None:
+        return
+    hero = _default_hero(tx)
+    for t in sorted(tx.ctx.scene_def(tx.pt.scene).triggers, key=lambda t: (t.order, t.id)):
+        key = _key(tx.pt.scene, t)
+        if key in waiting and not _full(tx, t, hero, _cell(tx, t, hero, None)):
+            waiting.remove(key)
+            fire(tx, t, hero, None, t.source)
+
 
 def _inside(tx: "Tx") -> dict[str, list[str]]:
     return wstate(tx, "triggers").setdefault("inside", {})
@@ -200,6 +234,7 @@ def install(hooks: "Hooks") -> None:
     hooks.on("scene_entered", _scene_entered)
     hooks.on("object_interacted", _object_interacted)
     hooks.on("turn_ended", _turn_ended)
+    hooks.on("turn_ended", _room)
     hooks.on("round_started", _round_started)
     hooks.on("flag_set", _flag_set)
     hooks.on("quest_updated", _quest_updated)

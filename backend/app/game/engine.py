@@ -2105,7 +2105,9 @@ def use_ability(tx: Tx, ch: Character, ability: str, target_id: str | None) -> N
         return
     target = _target_in_range(tx, ch, d.target, target_id, d.range)
     _set_cooldown(ch, d)
-    tx.log("ability", "all", user=ch.id, ability=ability, target=target.id if target else None)
+    # an enemy may help an ally nobody has found yet: the players see the deed, not whom it was for (like its ``heal``)
+    shown = target if target is not None and not tx.is_secret_char(target) else None
+    tx.log("ability", "all", user=ch.id, ability=ability, target=shown.id if shown else None)
     if d.check is not None:
         combat_mod.start_check(tx, ch, "ability", d.check.stat, tx.ctx.ruleset.target(d.check.difficulty), 0,
                                {"ability": ability, "target": target.id if target else None})
