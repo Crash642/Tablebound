@@ -22,6 +22,7 @@ const stills: Record<string, string> = {
   c1l33gather: 'dish', c2l33evening: 'event_house', c3l33air: 'salve',
   c4l33root: 'leaves', c4l33reach: 'fire', c5l33hide: 'blades', c5l33hold: 'pan',
   c6l33rule: 'event_hill', c6l33hunt: 'event_hill', c6l33sharp: 'dish', c6l33pin: 'needle',
+  c8l33bell: 'pan', c8l33send: 'pan', c9l33bagel: 'n33shoe', c2l33arrive: 'dish',
   c8l33chain: 'knot', c8l33shade: 'chain', c8l33exit: 'loose', c9l33stay: 'event_home',
   c9l33leave: 'event_road', c9l33live: 'mother',
   c1l0015: 'event_fair', c2l0137: 'event_house', c3l0345: 'event_below', c4l0461: 'event_wood',

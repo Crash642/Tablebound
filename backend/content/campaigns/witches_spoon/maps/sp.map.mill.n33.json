@@ -50,6 +50,18 @@
  ],
  "regions": [
   {
+   "id": "watchpost",
+   "purpose": "area",
+   "rects": [
+    {
+     "x": 16,
+     "y": 2,
+     "w": 3,
+     "h": 2
+    }
+   ]
+  },
+  {
    "id": "trailhead",
    "purpose": "area",
    "rects": [
