@@ -1,7 +1,7 @@
 """Start matrix: every built-in campaign × every ready-made hero it lists starts through the real lobby (the same
 calls a phone and the computer make) and opens a playable first scene. No template is silently dropped from the
-offer, so the number of starts is the full list (today 280: the three shipped campaigns × 10
-heroes = 30, plus five test-fixture campaigns × 50 = 250)."""
+offer, so the number of starts is the full list. The first edition of «Ведьмы» leaves the launch list as soon as its
+successor is published (0.3.2): only its saves go on, so it is checked for exactly that."""
 
 from __future__ import annotations
 
@@ -13,11 +13,17 @@ from app.game.builtin_campaigns import builtin_ids, load_builtin
 
 from .conftest import P
 
-CAMPAIGNS = builtin_ids()
+SUPERSEDED = "witches"
+CAMPAIGNS = [c for c in builtin_ids() if c != SUPERSEDED]
 
 
 def _listed(cid: str) -> list[str]:
     return json.loads((load_builtin(cid).path / "campaign.json").read_text(encoding="utf-8"))["party"]["hero_templates"]
+
+
+def test_a_superseded_edition_is_kept_but_not_offered(env):
+    assert SUPERSEDED not in {c["campaign_id"] for c in env.pc.get("/api/v2/catalog").json()}
+    assert env.svc.plays.create(SUPERSEDED, 1, "solo")["campaign_version"] == 1
 
 
 @pytest.mark.parametrize("cid", CAMPAIGNS)

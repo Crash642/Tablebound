@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import uuid
 
 import pytest
@@ -117,7 +118,8 @@ class Env:
 
 
 @pytest.fixture
-def env(tmp_path):
+def env(tmp_path, installed):
+    shutil.copytree(installed, tmp_path / "data")
     app = create_app(tmp_path / "data")
     with LoopbackClient(app) as pc, TestClient(mark_lan(app)) as lan:
         e = Env(app, pc, lan)

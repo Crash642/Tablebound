@@ -1,3 +1,4 @@
+import shutil
 import uuid
 
 import pytest
@@ -40,6 +41,18 @@ def _memoised_publication_checks() -> None:
 
 
 _memoised_publication_checks()
+
+
+@pytest.fixture(scope="session")
+def installed(tmp_path_factory):
+    """A data folder right after the first start (core library, built-in campaigns, their media), made once per run.
+    A test that needs an ordinary installed app starts on its own copy; the first start itself, an upgrade and an
+    empty folder have their own tests, which build theirs."""
+    from app.store.db import open_store
+
+    d = tmp_path_factory.mktemp("installed") / "data"
+    open_store(d, builtin=True).close()
+    return d
 
 
 class LoopbackClient(TestClient):
@@ -90,7 +103,8 @@ def data_dir(tmp_path):
 
 
 @pytest.fixture
-def app(data_dir):
+def app(data_dir, installed):
+    shutil.copytree(installed, data_dir, dirs_exist_ok=True)
     return create_app(data_dir)
 
 
