@@ -50,6 +50,7 @@ async function lobbyFromMenu(page: Page, kind: 'no_gm' | 'gm' | 'free_table', ti
   await expect(page.getByTestId('campaign-detail')).toContainText(title);
   await page.getByTestId('detail-prepare').click();
   await expect(page.getByTestId('lobby-step1')).toBeVisible();
+  await page.unrouteAll({ behavior: 'wait' });       // the replaced catalogue is not asked for again half an hour later
 }
 
 /** Menu → Кампания → без ведущего → the campaign → this computer → heroes picked from their cards → start. */
@@ -171,14 +172,14 @@ async function ending(page: Page, title: string, tag: string) {
   await expect(page.getByTestId('last-save')).toContainText(/победа/);
 }
 
-async function fullRun(page: Page, request: APIRequestContext, o: { campaign: string; title: string; heroes: { template: string; name: string }[]; saveAt: string; tag: string }) {
+async function fullRun(page: Page, request: APIRequestContext, o: { campaign: string; title: string; heroes: { template: string; name: string }[]; saveAt: string; tag: string; seed?: number }) {
   await page.setViewportSize({ width: 1366, height: 768 });
   const pid = await startOnPc(page, o.title, o.heroes);
   const cp = checkpoints(page, request, pid, o.title, o.saveAt, o.tag);
   // the first check that is not an attack fails on purpose (the failure branch); every other roll succeeds
   let failed = false;
   const player = new UiPlayer(page, request, pid, {
-    board: 'field', tag: o.tag, after: cp.after,
+    board: 'field', tag: o.tag, after: cp.after, seed: o.seed,
     dice: (p) => (!failed && p.kind !== 'attack' ? ((failed = true), 'fail') : 'ok'),
   });
   cp.bind(player);
@@ -192,6 +193,19 @@ async function fullRun(page: Page, request: APIRequestContext, o: { campaign: st
   expect(r.checks - r.failedOnPurpose).toBeGreaterThan(0);                 // checks passed
   await ending(page, o.title, o.tag);
 }
+
+test('«Ведьмы. Седьмая ложка»: one hero on the PC — from the menu to the ending, saved and continued on the slope', async ({ page, request }) => {
+  test.setTimeout(30 * 60_000);
+  await fullRun(page, request, { campaign: 'witches_spoon', title: 'Ведьмы. Седьмая ложка', heroes: [{ template: VET, name: 'Остап' }], saveAt: 'slope', tag: 'ws', seed: 2 });
+});
+
+test('«Ведьмы. Седьмая ложка»: a party of two on the PC (warrior + field medic) — from the menu to the ending', async ({ page, request }) => {
+  test.setTimeout(40 * 60_000);
+  await fullRun(page, request, {
+    campaign: 'witches_spoon', title: 'Ведьмы. Седьмая ложка', saveAt: 'slope', tag: 'ws2', seed: 4,
+    heroes: [{ template: VET, name: 'Остап' }, { template: MEDIC, name: 'Мила' }],
+  });
+});
 
 test('«Ведьмы»: one hero on the PC — menu, hero card, goal, failed and passed checks, fights, save/continue, ending', async ({ page, request }) => {
   test.setTimeout(30 * 60_000);

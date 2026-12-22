@@ -58,13 +58,14 @@ class Oracle {
   private waiters: ((s: string) => void)[] = [];
   stderr = '';
 
-  constructor() {
+  /** «Седьмая ложка» is told in conversations: the balance auto-player stops there, so a story player decides instead. */
+  constructor(campaign: string) {
     const root = resolve(process.cwd(), '..');
     const py = process.env.TABLETOP_PYTHON
       ?? resolve(root, 'backend', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
     // the regression campaigns are test fixtures: the oracle reads them from where the server under test does
     const env = { ...process.env, TABLETOP_EXTRA_CAMPAIGNS: resolve(root, 'backend', 'tests', 'fixtures', 'campaigns') };
-    this.proc = spawn(py, ['-X', 'utf8', resolve(root, 'e2e', 'tests-play', 'campaign_oracle.py')], { cwd: root, env });
+    this.proc = spawn(py, ['-X', 'utf8', resolve(root, 'e2e', 'tests-play', campaign === 'witches_spoon' ? 'spoon_oracle.py' : 'campaign_oracle.py')], { cwd: root, env });
     this.proc.stderr.on('data', (d) => { this.stderr = (this.stderr + String(d)).slice(-4000); });
     this.lines = createInterface({ input: this.proc.stdout });
     this.lines.on('line', (l) => {
@@ -98,6 +99,8 @@ export interface PlayOptions {
   /** a GM page that closes the pauses awaiting the GM (GM mode) */
   gm?: Page;
   budget?: number;
+  /** which of several equally good answers the story player takes */
+  seed?: number;
   /** stop playing (a partial walkthrough) once this holds for the settled view */
   stopWhen?: (v: View) => boolean;
   /** a name for the screenshots of scene changes */
@@ -357,12 +360,12 @@ export class UiPlayer {
   /** Play until the oracle says the game is over (or gives up). */
   async play(campaign: string): Promise<PlayResult> {
     const t0 = Date.now();
-    const oracle = new Oracle();
+    const oracle = new Oracle(campaign);
     let steps = 0;
     try {
       let v = await this.settle();
       this.scenes.push(v.scene?.id ?? '?');
-      oracle.send({ campaign, view: v, budget: this.o.budget ?? 3000 });
+      oracle.send({ campaign, view: v, budget: this.o.budget ?? 3000, seed: this.o.seed });
       for (;;) {
         const msg = await oracle.next();
         if (msg.done) {
