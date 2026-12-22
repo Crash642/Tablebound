@@ -163,8 +163,8 @@ class OpAtmosphere(Strict):
 class OpNpcState(Strict):
     """0.3.3: an NPC placed by the author leaves, comes back or stops talking when the story says so.
 
-    ``npc`` is the placement id on ``scene`` (default: the current one; another scene may be named before the party
-    has entered it). ``gone`` — not on the map any more: no figure, no actions, no blocked cell; ``silent`` — stays on
+    ``npc`` is the placement id on ``scene`` (default: the current one, or the scenes it is placed on when it is not
+    here; another scene may be named before the party has entered it). ``gone`` — not on the map any more: no figure, no actions, no blocked cell; ``silent`` — stays on
     the map, offers no conversation; ``active`` — back at its place. ``icon`` replaces its picture from now on."""
     op: Literal["npc_state"]
     npc: str = Field(pattern=r"^[a-z0-9][a-z0-9_.\-]{0,63}$")

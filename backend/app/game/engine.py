@@ -590,10 +590,23 @@ class Tx:
         pl = next((p for p in [*self.ctx.map_for(scene).objects, *scene.placements] if p.id == placement), None)
         return pl is not None and isinstance(self.ctx.catalog.defs.get(pl.ref), NpcDef)
 
-    def set_npc_state(self, scene_id: str, placement: str, state: str, icon: str | None) -> None:
-        if not self.is_npc_placement(scene_id, placement):
+    def npc_scenes(self, scene_id: str | None, placement: str) -> list[str]:
+        """The scenes an op ``npc_state`` speaks of: the named one; else the current one when the NPC is placed there;
+        else every scene of the campaign it is placed on (a quest reward, a trap or a potion may act far from it)."""
+        if scene_id is not None:
+            return [scene_id] if self.is_npc_placement(scene_id, placement) else []
+        if self.pt.scene is not None and self.is_npc_placement(self.pt.scene, placement):
+            return [self.pt.scene]
+        return [s.id for s in self.ctx.version.campaign.scenes if self.is_npc_placement(s.id, placement)]
+
+    def set_npc_state(self, scene_id: str | None, placement: str, state: str, icon: str | None) -> None:
+        scenes = self.npc_scenes(scene_id, placement)
+        if not scenes:
             raise EngineReject("bad_reference", f"unknown npc {placement}")
-        cid = f"{scene_id}.{placement}"
+        for sid in scenes:
+            self._set_npc_state(f"{sid}.{placement}", state, icon)
+
+    def _set_npc_state(self, cid: str, state: str, icon: str | None) -> None:
         rec = self.pt.world.setdefault("npc", {}).setdefault(cid, {})
         rec["state"] = state
         if icon:
@@ -626,7 +639,7 @@ class Tx:
 PRIVATE_ONLY_KINDS = frozenset({
     "check", "check_pending", "dialogue_choice", "dialogue_node", "dialogue_started", "dialogue_ended",
     "quest_started", "quest_progress", "quest_done", "quest_rewarded", "quest_failed", "quest_abandoned",
-    "item_gained", "item_used_up", "item_taken", "flag", "narrate_private", "turn_interrupted",
+    "item_gained", "item_removed", "item_used_up", "item_taken", "flag", "narrate_private", "turn_interrupted",
 })
 SOURCE_FIELDS = ("cause", "origin", "origin_name", "ability_name", "source", "quest", "quest_name", "option", "node", "dialogue", "by",
                  "reason")
@@ -1198,17 +1211,20 @@ def _in_reach(tx: Tx, foes: list[Character]) -> set[str]:
     # holds or can get in the area it can walk to (grown until stable: a key behind a door it opens counts; E2: a
     # key inside a chest counts once the chest can be opened, so a ring of locked chests gives nothing)
     items: set[str] = {r for h in heroes for r in _owned(h)}
+    flags: set[str] = set()                 # what an action within reach can still set (a lever on this side of the gate)
     while True:
         solid: set[tuple[int, int]] = set()
         for obj in objs:
             d = cat.defs.get(obj.ref)
             if obj.kind == "world_object" and isinstance(d, WorldObjectDef) and not reach.may_stop_blocking(
-                    d, obj.state, _performable(tx, obj, d, items), _tried_out(tx, obj, d, items, heroes)):
+                    d, obj.state, _performable(tx, obj, d, items, heroes, flags), _tried_out(tx, obj, d, items, heroes)):
                 solid.add((obj.x, obj.y))
         h_cells = reach.flood(cols, rows, m.blocked, adj, [h.pos.cell() for h in heroes],  # type: ignore[misc]
                               solid.__contains__)
-        near = _items_near(tx, objs, h_cells, adj, items, heroes)
-        if near <= items:
+        near = _items_near(tx, objs, h_cells, adj, items, heroes, flags)
+        known = len(flags)
+        flags |= _flags_near(tx, objs, h_cells, adj, items, heroes, flags)
+        if near <= items and len(flags) == known:
             break
         items |= near
     unarmed = combat_mod.unarmed(tx).range
@@ -1233,11 +1249,22 @@ def _in_reach(tx: Tx, foes: list[Character]) -> set[str]:
     return out
 
 
-def _performable(tx: Tx, obj: ObjectState, d: WorldObjectDef, items: set[str]) -> Callable[[Interaction], bool]:
-    """Whether an interaction of a placed object can be performed by somebody holding ``items``."""
+def _performable(tx: Tx, obj: ObjectState, d: WorldObjectDef, items: set[str], heroes: list[Character],
+                 flags: set[str]) -> Callable[[Interaction], bool]:
+    """Whether an interaction of a placed object can be performed by somebody here holding ``items``."""
     from app.game import reach
-    return lambda it: reach.interaction_possible(it, items, tx.ctx.catalog, _group_for(obj, d, it),
-                                                 it.ops != [] and d.interactions.index(it) in obj.used_ops)
+    return lambda it: _holds_here(tx, it.condition, heroes, flags) and reach.interaction_possible(
+        it, items, tx.ctx.catalog, _group_for(obj, d, it), it.ops != [] and d.interactions.index(it) in obj.used_ops)
+
+
+def _holds_here(tx: Tx, c: Condition, heroes: list[Character], flags: set[str]) -> bool:
+    """The part of a condition that is not a thing (flags, quests, characteristics): true now, or by a flag an action
+    within reach sets (``flags``). What can only come from another scene must not hold the party in a fight here: it
+    could neither leave for it nor strike the foe. The fight starts by itself as soon as the way can be opened."""
+    if any(not tx.pt.flags.get(f, False) and f not in flags for f in [*([c.flag] if c.flag else []), *c.flags_all]):
+        return False
+    rest = c.model_copy(update={"flag": None, "flags_all": [], "has_item": None, "has_item_in_group": None})
+    return any(_condition_ok(tx, rest, h) for h in heroes)
 
 
 def _tried_out(tx: Tx, obj: ObjectState, d: WorldObjectDef, items: set[str], heroes: list[Character]) -> frozenset[int]:
@@ -1266,8 +1293,25 @@ def _tried_out(tx: Tx, obj: ObjectState, d: WorldObjectDef, items: set[str], her
     return frozenset(out)
 
 
+def _flags_near(tx: Tx, objs: list[ObjectState], cells: set[tuple[int, int]], adj: str, items: set[str],
+                heroes: list[Character], flags: set[str]) -> set[str]:
+    """The flags that actions within reach can still set for a party holding ``items``."""
+    from app.game import reach
+    steps = [(0, 0), *reach._steps(adj)]
+    out: set[str] = set()
+    for obj in objs:
+        d = tx.ctx.catalog.defs.get(obj.ref)
+        if not isinstance(d, WorldObjectDef) or not any((obj.x + dx, obj.y + dy) in cells for dx, dy in steps):  # type: ignore[operator]
+            continue
+        _, doable = reach.outlook(d, obj.state, _performable(tx, obj, d, items, heroes, flags),
+                                  _tried_out(tx, obj, d, items, heroes))
+        out.update(op.flag for i in doable if i not in obj.used_ops for op in d.interactions[i].ops
+                   if op.op == "set_flag" and op.value)
+    return out
+
+
 def _items_near(tx: Tx, objs: list[ObjectState], cells: set[tuple[int, int]], adj: str, items: set[str],
-                heroes: list[Character]) -> set[str]:
+                heroes: list[Character], flags: set[str]) -> set[str]:
     """F16: what the party, holding ``items``, can pick up or take out of something in the area it walks: a loose
     item or a portable object on a walkable cell, the contents of an object it can stand next to when a chain of
     actions somebody can perform opens it (E2: what lies in a chest nobody can open is out of reach), the gifts of
@@ -1285,7 +1329,7 @@ def _items_near(tx: Tx, objs: list[ObjectState], cells: set[tuple[int, int]], ad
             if c in cells or obj.kind != "loose":
                 out.add(obj.ref)
         if isinstance(d, WorldObjectDef):
-            states, doable = reach.outlook(d, obj.state, _performable(tx, obj, d, items),
+            states, doable = reach.outlook(d, obj.state, _performable(tx, obj, d, items, heroes, flags),
                                            _tried_out(tx, obj, d, items, heroes))
             if obj.contents and reach.contents_open(d, obj.opened, states, doable):
                 out.update(obj.contents)

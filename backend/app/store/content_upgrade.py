@@ -118,6 +118,27 @@ def _core_ids(core_dir: Path | None) -> set[str]:
     return ids
 
 
+def _core_entries(core_dir: Path | None) -> dict[str, dict]:
+    """The valid core entries of this build in the form the store keeps them, by id."""
+    from app.game.builtin_campaigns import _entries, core_files
+    from app.store.errors import StoreError
+    from app.store.library import CORE_DIR, validate_definition
+
+    out: dict[str, dict] = {}
+    for p in core_files(core_dir or CORE_DIR, extras=core_dir is None):
+        try:
+            raw = _entries(json.loads(p.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            continue
+        for e in raw:
+            try:
+                d = validate_definition(e)
+            except StoreError:
+                continue
+            out[d["id"]] = d
+    return out
+
+
 def record_fresh_install(store: Store, core_dir: Path | None = None, campaigns_dir: Path | None = None) -> None:
     """A newly created store: everything was just written by this build — remember what and from which content."""
     from app.store.campaigns import Campaigns
@@ -177,6 +198,14 @@ def upgrade_builtin_content(store: Store, *, core_dir: Path | None = None, campa
     lib, maps_svc = Library(store), Maps(store)
     camps = Campaigns(store, lib, maps_svc)
 
+    # An upgrade that was cut (a closed window, a power cut) has written some entries without noting them down: what
+    # is stored exactly as this build writes it is this build's own work, not the owner's edit.
+    with store.sm() as db:
+        for did, d in _core_entries(core_dir).items():
+            row = lib._current(db, did)
+            if row is not None and row.version == d.get("version") and row.version != mdefs.get(did, 1) \
+                    and _canon({**json.loads(row.data_json), "version": 0}) == _canon({**d, "version": 0}):
+                mdefs[did] = row.version
     new_core = corpus_ids - set(managed.get("core_ids") or [])
     core = lib.seed_core(core_dir, import_ids=new_core, managed=mdefs)
     with store.sm() as db:
@@ -218,6 +247,7 @@ def upgrade_builtin_content(store: Store, *, core_dir: Path | None = None, campa
                     stored = json.loads(cur.data_json)
                     want = validate_definition(titled(d))
                     if _canon({**stored, "version": 0}) == _canon({**want, "version": 0}):
+                        mdefs[d["id"]] = cur.version        # as this build writes it: a cut upgrade left it here
                         continue
                     if cur.version != mdefs.get(d["id"], 1) or cur.kind != want["kind"]:
                         entry.setdefault("defs_owner_edited", []).append(d["id"])
@@ -265,7 +295,8 @@ def upgrade_builtin_content(store: Store, *, core_dir: Path | None = None, campa
                 camps.create(want_draft)
                 entry["draft"] = "created"
             cur = camps.get(cid)
-            untouched = cur["rev"] == mdrafts.get(cid, 1)
+            # the draft of a cut upgrade: already this build's text, not yet noted down and perhaps not published
+            untouched = cur["rev"] == mdrafts.get(cid, 1) or _canon(validate_campaign(want_draft)) == _canon(cur["campaign"])
             if untouched:
                 if _canon(validate_campaign(want_draft)) != _canon(cur["campaign"]):
                     cur = camps.update(cid, want_draft, expected_rev=cur["rev"])

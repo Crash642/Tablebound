@@ -190,7 +190,7 @@ def preflight(tx: "Tx", ops: list[Any], source: Character | None, primary: Chara
             if not any(r.id == op.area for r in tx.map().regions):
                 return f"unknown_area:{op.area}"
         elif isinstance(op, OpNpcState):
-            if not tx.is_npc_placement(op.scene or tx.pt.scene or "", op.npc):
+            if not tx.npc_scenes(op.scene, op.npc):
                 return f"unknown_npc:{op.npc}"
     return None
 

@@ -461,7 +461,7 @@ def apply_ops(tx: "Tx", ops: list[Any], source: Character | None, primary: Chara
             tx.scene_state().atmosphere = op.asset
             tx.log("atmosphere", "all", asset=op.asset)
         elif isinstance(op, OpNpcState):
-            tx.set_npc_state(op.scene or tx.pt.scene or "", op.npc, op.state, op.icon)
+            tx.set_npc_state(op.scene, op.npc, op.state, op.icon)
         elif isinstance(op, OpEndTurn):
             tx.interrupt_turn(origin)
         else:  # pragma: no cover - the Op union is closed
