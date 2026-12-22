@@ -1,7 +1,7 @@
 import { devices, expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { publishCampaign, SHOTS, viewOf, pickHero } from './helpers';
+import { publishCampaign, savesOf, SHOTS, viewOf, pickHero } from './helpers';
 
 /**
  * D1-06: a saved solo game continues with phones and back, through the real UI, API and engine. Only the control
@@ -32,7 +32,7 @@ test('D1-06: continue a saved solo game with a phone, then back on this computer
   const pid = new URL(page.url()).searchParams.get('playthrough')!;
   const before = (await viewOf(request, pid)).view.heroes.find((h) => h.id === 'h1')!.pos;
   await saveAndFinish(request, pid);
-  const savesBefore = (await (await request.get('/api/v2/play/saves')).json() as unknown[]).length;
+  const savesBefore = (await savesOf(request)).length;
 
   // «Continue»: the computer asks who controls the heroes
   await page.goto(`/game?playthrough=${encodeURIComponent(pid)}`);
@@ -64,7 +64,7 @@ test('D1-06: continue a saved solo game with a phone, then back on this computer
   await expect(phone.getByTestId('phone-hero')).toHaveAttribute('data-hero', 'h1', { timeout: 10000 });
   const v = await viewOf(request, pid);
   expect(v.view.heroes.find((h) => h.id === 'h1')!.pos).toEqual(before);   // the same hero where it stood
-  expect((await (await request.get('/api/v2/play/saves')).json() as unknown[]).length).toBe(savesBefore);
+  expect((await savesOf(request)).length).toBe(savesBefore);
 
   // back to this computer: the phone loses the game
   await saveAndFinish(request, pid);
@@ -94,7 +94,7 @@ test('D1-06: changed mind after «continue with phones» — the window closed, 
   const pid = new URL(page.url()).searchParams.get('playthrough')!;
   const before = (await viewOf(request, pid)).view.heroes.find((h) => h.id === 'h1')!.pos;
   await saveAndFinish(request, pid);
-  const savesBefore = (await (await request.get('/api/v2/play/saves')).json() as unknown[]).length;
+  const savesBefore = (await savesOf(request)).length;
 
   await page.goto(`/game?playthrough=${encodeURIComponent(pid)}`);
   await page.getByTestId('continue-phones').click();
@@ -114,5 +114,5 @@ test('D1-06: changed mind after «continue with phones» — the window closed, 
   await expect(page.getByTestId('end-turn')).toBeVisible();
   const after = await viewOf(request, pid);
   expect(after.view.heroes.find((h) => h.id === 'h1')!.pos).toEqual(before);   // the same hero where it stood
-  expect((await (await request.get('/api/v2/play/saves')).json() as unknown[]).length).toBe(savesBefore);
+  expect((await savesOf(request)).length).toBe(savesBefore);
 });

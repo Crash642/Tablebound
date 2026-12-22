@@ -8,6 +8,7 @@
  * the host (a pause, figures to place). Remembered per playthrough in this browser.
  */
 import { useState } from 'react';
+import { useBack } from '../app/router';
 import { describeError } from '../app/ui';
 import { useT } from '../i18n';
 import { lobby as lobbyApi, type Invite } from './api';
@@ -18,11 +19,11 @@ import { ErrorLine, LogList, OutcomeCard, PausePanel, QuestList, TeamList, TurnB
 import { LastCheck, PhysicalRoll } from './rolls';
 import { SessionMenu, useEscapeMenu } from './SessionMenu';
 import { useCampaignName } from './SoloScreen';
-import type { GameHandle } from './useGame';
+import { isLive, type GameHandle } from './useGame';
 
 export function HostScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const t = useT();
-  const [menu, setMenu] = useEscapeMenu();
+  const [menu, setMenu] = useEscapeMenu(isLive(g));
   const [invite, setInvite] = useState<Invite | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const view = g.data?.state ?? null;
@@ -30,6 +31,7 @@ export function HostScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const nameOf = useDefs(view ? view.heroes.map((h) => h.class_id ?? '').filter(Boolean) : [], view?.names);
   const [local, patchLocal] = useTableSettings(pid);
   const clean = !!local.host_clean;
+  useBack(!!invite, () => setInvite(null));
   if (!view) return <div className="g-loading" aria-busy="true">{t('common.loading')}</div>;
   const cmd = (type: string, payload?: Record<string, unknown>) => g.command(type, payload);
   // something only the host column can answer: a pause, a pending check, the finished game, figures still to be placed
@@ -55,7 +57,7 @@ export function HostScreen({ pid, g }: { pid: string; g: GameHandle }) {
         </TurnBar>
         <PlacementCard view={view} pid={pid} />
         {view.pause && <PausePanel view={view} heroIds={[]} cmd={cmd} logs={g.logs} host busy={g.busy} />}
-        {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host />}
+        {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host saved={!isLive(g)} />}
         <ErrorLine err={g.lastError} onClose={g.clearError} />
         {/* the computer enters the dice of a hero whose phone was revoked (audit C-SRV-01) */}
         <PhysicalRoll view={view} heroIds={view.heroes.filter((h) => h.by_pc).map((h) => h.id)} cmd={cmd} />

@@ -30,6 +30,9 @@ export interface GameHandle {
   clearError: () => void;
 }
 
+/** A running game with progress of its own (a Workshop test is thrown away, a closed game only looked at). */
+export const isLive = (g: GameHandle) => g.data?.status === 'active' && !g.data.test;
+
 const MAX_LOGS = 300;
 
 export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPoll?: boolean } = {}): GameHandle {

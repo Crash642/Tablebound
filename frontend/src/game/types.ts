@@ -302,7 +302,12 @@ export interface PlaythroughInfo {
   updated_at?: string;
 }
 
-export interface StateResponse extends PlaythroughInfo { state: GameView | null; state_unavailable?: string }
+export interface StateResponse extends PlaythroughInfo {
+  state: GameView | null;
+  state_unavailable?: string;
+  /** S1: only for a closed game — is there a save to continue it from */
+  has_save?: boolean;
+}
 
 export interface CommandResult {
   command_id: string;

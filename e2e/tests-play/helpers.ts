@@ -95,6 +95,14 @@ export async function tapCell(board: Locator, x: number, y: number) {
   await board.locator('canvas[role="application"]').tap({ position: { x: ox + (x + 0.5) * 48 * z, y: oy + (y + 0.5) * 48 * z } });
 }
 
+/** The one save of every playthrough, as the book reads them. */
+export async function savesOf(request: APIRequestContext): Promise<{ playthrough_id: string }[]> {
+  const r = await request.get('/api/v2/saves');
+  expect(r.status(), await r.text()).toBe(200);
+  const body = await r.json() as { saves?: { playthrough_id: string }[] } | { playthrough_id: string }[];
+  return Array.isArray(body) ? body : body.saves!;
+}
+
 /** The live view of a principal through the play API (computer = loopback, phone = bearer token). */
 export async function viewOf(request: APIRequestContext, pid: string, token?: string) {
   const r = await request.get(`/api/v2/play/${pid}/view`, token ? { headers: { Authorization: `Bearer ${token}` } } : {});

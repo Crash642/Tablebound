@@ -9,6 +9,7 @@ import { errorText, useT } from '../i18n';
 import { play } from './api';
 import { cellAt } from './Board';
 import { DefIcon } from './Icon';
+import { toMenu } from './leave';
 import type { DefInfo } from './names';
 import type { CharView, ExitView, GameView, LogEntry, MeView, ObjView, QuestView, Reach, ReviveState, UnmetReason } from './types';
 import { STAT_KEYS } from './types';
@@ -513,6 +514,10 @@ export function PausePanel({ view, heroIds, gm, cmd, logs, host, busy }: { view:
     if (gm) await cmd('ack', { accept, ...bind });
     else for (const h of mine as string[]) await cmd('ack', { hero: h, accept, ...bind });
   };
+  // S2: the one who called everyone on, the host and the GM may take the proposal back while somebody has not answered
+  // (a phone may be gone); nobody answers for the missing player, and the binding keeps a late click off a newer proposal
+  const mayWithdraw = p.kind === 'transition' && !canAck && (gm || host || (!!p.by && heroIds.includes(p.by)));
+  const withdraw = () => cmd('ack', { ...(gm || host ? {} : { hero: p.by }), accept: false, ...ackBinding(p) });
   return (
     <section className={`pause-panel pause-${p.kind}`} data-testid="pause-panel" role="dialog" aria-label={t(`play.pause.${p.kind}`)}>
       <h3>{t(`play.pause.${p.kind}`)}</h3>
@@ -528,6 +533,7 @@ export function PausePanel({ view, heroIds, gm, cmd, logs, host, busy }: { view:
       <div className="row">
         {canAck && <button className="primary" disabled={busy} onClick={() => void ack(true)} data-testid="pause-ack" ref={focusQuietly}>{p.kind === 'transition' ? t('play.pause.accept') : t('play.pause.continue')}</button>}
         {canAck && p.kind === 'transition' && <button disabled={busy} onClick={() => void ack(false)} data-testid="pause-decline">{t('play.pause.decline')}</button>}
+        {mayWithdraw && <button disabled={busy} onClick={() => void withdraw()} data-testid="pause-withdraw">{t('play.pause.withdraw')}</button>}
         {host && p.kind === 'narrative' && others.length > 0 && <button disabled={busy} onClick={() => void cmd('narrative_skip_wait', {})} data-testid="pause-skip">{t('play.pause.skip_wait')}</button>}
       </div>
     </section>
@@ -536,7 +542,7 @@ export function PausePanel({ view, heroIds, gm, cmd, logs, host, busy }: { view:
 
 /** Playtest: the end of the adventure is a card of its own — what happened, how long it took, what was achieved — and
  * on the host device the one way on: save the finished game (the menu then shows it as won/lost) and return. */
-export function OutcomeCard({ view, logs, host }: { view: GameView; logs: LogEntry[]; host: boolean }) {
+export function OutcomeCard({ view, logs, host, saved }: { view: GameView; logs: LogEntry[]; host: boolean; saved?: boolean }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -548,7 +554,7 @@ export function OutcomeCard({ view, logs, host }: { view: GameView; logs: LogEnt
     setErr(null);
     try {
       await play.saveAndFinish(view.id);
-      navigate('/');
+      await toMenu();
     } catch (e) {
       setErr(errorText(e as { code: string; message: string }));
       setBusy(false);
@@ -560,7 +566,8 @@ export function OutcomeCard({ view, logs, host }: { view: GameView; logs: LogEnt
       {text && <p className="narrative" data-testid="outcome-text">{text}</p>}
       <p className="muted small">{t('play.end.rounds', { n: view.round })}</p>
       {done.length > 0 && <p className="small" data-testid="outcome-quests">{t('play.end.quests_done', { list: done.join(', ') })}</p>}
-      {host ? <button className="primary" disabled={busy} onClick={() => void save()} data-testid="outcome-save">{t('play.end.save_exit')}</button>
+      {host ? (saved ? <button className="primary" onClick={() => navigate('/')} data-testid="outcome-menu">{t('play.end.to_menu')}</button>
+        : <button className="primary" disabled={busy} onClick={() => void save()} data-testid="outcome-save">{t('play.end.save_exit')}</button>)
         : <p className="muted small">{t('play.end.host_saves')}</p>}
       {err && <p className="err small" role="alert">{err}</p>}
     </section>

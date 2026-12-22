@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Cell, Grid, MapDef, MapStoryPoint, Placement, Region } from '../../api/types';
 import { api } from '../../api/http';
 import { v2 } from '../../api/v2';
-import { navigate } from '../../app/router';
+import { navigate, replaceAddress } from '../../app/router';
 import { describeError, isMissing, NotAvailable } from '../../app/ui';
 import { imageSrc } from '../../game/api';
 import { useT } from '../../i18n';
@@ -100,7 +100,7 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
       setTool('place');
       const u = new URL(location.href);
       u.searchParams.delete('created');
-      history.replaceState(history.state, '', u.pathname + u.search);
+      replaceAddress(u.pathname + u.search);
     }
     if (!id || kept) return;
     v2.maps.get(id).then((m) => { setMap(m); setDirty(false); }, setLoadErr);

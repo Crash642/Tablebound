@@ -11,6 +11,7 @@
  * phones), the GM enters their actions for the players at the table.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useBack } from '../app/router';
 import { useT } from '../i18n';
 import { Board, cellAt } from './Board';
 import { IconSvg } from './Icon';
@@ -25,7 +26,7 @@ import { SessionMenu, useEscapeMenu } from './SessionMenu';
 import { loadTableSettings, patchTableSettings } from './settings';
 import { useCampaignName } from './SoloScreen';
 import type { CharView, GameView, ObjView } from './types';
-import type { GameHandle } from './useGame';
+import { isLive, type GameHandle } from './useGame';
 
 interface PoolState { order?: string[]; cursor?: number; used?: string[]; exhausted?: boolean }
 
@@ -84,7 +85,7 @@ function loadFold(): { left: boolean; right: boolean } {
 
 export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const t = useT();
-  const [menu, setMenu] = useEscapeMenu();
+  const [menu, setMenu] = useEscapeMenu(isLive(g));
   const [sel, setSel] = useState<{ x: number; y: number } | null>(null);
   const [left, setLeft] = useState<LeftTab>('story');
   const [right, setRight] = useState<RightTab>('action');
@@ -101,6 +102,8 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const ids = useMemo(() => (view ? [...events.map((e) => e.id), ...view.heroes.flatMap((h) => [h.class_id ?? '', ...h.statuses.map((s) => s.effect)])] : []), [view, events]);
   const nameOf = useDefs(ids.filter(Boolean), view?.names);
   // a new context brings its own actions forward (the reference does the same); the GM may switch tabs freely after
+  useBack(sel !== null, () => setSel(null));
+  useBack(tray !== null, () => setTray(null));
   const [shownCtx, setShownCtx] = useState(ctx);
   if (shownCtx !== ctx) {
     setShownCtx(ctx);
@@ -236,7 +239,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
                   <p className="muted small" data-testid="gm-dialogue-hint">{t('gm.dialogue_hint')}</p>
                   <DialoguePanel view={view} cmd={cmd} busy={g.busy} />
                 </>}
-                {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host />}
+                {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host saved={!isLive(g) && !g.data?.test} />}
                 <section className="card-section" data-testid="gm-enemy-control">
                   <h4>{t('gm.enemy_side')}</h4>
                   <div className="row" role="group" aria-label={t('gm.enemy_side')}>

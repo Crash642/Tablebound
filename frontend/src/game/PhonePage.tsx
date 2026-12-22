@@ -8,6 +8,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ApiError } from '../api/http';
+import { useBack } from '../app/router';
 import { describeError } from '../app/ui';
 import { setLanguage, useT } from '../i18n';
 import { deviceCred, enableDeviceAuth, lobby as lobbyApi, setDeviceCred, type Lobby } from './api';
@@ -35,7 +36,7 @@ export function PhonePage() {
   // before pairing nothing is known about the table: the phone's own browser language (Russian otherwise)
   useEffect(() => { if (!tableLangKnown) setLanguage(navigator.language?.toLowerCase().startsWith('en') ? 'en' : 'ru'); }, []);
   const [me, setMe] = useState<Me | null>(null);
-  const [state, setState] = useState<'checking' | 'pair' | 'ok'>('checking');
+  const [state, setState] = useState<'checking' | 'pair' | 'ok' | 'away'>('checking');
   const [err, setErr] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [name, setName] = useState(() => localStorage.getItem('tb.v2.device.name') ?? '');
@@ -139,7 +140,17 @@ export function PhonePage() {
       </div>
     );
   }
-  return <PhoneSession me={me} onUnpaired={() => {
+  if (state === 'away') {
+    // S3: the player closed the game on this phone; the hero stays theirs (the token is kept), nothing else changes
+    return (
+      <div className="phone-screen phone-closed" data-testid="phone-away" role="status">
+        <h1>{t('phone.away_title')}</h1>
+        <p>{t('phone.away_text')}</p>
+        <button className="primary big" type="button" onClick={() => setState('ok')} data-testid="phone-return">{t('phone.away_return')}</button>
+      </div>
+    );
+  }
+  return <PhoneSession me={me} onAway={() => setState('away')} onUnpaired={() => {
     gen.current += 1;
     setDeviceCred(null);
     setDropped(true);
@@ -155,7 +166,7 @@ export function PhonePage() {
   }} />;
 }
 
-function PhoneSession({ me, onUnpaired, onJoinOther }: { me: Me; onUnpaired: () => void; onJoinOther: () => void }) {
+function PhoneSession({ me, onAway, onUnpaired, onJoinOther }: { me: Me; onAway: () => void; onUnpaired: () => void; onJoinOther: () => void }) {
   const t = useT();
   const pid = me.playthrough_id!;
   const g = useGame(pid);
@@ -189,7 +200,7 @@ function PhoneSession({ me, onUnpaired, onJoinOther }: { me: Me; onUnpaired: () 
       </div>
     );
   }
-  return <PhoneHero g={g} pid={pid} />;
+  return <PhoneHero g={g} pid={pid} onAway={onAway} />;
 }
 
 function LiveBadge({ live }: { live: GameHandle['live'] }) {
@@ -274,10 +285,31 @@ function PhoneLobby({ pid, lb, refresh, live }: { pid: string; lb: Lobby; refres
 // ------------------------------------------------------------------ hero phone
 
 /** D2: the phone is the personal player interface full screen — the same `PlayerPanel` as the solo PC. */
-function PhoneHero({ g, pid }: { g: GameHandle; pid: string }) {
+function PhoneHero({ g, pid, onAway }: { g: GameHandle; pid: string; onAway: () => void }) {
+  const t = useT();
   const [sel, setSel] = useState<{ x: number; y: number } | null>(null);
+  const [asking, setAsking] = useState(false);
   const title = useCampaignName(pid);
-  return <PlayerPanel g={g} layout="phone" sel={sel} setSel={setSel} title={title} />;
+  // S3: the phone's «Back» (gesture, button) asks before it takes the player out of a running game
+  useBack(true, () => setAsking(true), true);
+  useBack(asking, () => setAsking(false));
+  return (
+    <>
+      <PlayerPanel g={g} layout="phone" sel={sel} setSel={setSel} title={title} />
+      {asking && (
+        <div className="g-modal-back" onClick={() => setAsking(false)}>
+          <div className="g-modal" role="dialog" aria-modal="true" aria-label={t('phone.leave_title')} onClick={(e) => e.stopPropagation()} data-testid="phone-leave">
+            <h2>{t('phone.leave_title')}</h2>
+            <p>{t('phone.leave_text')}</p>
+            <div className="g-menu-buttons">
+              <button className="primary big" autoFocus onClick={() => setAsking(false)} data-testid="phone-stay">{t('phone.leave_stay')}</button>
+              <button className="big" onClick={onAway} data-testid="phone-leave-yes">{t('phone.leave_yes')}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
 }
 
 // ------------------------------------------------------------------ minimal GM remote
@@ -304,7 +336,7 @@ function GmRemote({ g }: { g: GameHandle }) {
                 <div>{t(`play.pause.${r.pause.kind}`)} · {t('play.pause.awaiting', { who: r.pause.awaiting.map((a) => (a === 'gm' ? t('play.gm') : charName(view, a))).join(', ') })}</div>
                 <div className="act-buttons">
                   {r.pause.awaiting.includes('gm') && <button className="primary big" disabled={g.busy} onClick={() => r.pause && void cmd('ack', { accept: true, ...ackBinding(r.pause) })} data-testid="remote-ack">{t('play.pause.continue')}</button>}
-                  {r.pause.awaiting.includes('gm') && r.pause.kind === 'transition' && <button disabled={g.busy} onClick={() => r.pause && void cmd('ack', { accept: false, ...ackBinding(r.pause) })}>{t('play.pause.decline')}</button>}
+                  {r.pause.kind === 'transition' && <button className="big" disabled={g.busy} onClick={() => r.pause && void cmd('ack', { accept: false, ...ackBinding(r.pause) })} data-testid="remote-withdraw">{t('play.pause.withdraw')}</button>}
                   {r.pause.kind === 'narrative' && <button disabled={g.busy} onClick={() => void cmd('narrative_skip_wait', {})} data-testid="remote-skip">{t('play.pause.skip_wait')}</button>}
                 </div>
               </div>

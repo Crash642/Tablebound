@@ -3,10 +3,12 @@
  *   ?campaign=&version=&mode=  → lobby step 1 (creates the lobby/playthrough on «Далее»)
  *   ?playthrough=<id>[&step=1] → lobby while not started, then the screen of the mode:
  *                                solo PC, GM desktop, or the no-GM host (public table + session menu).
- * A finished playthrough opened from the main menu («Продолжить») is resumed from its single save
- * (same heroes, same pinned version); an active one is simply re-joined (live session, not a save).
+ * A closed playthrough (`finished` by «save and finish», `exited` without saving or by a restart) opened from the main
+ * menu («Продолжить») is resumed from its single save (same heroes, same pinned version); an active one is simply
+ * re-joined (live session, not a save). S1: the play screen with its controls is shown only for a game the server
+ * runs; an ending is looked at as it is.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ApiError } from '../api/http';
 import { MainMenu } from '../app/MainMenu';
 import { menuShown } from '../app/menu/menuData';
@@ -42,7 +44,7 @@ export function GameRoute() {
 function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: string | null }) {
   const t = useT();
   // D1-06: a saved solo / no-GM game first asks who controls the heroes (when the campaign allows both)
-  const [phase, setPhase] = useState<'loading' | 'choose' | 'handover' | 'ready'>('loading');
+  const [phase, setPhase] = useState<'loading' | 'choose' | 'handover' | 'no_save' | 'ready'>('loading');
   const [current, setCurrent] = useState<'solo' | 'no_gm'>('solo');
   // back from the hand-over to the choice: «phones» returns to the waiting hand-over, «this computer» takes the heroes back
   const [handing, setHanding] = useState(false);
@@ -50,24 +52,40 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
   const [fail, setFail] = useState<ApiError | null>(null);
   const [resuming, setResuming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const opening = useRef(0);      // answers of an earlier opening (another game, «try again») are dropped
+  const reopen = () => setAttempt((n) => n + 1);
 
   const resume = async () => {
+    const mine = opening.current;
     setResuming(true);
     try {
-      await play.resume(pid);
-      setPhase('ready');
+      await play.resume(pid).catch((e: ApiError) => {
+        // it already runs and has gone on (another window of this computer): join it, nothing is rolled back
+        if (e.code !== 'unsaved_progress') throw e;
+      });
+      if (opening.current === mine) setPhase('ready');
     } finally {
-      setResuming(false);
+      if (opening.current === mine) setResuming(false);
     }
   };
 
   useEffect(() => {
     let live = true;
+    opening.current += 1;
+    setFail(null);
+    setResuming(false);
     setPhase('loading');
     play.state(pid).then(async (s) => {
       if (!live) return;
-      if (s.status === 'finished' && !s.test) {
-        if (s.mode === 'solo' || s.mode === 'no_gm') {
+      // an ending already told to its last word is only looked at: nothing runs, nobody is asked who controls the heroes
+      const ended = !!s.state?.outcome;
+      if (!s.test && s.status !== 'active' && !(ended && !s.state?.pause)) {
+        if (s.has_save === false) {
+          setPhase('no_save');
+          return;
+        }
+        if (!ended && (s.mode === 'solo' || s.mode === 'no_gm')) {
           const lb = await lobbyApi.get(pid).catch(() => null);
           if (!live) return;
           if (lb?.status === 'handover') {
@@ -96,7 +114,7 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pid]);
+  }, [pid, attempt]);
 
   // the hand-over lobby follows the phones taking their heroes
   useEffect(() => {
@@ -134,7 +152,8 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
     }
   };
 
-  if (fail) return <MenuNotice text={describeError(fail)} error />;
+  if (fail) return <ResumeFailed error={fail} onRetry={reopen} />;
+  if (phase === 'no_save') return <MenuNotice title={t('game.closed.title')} text={t('game.closed.no_save')} />;
   if (phase === 'choose') {
     const opt = (c: 'pc' | 'phones') => {
       const now = (c === 'pc') === (current === 'solo');
@@ -161,10 +180,10 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
       onBack={() => { setCurrent('no_gm'); setPhase('choose'); }} />;
   }
   if (phase !== 'ready') return <MenuWait text={resuming ? t('game.resuming') : t('common.loading')} />;
-  return <LivePlaythrough pid={pid} step={step} err={err} />;
+  return <LivePlaythrough pid={pid} step={step} err={err} onReopen={reopen} />;
 }
 
-function LivePlaythrough({ pid, step, err }: { pid: string; step: 1 | 2; err: string | null }) {
+function LivePlaythrough({ pid, step, err, onReopen }: { pid: string; step: 1 | 2; err: string | null; onReopen: () => void }) {
   const t = useT();
   const g = useGame(pid);
   const view = g.data?.state;
@@ -181,6 +200,19 @@ function LivePlaythrough({ pid, step, err }: { pid: string; step: 1 | 2; err: st
     // the lobby arrives by WS too; a fetch covers a slow socket
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view?.started]);
+  // S1: closed behind this screen's back (another window, a restarted app): say so instead of controls the server
+  // refuses. A moment's delay: the window that saves or leaves goes to the menu by itself.
+  const closed = !!view?.started && !view.outcome && !g.data?.test && !!g.data?.status && g.data.status !== 'active';
+  const [shut, setShut] = useState(false);
+  useEffect(() => {
+    if (!closed) {
+      setShut(false);
+      return;
+    }
+    const id = window.setTimeout(() => setShut(true), 700);
+    return () => window.clearTimeout(id);
+  }, [closed]);
+  if (closed && shut) return <ClosedGame status={g.data!.status} saved={g.data!.has_save !== false} onContinue={onReopen} />;
   if (!g.data) {
     return g.error ? <div className="g-loading" role="alert">{describeError(g.error)}</div> : <MenuWait text={t('common.loading')} />;
   }
@@ -208,12 +240,47 @@ function MenuWait({ text }: { text: string }) {
   return <MainMenu modal={<div className="tb-menu-wait" role="status" aria-busy="true" data-testid="menu-wait"><span className="tb-sr">{text}</span></div>} />;
 }
 
+/** S1: the server does not run this game any more. */
+function ClosedGame({ status, saved, onContinue }: { status: string; saved: boolean; onContinue: () => void }) {
+  const t = useT();
+  if (!saved) return <MenuNotice title={t('game.closed.title')} text={t('game.closed.no_save')} />;
+  return (
+    <MainMenu modal={
+      <Modal title={t('game.closed.title')} onClose={() => navigate('/')} size="medium" testId="game-closed"
+        footer={<>
+          <button type="button" className="tb-btn" onClick={() => navigate('/')} data-testid="game-closed-menu">{t('play.end.to_menu')}</button>
+          <button type="button" className="tb-btn primary" data-autofocus onClick={onContinue} data-testid="game-closed-continue">{t('game.closed.continue')}</button>
+        </>}>
+        <p role="status">{t(status === 'finished' ? 'game.closed.finished' : 'game.closed.exited')}</p>
+      </Modal>
+    } />
+  );
+}
+
+/** S1: the save is still there — the answer did not come or the server refused; the player may simply try again. */
+function ResumeFailed({ error, onRetry }: { error: ApiError; onRetry: () => void }) {
+  const t = useT();
+  if (error.status === 404) return <MenuNotice text={describeError(error)} error />;
+  return (
+    <MainMenu modal={
+      <Modal title={t('game.resume_failed.title')} onClose={() => navigate('/')} size="medium" testId="resume-failed"
+        footer={<>
+          <button type="button" className="tb-btn" onClick={() => navigate('/')} data-testid="resume-menu">{t('play.end.to_menu')}</button>
+          <button type="button" className="tb-btn primary" data-autofocus onClick={onRetry} data-testid="resume-retry">{t('game.resume_failed.retry')}</button>
+        </>}>
+        <div className="notice err" role="alert" data-testid="game-error">{describeError(error)}</div>
+        <p className="tb-hint">{t('game.resume_failed.keeps')}</p>
+      </Modal>
+    } />
+  );
+}
+
 /** An honest message (error or nothing to show) as a modal over the main menu. */
-function MenuNotice({ text, error }: { text: string; error?: boolean }) {
+function MenuNotice({ title, text, error }: { title?: string; text: string; error?: boolean }) {
   const t = useT();
   return (
     <MainMenu modal={
-      <Modal title={t('game.title')} onClose={() => navigate('/')} size="medium" testId="game-notice">
+      <Modal title={title ?? t('game.title')} onClose={() => navigate('/')} size="medium" testId="game-notice">
         <div className={`notice${error ? ' err' : ''}`} role={error ? 'alert' : 'status'} data-testid={error ? 'game-error' : 'game-info'}>{text}</div>
       </Modal>
     } />

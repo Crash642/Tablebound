@@ -10,7 +10,7 @@ import { lobby as lobbyApi } from './api';
 import { PlayerPanel } from './PlayerPanel';
 import { PlacementCard, PublicField } from './PublicField';
 import { SessionMenu, useEscapeMenu } from './SessionMenu';
-import type { GameHandle } from './useGame';
+import { isLive, type GameHandle } from './useGame';
 
 export { defIds, myHeroes } from './heroes';
 
@@ -29,7 +29,7 @@ export function useCampaignName(pid: string): string | undefined {
 
 export function SoloScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const t = useT();
-  const [menu, setMenu] = useEscapeMenu();
+  const [menu, setMenu] = useEscapeMenu(isLive(g));
   const [sel, setSel] = useState<{ x: number; y: number } | null>(null);
   const title = useCampaignName(pid);
   const view = g.data?.state ?? null;

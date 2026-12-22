@@ -137,10 +137,10 @@ export function newCommandId(): string {
 
 // ------------------------------------------------------------------ play API (/api/v2/play)
 
-interface ViewBody { id: string; mode: string; test: boolean; status: string; revision: number; view: GameView | null }
+interface ViewBody { id: string; mode: string; test: boolean; status: string; revision: number; view: GameView | null; has_save?: boolean }
 
 const toState = (b: ViewBody): StateResponse => ({
-  id: b.id, mode: b.mode, test: b.test, status: b.status, revision: b.revision, state: b.view, campaign_id: '', campaign_version: 0,
+  id: b.id, mode: b.mode, test: b.test, status: b.status, revision: b.revision, state: b.view, has_save: b.has_save, campaign_id: '', campaign_version: 0,
 });
 
 export const play = {

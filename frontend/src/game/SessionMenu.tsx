@@ -3,16 +3,24 @@
  * playthrough, refused by the server during a pending check / half a transition — the reason is shown),
  * exit without saving (explicit confirmation: unsaved progress since the last save is lost), the table
  * display window, and the screen-specific extras (pairing, projector/blackout).
+ *
+ * S3: the same menu is the answer to the system «Back» on a running game — with «back to the game» under the finger.
+ * Pressed again, «Back» closes it; the game under it is never unmounted.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { navigate } from '../app/router';
+import type { ApiError } from '../api/http';
+import { useBack } from '../app/router';
 import { describeError } from '../app/ui';
 import { useT } from '../i18n';
 import { useFullscreen } from '../app/fullscreen';
 import { play } from './api';
+import { toMenu } from './leave';
 
-export function useEscapeMenu(): [boolean, (v: boolean) => void] {
+/** `live`: a running game, whose unsaved progress a system «Back» must not drop. */
+export function useEscapeMenu(live = false): [boolean, (v: boolean) => void] {
   const [open, setOpen] = useState(false);
+  useBack(live, () => setOpen(true), true);
+  useBack(open, () => setOpen(false));
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -33,15 +41,31 @@ export function SessionMenu({ pid, revision, onClose, children, correction }: { 
   const [busy, setBusy] = useState(false);
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => first.current?.focus(), []);
+  useBack(confirmExit, () => setConfirmExit(false));
 
   const save = async () => {
     setBusy(true);
     setErr(null);
     try {
       await play.saveAndFinish(pid, revision);
-      navigate('/');
+      await toMenu();
     } catch (e) {
       setErr(describeError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // S1: the game is left only when the server has closed it; without its answer the party stays on the screen
+  const exit = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await play.exit(pid);
+      await toMenu();
+    } catch (e) {
+      if ((e as ApiError).status === 404) await toMenu();
+      else setErr(describeError(e));
     } finally {
       setBusy(false);
     }
@@ -68,8 +92,8 @@ export function SessionMenu({ pid, revision, onClose, children, correction }: { 
         ) : (
           <div className="g-menu-buttons">
             <p className="notice">{t('session.exit_confirm')}</p>
-            <button className="danger" onClick={() => void play.exit(pid).catch(() => null).then(() => navigate('/'))} data-testid="session-exit-confirm">{t('session.exit_confirm_yes')}</button>
-            <button onClick={() => setConfirmExit(false)}>{t('common.back')}</button>
+            <button className="danger" disabled={busy} onClick={() => void exit()} data-testid="session-exit-confirm">{t('session.exit_confirm_yes')}</button>
+            <button disabled={busy} onClick={() => setConfirmExit(false)} data-testid="session-exit-back">{t('common.back')}</button>
           </div>
         )}
         {err && <div className="notice err" role="alert" data-testid="session-error">{err}</div>}

@@ -11,6 +11,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFullscreen } from '../app/fullscreen';
+import { useBack } from '../app/router';
 import { errorText, useT } from '../i18n';
 import { Board } from './Board';
 import { CombatCards } from './combat';
@@ -24,7 +25,7 @@ import { PhysicalRoll, ROLLING_COMMANDS } from './rolls';
 import { isMinor, ResultQueue, useResultQueue } from './results';
 import { defIds, myHeroes } from './heroes';
 import type { GameView, MeView } from './types';
-import type { GameHandle } from './useGame';
+import { isLive, type GameHandle } from './useGame';
 import './player.css';
 
 export type PanelTab = 'map' | 'hero' | 'items' | 'quests' | 'journal' | 'team';
@@ -132,6 +133,9 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
   const [sheetMin, setSheetMin] = useState(false);
   const [intent, setIntent] = useState<{ type: string; payload: Record<string, unknown>; scene: string | null; hero: string } | null>(null);
   useVisualViewport(layout === 'phone');
+  // S3: the system «Back» first closes what lies over the map, then the chosen cell; the game's own screen comes last
+  useBack(!!sel, () => setSel(null));
+  useBack(tab !== 'map', () => setTab('map'));
 
   const activeMine = mine.find((m) => m.id === view.turn.active && m.alive) ?? null;
   const hero: MeView | null = activeMine ?? mine.find((m) => m.id === focusId) ?? mine[0] ?? null;
@@ -211,7 +215,7 @@ export function PlayerPanel({ g, layout, sel, setSel, menu, extra, title }: {
       {rollQueue}
       <PhysicalRoll view={view} heroIds={heroIds} cmd={cmd} />
       {view.pause && <PausePanel view={view} heroIds={heroIds} cmd={cmd} logs={g.logs} host={layout === 'side'} busy={g.busy} />}
-      {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host={layout === 'side'} />}
+      {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host={layout === 'side'} saved={!isLive(g)} />}
       <DialoguePanel view={view} cmd={cmd} busy={g.busy} />
       <ChallengesPanel view={view} heroIds={heroIds} cmd={cmd} busy={g.busy} />
     </>

@@ -150,7 +150,10 @@ class PlayService:
         info = self.bound(who, pid)
         info, state = self.plays.load(pid)
         msg = render(self.plays, who, info, state, self.plays.version_of(pid))
-        return {k: info[k] for k in ("id", "mode", "test", "status", "revision")} | {"view": msg["view"]}
+        out = {k: info[k] for k in ("id", "mode", "test", "status", "revision")} | {"view": msg["view"]}
+        if info["status"] != "active" and not info["test"]:
+            out["has_save"] = self.plays.has_save(pid)      # S1: is there anything to continue a closed game from
+        return out
 
     def command(self, pid: str, cmd: PlayCommand, who: PlayPrincipal, publish: bool = True) -> dict:
         """Apply through the store (revision + idempotency). ``publish=False``: the caller pushes the views
@@ -393,11 +396,12 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
     def resume(pid: str, body: ResumeIn, request: Request):
         p = pc(request)
         handed = svc.lobby.complete_handover(pid)   # D1-06: phones took the existing heroes -> controllers in the save
-        svc.plays.resume(pid, discard_unsaved=body.discard_unsaved)
+        res = svc.plays.resume(pid, discard_unsaved=body.discard_unsaved)
         if handed:
             svc.lobby_changed(pid)              # the phones leave their hand-over screen
-        board_for(svc.plays).new_entry(pid)     # D2: physical figures are placed again after a resume
-        svc.hub.publish(pid)
+        if res["resumed"]:                      # S1: a repeated request finds the game running and disturbs nothing
+            board_for(svc.plays).new_entry(pid)     # D2: physical figures are placed again after a resume
+            svc.hub.publish(pid)
         return svc.view(pid, p)
 
     @ep("post", "/{pid}/control")

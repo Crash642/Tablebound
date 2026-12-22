@@ -617,6 +617,11 @@ class Playthroughs:
             return {"playthrough_id": pid, "revision": s.revision, "saved_at": s.saved_at,
                     "summary": json.loads(s.summary_json), "state": json.loads(s.state_json)}
 
+    def has_save(self, pid: str) -> bool:
+        with self.store.sm() as db:
+            return db.scalar(select(PlaythroughSaveRow.playthrough_id)
+                             .where(PlaythroughSaveRow.playthrough_id == pid)) is not None
+
     def list_saves(self) -> list[dict]:
         """One entry per (non-test) playthrough that has a save; public data only."""
         with self.store.sm() as db:
@@ -640,22 +645,28 @@ class Playthroughs:
                 summary["image"] = media.menu_picture(json.loads(s.state_json), versions[key], ills) if ills else None
                 out.append({"playthrough_id": s.playthrough_id, "campaign_id": s.campaign_id,
                             "campaign_version": s.campaign_version, "mode": p.mode, "saved_at": s.saved_at,
-                            "status": p.status, "unsaved_progress": p.status == "active" and p.revision != s.revision,
+                            "status": p.status, "unsaved_progress": p.status == "active" and p.state_json != s.state_json,
                             **summary})
             return out
 
     def resume(self, pid: str, *, discard_unsaved: bool = False) -> dict:
-        """Continue the same playthrough from its save: same heroes, same pinned version, new revision."""
+        """Continue the same playthrough from its save: same heroes, same pinned version, new revision.
+
+        S1: asked again for a game that already runs exactly from its save (a double click, a second window, a retry
+        after a lost answer) it changes nothing: no new revision, ``resumed`` False. A running game that has gone on
+        is never rolled back without ``discard_unsaved``."""
         with self.store.lock, self.store.sm() as db:
             r = self._row(db, pid)
             s = db.get(PlaythroughSaveRow, pid)
             if r.test or s is None:
                 raise NotFound("no_save", "У этого прохождения нет сохранения", id=pid)
-            if r.status == "active" and r.revision != s.revision and not discard_unsaved:
+            if r.status == "active" and not discard_unsaved:
+                if r.state_json == s.state_json:
+                    return self.info(r) | {"state": json.loads(r.state_json), "resumed": False}
                 raise Conflict("unsaved_progress", "Есть несохранённый прогресс; он будет потерян при продолжении "
                                                    "с сохранения", id=pid)
             r.state_json = s.state_json
             r.revision = max(r.revision, s.revision) + 1   # clients holding older revisions are refused
             r.status, r.updated_at = "active", utcnow()
             db.commit()
-            return self.info(r) | {"state": json.loads(r.state_json)}
+            return self.info(r) | {"state": json.loads(r.state_json), "resumed": True}
