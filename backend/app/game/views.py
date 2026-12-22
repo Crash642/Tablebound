@@ -478,6 +478,7 @@ def hero_view(pt: Playthrough, ctx: "EngineContext", hero_id: str, logs: Iterabl
     view["names"] = _names(ctx, view, pt)
     p = pt.pending
     view["my_pending"] = ({"check": p.id, "kind": p.kind, "stat": p.stat, "target": p.target, "modifier": p.modifier,
+                           "ones_fail": ctx.ruleset.combat.fumble == "min_roll_fail",
                            "dice_count": p.dice_count, "dice_sides": p.dice_sides}
                           if p is not None and p.hero == hero_id else None)
     return view

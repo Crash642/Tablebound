@@ -85,6 +85,7 @@ def test_physical_pending_details_only_for_owner():
     pt, _ = ok(pt, ctx, {"type": "interact", "hero": "ann", "object": "door", "action": "pick_lock"})
     a, b = hero_view(pt, ctx, "ann"), hero_view(pt, ctx, "bob")
     assert a["my_pending"]["dice_count"] == 2 and b["my_pending"] is None
+    assert a["my_pending"]["ones_fail"] is False         # the rules of this test know no «double one» (shipped: test_rules_kept_033)
     assert public_view(pt, ctx)["pending"]["hero"] == "ann"
 
 

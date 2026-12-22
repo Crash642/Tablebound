@@ -2860,7 +2860,9 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
             r = block or revive_status(pt, ctx, cid)["reason"]
             if r is None and not near(cell):
                 r = "too_far"
+            death = ctx.ruleset.death       # one attempt, spent whatever the result: the check is named before the tap
             acts.append({"type": "revive", "available": r is None, "reason": r,
+                         "check": {"stat": death.revive_stat, "difficulty": death.revive_difficulty},
                          **(approach(cell) if r == "too_far" else {})})
         if acts:
             out["characters"][cid] = acts

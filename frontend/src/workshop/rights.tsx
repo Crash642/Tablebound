@@ -4,7 +4,7 @@
  * open licence (CC BY needs the author's name). Used wherever a picture is attached — a card, a map's background —
  * and in the export preview. Nothing is assumed, and a licence once given is never taken back silently.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../api/http';
 import { useLoad } from '../app/ui';
 import { useT } from '../i18n';
@@ -21,9 +21,11 @@ export function Rights({ id, onChange }: { id: string; onChange?: () => void }) 
   const t = useT();
   const info = useLoad<LicenseInfo>(() => api.get(`/api/v2/assets/${id}/license`), id);
   const [err, setErr] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);          // the tick answers the press at once and goes back if the server refuses
   const [open, setOpen] = useState(false);
   const [license, setLicense] = useState(OPEN[0]);
   const [who, setWho] = useState('');
+  useEffect(() => setSending(false), [info.data]);
   if (!info.data) return null;
   if (info.data.exportable) {
     const l = info.data.license ?? '';
@@ -31,16 +33,17 @@ export function Rights({ id, onChange }: { id: string; onChange?: () => void }) 
   }
   const put = async (body: { license: string; attribution?: string }) => {
     setErr(null);
+    setSending(true);
     try {
       await api.put(`/api/v2/assets/${id}/license`, body);
       info.reload();
       onChange?.();
-    } catch (x) { setErr((x as Error).message); }
+    } catch (x) { setErr((x as Error).message); setSending(false); }
   };
   return (
     <div className="rights" data-testid="media-license" data-exportable="false">
       <label className="row">
-        <input type="checkbox" checked={false} data-testid="media-own" onChange={(e) => { if (e.target.checked) void put({ license: 'original' }); }} />
+        <input type="checkbox" checked={sending} disabled={sending} data-testid="media-own" onChange={(e) => { if (e.target.checked) void put({ license: 'original' }); }} />
         <span>{t('d4.media.own')}</span>
       </label>
       {!open && <button type="button" className="small" onClick={() => setOpen(true)} data-testid="media-open-license">{t('d4.media.open_license')}</button>}
@@ -50,7 +53,7 @@ export function Rights({ id, onChange }: { id: string; onChange?: () => void }) 
             {OPEN.map((l) => <option key={l} value={l}>{t(`d4.media.lic.${l}`)}</option>)}
           </select>
           <input aria-label={t('d4.media.attribution')} placeholder={t('d4.media.attribution')} value={who} maxLength={300} onChange={(e) => setWho(e.target.value)} data-testid="media-license-who" />
-          <button type="button" className="small" disabled={license.startsWith('cc-by') && !who.trim()} data-testid="media-license-ok"
+          <button type="button" className="small" disabled={sending || (license.startsWith('cc-by') && !who.trim())} data-testid="media-license-ok"
             onClick={() => void put({ license, attribution: who.trim() })}>{t('d4.media.license_ok')}</button>
         </div>
       )}

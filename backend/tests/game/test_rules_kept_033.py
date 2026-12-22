@@ -20,6 +20,7 @@ import pytest
 
 from app.game.engine import build_catalog, hero_preview, item_options
 from app.game.validate import validate_campaign
+from app.game.views import hero_view
 from app.game.world_ops import SUPPORTED_TARGETS
 from app.play import lobby
 
@@ -226,6 +227,13 @@ def test_double_one_does_not_save_from_an_event():
     g.end("a", 1, 6, 6, 1, 1)
     save = g.logged("event_save")[-1].data
     assert save["faces"] == [1, 1] and save["total"] >= save["target"] and save["success"] is False
+
+
+def test_a_player_who_throws_real_dice_is_told_about_double_one_before_the_throw():
+    v = sandbox(open_field(8, 5), [{"id": "crate", "ref": "world_object.container.crate_nailed", "cell": (2, 1)}], entry=(1, 1))
+    g = Game(v, [hero("a", template="scout.outrider")], dice=[], mode="solo", dice_mode="physical")
+    g.do({"type": "interact", "hero": "a", "object": "crate", "action": "force"})
+    assert hero_view(g.pt, g.ctx, "a")["my_pending"]["ones_fail"] is True
 
 
 # ------------------------------------------------------------------ 5. and 6. quests

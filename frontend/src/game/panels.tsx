@@ -422,7 +422,8 @@ export function CellActions({ view, hero, cell, legal, cmd, canAct, nameOf, onCl
       const payload: Record<string, unknown> = a.type === 'talk' ? { hero: H, npc: c.id } : a.type === 'unarmed' ? { hero: H, target: c.id, unarmed: true } : { hero: H, target: c.id };
       const type = a.type === 'talk' ? 'dialogue_start' : a.type === 'revive' ? 'revive' : 'attack';
       const ends = a.type === 'attack' || a.type === 'unarmed';
-      const hint = ends ? [accuracyText(t, a.accuracy), t('play.hint.ends_turn')].filter(Boolean).join(' · ') : '';
+      const hint = ends ? [accuracyText(t, a.accuracy), t('play.hint.ends_turn')].filter(Boolean).join(' · ')
+        : a.check ? t('play.dialogue.check', { stat: t(`enum.stat.${a.check.stat}`), difficulty: t(`enum.difficulty.${a.check.difficulty}`) }) : '';
       return sbtn(`${a.type}-${c.id}`, <>{t(LABEL[a.type])}{hint && <span className="muted small"> ({hint})</span>}</>, a, type, payload, a.type === 'attack' || a.type === 'talk', a);
     });
     const toward = towardBtn(c.id, list.find((a) => a.toward));

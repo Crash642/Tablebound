@@ -213,7 +213,7 @@ export function PhysicalRoll({ view, heroIds, cmd }: { view: GameView; heroIds: 
       <div className="roll-head"><strong className="roll-title">{mine ? title : t('roll.wait_other', { name: charName(view, p.hero) })}</strong>{p.stat && <span className="roll-stat">{t(`stat.${p.stat}`)}</span>}</div>
       {mine && (
         <>
-          <p className="roll-ask">{t('roll.throw', { n, sides: s })} <span className="muted">{t('roll.throw_need', { target: p.target, mod: `${p.modifier >= 0 ? '+' : '−'}${Math.abs(p.modifier)}` })}</span></p>
+          <p className="roll-ask">{t('roll.throw', { n, sides: s })} <span className="muted">{t('roll.throw_need', { target: p.target, mod: `${p.modifier >= 0 ? '+' : '−'}${Math.abs(p.modifier)}` })}{mp?.ones_fail && <> <span data-testid="roll-ones-fail">{t('roll.ones_fail', { ones: Array.from({ length: n }, () => 1).join(' + ') })}</span></>}</span></p>
           <form onSubmit={(e) => {
             e.preventDefault();
             if (valid && !sent) {

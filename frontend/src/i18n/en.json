@@ -1640,6 +1640,7 @@
   "roll.wait_other": "Roll: {name}",
   "roll.throw": "Roll {n} dice (d{sides}).",
   "roll.throw_need": "Need {target}, hero bonus {mod}.",
+  "roll.ones_fail": "{ones} always fails.",
   "roll.die_n": "Die {n}",
   "roll.submit_sum": "Confirm: rolled {sum}",
   "roll.pick_faces": "Mark every die",

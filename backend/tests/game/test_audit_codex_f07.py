@@ -67,6 +67,7 @@ def test_f07_fallen_hero_is_carried_and_revived_once_at_the_authorised_place():
     act = next(a for a in view["actions_by_hero"]["ann"]["characters"]["bob"] if a["type"] == "revive")
     assert abs(ann.pos.x - bob.pos.x) <= 1 and abs(ann.pos.y - bob.pos.y) <= 1, (ann.pos, bob.pos)
     assert act["available"] is True, act
+    assert act["check"] == {"stat": "intellect", "difficulty": "hard"}       # the one attempt is named before the tap
     ctx.rng.push(6, 6)
     pt, out = must(pt, ctx, {"type": "revive", "hero": "ann", "target": "bob"})
     assert pt.characters["bob"].alive and pt.characters["bob"].revive_left == 0

@@ -112,7 +112,9 @@ export interface SceneView {
 }
 
 export interface Pending { check: string; hero: string; kind: string; stat: string; target: number; modifier: number; dice: string; subject_name?: string | null }
-export interface MyPending { check: string; kind: string; stat: string; target: number; modifier: number; dice_count: number; dice_sides: number }
+export interface MyPending { check: string; kind: string; stat: string; target: number; modifier: number; dice_count: number; dice_sides: number
+  /** all ones fail whatever the sum: said beside the dice a player throws by hand (an older server sends none) */
+  ones_fail?: boolean }
 
 /** public/hero: {kind,id,awaiting,text?,text_id?,by?,to_scene_name?}; gm: the full pause incl. `data`. */
 export interface PauseView {
@@ -348,7 +350,9 @@ export interface TakeOption extends ActAvail { item: string; count: number }
 /** Where to go for a too-far target (server-chosen legal moves): `approach` — from there it is in reach this turn;
  *  `toward` — out of reach this turn, the step with the shortest remaining walk to it. */
 export interface Reach { approach?: [number, number]; toward?: [number, number] }
-export interface CharAction extends ActAvail, Reach { type: 'attack' | 'unarmed' | 'talk' | 'revive'; weapon?: string; range?: number; accuracy?: number }
+export interface CharAction extends ActAvail, Reach { type: 'attack' | 'unarmed' | 'talk' | 'revive'; weapon?: string; range?: number; accuracy?: number
+  /** revive: the check its one attempt depends on */
+  check?: { stat: string; difficulty: string } }
 export interface HeroActions {
   hero: string;
   blocked: string | null;

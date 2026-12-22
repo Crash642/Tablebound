@@ -72,12 +72,12 @@ class Game:
     """A playthrough driven by ordinary commands; keeps the whole log."""
 
     def __init__(self, version: CampaignVersion, heroes: list[dict], *, seed: int = 1, dice: list[int] | None = None,
-                 mode: str = "no_gm"):
+                 mode: str = "no_gm", dice_mode: str = "digital"):
         self.rng: Any = ScriptedRng(dice) if dice is not None else CounterRng()
         self.ctx = build_context(version, SYSTEM, rng=self.rng, installers=[install_all])
         self.pt = new_playthrough(self.ctx, "pt-x", mode, seed=seed)
         self.logs: list[Any] = []
-        self.do({"type": "start", "heroes": heroes, "dice_mode": "digital", "death_mode": "permadeath"})
+        self.do({"type": "start", "heroes": heroes, "dice_mode": dice_mode, "death_mode": "permadeath"})
 
     def try_(self, cmd: dict) -> Outcome:
         out = apply(self.pt, cmd, self.ctx)

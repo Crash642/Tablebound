@@ -37,7 +37,7 @@ Turn on local network access in the party setup. On the phone, scan the QR code,
 - **Turns.** Heroes act in the order fixed in the lobby, then the active enemies.
   - A hero moves and takes any number of simple actions: doors, items, talk.
   - A **check** (an attack, picking a lock, a risky answer) ends the turn whatever the result.
-- **Dice.** With digital dice the computer rolls. With physical dice the player enters the faces they rolled. Enemies and events always roll digitally.
+- **Dice.** A check is two six-sided dice plus the hero's bonus; the sum must reach the difficulty. Two ones always fail, even when the bonus would be enough; two sixes in a successful attack add 2 damage. With digital dice the computer rolls. With physical dice the player enters the faces they rolled. Enemies and events always roll digitally.
 - **Revival.** In «Ведьмы. Седьмая ложка», with revival enabled, the party carries fallen allies with attempts left to the courtyard well. Stand beside the body at the well and choose the call. A failed check also spends the attempt. The last living hero falling ends the game.
 - **Saving.** There is no autosave. Open the session menu (**Esc**) and choose **Save and finish**; continue later from the main menu, also with different phones. Progress after the last save is lost when you quit without saving.
 
