@@ -113,6 +113,7 @@ BLIND_TEXT = {
     # audit F08
     "enemy_out_of_reach": "An enemy is walled off: no hero can ever reach it and it can never reach a hero.",
     "enemy_out_of_reach_required": "The target of a required task is walled off: nobody can ever fight it.",
+    "container_never_opens": "A container nobody can ever open: what lies inside is out of reach.",
     "ending_needs_party_stats": "Every ending needs a hero with a higher characteristic than an allowed party may "
                                 "have: restrict the party or add another way.",
     "ending_needs_check": "Every way to an ending passes a risky check that a party can fail for good.",
@@ -653,21 +654,11 @@ def _area_checks(area, m: MapDef | None, sink: _Sink, sid: str, ref: str) -> Non
 def _obtainable_items(c: Campaign, maps: dict[str, MapDef], found: set[str], catalog: Catalog) -> set[str]:
     """Every item a hero of this campaign can ever come to hold: gifts (give_item, also from groups), pick-ups and
     container contents on its scenes (with fill groups), the lobby's starting kits, loot and encounter rewards."""
-    out: set[str] = set()
+    out = _unplaced_items(c, found, catalog, objects=True)
 
     def members(gid: str | None) -> list[str]:
         return catalog.group_members(gid) if gid and isinstance(catalog.defs.get(gid), GroupDef) else []
 
-    sources: list[Any] = [c.model_dump(mode="json")] + [catalog.defs[r].model_dump(mode="json") for r in sorted(found)
-                                                         if r in catalog.defs]
-    for data in sources:
-        items: list[str] = []
-        groups: list[str] = []
-        _find_ops(data, "give_item", "item", items)
-        _find_ops(data, "give_item", "group", groups)
-        out.update(items)
-        for g in groups:
-            out.update(members(g))
     for s in c.scenes:
         for p in effective_placements(s, maps.get(map_key(s.map_id, s.map_version))):
             d = catalog.defs.get(p.ref)
@@ -678,6 +669,32 @@ def _obtainable_items(c: Campaign, maps: dict[str, MapDef], found: set[str], cat
             out.update(p.contents)
             if isinstance(d, WorldObjectDef) and d.fill_group:
                 out.update(members(d.fill_group))
+    return out
+
+
+def _unplaced_items(c: Campaign, found: set[str], catalog: Catalog, *, objects: bool) -> set[str]:
+    """The part of ``_obtainable_items`` that does not lie on a map: gifts of triggers, answers, quests, events and
+    items, the lobby's starting kits, loot and encounter rewards. ``objects``: also what the actions of world
+    objects give (``_accessible_items`` judges those object by object)."""
+    out: set[str] = set()
+
+    def members(gid: str | None) -> list[str]:
+        return catalog.group_members(gid) if gid and isinstance(catalog.defs.get(gid), GroupDef) else []
+
+    sources: list[Any] = [c.model_dump(mode="json")]
+    for r in sorted(found):
+        d = catalog.defs.get(r)
+        if d is not None:
+            sources.append(d.model_dump(mode="json", exclude=None if objects or not isinstance(d, WorldObjectDef)
+                                        else {"interactions"}))
+    for data in sources:
+        items: list[str] = []
+        groups: list[str] = []
+        _find_ops(data, "give_item", "item", items)
+        _find_ops(data, "give_item", "group", groups)
+        out.update(items)
+        for g in groups:
+            out.update(members(g))
     classes, templates = party_defs(c, catalog)
     for r in [*classes, *templates]:
         d = catalog.defs.get(r)
@@ -689,6 +706,75 @@ def _obtainable_items(c: Campaign, maps: dict[str, MapDef], found: set[str], cat
         out.update(members(getattr(d, "loot_group", None)))
         out.update(members(getattr(d, "reward_group", None)))
     return out
+
+
+@dataclass
+class _Access:
+    """What the heroes can come to hold and where they can walk (E2), see ``_accessible_items``."""
+    items: set[str]
+    heroes: dict[str, set[Cell]]            # scene -> cells they can walk to from some point of its map
+    solid: dict[str, set[Cell]]             # scene -> cells of objects nobody can ever get out of the way
+    shut: list[tuple[str, str]]             # (scene, placement): a container nobody can ever open or empty
+
+
+def _placed_group(p: Any, d: WorldObjectDef, it: Any) -> str | None:
+    """engine._group_for: the placement override of unlock/open groups."""
+    if getattr(p, "open_group", None) and it.action in ("unlock", "open"):
+        if it.open_group is not None or not any(x.open_group for x in d.interactions):
+            return p.open_group
+    return it.open_group
+
+
+def _accessible_items(c: Campaign, maps: dict[str, MapDef], found: set[str], catalog: Catalog, adj: str) -> _Access:
+    """E2: what the heroes can come to hold, judged in order. A chest gives its contents only when a chain of
+    actions somebody can perform with what is already obtainable opens it, an action gives its gifts only when it can
+    be performed, and both only next to a cell the party can walk to from some point of the map. Grown until stable,
+    so two chests holding each other's key give nothing. What cannot be judged here (checks, stats, flags, quests,
+    in which order the scenes come) counts as possible: «not obtainable» is a proof, never a guess."""
+    from app.game import reach
+    items = _unplaced_items(c, found, catalog, objects=False)
+    placed: list[tuple[Any, MapDef | None, list[Any]]] = []
+    for s in c.scenes:
+        m = maps.get(map_key(s.map_id, s.map_version))
+        placed.append((s, m, [(p, catalog.defs[p.ref]) for p in effective_placements(s, m) if p.ref in catalog.defs]))
+
+    def can(p: Any, d: WorldObjectDef):
+        return lambda it: reach.interaction_possible(it, items, catalog, _placed_group(p, d, it))
+
+    while True:
+        before = len(items)
+        heroes: dict[str, set[Cell]] = {}
+        solid: dict[str, set[Cell]] = {}
+        shut: list[tuple[str, str]] = []
+        for s, m, eff in placed:
+            cells: set[Cell] | None = None              # None = no geometry to judge: everything is next to the party
+            if m is not None and m.grid is not None:
+                solid[s.id] = {(p.cell.x, p.cell.y) for p, d in eff if p.cell is not None
+                               and isinstance(d, WorldObjectDef) and not reach.may_stop_blocking(d, p.state, can(p, d))}
+                starts = [(pt.cell.x, pt.cell.y) for pt in m.points if pt.cell is not None]
+                cells = heroes[s.id] = reach.flood(m.grid.cols, m.grid.rows, m.blocked, adj, starts,
+                                                   solid[s.id].__contains__)
+            for p, d in eff:
+                cell = (p.cell.x, p.cell.y) if p.cell is not None else None
+                if cells and cell is not None and cell not in cells and not any(n in cells for n in neighbours(cell, adj)):
+                    continue
+                if d.kind in ITEM_KINDS or getattr(d, "portable", False):
+                    items.add(p.ref)
+                if not isinstance(d, WorldObjectDef):
+                    continue
+                states, doable = reach.outlook(d, p.state, can(p, d))
+                inside = set(p.contents)
+                if d.fill_group and isinstance(catalog.defs.get(d.fill_group), GroupDef):
+                    inside |= set(catalog.group_members(d.fill_group))
+                if inside:
+                    if reach.contents_open(d, False, states, doable):
+                        items |= inside
+                    else:
+                        shut.append((s.id, p.id))
+                for i in doable:
+                    items |= reach.gifts(catalog, d.interactions[i].ops)
+        if len(items) == before:
+            return _Access(items, heroes, solid, shut)
 
 
 def _removal_checks(c: Campaign, maps: dict[str, MapDef], found: set[str], catalog: Catalog, sink: _Sink) -> None:
@@ -2037,30 +2123,22 @@ def _out_of_reach_enemies(c: Campaign, maps: dict[str, MapDef], catalog: Catalog
             required_targets.add(q.objective.target)
     lost: dict[str, list[tuple[str, str]]] = {}
     reached: set[str] = set()
-    # F16: a blocker opens only with what the campaign can give at all (its key group, has_item, required tool)
-    have = _obtainable_items(c, maps, found, catalog)
-
-    def group_for(p, d, it):          # engine._group_for: the placement override of unlock/open groups
-        if getattr(p, "open_group", None) and it.action in ("unlock", "open"):
-            if it.open_group is not None or not any(x.open_group for x in d.interactions):
-                return p.open_group
-        return it.open_group
+    # F16/E2: a blocker opens only with what the heroes can really come to hold (its key group, has_item, required
+    # tool): a key inside a chest nobody can open is no key
+    access = _accessible_items(c, maps, found, catalog, adj)
+    for sid, pid in access.shut:
+        sink.add("warning", "container_never_opens",
+                 f"'{pid}' can never be opened: no key, tool or action the heroes can get opens it, so what lies "
+                 "inside is out of reach for good", sid, pid)
 
     for s in c.scenes:
         m = maps.get(map_key(s.map_id, s.map_version))
         if m is None or m.grid is None:
             continue
         eff = effective_placements(s, m)
-        solid = set()
-        for p in eff:
-            d = catalog.defs.get(p.ref)
-            if p.cell is not None and isinstance(d, WorldObjectDef) and not reach.may_stop_blocking(
-                    d, p.state, lambda it, p=p, d=d: reach.interaction_possible(it, have, catalog, group_for(p, d, it))):
-                solid.add((p.cell.x, p.cell.y))
-        starts = [(pt.cell.x, pt.cell.y) for pt in m.points if pt.cell is not None]
-        if not starts:
+        solid, heroes = access.solid[s.id], access.heroes[s.id]
+        if not heroes:
             continue                                    # no point to arrive at: reported by the structure checks
-        heroes = reach.flood(m.grid.cols, m.grid.rows, m.blocked, adj, starts, solid.__contains__)
         for p in eff:
             d = catalog.defs.get(p.ref)
             if p.cell is None or not isinstance(d, (EnemyDef, EncounterDef)):

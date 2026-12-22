@@ -1186,18 +1186,19 @@ def _in_reach(tx: Tx, foes: list[Character]) -> set[str]:
     cols, rows, adj = m.grid.cols, m.grid.rows, tx.adjacency()
     objs = [o for o in tx.scene_state().objects.values() if not o.removed and o.x is not None and o.y is not None]
     # F16: a blocker counts as passable only when the party can meet what opening it needs — with the items it
-    # holds or can pick up in the area it can walk to (grown until stable: a key behind a door it opens counts)
+    # holds or can get in the area it can walk to (grown until stable: a key behind a door it opens counts; E2: a
+    # key inside a chest counts once the chest can be opened, so a ring of locked chests gives nothing)
     items: set[str] = {r for h in heroes for r in _owned(h)}
     while True:
         solid: set[tuple[int, int]] = set()
         for obj in objs:
             d = cat.defs.get(obj.ref)
             if obj.kind == "world_object" and isinstance(d, WorldObjectDef) and not reach.may_stop_blocking(
-                    d, obj.state, lambda it, o=obj, d=d: reach.interaction_possible(it, items, cat, _group_for(o, d, it))):
+                    d, obj.state, _performable(tx, obj, d, items), _tried_out(tx, obj, d, items, heroes)):
                 solid.add((obj.x, obj.y))
         h_cells = reach.flood(cols, rows, m.blocked, adj, [h.pos.cell() for h in heroes],  # type: ignore[misc]
                               solid.__contains__)
-        near = _items_near(tx, objs, h_cells, adj)
+        near = _items_near(tx, objs, h_cells, adj, items, heroes)
         if near <= items:
             break
         items |= near
@@ -1223,10 +1224,46 @@ def _in_reach(tx: Tx, foes: list[Character]) -> set[str]:
     return out
 
 
-def _items_near(tx: Tx, objs: list[ObjectState], cells: set[tuple[int, int]], adj: str) -> set[str]:
-    """F16: what the party can pick up or take out of something in the area it walks (a loose item or a portable
-    object on a walkable cell, the contents of an object it can stand next to, the gifts of an interaction of such
-    an object not granted yet)."""
+def _performable(tx: Tx, obj: ObjectState, d: WorldObjectDef, items: set[str]) -> Callable[[Interaction], bool]:
+    """Whether an interaction of a placed object can be performed by somebody holding ``items``."""
+    from app.game import reach
+    return lambda it: reach.interaction_possible(it, items, tx.ctx.catalog, _group_for(obj, d, it),
+                                                 it.ops != [] and d.interactions.index(it) in obj.used_ops)
+
+
+def _tried_out(tx: Tx, obj: ObjectState, d: WorldObjectDef, items: set[str], heroes: list[Character]) -> frozenset[int]:
+    """E2/D34: the risky interactions every hero here has already failed with each suitable tool they carry or can
+    still pick up. Until the object changes, nobody may try them again: they no longer open anything."""
+    if not obj.attempts:
+        return frozenset()
+    cat = tx.ctx.catalog
+    owned = {r for h in heroes for r in _owned(h)}
+    out: set[int] = set()
+    for i, it in enumerate(d.interactions):
+        if it.check is None:
+            continue
+        gid = it.check.tool_group
+        tools = set(cat.group_members(gid)) if gid and gid in cat.defs else set()
+
+        def left(h: Character, i: int = i, it: Interaction = it, tools: set[str] = tools) -> bool:
+            mine = [t for t in _owned(h) if t in tools]
+            tries: list[str | None] = [*mine, *sorted((items - owned) & tools)]
+            if not mine and not it.check.tool_required:      # type: ignore[union-attr]
+                tries.append(None)
+            return any(h.id not in obj.attempts.get(attempt_key(i, t), []) for t in tries)
+
+        if not any(left(h) for h in heroes):
+            out.add(i)
+    return frozenset(out)
+
+
+def _items_near(tx: Tx, objs: list[ObjectState], cells: set[tuple[int, int]], adj: str, items: set[str],
+                heroes: list[Character]) -> set[str]:
+    """F16: what the party, holding ``items``, can pick up or take out of something in the area it walks: a loose
+    item or a portable object on a walkable cell, the contents of an object it can stand next to when a chain of
+    actions somebody can perform opens it (E2: what lies in a chest nobody can open is out of reach), the gifts of
+    such an action not granted yet."""
+    from app.game import reach
     cat = tx.ctx.catalog
     steps = ((0, 0), (0, -1), (1, 0), (0, 1), (-1, 0)) + (((1, -1), (1, 1), (-1, 1), (-1, -1)) if adj == "chebyshev" else ())
     out: set[str] = set()
@@ -1238,17 +1275,14 @@ def _items_near(tx: Tx, objs: list[ObjectState], cells: set[tuple[int, int]], ad
         if obj.kind == "loose" or (isinstance(d, WorldObjectDef) and d.portable):
             if c in cells or obj.kind != "loose":
                 out.add(obj.ref)
-        out.update(obj.contents)
         if isinstance(d, WorldObjectDef):
-            for idx, it in enumerate(d.interactions):
-                if idx in obj.used_ops:
-                    continue
-                for op in it.ops:
-                    if getattr(op, "op", None) == "give_item":
-                        if op.item:
-                            out.add(op.item)
-                        elif op.group and op.group in cat.defs:
-                            out.update(cat.group_members(op.group))
+            states, doable = reach.outlook(d, obj.state, _performable(tx, obj, d, items),
+                                           _tried_out(tx, obj, d, items, heroes))
+            if obj.contents and reach.contents_open(d, obj.opened, states, doable):
+                out.update(obj.contents)
+            for idx in doable:
+                if idx not in obj.used_ops:
+                    out.update(reach.gifts(cat, d.interactions[idx].ops))
     return out
 
 
@@ -1604,8 +1638,7 @@ def _select_interaction(tx: Tx, ch: Character, obj: ObjectState, d: WorldObjectD
             reason = reason or ("needs_tool", "you need a suitable tool")
             continue
         if it.check is not None:
-            tool = _held_from_group(tx, ch, it.check.tool_group) if it.check.tool_group else None
-            if ch.id in obj.attempts.get(attempt_key(i, tool), []):
+            if ch.id in obj.attempts.get(attempt_key(i, _tool_for(tx, ch, obj, i, it)), []):
                 reason = reason or ("already_tried", "you already tried this here")
                 continue
         return i, it
@@ -1641,12 +1674,10 @@ def _h_interact(tx: Tx, cmd: InteractCmd) -> None:
         return
     if it.check is not None:
         bonus = 0
-        tool = None
-        if it.check.tool_group:
-            tool = _held_from_group(tx, ch, it.check.tool_group)
-            if tool:
-                td = tx.ctx.catalog.get(tool)
-                bonus = td.bonus if isinstance(td, ToolDef) else 0
+        tool = _tool_for(tx, ch, obj, idx, it)
+        if tool:
+            td = tx.ctx.catalog.get(tool)
+            bonus = td.bonus if isinstance(td, ToolDef) else 0
         key = attempt_key(idx, tool)
         if ch.id in obj.attempts.get(key, []):
             raise EngineReject("already_tried", "you already tried this here; it needs another way, tool or hero")
@@ -1660,6 +1691,17 @@ def _h_interact(tx: Tx, cmd: InteractCmd) -> None:
                                {"object": obj.id, "interaction": idx, "scene": tx.pt.scene, "attempt": key})
         return
     _interaction_success(tx, ch, obj, d, it)
+
+
+def _tool_for(tx: Tx, ch: Character, obj: ObjectState, idx: int, it: Interaction) -> str | None:
+    """The tool this hero would use for a risky interaction: the first suitable one that has not failed here yet
+    (D34: «another tool» is another try, also when both are in the same pack), else the first one held."""
+    gid = it.check.tool_group if it.check is not None else None
+    if not gid:
+        return None
+    first = _held_from_group(tx, ch, gid)
+    members = set(tx.ctx.catalog.group_members(gid))
+    return next((t for t in _owned(ch) if t in members and ch.id not in obj.attempts.get(attempt_key(idx, t), [])), first)
 
 
 def _group_for(obj: ObjectState, d: WorldObjectDef, it: Interaction) -> str | None:

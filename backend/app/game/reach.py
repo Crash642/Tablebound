@@ -36,14 +36,42 @@ def _steps(adjacency: str) -> tuple[tuple[int, int], ...]:
     return _ORTHO + _DIAG if adjacency == "chebyshev" else _ORTHO
 
 
-def may_stop_blocking(d: WorldObjectDef, state: str | None, can: Callable[[Any], bool] | None = None) -> bool:
+def outlook(d: WorldObjectDef, state: str | None, can: Callable[[Any], bool],
+            tried: frozenset[int] = frozenset()) -> tuple[set[str], set[int]]:
+    """What can still happen to an object: (the states it can come to, the interactions that can be performed in one
+    of them, by index). ``can`` — whether an interaction's requirements can be met (F16). ``tried`` — the risky ones
+    nobody may try again while the object keeps its state (D34: a failed check is final for that hero and tool);
+    they count again as soon as the object can come to another state, because a change of state forgets them."""
+    cur = state or d.initial_state
+    acts = [(i, it) for i, it in enumerate(d.interactions) if can(it)]
+
+    def walk(skip: frozenset[int]) -> set[str]:
+        seen, todo = {cur}, [cur]
+        while todo:
+            st = todo.pop()
+            for i, it in acts:
+                if (i in skip or it.to_state is None or it.to_state in seen
+                        or (it.from_states and st not in it.from_states)):
+                    continue
+                seen.add(it.to_state)
+                todo.append(it.to_state)
+        return seen
+
+    states = walk(tried)
+    if tried and len(states) > 1:
+        tried, states = frozenset(), walk(frozenset())
+    return states, {i for i, it in acts if i not in tried and (not it.from_states or states & set(it.from_states))}
+
+
+def may_stop_blocking(d: WorldObjectDef, state: str | None, can: Callable[[Any], bool] | None = None,
+                      tried: frozenset[int] = frozenset()) -> bool:
     """True when the object does not block now or can be made not to block (it can be carried away, or a
     non-blocking state is reachable through its interactions).
 
     ``can`` (F16, re-audit of 5b9ff77): whether an interaction's requirements can be met (its key group, its
     ``has_item`` condition, a required tool). With it, only a chain of possible interactions from the CURRENT state
-    counts — a door only an absent key unlocks stays a wall. Without it, the older permissive rule (any interaction
-    to a non-blocking state)."""
+    counts (``outlook``) — a door only an absent key unlocks stays a wall. Without it, the older permissive rule
+    (any interaction to a non-blocking state)."""
     cur = state or d.initial_state
     if not d.blocks_movement.get(cur, False):
         return True
@@ -51,25 +79,42 @@ def may_stop_blocking(d: WorldObjectDef, state: str | None, can: Callable[[Any],
         return True
     if can is None:
         return any(it.to_state is not None and not d.blocks_movement.get(it.to_state, False) for it in d.interactions)
-    seen, todo = {cur}, [cur]
-    while todo:
-        st = todo.pop()
-        for it in d.interactions:
-            if (it.from_states and st not in it.from_states) or it.to_state is None or it.to_state in seen:
-                continue
-            if not can(it):
-                continue
-            if not d.blocks_movement.get(it.to_state, False):
-                return True
-            seen.add(it.to_state)
-            todo.append(it.to_state)
-    return False
+    return any(not d.blocks_movement.get(st, False) for st in outlook(d, state, can, tried)[0])
 
 
-def interaction_possible(it: Any, items: set[str], catalog: Catalog, group: str | None) -> bool:
+def contents_open(d: WorldObjectDef, opened: bool, states: set[str], doable: set[int]) -> bool:
+    """E2: can anybody ever get at what is inside? The engine's access rule (``engine._container_open``) judged for
+    every state the object can come to (``outlook``); a «take» somebody can perform empties it with the lid shut."""
+    if any(d.interactions[i].action == "take" for i in doable):
+        return True
+    for action in ("open", "search"):
+        acts = [(i, it) for i, it in enumerate(d.interactions) if it.action == action]
+        if not acts:
+            continue
+        goals = {it.to_state for _, it in acts if it.to_state}
+        if action == "open" and goals:
+            return bool(goals & states)
+        return opened or bool(goals & states) or any(i in doable for i, _ in acts)
+    return True
+
+
+def gifts(catalog: Catalog, ops: Iterable[Any]) -> set[str]:
+    """The items a list of ops can hand over (a group gift: any member)."""
+    out: set[str] = set()
+    for op in ops:
+        if getattr(op, "op", None) == "give_item":
+            if op.item:
+                out.add(op.item)
+            elif op.group and op.group in catalog.defs:
+                out.update(catalog.group_members(op.group))
+    return out
+
+
+def interaction_possible(it: Any, items: set[str], catalog: Catalog, group: str | None, granted: bool = False) -> bool:
     """F16: can an interaction be performed by someone holding ``items``? Its key group (``group``: the
-    placement override already resolved), its ``has_item`` / ``has_item_in_group`` condition and a required tool
-    must be covered; checks, stats, flags and quests count as possible (undecided facts)."""
+    placement override already resolved), its ``has_item`` / ``has_item_in_group`` condition, a required tool and
+    what it hands over (``remove_item``, unless its consequences were already ``granted``) must be covered;
+    checks, stats, flags and quests count as possible (undecided facts)."""
     def any_of(gid: str | None) -> bool:
         if not gid or not isinstance(catalog.defs.get(gid), GroupDef):
             return False
@@ -81,6 +126,8 @@ def interaction_possible(it: Any, items: set[str], catalog: Catalog, group: str 
     if c.has_item and c.has_item not in items:
         return False
     if c.has_item_in_group and not any_of(c.has_item_in_group):
+        return False
+    if not granted and any(getattr(op, "op", None) == "remove_item" and op.item not in items for op in it.ops):
         return False
     ck = it.check
     return not (ck is not None and ck.tool_required and ck.tool_group and not any_of(ck.tool_group))
