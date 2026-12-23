@@ -14,7 +14,8 @@ import { start } from './play';
  * the cards are edited and opened again → the bindings are still there → check, publication, a game on this computer →
  * the package by both ways (the workspace and «Экспорт данных»), with and without the confirmed right to the pictures →
  * import on ANOTHER computer (its own server, an empty data folder, the product without any test content), where the
- * draft is checked, published and played to the ending twice: once with the check passed and once with it failed.
+ * draft is checked, published and played twice, to either of its two endings: the way home with the check passed, the
+ * long working-off with it failed.
  */
 test.use({ actionTimeout: Number(process.env.E2E_ACTION_TIMEOUT) || 15_000 });   // a missing control fails with its name instead of hanging
 
@@ -143,7 +144,10 @@ async function play(page: Page, pid: string, dice: 'ok' | 'fail', tag: string): 
     await run({ type: 'dialogue_choose', hero: 'h1', option: 'o1' });
   } else await run({ type: 'dialogue_leave', hero: 'h1' });
   v = await player.settle();
-  const exit = v.exits[0];
+  // two passages leave from one place, each to its own ending: only the one the talk has opened lets the hero through
+  const open = (v.exits as unknown as { condition_met?: boolean }[]).map((e) => e.condition_met);
+  expect(open.filter(Boolean)).toHaveLength(1);
+  const exit = v.exits[open.indexOf(true)];
   await go(exit.x!, exit.y!, true);
   for (let i = 0; i < 3; i++) {
     r = await player.perform({ type: 'travel', hero: 'h1', transition: exit.transition }, await player.settle());
@@ -296,7 +300,7 @@ test('E3: a campaign from an empty card to the ending on another computer', asyn
     });
     await expect(page.getByTestId('quests')).toContainText(QUEST);
   });
-  await test.step('the ending, the passage to it, who may play', async () => {
+  await test.step('two endings, the passages to them, who may play', async () => {
     await page.getByTestId('ws-tab-scenes').click();
     await page.getByTestId('add-map').click();
     await page.getByTestId('add-map-row').filter({ hasText: YARD }).getByTestId('add-map-pick').click();
@@ -305,9 +309,24 @@ test('E3: a campaign from an empty card to the ending on another computer', asyn
     await page.getByTestId('scene-name').fill('Дорога домой');
     await page.getByTestId('scene-role').selectOption('terminal');
     await page.getByTestId('scene-outcome').selectOption('victory');
+    await page.getByTestId('add-map').click();
+    await page.getByTestId('add-map-row').filter({ hasText: YARD }).getByTestId('add-map-pick').click();
+    await expect(page.getByTestId('scene-item')).toHaveCount(3);
+    await expect(page).toHaveURL(/scene=scene3/);
+    await page.getByTestId('scene-name').fill('Долгая отработка');
+    await page.getByTestId('scene-role').selectOption('terminal');
+    await page.getByTestId('scene-outcome').selectOption('defeat');
     await page.getByTestId('scene-select').filter({ hasText: YARD }).click();
-    await page.getByTestId('add-transition').click();
-    await page.getByTestId('to-scene').selectOption({ label: 'Дорога домой' });
+    for (const [i, to, when] of [[0, 'Дорога домой', 'Флага нет'], [1, 'Долгая отработка', 'Флаг установлен']] as const) {
+      await page.getByTestId('add-transition').click();
+      const way = page.getByTestId('transition').nth(i);
+      await way.getByTestId('to-scene').selectOption({ label: to });
+      await way.locator('summary').click();
+      await way.getByRole('button', { name: /условие/i }).click();
+      await way.getByLabel(when, { exact: true }).fill('miller_angry');
+    }
+    await page.getByTestId('transition').first().scrollIntoViewIfNeeded();
+    await shot(page, '05-two-endings');
     await page.getByTestId('ws-tab-params').click();
     await page.getByTestId('party-classes').locator('select').selectOption('class.class.warrior');
     await page.getByTestId('max-heroes').fill('1');
@@ -421,7 +440,7 @@ test('E3: a campaign from an empty card to the ending on another computer', asyn
     for (const [dice, tag] of [['ok', '15-other-passed'], ['fail', '16-other-failed']] as const) {
       const pid = await start(far, CAMP, hero, dice === 'ok' ? 'Горпина' : 'Данило');
       const end = await play(far, pid, dice, tag);
-      expect(end.outcome).toBe('victory');
+      expect(end.outcome).toBe(dice === 'ok' ? 'victory' : 'defeat');
       expect((end as unknown as { me: { inventory: string[] } }).me.inventory, 'the reward of the quest').toContain('consumable.healing_potion.minor');
       await shot(far, `${tag}-3-ending`);
     }
