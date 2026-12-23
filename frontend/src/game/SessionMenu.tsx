@@ -44,8 +44,27 @@ export function SessionMenu({ pid, revision, onClose, children, correction }: { 
   const [confirmExit, setConfirmExit] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
   const first = useRef<HTMLButtonElement>(null);
-  useEffect(() => first.current?.focus(), []);
+  // like the windows of the main menu: Tab goes round the commands of the open menu, and the focus returns to where it was
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    first.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      const el = box.current;
+      if (e.key !== 'Tab' || !el) return;
+      const items = [...el.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled])')].filter((n) => n.offsetParent !== null);
+      const now = document.activeElement;
+      if (items.length === 0 || (el.contains(now) && now !== items[e.shiftKey ? 0 : items.length - 1])) return;
+      e.preventDefault();
+      items[e.shiftKey ? items.length - 1 : 0].focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      if (before?.isConnected) before.focus({ preventScroll: true });
+    };
+  }, []);
   useBack(confirmExit, () => setConfirmExit(false));
 
   const save = async () => {
@@ -78,7 +97,7 @@ export function SessionMenu({ pid, revision, onClose, children, correction }: { 
 
   return (
     <div className="g-modal-back" onClick={onClose}>
-      <div className="g-modal" role="dialog" aria-modal="true" aria-label={t('session.title')} onClick={(e) => e.stopPropagation()} data-testid="session-menu">
+      <div ref={box} className="g-modal" role="dialog" aria-modal="true" aria-label={t('session.title')} onClick={(e) => e.stopPropagation()} data-testid="session-menu">
         <h2>{t('session.title')}</h2>
         {!confirmExit ? (
           <div className="g-menu-buttons">

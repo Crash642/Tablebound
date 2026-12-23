@@ -378,6 +378,31 @@ test('S3: «Back» in a running game opens the way out and keeps everything, how
   expect((await viewOf(request, pid)).status).toBe('finished');
 });
 
+test('S3: the keyboard goes round the session menu and returns to where it was', async ({ page, request }) => {
+  const camp = await publishHall(request, 'keys', 1);
+  await startSolo(page, camp.id);
+  await page.getByTestId('open-menu').focus();
+  await page.keyboard.press('Escape');
+  const inside = () => page.evaluate(() => !!document.activeElement?.closest('[data-testid="session-menu"]'));
+  await expect(page.getByTestId('session-resume')).toBeFocused();
+  for (let i = 1; i <= 12; i++) {
+    await page.keyboard.press('Tab');
+    expect(await inside(), `Tab ${i}`).toBe(true);
+  }
+  await page.getByTestId('session-resume').focus();
+  await page.keyboard.press('Shift+Tab');
+  expect(await inside()).toBe(true);
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('session-resume')).toBeFocused();
+  await page.getByTestId('session-exit').press('Enter');              // the question replaces the commands under the keyboard
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('session-exit-confirm')).toBeFocused();
+  await page.getByTestId('session-exit-back').press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('session-menu')).toHaveCount(0);
+  await expect(page.getByTestId('open-menu')).toBeFocused();
+});
+
 test('S3: the cross of the program window asks while a party is running, and only then', async ({ page, request }) => {
   // the launcher's side of the bridge is Api.unsaved in desktop/launcher.py (backend/tests/test_launcher_unsaved.py)
   await page.addInitScript(() => {
