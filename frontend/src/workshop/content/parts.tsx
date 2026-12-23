@@ -13,7 +13,7 @@ import { SETTINGS } from '../campaigns/ParamsForm';
 import { StrList } from '../forms/fields';
 import { Field, Pill, tOr } from '../ui';
 import { featuresOf } from './features';
-import { linkCount, linkRolesOf } from './links';
+import { idleLink, linkCount, linkRolesOf } from './links';
 import { mediaCount } from './media';
 import type { Rec } from './model';
 import { propCount, propsOf } from './props';
@@ -28,7 +28,7 @@ export function sectionsOf(d: Rec): SectionId[] {
   if (propsOf(d).length) out.push('props');
   if (BALANCED_KINDS.includes(d.kind as Kind)) out.push('balance');
   out.push('media');
-  if (linkRolesOf(d).length) out.push('links');
+  if (linkRolesOf(d).length || idleLink(d)) out.push('links');
   out.push('tags');
   return out;
 }

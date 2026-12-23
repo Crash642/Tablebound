@@ -1,9 +1,10 @@
 /**
  * «Связи»: direct references of a definition to other library entities, as rows «Назначение → Цель» (the
- * reference layout). Each purpose is a real reference field of the kind (an enemy's abilities and loot group, a
- * class's starting kit, an NPC's dialogues...); targets are picked by their unique human name. Groups of opening
- * and filling of containers/doors are NOT here: they are properties of the object (fill group) and of its actions
- * (open group).
+ * reference layout). Each purpose is a real reference field of the kind (an enemy's abilities, a class's starting
+ * kit, an NPC's dialogues...); targets are picked by their unique human name. Groups of opening and filling of
+ * containers/doors are NOT here: they are properties of the object (fill group) and of its actions (open group).
+ * W15: an enemy's loot group and an encounter's reward group are not offered either: no rule of the game reads them.
+ * A card that has one keeps it through every edit and says plainly that it does nothing.
  */
 import { useState } from 'react';
 import type { Kind } from '../../api/types';
@@ -31,10 +32,19 @@ const LINKS: Partial<Record<Kind, LinkRole[]>> = {
   ],
   enemy: [
     { id: 'ability', path: 'body.abilities', kinds: ['ability'] },
-    { id: 'loot', path: 'loot_group', kinds: ['group'], purpose: 'loot', single: true },
   ],
-  encounter: [{ id: 'reward', path: 'reward_group', kinds: ['group'], purpose: 'reward', single: true }],
 };
+
+/** Reference fields of the format that the game never reads (W15): shown when filled, never offered. */
+const IDLE: Partial<Record<Kind, { id: 'loot' | 'reward'; path: string }>> = {
+  enemy: { id: 'loot', path: 'loot_group' },
+  encounter: { id: 'reward', path: 'reward_group' },
+};
+export function idleLink(d: Rec): { id: 'loot' | 'reward'; target: string } | null {
+  const f = IDLE[d.kind as Kind];
+  const v = f && getPath(d, f.path);
+  return f && typeof v === 'string' && v ? { id: f.id, target: v } : null;
+}
 
 export const linkRolesOf = (d: Rec) => (LINKS[d.kind as Kind] ?? []).filter((r) => !r.when || r.when(d));
 
@@ -60,12 +70,27 @@ function withoutRow(d: Rec, r: LinkRole, target: string): Rec {
   return setPath(d, r.path, ((getPath(d, r.path) as string[] | undefined) ?? []).filter((x) => x !== target));
 }
 
+/** W15: what the card carries and the game does not give; the record itself is left alone. */
+function IdleNote({ d }: { d: Rec }) {
+  const t = useT();
+  const idx = useLibraryIndex();
+  const idle = idleLink(d);
+  if (!idle) return null;
+  const name = idx.byId(idle.target)?.name ?? idle.target;
+  return (
+    <div className="notice" data-testid="idle-link" data-target={idle.target}>
+      <b>{t(`d4.link.idle.${idle.id}`, { name })}</b>
+      <div className="caption">{t('d4.link.idle.how')}</div>
+    </div>
+  );
+}
+
 export function LinksPart({ d, onChange }: { d: Rec; onChange: (d: Rec) => void }) {
   const t = useT();
   const idx = useLibraryIndex();
   const roles = linkRolesOf(d);
   const [pending, setPending] = useState<string[]>([]);   // new rows: a purpose without a target yet
-  if (!roles.length) return <p className="caption">{t('d4.link.none')}</p>;
+  if (!roles.length) return idleLink(d) ? <IdleNote d={d} /> : <p className="caption">{t('d4.link.none')}</p>;
   const rows = rowsOf(d);
   const role = (id: string) => roles.find((r) => r.id === id)!;
   const free = (r: LinkRole) => !r.single || !rows.some((x) => x.role === r.id);
@@ -73,6 +98,7 @@ export function LinksPart({ d, onChange }: { d: Rec; onChange: (d: Rec) => void 
   return (
     <div className="stack" data-testid="links">
       <p className="caption">{t('d4.link.lead')}</p>
+      <IdleNote d={d} />
       {rows.map((row) => (
         <div key={`${row.role}:${row.target}`} className="row" style={{ alignItems: 'flex-end' }} data-testid="link-row">
           <div style={{ width: 210, flex: 'none' }}>
