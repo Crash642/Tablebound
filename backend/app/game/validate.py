@@ -17,6 +17,10 @@ Two parts:
    that some condition reads as absent, completing a quest that a condition reads as active.
    Mutually exclusive states are never merged; when the state budget is exhausted the result is
    ``analysis_limit`` (WARNING), never a false OK.
+   A party can fail a risky check for good. More searches answer what then: one where nothing is gained by a check, and,
+   when a required quest or every ending is lost there, one where each check may end either way (``checks="either"``).
+   The story is refused only when some party is then left without any ending; an author's ending for those who failed is
+   a way on.
    Facts the analysis cannot decide (stat requirements, hidden placements, unresolved fill contents or
    group gifts, dialogue-sourced triggers, event/real-world objectives) are evaluated twice: pessimistic
    (unknown = no) and optimistic (unknown = yes). Reachable pessimistically -> OK; unreachable even
@@ -109,6 +113,8 @@ def lasting(c: "Condition") -> bool:
 
 
 MAX_STATES = 20_000
+FAILURE_STATES = 5_000                  # the search over both ends of every check multiplies the states: its own limit
+BLAME_STATES = 500                      # which lost task shuts the way out: a short look from where the party is stuck
 NOGRID: Cell = (-1, -1)
 
 
@@ -143,7 +149,13 @@ BLIND_TEXT = {
     "quest_never_activated": "A required task is never given.",
     "dialogue_node_unreachable": "A part of a conversation is never reached, so its answers cannot be chosen.",
     "dialogue_line_shuts_gain": "A later opening line of a conversation closes an answer that gives something.",
-    "analysis_limit": "Part of the campaign could not be fully checked automatically.",
+    "analysis_limit": "Part of the campaign could not be fully checked automatically: this is not a proven dead end.",
+    "failure_not_checked": "What awaits a party that fails a risky check could not be fully checked automatically: this is "
+                           "not a proven dead end.",
+    "quest_failure_has_ending": "A required task can be failed for good, but an ending can still be reached then.",
+    "quest_count_too_high": "A task asks for more visits, answers or objects than the story can count.",
+    "key_giver_gone": "A required item is given only by a character who leaves before anyone can talk to them.",
+    "npc_gone_on_entry": "A character with something to give leaves before anyone can talk to them.",
     # audit F08
     "enemy_out_of_reach": "An enemy is walled off: no hero can ever reach it and it can never reach a hero.",
     "enemy_out_of_reach_required": "The target of a required task is walled off: nobody can ever fight it.",
@@ -1134,10 +1146,13 @@ def _stat_floor(c: Campaign, catalog: Catalog, rs: rules_mod.Ruleset) -> dict[st
 class _Model:
     def __init__(self, c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules_mod.Ruleset, opt: bool,
                  *, prefer_keys: bool = False, checks_allowed_on: Iterable[tuple[str, str]] = (),
-                 stats_pessimistic: bool = False, checks_fail: bool = False):
+                 stats_pessimistic: bool = False, checks: str = "pass"):
         self.c, self.cat, self.rs, self.opt = c, catalog, rs, opt
-        # audit-2 P4: checks_fail — every risky check fails (a party may fail each one-try check for good)
-        self.checks_fail = checks_fail
+        # audit-2 P4: how a risky check ends. "pass" — as the party wants; "fail" — always badly (a party may fail each
+        # one-try check for good); "none" — nothing that needs a check is counted on, whichever way it ends; "either" —
+        # both ends are followed and neither can be counted on (W23)
+        self.checks = checks
+        self.alone = c.party.max_heroes == 1        # one hero, one try: a check that failed cannot succeed for a friend
         # audit-2 P4: a stat requirement is decided against the party the campaign allows. Every allowed hero has
         # at least stat_floor[s] at the start (custom heroes are always allowed: base_min, the class modifier,
         # never below 0); a requirement at or below it is always met. stats_pessimistic: any higher requirement
@@ -1154,7 +1169,7 @@ class _Model:
         self.unknown: set[str] = set()
         self._groups: dict[str, list[str]] = {}
         self._live_actions = {
-            d.id: [(n.id, o) for n in live_nodes(d) for o in n.options if o.ops]
+            d.id: [(n.id, o) for n in live_nodes(d) for o in n.options if o.ops or (o.check and o.fail_ops)]
             for d in self.cat.defs.values() if isinstance(d, DialogueDef)
         }
         self._lines = {d.id: opening_lines(d) for d in self.cat.defs.values() if isinstance(d, DialogueDef) and d.starts}
@@ -1195,12 +1210,100 @@ class _Model:
         for cond in self._all_conditions():
             if cond.quest_active:
                 self.neg_quests.add(cond.quest_active)
+        self.relevant_flags: set[str] = set()
         self.neg_flags = self._negative_flags()
+        self.wanted = self._wanted_items()
+        self.off, self.mute = self._gone_on_entry(maps)
+        self.count_cap = {q: cap for q in self.quests for cap in [self._count_limit(q)] if cap is not None}
         self.reveal_used: set[str] = set()
         # F03: hand-over choices (remove_item) met by their condition somewhere / also carrying what they take
         self.rm_cond: set[str] = set()
         self.rm_ok: set[str] = set()
         self._classify_hidden()
+
+    def _wanted_items(self) -> set[str]:
+        """Items something in the campaign asks for: a check that gives only other things changes no route."""
+        out: set[str] = set()
+        for cond in self._all_conditions():
+            out |= {cond.has_item} if cond.has_item else set()
+            out |= set(self.members(cond.has_item_in_group)) if cond.has_item_in_group else set()
+        for sm in self.scenes.values():
+            for o in sm.objs:
+                for it in getattr(o.d, "interactions", []):
+                    for g in (self.group_of(o, it), it.check.tool_group if it.check else None):
+                        out |= set(self.members(g)) if g else set()
+        for _, q in self.quests.values():
+            out |= ({q.objective.target} if q.objective.target else set()) | set(self.members(q.objective.group or ""))
+        out |= {op.item for _, ops, _ in self._sources() for op in ops if op.op == "remove_item"}
+        return out
+
+    def matters(self, ops) -> bool:
+        """Can these ops change where the party gets to?"""
+        return any(op.op in ("start_quest", "spawn_encounter", "reveal_area", "remove_item")
+                   or (op.op == "set_flag" and (not op.value or op.flag in self.relevant_flags or op.flag in self.neg_flags))
+                   or (op.op == "give_item" and bool(({op.item} if op.item else set(self.members(op.group or ""))) & self.wanted))
+                   for op in ops)
+
+    # -- characters who are never met ------------------------------------------------------
+    def _gone_on_entry(self, maps: dict[str, MapDef]) -> tuple[set[tuple[str, str]], set[tuple[str, str]]]:
+        """A09: characters an op ``npc_state`` takes away before anybody can speak to them: (not on the map, no talk).
+        Counted only when it is certain: the op runs without a condition on entering the character's own scene or the
+        first scene of the story, in a trigger that cannot be refused, and nothing in the campaign ever brings the
+        character back. Every other removal leaves a time to talk and is not held against the author."""
+        sure = {"npc_state", "set_flag", "narrate", "atmosphere", "start_quest", "give_item"}
+        people = {(sid, o.pid) for sid, sm in self.scenes.items() for o in sm.objs if isinstance(o.d, NpcDef)}
+
+        def meant(scene: str | None, npc: str, here: str | None) -> set[tuple[str, str]]:      # engine Tx.npc_scenes
+            if scene is not None or (here, npc) in people:
+                return {(scene or here, npc)} & people                                         # type: ignore[arg-type]
+            return {p for p in people if p[1] == npc}
+
+        leaves: dict[tuple[str, str], str] = {}
+        for sid, sm in self.scenes.items():
+            for t in sorted(sm.s.triggers, key=lambda t: (t.order, t.id)):
+                if t.source != "scene_enter" or t.condition != Condition() or any(op.op not in sure for op in t.ops):
+                    continue
+                for op in t.ops:
+                    if op.op == "npc_state":
+                        for p in meant(op.scene, op.npc, sid):
+                            if p[0] == sid or sid == self.c.start_scene:
+                                leaves[p] = op.state
+        if not any(st != "active" for st in leaves.values()):
+            return set(), set()
+        every: list[dict[str, Any]] = []
+        _find_op_dicts(self.c.model_dump(mode="json"), "npc_state", every)
+        for r in sorted(referenced_defs(self.c, maps, self.cat)[0]):
+            _find_op_dicts(self.cat.defs[r].model_dump(mode="json"), "npc_state", every)
+
+        def later(p: tuple[str, str], state: str) -> bool:
+            return any(op["npc"] == p[1] and op.get("scene") in (None, p[0]) and op["state"] == state for op in every)
+        mute = {p for p, st in leaves.items() if st != "active" and not later(p, "active")}
+        return {p for p in mute if leaves[p] == "gone" and not later(p, "silent")}, mute
+
+    def gifts(self, o: _Obj) -> list[Any]:
+        """What a character's answers can give or set (the ops that count for the story)."""
+        return [op for dl in getattr(o.d, "dialogues", []) for _, x in self._live_actions.get(dl, [])
+                for op in [*x.ops, *x.fail_ops] if op.op in ("give_item", "start_quest")
+                or (op.op == "set_flag" and op.flag in self.relevant_flags)]
+
+    # -- how far a goal can be counted -----------------------------------------------------
+    def _count_limit(self, qid: str) -> int | None:
+        """A14: the most a goal can ever count when the engine counts each thing once (``quests.progress`` keys: a place,
+        an object, an answer), if that is less than the goal asks for; None = no such limit."""
+        ob = self.quests[qid][1].objective
+        played = [sm for sm in self.scenes.values() if sm.s.outcome is None]        # nobody acts on a scene that ends the story
+        if ob.count <= 1 or ob.type not in ("visit", "interact", "dialogue"):
+            return None
+        if ob.type == "visit":
+            n = 1 if ob.area is None else (ob.area in self.scenes) + sum(
+                any(r.id == ob.area for r in (sm.m.regions if sm.m else [])) for sm in played)
+        elif ob.type == "interact":
+            targets = set(self.members(ob.group or "")) | {ob.target}
+            n = sum(1 for sm in played for o in sm.objs if isinstance(o.d, WorldObjectDef) and (o.ref in targets or o.pid in targets))
+        else:
+            dd = self.cat.defs.get(ob.target or "")
+            n = 1 if ob.flag else len({o.id for x in live_nodes(dd) for o in x.options}) if isinstance(dd, DialogueDef) else 0
+        return n if 1 <= n < ob.count else None              # nothing at all to count: «cannot be reached» says it
 
     # -- hidden placements -----------------------------------------------------------------
     def _classify_hidden(self) -> None:
@@ -1366,6 +1469,7 @@ class _Model:
                         if f and f not in relevant:
                             relevant.add(f)
                             grew = True
+        self.relevant_flags = relevant
 
         def gains(src) -> set | None:
             cond, ops, state = src
@@ -1480,8 +1584,8 @@ class _Model:
             return []
         if it.to_state is not None and it.to_state == cur:
             return []
-        if it.check is not None and (self.checks_fail or (self.prefer_keys and o.keyed
-                                                          and (o.sid, o.pid) not in self.checks_allowed_on)):
+        if it.check is not None and (self.checks in ("fail", "none") or (self.prefer_keys and o.keyed
+                                                               and (o.sid, o.pid) not in self.checks_allowed_on)):
             return []
         if not self.cond(it.condition, w):
             return []
@@ -1501,7 +1605,7 @@ class _Model:
         return held if it.consumes_key else [None]
 
     def accessible(self, o: _Obj, region: dict[str, set[Cell]], need: bool = False, w: "_W | None" = None) -> bool:
-        if o.sid not in region:
+        if o.sid not in region or (self.off and (o.sid, o.pid) in self.off):
             return False
         if o.hidden and (o.relevant or need) and not self.revealed(o, w):
             return False
@@ -1564,19 +1668,19 @@ class _Model:
         return any((op.op == "set_flag" and (not op.value or op.flag in self.neg_flags)) or op.op == "remove_item"
                    for op in ops)
 
-    def removable(self, label: str, ops, w: _W) -> bool:
+    def removable(self, label: str | None, ops, w: _W) -> bool:
         """F03 (engine: effects.plan_removals): every remove_item of the list is covered by what the party holds
-        (the search keeps one party inventory: who carries what is not modelled)."""
+        (the search keeps one party inventory: who carries what is not modelled). No label: nothing to tell the author."""
         need: dict[str, int] = {}
         for op in ops:
             if op.op == "remove_item":
                 need[op.item] = need.get(op.item, 0) + op.count
         if not need:
             return True
-        self.rm_cond.add(label)
+        self.rm_cond.update([label] if label else ())
         if any(w.inv.get(k, 0) < v for k, v in need.items()):
             return False
-        self.rm_ok.add(label)
+        self.rm_ok.update([label] if label else ())
         return True
 
     def apply_ops(self, ops, w: _W, sid: str | None = None) -> None:
@@ -1647,6 +1751,8 @@ class _Model:
     def objective_met(self, qid: str, w: _W, region: dict[str, set[Cell]]) -> bool:
         b, q = self.quests[qid]
         ob = q.objective
+        if qid in self.count_cap:
+            return False
         targets = set(self.members(ob.group)) if ob.group else set()
         if ob.target:
             targets.add(ob.target)
@@ -1720,29 +1826,58 @@ class _Model:
                             continue
                         for i, it in enumerate(o.d.interactions):
                             opts = self.options(o, it, w)
+                            if it.check is not None and self.checks == "either":
+                                if opts and self._useful(o, i, it, w) and (it.to_state or o.container or self.matters(it.ops)):
+                                    branches += [("try", ("interact", sid, o.pid, i, item), None) for item in opts]
+                                continue
                             if not opts or (opts == [None] and not self.nonmono(it.ops)) or not self._useful(o, i, it, w):
                                 continue
                             for item in opts:
                                 branches.append(("interact", sid, o.pid, i, item))
-                    if isinstance(o.d, NpcDef):
+                    if isinstance(o.d, NpcDef) and not (self.mute and (sid, o.pid) in self.mute):
                         for dl in o.d.dialogues:
                             dd = self.cat.defs.get(dl)
                             if not isinstance(dd, DialogueDef):
                                 continue
                             for node_id, op in self._live_actions[dl]:
                                 key = ("d", sid, o.pid, dl, node_id, op.id)
-                                if key in w.taken or not self.cond(op.condition, w) or not self.heard(dl, node_id, w):
+                                had = key in w.taken
+                                if op.check is None or (self.checks == "pass" and not op.fail_ops):
+                                    if had:
+                                        continue
+                                    lost = None
+                                else:
+                                    lost = ("f", *key[1:])      # the bad end of a risky answer: its own consequences
+                                    if had and lost in w.taken:
+                                        continue
+                                if not self.cond(op.condition, w) or not self.heard(dl, node_id, w):
                                     continue
-                                if not self.removable(f"{dl}:{op.id}", op.ops, w):
+                                if not had and not self.removable(f"{dl}:{op.id}", op.ops, w):
                                     continue
-                                if op.check is not None and self.checks_fail:
-                                    continue
-                                if self.nonmono(op.ops):
-                                    branches.append(("ops", key, tuple(op.ops)))
-                                    continue
-                                w.taken.add(key)
-                                self.apply_ops(op.ops, w, sid)
-                                changed = True
+                                ends = [(key, op.ops)]
+                                if lost is not None:
+                                    good, bad = [] if had else ends, []
+                                    if op.fail_ops and lost not in w.taken and self.removable(None, op.fail_ops, w):
+                                        bad = [(lost, op.fail_ops)]
+                                    if self.checks == "either":
+                                        two = [("ops", *x[0]) if x and self.matters(x[0][1]) else None for x in (good, bad)]
+                                        if any(two) and not had and lost not in w.taken:
+                                            branches.append(("try", *two))
+                                        continue
+                                    if self.checks == "pass" and self.alone and self.matters(op.fail_ops):
+                                        if not had and lost not in w.taken:     # one end or the other, never both
+                                            branches += [("ops", *x) for x in (*good, *bad)]
+                                        continue
+                                    ends = [*good, *bad] if self.checks == "pass" else bad if self.checks == "fail" else []
+                                for k, ops in ends:
+                                    if not ops:
+                                        continue
+                                    if self.nonmono(ops):
+                                        branches.append(("ops", k, ops))
+                                        continue
+                                    w.taken.add(k)
+                                    self.apply_ops(ops, w, sid)
+                                    changed = True
                 for t in sorted(sm.s.triggers, key=lambda t: (t.order, t.id)):
                     key = ("t", sid, t.id)
                     if key in w.taken or not self._trigger_source(t, sm, region, w) or not self.cond(t.condition, w):
@@ -1765,7 +1900,7 @@ class _Model:
             if changed:
                 use_checks = False
                 continue
-            if not use_checks:
+            if not use_checks and self.checks != "either":
                 use_checks = True
                 continue
             for t in self.c.transitions:
@@ -1908,7 +2043,9 @@ class _Model:
         return (sid, min(region[sid]))
 
 
-def _label(br: tuple) -> str:
+def _label(br: tuple, end: int | None = None) -> str:
+    if end is not None:
+        return f"{('pass', 'fail')[end]} {br[1][-1] if br[0] == 'ops' else br[2]}"
     return {"move": lambda: f"one-way transition {br[3]}", "interact": lambda: f"use {br[2]}" + (f" spending {br[4]}" if br[4] else ""),
             "ops": lambda: f"choose {br[1][-1]}", "quest": lambda: f"complete {br[1]}"}[br[0]]()
 
@@ -1929,10 +2066,14 @@ class _Result:
     met_ever: set = field(default_factory=set)
     reached: set = field(default_factory=set)         # accessible objects (sid, pid)
     scenes: set = field(default_factory=set)
+    stuck: list = field(default_factory=list)         # states no ending can be reached from, nearest to the start first
+    safe: bool = False                                # an ending can be reached from the start, however the checks end
 
 
-def _search(model: _Model, start: tuple, max_states: int, story: bool) -> _Result:
-    w0 = _W(_St(start, (), frozenset(), frozenset(), frozenset(), frozenset(), frozenset()))
+def _search(model: _Model, start: tuple, max_states: int, story: bool, first: _W | None = None) -> _Result:
+    """Every state a party can come to from the start (or from ``first``). With ``checks="either"`` a check is a move with
+    two ends nobody chooses: the party is safe there only when it is safe after both of them."""
+    w0 = first or _W(_St(start, (), frozenset(), frozenset(), frozenset(), frozenset(), frozenset()))
     for qid, (b, q) in model.quests.items():
         if q.activation == "initial":
             w0.qa.add(qid)
@@ -1941,24 +2082,32 @@ def _search(model: _Model, start: tuple, max_states: int, story: bool) -> _Resul
     parent: list[tuple[int, str] | None] = []
     terminal_flags: list[bool] = []
     edges: list[list[int]] = []
-    queue: deque[tuple[_W, tuple[int, str] | None]] = deque([(w0, None)])
+    tries: list[list[list[int | None]]] = []        # per state: [state after success, state after failure] of a check
+    states: list[_St] = []
+    queue: deque[tuple[_W, tuple[int, str] | None, tuple[int, int] | None]] = deque([(w0, None, None)])
+
+    def link(par: tuple[int, str] | None, end: tuple[int, int] | None, idx: int) -> None:
+        if par is not None and end is None:
+            edges[par[0]].append(idx)
+        elif par is not None and end is not None:
+            tries[par[0]][end[0]][end[1]] = idx
     while queue:
-        w, par = queue.popleft()
+        w, par, end = queue.popleft()
         region, branches = model.closure(w)
         st = w.freeze(model.anchor(region))
         if st in index:
-            if par is not None:
-                edges[par[0]].append(index[st])
+            link(par, end, index[st])
             continue
         if len(index) >= max_states:
             res.complete = False
             break
         idx = len(index)
         index[st] = idx
+        states.append(st)
         parent.append(par)
         edges.append([])
-        if par is not None:
-            edges[par[0]].append(idx)
+        tries.append([])
+        link(par, end, idx)
         term = any(model.scenes[sid].terminal for sid in region)
         terminal_flags.append(term)
         res.terminal |= term
@@ -1984,24 +2133,30 @@ def _search(model: _Model, start: tuple, max_states: int, story: bool) -> _Resul
                 else:
                     res.tfrontier.setdefault(t.id, st)
         for br in branches:
-            w2 = _W(st)
-            model.apply_branch(w2, br)
-            queue.append((w2, (idx, _label(br))))
+            ends = [(br, None)]
+            if br[0] == "try":
+                tries[idx].append([None, None])
+                ends = [(x, (len(tries[idx]) - 1, side)) for side, x in enumerate(br[1:]) if x is not None]
+            for x, end in ends:
+                w2 = _W(st)
+                model.apply_branch(w2, x)
+                queue.append((w2, (idx, _label(x, end[1] if end else None)), end))
     res.states = len(index)
     if story and res.complete:
         good = {i for i, t in enumerate(terminal_flags) if t}
         rev: dict[int, list[int]] = {}
         for a, outs in enumerate(edges):
-            for b in outs:
+            for b in [*outs, *(e for t in tries[a] if None not in t for e in t if e is not None)]:
                 rev.setdefault(b, []).append(a)
         q = deque(good)
         while q:
             x = q.popleft()
             for y in rev.get(x, []):
-                if y not in good:
+                if y not in good and (x in edges[y] or any(set(t) <= good for t in tries[y])):
                     good.add(y)
                     q.append(y)
         bad = [i for i in range(len(edges)) if i not in good]
+        res.stuck, res.safe = [states[i] for i in bad], 0 in good
         if bad and res.terminal:
             path: list[str] = []
             cur: int | None = bad[0]
@@ -2024,13 +2179,66 @@ def _needs_party_stats(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, r
     return r.complete and not goal(r) and bool(m.stat_needs)
 
 
-def _needs_check_success(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules_mod.Ruleset,
-                         start: tuple, max_states: int, story: bool, goal) -> bool:
-    """Audit-2 P4: True when the goal (proven reachable) is lost once every risky check fails. A check is one try
-    per hero under unchanged conditions (§3.1/D34), so a whole party can fail it for good: a soft lock."""
-    m = _Model(c, maps, catalog, rs, opt=False, checks_fail=True)
-    r = _search(m, start, max_states, story)
-    return r.complete and not goal(r)
+@dataclass
+class _Failure:
+    """What a party that fails risky checks is left with (a check is one try per hero under unchanged conditions,
+    §3.1/D34: a whole party can fail it for good)."""
+    unknown: bool = False                             # the search stopped at its limit: nothing is proven
+    ending: bool = True                               # an ending can be reached however the checks end
+    lost: dict = field(default_factory=dict)          # required quest that can be failed -> "ending" | "stuck" | "unknown"
+    path: str = ""                                    # how the party gets stuck
+
+
+def _failing_party(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules_mod.Ruleset, start: tuple,
+                   max_states: int, story: bool, proven: set[str]) -> _Failure:
+    """Audit-2 P4, W23. ``proven``: required quests that can be completed while the checks succeed. One that needs a check
+    is a dead end only when some party — whichever checks it passed before — is left without any ending. The endings
+    an author gives to those who failed are ways on like any other."""
+    m = _Model(c, maps, catalog, rs, opt=False, checks="none")
+    sure = _search(m, start, max_states, story)
+    if not sure.complete:
+        return _Failure(unknown=True)
+    risky = sorted(proven - sure.done)
+    lost = sure                                       # every check fails; the same search when no failure changes anything
+    if any(o.check and m.matters(o.fail_ops) for xs in m._live_actions.values() for _, o in xs):
+        lost = _search(_Model(c, maps, catalog, rs, opt=False, checks="fail"), start, max_states, story)
+    out = _Failure(unknown=not lost.complete, ending=sure.terminal or lost.terminal)
+    if not story or not (risky or out.ending and not sure.terminal):
+        out.lost = dict.fromkeys(risky, "stuck")
+        return out
+    limit = min(max_states, FAILURE_STATES)
+    stuck, path = lost.stuck, lost.softlock
+    if out.ending and (not stuck or not sure.terminal):
+        e = _search(_Model(c, maps, catalog, rs, opt=False, checks="either"), start, limit, story)
+        if e.complete:
+            out.ending = e.safe
+            stuck, path = (stuck, path) if stuck else (e.stuck, e.softlock)
+        else:
+            out.unknown = True
+    if out.ending and not stuck:
+        out.lost = dict.fromkeys(risky, "unknown" if out.unknown else "ending")
+        return out
+    # Somebody is stuck. The tasks to blame are those whose completion would have opened a way from there.
+    blamed: set[str] = set()
+    for st in stuck[:4]:
+        for q in risky:
+            if q not in blamed and q not in st.qd:
+                w = _W(st)
+                m.complete_quest(q, w)
+                if _search(m, start, BLAME_STATES, story, first=w).terminal:
+                    blamed.add(q)
+    level = "stuck"
+    if out.ending and m.unknown:
+        # an undecided fact (a characteristic every allowed party has at least that much of is decided) may still help
+        level = "unknown"
+        for ends in ("fail", "either"):
+            o = _search(_Model(c, maps, catalog, rs, opt=True, stats_pessimistic=True, checks=ends), start, limit, story)
+            if o.complete and o.stuck:
+                level = "stuck"
+                break
+    out.path = " -> ".join(path or [])
+    out.lost = {q: level if not blamed or q in blamed else "ending" if out.ending else "stuck" for q in risky}
+    return out
 
 
 def _reachability(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules_mod.Ruleset, sink: _Sink,
@@ -2055,11 +2263,20 @@ def _reachability(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: ru
     limit = not rp.complete or not ro.complete
     if limit:
         sink.add("warning", "analysis_limit",
-                 f"dependency search stopped at {max_states} states: reachability is NOT proven", None)
+                 f"could not be checked completely: the search stopped at {max_states} states, so reachability is NOT "
+                 "proven (and neither is any dead end) — play the story through yourself", None)
     for sid, sm in pess.scenes.items():
         if not sm.grid:
             sink.add("warning", "geometry_not_verified",
                      f"scene '{sm.s.name}' has no grid: reachability inside it is structural only", sid)
+    required = {qid for qid in rp.done if qid in pess.quests and not pess.quests[qid][1].optional}
+    failing = _failing_party(c, maps, catalog, rs, start, max_states, story, required) \
+        if rp.complete and (required or (story and rp.terminal)) else _Failure()
+    if failing.unknown or "unknown" in failing.lost.values():
+        sink.add("warning", "failure_not_checked",
+                 "could not be checked completely: what awaits a party that fails a risky check. This is not a proven dead "
+                 "end — play the story through with failed checks yourself", None,
+                 next((q for q in sorted(failing.lost) if failing.lost[q] == "unknown"), None))
     # endings
     proven_dead = False
     if story:
@@ -2081,11 +2298,11 @@ def _reachability(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: ru
         elif not limit:
             sink.add("warning", "analysis_limit", "an ending is reachable only under undecided conditions" + unknown_note,
                      c.start_scene)
-        if rp.terminal and rp.complete and _needs_check_success(c, maps, catalog, rs, start, max_states, story,
-                                                                lambda r: r.terminal):
+        if rp.terminal and not failing.ending:
             sink.add("error", "ending_needs_check",
-                     "every way to an ending passes a risky check; each hero has one try, so a party that fails it "
-                     "is stuck for good — add a key, a condition or another way", c.start_scene)
+                     "every way to an ending passes a risky check; each hero has one try, so a party for which it ends "
+                     "the other way is stuck for good — add a key, a condition, another way or an ending for those who failed",
+                     c.start_scene)
         if rp.softlock is not None and rp.terminal:
             how = " -> ".join(rp.softlock) or "the start"
             level = "error" if exact and rp.complete else "warning"
@@ -2135,6 +2352,13 @@ def _reachability(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: ru
                 sink.add("warning", "hidden_never_revealed",
                          f"'{o.d.name}' ({o.pid}) is hidden and nothing in the campaign reveals it (no reveal_area "
                          "covers its cell and it does not block the way): players can never find or use it", sid, o.pid)
+    # A09: somebody with a gift, a task or a story flag nobody can ever get from them (the reason of the errors, if any)
+    for sid, pid in sorted(pess.mute):
+        o = next(o for o in pess.scenes[sid].objs if o.pid == pid)
+        if pess.gifts(o):
+            sink.add("warning", "npc_gone_on_entry",
+                     f"'{o.d.name}' leaves or falls silent the moment the party enters and never comes back: nobody can "
+                     "talk to them, so what the conversation gives is lost — let the party talk first or bring them back", sid, pid)
     # 0.3.3 W08: a scene no play can enter. Another ending being reachable used to hide a forgotten one completely
     if story and not proven_dead and ro.complete:
         for s in c.scenes:
@@ -2152,13 +2376,25 @@ def _reachability(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: ru
     # quests
     for qid, (b, q) in pess.quests.items():
         mandatory = not q.optional
+        if qid in pess.count_cap:
+            most, ob = pess.count_cap[qid], q.objective
+            each = {"visit": "place (coming back does not count)", "interact": "object", "dialogue": "answer"}[ob.type]
+            sink.add("error" if mandatory else "warning", "quest_count_too_high",
+                     f"quest '{q.name}' asks for {ob.count}, but the game counts each {each} once: {most} at most, so the "
+                     f"quest can never be finished — set the number to {most} in the goal of the quest", b.scene, qid)
+            continue
         if qid in rp.done:
-            if mandatory and rp.complete and _needs_check_success(c, maps, catalog, rs, start, max_states, story,
-                                                                  lambda r, q=qid: q in r.done):
+            if failing.lost.get(qid) == "stuck":
                 sink.add("error", "quest_needs_check",
-                         f"quest '{q.name}' can be completed only after a risky check succeeds; a party that fails "
-                         "it is stuck for good — add another way", b.scene, qid)
+                         f"quest '{q.name}' depends on how a risky check ends; a party for which it ends the other way "
+                         "is stuck for good" + (f" (after: {failing.path})" if failing.path else "")
+                         + " — add another way to complete it or a way to an ending for those who failed", b.scene, qid)
                 continue
+            if failing.lost.get(qid) == "ending":
+                sink.add("warning", "quest_failure_has_ending",
+                         f"quest '{q.name}' can be failed for good: it depends on a risky check. An ending can still be reached "
+                         "then. If this is what you want, change nothing; if not, add another way to complete it",
+                         b.scene, qid)
             sink.add("ok", "quest_reachable", f"quest '{q.name}' can be completed after it is given", b.scene, qid)
             continue
         if qid in ro.done and mandatory and _needs_party_stats(c, maps, catalog, rs, start, max_states, story,
@@ -2192,6 +2428,20 @@ def _reachability(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: ru
         sink.add("ok", "dependency_search", f"dependency search complete: {rp.states} states, no undecided facts")
 
 
+def _gone_givers(model: _Model, items: set[str]) -> str | None:
+    """A09: the characters who give one of these items and are gone before anybody can speak to them, when nobody else on
+    the scenes gives it in a conversation; None = that is not the reason."""
+    givers = [o for sm in model.scenes.values() for o in sm.objs
+              if any(op.op == "give_item" and ({op.item} | set(model.members(op.group or ""))) & items for op in model.gifts(o))]
+    if not givers or any((o.sid, o.pid) not in model.mute for o in givers):
+        return None
+    return ", ".join(f"'{o.d.name}' in scene '{model.scenes[o.sid].s.name}'" for o in givers)
+
+
+GONE_ADVICE = ("leaves or falls silent the moment the party enters and never comes back: let the party talk first, bring the "
+               "character back or put another key on the way")
+
+
 def _diagnose_condition(model: _Model, t) -> tuple[str, str]:
     """Why a conditional transition the party reaches is never usable (reported only when no ending is reachable)."""
     cond = t.condition
@@ -2211,6 +2461,10 @@ def _diagnose_condition(model: _Model, t) -> tuple[str, str]:
             where = ", ".join(f"'{o.pid}' in scene '{o.sid}'" for o in sources)
             return "key_hidden", (f"{name} needs {', '.join(sorted(items))}, but every source of it is hidden and "
                                   f"nothing in the campaign reveals it ({where}): players can never pick it up")
+        gone = _gone_givers(model, items) if not sources and not gifts else None
+        if gone:
+            what = ", ".join(sorted(f"'{model.cat.defs[i].name}'" if i in model.cat.defs else i for i in items))
+            return "key_giver_gone", f"{name} needs {what}, but the only one who gives it, {gone}, {GONE_ADVICE}"
     return "transition_never_usable", f"{name}: its condition is never met while the party can reach it"
 
 
@@ -2228,6 +2482,9 @@ def _diagnose_door(model: _Model, door: _Obj, st: _St, res: _Result, maps) -> tu
                or any(op.op == "give_item" and op.item in members for it in getattr(o.d, "interactions", []) for op in it.ops)]
     trig = [t for sm in model.scenes.values() for t in sm.s.triggers
             if any(op.op == "give_item" and (op.item in members or op.group in groups) for op in t.ops)]
+    gone = _gone_givers(model, members) if not sources and not trig else None
+    if gone:
+        return "key_giver_gone", f"{name}: the only one who gives a key of {', '.join(groups)}, {gone}, {GONE_ADVICE}"
     if not sources and not trig:
         return "key_missing", f"{name}: no member of {', '.join(groups)} exists anywhere in the campaign"
     if not trig and all(o.hidden and o.reveal == "never" for o in sources):
