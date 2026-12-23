@@ -426,6 +426,7 @@
   .pp-phone .pp-dock[data-sheet='min'] > :not(.pp-sheet-handle) { display: none; }
 }
 .pp-sheet-handle, .pp .pp-sheet-handle { all: unset; align-self: center; display: grid; place-items: center; width: 96px; min-height: 40px; margin-bottom: -6px; cursor: pointer; flex: none; }
+.pp-phone .pp-dock[data-sheet='min'] > .pp-sheet-handle { margin-bottom: -8px; }      /* a finger's 40 px inside the folded sheet */
 .pp-sheet-handle > span { width: 40px; height: 5px; border-radius: 3px; background: var(--pp-line-strong, #5f7a72); }
 .pp-sheet-handle:focus-visible > span { outline: 2px solid var(--pp-focus, #e8b860); outline-offset: 3px; }
 @media (orientation: landscape) { .pp-phone .pp-main[data-tab='map'] > .pp-dock { max-height: 62%; } .pp-phone[data-dock='focus'] .pp-main[data-tab='map'] > .pp-dock { max-height: 80%; } }
