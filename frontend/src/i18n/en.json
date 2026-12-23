@@ -1082,6 +1082,7 @@
   "play.pause.transition": "Passage",
   "play.pause.dialogue": "Conversation",
   "play.pause.no_text": "Narration — the game is paused until it is acknowledged.",
+  "play.pause.dice": "The dice come first…",
   "play.pause.awaiting": "Waiting for: {who}",
   "play.pause.continue": "Continue",
   "play.pause.accept": "Agree",

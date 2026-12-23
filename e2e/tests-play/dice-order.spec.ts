@@ -15,7 +15,7 @@ import { publishCampaign, viewOf } from './helpers';
  */
 const P = '/api/v2/play';
 interface Entry { seq: number; kind: string; audience?: string; data: Record<string, unknown> }
-interface Frame { t: number; card: number | null; phase: string | null; lines: number[]; hp: number | null; text: boolean }
+interface Frame { t: number; card: number | null; phase: string | null; lines: number[]; hp: number | null; text: boolean; said: boolean }
 interface Shown { seq: number; from: number; landed: number; gone: number; times: number }
 
 async function game(request: APIRequestContext, tag: string, opts: { narrative?: boolean; death?: 'lenient' | 'permadeath'; thing?: string } = {}) {
@@ -61,7 +61,8 @@ async function film(page: Page, id: string) {
       const hp = /(\d+)\s*\//.exec(document.querySelector('[data-testid="hero-hp"]')?.textContent ?? '');
       const f = { card: card ? Number(card.dataset.seq) : null, phase: card?.dataset.phase ?? null,
         lines: [...document.querySelectorAll<HTMLElement>(`[data-testid="${testId}-past"]`)].map((e) => Number(e.dataset.seq)),
-        hp: hp ? Number(hp[1]) : null, text: !!document.querySelector(`[data-testid="${testId.replace(/-roll$/, '-event')}"]`) };
+        hp: hp ? Number(hp[1]) : null, text: !!document.querySelector(`[data-testid="${testId.replace(/-roll$/, '-event')}"]`),
+        said: !!document.querySelector('[data-testid="narrative-text"]') };
       const k = JSON.stringify(f);
       if (k !== last) { last = k; w.__film.push({ t: performance.timeOrigin + performance.now(), ...f }); }
       requestAnimationFrame(tick);
@@ -142,6 +143,9 @@ test('U3: a story text waits for the dice on the map; the player can answer it a
   expect(shown.map((s) => s.seq), 'no roll is lost to the text').toEqual(blow.checks);
   const text = fs.find((f) => f.text)!.t;
   for (const s of shown) expect(text - s.landed, `roll ${s.seq} could be read before the text`).toBeGreaterThan(1800);
+  // the same words in the panel beside the map: they may tell what the dice decided, so not before the last one has landed
+  const said = fs.find((f) => f.said)!.t;
+  for (const s of shown) expect(said, `the panel tells the story after roll ${s.seq} has landed`).toBeGreaterThanOrEqual(s.landed);
   expect(text - step.at, 'and the text does not wait long').toBeLessThan(6000);
 });
 

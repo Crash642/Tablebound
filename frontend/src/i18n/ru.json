@@ -1098,6 +1098,7 @@
   "play.pause.transition": "Переход",
   "play.pause.dialogue": "Разговор",
   "play.pause.no_text": "Повествование — игра на паузе до подтверждения.",
+  "play.pause.dice": "Сначала кубики…",
   "play.pause.awaiting": "Ждём: {who}",
   "play.pause.continue": "Продолжить",
   "play.pause.accept": "Согласиться",

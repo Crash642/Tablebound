@@ -12,8 +12,8 @@
  * - what the game has already left behind (a newer command, a newer round, a story text waiting) loses only its motion
  *   and its waiting, never its result: it is put up as a finished line, STEP_MS after the one before it;
  * - health and fallen figures follow the shown dice (`stagedView`): `cutOf` is the first check whose dice have not landed
- *   yet, and nothing after it is on the screen; the end of the game is told after the roll that decided it. Turns, rounds,
- *   pauses, answers and the buttons of a running game are never held back.
+ *   yet, and nothing after it is on the screen; the end of the game and the words of the story are told after the roll that
+ *   decided them. Turns, rounds, pauses, answers and the buttons of a running game are never held back.
  *
  * The page has one shared map, so there is one stage: `PublicRolls` drives it, the other parts only read it. On a page
  * without a shared map (a phone, the GM's screen) it is closed and everything behaves as if it did not exist.

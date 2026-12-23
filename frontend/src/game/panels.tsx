@@ -10,7 +10,7 @@ import { play } from './api';
 import { cellAt } from './Board';
 import { DefIcon } from './Icon';
 import { toMenu } from './leave';
-import { useAfterDice } from './rollStage';
+import { useAfterDice, useStageCut } from './rollStage';
 import type { DefInfo } from './names';
 import type { AbilityOption, ActAvail, CharView, DialogueOptionView, DialogueView, ExitView, GameView, LogEntry, MeView, ObjView, QuestView, Reach, ReviveState, UnmetReason } from './types';
 import { STAT_KEYS } from './types';
@@ -536,6 +536,8 @@ const focusQuietly = (el: HTMLButtonElement | null) => el?.focus({ preventScroll
 
 export function PausePanel({ view, heroIds, gm, cmd, logs, host, busy }: { view: GameView; heroIds: string[]; gm?: boolean; cmd: Cmd; logs: LogEntry[]; host?: boolean; busy?: boolean }) {
   const t = useT();
+  // U3: the words of the story tell what a roll decided, so they are read after its dice; the button does not wait
+  const dice = useStageCut(logs) !== Infinity;
   const p = view.pause;
   if (!p) return null;
   // a call to go on has only its own words: the last story text was read before and is not about the way ahead
@@ -567,8 +569,10 @@ export function PausePanel({ view, heroIds, gm, cmd, logs, host, busy }: { view:
           ? t('play.pause.proposed', { who: charName(view, p.by), name: p.to_scene_name ?? t('play.exit_unknown') })
           : t('play.pause.to_scene', { name: p.to_scene_name ?? t('play.exit_unknown') })}</p>
       )}
-      {p.audio?.startsWith('sp.v.') && <SpoonPicture view={view} audio={p.audio} speaker={text?.split(' — ')[0]} />}
-      {text ? <p className="narrative" data-testid="narrative-text">{text}</p> : p.kind !== 'transition' && <p className="muted">{t('play.pause.no_text')}</p>}
+      {dice && p.kind === 'narrative' ? <p className="muted" data-testid="pause-dice">{t('play.pause.dice')}</p> : <>
+        {p.audio?.startsWith('sp.v.') && <SpoonPicture view={view} audio={p.audio} speaker={text?.split(' — ')[0]} />}
+        {text ? <p className="narrative" data-testid="narrative-text">{text}</p> : p.kind !== 'transition' && <p className="muted">{t('play.pause.no_text')}</p>}
+      </>}
       {others.length > 0 && <div className="muted" data-testid="pause-awaiting">{t('play.pause.awaiting', { who: others.map((a) => (a === 'gm' ? t('play.gm') : charName(view, a))).join(', ') })}</div>}
       <div className="row">
         {canAck && <button className="primary" disabled={busy} onClick={() => void ack(true)} data-testid="pause-ack" ref={focusQuietly}>{p.kind === 'transition' ? t('play.pause.accept') : t('play.pause.continue')}</button>}
