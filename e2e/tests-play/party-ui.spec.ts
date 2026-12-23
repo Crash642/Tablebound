@@ -181,6 +181,60 @@ test('U3: on a phone the other side answers a risky line when the dice in hand h
   await Promise.all(phones.map((x) => x.ctx.close()));
 });
 
+test('U3: the last roll beside the shared map shows the dice of that very roll, one after another', async ({ page: pc, browser, request }) => {
+  test.setTimeout(150_000);
+  const camp = await publishCampaign(request, 'lastroll', { twoEnemies: true });
+  const { pid, phones } = await phoneGame(browser, pc, camp.id);
+  const keys: Record<string, string> = { h1: await tokenOf(phones[0].page), h2: await tokenOf(phones[1].page) };
+  type Entry = { seq: number; kind: string; data: { faces?: number[]; total?: number } };
+  const log: Entry[] = [];
+  const send = async (hero: string, type: string, payload: Record<string, unknown> = {}) => {
+    const headers = { Authorization: `Bearer ${keys[hero]}` };
+    const r = await request.post(`/api/v2/play/${pid}/commands`, { headers, data: { command_id: `${type}${Date.now()}${Math.random()}`.replace('.', '').slice(0, 60), type,
+      expected_revision: (await viewOf(request, pid, keys[hero])).revision, payload: { hero, ...payload } } });
+    const b = await r.json() as { status: string; log?: Entry[] };
+    expect(b.status, JSON.stringify(b)).toBe('committed');
+    log.push(...(b.log ?? []));
+  };
+  await pc.evaluate(() => {
+    const w = window as unknown as { __last: Record<string, string> };
+    w.__last = {};
+    const look = () => {
+      const c = document.querySelector<HTMLElement>('[data-testid="last-check"]');
+      if (c) w.__last[c.dataset.seq!] = `${[...c.querySelectorAll('[data-testid="roll-dice"] svg')].map((d) => d.getAttribute('aria-label')).join('+')}=${c.querySelector('[data-testid="roll-total"]')!.textContent}`;
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  const checks = () => log.filter((e) => e.kind === 'check');
+  const near = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  type V = { turn: { active: string }; legal_moves?: [number, number][]; heroes: { id: string; pos: { x: number; y: number } }[]; enemies: Foe[]; actions?: { characters?: Record<string, { type: string; available: boolean }[]> } };
+  for (let i = 0; i < 24 && checks().length < 5; i++) {
+    const hero = ((await viewOf(request, pid)).view as unknown as V).turn.active;
+    const look = async () => (await viewOf(request, pid, keys[hero])).view as unknown as V;
+    const strike = async (v: V) => {
+      const foe = v.enemies.find((e) => e.alive && (v.actions?.characters?.[e.id] ?? []).some((a) => a.type === 'attack' && a.available));
+      if (foe) await send(hero, 'attack', { target: foe.id });
+      return !!foe;
+    };
+    const v = await look(), at = v.heroes.find((h) => h.id === hero)!.pos, foe = v.enemies.find((e) => e.alive);
+    if (!foe || await strike(v)) continue;
+    const step = (v.legal_moves ?? []).map(([x, y]) => ({ x, y })).sort((a, b) => near(a, foe.pos) - near(b, foe.pos))[0];
+    if (step && near(step, foe.pos) < near(at, foe.pos)) { await send(hero, 'move', step); if (await strike(await look())) continue; }
+    if (((await viewOf(request, pid)).view as unknown as V).turn.active === hero) await send(hero, 'end_turn');
+  }
+  const rolls = checks();
+  expect(rolls.length, 'a series of rolls').toBeGreaterThanOrEqual(3);
+  await expect(pc.getByTestId('last-check')).toHaveAttribute('data-seq', String(rolls[rolls.length - 1].seq), { timeout: 40_000 });
+  const seen = await pc.evaluate(() => (window as unknown as { __last: Record<string, string> }).__last);
+  expect(Object.keys(seen).length, 'the card went along with the series').toBeGreaterThanOrEqual(2);
+  for (const [seq, shown] of Object.entries(seen)) {
+    const e = rolls.find((r) => String(r.seq) === seq)!;
+    expect(shown, `roll ${seq}`).toBe(`${e.data.faces!.join('+')}=${e.data.total}`);
+  }
+  await Promise.all(phones.map((x) => x.ctx.close()));
+});
+
 test('U1, U5, U6: two phones — one answers, the other listens without buttons; the listener folds the sheet and it stays folded', async ({ page: pc, browser, request }) => {
   test.setTimeout(120_000);
   const camp = await publishTalk(request, 'pair');

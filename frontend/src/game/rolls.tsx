@@ -66,9 +66,10 @@ function DiceRow({ faces, sides, tone, animate, onSettled }: { faces: number[]; 
     }, 95);
     return () => window.clearInterval(id);
   }, [animate, faces, sides]);
+  // at rest these are the faces of the roll the card stands at NOW: the card of the last roll goes from one to the next
   return (
     <span className="dice-row" data-testid="roll-dice" data-rolling={rolling ? '1' : '0'}>
-      {shown.map((v, i) => <Die key={i} value={v ?? 1} sides={sides} tone={rolling ? 'plain' : tone} rolling={rolling} />)}
+      {(rolling ? shown : faces).map((v, i) => <Die key={i} value={v ?? 1} sides={sides} tone={rolling ? 'plain' : tone} rolling={rolling} />)}
     </span>
   );
 }
