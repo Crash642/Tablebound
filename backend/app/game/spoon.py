@@ -12,6 +12,8 @@ CAMPAIGN = "witches_spoon"
 
 def scene_icon(flags: dict[str, bool], ref: str, original: str | None) -> str | None:
     # Only for contacts already visible in this viewer's scene. No concealed flags in the DTO.
+    if ref == "sp.npc.c1.fed" and flags.get("downbarrel"):
+        return "sp.art.pawn-fed"
     states = {
         "sp.npc.c3.box": ("spent", "opened"),
         "sp.npc.c8.gate": ("wheel", "turning"),
@@ -53,6 +55,9 @@ def actor_flag(tx: Tx, hero: Character | None, name: str) -> bool:
 
 
 def record_flag(tx: Tx, hero: Character | None, flag: str) -> None:
+    if flag == "sp_rollcall" and tx.pt.scene == "dawn":
+        # The party can lose a companion after the well. Count only those still missing.
+        tx.pt.flags["sp_missing"] = any(not h.alive for h in tx.pt.hero_chars())
     if flag == "fallen" and hero:
         tx.pt.world.setdefault("spoon", {})["injured"] = hero.id
     if flag == "stick":

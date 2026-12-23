@@ -1,4 +1,4 @@
-import { spoonMix } from './SpoonMix';
+import { spoonLine, spoonMix } from './SpoonMix';
 import { useEffect, useRef } from 'react';
 import { imageSrc } from './api';
 import { loadSoundSettings, playsHere, type SoundWindow } from './sfx';
@@ -109,7 +109,7 @@ export function useSpoonScore(view: GameView | null | undefined, where: SoundWin
   const scene = view?.started && (!view.outcome || view.pause) && view.scene?.image?.startsWith('sp.map.') ? view.scene : null;
   const dialog = view?.world?.dialogue;
   const line = view?.pause ? view.pause.audio : !dialog?.private ? dialog?.audio : null;
-  const key = line?.startsWith('sp.v.') ? line.slice(5) : '';
+  const key = spoonLine(line);
   const event = key ? (view?.pause?.id ?? dialog?.session + '/' + dialog?.step) + '/' + key : '';
   const id = view?.id ?? '';
   const [music, bed, cue] = spoonMix(view, key,

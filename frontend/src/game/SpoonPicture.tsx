@@ -1,3 +1,4 @@
+import { spoonLine } from './SpoonMix';
 import { useEffect, useState } from 'react';
 import { mediaObjectUrl } from './api';
 import type { GameView } from './types';
@@ -35,7 +36,7 @@ const moving: Record<string, string> = {
 export function SpoonPicture({ view, audio, speaker, icon }: {
   view: GameView; audio?: string | null; speaker?: string; icon?: string | null;
 }) {
-  const line = audio?.startsWith('sp.v.') ? audio.slice(5) : '';
+  const line = spoonLine(audio);
   const cast = speaker && portraitOf(speaker, !!view.scene?.map.endsWith('.n33'));
   const art = line === 'c9l1557' || line === 'c9l33hand' ? 'event_' + view.scene?.score
     : stills[line] ?? (line ? cast : undefined);

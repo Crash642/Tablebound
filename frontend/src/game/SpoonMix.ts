@@ -1,5 +1,10 @@
 import type { GameView } from './types';
 
+// Each new recording has its own media ID. Staging follows the line across takes.
+export function spoonLine(audio: unknown): string {
+  return typeof audio === 'string' && audio.startsWith('sp.v.') ? audio.slice(5).replace(/-r[a-f0-9]{7}$/, '') : '';
+}
+
 type Mix = [string | undefined, string | undefined, string | undefined];
 
 const cues: Record<string, string> = {
@@ -13,7 +18,7 @@ export function spoonMix(view: GameView | null | undefined, key: string,
                          music?: string, bed?: string, cue?: string): Mix {
   const scene = view?.scene;
   if (!scene?.map.endsWith('.n33') || !music) return [music, bed, cue];
-  const heard = (id: string) => view?.logs?.some(entry => entry.data.audio === 'sp.v.' + id);
+  const heard = (id: string) => view?.logs?.some(entry => spoonLine(entry.data.audio) === id);
   const headingHome = view?.quests?.some(q => q.id === 'sp.q.return' && q.status === 'active');
   const ceremony = scene.id === 'hill' && ((scene.score as string) === 'ritual' || heard('c6l1011')
     || /^c6l(10|11|33(?:rim|cost|stop|father|why|bargain|needle))/.test(key));
