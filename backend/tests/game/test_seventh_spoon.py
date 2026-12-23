@@ -89,7 +89,7 @@ def test_party_reaches_only_its_ending(version, route, size, mode, last):
     assert p.pt.outcome == "victory"
     assert p.pt.flags["burn"] and not p.owns("a", "sp.item.sleep")
     assert p.pt.flags["free"] and not p.logged("world_refused")
-    heard = [e.data.get("audio") for e in p.logged("narrative")]
+    heard = [(e.data.get("audio") or "").split("-r")[0] for e in p.logged("narrative")]
     assert heard.count("sp.v.c8l1543") == heard.count("sp.v.c8l33exit") == 1
     assert all("0" not in row for row in p.pt.scenes["dawn"].explored)
     assert ("sp.v.c9l33stay" in heard) == (route == FOREST)
@@ -194,8 +194,8 @@ def test_two_readers_and_one_revelation(version):
     p.walk(OPEN + FOREST + "pot:0 pot:2 girl:0 :14 :8")
     p.walk("dais:4", "b")
     assert p.pt.flags["assisted"] and p.pt.flags["reflected"]
-    p.walk("girl:6 court blade:6 cat:0 :5 well:3 :4 mill ring:0 ring:2")
-    audio = [e.data.get("audio") for e in p.logged("narrative")]
+    p.walk("girl:2 :6 court blade:6 cat:0 :5 well:3 :4 mill ring:0 ring:2")
+    audio = [(e.data.get("audio") or "").split("-r")[0] for e in p.logged("narrative")]
     assert audio.count("sp.v.c6l33read") == 1
     assert audio.index("sp.v.c8l1365") < audio.index("sp.v.c8l1367") < audio.index("sp.v.c8l33chain")
     assert not p.pt.flags.get("free")
@@ -223,7 +223,7 @@ def test_return_to_empty_table_and_missing_bride_survive_reload(version):
     p.pt = type(p.pt).model_validate_json(p.pt.model_dump_json())
     assert {n["id"] for n in hero_view(p.pt, p.ctx, "a")["npcs"]} == {"fair.table"}
     p.act("a", dict(type="dialogue_start", hero="a", npc="fair.table"))
-    assert p.dialogue()["render"]["audio"] == "sp.v.c1l33seated"
+    assert p.dialogue()["render"]["audio"].split("-r")[0] == "sp.v.c1l33seated"
     p.close_talk()
     p.walk("house stove:0 cellar:3")
     p.close_talk()
@@ -235,5 +235,61 @@ def test_return_to_empty_table_and_missing_bride_survive_reload(version):
     p.close_talk()
     p.pt = type(p.pt).model_validate_json(p.pt.model_dump_json())
     p.act("a", dict(type="dialogue_start", hero="a", npc="below.box"))
-    assert p.dialogue()["render"]["audio"] == "sp.v.c3l33empty"
+    assert p.dialogue()["render"]["audio"].split("-r")[0] == "sp.v.c3l33empty"
     assert [o["id"] for o in p.dialogue()["render"]["options"]] == ["leave_opened"]
+
+
+@pytest.mark.parametrize("size,reply", [(1, "4"), (2, "2"), (3, "3")])
+def test_wedding_guest_returns_after_the_embrace(version, size, reply):
+    p = Party(version, size, "solo" if size == 1 else "no_gm")
+    p.walk("fed:0")
+    assert "бочку" in p.dialogue()["render"]["text"]
+    assert {o["id"] for o in p.dialogue()["render"]["options"]} >= {"o2", "o3", "o4"}
+    p.close_talk()
+    p.pt = type(p.pt).model_validate_json(p.pt.model_dump_json())
+    assert hero_view(p.pt, p.ctx, "a")["names"]["sp.npc.c1.fed"]["icon"] == "sp.art.pawn-fed"
+    p.walk("fed:" + reply)
+    assert p.owns("a", "sp.item.bread") and p.pt.flags["invite"]
+    p.close_talk()
+    p.act("a", dict(type="dialogue_start", hero="a", npc=p.contact("fed").id))
+    assert p.dialogue()["node"] == "waiting"
+
+
+def test_barn_discovery_outlives_first_visitors_departure(version):
+    p = Party(version, 2, "no_gm")
+    p.walk("fed:0 :4", "b")
+    p.walk("hor:0 :2")
+    p.pt = type(p.pt).model_validate_json(p.pt.model_dump_json())
+    p.walk("hor:1", "b")
+    assert p.pt.flags["cow"] and not p.owns("b", "sp.item.bread")
+    assert "sp.item.bread" not in hero_view(p.pt, p.ctx, "a")["names"]
+
+
+@pytest.mark.parametrize("private", [True, False])
+def test_ritual_signature_must_be_read_aloud_to_count(version, private):
+    p = Party(version, 2, "no_gm")
+    p.walk(OPEN + FOREST.split("dais:")[0].replace("straw:1 watch:0", "straw:0 straw:3 watch:5")
+           + "six:1 :4 pot:0 pot:2 girl:0 :14 :8")
+    assert not p.pt.flags.get("law")
+    p.close_talk()
+    dais = p.contact("dais")
+    assert p.goto("b", dais.pos.cell(), near=True)
+    p.act("b", dict(type="dialogue_start", hero="b", npc=dais.id, private=private))
+    p.select("o4")
+    assert p.pt.flags["assisted"] and not p.pt.flags.get("sealshown")
+    p.close_talk()
+    p.pt = type(p.pt).model_validate_json(p.pt.model_dump_json())
+    p.walk("girl:2 :6 court blade:3")
+    assert p.pt.flags["sealshown"] and p.pt.flags["calm"]
+
+
+def test_dead_operator_cannot_hold_the_survivors_turn(version):
+    p = Party(version, 2, "no_gm")
+    p.walk(OPEN + FOREST + RITUAL + "road:0 well:3 :4 mill gate:2")
+    p.hero("a").hp = 1
+    p.walk("gate:3*")
+    assert not p.hero("a").alive and not p.dialogue() and not p.pt.pause
+    p.act("b", dict(type="end_turn", hero="b"))
+    p.walk("pool:13 gate:6 gate:5 pool:1 :9 dawn", "b")
+    assert p.pt.outcome == "victory" and p.pt.flags["sp_missing"]
+    assert not p.pt.flags.get("sacrifice")
