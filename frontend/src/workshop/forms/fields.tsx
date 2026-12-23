@@ -12,6 +12,7 @@ import {
 } from '../../api/types';
 import { useT } from '../../i18n';
 import { useLibraryIndex } from '../libraryIndex';
+import { AreaField } from '../maps/pickers';
 import { showToast } from '../ui';
 import { givesItem, newNodeId, newOptionId, withCheck, withCondition, withGive } from './dialogue';
 
@@ -170,7 +171,9 @@ export function OpsEditor({ value, onChange, testId }: { value: unknown; onChang
       {ops.map((o, i) => (
         <div key={keys[i]} className="op-row">
           <strong>{t(`op.${String(o.op)}`)}</strong>
-          {(OP_FIELDS[String(o.op)] ?? []).map((f) => (
+          {(OP_FIELDS[String(o.op)] ?? []).map((f) => (f.k === 'area' ? (
+            <AreaField key={f.name} value={String(o[f.name] ?? '')} label={t(`opf.${f.name}`)} onChange={(v) => setAt(i, { ...o, [f.name]: v })} />
+          ) : (
             <label key={f.name} className="inline">
               <span className="muted">{t(`opf.${f.name}`)}</span>
               {f.k === 'int' && <NumberField value={o[f.name] as number} min={f.min ?? 0} max={f.max ?? 50} onChange={(n) => setAt(i, { ...o, [f.name]: n })} label={t(`opf.${f.name}`)} />}
@@ -180,7 +183,7 @@ export function OpsEditor({ value, onChange, testId }: { value: unknown; onChang
               {f.k === 'bool' && <input type="checkbox" checked={o[f.name] !== false} onChange={(e) => setAt(i, { ...o, [f.name]: e.target.checked })} aria-label={t(`opf.${f.name}`)} />}
               {f.k === 'choice' && <EnumSelect list={f.choices ?? []} value={o[f.name] ?? f.choices?.[0]} labelOf={(v) => t(`opf.${f.name}.${v}`)} onChange={(x) => setAt(i, { ...o, [f.name]: x ?? f.choices?.[0] })} label={t(`opf.${f.name}`)} />}
             </label>
-          ))}
+          )))}
           <button className="chip-x" aria-label={t('common.remove')} onClick={() => { rk.drop('ops', i); onChange(ops.filter((_, j) => j !== i) as Op[]); }}>×</button>
           {o.op === 'npc_state' && <span className="caption">{t('ws.op.npc_state_hint')}</span>}
         </div>

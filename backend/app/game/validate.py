@@ -763,7 +763,7 @@ def _area_checks(area, m: MapDef | None, sink: _Sink, sid: str, ref: str) -> Non
 
 def _obtainable_items(c: Campaign, maps: dict[str, MapDef], found: set[str], catalog: Catalog) -> set[str]:
     """Every item a hero of this campaign can ever come to hold: gifts (give_item, also from groups), pick-ups and
-    container contents on its scenes (with fill groups), the lobby's starting kits, loot and encounter rewards."""
+    container contents on its scenes (with fill groups), the lobby's starting kits."""
     out = _unplaced_items(c, found, catalog, objects=True)
 
     def members(gid: str | None) -> list[str]:
@@ -784,8 +784,9 @@ def _obtainable_items(c: Campaign, maps: dict[str, MapDef], found: set[str], cat
 
 def _unplaced_items(c: Campaign, found: set[str], catalog: Catalog, *, objects: bool) -> set[str]:
     """The part of ``_obtainable_items`` that does not lie on a map: gifts of triggers, answers, quests, events and
-    items, the lobby's starting kits, loot and encounter rewards. ``objects``: also what the actions of world
-    objects give (``_accessible_items`` judges those object by object)."""
+    items, the lobby's starting kits. ``objects``: also what the actions of world objects give (``_accessible_items``
+    judges those object by object). An enemy's ``loot_group`` and an encounter's ``reward_group`` are not gifts: the
+    engine never reads them (W15), so a key that lies only there is a key nobody ever gets."""
     out: set[str] = set()
 
     def members(gid: str | None) -> list[str]:
@@ -811,11 +812,13 @@ def _unplaced_items(c: Campaign, found: set[str], catalog: Catalog, *, objects: 
         out.update(getattr(d, "starting_items", []) or [])
         out.update(getattr(d, "items", []) or [])
         out.update(getattr(d, "equipped", []) or [])
-    for r in sorted(found):
-        d = catalog.defs.get(r)
-        out.update(members(getattr(d, "loot_group", None)))
-        out.update(members(getattr(d, "reward_group", None)))
     return out
+
+
+def _idle_gifts(found: set[str], catalog: Catalog) -> set[str]:
+    """What lies in the ``loot_group`` of an enemy or the ``reward_group`` of an encounter: a promise nobody keeps (W15)."""
+    groups = {getattr(catalog.defs.get(r), k, None) for r in found for k in ("loot_group", "reward_group")}
+    return {i for g in groups if g and isinstance(catalog.defs.get(g), GroupDef) for i in catalog.group_members(g)}
 
 
 @dataclass
@@ -888,18 +891,21 @@ def _accessible_items(c: Campaign, maps: dict[str, MapDef], found: set[str], cat
 
 
 def _removal_checks(c: Campaign, maps: dict[str, MapDef], found: set[str], catalog: Catalog, sink: _Sink) -> None:
-    """F03: a ``remove_item`` (hand over) of something the campaign never lets a hero hold can never be offered."""
+    """F03: a ``remove_item`` (hand over) of something the campaign never lets a hero hold can never be offered. An
+    item that only an idle loot or reward group names is told as a warning: an older story that passed the check with
+    it can still be published, and whether its ending is lost the search for dead ends decides by itself."""
     sources: list[tuple[str | None, Any]] = [(None, c.model_dump(mode="json"))]
     sources += [(r, catalog.defs[r].model_dump(mode="json")) for r in sorted(found) if r in catalog.defs]
     wanted = [(ref, item) for ref, data in sources for item in _found_items(data, "remove_item")]
     if not wanted:
         return
     have = _obtainable_items(c, maps, found, catalog)
+    idle = _idle_gifts(found, catalog)
     for ref, item in sorted(set(wanted), key=lambda x: (x[0] or "", x[1])):
         d = catalog.defs.get(item)
         if d is None or item in have:
             continue
-        sink.add("error", "remove_item_never_obtainable",
+        sink.add("warning" if item in idle else "error", "remove_item_never_obtainable",
                  f"'{ref or c.name}' takes '{d.name}' ({item}) from a hero, but nothing in the campaign ever gives "
                  "it: the answer or action can never be offered", None, ref or item)
 

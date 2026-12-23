@@ -24,6 +24,7 @@ import type { Rec } from './model';
 import { NamePart, ReviewIssues, sectionsOf, SummaryCard, TagsPart, typeLine, type SectionId } from './parts';
 import { PropsPart } from './props';
 import { typeOf } from './taxonomy';
+import { AreaScope } from '../maps/pickers';
 
 export function EditCard({ id, justCreated }: { id: string; justCreated: boolean }) {
   const t = useT();
@@ -142,12 +143,12 @@ export function EditCard({ id, justCreated }: { id: string; justCreated: boolean
           <nav className="editsections" aria-label={t('d4.edit.jump')} data-testid="section-jumps">
             {sections.map((s) => <button key={s} type="button" onClick={() => jump(s)} data-testid={`jump-${s}`}>{t(`d4.step.${s}`)}</button>)}
           </nav>
-          {sections.map((s) => (
+          <AreaScope.Provider value={{ def: id }}>{sections.map((s) => (
             <details key={s} id={`sec-${s}`} className="form-group" open data-testid={`sec-${s}`}>
               <summary>{t(`d4.step.${s}`)}</summary>
               {body(s)}
             </details>
-          ))}
+          ))}</AreaScope.Provider>
         </div>
         <div className="stack sticky">
           <div className="card stack" data-testid="def-card">

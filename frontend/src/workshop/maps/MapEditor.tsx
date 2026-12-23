@@ -19,6 +19,7 @@ import {
   unplacedStory, type Impact, type UndoEntry,
 } from './destructive';
 import { useLibraryIndex } from '../libraryIndex';
+import { areaName, areasOf, areaTag, areaWhere, firstCell, newAreaId } from './areas';
 import { isUpload, Rights } from '../rights';
 import { leaveSaved, useWork } from '../session';
 import { SETTINGS } from '../campaigns/ParamsForm';
@@ -53,12 +54,13 @@ export function setCell(mask: string[], x: number, y: number, blocked: boolean):
 const inGrid = (g: Grid, c: Cell) => c.x >= 0 && c.y >= 0 && c.x < g.cols && c.y < g.rows;
 const idsOf = (m: MapDef) => [...(m.points ?? []).map((p) => p.id), ...(m.regions ?? []).map((r) => r.id), ...(m.objects ?? []).map((o) => o.id), ...(m.story_points ?? []).map((s) => s.id)];
 
-/** Paint one cell into the generation zone of `kind` (one region per zone kind; a cell belongs to one zone). */
-export function paintZone(m: MapDef, c: Cell, kind: ZoneKind): MapDef {
+/** Paint one cell into the generation zone of `kind` (one region per zone kind, but any number of event areas:
+ *  `areaId` says which; a cell belongs to one zone). */
+export function paintZone(m: MapDef, c: Cell, kind: ZoneKind, areaId?: string): MapDef {
   const regions = (m.regions ?? []).map((r) => ({ ...r, rects: cellsToRects(rectCells(r.rects).filter((q) => !sameCell(q, c))) }));
-  let target = regions.find((r) => zoneOf(r) === kind);
+  let target = regions.find((r) => (kind === 'area' && areaId ? r.id === areaId : zoneOf(r) === kind));
   if (!target) {
-    target = { id: localId(`zone-${kind}`, idsOf(m)), purpose: kind === 'area' ? 'area' : 'placement', rects: [], kinds: ZONE_PREFERS[kind], groups: [] } as Region;
+    target = { id: kind === 'area' && areaId ? areaId : localId(`zone-${kind}`, idsOf(m)), purpose: kind === 'area' ? 'area' : 'placement', rects: [], kinds: ZONE_PREFERS[kind], groups: [] } as Region;
     regions.push(target);
   }
   target.rects = cellsToRects([...rectCells(target.rects), c]);
@@ -78,6 +80,7 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
   const [tab, setTab] = useState<'layout' | 'details'>('layout');
   const [tool, setTool] = useState<Tool>('select');
   const [zone, setZone] = useState<ZoneKind>('chest');
+  const [areaId, setAreaId] = useState<string | null>(null);      // the event area being painted; null: the first one
   const [asset, setAsset] = useState<string>('');
   const [selected, setSelected] = useState<Cell | null>(null);
   const [storyId, setStoryId] = useState<string | null>(null);
@@ -236,7 +239,13 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
         update((m) => clearZone({ ...m, blocked: setCell(m.blocked ?? [], c.x, c.y, true) }, c));
         break;
       case 'unblock': update((m) => ({ ...m, blocked: setCell(m.blocked ?? [], c.x, c.y, false) })); break;
-      case 'zone': if (!blocked && !point) update((m) => paintZone(m, c, zone)); break;
+      case 'zone': {
+        if (blocked || point) break;
+        const into = areaId ?? areasOf(map)[0]?.id ?? newAreaId(map, !!id);
+        if (zone === 'area' && into !== areaId) setAreaId(into);
+        update((m) => paintZone(m, c, zone, into));
+        break;
+      }
       case 'clearzone': update((m) => clearZone(m, c)); break;
       case 'entry': case 'exit':
         if (blocked || occupied || point) { showToast(t('d4.map.cell_invalid'), 'err'); break; }
@@ -291,6 +300,9 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
   const obj = selected ? objects.find((o) => sameCell(o.cell, selected)) : undefined;
   const objItem = obj ? idx.byId(obj.ref) : undefined;
   const assetItem = asset ? idx.byId(asset) : undefined;
+  const areas = areasOf(map);
+  const area = areaId ?? areas[0]?.id ?? '';
+  const zoneHere = selected ? (map.regions ?? []).filter((r) => r.rects.some((q) => inRect(selected, q))) : [];
 
   return (
     <div className="page" data-testid="map-editor">
@@ -345,11 +357,11 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
             <div className="centercol">
               <ToolHelp symbol={symbol} title={toolLabel(tool)}>
                 <p>{tool === 'place' && assetItem ? t('d4.map.help.place_picked', { name: assetItem.name }) : t(`d4.map.help.${tool}`)}</p>
-                {tool === 'zone' && <Pill>{t('d4.map.zone_pill', { zone: t(`d4.map.zone.${zone}`) })}</Pill>}
+                {tool === 'zone' && <Pill>{t('d4.map.zone_pill', { zone: zone === 'area' && area ? areaName(t, area) : t(`d4.map.zone.${zone}`) })}</Pill>}
               </ToolHelp>
               <div className="mapframe fill">
                 {g
-                  ? <MapBoard map={map} selected={selected} onCell={onCell}
+                  ? <MapBoard map={map} selected={selected} onCell={onCell} tags={areas.map((r) => ({ cell: firstCell(r), text: areaTag(r.id) }))}
                       mode={tool === 'place' ? 'place-mode' : PAINT.includes(tool) ? 'paint-mode' : ''}
                       marks={objects.map((o) => ({ id: o.id, ref: o.ref, cell: o.cell ?? null, pinned: o.pinned, generated: GENERATED.test(o.id) }))}
                       story={story} />
@@ -373,6 +385,21 @@ export function MapEditor({ id, returnTo }: { id: string | null; returnTo: strin
                   </select>
                 </Field>
               )}
+              {tool === 'zone' && zone === 'area' && (
+                <Field label={t('d4.area.which')} help={t('d4.area.which_help')}>
+                  <select value={area} onChange={(e) => setAreaId(e.target.value === '+' ? newAreaId(map, !!id) : e.target.value)} data-testid="zone-area">
+                    {!areas.some((r) => r.id === area) && <option value={area}>{area ? t('d4.area.unpainted', { name: areaName(t, area) }) : t('d4.area.first')}</option>}
+                    {areas.map((r) => <option key={r.id} value={r.id}>{areaName(t, r.id)} · {areaWhere(t, r)}</option>)}
+                    {areas.length > 0 && <option value="+">+ {t('d4.area.new')}</option>}
+                  </select>
+                </Field>
+              )}
+              {(tool === 'select' || tool === 'zone') && zoneHere.map((r) => (
+                <div key={r.id} className="notice" data-testid="cell-zone">
+                  <b>{areaName(t, r.id)}</b> · {areaWhere(t, r)}
+                  <div className="caption">{t('d4.area.code')} <code>{r.id}</code></div>
+                </div>
+              ))}
               {tool === 'place' && (
                 <div className="stack">
                   <h3>{t('d4.map.place.step1')}</h3>

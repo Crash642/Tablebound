@@ -14,7 +14,7 @@ export function slug(text: string, max = 40): string {
   return s.slice(0, max).replace(/_+$/, '');
 }
 
-function rand(n = 4): string {
+export function rand(n = 4): string {
   const a = new Uint8Array(n);
   crypto.getRandomValues(a);
   return [...a].map((b) => (b % 36).toString(36)).join('');

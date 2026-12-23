@@ -77,9 +77,11 @@ export function glyphOfItem(it: LibraryItem | undefined): string {
 export const coord = (c: Cell) => `${c.x + 1}, ${c.y + 1}`;
 
 // ------------------------------------------------------------------ board
-export function MapBoard({ map, marks, story, selected, mode, onCell, testId = 'map-board' }: {
+export function MapBoard({ map, marks, story, selected, mode, onCell, testId = 'map-board', lit, tags }: {
   map: MapDef; marks: BoardMark[]; story: BoardStory[]; selected: Cell | null; mode: '' | 'place-mode' | 'paint-mode';
   onCell: (c: Cell, brush: boolean) => void; testId?: string;
+  /** Cells of the place being chosen (W21, W25) and the numbers of the zones, each on its first cell. */
+  lit?: Rect[]; tags?: { cell: Cell; text: string }[];
 }) {
   const t = useT();
   const idx = useLibraryIndex();
@@ -117,6 +119,8 @@ export function MapBoard({ map, marks, story, selected, mode, onCell, testId = '
     return out;
   }, [map.regions]);
 
+  const chosen = useMemo(() => new Set(rectCells(lit ?? []).map((c) => `${c.x},${c.y}`)), [lit]);
+
   const cells: ReactNode[] = [];
   for (let y = 0; y < g.rows; y++) {
     for (let x = 0; x < g.cols; x++) {
@@ -128,6 +132,8 @@ export function MapBoard({ map, marks, story, selected, mode, onCell, testId = '
       const sp = story.filter((s) => s.area.some((q) => inRect(c, q)));
       const spStart = sp.filter((s) => s.area[0] && s.area[0].x === x && s.area[0].y === y);
       const o = here[0];
+      const tag = tags?.find((z) => sameCell(z.cell, c));
+      const isLit = chosen.has(`${x},${y}`);
       const it = o ? idx.byId(o.ref) : undefined;
       let marker: ReactNode = null;
       if (pts[0]) marker = <span className={`marker ${pts[0].kind}`}>{pts[0].kind === 'entry' ? '⇥' : pts[0].kind === 'exit' ? '⇤' : '◎'}</span>;
@@ -138,13 +144,14 @@ export function MapBoard({ map, marks, story, selected, mode, onCell, testId = '
         .filter(Boolean).join(' · ');
       cells.push(
         <button key={`${x}-${y}`} type="button" data-x={x} data-y={y} data-testid="map-cell"
-          className={`cell${blocked ? ' blocked' : ''}${zone ? ` zone-${zone}` : ''}${sameCell(selected, c) ? ' selected' : ''}${sp.length ? ' point-mark' : ''}${o ? ' occupied' : ''}${pts.length ? ' reserved' : ''}`}
+          className={`cell${blocked ? ' blocked' : ''}${zone ? ` zone-${zone}` : ''}${sameCell(selected, c) ? ' selected' : ''}${sp.length ? ' point-mark' : ''}${o ? ' occupied' : ''}${pts.length ? ' reserved' : ''}${isLit ? ' lit' : ''}`}
           title={title} aria-label={t('d4.map.cell_label', { cell: coord(c) })}
           onPointerDown={(e) => { if (e.button !== 0) return; e.preventDefault(); painting.current = true; onCell(c, false); }}
           onPointerEnter={(e) => { if (painting.current && (e.buttons & 1)) onCell(c, true); }}
           onClick={(e) => { if (e.detail === 0) onCell(c, false); }}>
           {marker}
           {extra > 0 && <span className="extra">+{extra}</span>}
+          {tag && <span className="zonetag" data-testid="zone-tag">{tag.text}</span>}
           {o?.pinned && <span className="lock" title={t('d4.map.legend.pinned')}>◆</span>}
         </button>,
       );

@@ -57,6 +57,15 @@ describe('result beats', () => {
     expect(isMinor(found[0])).toBe(false);
   });
 
+  it('a lever that opened an area says so instead of «nothing new»; an area opened by itself makes no card (W21)', () => {
+    const lever = [L(1, 'area_revealed', { area: 'zone-area2' }), L(2, 'interacted', { hero: 'ann', action: 'use' }), L(3, 'area_revealed', { area: 'zone-area2' }),
+      L(4, 'interaction_result', { hero: 'ann', effects: ['area_revealed'], changed: [], nothing_visible: false })];
+    const [beat, ...more] = buildBeats(lever, 0, enemy);
+    expect(more).toEqual([]);
+    expect(beat.entries[0].kind).toBe('interacted');
+    expect(beatLines({ heroes: [], enemies: [], npcs: [], objects: [] } as unknown as GameView, beat, String, ((k: string) => k) as never).lines).toEqual(['log.area_revealed']);
+  });
+
   it('a beat with nothing to tell is not announced; «nothing new» after a search is', () => {
     const view = { heroes: [], enemies: [], npcs: [], names: {} } as unknown as GameView;
     const nameOf = (id: string) => ({ name: id });
