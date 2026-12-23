@@ -186,15 +186,33 @@ def _is_exit(o: DialogueOption) -> bool:
 
 
 def _further(tx: "Tx", session: dict[str, Any]) -> bool:
-    """U1: does the first node now hold anything this hero can still do (judged on the state as it is now)?"""
+    """U1: from the first node, can this hero still do anything or hear anything new (judged on the state as it is now)?
+    An answer that only leads on is worth staying for when it opens a line not heard in this talk or leads to such an
+    answer: a way that only goes round what was said and taken kept the window open for ever (A12)."""
     d = _ddef(tx, session["dialogue"])
     hero = tx.pt.characters[session["hero"]]
-    first = _start_node(tx, d, hero, session["private"])
-    start = next(n for n in d.nodes if n.id == first)
-    return any(not _is_exit(o) and _available(tx, o, hero) and not (o.ops and _option_done(tx, session, o))
-               and not (o.check is not None and _option_tried(tx, session, o, hero))
-               and _removal_unmet(tx, session, o, hero) is None
-               and (session["private"] or _secret_owner(tx, o) is None) for o in start.options)
+    nodes = {n.id: n for n in d.nodes}
+    heard = {session["node"], *session.get("heard", ())}
+    ways, passed = [_start_node(tx, d, hero, session["private"])], set()
+    while ways:
+        nid = ways.pop()
+        if nid in passed:
+            continue
+        passed.add(nid)
+        for o in nodes[nid].options:
+            if (_is_exit(o) or not _available(tx, o, hero) or _removal_unmet(tx, session, o, hero) is not None
+                    or not (session["private"] or _secret_owner(tx, o) is None)):
+                continue
+            if o.check is not None:
+                if not _option_tried(tx, session, o, hero):
+                    return True
+            elif o.ops and not _option_done(tx, session, o):
+                return True
+            elif o.next is not None:
+                if o.next not in heard:
+                    return True
+                ways.append(o.next)
+    return False
 
 
 def _may_go_on(tx: "Tx", session: dict[str, Any]) -> bool:
@@ -222,6 +240,8 @@ def _go_on(tx: "Tx", session: dict[str, Any]) -> None:
 def _render(tx: "Tx", session: dict[str, Any]) -> None:
     d = _ddef(tx, session["dialogue"])
     node = next(n for n in d.nodes if n.id == session["node"])
+    if node.id not in session.setdefault("heard", []):
+        session["heard"].append(node.id)
     hero = tx.pt.characters[session["hero"]]
     t = tx.pt.turn
 
@@ -490,6 +510,20 @@ def _h_leave(tx: "Tx", cmd: DialogueLeaveCmd) -> None:
             or (a.role == "gm" and is_gm(tx) and not session["private"])):
         raise EngineReject("forbidden", "only the speaking hero's player can leave this conversation")
     _end(tx, session, "left")
+
+
+def close_fallen(tx: "Tx") -> None:
+    """A13: the speaking hero has fallen — by an answer, by what it set off or by the GM's hand: nobody can answer any
+    more, so the talk ends at once and the others go on without the fallen player's phone. A line that nobody had time
+    to read goes to the same audience as a narration (a private one stays with its owner)."""
+    session = _st(tx)["active"] if "dialogue" in tx.pt.world else None
+    if session is None or session["awaiting_check"] or tx.pt.characters[session["hero"]].alive:
+        return
+    if any(e.kind == "dialogue_node" and e.data.get("session") == session["id"] for e in tx.logs):
+        r = session["render"]
+        tx.log("narrate", _aud(session), text_id=session["node"], text=r["text"], speaker=r["speaker"],
+               **({"audio": r["audio"]} if r.get("audio") and not session["private"] else {}))
+    _end(tx, session, "fallen")
 
 
 def _on_outcome(tx: "Tx", outcome: str, **_: Any) -> None:

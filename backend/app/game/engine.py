@@ -734,6 +734,17 @@ def apply(pt: Playthrough, cmd: Cmd | dict[str, Any], ctx: EngineContext) -> Out
     return Outcome(tx.pt, tx.logs, None)
 
 
+def settle_fallen_talk(pt: Playthrough, ctx: EngineContext) -> Playthrough:
+    """A save of an earlier build may hold a conversation whose speaker has fallen: nobody else could close it. It ends
+    and the turn passes exactly as it does now at the moment of the fall; any other state is returned as it is."""
+    talk = dialogue_open(pt)
+    if pt.outcome is not None or not talk or talk["awaiting_check"] or pt.characters[talk["hero"]].alive:
+        return pt
+    tx = Tx(pt.model_copy(deep=True), ctx)
+    _finish(tx)
+    return tx.pt
+
+
 # ====================================================================== gate & dispatch
 
 GM_COMMANDS = ("gm_set_enemy_control", "enemy_act")
@@ -788,7 +799,9 @@ def _finish(tx: Tx) -> None:
     pt = tx.pt
     if not pt.started or pt.outcome is not None:
         return
+    from app.game.dialogue import close_fallen
     _refresh_combat(tx)
+    close_fallen(tx)
     act = tx.pt.characters.get(pt.turn.active or "")
     if act is not None and not act.alive and pt.pending is None:
         tx.end_turn_requested = True

@@ -12,7 +12,8 @@ from __future__ import annotations
 import functools
 
 from app.game import builtin_campaigns as bc
-from app.game.views import hero_view
+from app.game.engine import Actor
+from app.game.views import hero_view, public_view
 
 from .campaign_driver import Driver, template_hero
 from .world_factory import hero, make_world, must, npc, refuse, scene, start
@@ -141,13 +142,139 @@ def under_the_birch(*heroes: str):
 
 
 def test_a_hero_fallen_by_an_answer_is_not_asked_to_answer_on():
+    """The survivor goes on at once, without a touch on the fallen player's phone, and the last words stay readable."""
     pt, ctx = under_the_birch("ann", "bob")
+    assert pt.world["dialogue"]["active"] is None and pt.turn.active == "bob" and pt.outcome is None
+    for v in (hero_view(pt, ctx, "ann"), hero_view(pt, ctx, "bob"), public_view(pt, ctx)):
+        assert v["world"]["dialogue"] is None and "dialogue_busy" not in v["world"]
+        assert [e["data"]["text"] for e in v["chronicle"] if e["kind"] == "narrate"] == ["It strikes."]
+    refuse(pt, ctx, {"type": "dialogue_choose", "session": "dlg-1", "step": 1, "option": "on"}, "stale_choice")
+    refuse(pt, ctx, {"type": "dialogue_choose", "session": "dlg-1", "step": 0, "option": "under"}, "stale_choice")
+    must(pt, ctx, {"type": "end_turn", "hero": "bob"}, actor=Actor.player("bob"))
+
+
+def birch_world(**kw):
+    return make_world([scene(placements=[{"id": "b", "ref": "npc.birch", "cell": {"x": 2, "y": 2}}], **kw)],
+                      extra_defs=[BIRCH, npc("npc.birch", ["dlg.birch"]), STORM])
+
+
+STORM = {"id": "ev.storm", "kind": "event", "name": "Storm", "category": "negative", "impact": 1.0, "scope": "any",
+         "ops": [{"op": "damage", "amount": 50, "target": "self"}], "repeatable": True, "contexts": []}
+
+
+def test_the_last_words_of_a_private_talk_stay_with_its_owner():
+    v = birch_world()
+    pt, ctx, _ = start(v, [hero("ann"), hero("bob")])
+    ann = Actor.player("ann")
+    pt, _ = must(pt, ctx, {"type": "dialogue_start", "hero": "ann", "npc": "s1.b", "private": True}, actor=ann)
+    pt, out = must(pt, ctx, {"type": "dialogue_choose", "session": "dlg-1", "step": 0, "option": "under"}, actor=ann)
+    assert pt.world["dialogue"]["active"] is None and pt.turn.active == "bob"
+    assert [e.audience for e in out.logs if e.kind == "narrate"] == ["hero:ann"]
+    for v in (hero_view(pt, ctx, "bob"), public_view(pt, ctx)):
+        assert "It strikes." not in str(v) and "birch" not in str(v["chronicle"]).lower()
+        assert v["world"]["dialogue"] is None and "dialogue_busy" not in v["world"]
+    assert "It strikes." in str(hero_view(pt, ctx, "ann")["chronicle"])
+
+
+def test_a_hero_struck_in_the_middle_of_an_open_talk_does_not_hold_the_others():
+    """What an answer set off (a trigger of the scene) strikes after the next line has opened."""
+    v = birch_world(triggers=[{"id": "t", "source": "flag", "condition": {"flag": "on"},
+                               "ops": [{"op": "damage", "amount": 50, "target": "self"}]}])
+    v = v.model_copy(update={"defs": v.defs | {"dlg.birch": BIRCH | {"nodes": [
+        {"id": "s", "speaker": "Birch", "text": "Pull?", "options": [
+            {"id": "pull", "text": "Pull", "ops": [{"op": "set_flag", "flag": "on"}], "next": "fell"}, {"id": "leave", "text": "Leave"}]},
+        {"id": "fell", "speaker": "Birch", "text": "Something rumbles.", "options": [{"id": "bye", "text": "Leave"}]}]}}})
+    pt, ctx, _ = start(type(v).model_validate(v.model_dump()), [hero("ann"), hero("bob")])
+    pt, _ = must(pt, ctx, {"type": "dialogue_start", "hero": "ann", "npc": "s1.b"})
+    pt, out = must(pt, ctx, {"type": "dialogue_choose", "session": "dlg-1", "step": 0, "option": "pull"})
+    fallen = [h for h in ("ann", "bob") if not pt.characters[h].alive]
+    assert fallen == ["ann"]
+    assert pt.world["dialogue"]["active"] is None and pt.turn.active == "bob"
+    assert [e.data["text"] for e in out.logs if e.kind == "narrate"] == ["Something rumbles."]
+
+
+def test_the_choice_of_a_living_speaker_stays_open_when_a_companion_falls():
+    v = birch_world()
+    pt, ctx, _ = start(v, [hero("ann"), hero("bob")])
+    pt, _ = must(pt, ctx, {"type": "dialogue_start", "hero": "ann", "npc": "s1.b"})
+    from app.game.effects import kill
+    from app.game.engine import Tx, _finish
+    tx = Tx(pt.model_copy(deep=True), ctx)
+    kill(tx, tx.pt.characters["bob"], None)
+    _finish(tx)
+    s = tx.pt.world["dialogue"]["active"]
+    assert s is not None and tx.pt.turn.active == "ann"
+    pt, _ = must(tx.pt, ctx, {"type": "dialogue_choose", "session": s["id"], "step": s["step"], "option": "leave"})
+    assert pt.world["dialogue"]["active"] is None and pt.turn.active == "ann"
+
+
+def test_an_event_the_game_master_lets_happen_ends_the_talk_of_the_fallen():
+    v = birch_world(event_pool={"id": "p", "events": ["ev.storm"], "frequency": "round"})
+    pt, ctx, _ = start(v, [hero("ann"), hero("bob")], mode="gm")
+    pt, _ = must(pt, ctx, {"type": "dialogue_start", "hero": "ann", "npc": "s1.b"})
+    pt, out = must(pt, ctx, {"type": "gm_trigger_event", "event": "ev.storm"}, actor=Actor("gm"))
+    assert [h for h in ("ann", "bob") if not pt.characters[h].alive] == ["ann"]
+    assert pt.world["dialogue"]["active"] is None and pt.turn.active == "bob"
+    assert not [e for e in out.logs if e.kind == "narrate"]        # that line had been on the screen: not said again
+
+
+def test_a_narration_does_not_wait_for_the_one_it_was_told_about():
+    """The narration opens (every living hero is awaited) and only then its listener is struck down."""
+    v = birch_world(narrative=[{"id": "n", "text_id": "tale", "area": [{"x": 2, "y": 3, "w": 1, "h": 1}]}])
+    pt, ctx, _ = start(v, [hero("ann"), hero("bob")])
+    from app.game.effects import kill
+    from app.game.engine import Tx
+    from app.game.narrative import _activate
+    tx = Tx(pt.model_copy(deep=True), ctx)
+    _activate(tx, "s1:n")
+    assert tx.pt.pause.awaiting == ["ann", "bob"]
+    kill(tx, tx.pt.characters["ann"], None)
+    assert tx.pt.pause.awaiting == ["bob"]
+    kill(tx, tx.pt.characters["bob"], None)
+    assert tx.pt.pause.awaiting == ["bob"]             # the last text of a lost game is still read and closed
+
+
+def talk_of(nodes, answers):
+    """One hero answers a keeper; the texts of the lines that followed and whether the talk is still open."""
+    d = {"id": "dlg.e", "kind": "dialogue", "name": "E", "universal": False, "start": "a", "nodes": nodes}
+    v = make_world([scene(placements=[{"id": "e", "ref": "npc.e", "cell": {"x": 2, "y": 2}}])],
+                   extra_defs=[d, npc("npc.e", ["dlg.e"])])
+    pt, ctx, _ = start(v, mode="solo")
+    pt, _ = must(pt, ctx, {"type": "dialogue_start", "hero": "ann", "npc": "s1.e"})
+    seen = []
+    for a in answers:
+        s = pt.world["dialogue"]["active"]
+        pt, _ = must(pt, ctx, {"type": "dialogue_choose", "session": s["id"], "step": s["step"], "option": a})
+        s = pt.world["dialogue"]["active"]
+        seen.append(s and s["node"])
+    return seen, pt
+
+
+def line(id_, *options):
+    return {"id": id_, "speaker": "E", "text": id_, "options": list(options)}
+
+
+ASK = {"id": "ask", "text": "Ask", "next": "b"}
+GIFT = {"id": "gift", "text": "Take", "ops": [{"op": "give_item", "item": "pot.heal"}]}
+
+
+def test_a_talk_ends_when_the_way_on_only_goes_round_what_was_taken():
+    """A12: «ask» → «take the gift» → the first line again, with nothing but «ask» left, for ever."""
+    seen, pt = talk_of([line("a", ASK, {"id": "bye", "text": "Leave"}), line("b", GIFT)], ["ask", "gift"])
+    assert seen == ["b", None] and pt.characters["ann"].inventory.count("pot.heal") == 1
+
+
+def test_a_talk_stays_open_while_a_line_was_not_heard():
+    news = {"id": "news", "text": "Any news?", "next": "c"}
+    seen, _ = talk_of([line("a", ASK, news, {"id": "bye", "text": "Leave"}), line("b", GIFT), line("c", {"id": "back", "text": "Back", "next": "a"})],
+                      ["ask", "gift", "news", "back"])
+    assert seen == ["b", "a", "c", "a"]
+
+
+def test_the_last_line_without_answers_stays_on_screen_until_it_is_left():
+    seen, pt = talk_of([line("a", ASK), line("b")], ["ask"])
     s = pt.world["dialogue"]["active"]
-    shown_now = {o["id"]: o for o in hero_view(pt, ctx, "ann")["world"]["dialogue"]["options"]}
-    assert not any(o["available"] for o in shown_now.values()) and shown_now["on"]["reason"] == {"code": "fallen"}
-    refuse(pt, ctx, {"type": "dialogue_choose", "session": s["id"], "step": s["step"], "option": "on"})
-    pt, _ = must(pt, ctx, {"type": "dialogue_leave", "session": s["id"]})
-    assert pt.turn.active == "bob" and pt.world["dialogue"]["active"] is None
+    assert seen == ["b"] and s["render"]["text"] == "b" and s["render"]["options"] == []
 
 
 def test_a_conversation_does_not_outlive_the_game():

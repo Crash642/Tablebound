@@ -241,6 +241,13 @@ class EngineAdapter:
     def init(self, version: dict, setup: dict, pid: str, mode: str, test: bool) -> dict:
         return _dump(game_engine.new_playthrough(self._context(version), pid, "test" if test else mode, new_seed(), test))
 
+    def settle(self, state: dict, version: dict) -> dict:
+        """What must be put right when a game is continued (the state itself when there is nothing)."""
+        talk = ((state.get("world") or {}).get("dialogue") or {}).get("active")
+        if not talk or ((state.get("characters") or {}).get(talk.get("hero")) or {}).get("alive", True):
+            return state
+        return _dump(game_engine.settle_fallen_talk(Playthrough.model_validate(state), self._context(version)))
+
     def view(self, state: dict, version: dict, audience: Audience) -> dict:
         pt = Playthrough.model_validate(state)
         ectx = self._context(version)
@@ -660,12 +667,15 @@ class Playthroughs:
             s = db.get(PlaythroughSaveRow, pid)
             if r.test or s is None:
                 raise NotFound("no_save", "У этого прохождения нет сохранения", id=pid)
+            saved = json.loads(s.state_json)
+            state = self.engine.settle(saved, self._version(db, r.campaign_id, r.campaign_version))
+            state_json = s.state_json if state is saved else json.dumps(state, ensure_ascii=False)
             if r.status == "active" and not discard_unsaved:
-                if r.state_json == s.state_json:
+                if r.state_json == state_json:
                     return self.info(r) | {"state": json.loads(r.state_json), "resumed": False}
                 raise Conflict("unsaved_progress", "Есть несохранённый прогресс; он будет потерян при продолжении "
                                                    "с сохранения", id=pid)
-            r.state_json = s.state_json
+            r.state_json = state_json
             r.revision = max(r.revision, s.revision) + 1   # clients holding older revisions are refused
             r.status, r.updated_at = "active", utcnow()
             db.commit()

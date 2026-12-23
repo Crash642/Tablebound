@@ -167,6 +167,14 @@ def _resolve(tx: "Tx", pause: Pause, accepted: bool) -> None:
             tx.log("outcome", "all", outcome=outcome, reason="terminal_scene", scene=tx.pt.scene)
 
 
+def _hero_fallen(tx: "Tx", character: str = "", **_: Any) -> None:
+    """The one who fell after the narration had opened (its own effects struck) is not waited for while a living hero
+    still reads: the party goes on without the fallen player's phone. The last reader stays (the end of the game)."""
+    pause = tx.pt.pause
+    if pause is not None and pause.kind == "narrative" and character in pause.awaiting and len(pause.awaiting) > 1:
+        pause.awaiting.remove(character)
+
+
 # ------------------------------------------------------------------ command: skip a disconnected player's wait
 
 class NarrativeSkipWaitCmd(Cmd):
@@ -195,5 +203,6 @@ def install(hooks: "Hooks") -> None:
     hooks.move_step.append(_move_step)
     hooks.on("scene_entered", _scene_entered)
     hooks.on("turn_ended", _turn_ended)
+    hooks.on("character_died", _hero_fallen)
     hooks.pause_resolvers["narrative"] = _resolve
     hooks.register_command(NarrativeSkipWaitCmd, _h_skip_wait, allowed_in_pause=True)
