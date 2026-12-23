@@ -30,6 +30,16 @@ describe('result beats', () => {
     expect(b[1].entries.map((e) => e.kind)).toEqual(['enemy_moved', 'attack', 'damage']);
   });
 
+  it('an answer tells the blow and the loss once: no walk up, no second name of the one who was struck', () => {
+    const b = buildBeats(log, 0, enemy)[1], view = { heroes: [], enemies: [], npcs: [], names: {} } as unknown as GameView;
+    const lines = (named?: string) => beatLines(view, b, ((x: string) => x) as never, ((k: string) => k) as never, named).lines;
+    expect(lines()).toEqual(['result.damage']);
+    expect(lines('ann')).toEqual(['result.line_damage']);
+    expect(lines('bob')).toEqual(['result.damage']);              // someone else was hurt: named
+    const walk = buildBeats([L(1, 'enemy_moved', { enemy: 'sk1' })], 0, enemy)[0];
+    expect(walk && beatLines(view, walk, ((x: string) => x) as never, ((k: string) => k) as never).lines).toEqual(['result.enemy_moved']);
+  });
+
   it('shows only what came after the queue was opened, never replays older entries', () => {
     expect(buildBeats(log, 14, enemy).map((x) => x.actor)).toEqual(['sk1']);
     expect(buildBeats(log, 99, enemy)).toEqual([]);

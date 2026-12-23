@@ -66,6 +66,16 @@ export async function publishCampaign(request: APIRequestContext, tag: string, o
   return { id: cid, name };
 }
 
+/** A bandit who stands a long fight and does not end it: every exchange of blows has the enemies' answers. */
+export async function sturdyEnemy(request: APIRequestContext, tag: string, hp = 90, strength = 1): Promise<string> {
+  const n = String(Date.now() % 1000), id = `play.enemy.${tag}${Date.now() % 1000000}`;
+  const made = await request.post('/api/v2/library/definitions', { data: { definition: { id, kind: 'enemy', name: `Лесной разбойник ${n}`, family: 'bandit', role: 'minion', subtype: 'bandit',
+    behaviour: { profile: 'aggressive', weights: { attack: 0.9, advance: 0.1 } },
+    body: { hp, stats: { strength, dexterity: 1, endurance: 1, intellect: 0, luck: 0, perception: 2 }, abilities: [], attacks: [{ name: 'Удар дубинкой', stat: 'strength', damage: 1, range: 1, accuracy: strength > 1 ? 4 : 3, on_hit: [] }] } } } });
+  expect(made.status(), await made.text()).toBe(201);
+  return id;
+}
+
 /** Click the centre of grid cell (x, y) of a play board (positions from the board's own data-* attributes). */
 /** The board is fitted to its box on the first ResizeObserver tick (~1 frame after mount): wait for that before reading
  *  data-z/ox/oy, or the click is computed for the 300×200 placeholder and lands on a neighbouring cell. */

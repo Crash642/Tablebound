@@ -128,7 +128,7 @@ export function concernsMe(b: Beat, heroIds: string[]): boolean {
 }
 
 /** The lines of a beat: HP before→after for damage/heal, the author's text for reads and finds, the rest from logLine. */
-export function beatLines(view: GameView, b: Beat, nameOf: NameOf, t: T): { lines: string[]; texts: string[] } {
+export function beatLines(view: GameView, b: Beat, nameOf: NameOf, t: T, named?: string): { lines: string[]; texts: string[] } {
   const who = (e: LogEntry) => {
     const names = (e.data.who_names as Record<string, string> | undefined) ?? {};
     const id = String(e.data.target ?? e.data.character ?? '');
@@ -141,9 +141,12 @@ export function beatLines(view: GameView, b: Beat, nameOf: NameOf, t: T): { line
       const n = Number(e.data.amount ?? 0), after = Number(e.data.hp ?? 0);
       const before = e.kind === 'damage' ? after + n : after - n;
       if (e.kind === 'heal' && n === 0) continue;
+      if (named && e.kind === 'damage' && named === String(e.data.target ?? e.data.character ?? '')) { lines.push(t('result.line_damage', { n, from: before, to: after })); continue; }
       lines.push(t(e.kind === 'damage' ? 'result.damage' : 'result.heal', { who: who(e), n, from: before, to: after }));
       continue;
     }
+    // a blow says it all: that the enemy walked up first is seen on the map and stays in the journal (V14: room for the outcome)
+    if (e.kind === 'enemy_moved' && b.entries.some((x) => x.kind === 'attack')) continue;
     if (e.kind === 'enemy_moved') { lines.push(t('result.enemy_moved', { who: charName(view, String(e.data.enemy ?? e.data.character ?? b.actor ?? '')) })); continue; }
     if ((e.kind === 'interaction_result' || e.kind === 'interact_failed' || e.kind === 'narrate') && typeof e.data.text === 'string' && e.data.text) {
       texts.push(e.data.text);
@@ -173,10 +176,10 @@ const THROWN = new Set<string>();
 /** One more result of the same delivery (an enemy's answer, what the world did): its numbers in a line, no dice. */
 function BeatLine({ view, beat, nameOf }: { view: GameView; beat: Beat; nameOf: NameOf }) {
   const t = useT();
-  const { lines, texts } = beatLines(view, beat, nameOf, t);
   const d = beat.check?.data;
   const ok = !!d?.success, foe = beat.side === 'enemy';
   const blow = beat.entries.find((e) => e.kind === 'attack');
+  const { lines, texts } = beatLines(view, beat, nameOf, t, blow && beat.actor ? String(blow.data.target ?? '') : undefined);     // the line has named the one who was struck
   const verdict = !d ? '' : t(blow ? (ok ? 'result.line_hit' : 'result.line_miss') : ok ? 'roll.success' : 'roll.fail');
   return (
     <li className={`beat-line beat-${beat.side}`} data-testid="beat-line" data-beat={beat.id} data-side={beat.side}>

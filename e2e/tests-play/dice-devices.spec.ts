@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { openSection, publishCampaign, viewOf } from './helpers';
+import { openSection, publishCampaign, sturdyEnemy, viewOf } from './helpers';
 import { phoneGame } from './party';
 
 /**
@@ -64,13 +64,7 @@ const again = (p: Page) => p.evaluate(() => (window as unknown as { __again: str
 interface Fight { dice: string; pid: string; pc: Page; hero: Page; mate: Page; log: Entry[]; close: () => Promise<void> }
 
 async function fight(browser: Browser, pc: Page, request: APIRequestContext, tag: string, dice: 'digital' | 'physical' = 'digital'): Promise<Fight> {
-  // two bandits who stand a long fight and do not end it: every exchange has their answers
-  const thug = `play.enemy.${tag}${Date.now() % 1000000}`;
-  const made = await request.post('/api/v2/library/definitions', { data: { definition: { id: thug, kind: 'enemy', name: `Лесной разбойник ${thug.slice(-6)}`, family: 'bandit', role: 'minion', subtype: 'bandit',
-    behaviour: { profile: 'aggressive', weights: { attack: 0.9, advance: 0.1 } },
-    body: { hp: 90, stats: { strength: 4, dexterity: 1, endurance: 1, intellect: 0, luck: 0, perception: 2 }, abilities: [], attacks: [{ name: 'Удар дубинкой', stat: 'strength', damage: 1, range: 1, accuracy: 1, on_hit: [] }] } } } });
-  expect(made.status(), await made.text()).toBe(201);
-  const camp = await publishCampaign(request, tag, { twoEnemies: true, enemyRef: thug, deathModes: ['lenient'] });
+  const camp = await publishCampaign(request, tag, { twoEnemies: true, enemyRef: await sturdyEnemy(request, tag), deathModes: ['lenient'] });
   const { pid, phones: [a, b] } = await phoneGame(browser, pc, camp.id, 'no_gm', dice);
   const log: Entry[] = [];
   for (const p of [a.page, b.page]) {

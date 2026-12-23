@@ -295,6 +295,16 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
     const over = dock.getBoundingClientRect().top - card.getBoundingClientRect().top;
     if (over > 0) dock.scrollTop -= over + 8;
   }, [logCount, cardShown]);
+  // V14: the sheet of a phone grows with the result card, as far as the card is read whole (player.css keeps a strip of the map)
+  useLayoutEffect(() => {
+    const dock = dockRef.current, card = dock?.querySelector<HTMLElement>('[data-testid="beat-card"]');
+    if (layout !== 'phone' || !dock || !card) return;
+    const fit = () => dock.style.setProperty('--card-need', `${Math.ceil(card.getBoundingClientRect().bottom - dock.getBoundingClientRect().top + dock.scrollTop) + 8}px`);
+    fit();
+    const seen = new ResizeObserver(fit);
+    seen.observe(card);
+    return () => { seen.disconnect(); dock.style.removeProperty('--card-need'); };
+  }, [cardShown, tab, layout]);
   // a roll card fits the normal dock: the map keeps its size when a result appears (it never jumps under a finger)
   const dockMode = busyDock ? 'focus' : 'play';
   const phase = view.world?.dialogue ? 'dialogue' : view.combat ? 'combat' : 'explore';
