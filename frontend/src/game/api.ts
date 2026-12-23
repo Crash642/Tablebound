@@ -206,6 +206,9 @@ export async function sendCommand(pid: string, type: string, payload: Record<str
 
 export type LiveStatus = 'connecting' | 'live' | 'polling' | 'offline';
 
+export interface SharedMap { id: number; shown: number }
+export type Say = (m: { type: 'stage'; shown: number | null }) => void;
+
 export type LiveMessage =
   | { type: 'hello'; role: string; playthrough_id: string; device_id: string | null; seat_id: string | null }
   | { type: 'view'; revision: number; status: string; view: GameView | null; log: LogEntry[];
@@ -216,6 +219,8 @@ export type LiveMessage =
       /** F09: the server could not deliver every entry since log_since (the chronicle still has the story) */
       log_gap?: boolean }
   | { type: 'lobby'; lobby: Lobby }
+  /** hero phones: the shared maps that are open now and the last log entry whose dice each has shown */
+  | { type: 'stage'; maps: SharedMap[] }
   | { type: 'result'; result: CommandResult }
   | { type: 'error'; error: { code: string; message: string } };
 
@@ -240,6 +245,8 @@ export function subscribe(pid: string, opts: {
   as?: 'pc' | 'display'; onMessage: (m: LiveMessage) => void; onStatus: (s: LiveStatus) => void;
   /** the REST fallback; resolves false when the computer did not answer at all (status «offline», not «polling») */
   poll?: () => Promise<boolean> | void; pollMs?: number;
+  /** a way to speak to the server on this very connection, null as soon as it is gone */
+  onLine?: (say: Say | null) => void;
 }): () => void {
   let closed = false;
   let ws: WebSocket | null = null;
@@ -299,12 +306,14 @@ export function subscribe(pid: string, opts: {
         failures = 0;
         stopPolling();
         opts.onStatus('live');
+        opts.onLine?.((x) => { if (sock.readyState === WebSocket.OPEN) sock.send(JSON.stringify(x)); });
       }
       if ((m as { type: string }).type !== 'pong') opts.onMessage(m);
     };
     sock.onclose = () => {
       if (ws === sock) ws = null;
       if (closed) return;
+      opts.onLine?.(null);
       failures += 1;
       startPolling();
       retry = window.setTimeout(open, Math.min(10000, 700 * failures));

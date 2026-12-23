@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useT } from '../i18n';
 import { charName, logLine, type Cmd, type NameOf } from './panels';
-import { rollStage, useAwaited, useShownLogs } from './rollStage';
+import { rollStage, sceneFrom, useAwaited, useShownLogs } from './rollStage';
 import type { GameView, LogEntry } from './types';
 
 type T = ReturnType<typeof useT>;
@@ -255,7 +255,9 @@ export function LastCheck({ view, logs, nameOf }: { view: GameView; logs: LogEnt
   const t = useT();
   const [hidden, setHidden] = useState<number | null>(null);
   const shown = useShownLogs(logs);     // U3: next to the shared map only what its dice have already told
-  const last = [...shown].reverse().find((e) => e.kind === 'check');
+  // a roll of the scene before is over: it would stand beside a map it has nothing to do with until somebody rolls again
+  const left = sceneFrom(shown);
+  const last = [...shown].reverse().find((e) => e.kind === 'check' && e.seq > left);
   if (!last || last.seq === hidden) return null;
   return (
     <section className="roll-card last" data-testid="last-check" data-seq={last.seq}>

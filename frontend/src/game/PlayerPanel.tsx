@@ -24,6 +24,7 @@ import { HeroToken } from './Icon';
 import { RecapCard, RecapLines, useRecap } from './recap';
 import { PhysicalRoll, ROLLING_COMMANDS } from './rolls';
 import { isMinor, PASSIVE_COMMANDS, ResultQueue, useResultQueue } from './results';
+import { useShownLogs } from './rollStage';
 import { defIds, myHeroes } from './heroes';
 import type { GameView, MeView } from './types';
 import { isLive, type GameHandle } from './useGame';
@@ -213,6 +214,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
     if (layout === 'phone' && myTurn && 'vibrate' in navigator) navigator.vibrate?.(80);
   }, [myTurn, layout]);
 
+  const told = useShownLogs(g.logs);                    // U3: the journal and the scene's words follow the dice too
   const recap = useRecap(view, heroIds.join('+') || layout);
   // §2/§3.1, U2: one card with what the server confirmed last (hero → enemy turn → …). F04: its state lives here, in the
   // panel that stays mounted, and is kept per playthrough + viewer: the map tab only shows it
@@ -297,7 +299,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
   const dockMode = busyDock ? 'focus' : 'play';
   const phase = view.world?.dialogue ? 'dialogue' : view.combat ? 'combat' : 'explore';
   // the scene's own words under the map while nothing else needs the space (the latest narration this client heard)
-  const sceneText = !busyDock && !sel && !view.outcome && !view.combat ? lastNarration(g.logs) : null;
+  const sceneText = !busyDock && !sel && !view.outcome && !view.combat ? lastNarration(told) : null;
   // an object, a dialogue, an event or a choice of THIS player is a screen of its own over the (still mounted) map:
   // the text scrolls, the actions stay at the bottom; «to the map» peeks at the map without losing the choice
   const myEvent = myPending || myPause || myDialogue;
@@ -439,7 +441,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
               {tab === 'items' && hero && <Inventory me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} big={layout === 'phone'} target={target} ally={ally} />}
               {tab === 'quests' && <QuestList view={view} me={hero?.id} canAct={canAct && !!hero && hero.id === activeMine?.id}
                 onDeliver={(q) => { if (hero) void cmd('quest_deliver', { hero: hero.id, quest: q }); }} />}
-              {tab === 'journal' && <><section className="recap plain"><RecapLines view={view} nameOf={nameOf} /></section><LogList view={view} logs={g.logs} nameOf={nameOf} /></>}
+              {tab === 'journal' && <><section className="recap plain"><RecapLines view={view} nameOf={nameOf} /></section><LogList view={view} logs={told} nameOf={nameOf} /></>}
               {tab === 'team' && <TeamList view={view} nameOf={nameOf} />}
             </div>
           </section>

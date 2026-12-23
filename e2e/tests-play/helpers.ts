@@ -36,7 +36,7 @@ export async function publishCampaign(request: APIRequestContext, tag: string, o
     { id: 'crate1', ref: CRATE, cell: { x: 1, y: 1 }, contents: [], pinned: true },
   ];
   if (opts.enemy || opts.twoEnemies) placements.push({ id: 'thug1', ref: opts.enemyRef ?? ENEMY, cell: { x: 4, y: 1 }, pinned: true });
-  if (opts.twoEnemies) placements.push({ id: 'thug2', ref: ENEMY, cell: { x: 4, y: 0 }, pinned: true });
+  if (opts.twoEnemies) placements.push({ id: 'thug2', ref: opts.enemyRef ?? ENEMY, cell: { x: 4, y: 0 }, pinned: true });
   const camp = await request.post('/api/v2/campaigns', { data: { campaign: {
     id: cid, name, premise: 'Публичная завязка испытательного зала.',
     party: { min_heroes: 1, max_heroes: opts.maxHeroes ?? 2, allowed_classes: ['class.class.berserker', 'class.class.guardian', 'class.class.envoy'],

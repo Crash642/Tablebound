@@ -17,8 +17,14 @@
  *
  * The page has one shared map, so there is one stage: `PublicRolls` drives it, the other parts only read it. On a page
  * without a shared map (a phone, the GM's screen) it is closed and everything behaves as if it did not exist.
+ *
+ * A phone lies next to the shared map of ANOTHER page. That map says up to which entry its dice have been shown
+ * (`useTellMaps` → the server → `useSharedMaps`), and the phone tells what somebody else's roll did after that. Only the
+ * drawing waits: no command, turn or button does. A map that is closed, hidden or disconnected is not waited for, a map
+ * that says nothing for PATIENCE_MS is not waited for either until it speaks again, and what was told stays told.
  */
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { Say, SharedMap } from './api';
 import type { CharView, GameView, LogEntry } from './types';
 
 /** The motion before the server's faces (decoration; none for physical dice and with reduced motion). */
@@ -29,6 +35,8 @@ export const RESULT_MS = 2000;
 export const READ_MS = 3000;
 /** Between two rolls the game has already left behind (they appear landed, as lines). */
 export const STEP_MS = 600;
+/** A phone waits for the next word of a shared map at most this long (between two landings there are at most READ_MS + TUMBLE_MS). */
+export const PATIENCE_MS = 4500;
 /** Lines above the current roll; a full panel holds the next roll back until the oldest line was readable long enough. */
 export const MAX_LINES = 4;
 
@@ -36,14 +44,17 @@ const NONE: ReadonlySet<number> = new Set();
 
 // ------------------------------------------------------------------ which rolls
 
+/** The entry at which the party came into the scene it is in (`from`: when the log does not reach back so far). What was
+ * finished before it is history: it belongs to the journal, not to a card beside the new map. */
+export const sceneFrom = (logs: LogEntry[], from = 0): number => logs.reduce((m, e) => (e.kind === 'scene_entered' && e.seq > m ? e.seq : m), from);
+
 /** The open checks to show: after `start`, not yet shown, after the latest scene entry, with real faces. */
 export function publicChecks(logs: LogEntry[], start: number, shown: ReadonlySet<number>): LogEntry[] {
-  let sceneFrom = start;
-  for (const e of logs) if (e.kind === 'scene_entered' && e.seq > sceneFrom) sceneFrom = e.seq;
+  const from = sceneFrom(logs, start);
   const seen = new Set<number>();
   return logs
     .filter((e) => {
-      if (e.kind !== 'check' || e.seq <= sceneFrom || shown.has(e.seq) || seen.has(e.seq)) return false;
+      if (e.kind !== 'check' || e.seq <= from || shown.has(e.seq) || seen.has(e.seq)) return false;
       if (e.audience !== undefined && e.audience !== 'all') return false;
       const faces = e.data.faces;
       if (!Array.isArray(faces) || !faces.length) return false;
@@ -99,7 +110,12 @@ export interface Stage {
   want: number;
   /** no shared map here (a phone): the viewer's own roll whose dice are still falling on their card */
   hand?: number;
+  /** no shared map here: how far the shared maps of other pages have come, and whose rolls are the viewer's own */
+  far?: Far;
 }
+
+/** `shown`: the last entry whose dice the shared map has shown; Infinity = there is none to wait for. */
+export interface Far { shown: number; mine: ReadonlySet<string> }
 
 export const CLOSED: Stage = { open: false, start: 0, slots: [], started: NONE, landed: NONE, top: 0, since: 0, left: 0, want: 0 };
 
@@ -155,9 +171,27 @@ export function advance(s: Stage, rolls: Roll[], now: number, event = false, roo
 
 /** The first check whose dice have not landed on this page's map yet; Infinity = everything that happened is shown. */
 export function cutOf(logs: LogEntry[], s: Stage): number {
-  if (!s.open) return s.hand ?? Infinity;
+  if (!s.open) return Math.min(s.hand ?? Infinity, farCut(logs, s.far));
   const waiting = publicChecks(logs, s.start, s.landed);
   return waiting.length ? waiting[0].seq : Infinity;
+}
+
+/** On a phone: the first roll of somebody else whose dice have not landed on the shared map yet. The viewer's own dice
+ * are thrown on the phone itself; a private roll is never on a map, so it is told at once. */
+export function farCut(logs: LogEntry[], far: Far | undefined): number {
+  if (!far || far.shown === Infinity) return Infinity;
+  return publicChecks(logs, 0, NONE).find((e) => e.seq > far.shown && !far.mine.has(String(e.data.actor ?? '')))?.seq ?? Infinity;
+}
+
+/** What a shared map tells the phones: the last entry whose dice it has shown (the log's end when nothing is pending). */
+export const shownUpTo = (logs: LogEntry[], cut: number, cursor: number | null): number =>
+  (cut === Infinity ? logs.reduce((m, e) => Math.max(m, e.seq), cursor ?? 0) : cut - 1);
+
+/** How far a phone may tell: as far as the slowest map it still waits for (`silent`: the word at which a map fell
+ * silent), never less than was `told` before. */
+export function farShown(maps: SharedMap[], silent: ReadonlyMap<number, number>, told: number): number {
+  const heard = maps.filter((m) => silent.get(m.id) !== m.shown);
+  return heard.length ? Math.max(told, Math.min(...heard.map((m) => m.shown))) : Infinity;
 }
 
 /**
@@ -173,8 +207,8 @@ export function toldBeats<B extends { id: number; check: LogEntry | null }>(beat
 // ------------------------------------------------------------------ health follows the dice
 
 /**
- * The view with the health and the fallen figures as they were before the check `cut`: every pending damage or heal
- * carries the value after it, so the first pending one of a figure gives the value before. Only what is drawn changes:
+ * The view with the health, the fallen figures and the journal as they were before the check `cut`: every pending damage or
+ * heal carries the value after it, so the first pending one of a figure gives the value before. Only what is drawn changes:
  * nobody is ever shown as fallen who is not (a control is never withdrawn), turns and answers stay the server's.
  */
 export function stagedView<V extends GameView>(view: V, logs: LogEntry[], cut: number): V {
@@ -189,8 +223,11 @@ export function stagedView<V extends GameView>(view: V, logs: LogEntry[], cut: n
       if (Number.isFinite(after) && Number.isFinite(n)) before.set(id, { hp: e.kind === 'damage' ? after + n : after - n, up: e.kind === 'damage' });
     } else if (e.kind === 'death') before.set(id, { ...before.get(id), up: true });
   }
-  if (!before.size) return view;
   let changed = false;
+  // the journal is written as the dice land: its last lines are the ones still to come
+  const chronicle = view.chronicle?.some((e) => e.seq >= cut) ? view.chronicle.filter((e) => e.seq < cut) : view.chronicle;
+  if (!before.size && chronicle === view.chronicle) return view;
+  if (chronicle !== view.chronicle) changed = true;
   const fix = <C extends CharView>(c: C): C => {
     const b = before.get(c.id);
     if (!b) return c;
@@ -199,7 +236,7 @@ export function stagedView<V extends GameView>(view: V, logs: LogEntry[], cut: n
     changed = true;
     return { ...c, hp, alive };
   };
-  const out: V = { ...view, heroes: view.heroes.map(fix), enemies: view.enemies.map(fix), npcs: view.npcs.map(fix) };
+  const out: V = { ...view, chronicle, heroes: view.heroes.map(fix), enemies: view.enemies.map(fix), npcs: view.npcs.map(fix) };
   if (view.me) out.me = fix(view.me);
   if (view.mine) out.mine = Object.fromEntries(Object.entries(view.mine).map(([k, m]) => [k, fix(m)]));
   return changed ? out : view;
@@ -237,6 +274,7 @@ export function placeFor(field: { w: number; h: number }, panel: { w: number; h:
 // ------------------------------------------------------------------ the page's one stage
 
 let stage: Stage = CLOSED;
+const closed = (): Stage => (stage.far ? { ...CLOSED, far: stage.far } : CLOSED);
 const listeners = new Set<() => void>();
 function put(next: Stage) {
   if (next === stage) return;
@@ -248,9 +286,15 @@ export const rollStage = {
   get: () => stage,
   subscribe: (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; },
   open: (start: number) => put({ ...CLOSED, open: true, start }),
-  close: () => put(CLOSED),
+  close: () => put(closed()),
+  /** How far the shared maps of the other pages are (a phone); null = there is none. */
+  far(next: Far | null) {
+    const { far, ...rest } = stage;
+    if (next ? far?.shown === next.shown && far.mine === next.mine : !far) return;
+    put(next ? { ...rest, far: next } : rest);
+  },
   /** A page without a shared map throws the viewer's own dice on their card: until they land (null) it holds the rest back too. */
-  hold: (seq: number | null) => { if (!stage.open && (stage.hand ?? null) !== seq) put(seq === null ? CLOSED : { ...CLOSED, hand: seq }); },
+  hold: (seq: number | null) => { if (!stage.open && (stage.hand ?? null) !== seq) put(seq === null ? closed() : { ...closed(), hand: seq }); },
   /** Bring the stage to `now`; returns when to look again. */
   run(rolls: Roll[], now: number, event: boolean, room: number): number | null {
     const r = advance(stage, rolls, now, event, room);
@@ -272,13 +316,54 @@ export function useStageCut(logs: LogEntry[]): number {
   return useMemo(() => cutOf(logs, s), [logs, s]);
 }
 
+/** The first roll of somebody else that waits for the shared map of another page (a phone; Infinity elsewhere). */
+export function useFarCut(logs: LogEntry[]): number {
+  const s = useRollStage();
+  return useMemo(() => (s.open ? Infinity : farCut(logs, s.far)), [logs, s]);
+}
+
+/** A page with a shared map tells the phones how far its dice are; a hidden window shows nothing to anybody. */
+export function useTellMaps(say: Say | null, logs: LogEntry[], cursor: number | null): void {
+  const cut = useStageCut(logs), { open } = useRollStage();
+  const [seen, setSeen] = useState(() => document.visibilityState !== 'hidden');
+  useEffect(() => {
+    const look = () => setSeen(document.visibilityState !== 'hidden');
+    document.addEventListener('visibilitychange', look);
+    return () => document.removeEventListener('visibilitychange', look);
+  }, []);
+  const shown = open && seen ? shownUpTo(logs, cut, cursor) : null;
+  useEffect(() => { say?.({ type: 'stage', shown }); }, [say, shown]);
+  useEffect(() => () => say?.({ type: 'stage', shown: null }), [say]);         // the map leaves the page, the connection may stay
+}
+
+/** A phone follows the shared maps: `told` — what a view without its log has given away already, `epoch` — the numbers of
+ * the log started over. */
+export function useSharedMaps({ maps, told, logs, epoch }: { maps: SharedMap[]; told: number; logs: LogEntry[]; epoch: number }, mine: ReadonlySet<string>): void {
+  const [silent, setSilent] = useState<ReadonlyMap<number, number>>(new Map());
+  const floor = useRef({ epoch, seq: 0 });
+  const cut = useFarCut(logs);
+  useLayoutEffect(() => {
+    if (floor.current.epoch !== epoch) floor.current = { epoch, seq: 0 };
+    // what stands on the screen now is told and is never taken back
+    floor.current.seq = Math.max(floor.current.seq, told, cut === Infinity ? logs.reduce((m, e) => Math.max(m, e.seq), 0) : cut - 1);
+    rollStage.far({ shown: farShown(maps, silent, floor.current.seq), mine });
+  }, [maps, silent, told, logs, epoch, cut, mine]);
+  useEffect(() => () => rollStage.far(null), []);
+  // the patience starts again with every word of a map and with every next roll that is waited for
+  useEffect(() => {
+    if (cut === Infinity) return;
+    const id = window.setTimeout(() => setSilent(new Map(maps.filter((m) => m.shown < cut).map((m) => [m.id, m.shown]))), PATIENCE_MS);
+    return () => window.clearTimeout(id);
+  }, [cut, maps]);
+}
+
 /** The log a page may already tell: up to the first check whose dice have not landed on its shared map (else all of it). */
 export function useShownLogs(logs: LogEntry[]): LogEntry[] {
   const cut = useStageCut(logs);
   return useMemo(() => (cut === Infinity ? logs : logs.filter((e) => e.seq < cut)), [logs, cut]);
 }
 
-/** `toldBeats` of this page: all of them where it has no shared map (a phone). */
+/** `toldBeats` of this page: next to its own shared map, or as far as the shared map of another page has come (a phone). */
 export function useToldBeats<B extends { id: number; check: LogEntry | null }>(beats: B[], logs: LogEntry[]): B[] {
   const cut = useStageCut(logs);
   return useMemo(() => toldBeats(beats, cut), [beats, cut]);
@@ -292,8 +377,10 @@ export function useDiceBusy(logs: LogEntry[]): boolean {
 
 /** A talk goes on with its check: until the dice land on this page's shared map it stays where the player left it, and
  * `waiting` says so (nothing on the old step may be answered). Without any dice in motion the talk goes on at once. */
-export function useAfterDice<T>(now: T, logs: LogEntry[]): { told: T; waiting: boolean } {
-  const cut = useStageCut(logs), waiting = cut !== Infinity;
+export function useAfterDice<T>(now: T, logs: LogEntry[], own = false): { told: T; waiting: boolean } {
+  const all = useStageCut(logs), s = useRollStage();
+  // `own`: the viewer's own talk never waits for the dice of somebody else on another page
+  const cut = own && !s.open ? s.hand ?? Infinity : all, waiting = cut !== Infinity;
   const [told, setTold] = useState<Told<T>>({ v: now, top: -1, before: now });
   if (!waiting && told.v !== now) setTold(tell(told, now, logs));          // adjusted during render: never a frame behind
   return { told: waiting ? toldAt(told, cut) : now, waiting };

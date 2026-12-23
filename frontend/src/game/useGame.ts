@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiError } from '../api/http';
-import { lobby as lobbyApi, play, sendCommand, subscribe, type LiveStatus, type Lobby } from './api';
+import { lobby as lobbyApi, play, sendCommand, subscribe, type LiveStatus, type Lobby, type Say, type SharedMap } from './api';
 import type { CommandResult, GameView, LogEntry, StateResponse } from './types';
 
 export interface GameHandle {
@@ -22,6 +22,12 @@ export interface GameHandle {
   logs: LogEntry[];
   /** F09: the server's log cursor (newest seq it delivered) and how many times the seq numbers started over */
   logCursor: { seq: number | null; epoch: number };
+  /** the shared maps open now, by the last word of the server (a hero's phone); it comes again with every connection */
+  maps: SharedMap[];
+  /** entries up to this one were told by a view that came without its log (the REST fallback) */
+  told: number;
+  /** speak on the live connection; null while there is none */
+  say: Say | null;
   busy: boolean;
   lastError: { code: string; message: string } | null;
   refresh: () => Promise<boolean>;
@@ -34,6 +40,7 @@ export interface GameHandle {
 export const isLive = (g: GameHandle) => g.data?.status === 'active' && !g.data.test;
 
 const MAX_LOGS = 300;
+const NO_MAPS: SharedMap[] = [];
 
 /** U5: the circumstances a refusal was about. Once any of them changes (the turn, the scene, the open conversation or
  * its step, a pause, a roll, the end), the old refusal says nothing true any more and goes away by itself. */
@@ -62,6 +69,11 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
   const [live, setLive] = useState<LiveStatus>('connecting');
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [logCursor, setLogCursor] = useState<{ seq: number | null; epoch: number }>({ seq: null, epoch: 0 });
+  const [maps, setMaps] = useState<SharedMap[]>(NO_MAPS);
+  const [told, setTold] = useState(0);
+  const blind = useRef(false);                        // a view was accepted without its log …
+  const line = useRef(false);                         // … while there was no live connection to bring that log
+  const [say, setSay] = useState<Say | null>(null);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [lastError, setLastErrorRaw] = useState<{ code: string; message: string } | null>(null);
@@ -102,7 +114,9 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
     const id = pidRef.current;
     if (!id || opts.noPoll) return true;
     try {
-      accept(await play.state(id));
+      const s = await play.state(id);
+      if (s.revision > revRef.current && !line.current) blind.current = true;
+      accept(s);
       return true;
     } catch (e) {
       setError(e as ApiError);
@@ -140,11 +154,19 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
     setLobbyError(null);
     setLogs([]);
     setLogCursor({ seq: null, epoch: 0 });
+    setMaps(NO_MAPS);
+    setTold(0);
+    blind.current = line.current = false;
+    setSay(null);
     if (!pid) return;
     void refresh();
     return subscribe(pid, {
       as: opts.as,
       onStatus: setLive,
+      onLine: (f) => {
+        line.current = !!f;
+        setSay(() => f);
+      },
       poll: opts.noPoll ? undefined : () => {
         void refreshLobby();
         return refresh();
@@ -157,9 +179,15 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
           if (m.log_reset || typeof m.log_seq === 'number') {
             setLogCursor((c) => ({ seq: typeof m.log_seq === 'number' ? m.log_seq : c.seq, epoch: m.log_reset ? c.epoch + 1 : c.epoch }));
           }
+          if (m.log_reset) setTold(0);
+          if (blind.current && typeof m.log_seq === 'number') {
+            blind.current = false;
+            setTold(m.log_seq);
+          }
           addLogs(m.log);
           accept({ id: pid, mode: m.view?.mode ?? '', test: false, status: m.status, revision: m.revision, state: m.view, campaign_id: '', campaign_version: 0 });
         } else if (m.type === 'lobby') setLobby(m.lobby);
+        else if (m.type === 'stage') setMaps(m.maps);
         else if (m.type === 'error') setError(Object.assign(new Error(m.error.message), { code: m.error.code, status: 0, params: {}, missing: false, body: m }) as unknown as ApiError);
       },
     });
@@ -191,5 +219,5 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
     }
   }, [accept, addLogs, refresh, setLastError]);
 
-  return { data, lobby: lb, lobbyState, lobbyError, hello, error, live, logs, logCursor, busy, lastError, refresh, refreshLobby, command, clearError: () => setLastError(null) };
+  return { data, lobby: lb, lobbyState, lobbyError, hello, error, live, logs, logCursor, maps, told, say, busy, lastError, refresh, refreshLobby, command, clearError: () => setLastError(null) };
 }

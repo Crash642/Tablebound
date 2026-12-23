@@ -16,7 +16,7 @@ import { useGame } from './useGame';
 import { useNarrationVoice, useSpeechLine } from './useNarrationVoice';
 import { useSpoonScore } from './useSpoonScore';
 import { PublicRolls } from './publicRolls';
-import { useDiceBusy, useShown } from './rollStage';
+import { useDiceBusy, useShown, useTellMaps } from './rollStage';
 import './game.css';
 
 export function TablePage({ pid }: { pid: string }) {
@@ -26,6 +26,7 @@ export function TablePage({ pid }: { pid: string }) {
   const [cal, setCal] = useState<'calibrated' | 'no_profile' | null>(null);
   const view = useShown(g.data?.state ?? null, g.logs);   // U3: health and the fallen follow the dice on this map
   const dice = useDiceBusy(g.logs);
+  useTellMaps(g.say, g.logs, g.logCursor.seq);
   const physical = isPhysical(view);   // the lobby's choice from the public view, not this browser's storage
   const figures = useFigureHighlights(view, view?.display?.figure_highlight_s ?? 10);
   const fx = useEventEffects(view);

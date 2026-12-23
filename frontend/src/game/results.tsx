@@ -16,7 +16,7 @@ import { useT } from '../i18n';
 import { charName, logLine, type NameOf } from './panels';
 import { CheckResult, Die, reduced } from './rolls';
 import { closeUpTo, currentBeats, initialState, lastSeq, loadState, maxSeq, saveState, staleFor, storageKey, withSaved, type QueueState } from './resultQueue';
-import { rollStage, useToldBeats } from './rollStage';
+import { rollStage, sceneFrom, useFarCut, useRollStage, useToldBeats } from './rollStage';
 import type { GameView, LogEntry } from './types';
 
 type T = ReturnType<typeof useT>;
@@ -265,15 +265,22 @@ export function useResultQueue(pid: string, who: string, view: GameView | null, 
   }
   const enemyList = view?.enemies;
   const enemies = useMemo(() => new Set((enemyList ?? []).map((e) => e.id)), [enemyList]);
-  const start = q.start;
+  // the results of a scene the party has left are history (the journal has them); a throw whose dice are still falling is
+  // not finished: its card stays until they have landed
+  const { hand } = useRollStage();
+  const left = useMemo(() => sceneFrom(logs), [logs]);
+  const start = hand !== undefined && hand <= left ? q.start : Math.max(q.start, left);
   const live = useMemo(() => buildBeats(logs, start, (id) => enemies.has(id) || id.startsWith('enc')), [logs, start, enemies]);
   const at = view ? `${view.scene?.id ?? ''}|${view.round}` : '';
+  const far = useFarCut(logs);             // a phone: the strike of an enemy opens no card before the shared map has shown its dice
   const shown = useMemo(() => {
     const now = view ? currentBeats(q, live, (b) => concernsMe(b, heroIds) && !silent(view, b, nameOf, t), at) : [];
     // next to a real result a minor reaction («puts on a cloak») is noise; alone, the newest one is the reaction
     const real = now.filter((b) => !isMinor(b));
-    return real.length ? real : now.slice(-1);
-  }, [q, live, heroIds, view, nameOf, t, at]);
+    const card = real.length ? real : now.slice(-1);
+    const first = far === Infinity ? 0 : card.findIndex((b) => (b.check?.seq ?? b.id) < far || heroIds.includes(String(b.check?.data.actor ?? '')));
+    return first < 0 ? [] : card.slice(first);
+  }, [q, live, heroIds, view, nameOf, t, at, far]);
   // the open card is copied into the saved state (a reload has no log to rebuild it from)
   useEffect(() => {
     if (st.key === key && view) saveState(key, withSaved(st.q, shown, at));
@@ -286,7 +293,8 @@ export function useResultQueue(pid: string, who: string, view: GameView | null, 
     });
   }, []);
   const end = Math.max(maxSeq(logs), ...shown.map(lastSeq));
-  const close = useCallback(() => upTo(end), [upTo, end]);
+  // … and «Got it» closes what was told: the answer that is still in the air comes as a card of its own
+  const close = useCallback(() => upTo(Math.min(end, far - 1)), [upTo, end, far]);
   return { shown, close, end, moveOn: upTo };
 }
 

@@ -55,10 +55,11 @@ export async function pairPhone(browser: Browser, device: string, code: string):
   return { ctx, page };
 }
 
-export async function phoneGame(browser: Browser, pc: Page, camp: string, mode: 'no_gm' | 'gm' = 'no_gm') {
+export async function phoneGame(browser: Browser, pc: Page, camp: string, mode: 'no_gm' | 'gm' = 'no_gm', dice: 'digital' | 'physical' = 'digital') {
   await pc.goto(`/game?campaign=${encodeURIComponent(camp)}&version=1&mode=${mode}`);
   await pc.getByTestId('lobby-count').fill('2');
   if (mode === 'no_gm') await pc.getByTestId('devices-phones').check();
+  if (dice === 'physical') await pc.getByTestId('lobby-dice-physical').check({ force: true });
   await pc.getByTestId('lobby-next').click();
   await expect(pc.getByTestId('lobby-step2')).toBeVisible();
   const pid = new URL(pc.url()).searchParams.get('playthrough')!;

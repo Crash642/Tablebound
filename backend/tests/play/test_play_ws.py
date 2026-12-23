@@ -147,3 +147,47 @@ def test_ws_lobby_updates_and_online_flags(env):
         ws.__exit__(None, None, None)
     pc_view = env.pc.get(f"{P}/{pid}/lobby").json()
     assert pc_view["seats"][0]["claimed"] and not pc_view["seats"][0]["connected"]   # offline, seat kept
+
+
+def test_ws_shared_maps_tell_the_phones_how_far_their_dice_are(env):
+    """0.3.3: presentation only — the phones hear up to which entry a shared map has shown its dice; a phone cannot say
+    so itself, nothing is stored, and a map that is hidden or gone is no longer in the list."""
+    pid, devs = env.group("no_gm", heroes=2)
+    env.start(pid)
+    (_, _, t1), (_, _, t2) = devs
+    rev = env.pc.get(f"{P}/{pid}/view").json()["revision"]
+    socks = {}
+    try:
+        socks["h1"] = connect(env.lan, pid, t1)
+        assert recv(socks["h1"][1], "stage")["maps"] == []            # always told on connect, before the first view
+        recv(socks["h1"][1], "view")
+        socks["host"] = connect(env.pc, pid)
+        recv(socks["host"][1], "view")
+        socks["host"][1].send_json({"type": "stage", "shown": 7})
+        first = recv(socks["h1"][1], "stage")["maps"]
+        assert [m["shown"] for m in first] == [7]
+        # the table window is a second map
+        socks["table"] = connect(env.pc, pid, as_="display")
+        recv(socks["table"][1], "view")
+        socks["table"][1].send_json({"type": "stage", "shown": 5})
+        two = recv(socks["h1"][1], "stage")["maps"]
+        assert [m["shown"] for m in two] == [7, 5] and two[0] == first[0]
+        # a phone that joins now knows both before its first view; what a phone says is ignored, so is nonsense
+        socks["h2"] = connect(env.lan, pid, t2)
+        assert recv(socks["h2"][1], "stage")["maps"] == two
+        recv(socks["h2"][1], "view")
+        socks["h2"][1].send_json({"type": "stage", "shown": 99})
+        for bad in (True, -1, "7", 1.5, [1]):
+            socks["host"][1].send_json({"type": "stage", "shown": bad})
+        socks["host"][1].send_json({"type": "stage", "shown": 7})     # no news: nothing is sent
+        socks["host"][1].send_json({"type": "stage", "shown": 8})
+        assert [m["shown"] for m in recv(socks["h1"][1], "stage")["maps"]] == [8, 5]
+        # hidden, then gone
+        socks["host"][1].send_json({"type": "stage", "shown": None})
+        assert [m["shown"] for m in recv(socks["h1"][1], "stage")["maps"]] == [5]
+        socks.pop("table")[0].__exit__(None, None, None)
+        assert recv(socks["h1"][1], "stage")["maps"] == []
+        assert env.pc.get(f"{P}/{pid}/view").json()["revision"] == rev
+    finally:
+        for ws, _ in socks.values():
+            ws.__exit__(None, None, None)

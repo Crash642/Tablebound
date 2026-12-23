@@ -13,6 +13,7 @@ import { describeError } from '../app/ui';
 import { setLanguage, useT } from '../i18n';
 import { deviceCred, enableDeviceAuth, lobby as lobbyApi, setDeviceCred, type Lobby } from './api';
 import { TriggerList } from './GmScreen';
+import { myHeroes } from './heroes';
 import { HeroForm } from './HeroForm';
 import { SeatRow } from './Lobby';
 import { disableLibraryNames } from './names';
@@ -21,7 +22,7 @@ import { PlayerPanel } from './PlayerPanel';
 import { useCampaignName } from './SoloScreen';
 import type { GameHandle } from './useGame';
 import { useGame } from './useGame';
-import { useShown } from './rollStage';
+import { useSharedMaps, useShown } from './rollStage';
 import './game.css';
 
 type Me = { device_id: string | null; role: string; playthrough_id: string | null; seat_id: string | null };
@@ -288,7 +289,10 @@ function PhoneLobby({ pid, lb, refresh, live }: { pid: string; lb: Lobby; refres
 /** D2: the phone is the personal player interface full screen — the same `PlayerPanel` as the solo PC. */
 function PhoneHero({ g: live, pid, onAway }: { g: GameHandle; pid: string; onAway: () => void }) {
   const t = useT();
-  const view = useShown(live.data?.state ?? null, live.logs);     // U3: health follows the player's own dice, as on the shared map
+  const ids = live.data?.state ? myHeroes(live.data.state).map((h) => h.id).join('|') : '';
+  const mine = useMemo<ReadonlySet<string>>(() => new Set(ids ? ids.split('|') : []), [ids]);
+  useSharedMaps({ maps: live.maps, told: live.told, logs: live.logs, epoch: live.logCursor.epoch }, mine);
+  const view = useShown(live.data?.state ?? null, live.logs);     // U3: health follows the player's own dice, the others' dice on the shared map
   const g = useMemo<GameHandle>(() => (live.data && view !== live.data.state ? { ...live, data: { ...live.data, state: view ?? undefined } } as GameHandle : live), [live, view]);
   const [sel, setSel] = useState<{ x: number; y: number } | null>(null);
   const [asking, setAsking] = useState(false);
