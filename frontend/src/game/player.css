@@ -413,6 +413,10 @@
 .quest-desc { line-height: 1.4; }
 .quest-hint { color: var(--pp-gold, #e8b860); }
 .quest-result { color: #9fd9b4; }
+.quest-past { flex-basis: 100%; }
+.quest-past > summary { margin: 0; padding: 4px 0; font-size: 13px; }
+.quest-past > p { margin: 2px 0 0; }
+.pp-phone .quest-past > summary { padding: 12px 0; line-height: 20px; }
 .dialogue-options li { display: flex; flex-direction: column; gap: 2px; }
 .dlg-reason, .dlg-check { padding-left: 6px; }
 

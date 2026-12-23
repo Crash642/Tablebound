@@ -1885,7 +1885,7 @@
   "play.dialogue.check": "Проверка: {stat}, {difficulty}",
   "play.dialogue.done": "уже сделано",
   "play.quest.main": "основное",
-  "play.quest.optional": "необязательное",
+  "play.quest.past": "Подробности",
   "play.quest.hint": "Что делать: {hint}",
   "play.quest.result": "Итог: {text}",
   "play.quest.deliver": "Отдать",

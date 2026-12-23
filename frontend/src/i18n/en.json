@@ -1863,7 +1863,7 @@
   "play.dialogue.check": "Check: {stat}, {difficulty}",
   "play.dialogue.done": "already done",
   "play.quest.main": "main",
-  "play.quest.optional": "optional",
+  "play.quest.past": "Details",
   "play.quest.hint": "What to do: {hint}",
   "play.quest.result": "Result: {text}",
   "play.quest.deliver": "Hand over",

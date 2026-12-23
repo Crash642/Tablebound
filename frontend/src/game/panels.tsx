@@ -10,6 +10,7 @@ import { play } from './api';
 import { cellAt } from './Board';
 import { DefIcon } from './Icon';
 import { toMenu } from './leave';
+import { questLines } from './questText';
 import { useAfterDice, useStageCut } from './rollStage';
 import type { DefInfo } from './names';
 import type { AbilityOption, ActAvail, CharView, DialogueOptionView, DialogueView, ExitView, GameView, LogEntry, MeView, ObjView, QuestView, Reach, ReviveState, UnmetReason } from './types';
@@ -785,9 +786,6 @@ export function goalLine(q: QuestView, t: (k: string, p?: Record<string, string 
   return tOr(t, `play.goal.${g.type}`, '').replace('{target}', g.target ?? '').replace(g.count === 1 ? ' ×{count}' : '{count}', g.count === 1 ? '' : String(g.count));
 }
 
-/** S4: the next step of an active quest in one line — the author's hint, else its goal, else what it is about. */
-export const questNext = (q: QuestView, t: (k: string, p?: Record<string, string | number>) => string): string => q.hint || goalLine(q, t) || q.description || '';
-
 /** S4: what is still to be done comes first; the order inside each part stays the server's. */
 export function questOrder(quests: QuestView[]): QuestView[] {
   const active = (q: QuestView) => (q.status ?? 'active') === 'active';
@@ -806,30 +804,35 @@ export function QuestList({ view, me, onFail, onDeliver, canAct, busy }: {
   return (
     <ul className="quests" data-testid="quests">
       {questOrder(view.quests).map((q) => {
-        const active = (q.status ?? 'active') === 'active';      // a finished quest calls for nothing any more
-        const goal = active ? goalLine(q, t) : '';
+        const { active, goal, description, hint, result, past, progress } = questLines(q, goalLine(q, t));
         return (
         <li key={q.id} className={`quest-card ${q.secret ? 'secret' : ''} quest-${q.status ?? 'active'}`} data-testid={`quest-${q.id}`}>
           <strong>{questName(q, t)}</strong>
           {q.secret && <span className="pill">{me ? t('play.quest.my_motive') : t('play.quest.secret')}</span>}
           {q.status && <span className={`pill ${q.status === 'done' ? 'ok' : q.status === 'failed' ? 'err' : ''}`}>{t(`play.quest.${q.status}`)}</span>}
-          {q.optional != null && !q.secret && <span className="pill">{t(q.optional ? 'play.quest.optional' : 'play.quest.main')}</span>}
-          {goal ? (
+          {/* `optional` only says that the rules let the party drop the quest (and it is the default of the format), never
+              that the story goes on without it: only what the author marked as main is told */}
+          {q.optional === false && !q.secret && <span className="pill">{t('play.quest.main')}</span>}
+          {(goal || progress) && (
             <div className="muted small" data-testid={`quest-goal-${q.id}`}>
-              {goal}
-              {q.goal?.done != null && q.goal.count > 1 && <span> · {q.goal.done}/{q.goal.count}</span>}
+              {[goal, progress && (goal ? `${progress.done}/${progress.count}` : t('play.quest.progress', { n: progress.done, of: progress.count }))].filter(Boolean).join(' · ')}
             </div>
-          ) : null}
-          {active && q.goal && q.goal.done != null && q.goal.count > 1 ? (
-            <div className="quest-bar" role="progressbar" aria-valuemin={0} aria-valuemax={q.goal.count} aria-valuenow={q.goal.done}>
-              <i style={{ width: `${Math.min(100, (100 * q.goal.done) / q.goal.count)}%` }} />
+          )}
+          {progress && (
+            <div className="quest-bar" role="progressbar" aria-valuemin={0} aria-valuemax={progress.count} aria-valuenow={progress.done}>
+              <i style={{ width: `${(100 * progress.done) / progress.count}%` }} />
             </div>
-          ) : null}
-          {active && !q.goal && typeof q.count === 'number' && Array.isArray(q.progress) && <span className="muted"> {q.progress.length}/{q.count}</span>}
+          )}
           {/* U08: the whole journal entry — what it is about, what to do next, what it changed */}
-          {q.description && <p className="quest-desc" data-testid={`quest-desc-${q.id}`}>{q.description}</p>}
-          {active && q.hint && <p className="quest-hint" data-testid={`quest-hint-${q.id}`}>{t('play.quest.hint', { hint: q.hint })}</p>}
-          {q.done_text && <p className="quest-result" data-testid={`quest-result-${q.id}`}>{t('play.quest.result', { text: q.done_text })}</p>}
+          {description && <p className="quest-desc" data-testid={`quest-desc-${q.id}`}>{description}</p>}
+          {hint && <p className="quest-hint" data-testid={`quest-hint-${q.id}`}>{t('play.quest.hint', { hint })}</p>}
+          {result && <p className="quest-result" data-testid={`quest-result-${q.id}`}>{t('play.quest.result', { text: result })}</p>}
+          {past && (
+            <details className="quest-past" data-testid={`quest-past-${q.id}`}>
+              <summary>{t('play.quest.past')}</summary>
+              <p className="quest-desc">{past}</p>
+            </details>
+          )}
           {onDeliver && me && q.deliver_by?.[me] && (() => {
             const d = q.deliver_by[me];
             const why = d.allowed ? (canAct ? null : 'turn') : d.reason ?? 'unknown';
@@ -841,7 +844,7 @@ export function QuestList({ view, me, onFail, onDeliver, canAct, busy }: {
             );
           })()}
           {/* D3/C-FTS-03: the GM may fail an active quest from the desktop (gm_quest_fail; the server decides) */}
-          {onFail && (q.status ?? 'active') === 'active' && (() => {
+          {onFail && active && (() => {
             const st = gmFailState(q);
             const name = questName(q, t);
             if (!st.allowed) {
@@ -965,7 +968,8 @@ export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: stri
       const count = Number(d.count ?? 1);
       return t('log.item_removed', { hero: n(d.hero ?? d.actor ?? d.character), item: `${item(d.item, d.item_name)}${count > 1 ? ` ×${count}` : ''}` });
     }
-    case 'quest_progress': return t('log.quest_progress', { name: quest(d.quest), n: Number(d.progress ?? 0), of: Number(d.count ?? 0) });
+    // the last step is told by «done», which always follows it
+    case 'quest_progress': return Number(d.progress ?? 0) >= Number(d.count ?? 0) ? '' : t('log.quest_progress', { name: quest(d.quest), n: Number(d.progress ?? 0), of: Number(d.count ?? 0) });
     case 'quest_failed': return t('log.quest_failed', { name: quest(d.quest) });
     // S4: `given` things went into that hero's bag (their own journal names them); no things — nothing to announce
     case 'quest_rewarded': return typeof d.given !== 'number' || (d.given > 0 && !d.hero) ? t('log.quest_rewarded', { name: quest(d.quest) })

@@ -128,7 +128,7 @@ def _quest_public(ctx: "EngineContext", qid: str, q: dict[str, Any], gm: bool) -
             td = ctx.catalog.defs.get(ref) if ref else None
             prog = q.get("progress")
             out["goal"] = {"type": obj.type, "target": td.name if td is not None else None, "count": obj.count,
-                           "done": len(prog) if isinstance(prog, list) else None,
+                           "done": prog if type(prog) is int else None,
                            "instruction": obj.instruction or None}
     return out
 

@@ -108,7 +108,7 @@ test('U1, S4, U10, U11: the talk goes on in its window; after a break the place,
   await expect(page.getByTestId('recap-place')).toHaveText(/Двор мастерской · раунд 1/);
   await expect(page.getByTestId('recap-last')).toHaveAttribute('data-decision', '1');
   await expect(page.getByTestId('recap-last')).toContainText('Вынуть склянку из-под крыла');
-  await expect(page.getByTestId('recap-goal')).toContainText(/Разобраться с вороном.*Заведите пружину/);
+  await expect(page.getByTestId('recap-goal')).toHaveText(/^Разобраться с вороном talk\d+$/);        // §3: named; its hint (the next clue) stays on the quest card
   await expect(page.getByTestId('beat-card')).toHaveCount(0);                 // one card about the past, not two
   await expect(page.getByTestId('dialogue-text')).toBeInViewport({ ratio: 1 });   // and the talk itself is on the same screen
   await expect(more).toBeInViewport({ ratio: 0.5 });
