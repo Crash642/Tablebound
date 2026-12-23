@@ -342,9 +342,15 @@ class DialogueChooseCmd(Cmd):
     option: str = Field(min_length=1, max_length=32)
 
 
+def _gm_plays(tx: "Tx", session: dict[str, Any]) -> bool:
+    """S2: the speaking hero has no phone and is played by the GM at the computer: the GM speaks as its player, also in
+    a private talk its lost phone had opened — otherwise nobody could answer or leave it and the party would stand."""
+    return tx.ctx.actor.role == "gm" and is_gm(tx) and tx.pt.characters[session["hero"]].controller == "pc"
+
+
 def _may_choose(tx: "Tx", session: dict[str, Any], secret: bool) -> None:
     a = tx.ctx.actor
-    if a.role == "system":
+    if a.role == "system" or _gm_plays(tx, session):
         return
     if a.role == "player":
         if session["hero"] in a.heroes:     # D08: answered by the speaking hero's own device, never taken over
@@ -480,7 +486,7 @@ def _h_leave(tx: "Tx", cmd: DialogueLeaveCmd) -> None:
     if session is None or session["id"] != cmd.session or session["awaiting_check"]:
         raise EngineReject("stale_choice", "that conversation is not open")
     a = tx.ctx.actor
-    if not (a.role == "system" or (a.role == "player" and session["hero"] in a.heroes)
+    if not (a.role == "system" or (a.role == "player" and session["hero"] in a.heroes) or _gm_plays(tx, session)
             or (a.role == "gm" and is_gm(tx) and not session["private"])):
         raise EngineReject("forbidden", "only the speaking hero's player can leave this conversation")
     _end(tx, session, "left")

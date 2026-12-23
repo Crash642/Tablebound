@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { clickCell, openSection, publishCampaign, POTION, shot, tapCell, viewOf } from './helpers';
-import { heroAt, menuSave, moveTo, phoneGame, startSolo } from './party';
+import { heroAt, menuSave, moveTo, phoneGame, startSolo, tokenOf } from './party';
 
 /**
  * 0.3.3 U1, U2, U4–U11, S4 on the real server: a conversation that goes on in its own window and is only listened to by
@@ -328,4 +328,32 @@ test('U7: the personal map keeps the reachable cells and the camera free at ever
   await p.waitForTimeout(400);
   expect(await cam(), 'the camera stays with the player').toBe(before);
   await Promise.all([p1.ctx.close(), p2.ctx.close()]);
+});
+
+test('S2, U5: the private talk of a lost phone is answered and ended where its hero is played — at the Game Master\'s computer', async ({ page: pc, browser, request }) => {
+  test.setTimeout(120_000);
+  const camp = await publishTalk(request, 'priv');
+  const { pid, phones } = await phoneGame(browser, pc, camp.id, 'gm');
+  const h1 = await tokenOf(phones[0].page);
+  const seen = await viewOf(request, pid, h1);
+  const talk = await request.post(`/api/v2/play/${pid}/commands`, { headers: { Authorization: `Bearer ${h1}` },
+    data: { command_id: `priv${Date.now()}`, type: 'dialogue_start', expected_revision: seen.revision, payload: { hero: 'h1', npc: (await npcOf(request, pid)).id, private: true } } });
+  expect((await talk.json()).status).toBe('committed');
+  await expect(pc.getByTestId('dialogue')).toBeVisible();
+  await expect(pc.getByTestId('dlg-leave')).toHaveCount(0);           // the talk of a phone stays the phone's
+  await pc.getByTestId('open-menu').click();
+  await pc.getByTestId('session-save').click();
+  await expect(pc.getByTestId('main-menu')).toBeVisible();
+  await Promise.all(phones.map((p) => p.ctx.close()));
+  await pc.getByTestId('continue').click();
+  await pc.getByTestId('continue-phones-again').click();
+  await pc.getByTestId('lobby-start').click();                        // nobody took the hero: the Game Master plays it
+  await expect(pc.getByTestId('gm-screen')).toBeVisible();
+  await shot(pc, 'u5-gm-private');
+  await pc.getByTestId('dlg-look').click();
+  await expect(pc.getByTestId('dialogue-text')).toContainText('склянка');
+  await pc.getByTestId('dlg-leave').click();
+  await expect(pc.getByTestId('dialogue')).toHaveCount(0);
+  await pc.getByTestId('end-turn').click();                           // the party goes on
+  await expect.poll(async () => ((await viewOf(request, pid)).view as unknown as { turn: { active: string } }).turn.active).toBe('h2');
 });

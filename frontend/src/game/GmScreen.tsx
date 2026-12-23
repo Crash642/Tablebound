@@ -136,7 +136,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const activeEnemy = view.turn.side === 'enemies' ? view.enemies.find((e) => e.id === active) ?? null : null;
   const activeHero = view.turn.side === 'heroes' ? view.heroes.find((h) => h.id === active) ?? null : null;
   const localHero = activeHero && heroController(view, activeHero.id) === 'pc' ? activeHero : null;
-  const localIds = view.heroes.filter((h) => heroController(view, h.id) === 'pc').map((h) => h.id);      // … and they agree to a passage here
+  const localIds = view.heroes.filter((h) => heroController(view, h.id) === 'pc').map((h) => h.id);      // … and they agree to a passage and talk here
   const blocked = !!view.pause || !!view.pending || !!view.outcome;
   const manual = view.enemy_control === 'manual';
   const selChars = sel ? cellAt(view, sel.x, sel.y).chars : [];
@@ -245,7 +245,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
                 {ctx === 'event' && !view.pause && view.world?.narrative && <p className="narrative" data-testid="gm-narrative">{view.world.narrative.text}</p>}
                 {ctx === 'dialogue' && <>
                   <p className="muted small" data-testid="gm-dialogue-hint">{t('gm.dialogue_hint')}</p>
-                  <DialoguePanel view={view} logs={g.logs} heroIds={[]} gm cmd={cmd} busy={g.busy} />
+                  <DialoguePanel view={view} logs={g.logs} heroIds={localIds} gm cmd={cmd} busy={g.busy} />
                 </>}
                 {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host saved={!isLive(g) && !g.data?.test} />}
                 <section className="card-section" data-testid="gm-enemy-control">
