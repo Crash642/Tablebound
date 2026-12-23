@@ -94,7 +94,15 @@ export function SceneMapEditor({ s }: { s: Scene }) {
 
   const from = q.get('from') ?? 'points';
   const back = () => ws.openTab((['params', 'scenes', 'story', 'links', 'points', 'check'].includes(from) ? from : 'points') as never, s.id);
-  const onBack = () => (changed ? setLeaving(true) : back());
+  // pressed right after «Save», before the answer has come: nothing to ask about work that is being stored just now
+  const [backAfterSave, setBackAfterSave] = useState(false);
+  const onBack = () => (!changed ? back() : busy ? setBackAfterSave(true) : setLeaving(true));
+  useEffect(() => {
+    if (busy || !backAfterSave) return;
+    setBackAfterSave(false);
+    onBack();                          // stored: back; refused or edited meanwhile: the question after all
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busy, backAfterSave]);
   const save = async (): Promise<boolean> => {
     setBusy(true);
     try {

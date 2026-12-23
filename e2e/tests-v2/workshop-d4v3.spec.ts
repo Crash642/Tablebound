@@ -99,6 +99,42 @@ test('contract: a story point is created by a click on the scene map, stored wit
   await expect(page.getByTestId('campaign-save')).toBeDisabled();
 });
 
+test('a step back pressed right after «Save» waits for the answer instead of asking about unsaved changes', async ({ page }) => {
+  const sfx = Date.now() % 100000, mapId = `map.e2e_quick_${sfx}`, cid = `camp.e2e_quick_${sfx}`;
+  const map = { id: mapId, name: `Двор ${sfx}`, grid: { cols: 10, rows: 6, cell_px: 64 }, blocked: Array(6).fill('..........'), points: [{ id: 'in', kind: 'entry', cell: { x: 0, y: 0 } }] };
+  expect((await page.request.post('/api/v2/maps', { data: { map } })).status()).toBe(201);
+  const campaign = {
+    id: cid, name: `Быстро назад ${sfx}`, premise: 'Сохранить и сразу назад', party: { min_heroes: 1, max_heroes: 2 },
+    scenes: [{ id: 'yard', map_id: mapId, map_version: 1, name: 'Двор', role: 'start', placements: [] }], start_scene: 'yard', start_point: 'in',
+  };
+  expect((await page.request.post('/api/v2/campaigns', { data: { campaign } })).status()).toBe(201);
+  let refuse = false;
+  await page.route(`**/api/v2/campaigns/${encodeURIComponent(cid)}*`, async (r) => {          // a slow answer of the program itself
+    if (r.request().method() !== 'PUT') return r.continue();
+    const answer = refuse ? null : await r.fetch();
+    await new Promise((ok) => setTimeout(ok, 700));
+    await (answer ? r.fulfill({ response: answer }) : r.abort());
+  });
+  const point = async (x: number, name: string) => {
+    await page.getByTestId('new-story-point').click();
+    await cell(page, 'scene-board', x, 2).click();
+    await page.getByTestId('sp-name').fill(name);
+    await page.getByTestId('sp-text').fill('Тихо.');
+    await page.getByTestId('scene-save').click();
+    await page.getByTestId('ws-back').click();
+  };
+  await page.goto(`/workshop/campaigns/${encodeURIComponent(cid)}?tab=points`);
+  await point(3, 'Первая');
+  await expect(page.getByTestId('narrative')).toContainText('Первая');                        // back by itself, nothing asked
+  await expect(page.getByTestId('leave-dialog')).toHaveCount(0);
+  // the save did not get through: the question is asked after all, the text is still here
+  refuse = true;
+  await point(5, 'Вторая');
+  await expect(page.getByTestId('leave-dialog')).toBeVisible();
+  await page.getByTestId('leave-stay').click();
+  await expect(page.getByTestId('sp-name')).toHaveValue('Вторая');
+});
+
 test('contract: a library map story point is copied into the new scene; the copy and the template are independent', async ({ page }) => {
   const sfx = Date.now() % 100000;
   const mapId = `map.e2e_tpl_${sfx}`;
