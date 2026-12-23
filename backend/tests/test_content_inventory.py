@@ -30,16 +30,15 @@ def test_shipped_content_has_no_unreached_media_and_every_campaign_is_traced():
 
 
 def test_media_kept_for_saves_of_the_previous_edition_is_named_and_not_used_by_the_current_one():
-    """0.3.3: the second edition of the Spoon does without 118 files of the first. They stay for the parties that go on
-    with it, by name: nothing else may lie in the pack unused, and nothing the current edition needs may hide here."""
+    """The original release and Joint both have saves with their own immutable recordings."""
     inv = _tool()
     story = inv.load_all()["campaigns"]["witches_spoon"]
     media = story["dir"] / "media"
     kept = inv.previous_media(media)
     refs = set(inv.strings([story["campaign"], story["maps"], story["defs"]]))
     listed = {a["id"] for a in inv.read(media / "asset_manifest.json")["assets"]}
-    assert len(kept) == 118 and kept <= listed and not kept & refs
-    assert inv.inventory()["media"]["witches_spoon"]["previous"] == 118
+    assert len(kept) == 356 and kept <= listed and not kept & refs
+    assert inv.inventory()["media"]["witches_spoon"]["previous"] == len(kept)
 
 
 def test_spoon_board_sprites_have_a_reference():
