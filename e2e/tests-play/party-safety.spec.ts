@@ -249,6 +249,32 @@ test('S2: with a Game Master — a lost phone is replaced; the hero nobody takes
   await Promise.all([p2.ctx.close(), fresh.ctx.close()]);
 });
 
+test('S2: with a Game Master — heroes played at the computer agree to a passage there, so the party goes on', async ({ page: pc, browser, request }) => {
+  test.setTimeout(120_000);
+  const camp = await publishHall(request, 'both');
+  const { pid, phones } = await phoneGame(browser, pc, camp.id, 'gm');
+  await pc.getByTestId('open-menu').click();
+  await pc.getByTestId('session-save').click();
+  await expect(pc.getByTestId('main-menu')).toBeVisible();
+  await Promise.all(phones.map((p) => p.ctx.close()));                // nobody comes back: the Game Master plays both
+  await pc.getByTestId('continue').click();
+  await pc.getByTestId('continue-phones-again').click();
+  await pc.getByTestId('lobby-start').click();
+  await expect(pc.getByTestId('gm-screen')).toBeVisible();
+  const now = async () => (await viewOf(request, pid)).view as unknown as { turn: { active: string }; pause?: { awaiting: string[] } | null };
+  const first = (await now()).turn.active;
+  await moveTo(pc, request, pid, 0, 1);
+  await pc.getByTestId('end-turn').click();
+  await expect.poll(async () => (await now()).turn.active).not.toBe(first);
+  await clickCell(pc.getByTestId('board'), 1, 1);
+  await pc.getByTestId('act-travel-t1').click();
+  await expect.poll(async () => (await now()).pause?.awaiting).toEqual([first]);   // the other hero has to agree …
+  await shot(pc, 's2-gm-agrees');
+  await pc.getByTestId('pause-ack').click();                          // … and only this computer can say so
+  await expect.poll(async () => ((await viewOf(request, pid)).view as { scene?: { id: string } }).scene!.id).toBe('s2');
+  await expect(pc.getByTestId('pause-panel')).toHaveCount(0);
+});
+
 // ------------------------------------------------------------------ S3
 
 test('S3: «Back» in a running game opens the way out and keeps everything, however it is pressed', async ({ page, request }) => {

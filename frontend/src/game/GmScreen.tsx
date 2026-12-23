@@ -136,6 +136,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const activeEnemy = view.turn.side === 'enemies' ? view.enemies.find((e) => e.id === active) ?? null : null;
   const activeHero = view.turn.side === 'heroes' ? view.heroes.find((h) => h.id === active) ?? null : null;
   const localHero = activeHero && heroController(view, activeHero.id) === 'pc' ? activeHero : null;
+  const localIds = view.heroes.filter((h) => heroController(view, h.id) === 'pc').map((h) => h.id);      // … and they agree to a passage here
   const blocked = !!view.pause || !!view.pending || !!view.outcome;
   const manual = view.enemy_control === 'manual';
   const selChars = sel ? cellAt(view, sel.x, sel.y).chars : [];
@@ -240,7 +241,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
                   <span className={`pill gm-mode gm-mode-${ctx}`}>{t(`gm.ctx.${ctx}`)}</span>
                   <h2 className="gm-h2">{ctx === 'explore' ? t('gm.lead_scene') : t(`gm.ctx.${ctx}`)}</h2>
                 </header>
-                {ctx === 'event' && view.pause && <PausePanel view={view} heroIds={[]} gm cmd={cmd} logs={g.logs} host busy={g.busy} />}
+                {ctx === 'event' && view.pause && <PausePanel view={view} heroIds={localIds} gm cmd={cmd} logs={g.logs} host busy={g.busy} />}
                 {ctx === 'event' && !view.pause && view.world?.narrative && <p className="narrative" data-testid="gm-narrative">{view.world.narrative.text}</p>}
                 {ctx === 'dialogue' && <>
                   <p className="muted small" data-testid="gm-dialogue-hint">{t('gm.dialogue_hint')}</p>
@@ -326,7 +327,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
             <h4 className="grow">{tray === 'requests' ? t('gm.requests') : t('gm.journal')}</h4>
             <button className="icon quiet" onClick={() => setTray(null)} aria-label={t('common.close')} data-testid="gm-tray-close">×</button>
           </div>
-          {tray === 'requests' && <RequestTray view={view} g={g} localHeroId={localHero?.id ?? null} nameOf={nameOf}
+          {tray === 'requests' && <RequestTray view={view} g={g} localHeroId={localHero?.id ?? null} localIds={localIds} nameOf={nameOf}
             showPause={!(view.pause && ctx === 'event' && right === 'action' && !fold.right)} />}
           {tray === 'log' && <LogList view={view} logs={g.logs} nameOf={nameOf} />}
         </section>
@@ -346,7 +347,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
 
 /** The requests tray: the same server state the actions panel acts on, listed in one place — answering here and
  * there is one command, the server accepts it once. */
-function RequestTray({ view, g, localHeroId, nameOf, showPause }: { view: GameView; g: GameHandle; localHeroId: string | null; nameOf: ReturnType<typeof useDefs>; showPause: boolean }) {
+function RequestTray({ view, g, localHeroId, localIds, nameOf, showPause }: { view: GameView; g: GameHandle; localHeroId: string | null; localIds: string[]; nameOf: ReturnType<typeof useDefs>; showPause: boolean }) {
   const t = useT();
   const cmd = (type: string, payload?: Record<string, unknown>) => g.command(type, payload);
   const none = !view.pause && !view.pending && !(view.world?.challenges ?? []).some((c) => c.status === 'open')
@@ -354,7 +355,7 @@ function RequestTray({ view, g, localHeroId, nameOf, showPause }: { view: GameVi
   return (
     <div className="gm-tray-body" data-testid="gm-queue">
       {none && <p className="muted">{t('gm.queue_empty')}</p>}
-      {view.pause && (showPause ? <PausePanel view={view} heroIds={[]} gm cmd={cmd} logs={g.logs} host busy={g.busy} /> : <p className="muted">{t('gm.pause_in_actions')}</p>)}
+      {view.pause && (showPause ? <PausePanel view={view} heroIds={localIds} gm cmd={cmd} logs={g.logs} host busy={g.busy} /> : <p className="muted">{t('gm.pause_in_actions')}</p>)}
       {view.pending && <PhysicalRoll view={view} heroIds={localHeroId ? [localHeroId] : []} cmd={cmd} />}
       <ChallengesPanel view={view} heroIds={[]} gm cmd={cmd} busy={g.busy} />
       {view.enemy_control_requested && view.enemy_control_requested !== view.enemy_control && (

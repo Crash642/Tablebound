@@ -541,16 +541,18 @@ export function PausePanel({ view, heroIds, gm, cmd, logs, host, busy }: { view:
   // a call to go on has only its own words: the last story text was read before and is not about the way ahead
   const own = p.text || (p.data?.text as string | undefined);
   const text = p.kind === 'transition' ? own : own || view.world?.narrative?.text || lastNarration(logs);
-  const mine = gm ? p.awaiting.includes('gm') : heroIds.filter((h) => p.awaiting.includes(h));
-  const canAck = gm ? p.awaiting.includes('gm') : (mine as string[]).length > 0;
+  // the GM answers as the GM and for the heroes played at this computer (`heroIds`): nobody else can speak for them
+  const asGm = !!gm && p.awaiting.includes('gm');
+  const mine = heroIds.filter((h) => p.awaiting.includes(h));
+  const canAck = asGm || mine.length > 0;
   // playtest: «waiting for…» and «don't wait» only concern other people — never the viewer's own heroes (solo)
-  const others = p.awaiting.filter((a) => (gm ? a !== 'gm' : !heroIds.includes(a)));
-  // several own heroes (solo) answer one after another: each answer moves the revision, so parallel answers would
-  // collide (C-FTS-15)
+  const others = p.awaiting.filter((a) => (a === 'gm' ? !gm : !heroIds.includes(a)));
+  // several own heroes answer one after another: each answer moves the revision, so parallel answers would collide
+  // (C-FTS-15); one refusal ends the proposal
   const ack = async (accept: boolean) => {
     const bind = ackBinding(p);
-    if (gm) await cmd('ack', { accept, ...bind });
-    else for (const h of mine as string[]) await cmd('ack', { hero: h, accept, ...bind });
+    if (asGm) await cmd('ack', { accept, ...bind });
+    else for (const h of accept ? mine : mine.slice(0, 1)) await cmd('ack', { hero: h, accept, ...bind });
   };
   // S2: the one who called everyone on, the host and the GM may take the proposal back while somebody has not answered
   // (a phone may be gone); nobody answers for the missing player, and the binding keeps a late click off a newer proposal
