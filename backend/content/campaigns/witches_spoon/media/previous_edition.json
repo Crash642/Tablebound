@@ -1,6 +1,6 @@
 {
  "schema": "tablebound.previous_edition/1",
- "edition": "0.3.2 + Joint 0.3.3",
+ "edition": "0.3.2 + Joint 0.3.3 + rewrite 0.3.3",
  "content_hash": "86b1b2df59b1d055eaea3d3f7c1051f3332d79d5323a4eb43e14878331c3e178",
  "reason": "Saves of this edition go on with its own maps, pictures and voices. A backup holds the database only and a transfer package names the game's own media without carrying it, so a fresh install has to bring these files.",
  "media": [
@@ -105,7 +105,9 @@
   "sp.v.c4l33_302d97b",
   "sp.v.c4l33_58e0937",
   "sp.v.c4l33_714f14e",
+  "sp.v.c4l33_714f14e-r6e56f9a",
   "sp.v.c4l33_d687b21",
+  "sp.v.c4l33_d687b21-rc9833ed",
   "sp.v.c4l33_dbd0099",
   "sp.v.c4l33_ea4d8fc",
   "sp.v.c4l33_f10f8b1d18",
@@ -259,6 +261,7 @@
   "sp.v.c7l33proof",
   "sp.v.c7l33refuse",
   "sp.v.c7l33stop",
+  "sp.v.c7l33stop-rfaf6865",
   "sp.v.c7l33urge",
   "sp.v.c7l33vote",
   "sp.v.c7l33well",
@@ -358,8 +361,10 @@
   "sp.v.c9l33cow",
   "sp.v.c9l33grave",
   "sp.v.c9l33hand",
+  "sp.v.c9l33hand-r0d6cd7a",
   "sp.v.c9l33leave",
   "sp.v.c9l33stay"
  ],
- "joint_content_hash": "52921a7aa5ee4f753d88144ed5c2b861bcdf71838f4825ae191b6dfeb58a9019"
+ "joint_content_hash": "52921a7aa5ee4f753d88144ed5c2b861bcdf71838f4825ae191b6dfeb58a9019",
+ "rewrite_content_hash": "4ca90079d42de5d84addb14716daaad09aef9bdb172899ef80adafb92e3e0d8f"
 }

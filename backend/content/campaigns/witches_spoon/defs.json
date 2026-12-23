@@ -7014,31 +7014,6 @@
      "speaker": "Рассказчик",
      "options": [
       {
-       "id": "o9",
-       "text": "Попросить подсказку",
-       "condition": {
-        "flag_absent": "hint"
-       },
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "hint"
-        }
-       ],
-       "fail_ops": [
-        {
-         "op": "set_flag",
-         "flag": "hint"
-        }
-       ],
-       "check": {
-        "stat": "intellect",
-        "difficulty": "normal"
-       },
-       "next": "l9_t0",
-       "fail_next": "l9_f0"
-      },
-      {
        "id": "o10",
        "text": "К дубу.",
        "condition": {},
@@ -7091,32 +7066,6 @@
       }
      ],
      "audio": "sp.v.c4l34riddle-r92854a2"
-    },
-    {
-     "id": "l9_t0",
-     "speaker": "Рассказчик",
-     "text": "Ольха и дуб смотрят друг на друга. Сосна стоит поодаль.",
-     "options": [
-      {
-       "id": "nl9_t0",
-       "text": "Дальше",
-       "next": "riddle"
-      }
-     ],
-     "audio": "sp.v.c4l33_714f14e-r6e56f9a"
-    },
-    {
-     "id": "l9_f0",
-     "speaker": "Рассказчик",
-     "text": "Леший щурится и прикрывает ладонью рот. Только борода трясётся.",
-     "options": [
-      {
-       "id": "nl9_f0",
-       "text": "Дальше",
-       "next": "riddle"
-      }
-     ],
-     "audio": "sp.v.c4l33_d687b21-rc9833ed"
     },
     {
      "id": "l10_t4",
@@ -12312,6 +12261,172 @@
        "next": "l11_n0"
       },
       {
+       "id": "o0",
+       "text": "Окликнуть Лешего через дупло",
+       "condition": {
+        "flag": "gate",
+        "flags_all": [
+         "friend"
+        ],
+        "flag_absent": "alarm",
+        "flags_none": [
+         "passed"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "passed"
+        },
+        {
+         "op": "set_flag",
+         "flag": "divert"
+        }
+       ],
+       "fail_ops": [],
+       "next": "l0_t0"
+      },
+      {
+       "id": "o1",
+       "text": "Дунуть в свисток • последний раз",
+       "condition": {
+        "has_item": "sp.item.whistle",
+        "flag": "gate",
+        "flag_absent": "alarm",
+        "flags_none": [
+         "passed"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "passed"
+        },
+        {
+         "op": "set_flag",
+         "flag": "divert"
+        },
+        {
+         "op": "remove_item",
+         "item": "sp.item.whistle"
+        }
+       ],
+       "fail_ops": [],
+       "next": "l1_t0"
+      },
+      {
+       "id": "o2",
+       "text": "Бросить камень",
+       "condition": {
+        "flag": "gate",
+        "flag_absent": "alarm",
+        "flags_none": [
+         "passed"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "passed"
+        },
+        {
+         "op": "set_flag",
+         "flag": "divert"
+        }
+       ],
+       "fail_ops": [
+        {
+         "op": "set_flag",
+         "flag": "alarm"
+        }
+       ],
+       "check": {
+        "stat": "dexterity",
+        "difficulty": "normal"
+       },
+       "next": "l2_t0",
+       "fail_next": "l2_f0"
+      },
+      {
+       "id": "o3",
+       "text": "Показать амулет от имени Явдохи",
+       "condition": {
+        "has_item": "sp.item.medal",
+        "flag": "gate",
+        "flag_absent": "alarm",
+        "flags_none": [
+         "passed"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "passed"
+        }
+       ],
+       "fail_ops": [],
+       "next": "l3_t0"
+      },
+      {
+       "id": "o4",
+       "text": "Соврать, что вас прислала Явдоха",
+       "condition": {
+        "flag": "gate",
+        "flag_absent": "alarm",
+        "flags_none": [
+         "passed"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "passed"
+        }
+       ],
+       "fail_ops": [
+        {
+         "op": "set_flag",
+         "flag": "alarm"
+        }
+       ],
+       "check": {
+        "stat": "intellect",
+        "difficulty": "normal"
+       },
+       "next": "l4_t0",
+       "fail_next": "l4_f0"
+      },
+      {
+       "id": "o6",
+       "text": "Пройти за спиной",
+       "condition": {
+        "flag": "gate",
+        "flag_absent": "signal",
+        "flags_none": [
+         "alarm",
+         "passed"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "passed"
+        }
+       ],
+       "fail_ops": [
+        {
+         "op": "set_flag",
+         "flag": "alarm"
+        }
+       ],
+       "check": {
+        "stat": "dexterity",
+        "difficulty": "hard"
+       },
+       "next": "l6_t0",
+       "fail_next": "l6_f0"
+      },
+      {
        "id": "o7",
        "text": "Рвануться в ворота • тревога",
        "condition": {
@@ -12342,6 +12457,142 @@
      "speaker": "Рассказчик",
      "audio": "sp.v.c5lrwatchboth-r2ff82ab",
      "options": [
+      {
+       "id": "o0",
+       "text": "Окликнуть Лешего через дупло",
+       "condition": {
+        "flag": "gate",
+        "flags_all": [
+         "friend"
+        ],
+        "flag_absent": "alarm",
+        "flags_none": [
+         "passed"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "passed"
+        },
+        {
+         "op": "set_flag",
+         "flag": "divert"
+        }
+       ],
+       "fail_ops": [],
+       "next": "l0_t0"
+      },
+      {
+       "id": "o1",
+       "text": "Дунуть в свисток • последний раз",
+       "condition": {
+        "has_item": "sp.item.whistle",
+        "flag": "gate",
+        "flag_absent": "alarm",
+        "flags_none": [
+         "passed"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "passed"
+        },
+        {
+         "op": "set_flag",
+         "flag": "divert"
+        },
+        {
+         "op": "remove_item",
+         "item": "sp.item.whistle"
+        }
+       ],
+       "fail_ops": [],
+       "next": "l1_t0"
+      },
+      {
+       "id": "o2",
+       "text": "Бросить камень",
+       "condition": {
+        "flag": "gate",
+        "flag_absent": "alarm",
+        "flags_none": [
+         "passed"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "passed"
+        },
+        {
+         "op": "set_flag",
+         "flag": "divert"
+        }
+       ],
+       "fail_ops": [
+        {
+         "op": "set_flag",
+         "flag": "alarm"
+        }
+       ],
+       "check": {
+        "stat": "dexterity",
+        "difficulty": "normal"
+       },
+       "next": "l2_t0",
+       "fail_next": "l2_f0"
+      },
+      {
+       "id": "o3",
+       "text": "Показать амулет от имени Явдохи",
+       "condition": {
+        "has_item": "sp.item.medal",
+        "flag": "gate",
+        "flag_absent": "alarm",
+        "flags_none": [
+         "passed"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "passed"
+        }
+       ],
+       "fail_ops": [],
+       "next": "l3_t0"
+      },
+      {
+       "id": "o4",
+       "text": "Соврать, что вас прислала Явдоха",
+       "condition": {
+        "flag": "gate",
+        "flag_absent": "alarm",
+        "flags_none": [
+         "passed"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "passed"
+        }
+       ],
+       "fail_ops": [
+        {
+         "op": "set_flag",
+         "flag": "alarm"
+        }
+       ],
+       "check": {
+        "stat": "intellect",
+        "difficulty": "normal"
+       },
+       "next": "l4_t0",
+       "fail_next": "l4_f0"
+      },
       {
        "id": "o5",
        "text": "Натянуть рукав поперёк ворот",
@@ -17327,6 +17578,9 @@
         "flag_absent": "resolved",
         "flags_none": [
          "since"
+        ],
+        "flags_all": [
+         "vendor"
         ]
        },
        "ops": [
@@ -17339,6 +17593,36 @@
          "op": "narrate",
          "text_id": "sp.c6l1083",
          "audio": "sp.v.c6l1083-r36e742c"
+        },
+        {
+         "op": "set_flag",
+         "flag": "since"
+        }
+       ],
+       "fail_ops": [],
+       "next": "rescue"
+      },
+      {
+       "id": "o15",
+       "text": "А сон-траву ей кто дал?",
+       "condition": {
+        "flag": "history",
+        "flag_absent": "resolved",
+        "flags_none": [
+         "since",
+         "vendor"
+        ]
+       },
+       "ops": [
+        {
+         "op": "narrate",
+         "text_id": "sp.c6l35whose",
+         "audio": "sp.v.c6l35whose-rc22a744"
+        },
+        {
+         "op": "narrate",
+         "text_id": "sp.c6l35given",
+         "audio": "sp.v.c6l35given-r83e5095"
         },
         {
          "op": "set_flag",
@@ -17698,6 +17982,9 @@
         "flag_absent": "resolved",
         "flags_none": [
          "since"
+        ],
+        "flags_all": [
+         "vendor"
         ]
        },
        "ops": [
@@ -17710,6 +17997,36 @@
          "op": "narrate",
          "text_id": "sp.c6l1083",
          "audio": "sp.v.c6l1083-r36e742c"
+        },
+        {
+         "op": "set_flag",
+         "flag": "since"
+        }
+       ],
+       "fail_ops": [],
+       "next": "rescue"
+      },
+      {
+       "id": "o15",
+       "text": "А сон-траву ей кто дал?",
+       "condition": {
+        "flag": "history",
+        "flag_absent": "resolved",
+        "flags_none": [
+         "since",
+         "vendor"
+        ]
+       },
+       "ops": [
+        {
+         "op": "narrate",
+         "text_id": "sp.c6l35whose",
+         "audio": "sp.v.c6l35whose-rc22a744"
+        },
+        {
+         "op": "narrate",
+         "text_id": "sp.c6l35given",
+         "audio": "sp.v.c6l35given-r83e5095"
         },
         {
          "op": "set_flag",
@@ -18119,6 +18436,9 @@
         "flag_absent": "resolved",
         "flags_none": [
          "since"
+        ],
+        "flags_all": [
+         "vendor"
         ]
        },
        "ops": [
@@ -18131,6 +18451,36 @@
          "op": "narrate",
          "text_id": "sp.c6l1083",
          "audio": "sp.v.c6l1083-r36e742c"
+        },
+        {
+         "op": "set_flag",
+         "flag": "since"
+        }
+       ],
+       "fail_ops": [],
+       "next": "rescue"
+      },
+      {
+       "id": "o15",
+       "text": "А сон-траву ей кто дал?",
+       "condition": {
+        "flag": "history",
+        "flag_absent": "resolved",
+        "flags_none": [
+         "since",
+         "vendor"
+        ]
+       },
+       "ops": [
+        {
+         "op": "narrate",
+         "text_id": "sp.c6l35whose",
+         "audio": "sp.v.c6l35whose-rc22a744"
+        },
+        {
+         "op": "narrate",
+         "text_id": "sp.c6l35given",
+         "audio": "sp.v.c6l35given-r83e5095"
         },
         {
          "op": "set_flag",
@@ -19741,13 +20091,13 @@
     {
      "id": "l64_n3",
      "speaker": "Катруся",
-     "text": "А у неё старый шрам до кости разошёлся. Я ей руку перевязала. Сама же и затянула петлю обратно. Тогда ещё думала, Федю можно спрятать.",
-     "audio": "sp.v.c7l33stop-rfaf6865",
+     "text": "А у неё старый шрам до кости разошёлся. Она ведь шестая за тем столом. Кто с ложкой там сидит, тому узел трогать нельзя. Я петлю затянула обратно, только тогда кровь и встала.",
+     "audio": "sp.v.c7l35six-r2ac53a6",
      "options": [
       {
        "id": "nl64_n3",
        "text": "Дальше",
-       "next": "l64_n4"
+       "next": "l64_n5"
       }
      ]
     },
@@ -19806,13 +20156,13 @@
     {
      "id": "l65_n4",
      "speaker": "Катруся",
-     "text": "А у неё старый шрам до кости разошёлся. Я ей руку перевязала. Сама же и затянула петлю обратно. Тогда ещё думала, Федю можно спрятать.",
-     "audio": "sp.v.c7l33stop-rfaf6865",
+     "text": "А у неё старый шрам до кости разошёлся. Она ведь шестая за тем столом. Кто с ложкой там сидит, тому узел трогать нельзя. Я петлю затянула обратно, только тогда кровь и встала.",
+     "audio": "sp.v.c7l35six-r2ac53a6",
      "options": [
       {
        "id": "nl65_n4",
        "text": "Дальше",
-       "next": "l65_n5"
+       "next": "l65_n6"
       }
      ]
     },
@@ -19930,6 +20280,32 @@
       }
      ],
      "audio": "sp.v.c7l34-rb2aa25a"
+    },
+    {
+     "id": "l64_n5",
+     "speaker": "Катруся",
+     "text": "Явдоха говорит, пока держится хоть одна петля, клятва со своих спросит. А вы за тот стол не садились, ложек не брали. С чужих ей взять нечего.",
+     "audio": "sp.v.c7l35own-r142c8c4",
+     "options": [
+      {
+       "id": "nl64_n5",
+       "text": "Дальше",
+       "next": "l64_n4"
+      }
+     ]
+    },
+    {
+     "id": "l65_n6",
+     "speaker": "Катруся",
+     "text": "Явдоха говорит, пока держится хоть одна петля, клятва со своих спросит. А вы за тот стол не садились, ложек не брали. С чужих ей взять нечего.",
+     "audio": "sp.v.c7l35own-r142c8c4",
+     "options": [
+      {
+       "id": "nl65_n6",
+       "text": "Дальше",
+       "next": "l65_n5"
+      }
+     ]
     }
    ],
    "starts": [
@@ -21226,7 +21602,7 @@
       {
        "id": "nl20_n0",
        "text": "Дальше",
-       "next": "l20_n1"
+       "next": "l20_n4"
       }
      ]
     },
@@ -21278,7 +21654,7 @@
       {
        "id": "nl21_n0",
        "text": "Дальше",
-       "next": "l21_n1"
+       "next": "l21_n4"
       }
      ]
     },
@@ -21330,7 +21706,7 @@
       {
        "id": "nl22_n0",
        "text": "Дальше",
-       "next": "l22_n1"
+       "next": "l22_n4"
       }
      ]
     },
@@ -21382,7 +21758,7 @@
       {
        "id": "nl23_n0",
        "text": "Дальше",
-       "next": "l23_n1"
+       "next": "l23_n4"
       }
      ]
     },
@@ -22267,6 +22643,110 @@
       }
      ],
      "audio": "sp.v.c8l34bankring-r71780ea"
+    },
+    {
+     "id": "l20_n4",
+     "speaker": "Герой",
+     "text": "Мы без пирога, хозяин. Нам бы петли с жернова снять. Те, что из волос Катруси.",
+     "audio": "sp.v.c8l35ask-r8f256e7",
+     "options": [
+      {
+       "id": "nl20_n4",
+       "text": "Дальше",
+       "next": "l20_n5"
+      }
+     ]
+    },
+    {
+     "id": "l20_n5",
+     "speaker": "Водяной",
+     "text": "С жернова? Так их кольцо на крюке держит, а крюк-то в моём омуте! Повесили, а хозяина и не спросили.",
+     "audio": "sp.v.c8l35hook-r0154ff2",
+     "options": [
+      {
+       "id": "nl20_n5",
+       "text": "Дальше",
+       "next": "l20_n1"
+      }
+     ]
+    },
+    {
+     "id": "l21_n4",
+     "speaker": "Герой",
+     "text": "Мы без пирога, хозяин. Нам бы петли с жернова снять. Те, что из волос Катруси.",
+     "audio": "sp.v.c8l35ask-r8f256e7",
+     "options": [
+      {
+       "id": "nl21_n4",
+       "text": "Дальше",
+       "next": "l21_n5"
+      }
+     ]
+    },
+    {
+     "id": "l21_n5",
+     "speaker": "Водяной",
+     "text": "С жернова? Так их кольцо на крюке держит, а крюк-то в моём омуте! Повесили, а хозяина и не спросили.",
+     "audio": "sp.v.c8l35hook-r0154ff2",
+     "options": [
+      {
+       "id": "nl21_n5",
+       "text": "Дальше",
+       "next": "l21_n1"
+      }
+     ]
+    },
+    {
+     "id": "l22_n4",
+     "speaker": "Герой",
+     "text": "Мы без пирога, хозяин. Нам бы петли с жернова снять. Те, что из волос Катруси.",
+     "audio": "sp.v.c8l35ask-r8f256e7",
+     "options": [
+      {
+       "id": "nl22_n4",
+       "text": "Дальше",
+       "next": "l22_n5"
+      }
+     ]
+    },
+    {
+     "id": "l22_n5",
+     "speaker": "Водяной",
+     "text": "С жернова? Так их кольцо на крюке держит, а крюк-то в моём омуте! Повесили, а хозяина и не спросили.",
+     "audio": "sp.v.c8l35hook-r0154ff2",
+     "options": [
+      {
+       "id": "nl22_n5",
+       "text": "Дальше",
+       "next": "l22_n1"
+      }
+     ]
+    },
+    {
+     "id": "l23_n4",
+     "speaker": "Герой",
+     "text": "Мы без пирога, хозяин. Нам бы петли с жернова снять. Те, что из волос Катруси.",
+     "audio": "sp.v.c8l35ask-r8f256e7",
+     "options": [
+      {
+       "id": "nl23_n4",
+       "text": "Дальше",
+       "next": "l23_n5"
+      }
+     ]
+    },
+    {
+     "id": "l23_n5",
+     "speaker": "Водяной",
+     "text": "С жернова? Так их кольцо на крюке держит, а крюк-то в моём омуте! Повесили, а хозяина и не спросили.",
+     "audio": "sp.v.c8l35hook-r0154ff2",
+     "options": [
+      {
+       "id": "nl23_n5",
+       "text": "Дальше",
+       "next": "l23_n1"
+      }
+     ]
     }
    ],
    "starts": [

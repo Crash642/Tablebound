@@ -37,7 +37,7 @@ def test_media_kept_for_saves_of_the_previous_edition_is_named_and_not_used_by_t
     kept = inv.previous_media(media)
     refs = set(inv.strings([story["campaign"], story["maps"], story["defs"]]))
     listed = {a["id"] for a in inv.read(media / "asset_manifest.json")["assets"]}
-    assert len(kept) == 356 and kept <= listed and not kept & refs
+    assert len(kept) == 360 and kept <= listed and not kept & refs
     assert inv.inventory()["media"]["witches_spoon"]["previous"] == len(kept)
 
 

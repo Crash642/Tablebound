@@ -23341,6 +23341,216 @@
     "Local render and editorial assembly"
    ],
    "duration_s": 5.984
+  },
+  {
+   "id": "sp.v.c8l35ask-r8f256e7",
+   "kind": "voice",
+   "status": "selected",
+   "file": "sp.v.c8l35ask-r8f256e7.ogg",
+   "sha256": "406ce174efe7e6f290e250f8e44df8baf982aad9f2452778dae1b3786420bc9a",
+   "bytes": 56897,
+   "license": "original",
+   "author": "Table Bound · Astra",
+   "attribution": "Original synthetic cast · Qwen3-TTS VoiceDesign / Base · local · Apache-2.0 (models)",
+   "tags": [
+    "witches-spoon"
+   ],
+   "source": {
+    "title": "Original synthetic cast · Qwen3-TTS VoiceDesign / Base · local · Apache-2.0 (models)"
+   },
+   "transformations": [
+    "Local render and editorial assembly"
+   ],
+   "duration_s": 5.597
+  },
+  {
+   "id": "sp.v.c8l35hook-r0154ff2",
+   "kind": "voice",
+   "status": "selected",
+   "file": "sp.v.c8l35hook-r0154ff2.ogg",
+   "sha256": "5c531913049cd434d3e1e3ac2a3810b8a5c5a2120993bf78088139116ffb312f",
+   "bytes": 85055,
+   "license": "original",
+   "author": "Table Bound · Astra",
+   "attribution": "Original synthetic cast · Qwen3-TTS VoiceDesign / Base · local · Apache-2.0 (models)",
+   "tags": [
+    "witches-spoon"
+   ],
+   "source": {
+    "title": "Original synthetic cast · Qwen3-TTS VoiceDesign / Base · local · Apache-2.0 (models)"
+   },
+   "transformations": [
+    "Local render and editorial assembly"
+   ],
+   "duration_s": 8.82
+  },
+  {
+   "id": "sp.v.c7l35six-r2ac53a6",
+   "kind": "voice",
+   "status": "selected",
+   "file": "sp.v.c7l35six-r2ac53a6.ogg",
+   "sha256": "88e1a681b8e5dfd67f3077524311af79f352719f6c41f661a48466722b075ef7",
+   "bytes": 117421,
+   "license": "original",
+   "author": "Table Bound · Astra",
+   "attribution": "Original synthetic cast · Qwen3-TTS VoiceDesign / Base · local · Apache-2.0 (models)",
+   "tags": [
+    "witches-spoon"
+   ],
+   "source": {
+    "title": "Original synthetic cast · Qwen3-TTS VoiceDesign / Base · local · Apache-2.0 (models)"
+   },
+   "transformations": [
+    "Local render and editorial assembly"
+   ],
+   "duration_s": 13.484
+  },
+  {
+   "id": "sp.v.c7l35own-r142c8c4",
+   "kind": "voice",
+   "status": "selected",
+   "file": "sp.v.c7l35own-r142c8c4.ogg",
+   "sha256": "c26ab1b454f83a0378a7cc224486d250487a2be0ccbc0f80401b3875fe94df22",
+   "bytes": 98751,
+   "license": "original",
+   "author": "Table Bound · Astra",
+   "attribution": "Original synthetic cast · Qwen3-TTS VoiceDesign / Base · local · Apache-2.0 (models)",
+   "tags": [
+    "witches-spoon"
+   ],
+   "source": {
+    "title": "Original synthetic cast · Qwen3-TTS VoiceDesign / Base · local · Apache-2.0 (models)"
+   },
+   "transformations": [
+    "Local render and editorial assembly"
+   ],
+   "duration_s": 11.344
+  },
+  {
+   "id": "sp.v.c7l35asked-rde2e35f",
+   "kind": "voice",
+   "status": "selected",
+   "file": "sp.v.c7l35asked-rde2e35f.ogg",
+   "sha256": "e90f6fe6e25f4dac54a0fdd6b4329a960bc82f7f802273b32e6df7f2808f8a12",
+   "bytes": 75178,
+   "license": "original",
+   "author": "Table Bound · Astra",
+   "attribution": "Original synthetic cast · Qwen3-TTS VoiceDesign / Base · local · Apache-2.0 (models)",
+   "tags": [
+    "witches-spoon"
+   ],
+   "source": {
+    "title": "Original synthetic cast · Qwen3-TTS VoiceDesign / Base · local · Apache-2.0 (models)"
+   },
+   "transformations": [
+    "Local render and editorial assembly"
+   ],
+   "duration_s": 8.549
+  },
+  {
+   "id": "sp.v.c7l35kept-r0fbbf08",
+   "kind": "voice",
+   "status": "selected",
+   "file": "sp.v.c7l35kept-r0fbbf08.ogg",
+   "sha256": "8061bca9a86b8d9081160016cc9d1ec85d6fa3bf5bef19c573445bdcdea1efc5",
+   "bytes": 34027,
+   "license": "original",
+   "author": "Table Bound · Astra",
+   "attribution": "Original synthetic cast · Qwen3-TTS VoiceDesign / Base · local · Apache-2.0 (models)",
+   "tags": [
+    "witches-spoon"
+   ],
+   "source": {
+    "title": "Original synthetic cast · Qwen3-TTS VoiceDesign / Base · local · Apache-2.0 (models)"
+   },
+   "transformations": [
+    "Local render and editorial assembly"
+   ],
+   "duration_s": 3.26
+  },
+  {
+   "id": "sp.v.c7l35slept-r3b51e51",
+   "kind": "voice",
+   "status": "selected",
+   "file": "sp.v.c7l35slept-r3b51e51.ogg",
+   "sha256": "465a57ecdf6cbcf06d68d5a573ef7cc9b21fb399fc6ec84dcfb468797efefbcc",
+   "bytes": 68272,
+   "license": "original",
+   "author": "Table Bound · Astra",
+   "attribution": "Original synthetic cast · Qwen3-TTS VoiceDesign / Base · local · Apache-2.0 (models)",
+   "tags": [
+    "witches-spoon"
+   ],
+   "source": {
+    "title": "Original synthetic cast · Qwen3-TTS VoiceDesign / Base · local · Apache-2.0 (models)"
+   },
+   "transformations": [
+    "Local render and editorial assembly"
+   ],
+   "duration_s": 7.607
+  },
+  {
+   "id": "sp.v.c6l35whose-rc22a744",
+   "kind": "voice",
+   "status": "selected",
+   "file": "sp.v.c6l35whose-rc22a744.ogg",
+   "sha256": "42d7b0b7c983281254e9a9cd7a47582b5155c8cfd6a13894406889fff85ca325",
+   "bytes": 21918,
+   "license": "original",
+   "author": "Table Bound · Astra",
+   "attribution": "Original synthetic cast · Qwen3-TTS VoiceDesign / Base · local · Apache-2.0 (models)",
+   "tags": [
+    "witches-spoon"
+   ],
+   "source": {
+    "title": "Original synthetic cast · Qwen3-TTS VoiceDesign / Base · local · Apache-2.0 (models)"
+   },
+   "transformations": [
+    "Local render and editorial assembly"
+   ],
+   "duration_s": 2.062
+  },
+  {
+   "id": "sp.v.c6l35given-r83e5095",
+   "kind": "voice",
+   "status": "selected",
+   "file": "sp.v.c6l35given-r83e5095.ogg",
+   "sha256": "32e3efd0aba518e4c1c73f8706b20a42f137bed8eac1869732555812229ff7cc",
+   "bytes": 86580,
+   "license": "original",
+   "author": "Table Bound · Astra",
+   "attribution": "Original synthetic cast · Qwen3-TTS VoiceDesign / Base · local · Apache-2.0 (models)",
+   "tags": [
+    "witches-spoon"
+   ],
+   "source": {
+    "title": "Original synthetic cast · Qwen3-TTS VoiceDesign / Base · local · Apache-2.0 (models)"
+   },
+   "transformations": [
+    "Local render and editorial assembly"
+   ],
+   "duration_s": 9.696
+  },
+  {
+   "id": "sp.v.c9l33hand-r7d29f20",
+   "kind": "voice",
+   "status": "selected",
+   "file": "sp.v.c9l33hand-r7d29f20.ogg",
+   "sha256": "c1f75cf7f0fa551d55adf12a2fae358b1576e9b3538e0a72aca1e619b70d393b",
+   "bytes": 115376,
+   "license": "original",
+   "author": "Table Bound · Astra",
+   "attribution": "Original synthetic cast · Qwen3-TTS VoiceDesign / Base · local · Apache-2.0 (models)",
+   "tags": [
+    "witches-spoon"
+   ],
+   "source": {
+    "title": "Original synthetic cast · Qwen3-TTS VoiceDesign / Base · local · Apache-2.0 (models)"
+   },
+   "transformations": [
+    "Local render and editorial assembly"
+   ],
+   "duration_s": 11.17
   }
  ]
 }
