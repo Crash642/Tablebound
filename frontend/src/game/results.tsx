@@ -293,8 +293,23 @@ export function useResultQueue(pid: string, who: string, view: GameView | null, 
 /** Commands that only answer what the game itself asked: the card about the last action stays beside them. */
 export const PASSIVE_COMMANDS = new Set(['ack', 'narrative_skip_wait', 'challenge_vote', 'challenge_refuse', 'challenge_close']);
 
+/** The dice of the viewer's own action are in the air. The push with the news may overtake the answer to the command:
+ * what it brings — the reply, the health, the sound — is held back from now on (`hold`: a throw is really due), until the
+ * card of the roll takes the dice over. */
+function InTheAir({ hold, after }: { hold: boolean; after: number }) {
+  const t = useT();
+  const [cut] = useState(hold ? after + 1 : null);
+  useLayoutEffect(() => { rollStage.hold(cut); return () => rollStage.hold(null); }, [cut]);
+  return (
+    <section className="roll-card waiting" data-testid="roll-waiting" role="status" aria-live="polite">
+      <span className="dice-row"><Die value={null} rolling /><Die value={null} rolling /></span>
+      <span>{t('roll.waiting')}</span>
+    </section>
+  );
+}
+
 /** The information card for the player's own device (phone or solo PC); its state comes from useResultQueue. */
-export function ResultQueue({ view, logs, heroIds, nameOf, waiting, queue }: { view: GameView; logs: LogEntry[]; heroIds: string[]; nameOf: NameOf; waiting: boolean; queue: ResultQueueHandle }) {
+export function ResultQueue({ view, logs, heroIds, nameOf, waiting, thrown = false, queue }: { view: GameView; logs: LogEntry[]; heroIds: string[]; nameOf: NameOf; waiting: boolean; thrown?: boolean; queue: ResultQueueHandle }) {
   const t = useT();
   const { shown, close } = queue;
   const cur = shown[0] ?? null;
@@ -310,14 +325,7 @@ export function ResultQueue({ view, logs, heroIds, nameOf, waiting, queue }: { v
     return () => window.clearTimeout(id);
   }, [curId, curEnd, minor, moveOn]);
   // the dice of the next action are in the air: the previous result is over
-  if (waiting) {
-    return (
-      <section className="roll-card waiting" data-testid="roll-waiting" role="status" aria-live="polite">
-        <span className="dice-row"><Die value={null} rolling /><Die value={null} rolling /></span>
-        <span>{t('roll.waiting')}</span>
-      </section>
-    );
-  }
+  if (waiting) return <InTheAir hold={thrown} after={queue.end} />;
   if (!cur) return null;
   if (minor) {
     const { lines } = beatLines(view, cur, nameOf, t);

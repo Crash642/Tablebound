@@ -158,6 +158,12 @@ test('U3: on a phone the other side answers a risky line when the dice in hand h
   await tapCell(p.getByTestId('board'), npc.pos.x, npc.pos.y);
   await p.getByTestId(`act-talk-${npc.id}`).tap();
   for (const k of ['dlg-look', 'dlg-more', 'dlg-gear', 'dlg-more']) await p.getByTestId(k).tap();
+  // over a home network the push with the news may well overtake the answer to the command itself
+  await p.route('**/commands', async (r) => {
+    const answer = await r.fetch();
+    await new Promise((ok) => setTimeout(ok, 400));
+    await r.fulfill({ response: answer });
+  });
   const seen = p.evaluate(() => new Promise<{ rolled: boolean; early: boolean }>((done) => {
     let rolled = false, early = false;
     const look = () => {

@@ -129,7 +129,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
   const mine = useMemo(() => myHeroes(view), [view]);
   const [tab, setTab] = useState<PanelTab>('map');
   const [focusId, setFocusId] = useState<string | null>(null);
-  const [rolling, setRolling] = useState(false);
+  const [rolling, setRolling] = useState<false | 'sent' | 'thrown'>(false);
   // U19: an action waiting for a narration pause to close (one gesture: walk → storyteller → the action itself)
   // U05: on a phone the dock is a sheet OVER the personal map; the player may fold it to one line (it opens by itself
   // when something needs them: a roll, a pause, a conversation, a newly selected cell)
@@ -200,7 +200,9 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
     const from = sel;
     const rolls = ROLLING_COMMANDS.has(type);
     const before = queue.end;
-    if (rolls) setRolling(true);
+    // digital dice: a plain answer of a talk throws none, and real dice have been thrown already when their sum is sent
+    const thrown = type === 'dialogue_choose' ? !!view.world?.dialogue?.options.find((o) => o.id === payload?.option)?.risky : type !== 'roll';
+    if (rolls) setRolling(thrown ? 'thrown' : 'sent');
     try {
       const r = await g.command(type, payload);
       if (r?.status === 'committed') recap.dismiss();            // S4: the player is back in the game
@@ -231,7 +233,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
   const myPending = !!view.pending && heroIds.includes(view.pending.hero);
   const myPause = !!view.pause && heroIds.some((h) => view.pause!.awaiting.includes(h));
   const myDialogue = !!view.world?.dialogue && heroIds.includes(view.world.dialogue.hero);
-  const rollQueue = <ResultQueue view={view} logs={g.logs} heroIds={heroIds} nameOf={nameOf} waiting={rolling && !view.pending} queue={queue} />;
+  const rollQueue = <ResultQueue view={view} logs={g.logs} heroIds={heroIds} nameOf={nameOf} waiting={!!rolling && !view.pending} thrown={rolling === 'thrown'} queue={queue} />;
   const unreadResults = queue.shown.filter((b) => !isMinor(b)).length;
   const interactions = (
     <>
