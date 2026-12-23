@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+<defs><linearGradient id="bronze" x2="1" y2=".3"><stop stop-color="#8a4737"/><stop offset=".42" stop-color="#fed47c"/><stop offset="1" stop-color="#903c2c"/></linearGradient></defs>
+<style>
+@media (prefers-reduced-motion:no-preference) {
+ .stick{transform-origin:108px 32px;animation:strike .45s ease 3}
+ .wave{transform-origin:150px 171px;animation:ring .56s ease-out 3}
+ .nose{animation:sniff 1.1s ease 2}
+}
+@keyframes strike{50%{transform:rotate(12deg)}}
+@keyframes ring{from{opacity:1;transform:scale(.88)}to{opacity:.05;transform:scale(1.33)}}
+@keyframes sniff{55%{transform:translateY(-13px)}}
+</style>
+<circle cx="150" cy="150" r="143" fill="#241629" stroke="#a57649" stroke-width="2"/>
+<path d="M35 146Q87 183 236 89L260 135L247 209L208 209L195 186Q73 237 35 146" fill="#a32f33" stroke="#ffca79" stroke-width="6"/><path d="M80 170l30 10 24-17 25 4 18-18" stroke="#ffd380" stroke-width="7" fill="none"/><g class="nose"><path d="M177 124Q182 55 238 101L246 115Z" fill="#9b857c"/><circle cx="195" cy="84" r="16" fill="#e4a877"/><circle cx="221" cy="99" r="5" fill="#180f1a"/><circle cx="244" cy="112" r="5" fill="#ff9d6c"/></g>
+</svg>

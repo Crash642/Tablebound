@@ -45,7 +45,7 @@ class Party(Driver):
         self.do(dict(type="dialogue_choose", session=s["id"], step=s["step"], option=option))
         self.settle()
 
-    def walk(self, steps):
+    def walk(self, steps, hero="a"):
         """Destination, contact:option or :option within a conversation. An asterisk forces a failed roll."""
         for step in steps.split():
             if ":" not in step:
@@ -53,17 +53,17 @@ class Party(Driver):
                          if t.from_scene == self.pt.scene and t.to_scene == step)
                 m = self.ctx.map_for(self.ctx.scene_def(self.pt.scene))
                 point = next(p.cell for p in m.points if p.id == t.from_point)
-                self.travel("a", t.id, (point.x, point.y))
+                self.travel(hero, t.id, (point.x, point.y))
                 continue
             name, opt = step.split(":")
             if name:
                 if self.dialogue():
                     self.do(dict(type="dialogue_leave", session=self.dialogue()["id"]))
-                if name == "watch" and self.pt.flags.get("walk"):
-                    assert self.goto("a", (7, 9))  # skirt the tripwire to the west
+                if name == "watch" and self.pt.flags.get("walk") and not self.pt.flags.get("signal"):
+                    assert self.goto(hero, (7, 9))  # skirt the tripwire to the west
                 target = self.contact(name)
-                assert self.goto("a", target.pos.cell(), near=True)
-                self.act("a", dict(type="dialogue_start", hero="a", npc=target.id))
+                assert self.goto(hero, target.pos.cell(), near=True)
+                self.act(hero, dict(type="dialogue_start", hero=hero, npc=target.id))
             self.dice.low = opt.endswith("*")
             self.select("o" + opt.rstrip("*"))
             self.dice.low = False
@@ -74,9 +74,9 @@ class Party(Driver):
 
 
 OPEN = "fed:0 :2 table:0 house stove:0 bed:0 stove:1 cellar:1 below box:0 box:2* "
-FOREST = "box:3* door:3 wood grove:0 :2 :10 bird:4 slope straw:1 watch:0 braid:0 :1 hill dais:0 dais:1 "
-FLIGHT = "box:3 door:1 slope fan:0 watch:2* outcry:1 braid:0 :1 hill guard:0 :1 "
-RITUAL = "pot:0 pot:1 girl:0 :2 :6 court blade:0 cat:0 :5 "
+FOREST = "box:3* door:3 wood grove:0 :2 :10 leaves:1 leaves:2 bird:4 slope straw:1 watch:0 braid:0 :1 hill dais:0 dais:1 "
+FLIGHT = "box:3 door:1 slope fan:0 watch:2* outcry:1 braid:0 :1 hill guard:0 :1 guest:0 dais:2 "
+RITUAL = "pot:0 pot:1 girl:0 :10 :2 :6 court blade:0 cat:0 :5 "
 
 
 @pytest.mark.parametrize("route,size,mode,last", [
@@ -90,9 +90,10 @@ def test_party_reaches_only_its_ending(version, route, size, mode, last):
     assert p.pt.flags["burn"] and not p.owns("a", "sp.item.sleep")
     assert p.pt.flags["free"] and not p.logged("world_refused")
     heard = [e.data.get("audio") for e in p.logged("narrative")]
-    assert heard.count("sp.v.c8l1543") == 1
-    assert ("sp.v.c9l1685" in heard) == (route == FOREST)
-    assert ("sp.v.c9l1697" in heard) == (route == FLIGHT)
+    assert heard.count("sp.v.c8l1543") == heard.count("sp.v.c8l33exit") == 1
+    assert all("0" not in row for row in p.pt.scenes["dawn"].explored)
+    assert ("sp.v.c9l33stay" in heard) == (route == FOREST)
+    assert ("sp.v.c9l33leave" in heard) == (route == FLIGHT)
 
 
 @pytest.mark.parametrize("fail", [False, True])
@@ -127,3 +128,112 @@ def test_public_and_private_contacts(version):
         assert "sp.npc.c8.ring" not in v["names"]
     p.act("a", dict(type="dialogue_start", hero="a", npc=p.contact("fed").id))
     assert all(o["id"].startswith("leave") for o in p.dialogue()["render"]["options"])
+
+
+def test_bear_does_not_vouch_for_visitors(version):
+    p = Party(version)
+    p.walk(OPEN + FLIGHT.split("guest")[0])
+    assert p.pt.flags["edge"] and not p.pt.flags.get("access")
+    p.walk("guest:1 dais:0 six:6")
+    assert p.pt.flags["access"] and p.pt.flags["marked"]
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_two_hands_at_drum_and_stone(version, reverse):
+    p = Party(version, 2, "no_gm")
+    p.walk(OPEN + FOREST.split("straw")[0])
+    if reverse:
+        p.walk("watch:10", "b")
+        p.walk("outcry:3")
+    else:
+        p.walk("straw:0 straw:2" if p.pt.flags.get("knack") else "straw:0 straw:3")
+        p.walk("watch:5", "b")
+    assert p.pt.flags["passed"] and not p.pt.flags.get("alarm")
+    p.walk("braid:0 :4 hill guest:0" if reverse else "braid:0 :2 hill guest:0")
+    p.walk("dais:2", "b")
+    p.walk(RITUAL + "well:3 :4 mill")
+    if reverse:
+        p.walk("knot:0 knot:3", "b")
+    p.walk("ring:0 ring:2")
+    assert p.pt.flags["dead"] and not p.pt.flags.get("free")
+    if not reverse:
+        p.walk("knot:0 knot:5", "b")
+    p.walk("knot:6", "b")
+    assert p.pt.flags["manual"] and not p.pt.flags.get("boat")
+    assert p.pt.scenes["mill"].explored[3][25] == "1"
+    p.walk("dawn")
+    assert p.pt.outcome == "victory"
+    assert not p.logged("world_refused")
+
+
+def test_pressure_board_can_be_secured_at_first_inspection(version):
+    p = Party(version)
+    p.walk(OPEN.split("box:")[0])
+    shelf = p.contact("shelf")
+    assert p.goto("a", shelf.pos.cell(), near=True)
+    p.act("a", dict(type="dialogue_start", hero="a", npc=shelf.id))
+    p.select("o0")
+    p.select("nl0_t0")
+    p.select("o3")
+    assert p.pt.flags["board"] and p.owns("a", "sp.item.medal")
+
+
+def test_a_silenced_bell_does_not_teach_the_stitch(version):
+    p = Party(version, 2, "no_gm")
+    p.walk(OPEN + FOREST.split("straw")[0])
+    p.walk("outcry:2", "b")
+    p.walk("watch:10 watch:11 braid:0")
+    assert p.pt.flags["passed"] and p.pt.flags["clamped"]
+    choices = {o["id"] for o in p.dialogue()["render"]["options"] if o["available"]}
+    assert {"o1", "o4"} <= choices
+    assert not {"o2", "o3", "o5"} & choices
+
+
+def test_two_readers_and_one_revelation(version):
+    p = Party(version, 2, "no_gm")
+    p.walk(OPEN + FOREST + "pot:0 pot:2 girl:0 :14 :8")
+    p.walk("dais:4", "b")
+    assert p.pt.flags["assisted"] and p.pt.flags["reflected"]
+    p.walk("girl:6 court blade:6 cat:0 :5 well:3 :4 mill ring:0 ring:2")
+    audio = [e.data.get("audio") for e in p.logged("narrative")]
+    assert audio.count("sp.v.c6l33read") == 1
+    assert audio.index("sp.v.c8l1365") < audio.index("sp.v.c8l1367") < audio.index("sp.v.c8l33chain")
+    assert not p.pt.flags.get("free")
+
+
+def test_wheel_can_be_operated_in_one_conversation(version):
+    p = Party(version)
+    p.walk(OPEN.split("box:")[0] + "shelf:0 shelf:1 box:0 box:4 door:1 slope fan:0 "
+           "watch:3 braid:0 :1 hill guard:0 :5 guest:0 dais:2 " + RITUAL + "road:0 well:3 :4 mill")
+    gate = p.contact("gate")
+    assert p.goto("a", gate.pos.cell(), near=True)
+    p.act("a", dict(type="dialogue_start", hero="a", npc=gate.id))
+    for choice in ("o2", "nl2_t0", "nl2_t1", "nl2_t2", "o4", "nl4_t0", "o5"):
+        p.select(choice)
+    assert not p.owns("a", "sp.item.needle")
+    assert p.pt.flags["wheel"] and not p.pt.flags.get("free")
+
+
+def test_return_to_empty_table_and_missing_bride_survive_reload(version):
+    p = Party(version)
+    p.walk("fed:0 :2")
+    assert any(n["id"] == "fair.fed" for n in hero_view(p.pt, p.ctx, "a")["npcs"])
+    p.walk("table:0")
+    p.close_talk()
+    p.pt = type(p.pt).model_validate_json(p.pt.model_dump_json())
+    assert {n["id"] for n in hero_view(p.pt, p.ctx, "a")["npcs"]} == {"fair.table"}
+    p.act("a", dict(type="dialogue_start", hero="a", npc="fair.table"))
+    assert p.dialogue()["render"]["audio"] == "sp.v.c1l33seated"
+    p.close_talk()
+    p.walk("house stove:0 cellar:3")
+    p.close_talk()
+    p.pt = type(p.pt).model_validate_json(p.pt.model_dump_json())
+    views = (hero_view(p.pt, p.ctx, "a"), public_view(p.pt, p.ctx))
+    for view in views:
+        assert "house.cat" not in {n["id"] for n in view["npcs"]}
+    p.walk("below shelf:0 shelf:1 box:0 box:4")
+    p.close_talk()
+    p.pt = type(p.pt).model_validate_json(p.pt.model_dump_json())
+    p.act("a", dict(type="dialogue_start", hero="a", npc="below.box"))
+    assert p.dialogue()["render"]["audio"] == "sp.v.c3l33empty"
+    assert [o["id"] for o in p.dialogue()["render"]["options"]] == ["leave_opened"]

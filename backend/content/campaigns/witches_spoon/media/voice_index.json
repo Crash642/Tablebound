@@ -3895,5 +3895,1553 @@
   "read_as": [
    "За завтраком Фёдор по привычке ставит на стол две миски. Одну убирает. Ложку так и оставляет на её месте."
   ]
+ },
+ "sp.v.c1l33fed": {
+  "file": "sp.v.c1l33fed.ogg",
+  "text_sha": "c6fb6e3e843e36c50be75f93fea75f0caa5e4ec764880a59a1a990c9903d11aa",
+  "speaker": "fed",
+  "seconds": 4.925,
+  "read_as": [
+   "А, добрались! Слез бы обнять, да с бочки невесту лучше видно."
+  ]
+ },
+ "sp.v.c1l33yav": {
+  "file": "sp.v.c1l33yav.ogg",
+  "text_sha": "9e36d20d6ce5e8152e3ea427afebf146502e37d7c33aa8ed1ddc82895f498a99",
+  "speaker": "yav",
+  "seconds": 3.731,
+  "read_as": [
+   "Горячие! Берите за дырочку, не обожжётесь."
+  ]
+ },
+ "sp.v.c1l33hor": {
+  "file": "sp.v.c1l33hor.ogg",
+  "text_sha": "abc871def638a757d15eb84917818a898cf8df4ebef4c1dabcf0a9d880ba047a",
+  "speaker": "hor",
+  "seconds": 3.975,
+  "read_as": [
+   "Только не смейтесь. Я ей уже и песню спела."
+  ]
+ },
+ "sp.v.c1l33ost": {
+  "file": "sp.v.c1l33ost.ogg",
+  "text_sha": "acca9dd0b7284351ed1e2a0bcee95cdec2f802cd296c55623c66788f038bab5e",
+  "speaker": "ost",
+  "seconds": 2.528,
+  "read_as": [
+   "Эх, до свадьбы бы сапог дотянул."
+  ]
+ },
+ "sp.v.c1l33table": {
+  "file": "sp.v.c1l33table.ogg",
+  "text_sha": "348d4bab829b3c8e5d292617aa22199f1501753b75a0533f3c475f11adf34b9c",
+  "speaker": "story",
+  "seconds": 4.03,
+  "read_as": [
+   "Музыканты ждут у ворот. Жених всё ещё на бочке."
+  ]
+ },
+ "sp.v.c1l33gather": {
+  "file": "sp.v.c1l33gather.ogg",
+  "text_sha": "7f605e3a68462c25c43f5cd95e9483e3500e5e1071b1c60c12c8741fc1f04788",
+  "speaker": "story",
+  "seconds": 4.836,
+  "read_as": [
+   "Вы сдвигаете лавки. За воротами уже тянут первую песню."
+  ]
+ },
+ "sp.v.c2l33cat": {
+  "file": "sp.v.c2l33cat.ogg",
+  "text_sha": "097dff7445ace1c23629e773a8733b4b8c02415529d76fe088c4c76facff56f7",
+  "speaker": "story",
+  "seconds": 4.995,
+  "read_as": [
+   "В кулаке Катруси поблёскивает игла. За ниткой тянется весь рушник."
+  ]
+ },
+ "sp.v.c2l33dog": {
+  "file": "sp.v.c2l33dog.ogg",
+  "text_sha": "f70d87379b96102bbcc73fc8ce4a80060a0776a131de7e235bbb653d792dac39",
+  "speaker": "story",
+  "seconds": 3.788,
+  "read_as": [
+   "На носу у пса сидит муха. Даже ухом не ведёт."
+  ]
+ },
+ "sp.v.c2l33bed": {
+  "file": "sp.v.c2l33bed.ogg",
+  "text_sha": "6199058270029aae7a8dba428181ea243b5821f386474fbcde420137b1056780",
+  "speaker": "story",
+  "seconds": 4.098,
+  "read_as": [
+   "На белой наволочке чёрный след величиной с большой палец."
+  ]
+ },
+ "sp.v.c2l33stove": {
+  "file": "sp.v.c2l33stove.ogg",
+  "text_sha": "61f05cb1ca62e2bb0ffbb021f145af647f25150842346be1a8d908763a41d7dc",
+  "speaker": "story",
+  "seconds": 2.698,
+  "read_as": [
+   "В щели над заслонкой что-то блестит."
+  ]
+ },
+ "sp.v.c2l33imp": {
+  "file": "sp.v.c2l33imp.ogg",
+  "text_sha": "5e70a03504160946adfa10b27f5d1137d2be309fe017036e4136ee812ae30e40",
+  "speaker": "story",
+  "seconds": 3.798,
+  "read_as": [
+   "За печью кто-то очень старательно жуёт в полной тишине."
+  ]
+ },
+ "sp.v.c2l33cellar": {
+  "file": "sp.v.c2l33cellar.ogg",
+  "text_sha": "e76261ef47bf9d87a25df2de85b4910a238cfc451d62d2fd6c8789e5a0f2b73b",
+  "speaker": "story",
+  "seconds": 3.266,
+  "read_as": [
+   "Железное кольцо дрожит в такт стуку часов."
+  ]
+ },
+ "sp.v.c2l33trust": {
+  "file": "sp.v.c2l33trust.ogg",
+  "text_sha": "b397a4d12f9918545ddce2f738f35303235574120f4623e2f7c72ecd5b877c17",
+  "speaker": "fed",
+  "seconds": 8.384,
+  "read_as": [
+   "Я думал, она меня дурит. Видели, как она сама себя за руку держала? Я у блюда останусь. Вдруг она ещё раз позовёт."
+  ]
+ },
+ "sp.v.c2l33fear": {
+  "file": "sp.v.c2l33fear.ogg",
+  "text_sha": "2a4b21eaa5648daaebacca376db6f3ec1c428f2b66f272e7b5faee808b32dabb",
+  "speaker": "fed",
+  "seconds": 10.218,
+  "read_as": [
+   "Да я сам за ней полезу! Куда там… Даже на табурет не встать. Вы за ней, а я у окна. Дам свет, чтоб видели дорогу."
+  ]
+ },
+ "sp.v.c2l33sleep": {
+  "file": "sp.v.c2l33sleep.ogg",
+  "text_sha": "475a5cd8721cbd5785191ce5c51d9c7c1df2f328c65b3e91625aff0389214ffa",
+  "speaker": "story",
+  "seconds": 7.223,
+  "read_as": [
+   "Фёдор уронил голову на руки. Серко так и спит у двери. Из-под пола тянет речной сыростью."
+  ]
+ },
+ "sp.v.c3l33shelf": {
+  "file": "sp.v.c3l33shelf.ogg",
+  "text_sha": "8e0963a490f79ef98860baa590a606e8823f00e263cc3f555dd3678ecf22f8c8",
+  "speaker": "story",
+  "seconds": 4.86,
+  "read_as": [
+   "Бочка с жабами кренится. По одной выпрыгивают самые сообразительные."
+  ]
+ },
+ "sp.v.c3l33box": {
+  "file": "sp.v.c3l33box.ogg",
+  "text_sha": "710a89970f1c61612acff5711562af8423ffaa1755c1f2f6d7e233e097c94923",
+  "speaker": "story",
+  "seconds": 5.13,
+  "read_as": [
+   "На крышке следы когтей. Изнутри чем-то горьким пахнет."
+  ]
+ },
+ "sp.v.c3l33door": {
+  "file": "sp.v.c3l33door.ogg",
+  "text_sha": "3cecd06bec3030263f317a0b0d1aea09af10b775d9b587dd59a6e5b32850641b",
+  "speaker": "story",
+  "seconds": 4.582,
+  "read_as": [
+   "Слева за дверью ручей. Справа у стены ход к печной трубе."
+  ]
+ },
+ "sp.v.c3l33ready": {
+  "file": "sp.v.c3l33ready.ogg",
+  "text_sha": "e77fccfc53ea4e8e0e99d24fe6919f9d1578768c1c305460ab95787c54ed330f",
+  "speaker": "story",
+  "seconds": 4.677,
+  "read_as": [
+   "За дверью плещет ручей. Отсюда до тропы рукой подать."
+  ]
+ },
+ "sp.v.c3l33air": {
+  "file": "sp.v.c3l33air.ogg",
+  "text_sha": "418da1446e49492db05bdfdd525756c70132eeb8d7c92f810de44b9bc5c41700",
+  "speaker": "story",
+  "seconds": 6.979,
+  "read_as": [
+   "На локти ушла последняя капля мази. Горшок пуст. Теперь к правой стене, там ход в трубу."
+  ]
+ },
+ "sp.v.c4l33grove": {
+  "file": "sp.v.c4l33grove.ogg",
+  "text_sha": "adee4c1f92090af1c5229e500b26fd0abecc05b94248494f5b744a0261acad2d",
+  "speaker": "story",
+  "seconds": 6.233,
+  "read_as": [
+   "На пне две пятки. Одна в вАленке. Другая сердито отбивает такт."
+  ]
+ },
+ "sp.v.c4l33brook": {
+  "file": "sp.v.c4l33brook.ogg",
+  "text_sha": "3d841bd5214f7e52195283aedc56f4e924ba32559c9ec16f71e3e7afb138bac1",
+  "speaker": "story",
+  "seconds": 4.696,
+  "read_as": [
+   "На отмели две пары следов. С обоих берегов они ведут к броду."
+  ]
+ },
+ "sp.v.c4l33leaves": {
+  "file": "sp.v.c4l33leaves.ogg",
+  "text_sha": "907429563bf5516c20e7b88bbe41822d0d10160a32dd9a84803e9cfa397c6f51",
+  "speaker": "story",
+  "seconds": 5.619,
+  "read_as": [
+   "Ветер треплет папоротник. Листья на тропке под ним даже не шелохнутся."
+  ]
+ },
+ "sp.v.c4l33ash": {
+  "file": "sp.v.c4l33ash.ogg",
+  "text_sha": "53d36297ea800f4f6399e6ccb04b72d8c301e54935cfb8cc4e8eb20043ef367c",
+  "speaker": "story",
+  "seconds": 4.815,
+  "read_as": [
+   "У огня машут рыжей шапкой. Под корнем что-то вторит каждому слову."
+  ]
+ },
+ "sp.v.c4l33bird": {
+  "file": "sp.v.c4l33bird.ogg",
+  "text_sha": "cdf30df8d15833ebd65f2476f9fc7421a38448fe47eaed8d457f9f41ae4c1191",
+  "speaker": "story",
+  "seconds": 4.94,
+  "read_as": [
+   "На белом стволе качается перо. От него уходит в траву тонкая тень."
+  ]
+ },
+ "sp.v.c4l33call": {
+  "file": "sp.v.c4l33call.ogg",
+  "text_sha": "86303a082261df92f37c13b28b59e388e76e86619b42879a6d91bc29b860de66",
+  "speaker": "story",
+  "seconds": 11.024,
+  "read_as": [
+   "Слева у костра кричат, что мост цел. Из-под корня тем же голосом просят не верить. Прямо на тропе подозрительно ровно лежат листья. Справа брод."
+  ]
+ },
+ "sp.v.c4l33root": {
+  "file": "sp.v.c4l33root.ogg",
+  "text_sha": "acf08ec6faa2c1188fb5fed9b66ff9b1077c94443fe707913c11b42760cfd00c",
+  "speaker": "story",
+  "seconds": 7.936,
+  "read_as": [
+   "В щель под корнем просунулся носок сапога. По коже вьётся медная струна. Вот что звенело!"
+  ]
+ },
+ "sp.v.c4l33way": {
+  "file": "sp.v.c4l33way.ogg",
+  "text_sha": "73c3675c55c29af50d8110413922ecc97deb141f1689a2689785fd1dcd4a1c7a",
+  "speaker": "story",
+  "seconds": 7.859,
+  "read_as": [
+   "По стволу можно перейти на твёрдую землю. Обойдите берёзу по камням, там под травой что-то натянуто."
+  ]
+ },
+ "sp.v.c4l33self": {
+  "file": "sp.v.c4l33self.ogg",
+  "text_sha": "f395cf4ced0f0d377f6418f858989342eca27fe450af4f2cbded37066291f299",
+  "speaker": "story",
+  "seconds": 7.485,
+  "read_as": [
+   "Цепляясь за корни, вы выбираетесь на край. В боку колет. К берёзе лучше идти по камням."
+  ]
+ },
+ "sp.v.c5l33straw": {
+  "file": "sp.v.c5l33straw.ogg",
+  "text_sha": "e70c8385737b6d3d72def981fdfc90e63d513406c2daa107414e107f4b21dd10",
+  "speaker": "story",
+  "seconds": 5.093,
+  "read_as": [
+   "Ветер приподнял пустой рукав. Над медным тазом вздрогнула колотушка."
+  ]
+ },
+ "sp.v.c5l33fan": {
+  "file": "sp.v.c5l33fan.ogg",
+  "text_sha": "db6144603d1ff68c69ad107f2d54b51182b4bd1225c904024c6752b72866277f",
+  "speaker": "story",
+  "seconds": 5.268,
+  "read_as": [
+   "Вертушка дёргает шнур у ног дозорных. Ещё оборот, и медь загремит."
+  ]
+ },
+ "sp.v.c5l33watch": {
+  "file": "sp.v.c5l33watch.ogg",
+  "text_sha": "ecce6a7852f045cfde7dc4f5e645fa7faa598c305422bbf427155a3a32d572ac",
+  "speaker": "story",
+  "seconds": 5.609,
+  "read_as": [
+   "Параска поглядывает на тропу. Ворон у неё на темени смотрит в другую сторону."
+  ]
+ },
+ "sp.v.c5l33outcry": {
+  "file": "sp.v.c5l33outcry.ogg",
+  "text_sha": "467836560e219aebc6194c222a92f4311c244850bda60aa65010c5d8477855f9",
+  "speaker": "story",
+  "seconds": 5.042,
+  "read_as": [
+   "Под ободом таза зажата верёвка. Она тянется сразу к двум постам."
+  ]
+ },
+ "sp.v.c5l33braid": {
+  "file": "sp.v.c5l33braid.ogg",
+  "text_sha": "a4eb36d16ea35bf8fbe39e4d00fc7d6e53276966e3d2fc94ed3165c9b76025a4",
+  "speaker": "story",
+  "seconds": 4.642,
+  "read_as": [
+   "По камню тянутся две тени. А у Рыжего всего одна голова."
+  ]
+ },
+ "sp.v.c5l33hide": {
+  "file": "sp.v.c5l33hide.ogg",
+  "text_sha": "7e8b9956260f334212e4a07afe48f871af9ffe1f33aebd2f6a25ac36aeac9dcc",
+  "speaker": "story",
+  "seconds": 8.81,
+  "read_as": [
+   "Вы скатились под каменный козырёк. Ножи прошли над самой макушкой. Теперь до ворот можно доползти, а ворон всё ещё смотрит вверх."
+  ]
+ },
+ "sp.v.c5l33hold": {
+  "file": "sp.v.c5l33hold.ogg",
+  "text_sha": "0537d18c4940ad827a32a5b08967cb5124f643b1648e2c92ace4b8cdb080c525",
+  "speaker": "story",
+  "seconds": 8.064,
+  "read_as": [
+   "Вы прижали язык колотушки к меди. По ту сторону ворот ворон прислушался. Осталось отвлечь ворона у ворот."
+  ]
+ },
+ "sp.v.c5l33decoy": {
+  "file": "sp.v.c5l33decoy.ogg",
+  "text_sha": "2a8d2061dadd1956ddb26e279171fe2647c019c26c02940aec3455ee0cad37f2",
+  "speaker": "story",
+  "seconds": 6.384,
+  "read_as": [
+   "Ворон клюнул блестящую пуговицу. Пока он с ней воюет, самое время пройти мимо таза."
+  ]
+ },
+ "sp.v.c5l33muffle": {
+  "file": "sp.v.c5l33muffle.ogg",
+  "text_sha": "ba298cb448000eca44686ad2cb74433ea436dfc6b967aeddf196d632f60669f4",
+  "speaker": "story",
+  "seconds": 5.473,
+  "read_as": [
+   "Рукав глушит звон. Ворон занят пуговицей. Можно идти к арке."
+  ]
+ },
+ "sp.v.c5l33loss": {
+  "file": "sp.v.c5l33loss.ogg",
+  "text_sha": "086688edb96e70fef26cbbb9bb8eb39e17601a6db684686b369c5d430dc513c3",
+  "speaker": "story",
+  "seconds": 6.017,
+  "read_as": [
+   "Тревога! Ворон сорвался с шапки. На вершине уже знают, что идут чужие."
+  ]
+ },
+ "sp.v.c5l33cloak": {
+  "file": "sp.v.c5l33cloak.ogg",
+  "text_sha": "1ff7db2cad6817b8991da4cee2a9078333419800ac12aa1a8a9141f07f7ee9a3",
+  "speaker": "dun",
+  "seconds": 4.162,
+  "read_as": [
+   "Кто там звякнул? Параска, а ну глянь за рукав!"
+  ]
+ },
+ "sp.v.c6l33guard": {
+  "file": "sp.v.c6l33guard.ogg",
+  "text_sha": "f695ced87bf1aecf16ddd4cd7e4794295574455c740951eac9cb4f3ab207f75d",
+  "speaker": "bear",
+  "seconds": 6.021,
+  "read_as": [
+   "Руки. Обе. За спиной прячешь, значит, есть что нюхать."
+  ]
+ },
+ "sp.v.c6l33six": {
+  "file": "sp.v.c6l33six.ogg",
+  "text_sha": "2bcaced86e51c1d2844dd9962a6be8a747e9cd7cc111787df82432726720d4ab",
+  "speaker": "yav",
+  "seconds": 4.864,
+  "read_as": [
+   "На свадьбе мы уже виделись. Здесь тоже за стол хотите?"
+  ]
+ },
+ "sp.v.c6l33pot": {
+  "file": "sp.v.c6l33pot.ogg",
+  "text_sha": "eb2b4573d9cf98550c08b1a581e8c4ba72bbaf7dd592e5c0f70af1f7738ac555",
+  "speaker": "story",
+  "seconds": 5.098,
+  "read_as": [
+   "На краю котла болтается футляр. Под ним в воде мелькнуло знакомое окно."
+  ]
+ },
+ "sp.v.c6l33girl": {
+  "file": "sp.v.c6l33girl.ogg",
+  "text_sha": "67a1716985d860630b31ee257ace5bd7bcf8f6b4202468bc5c30941b6ab7b538",
+  "speaker": "story",
+  "seconds": 4.807,
+  "read_as": [
+   "Катруся ищет вас глазами. На виске блестит капля пота."
+  ]
+ },
+ "sp.v.c6l33rule": {
+  "file": "sp.v.c6l33rule.ogg",
+  "text_sha": "c2f9dea9fbe18976a26fdc6cbb1eb32dd4462d21e0c40641866b119993193599",
+  "speaker": "story",
+  "seconds": 11.104,
+  "read_as": [
+   "У костров слуги ищут туфлю. Плясуны хромают через одного. Чёрный пускает на запах полыни. Но к помосту идут только за тем, кто за них ручается."
+  ]
+ },
+ "sp.v.c6l33hunt": {
+  "file": "sp.v.c6l33hunt.ogg",
+  "text_sha": "8c6488873865f82145841ae10e044fdefde1813299982a34275716206ffcf0ac",
+  "speaker": "story",
+  "seconds": 8.701,
+  "read_as": [
+   "Ворон уже здесь. Слуги проверяют лица. Чёрный встал поперёк дороги. За ним к помосту ведёт только поручитель."
+  ]
+ },
+ "sp.v.c6l33guest": {
+  "file": "sp.v.c6l33guest.ogg",
+  "text_sha": "293d342dc39e623fbe9fcacba201b98018ec9e791f4187d7b7898048d4d616fe",
+  "speaker": "story",
+  "seconds": 7.184,
+  "read_as": [
+   "У костра две ведьмы тянут туфлю каждая к себе. А из туфли доносится тоненькое ругательство."
+  ]
+ },
+ "sp.v.c6l33shoe": {
+  "file": "sp.v.c6l33shoe.ogg",
+  "text_sha": "f5e5ad7240c5659221e38c0919b8db19b319f934ca0bbea09522cd63a720542d",
+  "speaker": "yav",
+  "seconds": 8.795,
+  "read_as": [
+   "Да выпустите вы мышь! Она мне шестой год подол держит. Так и быть, скажу, что вы со мной. Только стружки со ступеней сметите."
+  ]
+ },
+ "sp.v.c6l33false": {
+  "file": "sp.v.c6l33false.ogg",
+  "text_sha": "bc5762905e41f8ca9b1ae53e4a5e00ed155651a3272a4db57e2eb5a1de1efa45",
+  "speaker": "story",
+  "seconds": 8.503,
+  "read_as": [
+   "Вы отдали туфлю самой громкой. Из хоровода крикнули, что у неё уже три ноги обуты. Теперь без слова шестой не пройти."
+  ]
+ },
+ "sp.v.c6l33name": {
+  "file": "sp.v.c6l33name.ogg",
+  "text_sha": "fcdfcc4c20f760c2cccd1794fbd212dd71c420cfc5693c7ab920a8a09b7f005d",
+  "speaker": "story",
+  "seconds": 7.623,
+  "read_as": [
+   "Под стружкой проступает имя Катруси. Буквы свежие. Поверх старых кто-то вырезал их той же рукой."
+  ]
+ },
+ "sp.v.c6l33knock": {
+  "file": "sp.v.c6l33knock.ogg",
+  "text_sha": "2fb415a15ebf681022c792bec0fb09afbea9bf2efc2b26df3e1fd614e42e351a",
+  "speaker": "story",
+  "seconds": 6.423,
+  "read_as": [
+   "Вы повторили стук Явдохи. Та подхватила на шестом ударе и пропустила вас за своей спиной."
+  ]
+ },
+ "sp.v.c6l33witness": {
+  "file": "sp.v.c6l33witness.ogg",
+  "text_sha": "cecce21f9959a5fda559de47c88b785575280ebdfb4decb8661f7eabae4fc437",
+  "speaker": "yav",
+  "seconds": 7.162,
+  "read_as": [
+   "Платок подними. Пусть видят, что ты за мной. А спросят, скажешь, у меня на свадьбе ложки мыл."
+  ]
+ },
+ "sp.v.c6l33cost": {
+  "file": "sp.v.c6l33cost.ogg",
+  "text_sha": "ae28e2a68fb339740f7c414e68e7f612f528a8d9d7daaee8306ce7e2fa4d3f3d",
+  "speaker": "mother",
+  "seconds": 8.966,
+  "read_as": [
+   "Седьмое место стоит жизни мужа. Ты кормила его с этой ложки. Увидит обряд, до утра убьёшь его. Откажешься, сгоришь сама."
+  ]
+ },
+ "sp.v.c6l33bargain": {
+  "file": "sp.v.c6l33bargain.ogg",
+  "text_sha": "e956a0fc38cdb614c0fa7ea4a87ab31e08c07e1d67820846c06868dbd5967fea",
+  "speaker": "mother",
+  "seconds": 11.083,
+  "read_as": [
+   "Ты родилась и тут же стала задыхаться. Я выпросила тебе жизнь. За это сама села седьмой. И поклялась на третью ночь после твоей свадьбы передать место тебе."
+  ]
+ },
+ "sp.v.c6l33father": {
+  "file": "sp.v.c6l33father.ogg",
+  "text_sha": "5c01a730cbbb677df45ba9d41b50ac1ffb8ff1dbe6738922bf0a386d5dbd45b4",
+  "speaker": "mother",
+  "seconds": 11.484,
+  "read_as": [
+   "Твой отец знал, что я пошла тебя спасать. Про цену я ему не сказала. Он увидел обряд. Под утро я убила его. А ты в люльке впервые заплакала."
+  ]
+ },
+ "sp.v.c6l33why": {
+  "file": "sp.v.c6l33why.ogg",
+  "text_sha": "4522446f88a152ed7cc8a312890b62f43e3eb293168d2eef7541d9dfd46b328f",
+  "speaker": "cat",
+  "seconds": 6.467,
+  "read_as": [
+   "Ты говорила, он утонул. Мам, зачем же ты Феде блюдо подарила?"
+  ]
+ },
+ "sp.v.c6l33rim": {
+  "file": "sp.v.c6l33rim.ogg",
+  "text_sha": "e3b510ff8a29a7de5186e98d89dc858331a4b10e771c344b12589b4e49356021",
+  "speaker": "story",
+  "seconds": 11.706,
+  "read_as": [
+   "Вы закрываете ладонями отражение блюда. Седьмой удар раздвигает воду. На миг под вашими пальцами открывается окно в хату. В руках у матери нож. Она суёт его Катрусе."
+  ]
+ },
+ "sp.v.c7l33blade": {
+  "file": "sp.v.c7l33blade.ogg",
+  "text_sha": "8ff7d0668993038cfcfd485326af5a093bf243642fd9fa7d0506d1514a63b689",
+  "speaker": "story",
+  "seconds": 3.522,
+  "read_as": [
+   "Фёдор так стиснул рукоять, что побелели костяшки."
+  ]
+ },
+ "sp.v.c7l33well": {
+  "file": "sp.v.c7l33well.ogg",
+  "text_sha": "af94a0aad77fa4cd7c2260bb9286563e26e5d44952eb397536b4893fa8c19f16",
+  "speaker": "story",
+  "seconds": 4.224,
+  "read_as": [
+   "Навес скрипит. На скамье у ведра лежит стопка чистых тряпиц."
+  ]
+ },
+ "sp.v.c7l33cat": {
+  "file": "sp.v.c7l33cat.ogg",
+  "text_sha": "0246be692e11296f0d269bf936bf56f4bb1b066eee35a41deac62a38e85cdeed",
+  "speaker": "story",
+  "seconds": 4.47,
+  "read_as": [
+   "Катруся держит руки на виду. Даже комара со щеки не сгоняет."
+  ]
+ },
+ "sp.v.c7l33road": {
+  "file": "sp.v.c7l33road.ogg",
+  "text_sha": "1cc8511a4e5fd356bf24160d0d1b5a257eafb6f1db1a4bb11d12140e6d7ddcc6",
+  "speaker": "story",
+  "seconds": 3.753,
+  "read_as": [
+   "За плетнём по мокрой траве тянутся следы к плотине."
+  ]
+ },
+ "sp.v.c7l33proof": {
+  "file": "sp.v.c7l33proof.ogg",
+  "text_sha": "3bd5f9375194bca080d2b5285a311210a28fca69ddc056129c1a9c0393612395",
+  "speaker": "fed",
+  "seconds": 7.539,
+  "read_as": [
+   "Так вот зачем она блюдо перевернула. А я ещё обиделся. Дай руку, Катря. Теперь я подержу."
+  ]
+ },
+ "sp.v.c8l33bridge": {
+  "file": "sp.v.c8l33bridge.ogg",
+  "text_sha": "f9874d52317aa92a444280db341c56f4c2ead1cec3c099258cded91216947c12",
+  "speaker": "story",
+  "seconds": 5.057,
+  "read_as": [
+   "Доски в середине настила мокрые. На них остаётся каждый след."
+  ]
+ },
+ "sp.v.c8l33ring": {
+  "file": "sp.v.c8l33ring.ogg",
+  "text_sha": "bf27541142c9f394dfcccb706b390d3cbfd538da17dc2b5cd61ecc8fa8214001",
+  "speaker": "story",
+  "seconds": 4.603,
+  "read_as": [
+   "Под досками натянулась цепь. Над водой показался тёмный загривок."
+  ]
+ },
+ "sp.v.c8l33pool": {
+  "file": "sp.v.c8l33pool.ogg",
+  "text_sha": "88a5a906325544a3399148d0cd7fc5b69122b9f4cb291912c73615476695f4df",
+  "speaker": "story",
+  "seconds": 3.952,
+  "read_as": [
+   "Лодка приподнялась на ладонь. Под ней кто-то зевает."
+  ]
+ },
+ "sp.v.c8l33gate": {
+  "file": "sp.v.c8l33gate.ogg",
+  "text_sha": "a382183bab785ba0a456e1e56a3ef41e5eaa65de72849343095557dc7f6bfd30",
+  "speaker": "story",
+  "seconds": 5.218,
+  "read_as": [
+   "Над жёлобом торчит рычаг. У самой воды застряла щепка."
+  ]
+ },
+ "sp.v.c8l33knot": {
+  "file": "sp.v.c8l33knot.ogg",
+  "text_sha": "3b7913ec13acf78adbc7a850dfd02088ed1e1f334cf5bd5f0350f6a72061ef8a",
+  "speaker": "story",
+  "seconds": 5.428,
+  "read_as": [
+   "На боку жернова белеют семь прорезей. Рядом в муке отпечатки крошечных лап."
+  ]
+ },
+ "sp.v.c8l33remind": {
+  "file": "sp.v.c8l33remind.ogg",
+  "text_sha": "41715550a7699021ec1cd609ed5c8c17c8a53e00266f7838f5b7710c7391bac2",
+  "speaker": "river",
+  "seconds": 10.827,
+  "read_as": [
+   "Засыпал я под стук колеса. Как оно встало, так хоть глаза зашивай. Верните мне сон, а я скину кольцо с крюка. Договоримся?"
+  ]
+ },
+ "sp.v.c8l33ready": {
+  "file": "sp.v.c8l33ready.ogg",
+  "text_sha": "c056d5ce6295e4ec6a92f028d044c0aa542bc2188f5642eb2aad88114aa35a07",
+  "speaker": "river",
+  "seconds": 6.543,
+  "read_as": [
+   "Вот теперь слышу! Мне этого стука до утра хватит. Скажете, и сниму клятву."
+  ]
+ },
+ "sp.v.c8l33chain": {
+  "file": "sp.v.c8l33chain.ogg",
+  "text_sha": "ce3dd00a5f5b447e6b5c3ab33a7c7f482c3b9172ea2cc3efc36bd34d72ab0084",
+  "speaker": "story",
+  "seconds": 4.784,
+  "read_as": [
+   "Цепь провисла. На жернове теперь можно распустить петли руками."
+  ]
+ },
+ "sp.v.c8l33shade": {
+  "file": "sp.v.c8l33shade.ogg",
+  "text_sha": "857c1f2e169f410935204f5af09c103606c0b05ed5e38774e588b8316a509c81",
+  "speaker": "story",
+  "seconds": 7.463,
+  "read_as": [
+   "Знакомый узел. Так Рыжий затягивал косу у арки. Обе тени теперь в муке, между вами и камнем."
+  ]
+ },
+ "sp.v.c8l33clear": {
+  "file": "sp.v.c8l33clear.ogg",
+  "text_sha": "53a1e84c7ed278dae6f72d56dd9d15045571cda6d1a9965c7c4fe34a9f081aae",
+  "speaker": "story",
+  "seconds": 7.268,
+  "read_as": [
+   "Последний сторож рассыпался. Теперь к камню. Протолкните кольцо вперёд, чтобы ослабить петли."
+  ]
+ },
+ "sp.v.c8l33exit": {
+  "file": "sp.v.c8l33exit.ogg",
+  "text_sha": "52cccf945ff5c1e1b707d0dc5607664e6b7a03a042958a0ffa7c2124959e73f6",
+  "speaker": "story",
+  "seconds": 8.849,
+  "read_as": [
+   "Петли распались. Собирайтесь у прохода в правом верхнем углу плотины, на северо-востоке. Оттуда видно дорогу домой."
+  ]
+ },
+ "sp.v.c8l33turn": {
+  "file": "sp.v.c8l33turn.ogg",
+  "text_sha": "5ab3bfbeab40862db3420ce67b6afc8890264ff3a279132e50020b48b9d3846e",
+  "speaker": "story",
+  "seconds": 7.312,
+  "read_as": [
+   "Колесо стучит. Из-под лодки доносится довольный вздох. Осталось договориться с хозяином."
+  ]
+ },
+ "sp.v.c8l33press": {
+  "file": "sp.v.c8l33press.ogg",
+  "text_sha": "ddd43582c30f3791580e2dc49e7db6d0d885c7dddeb89f9d482a6fd4ae471e4e",
+  "speaker": "story",
+  "seconds": 7.37,
+  "read_as": [
+   "Вы отжали щепку и подставили под жёлоб. Шнур провис. Теперь можно освободить рычаг без иглы."
+  ]
+ },
+ "sp.v.c9l33hand": {
+  "file": "sp.v.c9l33hand.ogg",
+  "text_sha": "58f45c73c1d985ddea262e74352108b251c59d8054f2e85e92fcaf06e7b4e73d",
+  "speaker": "story",
+  "seconds": 9.007,
+  "read_as": [
+   "Фёдор развязал рушник. Катруся медленно разжала пальцы. Сама положила руку ему на плечо. И тут проснулся Серко."
+  ]
+ },
+ "sp.v.c9l33live": {
+  "file": "sp.v.c9l33live.ogg",
+  "text_sha": "2ed7a32e85fa51f25a62841b13f8d5265a8879a69051144bbc4ff106fd31ca3c",
+  "speaker": "story",
+  "seconds": 9.529,
+  "read_as": [
+   "У калитки заскулила мокрая волчица. Встала на задние лапы, сбросила ремень. И вот перед вами мать Катруси, босая, по щиколотку в росе."
+  ]
+ },
+ "sp.v.c9l33grave": {
+  "file": "sp.v.c9l33grave.ogg",
+  "text_sha": "f528e4815e845a9fa6b07593be39b4feae7f30b08093d2e10fb8992079dbccdb",
+  "speaker": "story",
+  "seconds": 7.134,
+  "read_as": [
+   "Вы отдали Катрусе свёрток с молочным зубом. У мельницы погибла её мать. Хоронить будут рядом с отцом."
+  ]
+ },
+ "sp.v.c9l33stay": {
+  "file": "sp.v.c9l33stay.ogg",
+  "text_sha": "50617034c92ec5e3d9894818842c0314ecf9e1aebe691f5140e1a67d05aeddd2",
+  "speaker": "story",
+  "seconds": 10.644,
+  "read_as": [
+   "Катруся осталась. За завтраком они с Фёдором по очереди отламывают хлеб. Между ними в траве седьмая ложка. В ней уместилось всё утреннее солнце."
+  ]
+ },
+ "sp.v.c9l33leave": {
+  "file": "sp.v.c9l33leave.ogg",
+  "text_sha": "f2c92817fd7f3900e5f243e829b5f5319154a785485e3c1fba03345e2f798d9e",
+  "speaker": "story",
+  "seconds": 11.545,
+  "read_as": [
+   "Как и обещала у колодца, Катруся ушла из села. Фёдор смотрел с берега, пока зелёная точка не исчезла за рекой. Дома поставил две миски. Одну убрал."
+  ]
+ },
+ "sp.v.c7l33fork": {
+  "file": "sp.v.c7l33fork.ogg",
+  "text_sha": "6d4d65344c19f3431c529857a185ce1b8a5ac2b66b80d4a0439e8acddf430bc9",
+  "speaker": "story",
+  "seconds": 5.095,
+  "read_as": [
+   "Вы срезали развилку со старой ивы. Хоть калитку подпереть, хоть скобу поддеть."
+  ]
+ },
+ "sp.v.c8l33path": {
+  "file": "sp.v.c8l33path.ogg",
+  "text_sha": "10c1bc97d33de32ead0c319a38f3a1e51a2f610095ff381271c9bd38a1329445",
+  "speaker": "river",
+  "seconds": 6.387,
+  "read_as": [
+   "От моей лодки прямо на север. Нащупаешь ступеньки в воде, они и выведут к колесу."
+  ]
+ },
+ "sp.v.c8l33rope": {
+  "file": "sp.v.c8l33rope.ogg",
+  "text_sha": "a42ad1a857e697ed792ed07d5fa13d9a4fa1d73d59dfa00c14db01318f8dfff2",
+  "speaker": "story",
+  "seconds": 4.534,
+  "read_as": [
+   "Шнур больше не держит. Теперь тяните рычаг вниз."
+  ]
+ },
+ "sp.v.c1l33_1d5ca04": {
+  "file": "sp.v.c1l33_1d5ca04.ogg",
+  "text_sha": "1d5ca0499c0f6ed100c37145a798b093f99ea70eb8b0bd65795520a6d429a4ed",
+  "speaker": "story",
+  "seconds": 4.378,
+  "read_as": [
+   "Один хлеб на всю группу. К свадьбе ведут ворота справа вверху."
+  ]
+ },
+ "sp.v.c3l33_6268e68": {
+  "file": "sp.v.c3l33_6268e68.ogg",
+  "text_sha": "6268e68b6ed8f53fca6b5cdca744a5f3a724a8da929a2b5999f1da0b51dd84a5",
+  "speaker": "story",
+  "seconds": 4.15,
+  "read_as": [
+   "Зубцы смыкаются в воздухе. Мазь у вас."
+  ]
+ },
+ "sp.v.c3l33_a3bd898": {
+  "file": "sp.v.c3l33_a3bd898.ogg",
+  "text_sha": "a3bd898cae2e3adcba35a934cf2a45f4c8baaf03ed8711927898c7d45f4fb5d0",
+  "speaker": "story",
+  "seconds": 7.406,
+  "read_as": [
+   "Палец прищемило. Защёлка застряла. Попробуйте ключ, петлю или идите пешком."
+  ]
+ },
+ "sp.v.c3l33_eed9d8d": {
+  "file": "sp.v.c3l33_eed9d8d.ogg",
+  "text_sha": "eed9d8d6e3c05fa4fcdbd7277adb867cdb45ac29e642121e925e7afcde686ea3",
+  "speaker": "story",
+  "seconds": 3.535,
+  "read_as": [
+   "Петля вырвана, горшок цел. Мазь у вас."
+  ]
+ },
+ "sp.v.c3l33_36bbba6": {
+  "file": "sp.v.c3l33_36bbba6.ogg",
+  "text_sha": "36bbba66f6012f73dfca65ff2d19931d358dd6dbe1023461930cabc1402a953d",
+  "speaker": "story",
+  "seconds": 4.779,
+  "read_as": [
+   "Глина треснула. Мазь ушла в землю. К ручью можно выйти пешком."
+  ]
+ },
+ "sp.v.c4l33_714f14e": {
+  "file": "sp.v.c4l33_714f14e.ogg",
+  "text_sha": "714f14e997f89414755165618bde1c7ced82c3db69c6169bb252a3a59809673b",
+  "speaker": "story",
+  "seconds": 4.575,
+  "read_as": [
+   "Ольха и дуб говорят одно и то же. Могут ли оба сказать правду?"
+  ]
+ },
+ "sp.v.c4l33_d687b21": {
+  "file": "sp.v.c4l33_d687b21.ogg",
+  "text_sha": "d687b21e57fd62a04492839ef71d8d5fe2948a4c689b11c3733c434bd222bc3c",
+  "speaker": "story",
+  "seconds": 4.127,
+  "read_as": [
+   "Леший смеётся. Вы всё ещё можете ответить."
+  ]
+ },
+ "sp.v.c4l33_ea4d8fc": {
+  "file": "sp.v.c4l33_ea4d8fc.ogg",
+  "text_sha": "ea4d8fcaf3d542f93332d065f115227a6b059deceb3c3df4bb6a12c0a30542bd",
+  "speaker": "story",
+  "seconds": 2.451,
+  "read_as": [
+   "На палку можно опереться при перевязке."
+  ]
+ },
+ "sp.v.c4l33_dbd0099": {
+  "file": "sp.v.c4l33_dbd0099.ogg",
+  "text_sha": "dbd00998c6b652c48d2184491c2ed27468937383e6135c75f30fcb8f110b55bb",
+  "speaker": "story",
+  "seconds": 3.953,
+  "read_as": [
+   "Из-под корней отвечают стуком. Человек у костра исчезает."
+  ]
+ },
+ "sp.v.c4l33_302d97b": {
+  "file": "sp.v.c4l33_302d97b.ogg",
+  "text_sha": "302d97bb9fa0d2ba42eae54e02ef521e2d24a90c3792bc7e4091cda6d751e38a",
+  "speaker": "story",
+  "seconds": 4.246,
+  "read_as": [
+   "Петля раскрылась сама. Вы запомнили её устройство."
+  ]
+ },
+ "sp.v.c4l33_58e0937": {
+  "file": "sp.v.c4l33_58e0937.ogg",
+  "text_sha": "58e0937f7d9e2c5a9058283a53ce02fb7e359f9286a2f7ade8cd79bc3d157141",
+  "speaker": "story",
+  "seconds": 4.43,
+  "read_as": [
+   "Силок снят. Вы запомнили, как развязать узел."
+  ]
+ },
+ "sp.v.c5l33_8bb2541": {
+  "file": "sp.v.c5l33_8bb2541.ogg",
+  "text_sha": "8bb25410249d8d9e56f2ecae67abef2f046d0782ab241b0878e5fdf6460065ce",
+  "speaker": "story",
+  "seconds": 6.144,
+  "read_as": [
+   "Колотушка на мху. В шестой петле спрятана ложечка."
+  ]
+ },
+ "sp.v.c5l33_7f66725": {
+  "file": "sp.v.c5l33_7f66725.ogg",
+  "text_sha": "7f66725bf3202a866a5f53db2bf15685f925c9f2beab806d81c890f6954e3c73",
+  "speaker": "story",
+  "seconds": 4.548,
+  "read_as": [
+   "В шестой петле блеснула ложечка. Колотушка на мху."
+  ]
+ },
+ "sp.v.c5l33_f9e2253": {
+  "file": "sp.v.c5l33_f9e2253.ogg",
+  "text_sha": "f9e225388ebc3e52813d35e3db3beb4ac4ed40b10698a39a71316587158428fc",
+  "speaker": "story",
+  "seconds": 3.896,
+  "read_as": [
+   "Платок накрывает ворона. Ведьмы бросаются за ним."
+  ]
+ },
+ "sp.v.c5l33_448486b": {
+  "file": "sp.v.c5l33_448486b.ogg",
+  "text_sha": "448486bf1cc91b3a14ef6b7df0e47bcca2d74d7a6938dc9cd22066da1518c027",
+  "speaker": "story",
+  "seconds": 2.801,
+  "read_as": [
+   "Осыпь шуршит. Дозорные бегут вниз."
+  ]
+ },
+ "sp.v.c5l33_bd35f02": {
+  "file": "sp.v.c5l33_bd35f02.ogg",
+  "text_sha": "bd35f0240fcb4efb99ddd4507008df1939ca78adec8b9eac975a85b926fe9172",
+  "speaker": "story",
+  "seconds": 3.249,
+  "read_as": [
+   "Пока Параска утирает нос, вы уже за воротами."
+  ]
+ },
+ "sp.v.c5l33_d1ba641": {
+  "file": "sp.v.c5l33_d1ba641.ogg",
+  "text_sha": "d1ba64148e1a3295cd1a237c6c5950fafdcceb0ffd75c2934c15bd37bf22afd6",
+  "speaker": "story",
+  "seconds": 1.933,
+  "read_as": [
+   "Позади только скрип соломы."
+  ]
+ },
+ "sp.v.c6l33_8770941": {
+  "file": "sp.v.c6l33_8770941.ogg",
+  "text_sha": "87709416b3cea8270507e94a9b5630c0fbab4b9af3b94d8bcf7827221cdf5665",
+  "speaker": "story",
+  "seconds": 2.883,
+  "read_as": [
+   "Чёрный нос ходит из стороны в сторону."
+  ]
+ },
+ "sp.v.c7l33_cadfb77": {
+  "file": "sp.v.c7l33_cadfb77.ogg",
+  "text_sha": "cadfb779a2b4d3fb2751e76fbb26fce073bbfed9ad07f73756167ed02dd80bf7",
+  "speaker": "story",
+  "seconds": 2.864,
+  "read_as": [
+   "Чистая полоса холста стягивает рану."
+  ]
+ },
+ "sp.v.c7l33_27b494d": {
+  "file": "sp.v.c7l33_27b494d.ogg",
+  "text_sha": "27b494df4260fb057e65ad0b5bf000b353f78a77acf3c72dca40d91aa17f60ae",
+  "speaker": "story",
+  "seconds": 2.824,
+  "read_as": [
+   "Вы допиваете воду и переворачиваете кружку."
+  ]
+ },
+ "sp.v.c7l33_33965b2": {
+  "file": "sp.v.c7l33_33965b2.ogg",
+  "text_sha": "33965b2336c959df81ce60b2c3cf73f3d0841b0ed399a101303ccccab5450c14",
+  "speaker": "story",
+  "seconds": 3.554,
+  "read_as": [
+   "Из-под нижней ступени выползает кончик лезвия."
+  ]
+ },
+ "sp.v.c7l33_045f847": {
+  "file": "sp.v.c7l33_045f847.ogg",
+  "text_sha": "045f8476c44cbedecfc906460486c844e540a96c610207c0f8984982fc2345eb",
+  "speaker": "story",
+  "seconds": 3.024,
+  "read_as": [
+   "Клинок сам выходит из ножен на ширину пальца."
+  ]
+ },
+ "sp.v.c7l33_959c807": {
+  "file": "sp.v.c7l33_959c807.ogg",
+  "text_sha": "959c8070ddd3968ae7d9a67bb373218f70ceb0616af95a1a6f18f6872ac1b4e6",
+  "speaker": "story",
+  "seconds": 5.652,
+  "read_as": [
+   "Два чёрных плаща мелькают в свете фонаря. Слышен звон таза."
+  ]
+ },
+ "sp.v.c8l33_c67437c": {
+  "file": "sp.v.c8l33_c67437c.ogg",
+  "text_sha": "c67437cafdd3fdc14f195c3298d68060478359bd39804d1362709b6c0e5381d1",
+  "speaker": "story",
+  "seconds": 4.734,
+  "read_as": [
+   "В траве скоба с шестью насечками. Один конец оплавлен."
+  ]
+ },
+ "sp.v.c8l33_eec8798": {
+  "file": "sp.v.c8l33_eec8798.ogg",
+  "text_sha": "eec87984f8d113ab3d8089f175697638af9c7680d39688a2247c56b40437a4e6",
+  "speaker": "story",
+  "seconds": 4.008,
+  "read_as": [
+   "Столб трещит, крепление отлетает со щепой."
+  ]
+ },
+ "sp.v.c8l33_eb7bca7": {
+  "file": "sp.v.c8l33_eb7bca7.ogg",
+  "text_sha": "eb7bca74d5b4beb98020b2bf292314d3954a0b4bb8fefd7c201fe49b9eebe6c3",
+  "speaker": "story",
+  "seconds": 5.616,
+  "read_as": [
+   "Рычаг ударил по пальцам. Попробуйте применить иглу или уступить место товарищу."
+  ]
+ },
+ "sp.v.c8l33_ca78315": {
+  "file": "sp.v.c8l33_ca78315.ogg",
+  "text_sha": "ca78315b138b2ef7e8445d257e0ae709f2073c3598ade9bbf9671eddaafcc27f",
+  "speaker": "story",
+  "seconds": 5.153,
+  "read_as": [
+   "Поверх шнура железная скоба. Пока шнур натянут, её не сдвинуть."
+  ]
+ },
+ "sp.v.c8l33_5f1e1ff": {
+  "file": "sp.v.c8l33_5f1e1ff.ogg",
+  "text_sha": "5f1e1ff6df94b8342aac360e8de4f3cc66091e25df1e8996084b20212299b51e",
+  "speaker": "story",
+  "seconds": 1.87,
+  "read_as": [
+   "Крепление свободно."
+  ]
+ },
+ "sp.v.c8l33_da0f0ef": {
+  "file": "sp.v.c8l33_da0f0ef.ogg",
+  "text_sha": "da0f0ef3cdfd241dc2521896498e9e671c69da0fc65816ef45d364b675fbe0c1",
+  "speaker": "story",
+  "seconds": 4.933,
+  "read_as": [
+   "В муке лежат два чёрных волоска. Путь к камню свободен."
+  ]
+ },
+ "sp.v.c8l33_e9c9bc61ec": {
+  "file": "sp.v.c8l33_e9c9bc61ec.ogg",
+  "text_sha": "9c0e99761d598809e3c67bef4231823fdad7c790345d58e53b6a15deb3f84820",
+  "speaker": "story",
+  "seconds": 7.015,
+  "read_as": [
+   "Параска смотрит на пустой жернов. Молча подбирает таз, и обе ведьмы уходят в сторону горы."
+  ]
+ },
+ "sp.v.c8l33_9e6aa71ee8": {
+  "file": "sp.v.c8l33_9e6aa71ee8.ogg",
+  "text_sha": "fbd712401075a6ce02f47941e7534720e71698053acba4dd5ea6e9a2d95f330a",
+  "speaker": "story",
+  "seconds": 3.562,
+  "read_as": [
+   "Сторожа из волос распадаются на мокрые клочья."
+  ]
+ },
+ "sp.v.c9l33_c0e759e720": {
+  "file": "sp.v.c9l33_c0e759e720.ogg",
+  "text_sha": "c1d6951f1592cf20c13b2468284e79f2c727bc0fae4fda5c6f38c739cea0a2f8",
+  "speaker": "story",
+  "seconds": 5.85,
+  "read_as": [
+   "Катруся завязывает на калитке белую ленту в память о том, кто отдал за неё жизнь."
+  ]
+ },
+ "sp.v.c4l33_f10f8b1d18": {
+  "file": "sp.v.c4l33_f10f8b1d18.ogg",
+  "text_sha": "68761ecd1d16408eb59f4406f787773e0e497f10f91a1393a5fd321722c6f110",
+  "speaker": "story",
+  "seconds": 4.013,
+  "read_as": [
+   "У воды растёт щавель. Одну рану можно промыть у ручья."
+  ]
+ },
+ "sp.v.c8l33_7d5ecabfe3": {
+  "file": "sp.v.c8l33_7d5ecabfe3.ogg",
+  "text_sha": "0536fbf4e5622493e2925113c03d2169b92a7f4118eee895634f933d95542eb6",
+  "speaker": "story",
+  "seconds": 7.489,
+  "read_as": [
+   "Волосы режут ладонь. Кольцо слетает с крюка, цепь падает в воду. Семь петель распускаются."
+  ]
+ },
+ "sp.v.c8l33_782c1c6675": {
+  "file": "sp.v.c8l33_782c1c6675.ogg",
+  "text_sha": "e8dd07f73e53c75a1a3bffcc447b7e14cc3d66b9d7a5d3de2fc1fef6bc6102a3",
+  "speaker": "story",
+  "seconds": 7.741,
+  "read_as": [
+   "На ладони синяя полоса. Можно позвать товарища, победить волчицу или вернуться к лодке."
+  ]
+ },
+ "sp.v.c2l33evening": {
+  "file": "sp.v.c2l33evening.ogg",
+  "text_sha": "f79658095ef996a5699c43b3680c1ec396cdd357b6c98b037c8d5ac10d9e4408",
+  "speaker": "story",
+  "seconds": 10.315,
+  "read_as": [
+   "На свадьбе Фёдор уснул прямо за столом. На третий вечер сам пришёл к вам, босиком, с наволочкой в руке. По белому полотну размазана сажа."
+  ]
+ },
+ "sp.v.c9l33bowl": {
+  "file": "sp.v.c9l33bowl.ogg",
+  "text_sha": "a86860d58ead19e0e82605af8921a6ebe0257d6f55b51e159dc6433049199628",
+  "speaker": "story",
+  "seconds": 6.047,
+  "read_as": [
+   "Из колодца вылетели четыре половника. Видно, водяной всё-таки догадался, кто его провёл."
+  ]
+ },
+ "sp.v.c9l33cow": {
+  "file": "sp.v.c9l33cow.ogg",
+  "text_sha": "e2fcea9336e2ae042b3d4083331daa6601167bb366e86e6f0cf691228b9ceff6",
+  "speaker": "story",
+  "seconds": 6.304,
+  "read_as": [
+   "Горпина понесла соседям молоко. За ней по дороге вприпрыжку бежит маленькая миска."
+  ]
+ },
+ "sp.v.c4l33reach": {
+  "file": "sp.v.c4l33reach.ogg",
+  "text_sha": "5ec6a95ba069adcc3296212ed904b3c9e14afaf60c496b59fa2751a7b1c19b1c",
+  "speaker": "story",
+  "seconds": 5.418,
+  "read_as": [
+   "Под корнем у листьев стонет человек. Теперь вы слышите только один голос."
+  ]
+ },
+ "sp.v.c1l33trade": {
+  "file": "sp.v.c1l33trade.ogg",
+  "text_sha": "db525c52fac812c20f31a985107698bbf2f2721ed09b66d31d7283ef17a94a2e",
+  "speaker": "trade1",
+  "seconds": 4.367,
+  "read_as": [
+   "Чего смотрите? Я молоко продаю. А новости так отдаю."
+  ]
+ },
+ "sp.v.c1l33news": {
+  "file": "sp.v.c1l33news.ogg",
+  "text_sha": "68b98ef3f61f69bb47fb31ed041cfa08d551fe564b59380577f42cf6f11935fe",
+  "speaker": "trade1",
+  "seconds": 6.095,
+  "read_as": [
+   "Не верите? Вон Горпина у хлева. Ей бы хлебца отнесли, с утра вокруг коровы скачет."
+  ]
+ },
+ "sp.v.c1l33retract": {
+  "file": "sp.v.c1l33retract.ogg",
+  "text_sha": "d90cf105cad4e1cb7cff77d6b59757ad3a3b17e7c4637ee72c4dcfb15ff7cb18",
+  "speaker": "trade1",
+  "seconds": 6.284,
+  "read_as": [
+   "Дворовой? Так я и говорила! Вы постойте тут за меня. Я мигом всё село обегу."
+  ]
+ },
+ "sp.v.c3l33empty": {
+  "file": "sp.v.c3l33empty.ogg",
+  "text_sha": "3779f820e7e1904813295ba165fd8cdc5c7f1ac996b9bc51255e4bcd2c6150c8",
+  "speaker": "story",
+  "seconds": 3.741,
+  "read_as": [
+   "Крышка распахнута. Внутри пахнет полынью."
+  ]
+ },
+ "sp.v.c5l33scar": {
+  "file": "sp.v.c5l33scar.ogg",
+  "text_sha": "8a896dc63e3ea222c6260105d00ab4f53e7cc9f3acc02ac6f35a345bd5d2997b",
+  "speaker": "story",
+  "seconds": 5.438,
+  "read_as": [
+   "Под аркой в камень въелась чёрная полоса. Такая же тонкая, как волос."
+  ]
+ },
+ "sp.v.c1l33seated": {
+  "file": "sp.v.c1l33seated.ogg",
+  "text_sha": "4b0759df539b55849597c5ee520c315e7f46dd0045fca3e099cc9ea45b99f1d4",
+  "speaker": "story",
+  "seconds": 3.598,
+  "read_as": [
+   "Бочка опустела. Жених и гости ушли к воротам."
+  ]
+ },
+ "sp.v.c3l33ointment": {
+  "file": "sp.v.c3l33ointment.ogg",
+  "text_sha": "b0ec663d8982d00a81d5859ac20165d37ce9eec0f133ee1a68f20c6f6a95edc9",
+  "speaker": "story",
+  "seconds": 7.213,
+  "read_as": [
+   "Вы отвернули крышку горшка. Внутри мазь, как у Катруси. Горькая полынь так и бьёт в нос."
+  ]
+ },
+ "sp.v.c3l33lean": {
+  "file": "sp.v.c3l33lean.ogg",
+  "text_sha": "205619697140a9f8a936252fec4d18cfed0c71f44cea95529519fa98ad4fca81",
+  "speaker": "story",
+  "seconds": 7.789,
+  "read_as": [
+   "За крышкой у самой петли горшок. Придержать бы его сверху. С пустой бочки у полки рука как раз дотянется."
+  ]
+ },
+ "sp.v.c3l33sign": {
+  "file": "sp.v.c3l33sign.ogg",
+  "text_sha": "b5851478b6a57f1e0c45fb790aba8671b49144d29ee313d9f46fc57176e18f15",
+  "speaker": "story",
+  "seconds": 6.519,
+  "read_as": [
+   "На амулете выжжена ложка. Шесть зарубок, как на ложке Явдохи за свадебным столом."
+  ]
+ },
+ "sp.v.c4l33stick": {
+  "file": "sp.v.c4l33stick.ogg",
+  "text_sha": "7244bdbc64eb418e605502ba274294439f10608614ab9f9cf9d0fad5a347a666",
+  "speaker": "story",
+  "seconds": 7.664,
+  "read_as": [
+   "Вы вдвигаете под корень ветку. Звон стал громче. У костра кто-то фальшиво подхватил ту же ноту."
+  ]
+ },
+ "sp.v.c4l33false": {
+  "file": "sp.v.c4l33false.ogg",
+  "text_sha": "5c3a9f347022a12e257b21d17207a46e2b7362d0f2a26d015f8a1787fd2550eb",
+  "speaker": "story",
+  "seconds": 6.384,
+  "read_as": [
+   "У огня звон глухой, будто языком о зубы. А от листьев ему отвечает тонкая медная струна."
+  ]
+ },
+ "sp.v.c6l33wax": {
+  "file": "sp.v.c6l33wax.ogg",
+  "text_sha": "82a64232a95296b1a35975d5adaabc05bd2c79df6eb424e4d828fac3f08b86fd",
+  "speaker": "story",
+  "seconds": 8.256,
+  "read_as": [
+   "На перилах вмятины от ложки. Слуги пропускают свиту на шестой удар. На седьмой ступени пахнет свежей стружкой."
+  ]
+ },
+ "sp.v.c6l33answer": {
+  "file": "sp.v.c6l33answer.ogg",
+  "text_sha": "ecce1253619574a65d21590886b3ede61ba4903e2410f4ccd68125bf6ac6ca1b",
+  "speaker": "mother",
+  "seconds": 7.153,
+  "read_as": [
+   "Нарочно подарила. Без свидетеля ты не займёшь моего места. На рассвете они заберут у меня дочь."
+  ]
+ },
+ "sp.v.c6l33bearsniff": {
+  "file": "sp.v.c6l33bearsniff.ogg",
+  "text_sha": "1fbdc5614e80b89c6d3b94340696a22af8d03ef3f1b7c509e9d1b330d556511d",
+  "speaker": "story",
+  "seconds": 6.38,
+  "read_as": [
+   "Медведь обнюхал запястье гостьи и чихнул. Сквозь дым отчётливо пахнуло полынью."
+  ]
+ },
+ "sp.v.c7l33guess": {
+  "file": "sp.v.c7l33guess.ogg",
+  "text_sha": "045dc2d0f4e71049eb83215d59b4ed046d84b8041fcfabfb808751fabd6197d1",
+  "speaker": "hero",
+  "seconds": 5.902,
+  "read_as": [
+   "А если Серко тоже усыпили ради тебя? Вдруг она боялась, что пёс разбудит тебя лаем?"
+  ]
+ },
+ "sp.v.c7l33knot": {
+  "file": "sp.v.c7l33knot.ogg",
+  "text_sha": "20dcfc8cabff58bb5e786895a0b15b18591aad020cc9fc87daadd4b6833657f8",
+  "speaker": "cat",
+  "seconds": 11.351,
+  "read_as": [
+   "Мама говорит, узел завязали в ночь моего рождения. Развяжешь, я умру. А Явдоха при мне ослабила одну петлю. И я смогла вот так разжать пальцы."
+  ]
+ },
+ "sp.v.c7l33stop": {
+  "file": "sp.v.c7l33stop.ogg",
+  "text_sha": "34ba20fd309eb1a8e8b6eebb087a11dca1dae7635240fc7353e5672e9a6b2462",
+  "speaker": "cat",
+  "seconds": 16.92,
+  "read_as": [
+   "Я сама попросила её остановиться. У неё старый шрам разошёлся до кости. Думала, успею спрятать Федю. Теперь надеюсь только на вас."
+  ]
+ },
+ "sp.v.c7l33refuse": {
+  "file": "sp.v.c7l33refuse.ogg",
+  "text_sha": "17e4214f4d1598e55f8d5e71c94687e819c44d5309e8dbeb830837dfdceae3fa",
+  "speaker": "cat",
+  "seconds": 5.89,
+  "read_as": [
+   "Под утро рука сама поднимет саблю. Если свяжете меня и так продержите до рассвета, я сгорю."
+  ]
+ },
+ "sp.v.c8l33ask": {
+  "file": "sp.v.c8l33ask.ogg",
+  "text_sha": "d8206dfbc7f56fa1606954d5a085446da66b3c2af0884d4eef10ae22cad2519a",
+  "speaker": "river",
+  "seconds": 7.443,
+  "read_as": [
+   "Эх, колесо моё… Под его стук я и в половодье спал. А теперь хоть воду вёдрами считай!"
+  ]
+ },
+ "sp.v.c8l33help": {
+  "file": "sp.v.c8l33help.ogg",
+  "text_sha": "987168a4f21658a9fb1ec5ec617d1f073634f0505325894f30892973a429e1ce",
+  "speaker": "story",
+  "seconds": 7.744,
+  "read_as": [
+   "Узел залит смолой. Шнур уходит вниз, к перевёрнутой лодке. Если отжать щепку у самой воды, шнур провиснет."
+  ]
+ },
+ "sp.v.c8l33blocked": {
+  "file": "sp.v.c8l33blocked.ogg",
+  "text_sha": "c4576915792c5927c0fab16c30e9121764224c0c8bdae1c2aa245131486ca110",
+  "speaker": "story",
+  "seconds": 4.778,
+  "read_as": [
+   "Мука у жернова вся в крошечных следах. Проверьте, куда они ведут."
+  ]
+ },
+ "sp.v.c8l33gest": {
+  "file": "sp.v.c8l33gest.ogg",
+  "text_sha": "ecb1757e6ba523ccfe3874d44c671e7dfb652c19fc57257e27735f64955aec6e",
+  "speaker": "river",
+  "seconds": 4.879,
+  "read_as": [
+   "Хорошо-то как… Слышу каждый удар. Ну, скидывать кольцо?"
+  ]
+ },
+ "sp.v.c8l33known": {
+  "file": "sp.v.c8l33known.ogg",
+  "text_sha": "947854a57a11a9e3f3a776f4d632830ccf3478767bd78136220b04a73965d891",
+  "speaker": "story",
+  "seconds": 3.824,
+  "read_as": [
+   "Осталось подать кольцо вперёд. Там, у жернова."
+  ]
+ },
+ "sp.v.c6l33show": {
+  "file": "sp.v.c6l33show.ogg",
+  "text_sha": "ed3aa45aab670c3f0fccdd92346525999ff14ff0dfcc7fface6bf79e1c5710db",
+  "speaker": "story",
+  "seconds": 12.459,
+  "read_as": [
+   "Седьмой удар. Вы поднимаете черпак за спиной Катруси. В блюде отражается вся сцена. Видно, чьи пальцы сжались на рукоятке ножа поверх её пальцев."
+  ]
+ },
+ "sp.v.c7l33saw": {
+  "file": "sp.v.c7l33saw.ogg",
+  "text_sha": "ffbbbe9c3af9949bbe7b43225fba7bc6c40bbae42f1f1d937be16053805b459b",
+  "speaker": "fed",
+  "seconds": 8.969,
+  "read_as": [
+   "В том блестящем боку, как в зеркале, я видел руки её матери. Она нож и вложила. Слышишь, Катря? Я видел."
+  ]
+ },
+ "sp.v.c6l33sharp": {
+  "file": "sp.v.c6l33sharp.ogg",
+  "text_sha": "ad520f9df76f46185492dcfdc902a6191f4bdb8c6f8c7457124bb73d1a874f65",
+  "speaker": "story",
+  "seconds": 8.138,
+  "read_as": [
+   "На запястье Катруси натянулась красная петля. Шестой удар. Мать заносит ложку в последний раз."
+  ]
+ },
+ "sp.v.c6l33pin": {
+  "file": "sp.v.c6l33pin.ogg",
+  "text_sha": "756ba2c976c6c6244d6ab0b6e6192e749a320618dcdd2065a53e527726e045a4",
+  "speaker": "story",
+  "seconds": 6.888,
+  "read_as": [
+   "Игла скользнула под красную петлю. Катруся отвела лезвие. На игле осталась капля липкой смолы."
+  ]
+ },
+ "sp.v.c7l33urge": {
+  "file": "sp.v.c7l33urge.ogg",
+  "text_sha": "81d817d7aca30c57300973d02718f16cbcb99d6c76abd0da5020d85e67e38266",
+  "speaker": "cat",
+  "seconds": 11.735,
+  "read_as": [
+   "Вчера Явдоха водила меня к мельнице. Там, на берегу, старый жернов. В трещине семь петель из моих волос. Каждую я вот здесь чувствую."
+  ]
+ },
+ "sp.v.c7l33vote": {
+  "file": "sp.v.c7l33vote.ogg",
+  "text_sha": "4e0f3b250b0134a4ddd572e941a35cd2c2115d42e13552fd318086bdeea5d17a",
+  "speaker": "story",
+  "seconds": 8.896,
+  "read_as": [
+   "Катруся отходит от колодца. Фёдор молча смотрит на вас. О том, где ей жить после рассвета, лучше договориться сейчас."
+  ]
+ },
+ "sp.v.c8l33test": {
+  "file": "sp.v.c8l33test.ogg",
+  "text_sha": "947349f4b56a01b3cac27f28424ae22338abc284e6e4160f79c455e444086d77",
+  "speaker": "story",
+  "seconds": 9.396,
+  "read_as": [
+   "Под ремнём у горла что-то завёрнуто в лён. Волчица прикрывает свёрток лапой. Если ступите в логово, придётся драться насмерть."
+  ]
+ },
+ "sp.v.c8l33first": {
+  "file": "sp.v.c8l33first.ogg",
+  "text_sha": "a1285a1e39b9c98c8b2e28a04d899efcb57ec34951a6083d13ac1f8a2b4c30de",
+  "speaker": "story",
+  "seconds": 12.277,
+  "read_as": [
+   "Справа жернов с кольцом, прямо под настилом логово. Слева перевёрнутая лодка, за ней встал жёлоб. Из-под лодки доносится сонное ворчание."
+  ]
+ },
+ "sp.v.c8l33faint": {
+  "file": "sp.v.c8l33faint.ogg",
+  "text_sha": "a1e893d6761d5bea98d6c058a5296c8ed773c99474ebdc3b6fff4df7dee1062e",
+  "speaker": "story",
+  "seconds": 5.104,
+  "read_as": [
+   "Цепь ослабла. На этот раз петли можно снять без рывка."
+  ]
+ },
+ "sp.v.c5l33cloth": {
+  "file": "sp.v.c5l33cloth.ogg",
+  "text_sha": "782b3f98aac5c03fa4e86e2149dbbd5f739ca4676f73e31602e81ac178145152",
+  "speaker": "story",
+  "seconds": 8.503,
+  "read_as": [
+   "Ветер тронул рукав. Над тазом приподнялась колотушка, а ворон повернул голову. Вы проскользнули под ниткой."
+  ]
+ },
+ "sp.v.c4l33calls": {
+  "file": "sp.v.c4l33calls.ogg",
+  "text_sha": "66ffab2774c0b0b578f4a7e00be4e4733bb481b00f92adc84d257fd18d298984",
+  "speaker": "ost",
+  "seconds": 4.117,
+  "read_as": [
+   "Под корнем я! Кто б у костра ни звал, не идите на белую траву!"
+  ]
+ },
+ "sp.v.c3l33gift": {
+  "file": "sp.v.c3l33gift.ogg",
+  "text_sha": "5d4c70eab5e6ee8818e9b65b59251692af24c28ec9dd8e9e0f2376d5df3b890c",
+  "speaker": "story",
+  "seconds": 7.264,
+  "read_as": [
+   "Вы зажали обломок крышки ларца между петлёй и стенкой. Горшок цел, но хруст услышали наверху."
+  ]
+ },
+ "sp.v.c2l33touch": {
+  "file": "sp.v.c2l33touch.ogg",
+  "text_sha": "0b128520f43fd4ad6e1e94be9e2d9abed16b03d6c0e615892d5e90e43b79296d",
+  "speaker": "story",
+  "seconds": 7.255,
+  "read_as": [
+   "Мешочек у вас. Пламя в печи вздрагивает всякий раз, как Фёдор пытается открыть глаза."
+  ]
+ },
+ "sp.v.c2l33hot": {
+  "file": "sp.v.c2l33hot.ogg",
+  "text_sha": "aaa27b3ba743cf36bf4742ab5087b97ab32ddf2e889dd6a6b67786d3950c7720",
+  "speaker": "story",
+  "seconds": 5.133,
+  "read_as": [
+   "Сон-трава сгорела без остатка. А Серко спит как ни в чём не бывало."
+  ]
+ },
+ "sp.v.c2l33sixth": {
+  "file": "sp.v.c2l33sixth.ogg",
+  "text_sha": "9ab770386167a91d70b4efefc6a35d28caf187fcd2eaebe218609443cbe14208",
+  "speaker": "story",
+  "seconds": 13.463,
+  "read_as": [
+   "Явдоха ведёт Катрусю к столу. На синем блюде мёд, рядом пять серебряных ложек. Явдоха кладёт шестую. На ручке шесть зарубок. Мать невесты, Ланцюжиха, вкладывает дочери в ладонь седьмую."
+  ]
+ },
+ "sp.v.c6l33read": {
+  "file": "sp.v.c6l33read.ogg",
+  "text_sha": "786a2debea011d1e79d1bdc49dbadbe00d734f6995cf1ba4f939b44dc3250c59",
+  "speaker": "hero",
+  "seconds": 8.057,
+  "read_as": [
+   "Тут два имени! Ланцюжиха, а ниже Катруся. Мать поручилась за дочь. Что вы за неё обещали?"
+  ]
+ },
+ "sp.v.c6l33price": {
+  "file": "sp.v.c6l33price.ogg",
+  "text_sha": "a0e8a4ace38e831cc39191189c6cf8ae4c1013d620abed4bc376e66f1f1b1cde",
+  "speaker": "yav",
+  "seconds": 7.72,
+  "read_as": [
+   "А чем за вас ручаться? Хоть бы узнали, чьё имя на ступени вырезано. Что мне одной за всех отдуваться?"
+  ]
+ },
+ "sp.v.c6l33team": {
+  "file": "sp.v.c6l33team.ogg",
+  "text_sha": "24e826e782a930b41b81f17d9c00d86c8b8c36a2969aed924faafb0dc7a7090e",
+  "speaker": "story",
+  "seconds": 4.956,
+  "read_as": [
+   "Вода дрожит от звона. Кто прочтёт имена, пока Катруся держит нож?"
+  ]
+ },
+ "sp.v.c8l33banks": {
+  "file": "sp.v.c8l33banks.ogg",
+  "text_sha": "43a0ddb077d831803f91553d40df699643ca3ea918be300c53556e6a961e3104",
+  "speaker": "story",
+  "seconds": 9.689,
+  "read_as": [
+   "Из-под настила выбралась мокрая волчица. Дёрнула цепь. Из воды выскочил свободный конец. Волчица скрылась в камышах."
+  ]
+ },
+ "sp.v.c5l33clamp": {
+  "file": "sp.v.c5l33clamp.ogg",
+  "text_sha": "4fa090434125f4921a3ee628b2bd27655d1b3e3fb8ea54d26d59e6737ae1fe06",
+  "speaker": "story",
+  "seconds": 7.024,
+  "read_as": [
+   "Колотушка прижата к меди. Ворон катает пуговицу по земле. Никто и не посмотрел в вашу сторону."
+  ]
+ },
+ "sp.v.c2l33arrive": {
+  "file": "sp.v.c2l33arrive.ogg",
+  "text_sha": "6ec8233fa5a5875aa542bfe3a9df979729a95d629e2a8279fa2d8fa0c8f5bfff",
+  "speaker": "story",
+  "seconds": 9.283,
+  "read_as": [
+   "В хате Катруся одёргивает руку от печной трубы. Спрыгивает с табурета и переворачивает синее блюдо. На донышке пять чёрных следов."
+  ]
+ },
+ "sp.v.c8l33bell": {
+  "file": "sp.v.c8l33bell.ogg",
+  "text_sha": "1bf93df255de23b5237799b12c6391774c33d011eabe9b237c36922d15a0af2f",
+  "speaker": "story",
+  "seconds": 8.235,
+  "read_as": [
+   "На столбе висит медная сковорода. «Созвать людей на помощь — бей трижды». Вдалеке, за рекой, что-то слабо звякнуло."
+  ]
+ },
+ "sp.v.c8l33listen": {
+  "file": "sp.v.c8l33listen.ogg",
+  "text_sha": "1eb256eab4afecc625e0ec1e2fcbed618160f58249835cd7e217b522841ad523",
+  "speaker": "story",
+  "seconds": 7.821,
+  "read_as": [
+   "Два коротких звона из-под деревьев. Пауза. И ещё два. Так звенит медная струна о камень."
+  ]
+ },
+ "sp.v.c8l33send": {
+  "file": "sp.v.c8l33send.ogg",
+  "text_sha": "6c1d4f680f5c517f74f4a5a618f68e410034bbf865b95a45d5728cdb9ae53042",
+  "speaker": "story",
+  "seconds": 9.076,
+  "read_as": [
+   "На третий удар зажглись окна. Вы кричите через реку, чтобы шли к упавшему дереву на звон. По тропе к лесу потянулись огоньки."
+  ]
+ },
+ "sp.v.c8l33reply": {
+  "file": "sp.v.c8l33reply.ogg",
+  "text_sha": "13c68fb59cb9cf9de260cf7c2dc65a1d36fe08934fd4612813cae8efb125caec",
+  "speaker": "ost",
+  "seconds": 5.268,
+  "read_as": [
+   "Не будите людей, я уж сам домой ковыляю! Сапог починю и за той ямой пригляжу."
+  ]
+ },
+ "sp.v.c9l33aid": {
+  "file": "sp.v.c9l33aid.ogg",
+  "text_sha": "945e65a10e71abc5988c7426b559330c9c41d5ecbd75d5a75e631f44adfc0450",
+  "speaker": "story",
+  "seconds": 9.048,
+  "read_as": [
+   "По вашему сигналу охотника нашли до рассвета. Остапу наложили лубок. Рука ещё долго будет ныть, зато пальцы гнутся."
+  ]
+ },
+ "sp.v.c9l33bagel": {
+  "file": "sp.v.c9l33bagel.ogg",
+  "text_sha": "dc498e8ff60a02f08ecca952dd78fb28ba097452403b0c96c6891535dce8dd8c",
+  "speaker": "story",
+  "seconds": 6.624,
+  "read_as": [
+   "У Явдохи подгорели бублики. Из туфельки на прилавке высунулась мышь и забрала самый чёрный."
+  ]
  }
 }
