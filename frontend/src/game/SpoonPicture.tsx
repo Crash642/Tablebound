@@ -11,13 +11,8 @@ import light from './spoonArt/light.svg';
 import oath from './spoonArt/oath.svg';
 import release from './spoonArt/release.svg';
 import sluice from './spoonArt/sluice.svg';
+import { portraitOf } from './spoonPortraits';
 
-const portraits: Record<string, string> = {
-  Катруся: 'cat', Фёдор: 'fed', Герой: 'hero', Ланцюжиха: 'mother', Явдоха: 'yav',
-  Леший: 'grove', Водяной: 'river', Горпина: 'hor', Остап: 'ost', Параска: 'para',
-  Домовой: 'imp', Чёрный: 'bear', 'Вторая торговка': 'trade2', 'Первая торговка': 'trade1',
-  Дунька: 'dun', Бес: 'devil',
-};
 const stills: Record<string, string> = {
   c1l33gather: 'dish', c2l33evening: 'event_house', c3l33air: 'salve',
   c4l33root: 'leaves', c4l33reach: 'fire', c5l33hide: 'blades', c5l33hold: 'pan',
@@ -41,9 +36,7 @@ export function SpoonPicture({ view, audio, speaker, icon }: {
   view: GameView; audio?: string | null; speaker?: string; icon?: string | null;
 }) {
   const line = audio?.startsWith('sp.v.') ? audio.slice(5) : '';
-  const edition = view.scene?.map.endsWith('.n33');
-  const cast = edition && speaker === 'Явдоха' ? 'n33yav'
-    : edition && speaker === 'Первая торговка' ? 'n33trade1' : speaker && portraits[speaker];
+  const cast = speaker && portraitOf(speaker, !!view.scene?.map.endsWith('.n33'));
   const art = line === 'c9l1557' || line === 'c9l33hand' ? 'event_' + view.scene?.score
     : stills[line] ?? (line ? cast : undefined);
   const id = art ? 'sp.art.' + art : icon?.startsWith('sp.art.') ? icon : '';

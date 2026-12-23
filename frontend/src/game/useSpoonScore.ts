@@ -1,3 +1,4 @@
+import { spoonMix } from './SpoonMix';
 import { useEffect, useRef } from 'react';
 import { imageSrc } from './api';
 import { loadSoundSettings, playsHere, type SoundWindow } from './sfx';
@@ -111,7 +112,10 @@ export function useSpoonScore(view: GameView | null | undefined, where: SoundWin
   const key = line?.startsWith('sp.v.') ? line.slice(5) : '';
   const event = key ? (view?.pause?.id ?? dialog?.session + '/' + dialog?.step) + '/' + key : '';
   const id = view?.id ?? '';
-  useLayer(scene ? view?.combat ? 'battle' : scene.score ?? scene.id : undefined, 'music', where, !!key, id);
-  useLayer(scene ? beds[scene.id] : undefined, 'bed', where, !!key, id);
-  useLayer(scene ? cues[key] : undefined, 'cue', where, false, id, event);
+  const [music, bed, cue] = spoonMix(view, key,
+    scene ? view?.combat ? 'battle' : scene.score ?? scene.id : undefined,
+    scene ? beds[scene.id] : undefined, scene ? cues[key] : undefined);
+  useLayer(music, 'music', where, !!key, id);
+  useLayer(bed, 'bed', where, !!key, id);
+  useLayer(cue, 'cue', where, false, id, event);
 }
