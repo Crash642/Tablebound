@@ -264,6 +264,12 @@ def test_a_talk_ends_when_the_way_on_only_goes_round_what_was_taken():
     assert seen == ["b", None] and pt.characters["ann"].inventory.count("pot.heal") == 1
 
 
+def test_turning_the_page_of_a_talk_is_not_recorded_as_a_decision():
+    """The recap after a break said «last decision: Go on»."""
+    _, pt = talk_of([line("a", ASK, {"id": "bye", "text": "Leave"}), line("b", {"id": "on", "text": "Go on", "next": "c"}), line("c", GIFT)], ["ask", "on", "gift"])
+    assert [(e["data"]["text"], bool(e["data"].get("exit"))) for e in pt.chronicle if e["kind"] == "dialogue_choice"] == [("Ask", False), ("Go on", True), ("Take", False)]
+
+
 def test_a_talk_stays_open_while_a_line_was_not_heard():
     news = {"id": "news", "text": "Any news?", "next": "c"}
     seen, _ = talk_of([line("a", ASK, news, {"id": "bye", "text": "Leave"}), line("b", GIFT), line("c", {"id": "back", "text": "Back", "next": "a"})],
