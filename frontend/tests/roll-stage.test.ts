@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildBeats } from '../src/game/results';
-import { advance, beforeTheEnd, CLOSED, cutOf, MAX_LINES, placeFor, READ_MS, RESULT_MS, rollStage, roomFor, roundOf, stagedView, stageRolls, STEP_MS, toldBeats, TUMBLE_MS, type Roll, type Stage } from '../src/game/rollStage';
+import { advance, beforeTheEnd, CLOSED, cutOf, MAX_LINES, placeFor, READ_MS, RESULT_MS, rollStage, roomFor, roundOf, stagedView, stageRolls, STEP_MS, tell, toldAt, toldBeats, TUMBLE_MS, type Roll, type Stage } from '../src/game/rollStage';
 import type { GameView, LogEntry } from '../src/game/types';
 
 // U3: the order and the tempo of the public dice. The rules are pure, so a simulated clock plays whole fights here:
@@ -297,6 +297,17 @@ describe('what the page may already show', () => {
     expect(cutOf(logs, { ...open, start: 8 })).toBe(Infinity);                // the history a page opens with
     expect(cutOf(logs, CLOSED)).toBe(Infinity);
     expect(cutOf([L(2, 'check', { faces: [1, 2] }, 'gm')], open)).toBe(Infinity);   // a secret roll holds nothing back: it is not hinted at
+  });
+
+  it('a phone takes its dice in hand after the answer has come: while they fall the talk stands where it was', () => {
+    let told = tell({ v: 'question', top: -1, before: 'question' }, 'question', [L(3, 'dialogue_started')]);
+    const answer = [L(3, 'dialogue_started'), hit(4, 'h1', 'npc'), L(5, 'dialogue_choice')];
+    told = tell(told, 'answer', answer);                                      // drawn once before the card holds anything back
+    const held: Stage = { ...CLOSED, hand: 4 };
+    expect(toldAt(told, cutOf(answer, held))).toBe('question');
+    told = tell(told, 'answer again', answer);                                // the same news delivered twice (REST and WS)
+    expect(toldAt(told, cutOf(answer, held))).toBe('question');
+    expect(toldAt(told, 9)).toBe('answer again');                             // a later roll holds back only what it decides
   });
 });
 

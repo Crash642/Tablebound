@@ -291,13 +291,23 @@ export function useDiceBusy(logs: LogEntry[]): boolean {
 }
 
 /** A talk goes on with its check: until the dice land on this page's shared map it stays where the player left it, and
- * `waiting` says so (nothing on the old step may be answered). Without a shared map the talk goes on at once. */
+ * `waiting` says so (nothing on the old step may be answered). Without any dice in motion the talk goes on at once. */
 export function useAfterDice<T>(now: T, logs: LogEntry[]): { told: T; waiting: boolean } {
-  const waiting = useStageCut(logs) !== Infinity;
-  const [told, setTold] = useState<{ v: T }>({ v: now });
-  if (!waiting && told.v !== now) setTold({ v: now });          // adjusted during render: never a frame behind
-  return { told: waiting ? told.v : now, waiting };
+  const cut = useStageCut(logs), waiting = cut !== Infinity;
+  const [told, setTold] = useState<Told<T>>({ v: now, top: -1, before: now });
+  if (!waiting && told.v !== now) setTold(tell(told, now, logs));          // adjusted during render: never a frame behind
+  return { told: waiting ? toldAt(told, cut) : now, waiting };
 }
+
+/** What a page has told: `v` with the log up to `top`, and what stood there `before` that log grew. */
+export interface Told<T> { v: T; top: number; before: T }
+export function tell<T>(told: Told<T>, now: T, logs: LogEntry[]): Told<T> {
+  const top = logs.reduce((m, e) => Math.max(m, e.seq), -1);
+  return { v: now, top, before: top > told.top ? told.v : told.before };
+}
+/** A phone takes its dice in hand (`hold`) only when the card of the roll is drawn, one render after the answer has come
+ * with it: what is told while they fall is the last thing told BEFORE that roll, not the answer itself. */
+export const toldAt = <T>(told: Told<T>, cut: number): T => (told.top >= cut ? told.before : told.v);
 
 /** The view a page draws: health, fallen figures and the end of the game follow the dice on its shared map. */
 export function useShown<V extends GameView | null>(view: V, logs: LogEntry[]): V {

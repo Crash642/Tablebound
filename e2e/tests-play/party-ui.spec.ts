@@ -150,6 +150,31 @@ test('U1, S4, U10, U11: the talk goes on in its window; after a break the place,
   await expect(page.getByTestId('dialogue')).toHaveCount(0);
 });
 
+test('U3: on a phone the other side answers a risky line when the dice in hand have landed, not before', async ({ page: pc, browser, request }) => {
+  test.setTimeout(120_000);
+  const camp = await publishTalk(request, 'hand');
+  const { pid, phones } = await phoneGame(browser, pc, camp.id);
+  const p = phones[0].page, npc = await npcOf(request, pid);
+  await tapCell(p.getByTestId('board'), npc.pos.x, npc.pos.y);
+  await p.getByTestId(`act-talk-${npc.id}`).tap();
+  for (const k of ['dlg-look', 'dlg-more', 'dlg-gear', 'dlg-more']) await p.getByTestId(k).tap();
+  const seen = p.evaluate(() => new Promise<{ rolled: boolean; early: boolean }>((done) => {
+    let rolled = false, early = false;
+    const look = () => {
+      const rolling = !!document.querySelector('[data-testid="roll-dice"][data-rolling="1"]');
+      const told = /поддаётся|заклинило/.test(document.querySelector('[data-testid="dialogue-text"]')?.textContent ?? '');
+      rolled ||= rolling;
+      early ||= told && rolling;
+      if (told && !rolling) done({ rolled, early });
+      else requestAnimationFrame(look);
+    };
+    look();
+  }));
+  await p.getByTestId('dlg-force').tap();
+  expect(await seen).toEqual({ rolled: true, early: false });
+  await Promise.all(phones.map((x) => x.ctx.close()));
+});
+
 test('U1, U5, U6: two phones — one answers, the other listens without buttons; the listener folds the sheet and it stays folded', async ({ page: pc, browser, request }) => {
   test.setTimeout(120_000);
   const camp = await publishTalk(request, 'pair');
