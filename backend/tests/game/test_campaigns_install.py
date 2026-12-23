@@ -132,7 +132,10 @@ def test_shipped_media_installs_and_every_voice_speaks_the_current_text(tmp_path
         assert rec["text_sha"] == hashlib.sha256(text.encode()).hexdigest(), aid
         assert (b.path / "media" / rec["file"]).read_bytes()[:4] == b"OggS"
         spoken.add(aid)
-    assert voiced_points <= spoken == set(idx)
+    # the lines an earlier edition spoke stay for its saves, each of them named (0.3.3, media/previous_edition.json)
+    earlier = b.path / "media" / "previous_edition.json"
+    kept = set(json.loads(earlier.read_text(encoding="utf-8"))["media"]) & set(idx) if earlier.is_file() else set()
+    assert voiced_points <= spoken and not spoken & kept and spoken | kept == set(idx)
     store = open_store(tmp_path / "data", seed=True)
     try:
         install_builtin(store)

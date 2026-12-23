@@ -12,6 +12,7 @@ What is traced (transitively, from the shipped JSON itself — no guessing from 
   enemies → effects/abilities/loot, items → effects ...);
 * the campaign media pack: map backgrounds named by the maps, voice files bound to a current text by its sha256
   (``voice_index.json``); a voice whose text changed is no longer played (it is bound by the text's hash);
+* the media of an earlier edition that saves still go on with (``media/previous_edition.json`` names every one of them);
 * the core library: definitions no campaign reaches are NOT archive candidates — the Workshop offers them to authors
   (a doubtful dependency stays, see ``kept_reason``).
 Only files nothing reaches are archive candidates. Originals are never deleted without the archive and its verified
@@ -31,6 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT = ROOT / "backend" / "content"
+PACK_FILES = ("asset_manifest.json", "voice_index.json", "previous_edition.json")      # what describes a media pack
 ID_RE = re.compile(r"^[a-z][a-z_]*\.[a-z0-9_\-]+(?:\.[a-z0-9_\-]+)*$")
 
 
@@ -40,6 +42,13 @@ def sha256(p: Path) -> str:
 
 def read(p: Path):
     return json.loads(p.read_text(encoding="utf-8"))
+
+
+def previous_media(mdir: Path) -> set[str]:
+    """The ids an earlier edition used and the current one does not: a save, a restored backup or a transfer package of
+    that edition still asks for them."""
+    p = mdir / "previous_edition.json"
+    return set(read(p)["media"]) if p.is_file() else set()
 
 
 def defs_of(data) -> list[dict]:
@@ -132,8 +141,9 @@ def inventory() -> dict:
                        for n in d.get("nodes", []) if n.get("audio") and n.get("text")}
         listed = {a["file"]: a for a in manifest.get("assets", [])}
         map_media = {s for m in maps.values() for s in strings(m)}
-        files = sorted(p.name for p in mdir.iterdir() if p.is_file() and p.name not in ("asset_manifest.json", "voice_index.json"))
-        stats = {"files": len(files), "bytes": sum((mdir / f).stat().st_size for f in files), "maps": 0, "voice_current": 0}
+        files = sorted(p.name for p in mdir.iterdir() if p.is_file() and p.name not in PACK_FILES)
+        stats = {"files": len(files), "bytes": sum((mdir / f).stat().st_size for f in files), "maps": 0, "voice_current": 0, "previous": 0}
+        earlier = previous_media(mdir)
         voice_by_file = {v.get("file"): (k, v) for k, v in vindex.items() if isinstance(v, dict)}
         for f in files:
             rel = (mdir / f).relative_to(ROOT).as_posix()
@@ -141,6 +151,8 @@ def inventory() -> dict:
             reason = None
             if a is None:
                 reason = "not in the campaign's asset_manifest.json (never imported, never shown)"
+            elif a.get("id") in earlier:
+                stats["previous"] += 1
             elif a.get("kind") == "map":
                 if a.get("id") in map_media:
                     stats["maps"] += 1
@@ -180,7 +192,8 @@ def write_report(rep: dict, out: Path) -> None:
                   f"- неиспользуемых карт: {len(c['maps_unused'])}"]
         m = rep["media"].get(cid)
         if m:
-            lines.append(f"- медиа: файлов {m['files']} ({m['bytes'] // 1024} КБ), фонов карт в работе {m['maps']}, озвучек с актуальным текстом {m['voice_current']}")
+            lines.append(f"- медиа: файлов {m['files']} ({m['bytes'] // 1024} КБ), фонов карт в работе {m['maps']}, озвучек с актуальным текстом {m['voice_current']}"
+                         + (f", для сохранений прежней редакции {m['previous']}" if m["previous"] else ""))
         lines.append("")
     cl = rep["core_library"]
     lines += ["## Базовая библиотека", "", f"- определений: {cl['definitions']}, достижимы из кампаний: {cl['reached_by_campaigns']}, не достижимы: {cl['not_reached']}",
