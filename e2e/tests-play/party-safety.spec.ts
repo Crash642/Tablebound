@@ -231,7 +231,13 @@ test('S2: with a Game Master — a lost phone is replaced; the hero nobody takes
   await pc.getByTestId('continue').click();
   await expect(pc.getByTestId('continue-gm')).toBeVisible();
   await shot(pc, 's2-gm-continue');
+  await expect(pc.getByTestId('continue-gm')).toContainText('теми же телефонами');
   await pc.getByTestId('continue-phones-again').click();
+  await expect(pc.getByTestId('lobby-handover')).toBeVisible();
+  await pc.getByTestId('handover-back').click();                      // a second thought: the old phones are already cut off
+  await expect(pc.getByTestId('continue-gm')).toBeVisible();
+  await expect(pc.getByTestId('continue-gm')).not.toContainText('теми же телефонами');
+  await pc.getByTestId('continue-phones').click();
   await expect(pc.getByTestId('lobby-handover')).toBeVisible();
   const fresh = await pairPhone(browser, 'Pixel 5', await newCode(pc));
   await fresh.page.getByTestId('phone-claim-h2').click();

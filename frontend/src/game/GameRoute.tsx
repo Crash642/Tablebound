@@ -188,8 +188,9 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
           <div className="tb-choices">
             {current === 'gm' && (
               <button className="tb-choice current" disabled={busy || resuming} onClick={() => void goOn()} data-testid="continue-gm" aria-describedby="continue-gm-hint">
-                <strong>{t('game.control.gm')}</strong>
-                <span className="tb-hint" id="continue-gm-hint">{t('game.control.gm_hint')}</span>
+                {/* left half way, the hand-over has already cut the old phones off: there are no «same phones» to promise */}
+                <strong>{t(handing ? 'lobby.handover.continue' : 'game.control.gm')}</strong>
+                <span className="tb-hint" id="continue-gm-hint">{t(handing ? 'lobby.handover.gm_rest' : 'game.control.gm_hint')}</span>
               </button>
             )}
             {pcToo && opt('pc')}
