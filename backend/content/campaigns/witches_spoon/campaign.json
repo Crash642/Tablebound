@@ -926,6 +926,7 @@
       "flag_absent": "signal",
       "flags_none": [
        "alarm",
+       "gate",
        "passed"
       ]
      },
