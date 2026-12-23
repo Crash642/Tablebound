@@ -1921,6 +1921,8 @@
   "pp.phase.combat": "Бой",
   "pp.phase.dialogue": "Разговор",
   "pp.scene_text": "Последний рассказ сцены",
+  "pp.scene_more": "Читать дальше",
+  "pp.scene_less": "Свернуть",
   "gm.panel.info": "Информация",
   "gm.panel.control": "Управление",
   "gm.scene_current": "Текущая сцена",

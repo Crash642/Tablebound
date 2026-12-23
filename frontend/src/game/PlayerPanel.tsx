@@ -9,7 +9,7 @@
  * roll, a pause or a conversation needs reading), so choosing a cell never moves the map under the finger.
  * Private data comes only from this client's own view; nothing here reaches the shared field.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFullscreen } from '../app/fullscreen';
 import { useBack } from '../app/router';
 import { errorText, useT } from '../i18n';
@@ -32,6 +32,32 @@ import './player.css';
 export type PanelTab = 'map' | 'hero' | 'items' | 'quests' | 'journal' | 'team';
 type Cell = { x: number; y: number } | null;
 type T = ReturnType<typeof useT>;
+
+/** The scene's last line keeps to three lines, so the map keeps its room; a longer one says that it goes on and opens where
+ *  it stands. The next line starts folded again. */
+function SceneCopy({ text }: { text: string }) {
+  const t = useT();
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [opened, setOpened] = useState<string | null>(null);
+  const [long, setLong] = useState(false);
+  const open = opened === text;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || open) return;
+    const measure = () => setLong(el.scrollHeight > el.clientHeight + 2);
+    measure();
+    const seen = new ResizeObserver(measure);
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [text, open]);
+  return (
+    <div className="pp-scene-box">
+      <p ref={ref} className={`pp-scene-copy${open ? ' open' : ''}`} data-testid="pp-scene-text" title={t('pp.scene_text')}>{text}</p>
+      {long && <button type="button" className="pp-scene-more" aria-expanded={open} onClick={() => setOpened(open ? null : text)}
+        data-testid="pp-scene-more">{t(open ? 'pp.scene_less' : 'pp.scene_more')}</button>}
+    </div>
+  );
+}
 
 function NavIcon({ k }: { k: PanelTab }) {
   const p = { stroke: 'currentColor', strokeWidth: 1.8, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -365,7 +391,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
                   aria-label={t(sheetMin ? 'hud.sheet_open' : 'hud.sheet_fold')} data-testid="pp-sheet-handle"><span aria-hidden="true" /></button>
               )}
               {blockedOthers && hud.sub && <p className="pp-context-top pp-context-solo"><span className="pp-state-sub" data-testid="phone-turn-sub">{hud.sub}</span></p>}
-              {sceneText && <p className="pp-scene-copy" data-testid="pp-scene-text" title={t('pp.scene_text')}>{sceneText}</p>}
+              {sceneText && <SceneCopy text={sceneText} />}
               {extra}
               {hero && !hero.alive && !view.outcome && (() => {
                 // F07: «can be revived» only when the server says a revive is possible now; otherwise why not

@@ -415,6 +415,74 @@ test('U7: the personal map keeps the reachable cells and the camera free at ever
   await Promise.all([p1.ctx.close(), p2.ctx.close()]);
 });
 
+const LONG_LINE = 'У костров слуги ищут туфлю. Плясуны хромают через одного. Чёрный пускает на запах полыни. Но к помосту идут только за тем, '
+  + 'кто за них поручится, а поручителя ищут у крайнего стола, пока не догорела третья свеча.';
+
+/** The last story line stays at three lines so the map keeps its room; a longer one opens whole where it stands. */
+async function readsWhole(p: Page, label: string, tap: boolean) {
+  const text = p.getByTestId('pp-scene-text'), more = p.getByTestId('pp-scene-more');
+  const cut = () => text.evaluate((e) => e.scrollHeight > e.clientHeight + 2);
+  await expect(text).toHaveText(LONG_LINE);
+  expect(await cut(), `${label}: three lines at first`).toBe(true);
+  await expect(more, `${label}: the line says that it goes on`).toHaveAttribute('aria-expanded', 'false');
+  const box = text.locator('..'), at = { position: { x: 90, y: 20 } };       // the text itself is the target, not only the small words under it
+  const press = () => (tap ? box.tap(at) : box.click(at));
+  await press();
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  expect(await cut(), `${label}: the whole text`).toBe(false);
+  await expect(p.getByTestId('end-turn')).toBeInViewport({ ratio: 1 });
+  expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${label}: no sideways scroll`).toBeLessThanOrEqual(1);
+  await shot(p, `u11-line-${label}`);
+  await press();
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  expect(await cut(), `${label}: folded again`).toBe(true);
+}
+
+test('U11: the last story line opens whole on the phone', async ({ page: pc, browser, request }) => {
+  test.setTimeout(120_000);
+  const camp = await publishCampaign(request, 'longline', { opening: LONG_LINE });
+  const { phones: [p1, p2] } = await phoneGame(browser, pc, camp.id);
+  for (const p of [p1, p2]) await p.page.getByTestId('pause-ack').tap();
+  const p = p1.page;
+  for (const [w, h] of [[360, 640], [390, 844]] as const) {
+    await p.setViewportSize({ width: w, height: h });
+    await readsWhole(p, `${w}x${h}`, true);
+  }
+  await p.setViewportSize({ width: 844, height: 390 });          // sideways the whole line fits, so there is nothing to open
+  await expect(p.getByTestId('pp-scene-more')).toHaveCount(0);
+  expect(await p.getByTestId('pp-scene-text').evaluate((e) => e.scrollHeight > e.clientHeight + 2)).toBe(false);
+  await Promise.all([p1.ctx.close(), p2.ctx.close()]);
+});
+
+test('U11: the last story line opens whole beside the map on the computer', async ({ page, request }) => {
+  const camp = await publishCampaign(request, 'longpc', { opening: LONG_LINE, maxHeroes: 1 });
+  await startSolo(page, camp.id);
+  await page.getByTestId('pause-ack').click();
+  for (const [w, h] of [[1280, 720], [1366, 820]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await readsWhole(page, `pc-${w}x${h}`, false);
+  }
+});
+
+test('U7: every fighter of a small fight stands whole in the strip over the personal map', async ({ page: pc, browser, request }) => {
+  test.setTimeout(120_000);
+  const camp = await publishCampaign(request, 'strip', { twoEnemies: true });
+  const { phones: [p1, p2] } = await phoneGame(browser, pc, camp.id);
+  const p = p1.page, strip = p.getByTestId('combat-order');
+  for (const [w, h] of [[360, 640], [390, 844], [844, 390]] as const) {
+    await p.setViewportSize({ width: w, height: h });
+    await expect(strip.locator('li')).toHaveCount(4);
+    await expect.poll(() => strip.evaluate((s) => {
+      const r = s.getBoundingClientRect();
+      return [...s.querySelectorAll('li')].filter((l) => { const b = l.getBoundingClientRect(); return b.left < r.left - 1 || b.right > r.right + 1; }).map((l) => l.textContent);
+    }), { message: `${w}×${h}: fighters out of the strip` }).toEqual([]);
+    const now = strip.locator('li.now .co-name');
+    expect(await now.evaluate((e) => e.scrollWidth <= e.clientWidth), `${w}×${h}: the name of the one whose turn it is`).toBe(true);
+    await shot(p, `u7-strip-${w}x${h}`);
+  }
+  await Promise.all([p1.ctx.close(), p2.ctx.close()]);
+});
+
 test('S2, U5: the private talk of a lost phone is answered and ended where its hero is played — at the Game Master\'s computer', async ({ page: pc, browser, request }) => {
   test.setTimeout(120_000);
   const camp = await publishTalk(request, 'priv');

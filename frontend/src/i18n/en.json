@@ -1899,6 +1899,8 @@
   "pp.phase.combat": "Combat",
   "pp.phase.dialogue": "Conversation",
   "pp.scene_text": "The scene's latest narration",
+  "pp.scene_more": "Read on",
+  "pp.scene_less": "Fold",
   "gm.panel.info": "Information",
   "gm.panel.control": "Control",
   "gm.scene_current": "Current scene",

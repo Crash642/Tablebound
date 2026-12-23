@@ -132,8 +132,14 @@
 .pp-scene-copy { margin: 0; font: 16px/1.42 Georgia, 'Times New Roman', serif; color: #4d4535; white-space: pre-wrap;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; flex: none; }
 .pp-context { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid var(--pp-line); }
-.pp-scene-copy + .pp-context, .pp-context:first-child { border-top: 0; padding-top: 0; }
-.pp-scene-copy ~ .pp-context { border-top: 1px solid var(--pp-line); padding-top: 10px; }
+.pp-context:first-child { border-top: 0; padding-top: 0; }
+.pp-scene-box ~ .pp-context { border-top: 1px solid var(--pp-line); padding-top: 10px; }
+/* a longer line opens where it stands: the text itself is the target, the words under it say so */
+.pp-scene-box { position: relative; flex: none; }
+.pp-scene-copy.open { display: block; -webkit-line-clamp: unset; line-clamp: unset; }
+.pp .pp-scene-more { all: unset; display: block; width: max-content; margin-left: auto; font: 650 13px/20px 'Segoe UI', system-ui, sans-serif; color: var(--pp-gold); cursor: pointer; }
+.pp .pp-scene-more::before { content: ''; position: absolute; inset: 0; }
+.pp .pp-scene-more:focus-visible { outline: 2px solid var(--pp-focus); outline-offset: 2px; border-radius: 4px; }
 .pp-context-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0; font-size: 12.5px; color: var(--pp-muted); }
 .pp-context-top > :first-child { flex: none; }
 .pp-state-sub { font-size: 12.5px; color: var(--pp-muted); text-align: right; min-width: 0; }
@@ -435,17 +441,22 @@
 .combat-order { position: absolute; top: 10px; left: 12px; right: 12px; z-index: 4; display: flex; align-items: center; gap: 8px; pointer-events: none;
   padding: 4px 8px; border-radius: 12px; background: rgba(12, 16, 17, .86); border: 1px solid #6b2f28; font-size: 12px; overflow-x: auto; color: #eef3ee; }
 .combat-order-head { color: #f0a090; font-weight: 700; white-space: nowrap; }
-.combat-order ol { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.combat-order li { display: grid; grid-template-columns: auto auto; gap: 0 6px; align-items: center; padding: 2px 6px; border-radius: 8px; border: 1px solid transparent; white-space: nowrap; }
+/* every fighter stays in the strip: a crowd shortens the names, never the row */
+.combat-order ol { display: flex; flex: 1 1 auto; min-width: 0; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.combat-order li { display: grid; flex: 0 1 auto; min-width: 0; grid-template-columns: minmax(0, 46px) auto; gap: 0 6px; align-items: center; padding: 2px 6px; border-radius: 8px; border: 1px solid transparent; white-space: nowrap; }
 .combat-order li.co-hero { background: rgba(60, 110, 90, .3); }
 .combat-order li.co-enemy { background: rgba(140, 50, 40, .3); }
-.combat-order li.now { border-color: #e8b860; box-shadow: 0 0 0 1px #e8b860 inset; }
-.co-name { grid-column: 1 / -1; font-weight: 600; }
-.co-hp { width: 46px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .15); overflow: hidden; }
+.combat-order li.now { flex-shrink: 0; max-width: 45%; border-color: #e8b860; box-shadow: 0 0 0 1px #e8b860 inset; }
+.co-name { grid-column: 1 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.co-hp { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .15); overflow: hidden; }
 .co-hp > span { display: block; height: 100%; background: #6fcf8f; }
 .co-enemy .co-hp > span { background: #e0705f; }
 .co-num { font-variant-numeric: tabular-nums; opacity: .85; }
 .co-st { grid-column: 1 / -1; opacity: .8; }
+@container (max-width: 420px) {
+  .combat-order li { padding: 2px 4px; gap: 0 4px; }
+  .combat-order:has(li:nth-child(5)) .combat-order-head { display: none; }      /* the header's state line names the round too */
+}
 /* U09: fill the phone screen (where the browser allows it) */
 .pp-fs { flex: 0 0 auto; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 12px; }
 
