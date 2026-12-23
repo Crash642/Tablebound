@@ -19,8 +19,8 @@
   "route.unknown": "Unknown address.",
   "route.home": "Start page",
   "saves.count": {
-    "one": "{count} save",
-    "other": "{count} saves"
+    "one": "{count} second",
+    "other": "{count} seconds"
   },
   "errors.unknown": "Error: {code}",
   "errors.invalid_settings": "Invalid value of setting {field}",
@@ -112,12 +112,12 @@
   "origin.builtin": "built-in",
   "game.title": "Game",
   "menu.other_saves": {
-    "one": "{count} more save",
-    "other": "{count} more saves"
+    "one": "{count} second",
+    "other": "{count} seconds"
   },
   "menu.scenes_visited": {
-    "one": "{count} scene",
-    "other": "{count} scenes"
+    "one": "{count} second",
+    "other": "{count} seconds"
   },
   "kind.class": "Class",
   "kind.class.hint": "Stat modifiers, abilities and starting items",
@@ -652,12 +652,12 @@
   "campaign.trigger_needs_op": "needs at least one operation",
   "campaign.updated": "changed {when}",
   "campaign.errors": {
-    "one": "{count} error",
-    "other": "{count} errors"
+    "one": "{count} second",
+    "other": "{count} seconds"
   },
   "campaign.warnings": {
-    "one": "{count} warning",
-    "other": "{count} warnings"
+    "one": "{count} second",
+    "other": "{count} seconds"
   },
   "settings.tab.general": "General",
   "settings.tab.projector": "Projector",
@@ -695,8 +695,8 @@
   "settings.module.silero": "Silero voice",
   "settings.module.qwen_voice": "Qwen VoiceDesign",
   "settings.projector.screens": {
-    "one": "{count} screen",
-    "other": "{count} screens"
+    "one": "{count} second",
+    "other": "{count} seconds"
   },
   "start.completion.completed": "completed",
   "start.completion.in_progress": "has a save",
@@ -723,8 +723,8 @@
   "ws.import.code.id_exists": "you have this campaign already: give this one another name and it will stand beside it",
   "ws.import.code.id_exists_different": "same id, different content",
   "ws.import.conflicts": {
-    "one": "{count} conflict — nothing imported",
-    "other": "{count} conflicts — nothing imported"
+    "one": "{count} second",
+    "other": "{count} seconds"
   },
   "game.resuming": "Resuming from the save…",
   "game.closed.title": "The game is closed",
@@ -987,8 +987,8 @@
   "play.stat_breakdown": "Base {base}; with class, equipment and effects {cur}",
   "play.stat_included": "The correction in brackets is already in the number: {cur} ({diff}) means {cur}.",
   "play.movement_cells": {
-    "one": "Movement {count} cell",
-    "other": "Movement {count} cells"
+    "one": "{count} second",
+    "other": "{count} seconds"
   },
   "play.abilities": "Abilities",
   "play.cooldown": "cooldown {n}",
@@ -1122,6 +1122,7 @@
   "play.live.offline": "offline",
   "log.combat_started": "Combat began",
   "log.trap_found": "{hero} found a trap",
+  "log.area_revealed": "An area of the map is revealed",
   "log.revived": "{who} is back on their feet",
   "log.revive_failed": "Could not revive {who}",
   "log.item_delivered": "{hero} handed over: {item}",
@@ -1473,8 +1474,8 @@
   "start.filter.sort.name": "By name",
   "start.filter.sort.heroes": "Most heroes",
   "start.found": {
-    "one": "Found: {count}",
-    "other": "Found: {count}"
+    "one": "{count} second",
+    "other": "{count} seconds"
   },
   "start.none_match": "Nothing matches the filters. Change the search or the conditions.",
   "start.completion.new": "new",
@@ -1490,8 +1491,8 @@
   "start.fact.published": "Published",
   "start.fact.version": "Version",
   "start.fact.versions": {
-    "one": "{count} in total",
-    "other": "{count} in total"
+    "one": "{count} second",
+    "other": "{count} seconds"
   },
   "start.fact.voice": "Voiceover",
   "start.fact.voice_some": "{n} of {m} narrations voiced",

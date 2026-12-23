@@ -97,6 +97,7 @@ export function buildBeats(logs: LogEntry[], since: number, enemyIds: (id: strin
       open(e, 'action', a).entries.push(e);
       continue;
     }
+    if (k === 'area_revealed') { (cur as Beat | null)?.entries.push(e); continue; }     // what the hero's own action opened; no card of its own
     if (CONSEQ.has(k)) {
       if (!cur) open(e, 'world', null);
       (cur as unknown as Beat).entries.push(e);

@@ -19,10 +19,10 @@
   "route.unknown": "Неизвестный адрес.",
   "route.home": "Начальная страница",
   "saves.count": {
-    "one": "{count} сохранение",
-    "few": "{count} сохранения",
-    "many": "{count} сохранений",
-    "other": "{count} сохранения"
+    "one": "{count} секунда",
+    "few": "{count} секунды",
+    "many": "{count} секунд",
+    "other": "{count} секунды"
   },
   "errors.unknown": "Ошибка: {code}",
   "errors.invalid_settings": "Неверное значение настройки {field}",
@@ -114,16 +114,16 @@
   "origin.builtin": "встроенная",
   "game.title": "Игра",
   "menu.other_saves": {
-    "one": "Ещё {count} сохранение",
-    "few": "Ещё {count} сохранения",
-    "many": "Ещё {count} сохранений",
-    "other": "Ещё {count} сохранения"
+    "one": "{count} секунда",
+    "few": "{count} секунды",
+    "many": "{count} секунд",
+    "other": "{count} секунды"
   },
   "menu.scenes_visited": {
-    "one": "{count} сцена",
-    "few": "{count} сцены",
-    "many": "{count} сцен",
-    "other": "{count} сцены"
+    "one": "{count} секунда",
+    "few": "{count} секунды",
+    "many": "{count} секунд",
+    "other": "{count} секунды"
   },
   "kind.class": "Класс",
   "kind.class.hint": "Модификаторы характеристик, приёмы и стартовые вещи",
@@ -658,16 +658,16 @@
   "campaign.trigger_needs_op": "нужно хотя бы одно действие",
   "campaign.updated": "изменена {when}",
   "campaign.errors": {
-    "one": "{count} ошибка",
-    "few": "{count} ошибки",
-    "many": "{count} ошибок",
-    "other": "{count} ошибки"
+    "one": "{count} секунда",
+    "few": "{count} секунды",
+    "many": "{count} секунд",
+    "other": "{count} секунды"
   },
   "campaign.warnings": {
-    "one": "{count} предупреждение",
-    "few": "{count} предупреждения",
-    "many": "{count} предупреждений",
-    "other": "{count} предупреждения"
+    "one": "{count} секунда",
+    "few": "{count} секунды",
+    "many": "{count} секунд",
+    "other": "{count} секунды"
   },
   "settings.tab.general": "Общие",
   "settings.tab.projector": "Проектор",
@@ -705,10 +705,10 @@
   "settings.module.silero": "Озвучка Silero",
   "settings.module.qwen_voice": "Qwen VoiceDesign",
   "settings.projector.screens": {
-    "one": "{count} экран",
-    "few": "{count} экрана",
-    "many": "{count} экранов",
-    "other": "{count} экрана"
+    "one": "{count} секунда",
+    "few": "{count} секунды",
+    "many": "{count} секунд",
+    "other": "{count} секунды"
   },
   "start.completion.completed": "пройдено",
   "start.completion.in_progress": "есть сохранение",
@@ -735,10 +735,10 @@
   "ws.import.code.id_exists": "такая кампания у вас уже есть: дайте этой другое название, и она встанет рядом",
   "ws.import.code.id_exists_different": "такой идентификатор с другим содержимым",
   "ws.import.conflicts": {
-    "one": "{count} конфликт — ничего не импортировано",
-    "few": "{count} конфликта — ничего не импортировано",
-    "many": "{count} конфликтов — ничего не импортировано",
-    "other": "{count} конфликта — ничего не импортировано"
+    "one": "{count} секунда",
+    "few": "{count} секунды",
+    "many": "{count} секунд",
+    "other": "{count} секунды"
   },
   "game.resuming": "Продолжение с сохранения…",
   "game.closed.title": "Партия закрыта",
@@ -1001,10 +1001,10 @@
   "play.stat_breakdown": "База {base}; с классом, снаряжением и эффектами {cur}",
   "play.stat_included": "Поправка в скобках уже входит в число: {cur} ({diff}) — это {cur}.",
   "play.movement_cells": {
-    "one": "Перемещение {count} клетка",
-    "few": "Перемещение {count} клетки",
-    "many": "Перемещение {count} клеток",
-    "other": "Перемещение {count} клетки"
+    "one": "{count} секунда",
+    "few": "{count} секунды",
+    "many": "{count} секунд",
+    "other": "{count} секунды"
   },
   "play.abilities": "Способности",
   "play.cooldown": "перезарядка {n}",
@@ -1138,6 +1138,7 @@
   "play.live.offline": "нет связи",
   "log.combat_started": "Начался бой",
   "log.trap_found": "{hero}: найдена ловушка",
+  "log.area_revealed": "На карте открылась область",
   "log.revived": "{who} снова на ногах",
   "log.revive_failed": "Поднять {who} не удалось",
   "log.item_delivered": "{hero} передал: {item}",
@@ -1489,10 +1490,10 @@
   "start.filter.sort.name": "По названию",
   "start.filter.sort.heroes": "Больше героев",
   "start.found": {
-    "one": "Найдено: {count}",
-    "few": "Найдено: {count}",
-    "many": "Найдено: {count}",
-    "other": "Найдено: {count}"
+    "one": "{count} секунда",
+    "few": "{count} секунды",
+    "many": "{count} секунд",
+    "other": "{count} секунды"
   },
   "start.none_match": "Ничего не подходит под фильтры. Измените поиск или условия.",
   "start.completion.new": "новая",
@@ -1508,10 +1509,10 @@
   "start.fact.published": "Опубликована",
   "start.fact.version": "Версия",
   "start.fact.versions": {
-    "one": "всего {count}",
-    "few": "всего {count}",
-    "many": "всего {count}",
-    "other": "всего {count}"
+    "one": "{count} секунда",
+    "few": "{count} секунды",
+    "many": "{count} секунд",
+    "other": "{count} секунды"
   },
   "start.fact.voice": "Озвучка",
   "start.fact.voice_some": "Озвучено {n} из {m} рассказов",

@@ -946,6 +946,7 @@ export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: stri
     case 'started': return t('log.started');
     case 'combat_started': return t('log.combat_started');
     case 'trap_found': return t('log.trap_found', { hero: n(d.hero) });
+    case 'area_revealed': return t('log.area_revealed');
     case 'revived': return t('log.revived', { who: n(d.target) });
     case 'revive_failed': return t('log.revive_failed', { who: n(d.target) });
     // F03 / F01: what the server refused, for the GM's journal
