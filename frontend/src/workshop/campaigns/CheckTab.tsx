@@ -23,6 +23,7 @@ export function issueTarget(c: ReturnType<typeof useWorkspace>['c'], i: Issue, i
   const scenes = c.scenes ?? [];
   const ref = i.ref ?? (typeof i.params?.ref === 'string' ? i.params.ref : null);
   if (ref) {
+    if (i.code === 'quest_count_too_high' && isEntity(ref)) return { tab: 'story', entity: ref };   // the number is on the card
     const tr = (c.transitions ?? []).find((x) => x.id === ref);
     if (tr) return { tab: 'scenes', scene: tr.from_scene };
     const sp = scenes.find((s) => (s.narrative ?? []).some((x) => x.id === ref));

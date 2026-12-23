@@ -468,6 +468,8 @@ export function ObjectiveEditor({ value, onChange }: { value: unknown; onChange:
   const o = (value ?? { type: 'visit' }) as Objective;
   const g = GOALS[o.type] ?? {};
   const set = (k: keyof Objective, v: unknown) => onChange({ ...o, [k]: v });
+  // the game counts one place (one named answer) once: such a number can only have come with an older or an imported card
+  const once = (o.count ?? 1) > 1 && (o.type === 'visit' || (o.type === 'dialogue' && !!o.flag));
   // a value the type does not read (an older card) stays on screen, so nothing is kept in secret
   return (
     <div className="sub-card" data-testid="objective">
@@ -477,6 +479,12 @@ export function ObjectiveEditor({ value, onChange }: { value: unknown; onChange:
         {(g.count || (o.count ?? 1) > 1) && <label className="inline"><span>{t('field.count')}</span><NumberField value={o.count ?? 1} min={1} max={50} onChange={(n) => set('count', n)} /></label>}
       </div>
       <span className="caption" data-testid="objective-hint">{t(`ws.goal.${o.type}`)}</span>
+      {once && (
+        <div className="notice warn" role="status" data-testid="objective-count-note">
+          <span>{t(`ws.goal.once.${o.type}`, { count: o.count ?? 1 })}</span>
+          <div className="row"><button className="small" onClick={() => set('count', 1)} data-testid="objective-count-fix">{t('ws.goal.once.fix')}</button></div>
+        </div>
+      )}
       {(g.target || g.group || o.target || o.group) && (
         <div className="row">
           {(g.target || o.target) && <label className="inline"><span>{t('field.target')}</span><RefSelect kinds={g.target ?? []} value={o.target} optional onChange={(v) => set('target', v)} label={t('field.target')} testId="objective-target" /></label>}
