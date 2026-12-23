@@ -19,8 +19,8 @@
   "route.unknown": "Unknown address.",
   "route.home": "Start page",
   "saves.count": {
-    "one": "{count} second",
-    "other": "{count} seconds"
+    "one": "{count} save",
+    "other": "{count} saves"
   },
   "errors.unknown": "Error: {code}",
   "errors.invalid_settings": "Invalid value of setting {field}",
@@ -112,12 +112,12 @@
   "origin.builtin": "built-in",
   "game.title": "Game",
   "menu.other_saves": {
-    "one": "{count} second",
-    "other": "{count} seconds"
+    "one": "{count} more save",
+    "other": "{count} more saves"
   },
   "menu.scenes_visited": {
-    "one": "{count} second",
-    "other": "{count} seconds"
+    "one": "{count} scene",
+    "other": "{count} scenes"
   },
   "kind.class": "Class",
   "kind.class.hint": "Stat modifiers, abilities and starting items",
@@ -652,12 +652,12 @@
   "campaign.trigger_needs_op": "needs at least one operation",
   "campaign.updated": "changed {when}",
   "campaign.errors": {
-    "one": "{count} second",
-    "other": "{count} seconds"
+    "one": "{count} error",
+    "other": "{count} errors"
   },
   "campaign.warnings": {
-    "one": "{count} second",
-    "other": "{count} seconds"
+    "one": "{count} warning",
+    "other": "{count} warnings"
   },
   "settings.tab.general": "General",
   "settings.tab.projector": "Projector",
@@ -695,8 +695,8 @@
   "settings.module.silero": "Silero voice",
   "settings.module.qwen_voice": "Qwen VoiceDesign",
   "settings.projector.screens": {
-    "one": "{count} second",
-    "other": "{count} seconds"
+    "one": "{count} screen",
+    "other": "{count} screens"
   },
   "start.completion.completed": "completed",
   "start.completion.in_progress": "has a save",
@@ -719,12 +719,30 @@
   "ws.import.pictures": "pictures: {n}",
   "ws.import.reused": "already here: {n}",
   "ws.import.commit": "Import",
+  "ws.import.nothing": "Nothing was imported.",
+  "ws.import.maybe": "No answer came, so the result is unknown: look at the lists of campaigns and maps.",
+  "ws.import.cancelled": "The import was cancelled. Nothing was added.",
+  "ws.import.before.campaign": "Nothing has been added yet. The campaign will come as a draft in “Campaigns”: it has to be checked and published before a game.",
+  "ws.import.before.map": "Nothing has been added yet. The map will come to “Maps and scenes”.",
+  "ws.import.after.draft": "The campaign “{name}” was added as a draft. It is not checked and not published.",
+  "ws.import.after.next": "“Start a game” will offer it after publishing. Open the check, correct the errors if there are any, and press “Publish snapshot”.",
+  "ws.import.after.published": "The campaign “{name}” was added and is already published: snapshot v{v}.",
+  "ws.import.after.own_draft": "Your campaign “{name}” stayed as it was, a draft.",
+  "ws.import.after.own_published": "Your campaign “{name}” stayed as it was: a new game still uses its snapshot v{v}.",
+  "ws.import.after.check": "Check and publish",
+  "ws.import.after.open": "Open the campaign",
+  "ws.import.after.map": "The map “{name}” was added.",
+  "ws.import.after.map_new_version": "The map “{name}” was updated: it is version {v} now.",
+  "ws.import.after.map_same": "You already have the map “{name}” from the package. Nothing changed: you have version {v} now.",
+  "ws.import.after.map_next": "A map needs no publishing. Campaigns keep the version of the map they were made with until you take the new one in “Maps and transitions”.",
+  "ws.import.after.taken": {"one": "{count} of your cards was updated. Published snapshots and games in progress keep the old one, drafts take the new one when published.", "other": "{count} of your cards were updated. Published snapshots and games in progress keep the old ones, drafts take the new ones when published."},
+  "ws.import.after.unknown": "The import is done, but its result could not be read. Look at the lists of campaigns and maps.",
   "ws.import.code.name_taken": "name taken",
   "ws.import.code.id_exists": "you have this campaign already: give this one another name and it will stand beside it",
   "ws.import.code.id_exists_different": "same id, different content",
   "ws.import.conflicts": {
-    "one": "{count} second",
-    "other": "{count} seconds"
+    "one": "{count} conflict — nothing imported",
+    "other": "{count} conflicts — nothing imported"
   },
   "game.resuming": "Resuming from the save…",
   "game.closed.title": "The game is closed",
@@ -987,8 +1005,8 @@
   "play.stat_breakdown": "Base {base}; with class, equipment and effects {cur}",
   "play.stat_included": "The correction in brackets is already in the number: {cur} ({diff}) means {cur}.",
   "play.movement_cells": {
-    "one": "{count} second",
-    "other": "{count} seconds"
+    "one": "Movement {count} cell",
+    "other": "Movement {count} cells"
   },
   "play.abilities": "Abilities",
   "play.cooldown": "cooldown {n}",
@@ -1474,8 +1492,8 @@
   "start.filter.sort.name": "By name",
   "start.filter.sort.heroes": "Most heroes",
   "start.found": {
-    "one": "{count} second",
-    "other": "{count} seconds"
+    "one": "Found: {count}",
+    "other": "Found: {count}"
   },
   "start.none_match": "Nothing matches the filters. Change the search or the conditions.",
   "start.completion.new": "new",
@@ -1491,8 +1509,8 @@
   "start.fact.published": "Published",
   "start.fact.version": "Version",
   "start.fact.versions": {
-    "one": "{count} second",
-    "other": "{count} seconds"
+    "one": "{count} in total",
+    "other": "{count} in total"
   },
   "start.fact.voice": "Voiceover",
   "start.fact.voice_some": "{n} of {m} narrations voiced",

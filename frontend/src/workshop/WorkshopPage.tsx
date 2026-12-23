@@ -71,7 +71,8 @@ export function WorkshopPage() {
         {section === 'content' && <ContentSection />}
       </main>
       {/* a fresh catalogue shows what was imported; an open editor with unsaved work must not be built anew: it would come back empty */}
-      {transfer && <TransferDialog mode={transfer} onClose={(changed) => { setTransfer(null); if (changed && !work?.dirty) setReload((n) => n + 1); }} />}
+      {transfer && <TransferDialog mode={transfer} onClose={(changed) => { setTransfer(null); if (changed && !work?.dirty) setReload((n) => n + 1); }}
+        onOpen={(to) => { setTransfer(null); navigate(to); if (!work?.dirty) setReload((n) => n + 1); }} />}
       <LeaveDialog />
       <Toast />
     </div>
@@ -124,12 +125,12 @@ function LeaveDialog() {
 }
 
 /** Export of a campaign or a map as a package, and import of a package (with conflict resolution). */
-function TransferDialog({ mode, onClose }: { mode: 'import' | 'export'; onClose: (changed: boolean) => void }) {
+function TransferDialog({ mode, onClose, onOpen }: { mode: 'import' | 'export'; onClose: (changed: boolean) => void; onOpen: (to: string) => void }) {
   const t = useT();
   const [changed, setChanged] = useState(false);
   return (
     <Dialog title={mode === 'import' ? t('ws.import_data') : t('ws.export_data')} onClose={() => onClose(changed)} testId={`transfer-${mode}`} wide>
-      {mode === 'import' ? <ImportPanel onDone={() => setChanged(true)} /> : <ExportList />}
+      {mode === 'import' ? <ImportPanel onDone={() => setChanged(true)} onOpen={onOpen} /> : <ExportList />}
     </Dialog>
   );
 }

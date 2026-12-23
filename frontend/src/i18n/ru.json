@@ -19,10 +19,10 @@
   "route.unknown": "Неизвестный адрес.",
   "route.home": "Начальная страница",
   "saves.count": {
-    "one": "{count} секунда",
-    "few": "{count} секунды",
-    "many": "{count} секунд",
-    "other": "{count} секунды"
+    "one": "{count} сохранение",
+    "few": "{count} сохранения",
+    "many": "{count} сохранений",
+    "other": "{count} сохранения"
   },
   "errors.unknown": "Ошибка: {code}",
   "errors.invalid_settings": "Неверное значение настройки {field}",
@@ -114,16 +114,16 @@
   "origin.builtin": "встроенная",
   "game.title": "Игра",
   "menu.other_saves": {
-    "one": "{count} секунда",
-    "few": "{count} секунды",
-    "many": "{count} секунд",
-    "other": "{count} секунды"
+    "one": "Ещё {count} сохранение",
+    "few": "Ещё {count} сохранения",
+    "many": "Ещё {count} сохранений",
+    "other": "Ещё {count} сохранения"
   },
   "menu.scenes_visited": {
-    "one": "{count} секунда",
-    "few": "{count} секунды",
-    "many": "{count} секунд",
-    "other": "{count} секунды"
+    "one": "{count} сцена",
+    "few": "{count} сцены",
+    "many": "{count} сцен",
+    "other": "{count} сцены"
   },
   "kind.class": "Класс",
   "kind.class.hint": "Модификаторы характеристик, приёмы и стартовые вещи",
@@ -658,16 +658,16 @@
   "campaign.trigger_needs_op": "нужно хотя бы одно действие",
   "campaign.updated": "изменена {when}",
   "campaign.errors": {
-    "one": "{count} секунда",
-    "few": "{count} секунды",
-    "many": "{count} секунд",
-    "other": "{count} секунды"
+    "one": "{count} ошибка",
+    "few": "{count} ошибки",
+    "many": "{count} ошибок",
+    "other": "{count} ошибки"
   },
   "campaign.warnings": {
-    "one": "{count} секунда",
-    "few": "{count} секунды",
-    "many": "{count} секунд",
-    "other": "{count} секунды"
+    "one": "{count} предупреждение",
+    "few": "{count} предупреждения",
+    "many": "{count} предупреждений",
+    "other": "{count} предупреждения"
   },
   "settings.tab.general": "Общие",
   "settings.tab.projector": "Проектор",
@@ -705,10 +705,10 @@
   "settings.module.silero": "Озвучка Silero",
   "settings.module.qwen_voice": "Qwen VoiceDesign",
   "settings.projector.screens": {
-    "one": "{count} секунда",
-    "few": "{count} секунды",
-    "many": "{count} секунд",
-    "other": "{count} секунды"
+    "one": "{count} экран",
+    "few": "{count} экрана",
+    "many": "{count} экранов",
+    "other": "{count} экрана"
   },
   "start.completion.completed": "пройдено",
   "start.completion.in_progress": "есть сохранение",
@@ -731,14 +731,32 @@
   "ws.import.pictures": "картинок: {n}",
   "ws.import.reused": "уже есть у вас: {n}",
   "ws.import.commit": "Импортировать",
+  "ws.import.nothing": "Ничего не импортировано.",
+  "ws.import.maybe": "Ответ не пришёл, поэтому итог неизвестен: посмотрите списки кампаний и карт.",
+  "ws.import.cancelled": "Импорт отменён. Ничего не добавлено.",
+  "ws.import.before.campaign": "Пока ничего не добавлено. Кампания встанет в раздел «Кампании» черновиком: перед игрой её нужно проверить и опубликовать.",
+  "ws.import.before.map": "Пока ничего не добавлено. Карта встанет в раздел «Карты и сцены».",
+  "ws.import.after.draft": "Кампания «{name}» добавлена как черновик. Она не проверена и не опубликована.",
+  "ws.import.after.next": "В «Начать игру» она появится после публикации. Откройте проверку, исправьте ошибки, если они найдутся, и нажмите «Опубликовать снимок».",
+  "ws.import.after.published": "Кампания «{name}» добавлена и уже опубликована: снимок v{v}.",
+  "ws.import.after.own_draft": "Ваша кампания «{name}» осталась как была, черновиком.",
+  "ws.import.after.own_published": "Ваша кампания «{name}» осталась как была: в новой игре по-прежнему её снимок v{v}.",
+  "ws.import.after.check": "Проверить и опубликовать",
+  "ws.import.after.open": "Открыть кампанию",
+  "ws.import.after.map": "Карта «{name}» добавлена.",
+  "ws.import.after.map_new_version": "Карта «{name}» обновлена: теперь это версия {v}.",
+  "ws.import.after.map_same": "Карта «{name}» из пакета у вас уже есть. Ничего не изменилось: сейчас у вас версия {v}.",
+  "ws.import.after.map_next": "Публиковать карту не нужно. Кампании держат ту версию карты, с которой собраны, пока вы не возьмёте новую в «Карты и переходы».",
+  "ws.import.after.taken": {"one": "Обновлена {count} ваша карточка. Опубликованные снимки и начатые партии держат прежнюю, черновики возьмут новую при публикации.", "few": "Обновлены {count} ваши карточки. Опубликованные снимки и начатые партии держат прежние, черновики возьмут новые при публикации.", "many": "Обновлено {count} ваших карточек. Опубликованные снимки и начатые партии держат прежние, черновики возьмут новые при публикации.", "other": "Обновлено {count} ваших карточек. Опубликованные снимки и начатые партии держат прежние, черновики возьмут новые при публикации."},
+  "ws.import.after.unknown": "Импорт прошёл, но прочитать итог не удалось. Посмотрите списки кампаний и карт.",
   "ws.import.code.name_taken": "название занято",
   "ws.import.code.id_exists": "такая кампания у вас уже есть: дайте этой другое название, и она встанет рядом",
   "ws.import.code.id_exists_different": "такой идентификатор с другим содержимым",
   "ws.import.conflicts": {
-    "one": "{count} секунда",
-    "few": "{count} секунды",
-    "many": "{count} секунд",
-    "other": "{count} секунды"
+    "one": "{count} конфликт — ничего не импортировано",
+    "few": "{count} конфликта — ничего не импортировано",
+    "many": "{count} конфликтов — ничего не импортировано",
+    "other": "{count} конфликта — ничего не импортировано"
   },
   "game.resuming": "Продолжение с сохранения…",
   "game.closed.title": "Партия закрыта",
@@ -1001,10 +1019,10 @@
   "play.stat_breakdown": "База {base}; с классом, снаряжением и эффектами {cur}",
   "play.stat_included": "Поправка в скобках уже входит в число: {cur} ({diff}) — это {cur}.",
   "play.movement_cells": {
-    "one": "{count} секунда",
-    "few": "{count} секунды",
-    "many": "{count} секунд",
-    "other": "{count} секунды"
+    "one": "Перемещение {count} клетка",
+    "few": "Перемещение {count} клетки",
+    "many": "Перемещение {count} клеток",
+    "other": "Перемещение {count} клетки"
   },
   "play.abilities": "Способности",
   "play.cooldown": "перезарядка {n}",
@@ -1490,10 +1508,10 @@
   "start.filter.sort.name": "По названию",
   "start.filter.sort.heroes": "Больше героев",
   "start.found": {
-    "one": "{count} секунда",
-    "few": "{count} секунды",
-    "many": "{count} секунд",
-    "other": "{count} секунды"
+    "one": "Найдено: {count}",
+    "few": "Найдено: {count}",
+    "many": "Найдено: {count}",
+    "other": "Найдено: {count}"
   },
   "start.none_match": "Ничего не подходит под фильтры. Измените поиск или условия.",
   "start.completion.new": "новая",
@@ -1509,10 +1527,10 @@
   "start.fact.published": "Опубликована",
   "start.fact.version": "Версия",
   "start.fact.versions": {
-    "one": "{count} секунда",
-    "few": "{count} секунды",
-    "many": "{count} секунд",
-    "other": "{count} секунды"
+    "one": "всего {count}",
+    "few": "всего {count}",
+    "many": "всего {count}",
+    "other": "всего {count}"
   },
   "start.fact.voice": "Озвучка",
   "start.fact.voice_some": "Озвучено {n} из {m} рассказов",
