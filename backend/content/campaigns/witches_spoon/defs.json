@@ -946,7 +946,7 @@
   },
   {
    "id": "sp.npc.c1.fed",
-   "name": "Фёдор Блискавка",
+   "name": "Фёдор, жених",
    "kind": "npc",
    "role": "story",
    "campaign_bound": true,
