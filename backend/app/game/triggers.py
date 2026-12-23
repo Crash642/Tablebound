@@ -130,10 +130,14 @@ def _room(tx: "Tx", **_: Any) -> None:
     waiting: list[str] = (tx.pt.world.get("triggers") or {}).get("waiting") or []
     if not waiting or tx.pt.scene is None:
         return
-    hero = _default_hero(tx)
+    act = _default_hero(tx)
     for t in sorted(tx.ctx.scene_def(tx.pt.scene).triggers, key=lambda t: (t.order, t.id)):
         key = _key(tx.pt.scene, t)
-        if key in waiting and not _full(tx, t, hero, _cell(tx, t, hero, None)):
+        if key not in waiting:
+            continue
+        # room may come in the turn of a hero who does not carry what the step asks for: whoever of the party fits it gets it
+        hero = next((h for h in (act, *living_heroes(tx, tx.pt.scene)) if h is not None and condition_ok(tx, t.condition, h)), None)
+        if hero is not None and not _full(tx, t, hero, _cell(tx, t, hero, None)):
             waiting.remove(key)
             fire(tx, t, hero, None, t.source)
 
