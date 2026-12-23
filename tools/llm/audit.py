@@ -133,8 +133,8 @@ TASKS: list[dict] = [
     _t("pass-witches", "passability", "Проходимость «Ведьм»: можно ли из каждой сцены дойти до финала; переходы, "
        "условия которых нельзя выполнить; предметы/флаги, которые требуются, но не выдаются; ловушки без выхода; "
        "повествовательные точки, требующие собрать весь отряд в узком месте.",
-       [C + "witches_spoon/campaign.json", C + "witches_spoon/defs.json", C + "witches_spoon/maps/sp.map.wood.json",
-        C + "witches_spoon/maps/sp.map.hill.json"]),
+       [C + "witches_spoon/campaign.json", C + "witches_spoon/defs.json", C + "witches_spoon/maps/sp.map.wood.n33.json",
+        C + "witches_spoon/maps/sp.map.hill.n33.json"]),
     _t("pass-shadow", "passability", "Проходимость «Царства теней»: то же самое.",
        [C + "shadow_kingdom/campaign.json", C + "shadow_kingdom/defs.json", C + "shadow_kingdom/maps/sk.map.garden.json",
         C + "shadow_kingdom/maps/sk.map.hall.json"]),

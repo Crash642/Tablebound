@@ -199,7 +199,7 @@ test('0.3.2 cover: two stories without cover art and a user story without art ge
     shown[campaign] = await plate(page);
   }
   // the street and fair map backgrounds load fine (HTTP 200) — and still never reach the plate
-  for (const id of ['sk.map.street.bg', 'sp.map.fair.bg']) expect((await request.get(`/api/v2/media/${id}`)).status()).toBe(200);
+  for (const id of ['sk.map.street.bg', 'sp.map.fair.n33.bg']) expect((await request.get(`/api/v2/media/${id}`)).status()).toBe(200);
   expect(media.filter((m) => /\.map\./.test(m)), 'no map background requested by the menu').toEqual([]);
   // a story of the user's own, without an illustration
   const own = await publishCampaign(request, 'coverless');
