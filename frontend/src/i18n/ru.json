@@ -1925,6 +1925,7 @@
   "result.line_attack": "{a} → {b}",
   "result.line_hit": "попал",
   "result.line_miss": "мимо",
+  "result.line_damage": "−{n} ОЗ ({from} → {to})",
   "result.enemy_turn": "Ход противника: {name}",
   "result.world": "Что произошло",
   "result.nothing": "Ничего нового — здесь больше нечего искать.",

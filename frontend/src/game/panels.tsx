@@ -647,7 +647,7 @@ export function mayAnswer(d: DialogueView, heroIds: string[], gm: boolean, o?: D
 export function DialoguePanel({ view: now, logs, heroIds, gm = false, cmd, busy }: { view: GameView; logs: LogEntry[]; heroIds: string[]; gm?: boolean; cmd: Cmd; busy?: boolean }) {
   const t = useT();
   // U3: what the other side says to a risky answer is the result of the roll: it is read after the dice, not before them
-  const { told: view, waiting } = useAfterDice(now, logs);
+  const { told: view, waiting } = useAfterDice(now, logs, !!now.world?.dialogue && heroIds.includes(now.world.dialogue.hero));
   const talk = view.world?.dialogue;
   const d = talk && waiting ? { ...talk, awaiting_check: true } : talk;
   if (!d || (view.scene?.image?.startsWith('sp.map.') && view.pause)) return null;

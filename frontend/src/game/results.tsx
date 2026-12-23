@@ -16,7 +16,7 @@ import { useT } from '../i18n';
 import { charName, logLine, type NameOf } from './panels';
 import { CheckResult, Die, reduced } from './rolls';
 import { closeUpTo, currentBeats, initialState, lastSeq, loadState, maxSeq, saveState, staleFor, storageKey, withSaved, type QueueState } from './resultQueue';
-import { rollStage, useToldBeats } from './rollStage';
+import { rollStage, sceneFrom, useFarCut, useRollStage, useToldBeats } from './rollStage';
 import type { GameView, LogEntry } from './types';
 
 type T = ReturnType<typeof useT>;
@@ -129,7 +129,7 @@ export function concernsMe(b: Beat, heroIds: string[]): boolean {
 }
 
 /** The lines of a beat: HP before→after for damage/heal, the author's text for reads and finds, the rest from logLine. */
-export function beatLines(view: GameView, b: Beat, nameOf: NameOf, t: T): { lines: string[]; texts: string[] } {
+export function beatLines(view: GameView, b: Beat, nameOf: NameOf, t: T, named?: string): { lines: string[]; texts: string[] } {
   const who = (e: LogEntry) => {
     const names = (e.data.who_names as Record<string, string> | undefined) ?? {};
     const id = String(e.data.target ?? e.data.character ?? '');
@@ -142,9 +142,12 @@ export function beatLines(view: GameView, b: Beat, nameOf: NameOf, t: T): { line
       const n = Number(e.data.amount ?? 0), after = Number(e.data.hp ?? 0);
       const before = e.kind === 'damage' ? after + n : after - n;
       if (e.kind === 'heal' && n === 0) continue;
+      if (named && e.kind === 'damage' && named === String(e.data.target ?? e.data.character ?? '')) { lines.push(t('result.line_damage', { n, from: before, to: after })); continue; }
       lines.push(t(e.kind === 'damage' ? 'result.damage' : 'result.heal', { who: who(e), n, from: before, to: after }));
       continue;
     }
+    // a blow says it all: that the enemy walked up first is seen on the map and stays in the journal (V14: room for the outcome)
+    if (e.kind === 'enemy_moved' && b.entries.some((x) => x.kind === 'attack')) continue;
     if (e.kind === 'enemy_moved') { lines.push(t('result.enemy_moved', { who: charName(view, String(e.data.enemy ?? e.data.character ?? b.actor ?? '')) })); continue; }
     if ((e.kind === 'interaction_result' || e.kind === 'interact_failed' || e.kind === 'narrate') && typeof e.data.text === 'string' && e.data.text) {
       texts.push(e.data.text);
@@ -174,10 +177,10 @@ const THROWN = new Set<string>();
 /** One more result of the same delivery (an enemy's answer, what the world did): its numbers in a line, no dice. */
 function BeatLine({ view, beat, nameOf }: { view: GameView; beat: Beat; nameOf: NameOf }) {
   const t = useT();
-  const { lines, texts } = beatLines(view, beat, nameOf, t);
   const d = beat.check?.data;
   const ok = !!d?.success, foe = beat.side === 'enemy';
   const blow = beat.entries.find((e) => e.kind === 'attack');
+  const { lines, texts } = beatLines(view, beat, nameOf, t, blow && beat.actor ? String(blow.data.target ?? '') : undefined);     // the line has named the one who was struck
   const verdict = !d ? '' : t(blow ? (ok ? 'result.line_hit' : 'result.line_miss') : ok ? 'roll.success' : 'roll.fail');
   return (
     <li className={`beat-line beat-${beat.side}`} data-testid="beat-line" data-beat={beat.id} data-side={beat.side}>
@@ -266,15 +269,22 @@ export function useResultQueue(pid: string, who: string, view: GameView | null, 
   }
   const enemyList = view?.enemies;
   const enemies = useMemo(() => new Set((enemyList ?? []).map((e) => e.id)), [enemyList]);
-  const start = q.start;
+  // the results of a scene the party has left are history (the journal has them); a throw whose dice are still falling is
+  // not finished: its card stays until they have landed
+  const { hand } = useRollStage();
+  const left = useMemo(() => sceneFrom(logs), [logs]);
+  const start = hand !== undefined && hand <= left ? q.start : Math.max(q.start, left);
   const live = useMemo(() => buildBeats(logs, start, (id) => enemies.has(id) || id.startsWith('enc')), [logs, start, enemies]);
   const at = view ? `${view.scene?.id ?? ''}|${view.round}` : '';
+  const far = useFarCut(logs);             // a phone: the strike of an enemy opens no card before the shared map has shown its dice
   const shown = useMemo(() => {
     const now = view ? currentBeats(q, live, (b) => concernsMe(b, heroIds) && !silent(view, b, nameOf, t), at) : [];
     // next to a real result a minor reaction («puts on a cloak») is noise; alone, the newest one is the reaction
     const real = now.filter((b) => !isMinor(b));
-    return real.length ? real : now.slice(-1);
-  }, [q, live, heroIds, view, nameOf, t, at]);
+    const card = real.length ? real : now.slice(-1);
+    const first = far === Infinity ? 0 : card.findIndex((b) => (b.check?.seq ?? b.id) < far || heroIds.includes(String(b.check?.data.actor ?? '')));
+    return first < 0 ? [] : card.slice(first);
+  }, [q, live, heroIds, view, nameOf, t, at, far]);
   // the open card is copied into the saved state (a reload has no log to rebuild it from)
   useEffect(() => {
     if (st.key === key && view) saveState(key, withSaved(st.q, shown, at));
@@ -287,7 +297,8 @@ export function useResultQueue(pid: string, who: string, view: GameView | null, 
     });
   }, []);
   const end = Math.max(maxSeq(logs), ...shown.map(lastSeq));
-  const close = useCallback(() => upTo(end), [upTo, end]);
+  // … and «Got it» closes what was told: the answer that is still in the air comes as a card of its own
+  const close = useCallback(() => upTo(Math.min(end, far - 1)), [upTo, end, far]);
   return { shown, close, end, moveOn: upTo };
 }
 

@@ -15,7 +15,7 @@ import { lobby as lobbyApi, type Invite } from './api';
 import { InviteCard } from './Lobby';
 import { PlacementCard, PublicField, useTableSettings } from './PublicField';
 import { useDefs } from './names';
-import { useShown } from './rollStage';
+import { useShown, useTellMaps } from './rollStage';
 import { ErrorLine, LogList, OutcomeCard, PausePanel, QuestList, TeamList, TurnBar } from './panels';
 import { RecapCard, useRecap } from './recap';
 import { LastCheck, PhysicalRoll } from './rolls';
@@ -29,6 +29,7 @@ export function HostScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const [invite, setInvite] = useState<Invite | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const view = useShown(g.data?.state ?? null, g.logs);   // U3: the party's health follows the dice on the field
+  useTellMaps(g.say, g.logs, g.logCursor.seq);            // the phones tell an enemy's answer after this field
   const title = useCampaignName(pid);
   const nameOf = useDefs(view ? view.heroes.map((h) => h.class_id ?? '').filter(Boolean) : [], view?.names);
   const [local, patchLocal] = useTableSettings(pid);

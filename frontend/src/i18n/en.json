@@ -1903,6 +1903,7 @@
   "result.line_attack": "{a} → {b}",
   "result.line_hit": "hit",
   "result.line_miss": "missed",
+  "result.line_damage": "−{n} HP ({from} → {to})",
   "result.enemy_turn": "Enemy turn: {name}",
   "result.world": "What happened",
   "result.nothing": "Nothing new — there is nothing more to find here.",

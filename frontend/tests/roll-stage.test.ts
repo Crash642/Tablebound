@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildBeats } from '../src/game/results';
-import { advance, beforeTheEnd, CLOSED, cutOf, MAX_LINES, placeFor, READ_MS, RESULT_MS, rollStage, roomFor, roundOf, stagedView, stageRolls, STEP_MS, tell, toldAt, toldBeats, TUMBLE_MS, type Roll, type Stage } from '../src/game/rollStage';
+import { advance, beforeTheEnd, CLOSED, cutOf, farCut, farShown, MAX_LINES, PATIENCE_MS, placeFor, READ_MS, RESULT_MS, rollStage, roomFor, roundOf, sceneFrom, shownUpTo, stagedView, stageRolls, STEP_MS, tell, toldAt, toldBeats, TUMBLE_MS, type Roll, type Stage } from '../src/game/rollStage';
 import type { GameView, LogEntry } from '../src/game/types';
 
 // U3: the order and the tempo of the public dice. The rules are pure, so a simulated clock plays whole fights here:
@@ -322,5 +322,81 @@ describe('where the panel stands', () => {
   it('and it does not move without a reason', () => {
     expect(placeFor(field, panel, [at(500, 280)], [], 'top')).toBe('top');
     expect(placeFor(field, panel, [at(500, 280)], [], 'bottom')).toBe('bottom');
+  });
+});
+
+describe('a phone beside the shared map of another page', () => {
+  // h1 of this phone strikes, two enemies answer; h2 plays on another phone
+  const answer = [hit(31, 'h1', 'e1'), L(32, 'damage', { target: 'e1', amount: 3, hp: 2 }), hit(36, 'e1', 'h1'), L(37, 'damage', { target: 'h1', amount: 1, hp: 9 }),
+    hit(40, 'e2', 'h2'), L(41, 'damage', { target: 'h2', amount: 2, hp: 7 }), L(42, 'round_started', { round: 2 })];
+  const h1 = new Set(['h1']), h2 = new Set(['h2']);
+
+  it('tells somebody else\'s roll after the map, the own one at once; without a map everything at once', () => {
+    expect([30, 31, 35, 36, 39, 40, 42].map((shown) => farCut(answer, { shown, mine: h1 }))).toEqual([36, 36, 36, 40, 40, Infinity, Infinity]);
+    expect(farCut(answer, { shown: 30, mine: h2 }), 'the companion waits for the blow of h1 too').toBe(31);
+    expect(farCut(answer, { shown: Infinity, mine: h1 })).toBe(Infinity);
+    expect(farCut(answer, undefined)).toBe(Infinity);
+  });
+
+  it('the dice in hand and the map hold together; a page with a map of its own does not look at the others', () => {
+    const far = { shown: 30, mine: h1 };
+    expect(cutOf(answer, { ...CLOSED, far, hand: 31 })).toBe(31);
+    expect(cutOf(answer, { ...CLOSED, far })).toBe(36);
+    expect(cutOf(answer, { ...CLOSED, far, open: true, start: 50 })).toBe(Infinity);
+  });
+
+  it('a roll only this phone may know is never on a map: it is told at once', () => {
+    expect(farCut([L(5, 'check', { actor: 'e1', faces: [1, 2] }, 'hero:h1')], { shown: 0, mine: h1 })).toBe(Infinity);
+  });
+
+  it('health and the journal stop at the same roll', () => {
+    const ch = (id: string, hp: number) => ({ id, name: id, hp, max_hp: 20, alive: true, side: 'hero', pos: { scene: 's', x: 0, y: 0 }, statuses: [] });
+    const v = { heroes: [ch('h1', 9), ch('h2', 7)], enemies: [ch('e1', 2)], npcs: [], chronicle: answer.map((e) => ({ ...e, round: 1 })) } as unknown as GameView;
+    const s = stagedView(v, answer, 36);
+    expect([s.heroes.map((h) => h.hp), s.enemies[0].hp, s.chronicle!.map((e) => e.seq)]).toEqual([[10, 9], 2, [31, 32]]);
+    expect(stagedView(v, answer, 40).chronicle!.map((e) => e.seq)).toEqual([31, 32, 36, 37]);
+    // a miss changes no health, its line waits all the same
+    expect(stagedView(v, [hit(40, 'e2', 'h2', { success: false })], 40).chronicle!.at(-1)!.seq).toBe(37);
+  });
+
+  it('what a map says: up to the roll in the air, else everything the page has; the server\'s cursor counts too', () => {
+    expect(shownUpTo(answer, 36, 42)).toBe(35);
+    expect(shownUpTo(answer, Infinity, 42)).toBe(42);
+    expect(shownUpTo([], Infinity, 17)).toBe(17);                             // just opened: the log before it is history
+    expect(shownUpTo([], Infinity, null)).toBe(0);
+  });
+
+  it('the slowest open map counts, a silent one does not until it speaks again; what was told stays told', () => {
+    const none = new Map<number, number>();
+    expect(farShown([], none, 40)).toBe(Infinity);
+    expect(farShown([{ id: 1, shown: 40 }, { id: 2, shown: 35 }], none, 0)).toBe(35);
+    expect(farShown([{ id: 1, shown: 40 }, { id: 2, shown: 35 }], new Map([[2, 35]]), 0)).toBe(40);
+    expect(farShown([{ id: 2, shown: 35 }], new Map([[2, 35]]), 0)).toBe(Infinity);
+    expect(farShown([{ id: 2, shown: 41 }], new Map([[2, 35]]), 0)).toBe(41);
+    expect(farShown([{ id: 1, shown: 35 }], none, 40)).toBe(40);
+  });
+
+  it('a working map is never taken for a silent one: between two words of it there is less than the patience', () => {
+    const series = [{ at: 0, rolls: Array.from({ length: 12 }, (_, i) => roll(i + 1)) }];
+    for (const room of [1, 2, MAX_LINES]) {
+      const { shown } = watch(series, room);
+      for (let i = 0; i < shown.length; i++) expect(shown[i].landed - (shown[i - 1]?.landed ?? 0)).toBeLessThan(PATIENCE_MS);
+    }
+  });
+
+  it('taking the dice in hand does not forget the maps', () => {
+    rollStage.far({ shown: 30, mine: h1 });
+    rollStage.hold(31);
+    rollStage.hold(null);
+    expect(rollStage.get().far).toEqual({ shown: 30, mine: h1 });
+    rollStage.far(null);
+    expect(rollStage.get()).toEqual(CLOSED);
+  });
+});
+
+describe('a scene left behind', () => {
+  it('starts at the last entry into a scene; before any it starts where the screen opened', () => {
+    expect(sceneFrom([hit(2, 'h1', 'e1'), L(5, 'scene_entered'), hit(7, 'h1', 'e2'), L(9, 'scene_entered'), L(10, 'outcome')])).toBe(9);
+    expect([sceneFrom([hit(2, 'h1', 'e1')]), sceneFrom([], 4)]).toEqual([0, 4]);
   });
 });

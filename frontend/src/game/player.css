@@ -154,7 +154,8 @@
 .pp .pp-sheet-head .pp-quiet:hover:not(:disabled) { background: #e1d4bc; }
 .pp .pp-sheet-head :focus-visible { outline-color: var(--pp-focus); }
 .pp-sheet-body { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; }
-.pp .pp-needs { background: var(--pp-warn-bg); border-color: #c79a4a; color: var(--pp-warn); font-weight: 700; text-align: left; }
+/* flex: none — in the scrolling column of a section it would be pressed to its least height and its second line would stick out */
+.pp .pp-needs { flex: none; overflow-wrap: anywhere; background: var(--pp-warn-bg); border-color: #c79a4a; color: var(--pp-warn); font-weight: 700; text-align: left; }
 
 /* ---- the bottom: the wide «end turn», then the tabs */
 .pp-bar { grid-area: bar; display: flex; flex-direction: column; gap: 6px; padding: 9px 14px 0; border-top: 1px solid #dacdb7; background: var(--pp-surface);
@@ -347,6 +348,12 @@
   .pp-portrait .hero-token { width: 34px !important; height: 34px !important; }
   .pp .pp-me { padding-top: 5px; padding-bottom: 5px; }
   .pp .pp-end-btn { min-height: 44px; }
+}
+/* V14: a short phone held upright (360×640): the scene's name and the hero's class give their lines to the map and the result */
+@media (orientation: portrait) and (max-height: 660px) {
+  .pp-phone .pp-where, .pp-phone .pp-me-class { display: none; }
+  .pp-phone .pp-hp { flex-direction: row; align-items: center; gap: 8px; margin-top: 3px; }
+  .pp-phone .pp-hp-bar { flex: 1; }
 }
 @media (max-height: 470px) {
   .pp .pp-nav button > span { display: none; }   /* icons only: the labels come back with the height (aria via title) */
@@ -580,8 +587,26 @@
 .beat-card:not([data-count='1']) .die { width: 30px; height: 30px; }
 .beat-card:not([data-count='1']) .beat-title { font-size: 15px; line-height: 1.2; }
 .pp-side:not([data-dock='focus']) .pp-main[data-tab='map']:has(.beat-more) { grid-template-rows: minmax(0, .72fr) minmax(0, 1fr); }
-/* an own result with the enemy's answer under it is read whole on a short phone too */
-.pp-phone[data-dock='play'] .pp-main[data-tab='map'] > .pp-dock:has(.beat-more) { max-height: 68%; }
+/* V14: a result is read whole on a phone, in both orientations: the sheet is as high as its card needs (`--card-need`,
+   PlayerPanel), a strip of the map with the fighters stays above it */
+.pp-phone[data-dock='play'] .pp-main[data-tab='map'] > .pp-dock:has(.beat-card) { max-height: min(max(58%, var(--card-need, 0px)), 100% - 64px); }
+.pp-phone .beat-line, .pp-phone .beat-card .roll-fx { line-height: 1.2; }
+/* a phone lying on its side has width and no height: the actions stand in one row, the handle beside the card, the outcome
+   and what it changed on one line. Nothing to press gets smaller. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .pp-phone .pp-bar { flex-direction: row; align-items: center; gap: 10px; }
+  .pp-phone .pp-bar > * { flex: 1 1 0; min-width: 0; }
+  .pp-phone .pp-main[data-screen='map'] > .pp-dock[data-sheet='open'] { padding: 6px 10px 6px 56px; }
+  .pp-phone .pp-main[data-screen='map'] > .pp-dock[data-sheet='open'] > .pp-sheet-handle { position: sticky; top: 0; z-index: 1; align-self: flex-start; width: 48px; min-height: 44px; margin: 0 0 -54px -52px; }
+  .pp-phone[data-dock='play'] .pp-main[data-tab='map'] > .pp-dock:has(.beat-card) { max-height: min(max(50%, var(--card-need, 0px)), 100% - 64px); }
+  .pp-phone .beat-card { gap: 4px; padding: 4px 8px 6px; }
+  .pp-phone .beat-card .roll-result { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+  .pp-phone .beat-card .roll-math { display: contents; }
+  .pp-phone .beat-card .roll-verdict { flex: none; margin-left: 0; font-size: 16px; }
+  .pp-phone .beat-card .roll-fx { flex: 1 1 130px; min-width: 0; padding-left: 0; list-style: none; }
+  .pp-phone .beat-card .die { width: 30px; height: 30px; }
+  .pp-phone .beat-more { margin: 0; padding-top: 4px; gap: 4px; }
+}
 
 /* ---- 0.3.3 U7: nothing lies on the cells of the personal map — the legend and the round strip have rows of their own (Board
    keeps them free), a new round is announced over the header's state line */

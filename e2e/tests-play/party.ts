@@ -55,15 +55,16 @@ export async function pairPhone(browser: Browser, device: string, code: string):
   return { ctx, page };
 }
 
-export async function phoneGame(browser: Browser, pc: Page, camp: string, mode: 'no_gm' | 'gm' = 'no_gm') {
+export async function phoneGame(browser: Browser, pc: Page, camp: string, mode: 'no_gm' | 'gm' = 'no_gm', dice: 'digital' | 'physical' = 'digital', heroes: 1 | 2 = 2) {
   await pc.goto(`/game?campaign=${encodeURIComponent(camp)}&version=1&mode=${mode}`);
-  await pc.getByTestId('lobby-count').fill('2');
+  await pc.getByTestId('lobby-count').fill(String(heroes));
   if (mode === 'no_gm') await pc.getByTestId('devices-phones').check();
+  if (dice === 'physical') await pc.getByTestId('lobby-dice-physical').check({ force: true });
   await pc.getByTestId('lobby-next').click();
   await expect(pc.getByTestId('lobby-step2')).toBeVisible();
   const pid = new URL(pc.url()).searchParams.get('playthrough')!;
   const phones: { ctx: BrowserContext; page: Page }[] = [];
-  for (const [i, device] of (['Pixel 5', 'iPhone 12'] as const).entries()) {
+  for (const [i, device] of (['Pixel 5', 'iPhone 12'] as const).slice(0, heroes).entries()) {
     const { ctx, page } = await pairPhone(browser, device, await newCode(pc));
     await page.getByTestId(`phone-claim-h${i + 1}`).click();
     await pickHero(page, 'phone-hero', { index: i + 1 });

@@ -508,6 +508,8 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
             lv = await asyncio.to_thread(svc._lobby_view_or_none, pid, p, svc.hub.connected(pid))
             if lv is not None:
                 conn.push({"type": "lobby", "lobby": lv})
+            if p.kind == "hero":      # before the news they may hold back
+                conn.push(svc.hub.maps_message(pid))
             await resync(since)
 
         async def resync(since_seq: int | None = None) -> None:
@@ -536,6 +538,8 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
                     conn.push({"type": "pong"})
                 elif t == "resync":
                     await resync()
+                elif t == "stage":
+                    svc.hub.show(conn, m.get("shown"))
                 elif t == "command":
                     await ws_command(m.get("command"))
 

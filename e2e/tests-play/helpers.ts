@@ -36,7 +36,7 @@ export async function publishCampaign(request: APIRequestContext, tag: string, o
     { id: 'crate1', ref: CRATE, cell: { x: 1, y: 1 }, contents: [], pinned: true },
   ];
   if (opts.enemy || opts.twoEnemies) placements.push({ id: 'thug1', ref: opts.enemyRef ?? ENEMY, cell: { x: 4, y: 1 }, pinned: true });
-  if (opts.twoEnemies) placements.push({ id: 'thug2', ref: ENEMY, cell: { x: 4, y: 0 }, pinned: true });
+  if (opts.twoEnemies) placements.push({ id: 'thug2', ref: opts.enemyRef ?? ENEMY, cell: { x: 4, y: 0 }, pinned: true });
   const camp = await request.post('/api/v2/campaigns', { data: { campaign: {
     id: cid, name, premise: 'Публичная завязка испытательного зала.',
     party: { min_heroes: 1, max_heroes: opts.maxHeroes ?? 2, allowed_classes: ['class.class.berserker', 'class.class.guardian', 'class.class.envoy'],
@@ -64,6 +64,16 @@ export async function publishCampaign(request: APIRequestContext, tag: string, o
   const pub = await request.post(`/api/v2/campaigns/${cid}/publish`);
   expect(pub.status(), await pub.text()).toBe(201);
   return { id: cid, name };
+}
+
+/** A bandit who stands a long fight and does not end it: every exchange of blows has the enemies' answers. */
+export async function sturdyEnemy(request: APIRequestContext, tag: string, hp = 90, strength = 1): Promise<string> {
+  const n = String(Date.now() % 1000), id = `play.enemy.${tag}${Date.now() % 1000000}`;
+  const made = await request.post('/api/v2/library/definitions', { data: { definition: { id, kind: 'enemy', name: `Лесной разбойник ${n}`, family: 'bandit', role: 'minion', subtype: 'bandit',
+    behaviour: { profile: 'aggressive', weights: { attack: 0.9, advance: 0.1 } },
+    body: { hp, stats: { strength, dexterity: 1, endurance: 1, intellect: 0, luck: 0, perception: 2 }, abilities: [], attacks: [{ name: 'Удар дубинкой', stat: 'strength', damage: 1, range: 1, accuracy: strength > 1 ? 4 : 3, on_hit: [] }] } } } });
+  expect(made.status(), await made.text()).toBe(201);
+  return id;
 }
 
 /** Click the centre of grid cell (x, y) of a play board (positions from the board's own data-* attributes). */

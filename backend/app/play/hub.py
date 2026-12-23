@@ -14,10 +14,12 @@ Server -> client
   {"type": "lobby", "lobby"}                                # lobby view as this principal may see it
   {"type": "result", "result"}                              # answer to a WS command (same shape as REST)
   {"type": "error", "error": {"code", "message", "params"}}
+  {"type": "stage", "maps": [{"id", "shown"}]}              # hero phones only, see «Shared dice»
   {"type": "pong"}
 Client -> server
   {"type": "command", "command": {"command_id", "type", "expected_revision", "payload"}}
   {"type": "resync"}   {"type": "ping"}
+  {"type": "stage", "shown": <log seq> | null}              # the shared map on this computer, see «Shared dice»
 Log delivery (audit F09): every connection keeps a monotonic log cursor — the last log seq it was given.
 Each ``view`` carries EVERY log entry this viewer may read with ``cursor < seq <= log_seq`` (the rendered state's
 counter), read from the command registry and filtered by the same audience rule as before; the cursor then moves
@@ -29,6 +31,10 @@ says when it no longer reaches back that far). ``log_reset`` marks a counter tha
 client's older entries belong to the abandoned timeline.
 Revocation closes the socket with 4401. Pings, resyncs and idle never write to the database; views are sent
 only when the revision moved past what this connection already has (or on resync / reconnect).
+Shared dice: a shared map (the host's field, the table window) throws the public dice one after another and says up to
+which log entry it has shown them; the phones get that list and tell an enemy's answer when its dice have landed there.
+It is presentation only: nothing is stored, no command, view or log waits for it, a phone cannot send it, and a map
+that is closed, hidden (null) or disconnected is simply no longer in the list.
 A light watcher reads only the revision column (1.5 s) so commands sent through other routes
 (/api/v2/playthroughs/...) are pushed too.
 """
@@ -149,6 +155,8 @@ class PConn:
     # check, then the view from its own cursor): a publish that lands between attach and that resync skips it —
     # the resync, which loads the state under the same lock, delivers that state and its log exactly once.
     ready: bool = True
+    shown: int | None = None              # a shared map: the last log seq whose dice it has shown (None: shows none)
+    map_id: int = 0
     lock: threading.Lock = field(default_factory=threading.Lock)   # check + render + enqueue, one push at a time
 
     def push(self, msg: dict) -> None:
@@ -164,6 +172,7 @@ class PlayHub:
         self.lobby_view = lobby_view
         self._lock = threading.Lock()
         self._conns: dict[str, set[PConn]] = {}
+        self._maps = 0
 
     # ------------------------------------------------------------------ registry
     def attach(self, c: PConn) -> None:
@@ -177,6 +186,7 @@ class PlayHub:
                 s.discard(c)
                 if not s:
                     self._conns.pop(c.pid, None)
+        self.show(c, None)
 
     def conns(self, pid: str) -> list[PConn]:
         with self._lock:
@@ -184,6 +194,29 @@ class PlayHub:
 
     def connected(self, pid: str) -> set[str]:
         return {c.who.label for c in self.conns(pid) if c.who.is_device}
+
+    # ------------------------------------------------------------------ shared dice (presentation only)
+    def maps_message(self, pid: str) -> dict:
+        return {"type": "stage", "maps": sorted(({"id": c.map_id, "shown": c.shown} for c in self.conns(pid)
+                                                 if c.shown is not None), key=lambda m: m["id"])}
+
+    def show(self, c: PConn, shown: Any) -> None:
+        """A shared map has shown the dice up to the log entry ``shown`` (None: it shows none any more)."""
+        if c.who.kind not in ("pc", "display"):
+            return
+        if shown is not None and (not isinstance(shown, int) or isinstance(shown, bool) or shown < 0):
+            return
+        with self._lock:
+            if c.shown == shown:
+                return
+            c.shown = shown
+            if not c.map_id:
+                self._maps += 1
+                c.map_id = self._maps
+        msg = self.maps_message(c.pid)
+        for x in self.conns(c.pid):
+            if x.who.kind == "hero":
+                x.push(msg)
 
     def close_device(self, device_id: str) -> None:
         with self._lock:
