@@ -83,8 +83,9 @@ def _cell(tx: "Tx", t: Trigger, hero: Character | None, anchor: tuple[int, int] 
 
 
 def _full(tx: "Tx", t: Trigger, hero: Character | None, cell: tuple[int, int] | None) -> bool:
-    """Only the room is missing: the step would run if some of those who stand on the scene were not there."""
-    return preflight(tx, list(t.ops), hero, hero, cell) == "spawn_limit"
+    """Only the room is missing — in the number the scene may hold or in free cells here: the step would run if some of
+    those who stand on the scene were not there."""
+    return preflight(tx, list(t.ops), hero, hero, cell) in ("spawn_limit", "no_space")
 
 
 def fire(tx: "Tx", t: Trigger, hero: Character | None, anchor: tuple[int, int] | None, how: str) -> bool:
