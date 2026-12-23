@@ -369,7 +369,8 @@ def remove_items(tx: "Tx", hero: Character, item: str, n: int, origin: str) -> N
 
 def _targets(tx: "Tx", target_kind: str, source: Character | None, primary: Character | None) -> list[Character]:
     if target_kind == "self":
-        return [source] if source else []
+        who = source or primary          # a trap has no owner: «self» is whoever set it off (0.3.3)
+        return [who] if who else []
     if target_kind in ("enemy", "ally", "any_character"):
         return [primary] if primary else ([source] if source and target_kind == "ally" else [])
     if target_kind == "party":

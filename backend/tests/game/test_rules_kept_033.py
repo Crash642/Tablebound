@@ -9,7 +9,8 @@
 6. «visit» naming a scene was counted by the game and refused at publication;
 7. one odd starting kit answered the lobby of the whole campaign with an internal error;
 8. nobody could place the free point of a class (tests/play/test_lobby.py);
-9. the card of a hero in the lobby and the change of a weapon showed the damage without the hero's strength.
+9. the card of a hero in the lobby and the change of a weapon showed the damage without the hero's strength;
+10. a trap written «for oneself» sprang and touched nobody.
 """
 
 from __future__ import annotations
@@ -94,6 +95,21 @@ def test_a_campaign_that_keeps_the_old_trap_is_playable_and_its_author_is_told()
     g.rng.push(1, 2, 1, 2)
     g.move("a", 3, 1)
     assert g.ch("a").pos.cell() == (3, 1) and g.logged("world_refused", origin="gas")
+
+
+@pytest.mark.parametrize("op", [{"op": "damage", "amount": 3, "target": "self"},
+                                {"op": "apply_effect", "effect": "effect.poison.weak", "target": "self"}])
+def test_a_trap_written_for_oneself_reaches_whoever_stepped_on_it(op):
+    """The Workshop offers this target first, and a trap has no «self» but the one who set it off (0.3.3, W30)."""
+    own = {**json.loads(json.dumps(D[GAS[0]])), "id": "world_object.trap.my_thorns", "name": "Шипы", "trap": [op], "trap_save": None}
+    parts = story(["#######", ".......", "#######"], (0, 1), (6, 1),
+                  [{"id": "thorns", "ref": own["id"], "cell": {"x": 3, "y": 1}, "hidden": True}], extra=[own])
+    g = Game(publish(*parts), [hero("a", "warrior", PLAIN)], dice=[], mode="solo")
+    before = g.ch("a").hp
+    g.rng.push(1, 2)                                             # not noticed
+    g.move("a", 3, 1)
+    assert g.logged("trap_triggered", object="thorns")
+    assert g.ch("a").hp == before - 3 if op["op"] == "damage" else g.ch("a").debuffs
 
 
 def test_the_spores_event_can_happen():
