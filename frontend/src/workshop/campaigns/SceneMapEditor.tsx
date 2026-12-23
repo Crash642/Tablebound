@@ -369,7 +369,7 @@ export function SceneMapEditor({ s }: { s: Scene }) {
               {tr && (
                 <div className="stack">
                   <h3>{t('d4.scene.tool.trigger')}</h3>
-                  <TriggerCard s={s} tr={tr} onChange={(n) => setScene((x) => ({ ...x, triggers: (x.triggers ?? []).map((y) => (y.id === tr.id ? n : y)) }))}
+                  <TriggerCard s={s} tr={tr} onBoard onChange={(n) => setScene((x) => ({ ...x, triggers: (x.triggers ?? []).map((y) => (y.id === tr.id ? n : y)) }))}
                     onRemove={() => { remember(t('d4.map.op.trigger_delete', { id: tr.id })); setScene((x) => ({ ...x, triggers: (x.triggers ?? []).filter((y) => y.id !== tr.id) })); setPick(null); }} />
                   {tr.source === 'area' && <button className="small" onClick={() => setTool('move')} data-testid="trigger-move">{t('d4.map.sp.move')}</button>}
                 </div>

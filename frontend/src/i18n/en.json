@@ -559,7 +559,7 @@
   "campaign.activation": "Activation",
   "campaign.activation.auto": "automatic",
   "campaign.activation.confirm": "with confirmation",
-  "campaign.add_area": "+ area",
+  "campaign.add_area": "Enter numbers",
   "campaign.allowed_classes": "Allowed classes",
   "campaign.allowed_classes_hint": "Empty — any supported class",
   "campaign.any_scene": "any scene",

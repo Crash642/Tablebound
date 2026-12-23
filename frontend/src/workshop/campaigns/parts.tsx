@@ -1,9 +1,9 @@
 /** Pieces shared by the campaign workspace tabs: the scene cards (`.scene-card`), the scene chooser, the scene board. */
 import type { ReactNode } from 'react';
-import type { Cell, Scene } from '../../api/types';
+import type { Cell, MapDef, Scene } from '../../api/types';
 import { imageSrc } from '../../game/api';
 import { useT } from '../../i18n';
-import { GENERATED, MapBoard } from '../maps/board';
+import { GENERATED, MapBoard, type BoardMark } from '../maps/board';
 import { Empty, Field, Pill } from '../ui';
 import { useWorkspace } from './CampaignWorkspace';
 
@@ -78,7 +78,13 @@ export function SceneChooser({ testId }: { testId: string }) {
   );
 }
 
-/** The scene board (map snapshot + campaign placements + story points) inside a `.mapframe`, for the tabs. */
+/** Everything that stands on a scene: the objects of its map and the campaign's own placements. */
+export const sceneMarks = (map: MapDef, s: Scene): BoardMark[] => [
+  ...(map.objects ?? []).map((o) => ({ id: o.id, ref: o.ref, cell: o.cell ?? null, pinned: o.pinned, base: true })),
+  ...(s.placements ?? []).map((p) => ({ id: p.id, ref: p.ref, cell: p.cell ?? null, pinned: p.pinned, generated: GENERATED.test(p.id) })),
+];
+
+/** The scene board (map snapshot + campaign placements + story points + places of the events) inside a `.mapframe`, for the tabs. */
 export function SceneBoard({ s, selected, onCell, caption, armed }: { s: Scene; selected: Cell | null; onCell: (c: Cell) => void; caption: ReactNode; armed?: boolean }) {
   const t = useT();
   const ws = useWorkspace();
@@ -89,11 +95,11 @@ export function SceneBoard({ s, selected, onCell, caption, armed }: { s: Scene; 
       {map && !map.grid && <p className="caption">{t('d4.camp.no_grid_scene')}</p>}
       {map?.grid && (
         <MapBoard map={map} selected={selected} mode={armed ? 'place-mode' : ''} testId="scene-board"
-          marks={[
-            ...(map.objects ?? []).map((o) => ({ id: o.id, ref: o.ref, cell: o.cell ?? null, pinned: o.pinned, base: true })),
-            ...(s.placements ?? []).map((p) => ({ id: p.id, ref: p.ref, cell: p.cell ?? null, pinned: p.pinned, generated: GENERATED.test(p.id) })),
+          marks={sceneMarks(map, s)}
+          story={[
+            ...(s.narrative ?? []).map((n) => ({ id: n.id, area: n.area ?? [] })),
+            ...(s.triggers ?? []).filter((x) => x.source === 'area').map((x) => ({ id: x.id, area: x.area ?? [], glyph: '✧' })),
           ]}
-          story={(s.narrative ?? []).map((n) => ({ id: n.id, area: n.area ?? [] }))}
           onCell={(c, brush) => { if (!brush) onCell(c); }} />
       )}
       <div className="caption" style={{ marginTop: 8 }}>{caption}</div>

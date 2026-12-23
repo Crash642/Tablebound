@@ -565,7 +565,7 @@
   "campaign.activation": "Переход",
   "campaign.activation.auto": "автоматически",
   "campaign.activation.confirm": "с подтверждением",
-  "campaign.add_area": "+ область",
+  "campaign.add_area": "Ввести числами",
   "campaign.allowed_classes": "Разрешённые классы",
   "campaign.allowed_classes_hint": "Пусто — любой поддерживаемый класс",
   "campaign.any_scene": "любая сцена",

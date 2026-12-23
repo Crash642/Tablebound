@@ -247,7 +247,7 @@ export function blankDefinition(kind: Kind, attackName: string): Definition {
 }
 
 /** Fields of an op by its name: which inputs the op editor shows. */
-export const OP_FIELDS: Record<string, { name: string; k: 'int' | 'target' | 'ref' | 'text' | 'bool' | 'choice'; kinds?: Kind[]; purpose?: string; optional?: boolean; min?: number; max?: number; choices?: readonly string[] }[]> = {
+export const OP_FIELDS: Record<string, { name: string; k: 'int' | 'target' | 'ref' | 'text' | 'bool' | 'choice' | 'area'; kinds?: Kind[]; purpose?: string; optional?: boolean; min?: number; max?: number; choices?: readonly string[] }[]> = {
   damage: [{ name: 'amount', k: 'int', min: 0, max: 50 }, { name: 'target', k: 'target' }],
   heal: [{ name: 'amount', k: 'int', min: 0, max: 50 }, { name: 'target', k: 'target' }],
   apply_effect: [{ name: 'effect', k: 'ref', kinds: ['effect'] }, { name: 'target', k: 'target' }],
@@ -258,7 +258,7 @@ export const OP_FIELDS: Record<string, { name: string; k: 'int' | 'target' | 're
   set_flag: [{ name: 'flag', k: 'text' }, { name: 'value', k: 'bool' }],
   start_quest: [{ name: 'quest', k: 'ref', kinds: ['quest'] }],
   narrate: [{ name: 'text_id', k: 'text' }],
-  reveal_area: [{ name: 'area', k: 'text' }],
+  reveal_area: [{ name: 'area', k: 'area' }],
   atmosphere: [{ name: 'asset', k: 'text' }],
   npc_state: [{ name: 'npc', k: 'text' }, { name: 'state', k: 'choice', choices: ['silent', 'gone', 'active'] }, { name: 'scene', k: 'text', optional: true }],
   end_turn: [],

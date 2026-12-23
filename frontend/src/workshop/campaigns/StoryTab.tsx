@@ -6,16 +6,18 @@
  * Free text can be anything; mechanics come only from defined, executable library entities.
  */
 import { useState } from 'react';
-import type { Cell, Placement, Rect, Scene, Trigger } from '../../api/types';
+import type { Cell, MapDef, Placement, Rect, Scene, Trigger } from '../../api/types';
 import { useT } from '../../i18n';
 import { ConditionEditor, EnumSelect, NumberField, OpsEditor, RefList, RefSelect } from '../forms/fields';
 import { localId } from '../ids';
 import { useLibraryIndex } from '../libraryIndex';
+import { placeTrouble } from '../maps/areas';
 import { coord, glyphOfItem, isBlocked, PlacementPicker } from '../maps/board';
+import { AreaScope, PlaceDialog } from '../maps/pickers';
 import { Empty, Field, Pill, showToast, tOr } from '../ui';
 import { useWorkspace } from './CampaignWorkspace';
 import { addPlacement, mapScene, setText, STORY_TEXT } from './model';
-import { SceneBoard, SceneChooser, SceneList } from './parts';
+import { SceneBoard, SceneChooser, SceneList, sceneMarks } from './parts';
 
 export function StoryTab() {
   const t = useT();
@@ -277,22 +279,34 @@ export function PlacementDetails({ p, set }: { p: Placement; set: (patch: Partia
   );
 }
 
-function RectInput({ value, onChange }: { value: Rect[] | undefined; onChange: (v: Rect[]) => void }) {
+/** Where an event happens (W25): chosen on the scene's map, or by exact numbers. The first rectangle is edited; further
+ *  ones of an imported event are kept. `onBoard`: the scene editor, whose own board already chooses the place. */
+function RectInput({ s, map, value, onChange, onBoard }: { s: Scene; map: MapDef; value: Rect[] | undefined; onChange: (v: Rect[]) => void; onBoard?: boolean }) {
   const t = useT();
+  const [open, setOpen] = useState(false);
   const r = value?.[0];
-  if (!r) return <button className="small" onClick={() => onChange([{ x: 0, y: 0, w: 1, h: 1 }])}>{t('campaign.add_area')}</button>;
-  const set = (k: keyof Rect, n: number) => onChange([{ ...r, [k]: k === 'x' || k === 'y' ? n - 1 : n }, ...(value ?? []).slice(1)]);
+  const rest = (value ?? []).slice(1);
+  const set = (k: keyof Rect, n: number) => r && onChange([{ ...r, [k]: k === 'x' || k === 'y' ? n - 1 : n }, ...rest]);
+  const trouble = placeTrouble(map, value ?? []);
   return (
-    <div className="row wrap">
-      {(['x', 'y', 'w', 'h'] as const).map((k) => (
-        <label key={k} className="check">{k} <NumberField value={k === 'x' || k === 'y' ? r[k] + 1 : r[k]} min={1} max={200} onChange={(n) => set(k, n)} /></label>
-      ))}
+    <div className="stack" style={{ gap: 6 }} data-testid="trigger-place">
+      <div className="row wrap">
+        {!r && <Pill tone="warn" testId="trigger-place-none">{t('d4.place.none')}</Pill>}
+        {!onBoard && <button className={`small${r ? '' : ' primary'}`} onClick={() => setOpen(true)} data-testid="trigger-place-map">{t(r ? 'd4.place.change' : 'd4.place.on_map')}</button>}
+        {!r && <button className="small" onClick={() => onChange([{ x: 0, y: 0, w: 1, h: 1 }])} data-testid="trigger-place-numbers">{t('campaign.add_area')}</button>}
+        {r && (['x', 'y', 'w', 'h'] as const).map((k) => (
+          <label key={k} className="check">{t(`d4.place.${k}`)} <NumberField value={k === 'x' || k === 'y' ? r[k] + 1 : r[k]} min={1} max={200} onChange={(n) => set(k, n)} testId={`trigger-${k}`} /></label>
+        ))}
+      </div>
+      {trouble && <span className="caption warn-text" data-testid="trigger-place-trouble">{t(`d4.place.${trouble}`)}</span>}
+      {open && <PlaceDialog map={map} marks={sceneMarks(map, s)} value={r} rest={rest} title={t('d4.place.title', { scene: s.name })} onClose={() => setOpen(false)}
+        onPick={(x) => { onChange([x, ...rest]); setOpen(false); }} />}
     </div>
   );
 }
 
 /** One mechanical trigger: source, object / area, once, order, condition, actions (at least one). */
-export function TriggerCard({ s, tr, onChange, onRemove }: { s: Scene; tr: Trigger; onChange: (tr: Trigger) => void; onRemove: () => void }) {
+export function TriggerCard({ s, tr, onChange, onRemove, onBoard }: { s: Scene; tr: Trigger; onChange: (tr: Trigger) => void; onRemove: () => void; onBoard?: boolean }) {
   const t = useT();
   const ws = useWorkspace();
   const map = ws.mapOf(s);
@@ -304,13 +318,15 @@ export function TriggerCard({ s, tr, onChange, onRemove }: { s: Scene; tr: Trigg
         <EnumSelect list="trigger_source" value={tr.source} onChange={(v) => onChange({ ...tr, source: (v ?? 'scene_enter') as Trigger['source'] })} testId="trigger-source" />
       </Field>
       {tr.source === 'object' && <Field label={t('campaign.object')}><EnumSelect list={objects} value={tr.object_id} onChange={(v) => onChange({ ...tr, object_id: v })} /></Field>}
-      {tr.source === 'area' && (map?.grid ? <RectInput value={tr.area} onChange={(v) => onChange({ ...tr, area: v })} /> : <span className="caption">{t('campaign.no_grid_area')}</span>)}
+      {tr.source === 'area' && (map?.grid ? <RectInput s={s} map={map} value={tr.area} onBoard={onBoard} onChange={(v) => onChange({ ...tr, area: v })} /> : <span className="caption">{t('campaign.no_grid_area')}</span>)}
       <div className="row wrap">
         <label className="check"><input type="checkbox" checked={tr.once !== false} onChange={(e) => onChange({ ...tr, once: e.target.checked })} /> {t('d4.camp.once')}</label>
         <label className="check">{t('d4.camp.order')} <NumberField value={tr.order ?? 0} min={-100} max={100} onChange={(n) => onChange({ ...tr, order: n })} /></label>
       </div>
       <ConditionEditor value={tr.condition} onChange={(v) => onChange({ ...tr, condition: v })} />
-      <OpsEditor value={tr.ops} onChange={(v) => onChange({ ...tr, ops: v })} testId="trigger-ops" />
+      <AreaScope.Provider value={{ places: map ? [{ key: s.id, title: s.name, map }] : [] }}>
+        <OpsEditor value={tr.ops} onChange={(v) => onChange({ ...tr, ops: v })} testId="trigger-ops" />
+      </AreaScope.Provider>
       {tr.ops.length === 0 && <Pill tone="warn">{t('campaign.trigger_needs_op')}</Pill>}
     </div>
   );
