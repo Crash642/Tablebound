@@ -1,7 +1,7 @@
 {
- "id": "sp.map.mill.n33",
+ "id": "sp.map.mill.two.n33",
  "version": 1,
- "name": "Седьмая ложка · Мельница у омута · II",
+ "name": "Седьмая ложка · Мельница у омута · III",
  "image": "sp.map.mill.n33.bg",
  "grid": {
   "cols": 28,
@@ -45,6 +45,14 @@
    "cell": {
     "x": 25,
     "y": 3
+   }
+  },
+  {
+   "id": "boat",
+   "kind": "entry",
+   "cell": {
+    "x": 7,
+    "y": 14
    }
   }
  ],

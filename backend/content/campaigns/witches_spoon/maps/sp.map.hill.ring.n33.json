@@ -1,8 +1,8 @@
 {
- "id": "sp.map.hill.n33",
+ "id": "sp.map.hill.ring.n33",
  "version": 1,
- "name": "Седьмая ложка · Лысая гора · II",
- "image": "sp.map.hill.n33.bg",
+ "name": "Седьмая ложка · Лысая гора · III",
+ "image": "sp.map.hill.bg",
  "grid": {
   "cols": 14,
   "rows": 10,

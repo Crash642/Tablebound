@@ -19,96 +19,156 @@ class Dice:
 
 
 class Party(Driver):
-    def __init__(self, version, size=1, mode="solo", death="permadeath"):
-        self.dice = Dice()
+    def __init__(self, version, size=1, mode=None, death="permadeath"):
+        self.dice, self.lines = Dice(), []
         party = [template_hero("a", "hero_template.warrior.veteran"),
-                 template_hero("b", "hero_template.guardian.bulwark"),
-                 template_hero("c", "hero_template.paladin.crusader")]
-        super().__init__(version, party[:size], mode=mode, death_mode=death, rng=self.dice)
+                 template_hero("b", "hero_template.ranger.pathfinder"),
+                 template_hero("c", "hero_template.healer.field_medic")]
+        super().__init__(version, party[:size], mode=mode or ("solo" if size == 1 else "no_gm"), death_mode=death, rng=self.dice)
         self.settle()
 
+    def do(self, cmd):
+        out = super().do(cmd)
+        if (s := self.dialogue()) and s["render"]["text"] not in self.lines[-1:]:
+            self.lines.append(s["render"]["text"])
+        return out
+
+    def told(self):
+        texts = self.ctx.version.campaign.texts
+        return [texts[e.data["text_id"]] for e in self.logged("narrative") if e.data.get("text_id") in texts]
+
     def settle(self):
-        while self.pt.pause:
+        while self.pt.pause and not self.over:
             p = self.pt.pause
-            if self.pt.scene == "dawn":
-                assert not self.over
             who = p.awaiting[0]
             self.do(dict(type="ack", hero=None if who == "gm" else who, accept=True,
                          pause=p.id, **({"proposal": p.data["proposal"]} if p.kind == "transition" else {})))
 
+    def reload(self):
+        self.pt = type(self.pt).model_validate_json(self.pt.model_dump_json())
+
     def contact(self, name):
         return next(c for c in self.pt.characters.values() if c.pos.scene == self.pt.scene and c.placement == name)
 
-    def select(self, option):
+    def choices(self):
         s = self.dialogue()
-        assert any(o["id"] == option and o["available"] for o in s["render"]["options"])
+        return {o["id"] for o in s["render"]["options"] if o["available"]} if s else set()
+
+    def forward(self):
+        """Read on while the only answer is «Дальше»."""
+        while len(ids := self.choices()) == 1 and (only := next(iter(ids))).startswith("n_"):
+            self.select(only)
+
+    def select(self, option):
+        assert option in self.choices(), (option, self.choices())
+        s = self.dialogue()
         self.do(dict(type="dialogue_choose", session=s["id"], step=s["step"], option=option))
         self.settle()
 
+    def open(self, hero, name):
+        if self.dialogue():
+            self.close_talk()
+        target = self.contact(name)
+        assert self.goto(hero, target.pos.cell(), near=True)
+        self.act(hero, dict(type="dialogue_start", hero=hero, npc=target.id))
+        self.forward()
+        return self.choices()
+
+    def until(self, flag, turns=90):
+        for _ in range(turns):
+            self.settle()
+            self.close_talk()
+            if self.pt.flags.get(flag) or self.over:
+                return
+            self.do(dict(type="end_turn", hero=self.pt.turn.active))
+        raise AssertionError(f"{flag} never came")
+
     def walk(self, steps, hero="a"):
-        """Destination, contact:option or :option within a conversation. An asterisk forces a failed roll."""
+        """[hero@]contact:answer, a transition by its target scene or id, or ~flag (let the time pass until it is set).
+        An asterisk forces a failed roll."""
         for step in steps.split():
-            if ":" not in step:
+            who, _, step = step.rpartition("@")
+            who = who or hero
+            if step[0] == "~":
+                self.until(step[1:])
+            elif ":" not in step:
                 t = next(t for t in self.ctx.version.campaign.transitions
-                         if t.from_scene == self.pt.scene and t.to_scene == step)
+                         if t.from_scene == self.pt.scene and step in (t.id, t.to_scene))
                 m = self.ctx.map_for(self.ctx.scene_def(self.pt.scene))
                 point = next(p.cell for p in m.points if p.id == t.from_point)
-                self.travel(hero, t.id, (point.x, point.y))
-                continue
-            name, opt = step.split(":")
-            if name:
-                if self.dialogue():
-                    self.do(dict(type="dialogue_leave", session=self.dialogue()["id"]))
-                if name == "watch" and self.pt.flags.get("walk") and not self.pt.flags.get("signal"):
-                    assert self.goto(hero, (7, 9))  # skirt the tripwire to the west
-                target = self.contact(name)
-                assert self.goto(hero, target.pos.cell(), near=True)
-                self.act(hero, dict(type="dialogue_start", hero=hero, npc=target.id))
-            self.dice.low = opt.endswith("*")
-            self.select("o" + opt.rstrip("*"))
-            self.dice.low = False
-            while (s := self.dialogue()) and s["node"].startswith("l") and s["node"][1].isdigit():
-                self.select(s["render"]["options"][0]["id"])
-            if self.pt.combat:
-                self.fight()
+                self.travel(who if self.hero(who).alive else self.living()[0], t.id, (point.x, point.y))
+            else:
+                name, opt = step.split(":")
+                if not (self.dialogue() and getattr(self, "talk_to", None) == (who, name) and opt.rstrip("*") in self.choices()):
+                    self.talk_to = (who, name)
+                    self.open(who, name)
+                self.dice.low = opt.endswith("*")
+                self.select(opt.rstrip("*"))
+                self.dice.low = False
+                if self.pt.combat:
+                    self.fight()
+                self.forward()
+        return self
 
 
-OPEN = "fed:0 :2 table:0 house stove:0 bed:0 stove:1 cellar:1 below box:0 box:2* "
-FOREST = "box:3* door:3 wood grove:0 :2 :10 leaves:1 leaves:2 bird:4 slope straw:1 watch:0 braid:0 :1 hill dais:0 dais:1 "
-FLIGHT = "box:3 door:1 slope fan:0 watch:2* outcry:1 braid:0 :1 hill guard:0 :1 guest:0 dais:2 "
-RITUAL = "pot:0 pot:1 girl:0 :10 :2 :6 court blade:0 cat:0 :5 "
+FAIR = "fed:call fed:mother fed:take table:sit table:watch table:lips table:listen table:go house "
+AWAKE = "cat:sew cat:sixth bed:feel bed:call stove:burn fed:wait fed:midnight fed:scrap below "
+ASLEEP = "fed:wait fed:midnight below "
+CHEST = "box:pick box:take "
+FOREST = "door:rub wood grove:hello grove:riddle grove:oak root:who root:go slope straw:trace straw:short watch:leshy braid:spy braid:order hill "
+FLIGHT = "door:fly slope fan:jam braid:spy braid:creep hill "
+RITE = "six:ask six:plea ~knife girl:b_force court "
+PEACE = "cat:oath cat:ask cat:stay "
 
 
 @pytest.mark.parametrize("route,size,mode,last", [
-    (FOREST, 2, "no_gm", "well:3 :4 mill pool:3 :7 dawn"),
-    (FLIGHT, 3, "gm", "road:1 well:3 :5 mill bridge:1 pool:3 :8 gate:2 gate:4 gate:5 pool:4 :9 dawn"),
+    (FOREST, 2, "no_gm", "blade:heard cat:oath cat:ask cat:stay willow:cut mill gate:fork gate:pull pool:knock pool:wheel dawn"),
+    (FLIGHT, 3, "gm", "blade:heard cat:oath cat:ask cat:ban willow:look court_to_shore pool:knock ring:look b@ring:rope2 knot:look knot:undo dawn"),
 ])
 def test_party_reaches_only_its_ending(version, route, size, mode, last):
-    p = Party(version, size, mode)
-    p.walk(OPEN + route + RITUAL + last)
+    p = Party(version, size, mode).walk(FAIR + AWAKE + CHEST + route + RITE + last)
     assert p.pt.outcome == "victory"
     assert p.pt.flags["burn"] and not p.owns("a", "sp.item.sleep")
     assert p.pt.flags["free"] and not p.logged("world_refused")
     heard = [(e.data.get("audio") or "").split("-r")[0] for e in p.logged("narrative")]
-    assert heard.count("sp.v.c8l1543") == heard.count("sp.v.c8l33exit") == 1
     assert all("0" not in row for row in p.pt.scenes["dawn"].explored)
     assert ("sp.v.c9l33stay" in heard) == (route == FOREST)
     assert ("sp.v.c9l33leave" in heard) == (route == FLIGHT)
 
 
+@pytest.mark.parametrize("steps,scene,cause", [
+    (FAIR + ASLEEP + "door:walk wood grove:hello grove:coat slope watch:lie hill ~sealed court cat:grab2 cat:oath cat:ask cat:stay mill ~late late", "late", "late"),
+    (FAIR + ASLEEP + "door:walk wood grove:hello grove:coat slope watch:lie hill ~sealed court ~feddead after", "after", "feddead"),
+])
+def test_the_story_can_be_lost_for_good_while_every_hero_lives(version, steps, scene, cause):
+    """Nobody stepped in at the seventh blow: the heroes are alive, the couple is not to be saved, the game ends as a defeat."""
+    p = Party(version, 2).walk(steps)
+    assert p.pt.outcome == "defeat" and p.pt.scene == scene and p.pt.flags[cause]
+    assert len(p.living()) == 2 and not p.pt.flags.get("free")
+
+
+def test_the_last_hero_falls_and_the_game_stops(version):
+    p = Party(version).walk(FAIR + ASLEEP + "door:walk wood grove:hello grove:coat slope watch:lie hill " + RITE + "blade:knock "
+                            + PEACE + "mill knot:look")
+    p.hero("a").hp = 1            # fixture: a hero worn down by the night
+    p.walk("knot:pa")
+    assert p.pt.outcome == "defeat" and not p.living()
+
+
 @pytest.mark.parametrize("fail", [False, True])
 def test_carried_body_can_be_called_once_at_well(version, fail):
-    p = Party(version, 2, "no_gm", "lenient")
-    p.walk(OPEN + FOREST + RITUAL.split("court")[0])
+    p = Party(version, 2, "no_gm", "lenient").walk(FAIR + AWAKE + CHEST + FOREST + RITE.replace("court ", ""))
+    p._ensure_turn("a")
     # Fixture a casualty before crossing. The engine has to carry the body into the next scene.
     fallen = p.hero("b")
     fallen.alive, fallen.hp = False, 0
-    p.walk("court blade:0")
+    p.walk("court blade:heard")
     x, y = p.contact("well").pos.cell()
     bx, by = p.hero("b").pos.cell()
     assert max(abs(x-bx), abs(y-by)) <= 1
-    assert p.goto("a", (bx, by))
-    p.walk("well:2")
+    assert p.goto("a", (bx, by), near=True)
+    p.walk("well:call")
+    p.close_talk()
     p.dice.low = fail
     p.act("a", dict(type="revive", hero="a", target="b"))
     p.settle()
@@ -119,177 +179,151 @@ def test_carried_body_can_be_called_once_at_well(version, fail):
 
 
 def test_public_and_private_contacts(version):
-    p = Party(version, 2, "no_gm")
-    p.walk("fed:0 :2")
+    p = Party(version, 2).walk("fed:call fed:hands fed:take")
     assert p.owns("a", "sp.item.bread") and not p.owns("b", "sp.item.bread")
     assert "sp.item.bread" in hero_view(p.pt, p.ctx, "a")["names"]
     for v in [public_view(p.pt, p.ctx), hero_view(p.pt, p.ctx, "b")]:
         assert "sp.item.bread" not in v["names"]
         assert "sp.npc.c8.ring" not in v["names"]
-    p.act("a", dict(type="dialogue_start", hero="a", npc=p.contact("fed").id))
-    assert all(o["id"].startswith("leave") for o in p.dialogue()["render"]["options"])
+    assert all(o.startswith("leave") for o in p.open("a", "fed"))
 
 
 def test_bear_does_not_vouch_for_visitors(version):
-    p = Party(version)
-    p.walk(OPEN + FLIGHT.split("guest")[0])
+    p = Party(version).walk(FAIR + AWAKE + CHEST + FLIGHT)
+    p.goto("a", (6, 5))
     assert p.pt.flags["edge"] and not p.pt.flags.get("access")
-    p.walk("guest:1 dais:0 six:6")
-    assert p.pt.flags["access"] and p.pt.flags["marked"]
+    assert all(o.startswith("leave") for o in p.open("a", "girl"))
+    p.walk("six:ask six:plea")
+    assert p.pt.flags["access"] and p.pt.flags["pledge"]
 
 
-@pytest.mark.parametrize("reverse", [False, True])
-def test_two_hands_at_drum_and_stone(version, reverse):
-    p = Party(version, 2, "no_gm")
-    p.walk(OPEN + FOREST.split("straw")[0])
-    if reverse:
-        p.walk("watch:10", "b")
-        p.walk("outcry:3")
-    else:
-        p.walk("straw:0 straw:2" if p.pt.flags.get("knack") else "straw:0 straw:3")
-        p.walk("watch:5", "b")
-    assert p.pt.flags["passed"] and not p.pt.flags.get("alarm")
-    p.walk("braid:0 :4 hill guest:0" if reverse else "braid:0 :2 hill guest:0")
-    p.walk("dais:2", "b")
-    p.walk(RITUAL + "well:3 :4 mill")
-    if reverse:
-        p.walk("knot:0 knot:3", "b")
-    p.walk("ring:0 ring:2")
-    assert p.pt.flags["dead"] and not p.pt.flags.get("free")
-    if not reverse:
-        p.walk("knot:0 knot:5", "b")
-    p.walk("knot:6", "b")
-    assert p.pt.flags["manual"] and not p.pt.flags.get("boat")
-    assert p.pt.scenes["mill"].explored[3][25] == "1"
-    p.walk("dawn")
-    assert p.pt.outcome == "victory"
-    assert not p.logged("world_refused")
+@pytest.mark.parametrize("first,second", [("a", "b"), ("b", "a")])
+def test_two_hands_at_the_two_voices_in_either_order(version, first, second):
+    """One listens at one voice, the other asks at the other; the first may start at the root or at the fire."""
+    p = Party(version, 2).walk(FAIR + ASLEEP + "door:walk wood grove:hello grove:coat")
+    here, there = ("root", "ash") if first == "a" else ("ash", "root")
+    p.walk(f"{first}@{here}:who {first}@{here}:listen")
+    assert "compare" not in p.open(first, here)            # one pair of ears is not two
+    p.walk(f"{second}@{there}:who {second}@{there}:compare")
+    assert p.pt.flags["unmasked"] and not p.pt.flags.get("settled")
+    p.walk("a@root:together")
+    assert p.pt.flags["saved"] and p.owns("a", "sp.item.whistle")
+
+
+def test_a_lone_hero_is_never_offered_a_companions_hands(version):
+    p = Party(version).walk(FAIR + ASLEEP + "box:teeth")
+    assert not {"hold", "rip2"} & p.choices()
+    p.walk("door:walk wood grove:hello grove:coat root:who")
+    assert not {"listen", "together"} & p.choices() and "lift" in p.choices()
+
+
+def test_a_fallen_companion_no_longer_holds_the_pot(version):
+    p = Party(version, 2).walk(FAIR + ASLEEP + "b@box:teeth b@box:hold")
+    assert "rip2" in p.open("a", "box")
+    p.close_talk()
+    p.hero("b").alive, p.hero("b").hp = False, 0          # fixture
+    assert "rip2" not in p.open("a", "box") and "alone" in p.choices()
 
 
 def test_pressure_board_can_be_secured_at_first_inspection(version):
-    p = Party(version)
-    p.walk(OPEN.split("box:")[0])
-    shelf = p.contact("shelf")
-    assert p.goto("a", shelf.pos.cell(), near=True)
-    p.act("a", dict(type="dialogue_start", hero="a", npc=shelf.id))
-    p.select("o0")
-    p.select("nl0_t0")
-    p.select("o3")
+    p = Party(version).walk(FAIR + ASLEEP)
+    p.open("a", "shelf")
+    p.select("under")
+    p.forward()
+    p.select("prop")
     assert p.pt.flags["board"] and p.owns("a", "sp.item.medal")
 
 
 def test_a_silenced_bell_does_not_teach_the_stitch(version):
-    p = Party(version, 2, "no_gm")
-    p.walk(OPEN + FOREST.split("straw")[0])
-    p.walk("outcry:2", "b")
-    p.walk("watch:10 watch:11 braid:0")
+    p = Party(version, 2).walk(FAIR + ASLEEP + "door:walk wood grove:hello grove:coat slope b@outcry:clamp watch:through braid:spy")
     assert p.pt.flags["passed"] and p.pt.flags["clamped"]
-    choices = {o["id"] for o in p.dialogue()["render"]["options"] if o["available"]}
-    assert {"o1", "o4"} <= choices
-    assert not {"o2", "o3", "o5"} & choices
+    assert {"creep", "attack"} <= p.choices() and "order" not in p.choices()
 
 
-def test_two_readers_and_one_revelation(version):
-    p = Party(version, 2, "no_gm")
-    p.walk(OPEN + FOREST + "pot:0 pot:2 girl:0 :14 :8")
-    p.walk("dais:4", "b")
-    assert p.pt.flags["assisted"] and p.pt.flags["reflected"]
-    p.walk("girl:2 :6 court blade:6 cat:0 :5 well:3 :4 mill ring:0 ring:2")
-    audio = [(e.data.get("audio") or "").split("-r")[0] for e in p.logged("narrative")]
-    assert audio.count("sp.v.c6l33read") == 1
-    assert audio.index("sp.v.c8l1365") < audio.index("sp.v.c8l1367") < audio.index("sp.v.c8l33chain")
-    assert not p.pt.flags.get("free")
+def test_two_listeners_and_one_revelation(version):
+    p = Party(version, 2).walk(FAIR + AWAKE + CHEST + FOREST + "six:ask six:plea dais:wax girl:father2")
+    assert p.pt.flags["truth"]
+    assert not {"father", "father2"} & p.open("b", "girl")
+    assert sum("Под утро я убила его" in t for t in p.lines) == 1
 
 
 def test_wheel_can_be_operated_in_one_conversation(version):
-    p = Party(version)
-    p.walk(OPEN.split("box:")[0] + "shelf:0 shelf:1 box:0 box:4 door:1 slope fan:0 "
-           "watch:3 braid:0 :1 hill guard:0 :5 guest:0 dais:2 " + RITUAL + "road:0 well:3 :4 mill")
-    gate = p.contact("gate")
-    assert p.goto("a", gate.pos.cell(), near=True)
-    p.act("a", dict(type="dialogue_start", hero="a", npc=gate.id))
-    for choice in ("o2", "nl2_t0", "nl2_t1", "nl2_t2", "o4", "nl4_t0", "o5"):
+    p = Party(version).walk(FAIR + AWAKE + CHEST + FOREST + "six:ask six:plea pot:look pot:needle ~knife girl:b_force court blade:heard "
+                            + PEACE + "mill")
+    p.open("a", "gate")
+    for choice in ("needle", "pull"):
         p.select(choice)
+        p.forward()
     assert not p.owns("a", "sp.item.needle")
     assert p.pt.flags["wheel"] and not p.pt.flags.get("free")
 
 
-def test_return_to_empty_table_and_missing_bride_survive_reload(version):
-    p = Party(version)
-    p.walk("fed:0 :2")
+def test_gone_contacts_survive_reload(version):
+    p = Party(version).walk("fed:call fed:mother fed:take")
     assert any(n["id"] == "fair.fed" for n in hero_view(p.pt, p.ctx, "a")["npcs"])
-    p.walk("table:0")
+    p.walk("table:sit")
     p.close_talk()
-    p.pt = type(p.pt).model_validate_json(p.pt.model_dump_json())
+    p.reload()
     assert {n["id"] for n in hero_view(p.pt, p.ctx, "a")["npcs"]} == {"fair.table"}
-    p.act("a", dict(type="dialogue_start", hero="a", npc="fair.table"))
-    assert p.dialogue()["render"]["audio"].split("-r")[0] == "sp.v.c1l33seated"
+    p.walk("table:watch table:lips table:listen table:go house " + ASLEEP.replace("below ", ""))
     p.close_talk()
-    p.walk("house stove:0 cellar:3")
-    p.close_talk()
-    p.pt = type(p.pt).model_validate_json(p.pt.model_dump_json())
-    views = (hero_view(p.pt, p.ctx, "a"), public_view(p.pt, p.ctx))
-    for view in views:
+    p.reload()
+    for view in (hero_view(p.pt, p.ctx, "a"), public_view(p.pt, p.ctx)):
         assert "house.cat" not in {n["id"] for n in view["npcs"]}
-    p.walk("below shelf:0 shelf:1 box:0 box:4")
+    p.walk("below shelf:under shelf:prop " + CHEST)
     p.close_talk()
-    p.pt = type(p.pt).model_validate_json(p.pt.model_dump_json())
-    p.act("a", dict(type="dialogue_start", hero="a", npc="below.box"))
-    assert p.dialogue()["render"]["audio"].split("-r")[0] == "sp.v.c3l33empty"
-    assert [o["id"] for o in p.dialogue()["render"]["options"]] == ["leave_opened"]
+    p.reload()
+    assert p.open("a", "box") == {"leave_empty"}
 
 
-@pytest.mark.parametrize("size,reply", [(1, "4"), (2, "2"), (3, "3")])
+@pytest.mark.parametrize("size,reply", [(1, "alone"), (2, "mother"), (3, "hands")])
 def test_wedding_guest_returns_after_the_embrace(version, size, reply):
-    p = Party(version, size, "solo" if size == 1 else "no_gm")
-    p.walk("fed:0")
+    p = Party(version, size).walk("fed:call")
     assert "бочку" in p.dialogue()["render"]["text"]
-    assert {o["id"] for o in p.dialogue()["render"]["options"]} >= {"o2", "o3", "o4"}
+    assert {"alone", "mother", "hands"} <= p.choices()
     p.close_talk()
-    p.pt = type(p.pt).model_validate_json(p.pt.model_dump_json())
+    p.reload()
     assert hero_view(p.pt, p.ctx, "a")["names"]["sp.npc.c1.fed"]["icon"] == "sp.art.pawn-fed"
-    p.walk("fed:" + reply)
+    p.walk("fed:" + reply + " fed:take")
     assert p.owns("a", "sp.item.bread") and p.pt.flags["invite"]
     p.close_talk()
-    p.act("a", dict(type="dialogue_start", hero="a", npc=p.contact("fed").id))
+    p.open("a", "fed")
     assert p.dialogue()["node"] == "waiting"
 
 
 def test_barn_discovery_outlives_first_visitors_departure(version):
-    p = Party(version, 2, "no_gm")
-    p.walk("fed:0 :4", "b")
-    p.walk("hor:0 :2")
-    p.pt = type(p.pt).model_validate_json(p.pt.model_dump_json())
-    p.walk("hor:1", "b")
+    p = Party(version, 2).walk("b@fed:call b@fed:mother b@fed:take hor:look")
+    p.reload()
+    p.walk("b@hor:feed")
     assert p.pt.flags["cow"] and not p.owns("b", "sp.item.bread")
     assert "sp.item.bread" not in hero_view(p.pt, p.ctx, "a")["names"]
 
 
-@pytest.mark.parametrize("private", [True, False])
-def test_ritual_signature_must_be_read_aloud_to_count(version, private):
-    p = Party(version, 2, "no_gm")
-    p.walk(OPEN + FOREST.split("dais:")[0].replace("straw:1 watch:0", "straw:0 straw:3 watch:5")
-           + "six:1 :4 pot:0 pot:2 girl:0 :14 :8")
-    assert not p.pt.flags.get("law")
-    p.close_talk()
-    dais = p.contact("dais")
-    assert p.goto("b", dais.pos.cell(), near=True)
-    p.act("b", dict(type="dialogue_start", hero="b", npc=dais.id, private=private))
-    p.select("o4")
-    assert p.pt.flags["assisted"] and not p.pt.flags.get("sealshown")
-    p.close_talk()
-    p.pt = type(p.pt).model_validate_json(p.pt.model_dump_json())
-    p.walk("girl:2 :6 court blade:3")
-    assert p.pt.flags["sealshown"] and p.pt.flags["calm"]
+@pytest.mark.parametrize("read", [False, True])
+def test_the_signature_counts_only_for_those_who_wiped_the_wax(version, read):
+    p = Party(version, 2).walk(FAIR + AWAKE + CHEST + FOREST + "six:ask six:plea " + ("b@dais:wax " if read else ""))
+    p.reload()
+    p.walk("~knife girl:b_force court")
+    assert ("sign" in p.open("a", "blade")) == read
 
 
 def test_dead_operator_cannot_hold_the_survivors_turn(version):
-    p = Party(version, 2, "no_gm")
-    p.walk(OPEN + FOREST + RITUAL + "road:0 well:3 :4 mill gate:2")
+    p = Party(version, 2).walk(FAIR + AWAKE + CHEST + FOREST + RITE + "blade:heard " + PEACE + "mill")
     p.hero("a").hp = 1
-    p.walk("gate:3*")
+    p.walk("gate:yank*")
     assert not p.hero("a").alive and not p.dialogue() and not p.pt.pause
     p.act("b", dict(type="end_turn", hero="b"))
-    p.walk("pool:13 gate:6 gate:5 pool:1 :9 dawn", "b")
+    p.walk("pool:knock ring:look ring:rope knot:look knot:undo dawn", "b")
     assert p.pt.outcome == "victory" and p.pt.flags["sp_missing"]
     assert not p.pt.flags.get("sacrifice")
+
+
+@pytest.mark.parametrize("way,wet", [("court_to_mill", False), ("willow:look court_to_shore", False), ("court_to_shore", True)])
+def test_the_two_ways_out_of_the_yard_arrive_differently(version, way, wet):
+    """The bridge meets the watch that ran after the heroes; the stones lead round it to the boat; the unseen path costs time."""
+    p = Party(version, 2).walk(FAIR + ASLEEP + "door:walk wood grove:hello grove:coat slope watch:lie* watch:drain hill " + RITE
+                               + "blade:knock " + PEACE + way)
+    assert p.pt.flags["chase"] and bool(p.pt.flags.get("wet")) == wet and bool(p.pt.flags.get("m3")) == wet
+    assert (p.hero("a").pos.cell()[0] < 12) == ("shore" in way)
+    p.goto("a", (12, 13)) if "shore" not in way else p.walk("pool:knock")
+    assert bool(p.pt.flags.get("fought")) == ("shore" not in way)
