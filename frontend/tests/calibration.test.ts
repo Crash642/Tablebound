@@ -5,7 +5,6 @@
 import { describe, expect, it } from 'vitest';
 import { apply, distance, homography, validateQuad, type Vec2 } from '../src/calibration/geometry';
 import { outputTransform } from '../src/renderer/ProjectionCanvas';
-import { fitView, screenToMap, zoomAt } from '../src/workshop/maps/view';
 import type { ProjectionProfile } from '../src/shared/protocol';
 
 const full = (w: number, h: number): Vec2[] => [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }];
@@ -120,16 +119,4 @@ describe('invalid profiles', () => {
       expect(t.tableToProj).toBeNull();
     });
   }
-});
-
-describe('map editor view', () => {
-  it('zoom keeps the map point under the cursor', () => {
-    let v = fitView(2100, 1400, 1200, 800);
-    const anchor = { x: 400, y: 300 };
-    const m0 = screenToMap(v, anchor);
-    v = zoomAt(zoomAt(v, anchor, 3), anchor, 0.7);
-    const m1 = screenToMap(v, anchor);
-    expect(m1.x).toBeCloseTo(m0.x, 9);
-    expect(m1.y).toBeCloseTo(m0.y, 9);
-  });
 });

@@ -68,3 +68,20 @@ local
 # Local release bundles and private backups
 /releases/
 /archives/
+# temporary material of development goes to local/ or outside the repository; these are the kinds that
+# tools and assistants leave beside the sources
+/.codex/
+/.serena/
+/scratch/
+/tmp/
+/.tmp*/
+__screenshots__/
+playwright-report/
+*.bak
+*.orig
+*.rej
+*.bundle
+*.pyc.*
+*.prof
+*.heapsnapshot
+*.dmp
