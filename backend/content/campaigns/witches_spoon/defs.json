@@ -20098,6 +20098,10 @@
          "op": "damage",
          "amount": 2,
          "target": "self"
+        },
+        {
+         "op": "set_flag",
+         "flag": "tear"
         }
        ],
        "fail_next": "bforcex0"

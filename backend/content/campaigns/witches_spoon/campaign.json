@@ -210,6 +210,7 @@
   "sp.n.74a9a73a7a": "Фёдор — Она до последнего со мной разговаривала. Говорила, вы успеете.",
   "sp.n.75bbc61fb6": "Катруся засовывает ложку за пояс. С табурета дотягивается до выступа в трубе и достаёт пузырёк. Стоит ей растереть каплю на запястье, как ветер подхватывает её. Табурет падает. Из трубы летит сажа.",
   "sp.n.7940097b7b": "Катруся — Вот видите? Я даже ложку положить не могу. Идите за мной. Только Федю оставьте дома.",
+  "sp.n.7ab9c3520d": "Когда вы наконец разгибаетесь, над водой уже серо. Сколько вы простояли у жернова, не скажет никто. Край неба за крышами белый.",
   "sp.n.7da8dba5bb": "Чёрный — Вот они! Руки прятали, мазью не пахли!",
   "sp.n.814960ac83": "Катруся — Догоните его. Она его не узнает!",
   "sp.n.84cc7afaf1": "Нож в руке у Катруси поворачивается остриём к селу. Она держит его уже одной рукой. Вторая устала.",
@@ -5718,11 +5719,269 @@
      "order": 37
     },
     {
+     "id": "torn1",
+     "source": "flag",
+     "condition": {
+      "flag": "tear",
+      "flags_none": [
+       "torn"
+      ]
+     },
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "torn"
+      },
+      {
+       "op": "set_flag",
+       "flag": "tear",
+       "value": false
+      }
+     ],
+     "once": true,
+     "order": 1
+    },
+    {
+     "id": "torn2",
+     "source": "flag",
+     "condition": {
+      "flag": "tear",
+      "flags_all": [
+       "torn"
+      ]
+     },
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "torn2"
+      },
+      {
+       "op": "set_flag",
+       "flag": "tear",
+       "value": false
+      }
+     ],
+     "once": true,
+     "order": 2
+    },
+    {
+     "id": "dusk1",
+     "source": "flag",
+     "condition": {
+      "flag": "torn",
+      "flags_none": [
+       "pair",
+       "dusk",
+       "m18",
+       "free",
+       "late"
+      ]
+     },
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "dusk"
+      },
+      {
+       "op": "narrate",
+       "text_id": "sp.n.7ab9c3520d"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m1"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m2"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m3"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m4"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m5"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m6"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m7"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m8"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m9"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m10"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m11"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m12"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m13"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m14"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m15"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m16"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m17"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m18"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m19"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m20"
+      }
+     ],
+     "once": true,
+     "order": 3
+    },
+    {
+     "id": "dusk2",
+     "source": "flag",
+     "condition": {
+      "flag": "torn2",
+      "flags_none": [
+       "dusk",
+       "m18",
+       "free",
+       "late"
+      ]
+     },
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "dusk"
+      },
+      {
+       "op": "narrate",
+       "text_id": "sp.n.7ab9c3520d"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m1"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m2"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m3"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m4"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m5"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m6"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m7"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m8"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m9"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m10"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m11"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m12"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m13"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m14"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m15"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m16"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m17"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m18"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m19"
+      },
+      {
+       "op": "set_flag",
+       "flag": "m20"
+      }
+     ],
+     "once": true,
+     "order": 3
+    },
+    {
      "id": "cock1",
      "source": "flag",
      "condition": {
       "flag": "m9",
       "flags_none": [
+       "dusk",
        "free",
        "late"
       ]
@@ -5742,6 +6001,7 @@
      "condition": {
       "flag": "m17",
       "flags_none": [
+       "dusk",
        "free",
        "late"
       ]
