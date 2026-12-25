@@ -46,7 +46,20 @@
    }
   }
  ],
- "regions": [],
+ "regions": [
+  {
+   "id": "porch",
+   "purpose": "area",
+   "rects": [
+    {
+     "x": 5,
+     "y": 1,
+     "w": 4,
+     "h": 5
+    }
+   ]
+  }
+ ],
  "objects": [],
  "setting": "fantasy"
 }

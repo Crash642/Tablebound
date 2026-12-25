@@ -776,7 +776,7 @@
      "id": "cat",
      "ref": "sp.npc.c2.cat",
      "cell": {
-      "x": 8,
+      "x": 4,
       "y": 3
      },
      "pinned": true
@@ -2515,6 +2515,42 @@
        "h": 1
       }
      ]
+    },
+    {
+     "id": "off_watch",
+     "source": "turn",
+     "condition": {
+      "flags_all": [
+       "off_watch"
+      ]
+     },
+     "ops": [
+      {
+       "op": "npc_state",
+       "npc": "watch",
+       "state": "gone"
+      }
+     ],
+     "once": true,
+     "order": 80
+    },
+    {
+     "id": "off_braid",
+     "source": "turn",
+     "condition": {
+      "flags_all": [
+       "off_braid"
+      ]
+     },
+     "ops": [
+      {
+       "op": "npc_state",
+       "npc": "braid",
+       "state": "gone"
+      }
+     ],
+     "once": true,
+     "order": 80
     }
    ],
    "ambience": [
@@ -3830,6 +3866,24 @@
      ],
      "once": true,
      "order": 7
+    },
+    {
+     "id": "off_six",
+     "source": "turn",
+     "condition": {
+      "flags_all": [
+       "off_six"
+      ]
+     },
+     "ops": [
+      {
+       "op": "npc_state",
+       "npc": "six",
+       "state": "gone"
+      }
+     ],
+     "once": true,
+     "order": 80
     }
    ],
    "ambience": [
@@ -3996,6 +4050,10 @@
        "op": "npc_state",
        "npc": "fedb",
        "state": "gone"
+      },
+      {
+       "op": "reveal_area",
+       "area": "porch"
       },
       {
        "op": "narrate",
@@ -4481,6 +4539,24 @@
       {
        "op": "npc_state",
        "npc": "blade",
+       "state": "silent"
+      }
+     ],
+     "once": true,
+     "order": 20
+    },
+    {
+     "id": "seated",
+     "source": "turn",
+     "condition": {
+      "flags_all": [
+       "calm"
+      ]
+     },
+     "ops": [
+      {
+       "op": "npc_state",
+       "npc": "blade",
        "state": "gone"
       },
       {
@@ -4490,7 +4566,7 @@
       }
      ],
      "once": true,
-     "order": 20
+     "order": 80
     },
     {
      "id": "gone",
@@ -4734,6 +4810,10 @@
       {
        "op": "start_quest",
        "quest": "sp.q.mill"
+      },
+      {
+       "op": "reveal_area",
+       "area": "landmarks"
       },
       {
        "op": "narrate",
@@ -6080,6 +6160,60 @@
      ],
      "once": true,
      "order": 20
+    },
+    {
+     "id": "off_bridge",
+     "source": "turn",
+     "condition": {
+      "flags_all": [
+       "off_bridge"
+      ]
+     },
+     "ops": [
+      {
+       "op": "npc_state",
+       "npc": "bridge",
+       "state": "gone"
+      }
+     ],
+     "once": true,
+     "order": 80
+    },
+    {
+     "id": "off_ring",
+     "source": "turn",
+     "condition": {
+      "flags_all": [
+       "off_ring"
+      ]
+     },
+     "ops": [
+      {
+       "op": "npc_state",
+       "npc": "ring",
+       "state": "gone"
+      }
+     ],
+     "once": true,
+     "order": 80
+    },
+    {
+     "id": "off_shade",
+     "source": "turn",
+     "condition": {
+      "flags_all": [
+       "off_shade"
+      ]
+     },
+     "ops": [
+      {
+       "op": "npc_state",
+       "npc": "shade",
+       "state": "gone"
+      }
+     ],
+     "once": true,
+     "order": 80
     }
    ],
    "ambience": [

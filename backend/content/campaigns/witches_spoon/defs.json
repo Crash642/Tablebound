@@ -10302,12 +10302,16 @@
         {
          "op": "npc_state",
          "npc": "watch",
-         "state": "gone"
+         "state": "silent"
         },
         {
          "op": "npc_state",
          "npc": "outcry",
          "state": "silent"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_watch"
         }
        ],
        "fail_ops": [],
@@ -10340,12 +10344,16 @@
         {
          "op": "npc_state",
          "npc": "watch",
-         "state": "gone"
+         "state": "silent"
         },
         {
          "op": "npc_state",
          "npc": "outcry",
          "state": "silent"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_watch"
         }
        ],
        "fail_ops": [
@@ -10390,12 +10398,16 @@
         {
          "op": "npc_state",
          "npc": "watch",
-         "state": "gone"
+         "state": "silent"
         },
         {
          "op": "npc_state",
          "npc": "outcry",
          "state": "silent"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_watch"
         }
        ],
        "fail_ops": [
@@ -10436,12 +10448,16 @@
         {
          "op": "npc_state",
          "npc": "watch",
-         "state": "gone"
+         "state": "silent"
         },
         {
          "op": "npc_state",
          "npc": "outcry",
          "state": "silent"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_watch"
         }
        ],
        "fail_ops": [],
@@ -10473,12 +10489,16 @@
         {
          "op": "npc_state",
          "npc": "watch",
-         "state": "gone"
+         "state": "silent"
         },
         {
          "op": "npc_state",
          "npc": "outcry",
          "state": "silent"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_watch"
         }
        ],
        "fail_ops": [
@@ -10573,12 +10593,16 @@
         {
          "op": "npc_state",
          "npc": "watch",
-         "state": "gone"
+         "state": "silent"
         },
         {
          "op": "npc_state",
          "npc": "outcry",
          "state": "silent"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_watch"
         }
        ],
        "fail_ops": [],
@@ -10682,12 +10706,16 @@
         {
          "op": "npc_state",
          "npc": "watch",
-         "state": "gone"
+         "state": "silent"
         },
         {
          "op": "npc_state",
          "npc": "outcry",
          "state": "silent"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_watch"
         }
        ],
        "fail_ops": [],
@@ -11430,11 +11458,15 @@
         {
          "op": "npc_state",
          "npc": "braid",
-         "state": "gone"
+         "state": "silent"
         },
         {
          "op": "set_flag",
          "flag": "hookknown"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_braid"
         }
        ],
        "fail_ops": [
@@ -11453,7 +11485,11 @@
         {
          "op": "npc_state",
          "npc": "braid",
-         "state": "gone"
+         "state": "silent"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_braid"
         }
        ],
        "next": "creep_0",
@@ -11482,11 +11518,15 @@
         {
          "op": "npc_state",
          "npc": "braid",
-         "state": "gone"
+         "state": "silent"
         },
         {
          "op": "set_flag",
          "flag": "hookknown"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_braid"
         }
        ],
        "fail_ops": [
@@ -11505,7 +11545,11 @@
         {
          "op": "npc_state",
          "npc": "braid",
-         "state": "gone"
+         "state": "silent"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_braid"
         }
        ],
        "next": "creep3_0",
@@ -11528,11 +11572,15 @@
         {
          "op": "npc_state",
          "npc": "braid",
-         "state": "gone"
+         "state": "silent"
         },
         {
          "op": "set_flag",
          "flag": "hookknown"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_braid"
         }
        ],
        "fail_ops": [],
@@ -11582,11 +11630,15 @@
         {
          "op": "npc_state",
          "npc": "braid",
-         "state": "gone"
+         "state": "silent"
         },
         {
          "op": "set_flag",
          "flag": "hookknown"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_braid"
         }
        ],
        "fail_ops": [],
@@ -13004,7 +13056,11 @@
         {
          "op": "npc_state",
          "npc": "six",
-         "state": "gone"
+         "state": "silent"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_six"
         }
        ],
        "fail_ops": [],
@@ -17604,7 +17660,11 @@
         {
          "op": "npc_state",
          "npc": "bridge",
-         "state": "gone"
+         "state": "silent"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_bridge"
         }
        ],
        "fail_ops": [],
@@ -17629,7 +17689,11 @@
         {
          "op": "npc_state",
          "npc": "bridge",
-         "state": "gone"
+         "state": "silent"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_bridge"
         }
        ],
        "fail_ops": [],
@@ -19378,7 +19442,11 @@
         {
          "op": "npc_state",
          "npc": "ring",
-         "state": "gone"
+         "state": "silent"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_ring"
         }
        ],
        "fail_ops": [],
@@ -19420,7 +19488,11 @@
         {
          "op": "npc_state",
          "npc": "ring",
-         "state": "gone"
+         "state": "silent"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_ring"
         }
        ],
        "fail_ops": [
@@ -20801,7 +20873,11 @@
         {
          "op": "npc_state",
          "npc": "shade",
-         "state": "gone"
+         "state": "silent"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_shade"
         }
        ],
        "fail_ops": [],
@@ -20828,7 +20904,11 @@
         {
          "op": "npc_state",
          "npc": "shade",
-         "state": "gone"
+         "state": "silent"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_shade"
         }
        ],
        "fail_ops": [],
