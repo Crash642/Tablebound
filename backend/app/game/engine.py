@@ -109,9 +109,10 @@ class EngineContext:
     rng: RngSource = DEFAULT_RNG
     hooks: Hooks = field(default_factory=Hooks)
     ruleset_hash: str = ""
+    command: str = ""        # what tells this command from any other one, also after a save was loaded (``Tx.play_id``)
 
-    def as_actor(self, actor: Actor) -> "EngineContext":
-        return replace(self, actor=actor)
+    def as_actor(self, actor: Actor, command: str = "") -> "EngineContext":
+        return replace(self, actor=actor, command=command)
 
     def scene_def(self, scene_id: str) -> Scene:
         for s in self.version.campaign.scenes:
@@ -417,6 +418,17 @@ class Tx:
         self.pt.log_seq += 1
         self._append(LogEntry(seq=self.pt.log_seq, kind=kind, audience=audience, data=data))
 
+    def play_id(self) -> str:
+        """The name of ONE occurrence of a line or a moment. The number of the journal alone would come again after a
+        save is loaded, and what then happens anew would be taken for what was already heard."""
+        return f"{self.ctx.command or 'x'}.{self.pt.log_seq + 1}"
+
+    def moment(self, ref: str) -> None:
+        """The ops named ``ref`` run now. For the GM and for what is bound to it (``app.game.stage``): a player's screen
+        gets only the sound or the effect, never the name."""
+        self.log("moment", "gm", ref=ref, scene=self.pt.scene, play=self.play_id(),
+                 **({"hero": self._private[-1][5:]} if self._private else {}))
+
     def _append(self, e: LogEntry) -> None:
         self.logs.append(e)
         if e.kind in CHRONICLE_KINDS and _chronicle_worthy(e):
@@ -642,7 +654,7 @@ class Tx:
 PRIVATE_ONLY_KINDS = frozenset({
     "check", "check_pending", "dialogue_choice", "dialogue_node", "dialogue_started", "dialogue_ended",
     "quest_started", "quest_progress", "quest_done", "quest_rewarded", "quest_failed", "quest_abandoned",
-    "item_gained", "item_removed", "item_used_up", "item_taken", "flag", "narrate_private", "turn_interrupted",
+    "item_gained", "item_removed", "item_used_up", "item_taken", "flag", "narrate", "narrate_private", "turn_interrupted",
 })
 SOURCE_FIELDS = ("cause", "origin", "origin_name", "ability_name", "source", "quest", "quest_name", "option", "node", "dialogue", "by",
                  "reason")
@@ -1672,7 +1684,7 @@ def _fire_trap(tx: Tx, ch: Character, trap: ObjectState) -> None:
         cell = (trap.x, trap.y) if trap.x is not None and trap.y is not None else None
         reason = preflight(tx, ops, None, ch, cell)
         if reason is None or reason == "spawn_limit":       # the limit is for world events; an alarm trap always calls
-            fx.apply_ops(tx, ops, None, ch, trap.id, cell)
+            fx.apply_ops(tx, ops, None, ch, trap.id, cell, say=f"w:{trap.ref}")
         else:
             tx.log("world_refused", "gm", origin=trap.id, reason=reason)
 

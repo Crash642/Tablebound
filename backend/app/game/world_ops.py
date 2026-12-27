@@ -196,7 +196,8 @@ def preflight(tx: "Tx", ops: list[Any], source: Character | None, primary: Chara
 
 
 def safe_apply(tx: "Tx", ops: list[Any], source: Character | None, primary: Character | None, origin: str,
-               cell: tuple[int, int] | None = None, *, allow_end_turn: bool = True) -> bool:
+               cell: tuple[int, int] | None = None, *, allow_end_turn: bool = True, say: str | None = None,
+               said: int | None = None) -> bool:
     """Preflight then run through the core op machinery. A refusal is logged (GM) and changes nothing."""
     run = [op for op in ops if allow_end_turn or not isinstance(op, OpEndTurn)]
     reason = preflight(tx, run, source, primary, cell)
@@ -204,7 +205,7 @@ def safe_apply(tx: "Tx", ops: list[Any], source: Character | None, primary: Char
         tx.log("world_refused", "gm", origin=origin, reason=reason)
         return False
     reserve_spawns(tx, run)
-    fx.apply_ops(tx, run, source, primary, origin, cell)
+    fx.apply_ops(tx, run, source, primary, origin, cell, say=say, said=said)
     return True
 
 

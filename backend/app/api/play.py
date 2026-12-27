@@ -49,7 +49,7 @@ from app.play.testplay import DebugIn, PlayStore, create_test
 from app.services.lan import is_lan, local_interfaces, qr_svg
 from app.store.db import Store
 from app.store.errors import Conflict, NotFound, StoreError
-from app.store.playthroughs import PlayCommand, StaleRevision, audience_for, visible_log
+from app.store.playthroughs import PlayCommand, StaleRevision, audience_for
 
 
 class LobbyIn(BaseModel):
@@ -182,7 +182,7 @@ class PlayService:
             aud = audience_for(actor, who.lan, info["mode"], info["test"], st)
             if who.kind == "display":
                 aud = type(aud)("public")
-            res = dict(res, log=visible_log(log, aud))
+            res = dict(res, log=self.plays.read_log(log, st, self.plays.version_of(pid), aud, live=not res.get("replayed")))
         return res
 
     def lobby_changed(self, pid: str) -> None:

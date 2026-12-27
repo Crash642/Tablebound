@@ -65,6 +65,20 @@ def _st(tx: "Tx") -> dict[str, Any]:
     return st
 
 
+def option_alias(options: list[dict[str, Any]], option_id: str) -> str:
+    """What a player's screen calls an answer: its place in the open list («~2»). The author's own names of the answers
+    («win», «bad») would give a riddle away to whoever looks into the data of the page."""
+    return option_id if option_id == MORE else f"~{next(i for i, o in enumerate(options, 1) if o['id'] == option_id)}"
+
+
+def _named(session: dict[str, Any], option_id: str) -> str:
+    """The author's name of an answer given by its place in the list now open (``option_alias``)."""
+    shown = session["render"].get("options", [])
+    if option_id[:1] == "~" and option_id[1:].isdigit() and 0 < int(option_id[1:]) <= len(shown):
+        return str(shown[int(option_id[1:]) - 1]["id"])
+    return option_id
+
+
 def _grant_key(session: dict[str, Any], option_id: str) -> str:
     return f"{session['npc']}|{session['dialogue']}|{option_id}"
 
@@ -234,6 +248,7 @@ def _go_on(tx: "Tx", session: dict[str, Any]) -> None:
     session["node"] = _start_node(tx, _ddef(tx, session["dialogue"]), tx.pt.characters[session["hero"]], session["private"])
     _render(tx, session)
     session["render"]["audio"] = None
+    session["again"] = True
     tx.log("dialogue_node", _aud(session), session=session["id"], node=session["node"], again=True)
 
 
@@ -242,6 +257,7 @@ def _render(tx: "Tx", session: dict[str, Any]) -> None:
     node = next(n for n in d.nodes if n.id == session["node"])
     if node.id not in session.setdefault("heard", []):
         session["heard"].append(node.id)
+    session["play"], session["again"] = tx.play_id(), False      # this line, this time (a voice sounds once for it)
     hero = tx.pt.characters[session["hero"]]
     t = tx.pt.turn
 
@@ -384,6 +400,7 @@ def _h_choose(tx: "Tx", cmd: DialogueChooseCmd) -> None:
     session = _st(tx)["active"]
     if session is None or session["id"] != cmd.session or session["step"] != cmd.step or session["awaiting_check"]:
         raise EngineReject("stale_choice", "that choice is no longer open")
+    cmd = cmd.model_copy(update={"option": _named(session, cmd.option)})
     if cmd.option == MORE:
         if not any(o["id"] == MORE for o in session["render"].get("options", [])):
             raise EngineReject("unknown_option", "no such answer")
@@ -463,7 +480,7 @@ def _grant(tx: "Tx", session: dict[str, Any], opt: DialogueOption, hero: Charact
     if key in st["granted"] or _option_done(tx, session, opt):
         tx.log("dialogue_already_done", _aud(session), session=session["id"], option=opt.id, hero=hero.id)
         return
-    if safe_apply(tx, list(opt.ops), hero, hero, origin):
+    if safe_apply(tx, list(opt.ops), hero, hero, origin, say=f"o:{session['dialogue']}#{session['node']}/{opt.id}"):
         st["granted"].append(key)
 
 
@@ -482,7 +499,8 @@ def _check_cont(tx: "Tx", pc: PendingCheck, success: bool, faces: list[int], tot
         else:
             _st(tx)["tried"].append(f"{_grant_key(session, opt.id)}|{hero.id}")
             if opt.fail_ops:
-                safe_apply(tx, list(opt.fail_ops), hero, hero, f"dialogue:{d.id}:{opt.id}:fail")
+                safe_apply(tx, list(opt.fail_ops), hero, hero, f"dialogue:{d.id}:{opt.id}:fail",
+                           say=f"o:{d.id}#{node.id}/{opt.id}!")
         tx.emit("dialogue_choice", dialogue=d.id, option=opt.id, hero=hero.id, node=node.id, success=success)
         tx.request_end_turn(hero.id)      # the check has spent the turn before the next node is drawn (U1: no second act)
         if _st(tx)["active"] is session:

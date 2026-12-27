@@ -36,6 +36,7 @@ from app.game.catalog import (
     OpStartQuest, WeaponDef,
 )
 from app.game.rules import STATS
+from app.game.stage import line_key
 from app.game.state import Character, EngineReject, StatusInst
 
 if TYPE_CHECKING:
@@ -379,15 +380,23 @@ def _targets(tx: "Tx", target_kind: str, source: Character | None, primary: Char
 
 
 def apply_ops(tx: "Tx", ops: list[Any], source: Character | None, primary: Character | None,
-              origin: str, cell: tuple[int, int] | None = None) -> None:
+              origin: str, cell: tuple[int, int] | None = None, *, say: str | None = None,
+              said: int | None = None) -> None:
     """Execute typed ops in order. Unsupported ops/targets reject the whole command (never a fake success).
 
     F03: every ``remove_item`` of the list is checked first; when they cannot all be covered nothing runs and the
-    command is refused (world systems preflight the same check and skip the list instead)."""
+    command is refused (world systems preflight the same check and skip the list instead).
+
+    ``say``: where these ops stand in the campaign (``app.game.stage``: «t:scene/trigger», …) — every narration among
+    them carries its own name to the reader, so the same words said elsewhere are another line. ``said``: these are only
+    a part of the list, and so many of its narrations stand before them (the caller has named the moment itself)."""
     removals, missing = plan_removals(tx, ops, source)
     if missing is not None:
         raise EngineReject("missing_item", "the items to hand over are not carried")
     pending_removals = iter(removals)
+    if say is not None and ops and said is None:
+        tx.moment(say)
+    said = said or 0
     for op in ops:
         handler = tx.ctx.hooks.op_handlers.get(op.op)
         if handler is not None:
@@ -447,14 +456,17 @@ def apply_ops(tx: "Tx", ops: list[Any], source: Character | None, primary: Chara
             tx.log("quest_started", "gm", quest=op.quest)
             tx.emit("quest_started", quest=op.quest)
         elif isinstance(op, OpNarrate):
+            ref = f"{say}#{said}" if say is not None else None
+            said += 1
             if tx.pt.campaign_id == "witches_spoon" and not tx._private and op.text_id.startswith("sp."):
                 from app.game.narrative import queue_line
-                queue_line(tx, op.text_id, op.audio)
+                queue_line(tx, op.text_id, op.audio, ref)
                 tx.emit("narrate", text_id=op.text_id)
                 continue
             tx.log("narrate", "all", text_id=op.text_id,
                    text=tx.ctx.version.campaign.texts.get(op.text_id, ""),     # D23: readable in the chronicle
-                   **({"audio": op.audio} if op.audio else {}))               # U10: its voice-over
+                   **({"audio": op.audio} if op.audio else {}),               # U10: its voice-over
+                   **({"key": line_key(tx.pt.campaign_id, ref), "play": tx.play_id()} if ref else {}))
             tx.emit("narrate", text_id=op.text_id)
         elif isinstance(op, OpRevealArea):
             tx.reveal_area(op.area)

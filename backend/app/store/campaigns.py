@@ -11,7 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-from typing import Any
+from typing import Any, Iterable
 
 from pydantic import ValidationError
 from sqlalchemy import func, select
@@ -19,6 +19,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.game import rules as rules_mod
+from app.game import stage
 from app.game.catalog import normalize_name
 from app.game.world import Campaign, CampaignVersion, MapDef
 from app.store.db import (
@@ -53,7 +54,7 @@ def content_hash(cv: dict) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def public_card(cv: dict, created_at: str) -> dict:
+def public_card(cv: dict, created_at: str, have: Iterable[str] | None = None) -> dict:
     """Launch-menu card: only the public opening, never scenes/quests/events/texts."""
     c = cv["campaign"]
     party = c.get("party") or {}
@@ -65,16 +66,18 @@ def public_card(cv: dict, created_at: str) -> dict:
             "death_modes": list(party.get("death_modes") or ["permadeath", "lenient"]),
             "kind": c.get("kind"), "setting": c.get("setting"), "published_at": created_at,
             # §12: the voice-over the campaign ships — the launch form offers «озвучка» only when there is some
-            "voice": voice_coverage(c)}
+            "voice": voice_coverage(cv, have)}
 
 
-def voice_coverage(c: dict) -> dict:
-    """How many narrative points carry a voice-over file, of all of them (public numbers, no content)."""
-    pts = [p for s in c.get("scenes") or [] for p in s.get("narrative") or []]
-    if c.get("id") == "witches_spoon":
-        pts.extend(op for s in c["scenes"] for t in s.get("triggers", []) for op in t.get("ops", [])
-                   if op.get("op") == "narrate" and op.get("text_id", "").startswith("sp.c"))
-    return {"voiced": sum(1 for p in pts if p.get("audio")), "points": len(pts)}
+def voice_coverage(cv: dict, have: Iterable[str] | None = None) -> dict:
+    """How much of the narration carries a voice-over (public numbers, no content): {voiced, points, state: none |
+    partial | full}. ``have``: the recordings the store really holds. A campaign told by its script (``app.game.stage``)
+    counts every place a line is spoken in, the others their narrative points, as before."""
+    if stage.told(cv):
+        return stage.coverage(cv, have)
+    pts = [p for s in cv["campaign"].get("scenes") or [] for p in s.get("narrative") or []]
+    n = sum(1 for p in pts if p.get("audio"))
+    return {"voiced": n, "points": len(pts), "state": "none" if not n else "full" if n == len(pts) else "partial"}
 
 
 class Campaigns:
@@ -390,12 +393,16 @@ class Campaigns:
             if "witches_spoon" in latest and "witches_spoon" not in hidden:
                 hidden.add("witches")
             ills = media.illustration_ids(self.store)
+            have = media.available_ids(self.store)
             out = []
             for cid, v in sorted(latest.items()):
                 if cid in hidden:            # an old built-in: its versions stay for saves, no new games
                     continue
                 r = db.get(CampaignVersionRow, (cid, v))
                 card = json.loads(r.card_json)
+                body = json.loads(r.data_json)
+                if stage.told(body):         # the recordings may have come (or gone) since the edition was published
+                    card["voice"] = voice_coverage(body, have)
                 plays = db.scalars(select(PlaythroughRow).where(PlaythroughRow.campaign_id == cid,
                                                                 PlaythroughRow.test == 0)).all()
                 outcomes = [json.loads(p.state_json).get("outcome") for p in plays]
@@ -411,7 +418,7 @@ class Campaigns:
                 card["versions"] = v
                 # 0.3.2: the launch card's picture by the same rule as the D0 book (the campaign's explicit
                 # illustration, never a map background); None = the client's own decorative cover
-                card["cover"] = media.menu_picture(None, json.loads(r.data_json), ills) if ills else None
+                card["cover"] = media.menu_picture(None, body, ills) if ills else None
                 out.append(card)
             return out
 

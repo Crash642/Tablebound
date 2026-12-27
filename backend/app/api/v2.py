@@ -28,7 +28,7 @@ from app.store.db import Store
 from app.store.errors import Invalid, StoreError
 from app.store.library import Library
 from app.store.maps import Maps
-from app.store.playthroughs import Actor, PlayCommand, Playthroughs, StaleRevision, audience_for, visible_log
+from app.store.playthroughs import Actor, PlayCommand, Playthroughs, StaleRevision, audience_for
 from app.store.transfer import MAX_PACKAGE_BYTES, Exporter, Importer
 
 
@@ -501,7 +501,8 @@ def build_router(store: Store, principal: Callable[[Request], Any], *,
             raise
         if res.get("log"):
             _, state = plays.load(pid)
-            res = dict(res, log=visible_log(res["log"], audience_for(actor, lan, info["mode"], info["test"], state)))
+            res = dict(res, log=plays.read_log(res["log"], state, plays.version_of(pid), live=not res.get("replayed"),
+                                               aud=audience_for(actor, lan, info["mode"], info["test"], state)))
         return res
 
     @ep("post", "/playthroughs/{pid}/save-and-finish")

@@ -109,6 +109,29 @@ export interface SceneView {
   ambience?: import('./Atmosphere').Ambience[];
   /** night task §3: the map's look from its geometry — theme from the tags, walls only where explored */
   terrain?: { theme: string; walls: string[] } | null;
+  /** which looks of the scene hold right now, in the order they are laid over each other (a state, never an event) */
+  look?: string[];
+  /** the dress of those looks, already cut down to what this viewer sees; none when the campaign ships no stage.json */
+  stage?: StageView;
+}
+
+/** One sound or effect of a moment. `at` is a figure or an object of this very view, `x`/`y` its cell. */
+export interface StageCue { id: string; sound?: string; fx?: string; at?: string; x?: number; y?: number; delay_ms: number; volume: number; params?: Record<string, unknown> }
+export interface StagePiece { id: string; art: string; at?: string; x?: number; y?: number; cells?: [number, number][]; params?: Record<string, unknown> }
+export interface StageView {
+  light?: string; fade_ms?: number; music?: string; bed?: string; image?: string;
+  params?: Record<string, unknown>;
+  pieces?: StagePiece[];
+  /** what a blow looks and sounds like here; when it happens is said by the log line `check` with kind `attack` */
+  events?: Partial<Record<'hit' | 'miss' | 'crit' | 'down', StageCue[]>>;
+}
+/** A spoken line. `key` names the line, `play` this very telling of it: remember `play`, not the text or the key. */
+export interface SpokenLine {
+  key?: string | null;
+  play?: string | null;
+  cues?: StageCue[];
+  /** GM only: the author's address of the line */
+  ref?: string | null;
 }
 
 export interface Pending { check: string; hero: string; kind: string; stat: string; target: number; modifier: number; dice: string; subject_name?: string | null }
@@ -117,7 +140,7 @@ export interface MyPending { check: string; kind: string; stat: string; target: 
   ones_fail?: boolean }
 
 /** public/hero: {kind,id,awaiting,text?,text_id?,by?,to_scene_name?}; gm: the full pause incl. `data`. */
-export interface PauseView {
+export interface PauseView extends SpokenLine {
   kind: string;
   id: string;
   awaiting: string[];
@@ -187,6 +210,7 @@ export interface QuestView {
 }
 
 /** `batch` (this client only, useGame): the delivery the entry came with — what one answer of the server told together */
+/** `narrate` lines carry a SpokenLine in `data`; `cue` is a moment without words: {key, play, cues}, live only. */
 export interface LogEntry { seq: number; kind: string; audience?: string; data: Record<string, unknown>; batch?: number }
 /** D23: a saved chronicle line — kept with the playthrough, filtered per viewer by the server. */
 export interface ChronicleEntry extends LogEntry { round: number; scene: string | null }
@@ -198,7 +222,7 @@ export interface DialogueOptionView { id: string; text: string; available?: bool
   /** U1: the server's own answer «go on here»: back to what else this hero can do in the same window */
   more?: boolean }
 /** world.dialogue (app.game.world_systems.world_view_fragments). */
-export interface DialogueView {
+export interface DialogueView extends SpokenLine {
   session: string;
   step: string | number;
   npc: string;
@@ -209,12 +233,14 @@ export interface DialogueView {
   text?: string | null;
   /** U10: the NPC line's voice-over (games without a GM, on the computer) */
   audio?: string | null;
+  /** the talk came back to a line already told: it is shown, but neither spoken nor played again */
+  again?: boolean;
   /** U1: the turn is spent and something here is still open — for the next opportunity */
   later?: boolean;
   options: DialogueOptionView[];
 }
 
-export interface NarrativeView { point: string; text_id?: string | null; text: string; audio?: string | null; awaiting: string[] }
+export interface NarrativeView extends SpokenLine { point: string; text_id?: string | null; text: string; audio?: string | null; awaiting: string[] }
 
 /** hero view: own challenges only; gm view: full records. */
 export interface ChallengeView {

@@ -196,11 +196,13 @@ def _complete(tx: "Tx", qid: str, hero: str | None) -> None:
         if d is not None and d.rewards and not q["rewarded"]:
             rcv = _receiver(tx, q, hero)
             paid = list(d.rewards)
-            if not safe_apply(tx, paid, rcv, rcv, f"quest:{qid}", None, allow_end_turn=False):
+            if not safe_apply(tx, paid, rcv, rcv, f"quest:{qid}", None, allow_end_turn=False, say=f"q:{qid}"):
                 # one part that cannot run here (an area of another scene, no room for a helper) must not take the rest of
                 # the reward with it for good: the quest is done and is never paid again, the key of the next door included
-                paid = [op for op in d.rewards
-                        if safe_apply(tx, [op], rcv, rcv, f"quest:{qid}", None, allow_end_turn=False)]
+                tx.moment(f"q:{qid}")
+                paid = [op for i, op in enumerate(d.rewards)
+                        if safe_apply(tx, [op], rcv, rcv, f"quest:{qid}", None, allow_end_turn=False, say=f"q:{qid}",
+                                      said=sum(o.op == "narrate" for o in d.rewards[:i]))]
             if paid:
                 q["rewarded"] = True
                 # S4: how many things were given (their names are in the receiving hero's own journal, like any gain)

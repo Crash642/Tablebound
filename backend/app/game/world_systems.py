@@ -52,6 +52,8 @@ def world_view_fragments(state: Playthrough, role: Literal["public", "hero", "gm
             r = s.get("render") or {}
             opts = [o for o in r.get("options", [])
                     if not o.get("secret") or gm or (own and o.get("secret_for") == hero_id)]
+            if not gm and state.campaign_id == "witches_spoon":       # the script's own names tell the right answer
+                opts = [{**o, "id": dialogue.option_alias(r["options"], o["id"])} for o in opts]
             if not gm:
                 opts = [{k: v for k, v in o.items() if k != "secret_for"} for o in opts]
             out["dialogue"] = {"session": s["id"], "step": s["step"], "npc": s["npc"], "hero": s["hero"],

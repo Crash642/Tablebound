@@ -102,7 +102,7 @@ def fire(tx: "Tx", t: Trigger, hero: Character | None, anchor: tuple[int, int] |
     fired[key] = int(fired.get(key, 0)) + 1
     _firing(tx).add(key)
     try:
-        ok = safe_apply(tx, list(t.ops), hero, hero, f"trigger:{t.id}", cell)
+        ok = safe_apply(tx, list(t.ops), hero, hero, f"trigger:{t.id}", cell, say=f"t:{tx.pt.scene}/{t.id}")
     finally:
         _firing(tx).discard(key)
     if not ok:

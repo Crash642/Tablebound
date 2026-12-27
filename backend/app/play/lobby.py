@@ -25,6 +25,7 @@ from sqlalchemy import select, update
 
 from app.play.db import DeviceRow, InviteRow, LobbyRow, SeatRow
 from app.play.principal import PlayPrincipal
+from app.store import media
 from app.store.db import Store, utcnow
 from app.store.campaigns import voice_coverage
 from app.store.errors import Conflict, Invalid, NotFound, StoreError
@@ -618,7 +619,7 @@ class Lobby:
         camp = cv.get("campaign") or {}
         return {"playthrough_id": pid, "mode": info["mode"], "status": status, "revision": rev,
                 "campaign": {"id": info["campaign_id"], "version": info["campaign_version"], "name": camp.get("name"),
-                             "voice": voice_coverage(camp)},
+                             "voice": voice_coverage(cv, media.available_ids(self.store))},
                 "settings": settings,
                 "party": {"min_heroes": party["min_heroes"], "max_heroes": party["max_heroes"],
                           "death_modes": party["death_modes"], "class_limits": party["class_limits"],

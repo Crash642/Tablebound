@@ -48,7 +48,7 @@ from typing import Any, Callable
 
 from app.play.principal import PlayPrincipal
 from app.play.table import board_for, table_block
-from app.store.playthroughs import Audience, Playthroughs, audience_for, visible_log
+from app.store.playthroughs import Audience, Playthroughs, audience_for
 
 PROTOCOL = "play-1"
 
@@ -140,7 +140,7 @@ def render(plays: Playthroughs, who: PlayPrincipal, info: dict, state: dict, ver
     view = dict(view, display=_display(plays))     # D19/D22: the computer's shared display settings
     view = dict(view, table=table_block(plays, info["id"], state))   # D2: figures + placement (public, no secrets)
     return {"type": "view", "revision": info["revision"], "status": info["status"], "view": view,
-            "log": visible_log(log or [], aud)}
+            "log": plays.read_log(log or [], state, version, aud, view)}
 
 
 @dataclass(eq=False)
@@ -230,12 +230,12 @@ class PlayHub:
 
     # ------------------------------------------------------------------ push (any thread)
     def _logged(self, c: PConn, info: dict, state: dict, msg: dict, legacy: list[dict] | None,
-                windows: dict[int, tuple[list[dict], bool]]) -> dict:
+                windows: dict[int, tuple[list[dict], bool]], version: dict, live: bool = True) -> dict:
         """The view message for this socket with its log: the visible entries after its cursor up to the state's
         counter (the cursor moves). A state without a counter (a test reducer) keeps the committing command's log."""
         upto = state.get("log_seq") if isinstance(state, dict) else None
         if not isinstance(upto, int):
-            return dict(msg, log=visible_log(legacy or [], audience_of(c.who, info, state)))
+            return dict(msg, log=self.plays.read_log(legacy or [], state, version, audience_of(c.who, info, state), msg["view"], live))
         extra: dict[str, Any] = {}
         cur = c.log_cursor
         if cur is None:
@@ -249,7 +249,8 @@ class PlayHub:
         if not complete:
             extra["log_gap"] = True
         c.log_cursor = upto
-        return dict(msg, log=visible_log(entries, audience_of(c.who, info, state)), log_seq=upto, **extra)
+        return dict(msg, log=self.plays.read_log(entries, state, version, audience_of(c.who, info, state), msg["view"], live),
+                    log_seq=upto, **extra)
 
     def resync(self, c: PConn, since: int | None = None) -> dict | None:
         """The connection's current view (connect, ``resync``, the revision watcher): the state with the log the
@@ -263,7 +264,8 @@ class PlayHub:
                 return None               # a newer state was pushed meanwhile: an older one never follows it
             if since is not None and c.log_cursor is None and since >= 0:
                 c.log_cursor = since
-            msg = self._logged(c, info, state, render(self.plays, c.who, info, state, version), None, {})
+            # a socket that connects now (again) reads what it missed; what sounded meanwhile stays unheard
+            msg = self._logged(c, info, state, render(self.plays, c.who, info, state, version), None, {}, version, live=c.ready)
             c.last_revision = max(c.last_revision, info["revision"])
             c.ready = True
             c.push(msg)
@@ -291,7 +293,7 @@ class PlayHub:
                 if view is None:
                     view = cache[key] = render(self.plays, c.who, info, state, version)
                 c.last_revision = max(c.last_revision, info["revision"])
-                c.push(self._logged(c, info, state, view, log, windows))
+                c.push(self._logged(c, info, state, view, log, windows, version))
 
     def publish_all(self) -> None:
         """The computer's shared settings changed (display, language): every open game view is sent again."""

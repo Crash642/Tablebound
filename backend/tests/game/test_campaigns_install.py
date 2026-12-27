@@ -87,6 +87,7 @@ def test_shipped_media_installs_and_every_voice_speaks_the_current_text(tmp_path
     import hashlib
     import json
 
+    from app.game import stage
     from app.store.campaigns import voice_coverage
     from app.store.media import list_media
 
@@ -102,9 +103,16 @@ def test_shipped_media_installs_and_every_voice_speaks_the_current_text(tmp_path
             rec = idx[p["audio"]]
             assert rec["text_sha"] == hashlib.sha256(camp["texts"][p["text_id"]].encode()).hexdigest(), (sid, p["id"])
             assert (b.path / "media" / rec["file"]).read_bytes()[:4] == b"OggS"
-    cov = voice_coverage(camp)
+    edition = stage.read_edition(b.path)
+    cov = voice_coverage(edition, set(idx))
     voiced_points = {p["audio"] for _, p in points if p.get("audio")}
-    assert cov["points"] == len(points) and cov["voiced"] == sum(bool(p.get("audio")) for _, p in points) > 0
+    if stage.told(edition):
+        # every place a line is spoken in counts, dialogues and choices included, and a missing file does not
+        said = [x for x in stage.lines(edition).values() if x.text.strip()]
+        assert len(points) < cov["points"] <= len(said) and cov["state"] == "partial"
+        assert cov["voiced"] == sum(bool(x.audio) for x in said) and voice_coverage(edition, set())["state"] == "none"
+    else:
+        assert cov["points"] == len(points) and cov["voiced"] == sum(bool(p.get("audio")) for _, p in points) > 0
     # U10: the dialogue lines and the triggers' narration of a game without a GM — same rule, each bound file speaks
     # exactly the text it is bound to, and nothing in the index is left unbound
     defs = json.loads((b.path / "defs.json").read_text(encoding="utf-8"))["definitions"]

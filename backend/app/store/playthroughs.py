@@ -33,6 +33,7 @@ from app.store.db import (
     CampaignVersionRow, PlaythroughCommandRow, PlaythroughRow, PlaythroughSaveRow, Store, utcnow,
 )
 from app.game import engine as game_engine
+from app.game import stage
 from app.game import views as game_views
 from app.game.dice import new_seed
 from app.game.state import Playthrough
@@ -157,14 +158,15 @@ def audience_for(actor: Actor, lan: bool, mode: str, test: bool, state: dict) ->
     return Audience("heroes", heroes) if heroes else Audience("public")
 
 
+def _viewers(audience: Audience) -> list[str]:
+    if audience.kind == "gm":
+        return ["gm"]
+    return [f"hero:{h}" for h in audience.heroes] if audience.heroes else ["public"]
+
+
 def visible_log(log: list[dict], audience: Audience) -> list[dict]:
     from app.game.engine import log_visible_any
-    if audience.kind == "gm":
-        viewers = ["gm"]
-    elif audience.heroes:
-        viewers = [f"hero:{h}" for h in audience.heroes]
-    else:
-        viewers = ["public"]
+    viewers = _viewers(audience)
     return [e for e in log if log_visible_any((e or {}).get("audience", "all"), viewers)]
 
 
@@ -232,7 +234,8 @@ class EngineAdapter:
         return engine_actor("player", frozenset(controlled_heroes(state, actor.device_id)))
 
     def reduce(self, state: dict, cmd: "PlayCommand", actor: Actor, ctx: PlayCtx) -> Reduced:
-        ectx = self._context(ctx.version).as_actor(self.engine_actor(actor, ctx.mode, ctx.test, state, cmd.payload))
+        ectx = self._context(ctx.version).as_actor(self.engine_actor(actor, ctx.mode, ctx.test, state, cmd.payload),
+                                                   hashlib.sha256(f"{ctx.playthrough_id}/{ctx.command_id}".encode()).hexdigest()[:8])
         out = game_engine.apply(Playthrough.model_validate(state), {"type": cmd.type, **cmd.payload}, ectx)
         if out.rejection is not None:
             return Reduced(rejected=(out.rejection.code, out.rejection.message))
@@ -321,6 +324,7 @@ class Playthroughs:
         in `assets` and its file on disk. Any other id is dropped, so a client never requests a missing file."""
         from app.store import media
         view = self.viewer(state, version, aud)
+        stage.dress(view, state, version, {"gm": "gm", "heroes": "hero"}.get(aud.kind, "public"), media.available_ids(self.store))
         names = view.get("names")
         if isinstance(names, dict):
             have = media.available_ids(self.store)
@@ -330,6 +334,18 @@ class Playthroughs:
                 if isinstance(entry, dict) and entry.get("icon") and entry["icon"] not in have:
                     entry["icon"] = None
         return view
+
+    def read_log(self, log: list[dict], state: dict, version: dict, aud: Audience, view: dict | None = None,
+                 live: bool = True) -> list[dict]:
+        """The log as this audience may read it, with the sounds and effects bound to its moments (``app.game.stage``).
+        ``live``: False for whoever connects now or asks again about an old command — the past is not played."""
+        from app.store import media
+        out = visible_log(log, aud)
+        if not stage.told(version):
+            return out
+        if view is None:
+            view = self.role_view(state, version, aud) if live and stage.sounds(log, version) else {}
+        return stage.dress_log(out, log, view, state, version, _viewers(aud), media.available_ids(self.store), live)
 
     # ------------------------------------------------------------------ helpers
     def _row(self, db: Session, pid: str) -> PlaythroughRow:

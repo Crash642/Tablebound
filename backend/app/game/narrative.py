@@ -36,6 +36,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from pydantic import Field
 
 from app.game.engine import Cmd
+from app.game.stage import line_key
 from app.game.state import Character, EngineReject, Pause
 from app.game.world import NarrativePoint
 from app.game.world_ops import in_rects, living_heroes, require_host_or_gm, wstate
@@ -80,11 +81,12 @@ def _awaiting(tx: "Tx") -> list[str]:
     return living
 
 
-def queue_line(tx: "Tx", text_id: str, audio: str | None) -> None:
-    """Queue a selected scripted line using the ordinary narrative acknowledgements."""
+def queue_line(tx: "Tx", text_id: str, audio: str | None, ref: str | None = None) -> None:
+    """Queue a selected scripted line using the ordinary narrative acknowledgements. A line is where it is said
+    (``ref``), not its words: two places with the same words wait side by side, each with its own voice."""
     st = _st(tx)
-    key = f"{tx.pt.scene}:{text_id}"
-    st.setdefault("lines", {})[key] = audio
+    key = f"{tx.pt.scene}:{ref or text_id}"
+    st.setdefault("lines", {})[key] = {"text_id": text_id, "audio": audio, "ref": ref} if ref else audio
     _activate(tx, key)
 
 
@@ -92,7 +94,10 @@ def _point(tx: "Tx", key: str) -> NarrativePoint | None:
     scene, pid = key.split(":", 1)
     lines = _st(tx).get("lines", {})
     if key in lines:
-        return NarrativePoint(id=pid, text_id=pid, audio=lines[key])
+        x = lines[key]
+        if isinstance(x, dict):
+            return NarrativePoint(id=x["text_id"], text_id=x["text_id"], audio=x["audio"])
+        return NarrativePoint(id=pid, text_id=pid, audio=x)       # a save of a build that knew only the words
     return next((p for p in tx.ctx.scene_def(scene).narrative if p.id == pid), None)
 
 
@@ -102,10 +107,18 @@ def _open(tx: "Tx", key: str) -> None:
         return
     scene = key.split(":", 1)[0]
     text = tx.ctx.version.campaign.texts.get(p.text_id, "")
+    lines = _st(tx).get("lines", {})
+    if key in lines:            # a scripted line knows where it is said (None: queued by an older build)
+        ref = lines[key]["ref"] if isinstance(lines[key], dict) else None
+    else:
+        ref = f"p:{scene}/{p.id}"
+    play = tx.play_id()
     tx.pt.pause = Pause(kind="narrative", id=p.id, awaiting=_awaiting(tx),
-                        data={"key": key, "scene": scene, "text_id": p.text_id, "text": text, "audio": p.audio})
+                        data={"key": key, "scene": scene, "text_id": p.text_id, "text": text, "audio": p.audio,
+                              "ref": ref, "play": play})
     tx.log("narrative", "all", point=p.id, scene=scene, text_id=p.text_id, audio=p.audio,
-           awaiting=list(tx.pt.pause.awaiting), text=text)       # D23: the chronicle shows the words, not an id
+           awaiting=list(tx.pt.pause.awaiting), text=text,       # D23: the chronicle shows the words, not an id
+           **({"key": line_key(tx.pt.campaign_id, ref), "play": play} if ref else {}))
 
 
 def _activate(tx: "Tx", key: str) -> None:

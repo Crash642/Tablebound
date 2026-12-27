@@ -10,7 +10,7 @@
  *     rules/dice/death/party for the whole session. Physical figures are placed only after the real map opens.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { v2, type LaunchItem } from '../api/v2';
+import { v2, voiceState, type LaunchItem, type VoiceCoverage } from '../api/v2';
 import { MainMenu } from '../app/MainMenu';
 import { Modal } from '../app/menu/Modal';
 import { navigate } from '../app/router';
@@ -62,7 +62,7 @@ function Param({ title, children, wide, testId }: { title: string; children: Rea
 
 function ParamsModal({ name, launch, initial, min, max, deathModes, allowedModes, controlFixed, voice, busy, err, onBack, onSubmit }: {
   name: string; launch: LaunchMode; initial: Step1Values; min: number; max: number; deathModes: string[]; allowedModes?: string[];
-  voice?: { voiced: number; points: number };
+  voice?: VoiceCoverage;
   controlFixed: boolean; busy: boolean; err: string | null; onBack: () => void; onSubmit: (v: Step1Values) => void;
 }) {
   const t = useT();
@@ -148,7 +148,8 @@ function ParamsModal({ name, launch, initial, min, max, deathModes, allowedModes
                 { v: 'voice', label: t('lobby.voice.on'), testId: 'lobby-voice-on', disabled: !voice?.voiced, title: voice?.voiced ? undefined : t('lobby.voice.none') },
                 { v: 'text', label: t('lobby.voice.text'), testId: 'lobby-voice-text' },
               ]} />
-              <p data-testid="lobby-voice-note">{voice?.voiced ? t('lobby.voice.some', { n: voice.voiced, m: voice.points }) : t('lobby.voice.none')}</p>
+              <p data-testid="lobby-voice-note" data-state={voiceState(voice)}>{t(`lobby.voice.${voiceState(voice)}`, { n: voice?.voiced ?? 0, m: voice?.points ?? 0 })}</p>
+              {voice?.fixture && <p className="tb-hint" data-testid="lobby-voice-fixture">{t('lobby.voice.fixture')}</p>}
             </Param>
           )}
           <Param title={t('lobby.field')} testId="param-field" wide={!noGm}>

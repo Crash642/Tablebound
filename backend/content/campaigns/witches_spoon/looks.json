@@ -1,0 +1,508 @@
+{
+ "schema": "tablebound.looks/1",
+ "campaign": "witches_spoon",
+ "text_only": [
+  "d:sp.dlg.b.box#empty",
+  "d:sp.dlg.b.model#open",
+  "d:sp.dlg.b.model#p",
+  "d:sp.dlg.b.model#pc",
+  "d:sp.dlg.b.model#pcd",
+  "d:sp.dlg.b.model#pcds",
+  "d:sp.dlg.b.model#pcdz",
+  "d:sp.dlg.b.model#pcs",
+  "d:sp.dlg.b.model#pcsd",
+  "d:sp.dlg.b.model#pcsz",
+  "d:sp.dlg.b.model#pcz",
+  "d:sp.dlg.b.model#pczd",
+  "d:sp.dlg.b.model#pczs",
+  "d:sp.dlg.b.model#pd",
+  "d:sp.dlg.b.model#pdc",
+  "d:sp.dlg.b.model#pdcs",
+  "d:sp.dlg.b.model#pdcz",
+  "d:sp.dlg.b.model#pds",
+  "d:sp.dlg.b.model#pdsc",
+  "d:sp.dlg.b.model#pdsz",
+  "d:sp.dlg.b.model#pdz",
+  "d:sp.dlg.b.model#pdzc",
+  "d:sp.dlg.b.model#pdzs",
+  "d:sp.dlg.b.model#ps",
+  "d:sp.dlg.b.model#psc",
+  "d:sp.dlg.b.model#pscd",
+  "d:sp.dlg.b.model#pscz",
+  "d:sp.dlg.b.model#psd",
+  "d:sp.dlg.b.model#psdc",
+  "d:sp.dlg.b.model#psdz",
+  "d:sp.dlg.b.model#psz",
+  "d:sp.dlg.b.model#pszc",
+  "d:sp.dlg.b.model#pszd",
+  "d:sp.dlg.b.model#pz",
+  "d:sp.dlg.b.model#pzc",
+  "d:sp.dlg.b.model#pzcd",
+  "d:sp.dlg.b.model#pzcs",
+  "d:sp.dlg.b.model#pzd",
+  "d:sp.dlg.b.model#pzdc",
+  "d:sp.dlg.b.model#pzds",
+  "d:sp.dlg.b.model#pzs",
+  "d:sp.dlg.b.model#pzsc",
+  "d:sp.dlg.b.model#pzsd",
+  "d:sp.dlg.b.model#shut",
+  "d:sp.dlg.c1.bench#gone",
+  "d:sp.dlg.c1.dance#late",
+  "d:sp.dlg.c1.fed#away",
+  "d:sp.dlg.c1.gil#done",
+  "d:sp.dlg.c1.mate#over",
+  "d:sp.dlg.c1.toast#empty",
+  "d:sp.dlg.c8.gate#clear",
+  "d:sp.dlg.c8.gate#go",
+  "d:sp.dlg.c8.gate#jam",
+  "d:sp.dlg.c8.knot#dead",
+  "d:sp.dlg.c8.knot#done",
+  "d:sp.dlg.c8.pool#over",
+  "d:sp.dlg.g.pot#still",
+  "d:sp.dlg.g.w2#busy",
+  "d:sp.dlg.g.w3#busy",
+  "d:sp.dlg.g.w4#busy",
+  "d:sp.dlg.g.w5#busy",
+  "d:sp.dlg.g.w5#lost",
+  "d:sp.dlg.h.bed#empty",
+  "d:sp.dlg.h.bed#plain",
+  "d:sp.dlg.h.cellar#opened",
+  "d:sp.dlg.h.fed#sleeps",
+  "d:sp.dlg.h.kat#shut",
+  "d:sp.dlg.h.stove#quiet",
+  "d:sp.dlg.m.cat#calm",
+  "d:sp.dlg.m.cat#mourn",
+  "d:sp.dlg.m.fed#calm",
+  "d:sp.dlg.m.lever#go",
+  "d:sp.dlg.m.lever#jam",
+  "d:sp.dlg.m.lever#wet",
+  "d:sp.dlg.m.mom#calm",
+  "d:sp.dlg.s.basin#idle",
+  "d:sp.dlg.s.basin#quiet",
+  "d:sp.dlg.s.basin#rung",
+  "d:sp.dlg.s.braid#done",
+  "d:sp.dlg.s.devil#back",
+  "d:sp.dlg.s.devil#hid",
+  "d:sp.dlg.s.dun#past",
+  "d:sp.dlg.s.dun#pinned",
+  "d:sp.dlg.s.lamp#idle",
+  "d:sp.dlg.s.lamp#stuck",
+  "d:sp.dlg.s.old#empty",
+  "d:sp.dlg.s.para#past",
+  "d:sp.dlg.s.para#pinned",
+  "d:sp.dlg.s.post#empty",
+  "d:sp.dlg.s.roost#empty",
+  "d:sp.dlg.w.camp#bare",
+  "d:sp.dlg.w.cart#empty",
+  "d:sp.dlg.w.hollow#empty",
+  "d:sp.dlg.w.net#empty",
+  "d:sp.dlg.w.owl#play",
+  "d:sp.dlg.w.root#gone",
+  "d:sp.dlg.y.bench#done",
+  "d:sp.dlg.y.bridge#go",
+  "d:sp.dlg.y.bridge#wait",
+  "d:sp.dlg.y.cat#gone",
+  "d:sp.dlg.y.fed#gone",
+  "d:sp.dlg.y.fed#waver"
+ ],
+ "scenes": {
+  "fair": {
+   "map": "sp.map.fair.n33",
+   "geometry": "f342cd91e63a",
+   "looks": [
+    {
+     "id": "evening",
+     "when": {
+      "all": [
+       "evening"
+      ],
+      "none": []
+     }
+    },
+    {
+     "id": "table",
+     "when": {
+      "all": [
+       "seated"
+      ],
+      "none": []
+     }
+    }
+   ],
+   "score": []
+  },
+  "house": {
+   "map": "sp.map.house",
+   "geometry": "350127d5bb18",
+   "looks": [
+    {
+     "id": "night",
+     "when": {
+      "all": [
+       "night"
+      ],
+      "none": []
+     }
+    },
+    {
+     "id": "hatch",
+     "when": {
+      "all": [
+       "hatch"
+      ],
+      "none": []
+     }
+    }
+   ],
+   "score": []
+  },
+  "below": {
+   "map": "sp.map.below.i2.n33",
+   "geometry": "b01940b154e6",
+   "looks": [
+    {
+     "id": "box",
+     "when": {
+      "all": [
+       "boxopen"
+      ],
+      "none": []
+     }
+    },
+    {
+     "id": "model",
+     "when": {
+      "all": [
+       "modeldone"
+      ],
+      "none": []
+     }
+    }
+   ],
+   "score": []
+  },
+  "wood": {
+   "map": "sp.map.wood.i2.n33",
+   "geometry": "ecf021abdd3b",
+   "looks": [
+    {
+     "id": "glow",
+     "when": {
+      "all": [
+       "glow"
+      ],
+      "none": []
+     }
+    },
+    {
+     "id": "hush",
+     "when": {
+      "all": [
+       "voices"
+      ],
+      "none": [
+       "forked"
+      ]
+     }
+    },
+    {
+     "id": "passed",
+     "when": {
+      "all": [
+       "forked"
+      ],
+      "none": []
+     }
+    }
+   ],
+   "score": []
+  },
+  "slope": {
+   "map": "sp.map.slope.n33",
+   "geometry": "aa8b92eea6b8",
+   "looks": [
+    {
+     "id": "lamp_shut",
+     "when": {
+      "all": [
+       "shut"
+      ],
+      "none": []
+     }
+    },
+    {
+     "id": "alarm",
+     "when": {
+      "all": [
+       "alarm"
+      ],
+      "none": [
+       "access"
+      ]
+     }
+    }
+   ],
+   "score": [
+    {
+     "score": "alarm",
+     "when": {
+      "all": [
+       "alarm"
+      ],
+      "none": [
+       "access"
+      ]
+     }
+    },
+    {
+     "score": null,
+     "when": {
+      "all": [],
+      "none": []
+     }
+    }
+   ]
+  },
+  "hill": {
+   "map": "sp.map.hill.i2.n33",
+   "geometry": "51230f48f12f",
+   "looks": [
+    {
+     "id": "ritual",
+     "when": {
+      "all": [
+       "ritual"
+      ],
+      "none": [
+       "resolved"
+      ]
+     }
+    },
+    {
+     "id": "over",
+     "when": {
+      "all": [
+       "resolved"
+      ],
+      "none": []
+     }
+    }
+   ],
+   "score": [
+    {
+     "score": "quiet",
+     "when": {
+      "all": [
+       "resolved"
+      ],
+      "none": []
+     }
+    },
+    {
+     "score": "ritual",
+     "when": {
+      "all": [
+       "ritual"
+      ],
+      "none": []
+     }
+    },
+    {
+     "score": "alarm",
+     "when": {
+      "all": [
+       "alarm"
+      ],
+      "none": [
+       "access"
+      ]
+     }
+    },
+    {
+     "score": null,
+     "when": {
+      "all": [],
+      "none": []
+     }
+    }
+   ]
+  },
+  "court": {
+   "map": "sp.map.court.i1.n33",
+   "geometry": "2f4b5127b3e9",
+   "looks": [
+    {
+     "id": "decided",
+     "when": {
+      "all": [
+       "yardend"
+      ],
+      "none": []
+     }
+    }
+   ],
+   "score": []
+  },
+  "mill": {
+   "map": "sp.map.mill.i1.n33",
+   "geometry": "fb4c08c65810",
+   "looks": [
+    {
+     "id": "drained",
+     "when": {
+      "all": [
+       "drained"
+      ],
+      "none": [
+       "wheel"
+      ]
+     }
+    },
+    {
+     "id": "wheel",
+     "when": {
+      "all": [
+       "wheel"
+      ],
+      "none": [
+       "free"
+      ]
+     }
+    },
+    {
+     "id": "jammed",
+     "when": {
+      "all": [
+       "jammed"
+      ],
+      "none": [
+       "wheel"
+      ]
+     }
+    },
+    {
+     "id": "free",
+     "when": {
+      "all": [
+       "free"
+      ],
+      "none": []
+     }
+    }
+   ],
+   "score": [
+    {
+     "score": "quiet",
+     "when": {
+      "all": [
+       "free"
+      ],
+      "none": []
+     }
+    },
+    {
+     "score": "turning",
+     "when": {
+      "all": [
+       "wheel"
+      ],
+      "none": []
+     }
+    },
+    {
+     "score": null,
+     "when": {
+      "all": [],
+      "none": []
+     }
+    }
+   ]
+  },
+  "dawn": {
+   "map": "sp.map.dawn.n33",
+   "geometry": "426541c972e7",
+   "looks": [
+    {
+     "id": "home",
+     "when": {
+      "all": [],
+      "none": [
+       "ban"
+      ]
+     }
+    },
+    {
+     "id": "road",
+     "when": {
+      "all": [
+       "ban"
+      ],
+      "none": []
+     }
+    }
+   ],
+   "score": [
+    {
+     "score": "road",
+     "when": {
+      "all": [
+       "ban"
+      ],
+      "none": []
+     }
+    },
+    {
+     "score": "home",
+     "when": {
+      "all": [],
+      "none": []
+     }
+    }
+   ]
+  },
+  "late": {
+   "map": "sp.map.dawn.n33",
+   "geometry": "426541c972e7",
+   "looks": [
+    {
+     "id": "road",
+     "when": {
+      "all": [],
+      "none": []
+     }
+    }
+   ],
+   "score": [
+    {
+     "score": "road",
+     "when": {
+      "all": [],
+      "none": []
+     }
+    }
+   ]
+  },
+  "after": {
+   "map": "sp.map.dawn.n33",
+   "geometry": "426541c972e7",
+   "looks": [
+    {
+     "id": "road",
+     "when": {
+      "all": [],
+      "none": []
+     }
+    }
+   ],
+   "score": [
+    {
+     "score": "road",
+     "when": {
+      "all": [],
+      "none": []
+     }
+    }
+   ]
+  }
+ }
+}

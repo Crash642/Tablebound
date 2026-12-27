@@ -8,6 +8,13 @@ import type { Campaign, Definition, Issue, Kind, MapDef } from './types';
 
 export const V2 = '/api/v2';
 
+/** What of a campaign is really voiced: lines with a recording that is there and still speaks their text. An older
+ * server sends no `state`; `fixture` marks a trial set of recordings, which is never counted as the voiceover. */
+export interface VoiceCoverage { voiced: number; points: number; state?: 'none' | 'partial' | 'full'; fixture?: boolean }
+
+export const voiceState = (v?: VoiceCoverage): 'none' | 'partial' | 'full' =>
+  !v?.voiced ? 'none' : v.state ?? (v.voiced >= v.points ? 'full' : 'partial');
+
 export interface LibraryItem {
   id: string;
   version?: number;
@@ -103,8 +110,8 @@ export interface LaunchItem {
   modes?: string[];
   /** D1-07: death rules the campaign allows (public party rules, known before a lobby exists) */
   death_modes?: ('permadeath' | 'lenient')[];
-  /** §12: narrative points with a prepared voice-over, of all of them */
-  voice?: { voiced: number; points: number };
+  /** §12: the voiced lines of the campaign, of all that are spoken in it */
+  voice?: VoiceCoverage;
   published_at?: string;
   completion?: 'completed' | 'in_progress' | 'not_started';
   /** Outcome of this campaign's non-test playthroughs: victory beats defeat beats never_finished. */

@@ -222,6 +222,7 @@ def _apply_with_saves(tx: "Tx", d: EventDef, ops: list[Any], subject: Character 
             for h in _harm_targets(tx, op, subject):
                 affected.setdefault(h.id, h)
     saved: set[str] = set()
+    said = 0
     target = tx.ctx.ruleset.target(d.save.difficulty)
     for hid in [h for h in tx.pt.heroes if h in affected]:
         h = affected[hid]
@@ -234,7 +235,8 @@ def _apply_with_saves(tx: "Tx", d: EventDef, ops: list[Any], subject: Character 
                target=target, success=ok)
     for op in ops:
         if not _harmful(tx, op):
-            fx.apply_ops(tx, [op], subject, subject, origin, cell)
+            fx.apply_ops(tx, [op], subject, subject, origin, cell, say=f"e:{d.id}", said=said)
+            said += op.op == "narrate"
             continue
         for h in _harm_targets(tx, op, subject):
             if h.id not in saved:
@@ -245,7 +247,8 @@ def _fire(tx: "Tx", key: str, ps: dict[str, Any] | None, d: EventDef, subject: C
           boundary: bool) -> bool:
     cell = spawn_anchor(tx, None, subject)
     if d.save is None:
-        if not safe_apply(tx, list(d.ops), subject, subject, f"event:{d.id}", cell, allow_end_turn=not boundary):
+        if not safe_apply(tx, list(d.ops), subject, subject, f"event:{d.id}", cell, allow_end_turn=not boundary,
+                          say=f"e:{d.id}"):
             return False
     else:
         ops = [op for op in d.ops if not boundary or not isinstance(op, OpEndTurn)]
@@ -254,6 +257,7 @@ def _fire(tx: "Tx", key: str, ps: dict[str, Any] | None, d: EventDef, subject: C
             tx.log("world_refused", "gm", origin=f"event:{d.id}", reason=reason)
             return False
         reserve_spawns(tx, ops)
+        tx.moment(f"e:{d.id}")
         _apply_with_saves(tx, d, ops, subject, cell)
     if ps is not None:
         ps["fired"][d.id] = int(ps["fired"].get(d.id, 0)) + 1
