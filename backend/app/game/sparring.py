@@ -129,7 +129,7 @@ def _begin(tx: "Tx") -> None:
     if b is None:
         enc = tx.defn(s["encounter"])
         assert isinstance(enc, EncounterDef)
-        s["foe"] = tx.spawn_encounter(enc, at or tx.pt.characters[a].pos.cell(), "spar")[0]
+        s["foe"] = tx.spawn_encounter(enc, _two_steps_from(tx, a, at) or at or tx.pt.characters[a].pos.cell(), "spar")[0]
         tx.pt.characters[s["foe"]].engaged = True    # nobody «spots» the one they have just shaken hands with
     s["was"] = {}
     for h in fighters(tx.pt):
@@ -176,6 +176,15 @@ def _into_the_ring(tx: "Tx", heroes: list[str], at: tuple[int, int] | None) -> N
             ch.pos = Pos(scene=ch.pos.scene, x=fits[0][0], y=fits[0][1])
             tx.explore_around(ch)
         stands.append(fits[0] if fits else here)
+
+
+def _two_steps_from(tx: "Tx", hero: str, at: tuple[int, int] | None) -> tuple[int, int] | None:
+    """Where the trainer begins: like two heroes, he and his pupil have a step to make before the first blow."""
+    sp, here = tx.space(hero), tx.pt.characters[hero].pos.cell()
+    if sp is None or here is None or at is None:
+        return None
+    way = grid.distances_to(sp, [here])
+    return next((c for c in grid.free_cells_near(sp, at, 24) if way.get(c) == 2), None)
 
 
 def opening(pt: Playthrough) -> bool:

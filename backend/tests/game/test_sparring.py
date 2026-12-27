@@ -7,7 +7,7 @@ from dataclasses import replace
 
 import pytest
 
-from app.game import sparring
+from app.game import grid, sparring
 from app.game.effects import deal_damage
 from app.game.engine import Tx, ability_options, hero_actions, legal_moves
 from app.game.state import StatusInst
@@ -445,3 +445,21 @@ def test_players_throw_their_own_dice():
     g.settle()
     assert n > 2
     well(g)
+
+
+@pytest.mark.parametrize("size", [1, 3])
+@pytest.mark.parametrize("seed", range(3))
+def test_the_trainer_too_begins_two_steps_away(size, seed):
+    """The first turn teaches both things: a step, then a blow."""
+    g = ring(size, seed=seed)
+    challenge(g)
+    while not sparring.state(g.pt)["foe"]:
+        turn(g)
+    g.settle()
+    h, = sparring.fighters(g.pt)
+    foe = g.pt.characters[sparring.state(g.pt)["foe"]]
+    way = grid.distances_to(g._space(), [g.hero(h).pos.cell()])
+    near = [way[c] for c in grid.neighbours(foe.pos.cell(), g._space().adjacency) if c in way]
+    assert min(near) == 1, "one step, and he is within reach"
+    x, y = g.hero(h).pos.cell()
+    assert max(abs(x - foe.pos.x), abs(y - foe.pos.y)) == 2
