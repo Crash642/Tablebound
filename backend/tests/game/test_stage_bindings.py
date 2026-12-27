@@ -299,3 +299,78 @@ def test_the_count_of_the_voices_is_of_lines_that_can_be_heard(edition, staged):
 def test_the_shipped_files_agree_with_the_campaign():
     r = stage.verify(builtin_campaigns.CAMPAIGNS_DIR / CID)
     assert r["ok"], {k: v for k, v in r.items() if k not in ("coverage", "campaign")}
+
+
+# ------------------------------------------------------------------ what cannot be proven stays silent
+
+@pytest.fixture
+def home(tmp_path, monkeypatch):
+    """The campaign's own folder with another index of the recordings: a dict, a broken text or None (lost)."""
+    real = builtin_campaigns.CAMPAIGNS_DIR / CID
+    index = json.loads((real / "media" / "voice_index.json").read_text(encoding="utf-8"))
+
+    def write(kind):
+        at = tmp_path / f"home-{kind}" / CID
+        (at / "media").mkdir(parents=True)
+        for f in ("campaign.json", "looks.json"):
+            (at / f).write_bytes((real / f).read_bytes())
+        body = {"whole": json.dumps(index), "broken": '{"sp.v.', "list": "[]", "lost": None,
+                "holes": json.dumps({k: None for k in index})}[kind]
+        if body is not None:
+            (at / "media" / "voice_index.json").write_text(body, encoding="utf-8")
+        monkeypatch.setattr(builtin_campaigns, "CAMPAIGNS_DIR", at.parent)
+        stage._packs.clear()
+        return stage.pack(CID)
+
+    yield write
+    stage._packs.clear()
+
+
+@pytest.mark.parametrize("kind", ["whole", "lost", "broken", "list", "holes"])
+def test_a_recording_of_the_edition_sounds_only_while_the_index_proves_its_words(edition, home, kind):
+    p, x = home(kind), lines_of(edition)["d:sp.dlg.c1.fed#many"]
+    same, changed, gone = (stage.voice_of(p, y, have) for y, have in (
+        (x, {x.audio}), (x._replace(text=x.text + " Ещё слово."), {x.audio}), (x, set())))
+    assert changed[0] is None and gone[0] is None
+    assert same == ((x.audio, "own") if kind == "whole" else (None, "stale" if kind == "holes" else "unproven"))
+    # a binding of stage.json carries the fingerprint itself and needs no index
+    p.voice[x.ref] = stage.Voice(audio="sp.v.new", sha=stage.sha(x.text))
+    assert stage.voice_of(p, x, {"sp.v.new"}) == ("sp.v.new", "bound")
+
+
+@pytest.mark.parametrize("kind", ["whole", "lost", "broken"])
+def test_a_party_goes_on_as_text_when_the_index_is_lost(version, edition, home, kind):
+    home(kind)
+    x = lines_of(edition)["d:sp.dlg.c1.fed#many"]                   # published with a recording of its own
+    d = drive(version)
+    base = {"key": "k", "scene": "fair", "text_id": "sp.old", "text": x.text, "audio": x.audio}
+    for data in (base | {"ref": x.ref, "play": "n1"}, base):        # opened now, and saved by an older build
+        d.pt.pause.data = data
+        v = told(d.ctx, d.pt, edition, {x.audio})
+        assert v["pause"]["text"] == x.text and v["pause"]["audio"] == (x.audio if kind == "whole" else None)
+    assert stage.coverage(edition, {x.audio})["voiced"] == (1 if kind == "whole" else 0)
+
+
+@pytest.mark.parametrize("scope", ["common", "scene"])
+def test_the_events_of_a_scene_are_checked_like_the_common_ones(edition, tmp_path, scope):
+    folder = builtin_campaigns.CAMPAIGNS_DIR / CID
+    have = json.loads((folder / "media" / "asset_manifest.json").read_text(encoding="utf-8"))["assets"]
+    sound = next(a["id"] for a in have if a["id"].startswith("sp.s."))
+    shape = stage.geometry(stage._scene_map(edition, "fair")[1])
+    spot = next(p["id"] for p in stage._scene_map(edition, "fair")[0]["placements"])
+
+    def check(**cue):
+        ev = {"hit": [{"id": "probe", **cue}]}
+        body = {"events": ev} if scope == "common" else {"scenes": {"fair": {"geometry": shape, "events": ev}}}
+        (tmp_path / "stage.json").write_text(json.dumps({"schema": stage.STAGE_SCHEMA, "campaign": CID, **body}), encoding="utf-8")
+        return stage.verify(folder, tmp_path)
+
+    where = "event hit/probe" if scope == "common" else "scene fair event hit/probe"
+    good = check(sound=sound, at=f"fair/{spot}")
+    assert good["ok"], good
+    bad = check(sound="sp.s.never", at="fair/nowhere")
+    assert not bad["ok"] and bad["missing_assets"] == ["sp.s.never"] and bad["missing_at"] == {"sp.s.never": [where]}
+    assert bad["places"] == [f"{where}: no placement fair/nowhere"]
+    if scope == "scene":                          # a place of another scene is never seen from this one
+        other = next(p["id"] for p in stage._scene_map(edition, "wood")[0]["placements"])
+        assert check(sound=sound, at=f"wood/{other}")["places"] == [f"{where}: wood/{other} is not in this scene"]

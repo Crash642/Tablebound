@@ -234,6 +234,8 @@ def read_pack(campaign: str, folder: Path, shipped: Path | None = None) -> Pack 
     idx = _json((shipped or folder) / "media" / "voice_index.json", problems)
     if isinstance(idx, dict):
         p.index = {k: str(v.get("text_sha")) for k, v in idx.items() if isinstance(v, dict)}
+    elif idx is not None:
+        problems.append("voice_index.json: an object is expected")
     p.fixture = bool(st.get("fixture"))
     for k in sorted(set(st) - {"schema", "campaign", "fixture", "voice", "text_only", "cues", "scenes", "events", "note"}):
         problems.append(f"stage.json: unknown field «{k}»")
@@ -365,8 +367,10 @@ def _unspoken(p: Pack | None, x: Line) -> bool:
 
 
 def voice_of(p: Pack | None, x: Line, have: Iterable[str] | None) -> tuple[str | None, str]:
-    """(asset or None, why): bound | own | stale | missing | text_only | none. A recording sounds only when it says
-    exactly these words and its file is there; a refused one is never replaced by another «just in case»."""
+    """(asset or None, why): bound | own | stale | unproven | missing | text_only | none. A recording sounds only when it
+    says exactly these words and its file is there; a refused one is never replaced by another «just in case». What the
+    edition itself was published with is told by the index of the recordings: without the index (lost, unreadable)
+    nothing says that the words are still the same, and the line stays text."""
     def there(a: str) -> bool:
         return have is None or a in have
 
@@ -376,8 +380,9 @@ def voice_of(p: Pack | None, x: Line, have: Iterable[str] | None) -> tuple[str |
     if b is not None and b.sha == sha(x.text):
         return (b.audio, "bound") if there(b.audio) else (None, "missing")
     if x.audio:
-        proven = p is None or p.index is None or p.index.get(x.audio) in _words(x)
-        if not proven:
+        if p is None or p.index is None:
+            return None, "unproven"
+        if p.index.get(x.audio) not in _words(x):
             return None, "stale"
         return (x.audio, "own") if there(x.audio) else (None, "missing")
     return None, "stale" if b is not None else "none"
@@ -651,11 +656,13 @@ def verify(folder: Path, stage_folder: Path | None = None) -> dict[str, Any]:
     by_ref = {x.ref: x for x in lines(v).values()}
     moments = {r.rsplit("#", 1)[0] for r in by_ref if not r.startswith(("d:", "p:", "a:"))} | set(_moments(v))
     out: dict[str, Any] = {"campaign": cid, "fixture": p.fixture, "problems": list(p.problems), "voice": {}, "unknown": [],
-                           "missing_assets": set(), "geometry": {}, "places": []}
+                           "missing_assets": set(), "missing_at": {}, "geometry": {}, "places": []}
+    if p.index is None and (n := sum(1 for x in by_ref.values() if x.audio)):
+        out["problems"].append(f"voice_index.json: not there, {n} recordings of the campaign itself stay silent")
     for ref, b in p.voice.items():
         x = by_ref.get(ref)
         how = "unknown" if x is None else voice_of(p, x, None)[1]
-        how = "stale" if how == "own" else how
+        how = "stale" if how in ("own", "unproven") else how
         out["voice"].setdefault(how, []).append(ref)
         if b.audio not in have:
             out["missing_assets"].add(b.audio)
@@ -681,15 +688,19 @@ def verify(folder: Path, stage_folder: Path | None = None) -> dict[str, Any]:
             for n, x in d.pieces.items():
                 if x and x.at and (where.get(x.at) or {}).get("ref") != x.ref:
                     out["places"].append(f"{sid}/{n}: {x.at} is {(where.get(x.at) or {}).get('ref')}, not {x.ref}")
-    for ref, cs in [*p.cues.items(), *((f"event {k}", c) for k, c in p.events.items())]:
+    for home, ref, cs in [*((None, r, c) for r, c in p.cues.items()), *((None, f"event {k}", c) for k, c in p.events.items()),
+                          *((sid, f"scene {sid} event {k}", c) for sid, st in p.scenes.items() for k, c in st.events.items())]:
         for c in cs:
             if c.sound and c.sound not in have:
                 out["missing_assets"].add(c.sound)
+                out["missing_at"].setdefault(c.sound, []).append(f"{ref}/{c.id}")
             if c.at:
                 sid, _, pl = c.at.partition("/")
                 sd, m = _scene_map(v, sid)
                 if pl not in {x["id"] for x in (*(sd.get("placements") or ()), *(m.get("objects") or ()))}:
                     out["places"].append(f"{ref}/{c.id}: no placement {c.at}")
+                elif home is not None and sid != home:      # an event of a scene is only ever shown in that scene
+                    out["places"].append(f"{ref}/{c.id}: {c.at} is not in this scene")
     out["missing_assets"] = sorted(out["missing_assets"])
     out["coverage"] = {k: n for k, n in _count(p, by_ref.values(), have).items()}
     out["ok"] = not (out["problems"] or out["unknown"] or out["missing_assets"] or out["geometry"] or out["places"]
