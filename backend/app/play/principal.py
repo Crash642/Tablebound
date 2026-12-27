@@ -46,7 +46,7 @@ PIN_FAIL_WINDOW = 600
 PLAY_ROLES = ("hero", "gm_remote")
 GM_REMOTE_COMMANDS = frozenset({"gm_trigger_event", "gm_fire_trigger", "ack", "narrative_skip_wait",
                                 "gm_set_enemy_control"})
-HERO_DENIED = frozenset({"start", "enemy_act", "gm_set_enemy_control", "narrative_skip_wait"})
+HERO_DENIED = frozenset({"start", "enemy_act", "gm_set_enemy_control", "narrative_skip_wait", "dialogue_skip_wait"})
 
 
 def _h(s: str) -> str:

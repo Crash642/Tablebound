@@ -22,6 +22,9 @@
   the engine refuses movement, end of turn and every other action (``dialogue_active``); a risky answer's
   turn end is applied once, when the conversation closes (D32). A secret answer makes the rest of the
   conversation private to its owner (D01).
+* A line with ``party`` is answered by all the heroes who stand there (``app.game.party``): by whoever answers first or
+  by a vote. Op ``talk`` opens a conversation by itself (``forced``): nobody has to find the partner or stand near, and
+  it is not left without an answer.
 * ``universal_dialogues(catalog)`` — the reusable pool: universal, supported dialogues that no
   campaign-bound (story) NPC uses. Story dialogues never leak into it.
 * Emits ``dialogue_choice(dialogue, option, hero, node, success)`` (quests, triggers listen).
@@ -37,10 +40,10 @@ from typing import TYPE_CHECKING, Any, Literal
 from pydantic import Field
 
 from app.game import combat as combat_mod
-from app.game.catalog import Catalog, DialogueDef, DialogueOption, DialogueStart, NpcDef, ToolDef
+from app.game.catalog import Catalog, DialogueDef, DialogueNode, DialogueOption, DialogueStart, NpcDef, OpTalk, ToolDef
 from app.game.engine import Cmd, npc_talks
 from app.game.state import Character, EngineReject, PendingCheck
-from app.game.world_ops import condition_ok, is_gm, require_turn, safe_apply, wstate
+from app.game.world_ops import condition_ok, is_gm, living_heroes, require_turn, safe_apply, wstate
 
 if TYPE_CHECKING:
     from app.game.engine import Hooks, Tx
@@ -105,6 +108,10 @@ def _ddef(tx: "Tx", did: str) -> DialogueDef:
     if not isinstance(d, DialogueDef):
         raise EngineReject("bad_reference", f"{did} is not a pinned dialogue")
     return d
+
+
+def _ddef_node(tx: "Tx", session: dict[str, Any]) -> DialogueNode:
+    return next(n for n in _ddef(tx, session["dialogue"]).nodes if n.id == session["node"])
 
 
 def _secret_owner(tx: "Tx", opt: DialogueOption | DialogueStart) -> str | None:
@@ -259,13 +266,44 @@ def _render(tx: "Tx", session: dict[str, Any]) -> None:
         session["heard"].append(node.id)
     session["play"], session["again"] = tx.play_id(), False      # this line, this time (a voice sounds once for it)
     hero = tx.pt.characters[session["hero"]]
+    group = _answering(tx, session, node)
+    session.pop("party", None)
+    if group is not None:
+        session["party"] = {"mode": node.party, "heroes": [h.id for h in group], "votes": {},
+                            "ballots": {h.id: _answers(tx, session, node, h) for h in group}}
+    session["render"] = {
+        "speaker": node.speaker, "text": node.text, "audio": node.audio,
+        **({"aside": node.aside.text} if node.aside is not None and condition_ok(tx, node.aside.condition, hero) else {}),
+        "options": _answers(tx, session, node, hero),
+    }
+    if node.id != _start_node(tx, d, hero, session["private"]) and all(_is_exit(o) for o in node.options) and _further(tx, session):
+        # U1: the outcome was the last word of this branch, but the hero can still do something here
+        if _may_go_on(tx, session):
+            session["render"]["options"].append({          # last: the author's own answers keep their order
+                "id": MORE, "text": "Продолжить взаимодействие", "available": True, "risky": False, "done": False,
+                "tried": False, "reason": None, "secret": False, "secret_for": None, "more": True})
+        elif tx.pt.turn.acted:
+            session["render"]["later"] = True       # the turn is spent: the rest waits for the next opportunity
+
+
+def _answering(tx: "Tx", session: dict[str, Any], node: DialogueNode) -> list[Character] | None:
+    """The heroes who answer this line together; None = the speaking hero alone (a lone hero, a private talk, and a
+    decision for all when one player leads the whole party)."""
+    if node.party is None or session["private"]:
+        return None
+    heroes = living_heroes(tx, tx.pt.scene)
+    return None if len(heroes) < 2 or (node.party == "vote" and tx.pt.mode == "solo") else heroes
+
+
+def _answers(tx: "Tx", session: dict[str, Any], node: DialogueNode, hero: Character) -> list[dict[str, Any]]:
+    """The answers of a line as ``hero`` sees them: open, closed and why."""
     t = tx.pt.turn
 
     def held(o: DialogueOption) -> dict[str, Any] | None:
         """What stops every answer or this one right now, exactly as ``_h_choose`` / ``_choose_inner`` judge it."""
         if not hero.alive:
             return {"code": "fallen"}
-        if o.check is not None and (t.side != "heroes" or t.active != hero.id or t.acted):
+        if o.check is not None and node.party is None and (t.side != "heroes" or t.active != hero.id or t.acted):
             return {"code": "turn_spent"}      # one risky deed a turn: the next one waits for the hero's next turn
         return None
 
@@ -277,30 +315,18 @@ def _render(tx: "Tx", session: dict[str, Any]) -> None:
             return {"code": "tried"}
         return unmet_reason(tx, o.condition, hero) or _removal_unmet(tx, session, o, hero) or held(o)
 
-    session["render"] = {
-        "speaker": node.speaker, "text": node.text, "audio": node.audio,
-        **({"aside": node.aside.text} if node.aside is not None and condition_ok(tx, node.aside.condition, hero) else {}),
-        "options": [{"id": o.id, "text": o.text,
-                     "available": _available(tx, o, hero) and not (o.check is not None and _option_tried(tx, session, o, hero))
-                     and _removal_unmet(tx, session, o, hero) is None and held(o) is None,
-                     "risky": o.check is not None, "done": bool(o.ops) and not o.page and _option_done(tx, session, o),
-                     "tried": o.check is not None and _option_tried(tx, session, o, hero),
-                     # §2.1: before a meaningful check the player sees which stat and how hard (never the target number
-                     # of a hidden roll — the difficulty name is the rule's own public word)
-                     **({"stat": o.check.stat, "difficulty": o.check.difficulty} if o.check is not None else {}),
-                     "reason": why(o),
-                     "secret": _secret_owner(tx, o) is not None, "secret_for": _secret_owner(tx, o)}
-                    for o in node.options if tx.pt.campaign_id != "witches_spoon"
-                    or not d.id.startswith("sp.dlg.") or _available(tx, o, hero)],
-    }
-    if node.id != _start_node(tx, d, hero, session["private"]) and all(_is_exit(o) for o in node.options) and _further(tx, session):
-        # U1: the outcome was the last word of this branch, but the hero can still do something here
-        if _may_go_on(tx, session):
-            session["render"]["options"].append({          # last: the author's own answers keep their order
-                "id": MORE, "text": "Продолжить взаимодействие", "available": True, "risky": False, "done": False,
-                "tried": False, "reason": None, "secret": False, "secret_for": None, "more": True})
-        elif tx.pt.turn.acted:
-            session["render"]["later"] = True       # the turn is spent: the rest waits for the next opportunity
+    return [{"id": o.id, "text": o.text,
+             "available": _available(tx, o, hero) and not (o.check is not None and _option_tried(tx, session, o, hero))
+             and _removal_unmet(tx, session, o, hero) is None and held(o) is None,
+             "risky": o.check is not None, "done": bool(o.ops) and not o.page and _option_done(tx, session, o),
+             "tried": o.check is not None and _option_tried(tx, session, o, hero),
+             # §2.1: before a meaningful check the player sees which stat and how hard (never the target number
+             # of a hidden roll — the difficulty name is the rule's own public word)
+             **({"stat": o.check.stat, "difficulty": o.check.difficulty} if o.check is not None else {}),
+             "reason": why(o),
+             "secret": _secret_owner(tx, o) is not None, "secret_for": _secret_owner(tx, o)}
+            for o in node.options if tx.pt.campaign_id != "witches_spoon"
+            or not session["dialogue"].startswith("sp.dlg.") or _available(tx, o, hero)]
 
 
 def _end(tx: "Tx", session: dict[str, Any], reason: str) -> None:
@@ -358,18 +384,36 @@ def _h_start(tx: "Tx", cmd: DialogueStartCmd) -> None:
     if did is None or did not in options:
         raise EngineReject("no_dialogue", "this character has nothing to say about that")
     d = _ddef(tx, did)
-    if cmd.private and tx.pt.campaign_id == "witches_spoon" and did in (
+    if cmd.private and (any(n.party for n in d.nodes) or tx.pt.campaign_id == "witches_spoon" and did in (
         "sp.dlg.c6.girl", "sp.dlg.c1.table", "sp.dlg.c3.door", "sp.dlg.c8.pool", "sp.dlg.c8.knot"
-    ):
+    )):
         raise EngineReject("forbidden", "this scene is shared by the whole party")
-    st["seq"] += 1
     own = _opening(tx, d, ch, tx.ctx.actor.role in ("player", "system"))
     private = cmd.private or (own is not None and _secret_owner(tx, own) is not None)    # the whole talk is its owner's
+    _begin(tx, d, npc, ch, private)
+
+
+def _begin(tx: "Tx", d: DialogueDef, npc: Character, ch: Character, private: bool, **more: Any) -> None:
+    st = _st(tx)
+    st["seq"] += 1
     session = {"id": f"dlg-{st['seq']}", "dialogue": d.id, "node": _start_node(tx, d, ch, private), "npc": npc.id,
-               "hero": ch.id, "private": private, "step": 0, "awaiting_check": False, "render": {}}
+               "hero": ch.id, "private": private, "step": 0, "awaiting_check": False, "render": {}, **more}
     _render(tx, session)
     st["active"] = session
     tx.log("dialogue_started", _aud(session), session=session["id"], dialogue=d.id, npc=npc.id, hero=ch.id)
+
+
+def _op_talk(tx: "Tx", op: OpTalk, source: Character | None, primary: Character | None, origin: str) -> None:
+    """Op ``talk``: the event itself speaks to the party. A partner who cannot talk now or a conversation that is still
+    going on leaves everything as it is (the NPC may be spoken to as usual later)."""
+    npc = tx.pt.characters.get(f"{tx.pt.scene}.{op.npc}")
+    heroes = living_heroes(tx, tx.pt.scene)
+    nd = tx.ctx.catalog.defs.get(npc.ref) if npc is not None else None
+    if (_st(tx)["active"] is not None or not heroes or npc is None or not npc.alive or not tx.in_scene(npc)
+            or not npc_talks(tx.pt, npc.id) or not isinstance(nd, NpcDef) or not nd.dialogues):
+        tx.log("world_refused", "gm", origin=origin, reason=f"talk:{op.npc}")
+        return
+    _begin(tx, _ddef(tx, nd.dialogues[0]), npc, source if source in heroes else heroes[0], False, forced=True)
 
 
 class DialogueChooseCmd(Cmd):
@@ -377,6 +421,7 @@ class DialogueChooseCmd(Cmd):
     session: str = Field(min_length=1, max_length=32)
     step: int = Field(ge=0, le=10_000)
     option: str = Field(min_length=1, max_length=32)
+    hero: str | None = None        # who of the device's heroes answers a question to the whole party (app.game.party)
 
 
 def _gm_plays(tx: "Tx", session: dict[str, Any]) -> bool:
@@ -401,6 +446,10 @@ def _h_choose(tx: "Tx", cmd: DialogueChooseCmd) -> None:
     session = _st(tx)["active"]
     if session is None or session["id"] != cmd.session or session["step"] != cmd.step or session["awaiting_check"]:
         raise EngineReject("stale_choice", "that choice is no longer open")
+    if "party" in session:
+        from app.game import party
+        party.choose(tx, session, cmd.option, cmd.hero)
+        return
     cmd = cmd.model_copy(update={"option": _named(session, cmd.option)})
     if cmd.option == MORE:
         if not any(o["id"] == MORE for o in session["render"].get("options", [])):
@@ -441,15 +490,17 @@ def _h_choose(tx: "Tx", cmd: DialogueChooseCmd) -> None:
         _choose_inner(tx, session, d, node, opt, hero)
 
 
-def _choose_inner(tx: "Tx", session: dict[str, Any], d: DialogueDef, node: Any, opt: DialogueOption,
-                  hero: Character) -> None:
+def _choose_inner(tx: "Tx", session: dict[str, Any], d: DialogueDef, node: DialogueNode, opt: DialogueOption,
+                  hero: Character, how: str | None = None) -> None:
+    """``how`` a decision of the whole party was made (agreed, majority, dispute); None: one hero answers."""
     tx.log("dialogue_choice", _aud(session), session=session["id"], node=node.id, option=opt.id, hero=hero.id,
            by=tx.ctx.actor.role, npc=session["npc"], text=opt.text,      # S4: the chronicle keeps what was decided
+           **({"party": how} if how else {}),
            # «To the map» is not a decision, nor is the only «Go on» of a line that has nothing else to say
            **({"exit": True} if _is_exit(opt) or opt.page or (len(node.options) == 1 and not opt.ops and opt.check is None) else {}))
     if opt.check is not None:
         t = tx.pt.turn
-        if t.side != "heroes" or t.active != hero.id or t.acted:
+        if node.party is None and (t.side != "heroes" or t.active != hero.id or t.acted):
             raise EngineReject("not_your_turn", "a risky answer needs the hero's turn")
         bonus = 0
         if opt.check.tool_group:
@@ -463,6 +514,7 @@ def _choose_inner(tx: "Tx", session: dict[str, Any], d: DialogueDef, node: Any, 
         secret_owner = hero.id if session["private"] else None
         combat_mod.start_check(tx, hero, "dialogue", opt.check.stat, tx.ctx.ruleset.target(opt.check.difficulty),
                                bonus, {"session": session["id"], "node": node.id, "option": opt.id, "npc": session["npc"],
+                                       **({"free": True} if node.party is not None else {}),
                                        **({"private": secret_owner} if secret_owner else {})})
         return
     foes = _foes(tx)
@@ -503,7 +555,8 @@ def _check_cont(tx: "Tx", pc: PendingCheck, success: bool, faces: list[int], tot
                 safe_apply(tx, list(opt.fail_ops), hero, hero, f"dialogue:{d.id}:{opt.id}:fail",
                            say=f"o:{d.id}#{node.id}/{opt.id}!")
         tx.emit("dialogue_choice", dialogue=d.id, option=opt.id, hero=hero.id, node=node.id, success=success)
-        tx.request_end_turn(hero.id)      # the check has spent the turn before the next node is drawn (U1: no second act)
+        if node.party is None:            # a question to everybody was nobody's turn
+            tx.request_end_turn(hero.id)  # the check has spent the turn before the next node is drawn (U1: no second act)
         if _st(tx)["active"] is session:
             if success:
                 _advance(tx, session, opt.next)
@@ -525,6 +578,8 @@ def _h_leave(tx: "Tx", cmd: DialogueLeaveCmd) -> None:
     session = _st(tx)["active"]
     if session is None or session["id"] != cmd.session or session["awaiting_check"]:
         raise EngineReject("stale_choice", "that conversation is not open")
+    if (session.get("forced") and _ddef_node(tx, session).party) or session.get("party", {}).get("votes"):
+        raise EngineReject("answer_needed", "the party has to answer first")
     a = tx.ctx.actor
     if not (a.role == "system" or (a.role == "player" and session["hero"] in a.heroes) or _gm_plays(tx, session)
             or (a.role == "gm" and is_gm(tx) and not session["private"])):
@@ -538,6 +593,12 @@ def close_fallen(tx: "Tx") -> None:
     to read goes to the same audience as a narration (a private one stays with its owner)."""
     session = _st(tx)["active"] if "dialogue" in tx.pt.world else None
     if session is None or session["awaiting_check"] or tx.pt.characters[session["hero"]].alive:
+        return
+    left = living_heroes(tx, tx.pt.scene)
+    if "party" in session and left:           # the question was to everybody: the living answer it
+        session["hero"] = left[0].id
+        session["step"] += 1
+        _render(tx, session)
         return
     if any(e.kind == "dialogue_node" and e.data.get("session") == session["id"] for e in tx.logs):
         r = session["render"]
@@ -556,6 +617,7 @@ def _on_outcome(tx: "Tx", outcome: str, **_: Any) -> None:
 
 def install(hooks: "Hooks") -> None:
     hooks.on("outcome", _on_outcome)
+    hooks.op_handlers["talk"] = _op_talk
     hooks.register_command(DialogueStartCmd, _h_start)
     hooks.register_command(DialogueChooseCmd, _h_choose)
     hooks.register_command(DialogueLeaveCmd, _h_leave)

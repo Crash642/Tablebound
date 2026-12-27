@@ -624,3 +624,14 @@
 .pp-state strong { overflow: visible; }
 .pp .g-stats { grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); }
 .pp .g-stat dt { overflow: visible; }
+
+/* a question to the whole party: who answers, the voice that is chosen and then given, whom the others wait for */
+.party-question { display: flex; flex-direction: column; gap: 8px; }
+.party-question p { margin: 0; }
+.party-rule { font-weight: 600; }
+.party-who { flex-wrap: wrap; gap: 6px; }
+.party-who button { min-height: 44px; }
+.party-who button.on, .party-question .dialogue-options button.on { outline: 2px solid var(--pp-gold, #c9a84a); outline-offset: -2px; font-weight: 700; }
+.party-give { min-height: 48px; }
+.party-given { padding: 8px 10px; border-left: 3px solid #5aab95; overflow-wrap: anywhere; }
+.party-dispute { font-weight: 600; }

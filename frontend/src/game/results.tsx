@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useT } from '../i18n';
 import { charName, logLine, type NameOf } from './panels';
-import { CheckResult, Die, reduced } from './rolls';
+import { CheckResult, Die, isContest, reduced } from './rolls';
 import { closeUpTo, currentBeats, initialState, lastSeq, loadState, maxSeq, saveState, staleFor, storageKey, withSaved, type QueueState } from './resultQueue';
 import { rollStage, sceneFrom, useFarCut, useRollStage, useToldBeats } from './rollStage';
 import type { GameView, LogEntry } from './types';
@@ -185,7 +185,8 @@ function BeatLine({ view, beat, nameOf }: { view: GameView; beat: Beat; nameOf: 
   return (
     <li className={`beat-line beat-${beat.side}`} data-testid="beat-line" data-beat={beat.id} data-side={beat.side}>
       <strong>{blow && beat.actor ? t('result.line_attack', { a: charName(view, beat.actor), b: charName(view, String(blow.data.target ?? '')) }) : beatTitle(view, beat, t)}</strong>
-      {d && <span className={(foe ? !ok : ok) ? 'ok' : 'err'} data-testid="beat-line-roll">{t('result.roll', { total: Number(d.total), target: Number(d.target) })}, {verdict}</span>}
+      {d && (isContest(d) ? <span data-testid="beat-line-roll">{t('roll.contest_total', { total: Number(d.total) })}</span>
+        : <span className={(foe ? !ok : ok) ? 'ok' : 'err'} data-testid="beat-line-roll">{t('result.roll', { total: Number(d.total), target: Number(d.target) })}, {verdict}</span>)}
       {lines.map((l) => <span key={l}>{l}</span>)}
       {texts.map((x, i) => <em key={i} data-testid="beat-text">{x}</em>)}
     </li>
@@ -303,7 +304,7 @@ export function useResultQueue(pid: string, who: string, view: GameView | null, 
 }
 
 /** Commands that only answer what the game itself asked: the card about the last action stays beside them. */
-export const PASSIVE_COMMANDS = new Set(['ack', 'narrative_skip_wait', 'challenge_vote', 'challenge_refuse', 'challenge_close']);
+export const PASSIVE_COMMANDS = new Set(['ack', 'narrative_skip_wait', 'dialogue_skip_wait', 'challenge_vote', 'challenge_refuse', 'challenge_close']);
 
 /** The dice of the viewer's own action are in the air. The push with the news may overtake the answer to the command:
  * what it brings — the reply, the health, the sound — is held back from now on (`hold`: a throw is really due), until the

@@ -92,6 +92,9 @@ export function checkTitle(view: GameView, d: Record<string, unknown>, t: T, nam
   return subject ? `${k}: ${subject}` : k;
 }
 
+/** Bare dice against each other (heroes who disagree): the highest throw decides, nothing is passed or failed. */
+export const isContest = (d: { kind?: unknown }): boolean => d.kind === 'dispute';
+
 /** Log kinds that are the consequence of a check (shown on its card); everything else belongs to the journal. */
 const CONSEQUENCE = new Set(['damage', 'heal', 'death', 'item_taken', 'interaction_result', 'interact_failed', 'revived', 'revive_failed',
   'effect_applied', 'status_applied', 'trap_triggered', 'item_delivered', 'item_removed', 'quest_progress', 'quest_done', 'quest_failed', 'dialogue_ended']);
@@ -164,10 +167,10 @@ export function CheckResult({ view, entry, logs, nameOf, compact, animate, onSet
           <span className="roll-eq">=</span>
           <span className="roll-score">
             <b className="roll-total" data-testid="roll-total">{settled ? String(d.total ?? '?') : '…'}</b>
-            <span className="roll-need">{t('roll.need', { n: String(d.target ?? '?') })}{stat ? ` · ${stat}` : ''}</span>
+            {!isContest(d) && <span className="roll-need">{t('roll.need', { n: String(d.target ?? '?') })}{stat ? ` · ${stat}` : ''}</span>}
           </span>
         </span>
-        {settled && (
+        {settled && !isContest(d) && (
           <span className={`roll-verdict ${good ? 'ok' : 'err'}`} data-testid="last-check-result" data-success={ok ? '1' : '0'} role="status">
             <span aria-hidden="true">{good ? '✓' : '✕'}</span> {t(verdict)}
           </span>
@@ -177,7 +180,7 @@ export function CheckResult({ view, entry, logs, nameOf, compact, animate, onSet
       {settled && (
         <>
           {fx.length > 0 && <ul className="roll-fx" data-testid="roll-fx">{fx.map((l) => <li key={l}>{l}</li>)}</ul>}
-          {fx.length === 0 && !compact && <div className="roll-fx-none">{t(ok ? 'roll.no_fx_ok' : d.kind === 'attack' ? 'roll.no_fx_miss' : 'roll.no_fx_fail')}</div>}
+          {fx.length === 0 && !compact && <div className="roll-fx-none">{t(isContest(d) ? 'roll.contest' : ok ? 'roll.no_fx_ok' : d.kind === 'attack' ? 'roll.no_fx_miss' : 'roll.no_fx_fail')}</div>}
         </>
       )}
     </div>
@@ -211,10 +214,10 @@ export function PhysicalRoll({ view, heroIds, cmd }: { view: GameView; heroIds: 
   const title = `${t(`roll.kind.${p.kind}`) === `roll.kind.${p.kind}` ? t('roll.kind.other') : t(`roll.kind.${p.kind}`)}${p.subject_name ? `: ${p.subject_name}` : ''}`;
   return (
     <section className="roll-card physical" data-testid="pending-check" role="alert">
-      <div className="roll-head"><strong className="roll-title">{mine ? title : t('roll.wait_other', { name: charName(view, p.hero) })}</strong>{p.stat && <span className="roll-stat">{t(`stat.${p.stat}`)}</span>}</div>
+      <div className="roll-head"><strong className="roll-title">{mine ? title : t('roll.wait_other', { name: charName(view, p.hero) })}</strong>{p.stat && !isContest(p) && <span className="roll-stat">{t(`stat.${p.stat}`)}</span>}</div>
       {mine && (
         <>
-          <p className="roll-ask">{t('roll.throw', { n, sides: s })} <span className="muted">{t('roll.throw_need', { target: p.target, mod: `${p.modifier >= 0 ? '+' : '−'}${Math.abs(p.modifier)}` })}{mp?.ones_fail && <> <span data-testid="roll-ones-fail">{t('roll.ones_fail', { ones: Array.from({ length: n }, () => 1).join(' + ') })}</span></>}</span></p>
+          <p className="roll-ask">{t('roll.throw', { n, sides: s })} {isContest(p) ? <span className="muted">{t('roll.contest')}</span> : <span className="muted">{t('roll.throw_need', { target: p.target, mod: `${p.modifier >= 0 ? '+' : '−'}${Math.abs(p.modifier)}` })}{mp?.ones_fail && <> <span data-testid="roll-ones-fail">{t('roll.ones_fail', { ones: Array.from({ length: n }, () => 1).join(' + ') })}</span></>}</span>}</p>
           <form onSubmit={(e) => {
             e.preventDefault();
             if (valid && !sent) {

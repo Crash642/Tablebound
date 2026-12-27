@@ -22,7 +22,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '../i18n';
 import { useDefs } from './names';
 import { charName, type NameOf } from './panels';
-import { checkTitle, consequences, Die, reduced } from './rolls';
+import { checkTitle, consequences, Die, isContest, reduced } from './rolls';
 import { MAX_LINES, placeFor, rollStage, roomFor, stageRolls, useRollStage, type Box, type Place, type Slot } from './rollStage';
 import type { CharView, GameView, LogEntry } from './types';
 import './publicRolls.css';
@@ -139,7 +139,7 @@ export function PublicRolls({ view, logs, epoch = 0, testId = 'public-roll', eve
 function RollRow({ view, logs, entry, slot, nameOf, testId, big }: { view: GameView; logs: LogEntry[]; entry: LogEntry; slot: Slot; nameOf: NameOf; testId: string; big: boolean }) {
   const t = useT();
   const d = entry.data;
-  const ok = !!d.success;
+  const ok = !!d.success, contest = isContest(d);
   const names = (d.who_names as Record<string, string> | undefined) ?? {};
   const label = (id: string) => {
     const name = names[id] ?? charName(view, id), n = twinNo(view, id);
@@ -162,8 +162,8 @@ function RollRow({ view, logs, entry, slot, nameOf, testId, big }: { view: GameV
     return (
       <div className={`pr-line ${side} ${ok ? 'ok' : 'err'}`} data-testid={`${testId}-past`} data-seq={slot.seq} data-round={slot.round ?? ''} data-success={ok ? '1' : '0'}>
         {people}
-        <span className="pr-line-sum"><b>{String(d.total ?? '?')}</b> <span className="pr-need">{t('roll.need', { n: String(d.target ?? '?') })}</span></span>
-        <strong className="pr-line-verdict">{t(verdictKey(d))}</strong>
+        <span className="pr-line-sum"><b>{String(d.total ?? '?')}</b>{!contest && <> <span className="pr-need">{t('roll.need', { n: String(d.target ?? '?') })}</span></>}</span>
+        {!contest && <strong className="pr-line-verdict">{t(verdictKey(d))}</strong>}
         {fx.length > 0 && <span className="pr-line-fx">{fx.join(' · ')}</span>}
       </div>
     );
@@ -190,11 +190,12 @@ function RollRow({ view, logs, entry, slot, nameOf, testId, big }: { view: GameV
         {mod !== 0 && <span className="pr-mod">{mod > 0 ? '+' : '−'}{Math.abs(mod)}</span>}
         <span className="pr-eq">=</span>
         <b className="pr-total" data-testid={`${testId}-total`}>{landed ? String(d.total ?? '?') : '…'}</b>
-        <span className="pr-need">{t('roll.need', { n: String(d.target ?? '?') })}</span>
+        {!contest && <span className="pr-need">{t('roll.need', { n: String(d.target ?? '?') })}</span>}
       </div>
       {/* the outcome has its place from the start: the card does not grow when the dice land */}
       <div className="pr-verdict" data-testid={landed ? `${testId}-verdict` : undefined} data-success={ok && landed ? '1' : landed ? '0' : undefined}>
-        {landed && <><strong>{t(verdictKey(d))}</strong> <span className="pr-reason">{t(reason.key, reason.params)}</span></>}
+        {landed && contest && <span className="pr-reason">{t('roll.contest')}</span>}
+        {landed && !contest && <><strong>{t(verdictKey(d))}</strong> <span className="pr-reason">{t(reason.key, reason.params)}</span></>}
       </div>
       {fx.length > 0 && <ul className="pr-fx">{fx.slice(0, 3).map((l) => <li key={l}>{l}</li>)}</ul>}
     </div>

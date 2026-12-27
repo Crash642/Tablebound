@@ -13,7 +13,7 @@ import { toMenu } from './leave';
 import { questLines } from './questText';
 import { useAfterDice, useStageCut } from './rollStage';
 import type { DefInfo } from './names';
-import type { AbilityOption, ActAvail, CharView, DialogueOptionView, DialogueView, ExitView, GameView, LogEntry, MeView, ObjView, QuestView, Reach, ReviveState, UnmetReason } from './types';
+import type { AbilityOption, ActAvail, CharView, DialogueOptionView, DialogueView, ExitView, GameView, LogEntry, MeView, ObjView, PartyQuestionView, QuestView, Reach, ReviveState, UnmetReason } from './types';
 import { STAT_KEYS } from './types';
 
 /** keepPanel: a step of a two-command action (go there, then do it) — the cell panel stays on the target */
@@ -649,13 +649,78 @@ export function reasonText(t: (k: string, p?: Record<string, string | number>) =
 /** U5: whether this screen may give this answer — the speaking hero's own device, or the GM in an open talk and never a
  * secret answer (the server's own rule; it refuses anybody else in any case). */
 export function mayAnswer(d: DialogueView, heroIds: string[], gm: boolean, o?: DialogueOptionView): boolean {
+  if (d.party) return d.party.seats.length > 0;
   return heroIds.includes(d.hero) || (gm && !d.private && !o?.secret);
 }
 
-export function DialoguePanel({ view: now, logs, heroIds, gm = false, cmd, busy }: { view: GameView; logs: LogEntry[]; heroIds: string[]; gm?: boolean; cmd: Cmd; busy?: boolean }) {
+/** Whether the open conversation is this screen's own: its hero speaks, or everybody is asked. */
+export function ownTalk(d: DialogueView | null | undefined, heroIds: string[]): boolean {
+  return !!d && (d.party ? d.party.heroes.some((h) => heroIds.includes(h)) : heroIds.includes(d.hero));
+}
+
+/** Whether something is still wanted from this screen: a voice already given only waits for the others. */
+export function answerDue(d: DialogueView | null | undefined, heroIds: string[]): boolean {
+  if (!d?.party || d.party.mode === 'any') return ownTalk(d, heroIds);
+  return !d.party.dispute && d.party.heroes.some((h) => heroIds.includes(h) && !d.party!.voted.includes(h));
+}
+
+/** A question to the whole party. Every hero answers from the own list; a voice is chosen, confirmed and then stays. */
+function PartyAnswers({ view, d, p, host, cmd, busy }: { view: GameView; d: DialogueView; p: PartyQuestionView; host: boolean; cmd: Cmd; busy?: boolean }) {
+  const t = useT();
+  const [who, setWho] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const vote = p.mode === 'vote';
+  const seat = p.seats.find((s) => s.hero === who && !s.vote) ?? p.seats.find((s) => !s.vote && s.hero === d.hero) ?? p.seats.find((s) => !s.vote) ?? p.seats[0];
+  const names = (ids: string[]) => ids.map((h) => charName(view, h)).join(', ');
+  const left = p.heroes.filter((h) => !p.voted.includes(h));
+  const open = !!seat && !seat.vote && !p.dispute && !d.awaiting_check;
+  const mark = seat ? `${seat.hero}:${d.step}:` : '';
+  const chosen = seat && picked?.startsWith(mark) ? picked.slice(mark.length) : null;
+  const send = (option: string) => void cmd('dialogue_choose', { session: d.session, step: Number(d.step), option, hero: seat!.hero });
+  return (
+    <div className="party-question" data-testid="party-question" data-mode={p.mode}>
+      <p className="party-rule" data-testid="party-rule">{t(vote ? 'play.party.vote' : 'play.party.any')}</p>
+      {p.dispute && <p className="party-dispute" role="status" data-testid="party-dispute">{t('play.party.dispute', { who: names(p.dispute) })}</p>}
+      {open && p.seats.filter((s) => !s.vote).length > 1 && (
+        <div className="row party-who" role="group" aria-label={t('play.party.who')}>
+          {p.seats.filter((s) => !s.vote).map((s) => <button key={s.hero} aria-pressed={s.hero === seat.hero} className={s.hero === seat.hero ? 'on' : ''}
+            onClick={() => setWho(s.hero)} data-testid={`party-who-${s.hero}`}>{charName(view, s.hero)}</button>)}
+        </div>
+      )}
+      {open && p.seats.length > 1 && <p className="muted small" data-testid="party-speaks">{t('play.party.speaks', { hero: charName(view, seat.hero) })}</p>}
+      {open && (
+        <ol className="dialogue-options">
+          {seat.options.map((o) => (
+            <li key={o.id} className={o.available === false ? 'closed' : ''}>
+              <button disabled={busy || o.available === false} className={chosen === o.id ? 'on' : ''} aria-pressed={vote ? chosen === o.id : undefined}
+                onClick={() => (vote ? setPicked(mark + o.id) : send(o.id))} data-testid={`dlg-${o.id}`}>
+                {o.text}{o.risky && <span className="pill">{t('play.dialogue.risky')}</span>}{o.secret && <span className="pill">{t('play.dialogue.secret')}</span>}
+              </button>
+              {o.risky && o.stat && o.available !== false && <span className="muted small dlg-check" data-testid={`dlg-check-${o.id}`}>
+                {t('play.dialogue.check', { stat: t(`enum.stat.${o.stat}`), difficulty: t(`enum.difficulty.${o.difficulty ?? 'normal'}`) })}</span>}
+              {o.available === false && o.reason && <span className="muted small dlg-reason" data-testid={`dlg-reason-${o.id}`}>{reasonText(t, o.reason)}</span>}
+            </li>
+          ))}
+        </ol>
+      )}
+      {open && vote && <button className="primary party-give" disabled={busy || !chosen} onClick={() => chosen && send(chosen)} data-testid="party-give">{t(chosen ? 'play.party.give' : 'play.party.pick')}</button>}
+      {vote && p.seats.filter((s) => s.vote).map((s) => (
+        <p key={s.hero} className="party-given" data-testid={`party-given-${s.hero}`}>{p.seats.length > 1
+          ? t('play.party.given_by', { hero: charName(view, s.hero) }) : t('play.party.given', { text: s.options.find((o) => o.id === s.vote)?.text ?? '' })}</p>
+      ))}
+      {vote && !p.dispute && left.length > 0 && (p.voted.length > 0 || !p.seats.length) && <p className="muted" role="status" data-testid="party-wait">{t('play.party.wait', { who: names(left) })}</p>}
+      {host && vote && !p.dispute && p.voted.length > 0 && left.length > 0 && (
+        <button disabled={busy} onClick={() => void cmd('dialogue_skip_wait', { talk: d.session, step: Number(d.step) })} data-testid="party-skip">{t('play.party.skip', { who: names(left) })}</button>
+      )}
+    </div>
+  );
+}
+
+/** `host`: this computer keeps the game going (it may go on without a phone that is gone). */
+export function DialoguePanel({ view: now, logs, heroIds, gm = false, host = false, cmd, busy }: { view: GameView; logs: LogEntry[]; heroIds: string[]; gm?: boolean; host?: boolean; cmd: Cmd; busy?: boolean }) {
   const t = useT();
   // U3: what the other side says to a risky answer is the result of the roll: it is read after the dice, not before them
-  const { told: view, waiting } = useAfterDice(now, logs, !!now.world?.dialogue && heroIds.includes(now.world.dialogue.hero));
+  const { told: view, waiting } = useAfterDice(now, logs, ownTalk(now.world?.dialogue, heroIds));
   const talk = view.world?.dialogue;
   const d = talk && waiting ? { ...talk, awaiting_check: true } : talk;
   if (!d || (view.scene?.image?.startsWith('sp.map.') && view.pause)) return null;
@@ -669,13 +734,14 @@ export function DialoguePanel({ view: now, logs, heroIds, gm = false, cmd, busy 
   const open = answers.some((o) => o.available !== false);
   return (
     <section className="dialogue" data-testid="dialogue">
-      <div className="muted small">{t('play.dialogue.with', { npc: charName(view, d.npc), hero: charName(view, d.hero) })}{d.private ? ` · ${t('play.dialogue.private')}` : ''}</div>
+      <div className="muted small">{d.party ? charName(view, d.npc) : t('play.dialogue.with', { npc: charName(view, d.npc), hero: charName(view, d.hero) })}{d.private ? ` · ${t('play.dialogue.private')}` : ''}</div>
       {view.scene?.image?.startsWith('sp.map.') && <SpoonPicture view={view} audio={d.audio} speaker={d.speaker ?? undefined}
         icon={!d.audio && contact ? view.names?.[contact.ref]?.icon : null} />}
       {d.speaker && <strong>{d.speaker}</strong>}
       {d.text && <p className="narrative" data-testid="dialogue-text">{d.text}</p>}
       {d.aside && <p className="dialogue-aside" data-testid="dialogue-aside"><span>{t('play.dialogue.aside')}</span> {d.aside}</p>}
       {d.awaiting_check && <p className="muted">{t('play.dialogue.awaiting_check')}</p>}
+      {d.party ? <PartyAnswers view={view} d={d} p={d.party} host={host || gm} cmd={cmd} busy={busy} /> : <>
       {!mine && <p className="dialogue-listen" data-testid="dialogue-listen">{t('play.dialogue.answers', { hero: charName(view, d.hero) })}</p>}
       {mine && more && !d.awaiting_check && <button className="primary dialogue-more" disabled={busy} onClick={() => choose(more)} data-testid="dlg-more">{t('play.dialogue.more')}</button>}
       <ol className="dialogue-options">
@@ -699,7 +765,8 @@ export function DialoguePanel({ view: now, logs, heroIds, gm = false, cmd, busy 
       </ol>
       {!d.awaiting_check && (d.later ? <p className="muted small" data-testid="dialogue-later">{t('play.dialogue.later')}</p>
         : mine && !more && !open && <p className="muted small" data-testid="dialogue-over">{t('play.dialogue.nothing_left')}</p>)}
-      {mine && <button disabled={busy || d.awaiting_check} onClick={() => void cmd('dialogue_leave', { session: d.session })} data-testid="dlg-leave">{t('play.dialogue.leave')}</button>}
+      </>}
+      {mine && !(d.party && (d.forced || d.party.voted.length > 0)) && <button disabled={busy || d.awaiting_check} onClick={() => void cmd('dialogue_leave', { session: d.session })} data-testid="dlg-leave">{t('play.dialogue.leave')}</button>}
     </section>
   );
 }
@@ -895,6 +962,9 @@ export function TeamList({ view, nameOf }: { view: GameView; nameOf: NameOf }) {
   );
 }
 
+/** An answer that is itself somebody's words comes with its own quotes: the journal puts one pair around it, not two. */
+const bare = (x: unknown): string => String(x).replace(/^«([^«»]*)»$/, '$1');
+
 export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: string, p?: Record<string, string | number>) => string): string {
   const d = e.data;
   const who = (d.who_names as Record<string, string> | undefined) ?? {};
@@ -986,7 +1056,9 @@ export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: stri
       : d.given > 0 ? t('log.quest_rewarded_to', { name: quest(d.quest), hero: n(d.hero) }) : '';
     case 'dialogue_started': return t('log.dialogue_started', { hero: n(d.hero), npc: typeof d.npc_name === 'string' && d.npc_name ? d.npc_name : n(d.npc) });
     // an answer that only closed the window is not a decision
-    case 'dialogue_choice': return d.exit ? '' : d.text ? t('log.dialogue_said', { hero: n(d.hero), text: String(d.text) }) : t('log.dialogue_choice', { hero: n(d.hero) });
+    case 'dialogue_choice': return d.exit ? '' : d.party && d.text ? t(`log.party_${String(d.party)}`, { hero: n(d.hero), text: bare(d.text) }) : d.text ? t('log.dialogue_said', { hero: n(d.hero), text: bare(d.text) }) : t('log.dialogue_choice', { hero: n(d.hero) });
+    case 'dialogue_dispute': return t('log.dialogue_dispute', { who: (d.heroes as unknown[] ?? []).map(n).join(', ') });
+    case 'dialogue_wait_skipped': return t('log.dialogue_wait_skipped', { who: (d.skipped as unknown[] ?? []).map(n).join(', ') });
     case 'dialogue_ended': return d.later ? t('log.dialogue_ended_later') : '';
     case 'narrative': case 'narrate': return String(d.text ?? '');
     case 'event': return d.name ? t('log.event', { name: String(d.name) }) : '';

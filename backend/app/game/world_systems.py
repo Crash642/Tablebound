@@ -17,13 +17,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Literal
 
-from app.game import challenges, dialogue, events, narrative, quests, triggers
+from app.game import challenges, dialogue, events, narrative, party, quests, triggers
 from app.game.state import Playthrough
 
 if TYPE_CHECKING:
     from app.game.engine import Hooks
 
-MODULES = (quests, triggers, narrative, events, dialogue, challenges)
+MODULES = (quests, triggers, narrative, events, dialogue, party, challenges)
 
 
 def install_all(hooks: "Hooks") -> None:
@@ -32,9 +32,10 @@ def install_all(hooks: "Hooks") -> None:
 
 
 def world_view_fragments(state: Playthrough, role: Literal["public", "hero", "gm"],
-                         hero_id: str | None = None) -> dict[str, Any]:
+                         hero_id: str | None = None, mine: list[str] | None = None) -> dict[str, Any]:
     """JSON-ready WORLD additions for a role view. Never contains secret motives of other heroes,
-    unrevealed pool events / order, future narrative points or another hero's private dialogue."""
+    unrevealed pool events / order, future narrative points or another hero's private dialogue.
+    ``mine``: all the heroes this screen speaks for (default: ``hero_id`` alone)."""
     if role == "hero" and hero_id not in state.heroes:
         raise KeyError("unknown hero")
     gm = role == "gm"
@@ -65,6 +66,13 @@ def world_view_fragments(state: Playthrough, role: Literal["public", "hero", "gm
                                # what only the speaking hero understands: its own phone, never the shared table
                                **({"aside": r["aside"]} if r.get("aside") and (own or gm or state.mode == "solo") else {}),
                                "options": [dict(o) for o in opts]}
+            if "party" in s:                 # asked of everybody: each screen gets the lists of its own heroes only
+                seats = (mine or [hero_id]) if role == "hero" else [h for h in state.heroes if state.characters[h].controller == "pc"
+                                                                    or (gm and state.mode == "test")]
+                q = party.shown(s, seats, alias=not gm and state.campaign_id == "witches_spoon")      # type: ignore[arg-type]
+                out["dialogue"].update(party=q, options=[dict(o) for o in q["seats"][0]["options"]] if q["seats"] else [])
+            if s.get("forced"):
+                out["dialogue"]["forced"] = True
         else:   # another hero's private conversation: only the fact that it is going on (blocks the table)
             out["dialogue_busy"] = {"hero": s["hero"], "npc": s["npc"], "private": True}
 

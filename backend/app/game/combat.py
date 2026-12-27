@@ -101,8 +101,9 @@ def _resolve_check(tx: "Tx", pc: PendingCheck, faces: list[int], source: str) ->
     rules = tx.ctx.ruleset.combat
     # «double one always fails» holds for every check — a lock, a risky answer, a revival — not only an attack
     # (docs/BALANCE.md, the ruleset notes; audit C-ENG-01); the critical +2 damage stays an attack's
-    success = passes(tx.ctx.ruleset, faces, total, pc.target)
-    fumble = rules.fumble == "min_roll_fail" and all(f == 1 for f in faces)
+    contest = pc.kind == "dispute"       # bare dice against each other: nothing is passed or failed
+    success = contest or passes(tx.ctx.ruleset, faces, total, pc.target)
+    fumble = not contest and rules.fumble == "min_roll_fail" and all(f == 1 for f in faces)
     if pc.kind == "attack" and success and all(f == pc.dice_sides for f in faces) and rules.crit != "none":
         crit = True
     actor = tx.pt.characters.get(pc.hero)
@@ -113,12 +114,14 @@ def _resolve_check(tx: "Tx", pc: PendingCheck, faces: list[int], source: str) ->
     if tx.pt.pending is not None and tx.pt.pending.id == pc.id:
         tx.pt.pending = None
     pc.context["_crit"] = crit
-    tx.turn_spent = pc.hero             # what lands now comes after the turn's one action (effects.apply_effect)
+    free = bool(pc.context.get("free"))  # an answer to a question put to everybody: nobody's turn is spent on it
+    tx.turn_spent = None if free else pc.hero      # what lands now comes after the turn's one action (effects.apply_effect)
     try:
         CONTINUATIONS[pc.kind](tx, pc, success, faces, total)
     finally:
         tx.turn_spent = None
-    tx.request_end_turn(pc.hero)
+    if not free:
+        tx.request_end_turn(pc.hero)
     return success
 
 

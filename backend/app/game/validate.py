@@ -633,6 +633,12 @@ def _gift_checks(c: Campaign, found: set[str], catalog: Catalog, sink: _Sink, ma
                 sink.add("error", "npc_state_target_missing",
                          f"'{ref or c.name}' changes the presence of '{op['npc']}', which is not an NPC placed on "
                          f"{op.get('scene') or 'any scene'}", op.get("scene"), ref or op["npc"])
+        partners: list[str] = []
+        _find_ops(data, "talk", "npc", partners)
+        for npc in sorted(set(partners)):
+            if not any(p.id == npc and getattr(catalog.defs.get(p.ref), "dialogues", None) for x in c.scenes for p in _placed(x, maps)):
+                sink.add("error", "npc_state_target_missing",
+                         f"'{ref or c.name}' opens a conversation with '{npc}', which is not an NPC who talks", None, ref or npc)
         if ref is None:
             continue                     # the campaign's own narrate ops are checked with their scene
         said: list[str] = []

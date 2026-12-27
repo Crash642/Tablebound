@@ -760,7 +760,7 @@ def settle_fallen_talk(pt: Playthrough, ctx: EngineContext) -> Playthrough:
 # ====================================================================== gate & dispatch
 
 GM_COMMANDS = ("gm_set_enemy_control", "enemy_act")
-DIALOGUE_ALLOWED = ("dialogue_choose", "dialogue_leave", "roll", "ack", "narrative_skip_wait", "challenge_vote",
+DIALOGUE_ALLOWED = ("dialogue_choose", "dialogue_leave", "dialogue_skip_wait", "roll", "ack", "narrative_skip_wait", "challenge_vote",
                     "challenge_refuse", "challenge_close")
 
 

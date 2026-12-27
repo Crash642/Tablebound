@@ -47,8 +47,14 @@ const NO_MAPS: SharedMap[] = [];
 export function contextKey(v: GameView | null | undefined): string {
   if (!v) return '';
   const d = v.world?.dialogue;
-  return [v.scene?.id, v.round, v.turn.side, v.turn.active, v.turn.acted ? 1 : 0, d ? `${d.session}:${d.step}` : '',
+  return [v.scene?.id, v.round, v.turn.side, v.turn.active, v.turn.acted ? 1 : 0, d ? `${d.session}:${d.step}:${d.party?.voted.length ?? ''}` : '',
     v.pause?.id ?? '', v.pending?.check ?? '', v.combat ? 1 : 0, v.outcome ?? ''].join('|');
+}
+
+/** Whether this voice may simply be sent again: the same question to the party is still open. */
+export function sameVote(v: GameView | null | undefined, type: string, payload: Record<string, unknown>): boolean {
+  const d = v?.world?.dialogue;
+  return type === 'dialogue_choose' && d?.party?.mode === 'vote' && !d.party.dispute && d.session === payload.session && Number(d.step) === Number(payload.step);
 }
 
 export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPoll?: boolean } = {}): GameHandle {
@@ -203,7 +209,12 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
     setBusy(true);
     setLastError(null);
     try {
-      const out = await sendCommand(id, type, payload, () => Math.max(0, revRef.current), accept);
+      let out = await sendCommand(id, type, payload, () => Math.max(0, revRef.current), accept);
+      // two phones give their voices at the same moment: the second one missed only the news of the first — the question
+      // is still the same, so the same voice is sent again (once decided, or in any other talk, the refusal is shown)
+      for (let n = 0; n < 3 && out.error?.code === 'stale_revision' && sameVote(out.fresh?.state, type, payload); n++) {
+        out = await sendCommand(id, type, payload, () => Math.max(0, revRef.current), accept);
+      }
       if (out.error) {
         setLastError({ code: out.error.code, message: out.error.message });
         return null;

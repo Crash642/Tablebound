@@ -173,12 +173,19 @@ class OpNpcState(Strict):
     icon: str | None = Field(default=None, pattern=ASSET_ID)
 
 
+class OpTalk(Strict):
+    """An event that speaks to the party: the conversation with the NPC ``npc`` (a placement of the current scene) opens
+    by itself, wherever the heroes stand. Nobody has to look for the partner, and nobody walks away before an answer."""
+    op: Literal["talk"]
+    npc: str = Field(pattern=r"^[a-z0-9][a-z0-9_.\-]{0,63}$")
+
+
 class OpEndTurn(Strict):
     op: Literal["end_turn"]        # explicit interrupt (trap, event); never implied
 
 
 Op = Annotated[Union[OpDamage, OpHeal, OpApplyEffect, OpRemoveEffect, OpGiveItem, OpRemoveItem, OpSpawnEncounter,
-                     OpSetFlag, OpStartQuest, OpNarrate, OpRevealArea, OpAtmosphere, OpNpcState, OpEndTurn],
+                     OpSetFlag, OpStartQuest, OpNarrate, OpRevealArea, OpAtmosphere, OpNpcState, OpTalk, OpEndTurn],
                Field(discriminator="op")]
 
 
@@ -510,6 +517,9 @@ class DialogueNode(Strict):
     options: list[DialogueOption] = Field(default_factory=list)
     audio: str | None = Field(default=None, pattern=ASSET_ID)   # U10: the line spoken (games without a GM only)
     aside: DialogueAside | None = Field(default=None, exclude_if=lambda v: v is None)
+    # who answers this line when several heroes stand there: None — the speaking hero; ``any`` — whoever answers first,
+    # each from their own list; ``vote`` — everybody once, one decision for all (``app.game.party``)
+    party: Literal["any", "vote"] | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class DialogueStart(Strict):
@@ -536,6 +546,8 @@ class DialogueDef(DefBase):
             if s.node not in ids:
                 raise ValueError(f"starts: unknown node {s.node}")
         for n in self.nodes:
+            if n.party == "vote" and any(o.check is not None for o in n.options):
+                raise ValueError(f"node {n.id}: a decision of the whole party has no check of one hero")
             for o in n.options:
                 if o.next is not None and o.next not in ids:
                     raise ValueError(f"option {o.id} points to unknown node {o.next}")

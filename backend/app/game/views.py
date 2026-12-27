@@ -334,12 +334,12 @@ def _names(ctx: "EngineContext", view: dict[str, Any], pt: Playthrough | None = 
     return out
 
 
-def _world(pt: Playthrough, role: str, hero_id: str | None = None) -> dict[str, Any] | None:
+def _world(pt: Playthrough, role: str, hero_id: str | None = None, mine: list[str] | None = None) -> dict[str, Any] | None:
     try:
         from app.game.world_systems import world_view_fragments
     except ImportError:  # pragma: no cover - WORLD modules absent
         return None
-    return world_view_fragments(pt, role, hero_id)  # type: ignore[arg-type]
+    return world_view_fragments(pt, role, hero_id, mine)  # type: ignore[arg-type]
 
 
 # Night task §3: the map's look is drawn by the client from the engine's own geometry (no art invented beyond it).
@@ -475,7 +475,7 @@ def hero_view(pt: Playthrough, ctx: "EngineContext", hero_id: str, logs: Iterabl
     _quest_controls(pt, ctx, view, gm=False)
     for o in view["objects"]:
         o["actions"] = interaction_options(pt, ctx, hero_id, o["id"])
-    view["world"] = _world(pt, "hero", hero_id)
+    view["world"] = _world(pt, "hero", hero_id, mine)
     view["names"] = _names(ctx, view, pt)
     p = pt.pending
     view["my_pending"] = ({"check": p.id, "kind": p.kind, "stat": p.stat, "target": p.target, "modifier": p.modifier,

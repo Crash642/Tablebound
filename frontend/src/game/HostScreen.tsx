@@ -16,7 +16,7 @@ import { InviteCard } from './Lobby';
 import { PlacementCard, PublicField, useTableSettings } from './PublicField';
 import { useDefs } from './names';
 import { useShown, useTellMaps } from './rollStage';
-import { ErrorLine, LogList, OutcomeCard, PausePanel, QuestList, TeamList, TurnBar } from './panels';
+import { DialoguePanel, ErrorLine, LogList, OutcomeCard, PausePanel, QuestList, TeamList, TurnBar } from './panels';
 import { RecapCard, useRecap } from './recap';
 import { LastCheck, PhysicalRoll } from './rolls';
 import { SessionMenu, useEscapeMenu } from './SessionMenu';
@@ -39,7 +39,11 @@ export function HostScreen({ pid, g }: { pid: string; g: GameHandle }) {
   if (!view) return <div className="g-loading" aria-busy="true">{t('common.loading')}</div>;
   const cmd = (type: string, payload?: Record<string, unknown>) => g.command(type, payload);
   // something only the host column can answer: a pause, a pending check, the finished game, figures still to be placed
-  const waiting = !!view.pause || !!view.pending || !!view.outcome || (view.table?.figures === 'physical' && !view.table?.ready);
+  const byPc = view.heroes.filter((h) => h.by_pc).map((h) => h.id);
+  const talk = view.world?.dialogue;
+  // everybody is asked, or a hero whose phone was given up speaks: the computer keeps the talk going
+  const asked = !!talk && (!!talk.party || byPc.includes(talk.hero));
+  const waiting = asked || !!view.pause || !!view.pending || !!view.outcome || (view.table?.figures === 'physical' && !view.table?.ready);
   return (
     <div className={`g-host${clean ? ' clean' : ''}`} data-testid="host-screen" data-clean={clean ? '1' : '0'}>
       <main className="g-field" aria-label={t('play.field')}>
@@ -62,10 +66,11 @@ export function HostScreen({ pid, g }: { pid: string; g: GameHandle }) {
         <PlacementCard view={view} pid={pid} />
         {recap.show && <RecapCard view={view} nameOf={nameOf} onClose={recap.dismiss} />}
         {view.pause && <PausePanel view={view} heroIds={[]} cmd={cmd} logs={g.logs} host busy={g.busy} />}
+        {asked && <DialoguePanel view={view} logs={g.logs} heroIds={byPc} host cmd={cmd} busy={g.busy} />}
         {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host saved={!isLive(g)} />}
         <ErrorLine err={g.lastError} onClose={g.clearError} />
         {/* the computer enters the dice of a hero whose phone was revoked (audit C-SRV-01) */}
-        <PhysicalRoll view={view} heroIds={view.heroes.filter((h) => h.by_pc).map((h) => h.id)} cmd={cmd} />
+        <PhysicalRoll view={view} heroIds={byPc} cmd={cmd} />
         <LastCheck view={view} logs={g.logs} nameOf={nameOf} />
         <h4>{t('play.team')}</h4>
         <TeamList view={view} nameOf={nameOf} />

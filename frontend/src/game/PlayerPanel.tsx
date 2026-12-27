@@ -17,7 +17,7 @@ import { Board } from './Board';
 import { attackOf, CombatCards } from './combat';
 import { useDefs } from './names';
 import {
-  Abilities, CellActions, ChallengesPanel, charName, CombatOrder, deadNotice, DialoguePanel, ErrorLine, exitAvailability, goThenDo, HeroSheet, Inventory, LogList, OutcomeCard, PausePanel, standingWords,
+  Abilities, answerDue, CellActions, ChallengesPanel, charName, CombatOrder, deadNotice, DialoguePanel, ErrorLine, exitAvailability, goThenDo, HeroSheet, Inventory, LogList, OutcomeCard, ownTalk, PausePanel, standingWords,
   QuestList, Statuses, TeamList, TurnBanner, turnState, CLOSES_PANEL,
 } from './panels';
 import { HeroToken } from './Icon';
@@ -124,6 +124,11 @@ export function hudState(view: GameView, heroIds: string[], heroId: string | nul
   }
   const dlg = view.world?.dialogue;
   if (dlg) {
+    if (dlg.party) {
+      const p = dlg.party, left = p.heroes.filter((h) => !p.voted.includes(h));
+      return answerDue(dlg, heroIds) ? { key: 'dialogue', tone: 'act', title: t(p.mode === 'vote' ? 'hud.party_vote' : 'hud.party_any'), sub: charName(view, dlg.npc) }
+        : { key: 'dialogue_wait', tone: 'wait', title: p.dispute ? t('hud.party_dispute') : t('hud.party_wait', { name: names(p.mode === 'vote' ? left : p.heroes) }) };
+    }
     return heroIds.includes(dlg.hero) ? { key: 'dialogue', tone: 'act', title: t('hud.dialogue_mine'), sub: charName(view, dlg.npc) }
       : { key: 'dialogue_wait', tone: 'wait', title: t('hud.dialogue_wait', { name: charName(view, dlg.hero) }) };
   }
@@ -229,7 +234,8 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
     const rolls = ROLLING_COMMANDS.has(type);
     const before = queue.end;
     // digital dice: a plain answer of a talk throws none, and real dice have been thrown already when their sum is sent
-    const thrown = type === 'dialogue_choose' ? !!view.world?.dialogue?.options.find((o) => o.id === payload?.option)?.risky : type !== 'roll';
+    const asked = view.world?.dialogue, own = asked?.party?.seats.find((s) => s.hero === payload?.hero)?.options ?? asked?.options;
+    const thrown = type === 'dialogue_choose' ? !!own?.find((o) => o.id === payload?.option)?.risky : type !== 'roll';
     if (rolls) setRolling(thrown ? 'thrown' : 'sent');
     try {
       const r = await g.command(type, payload);
@@ -260,7 +266,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
   // the dock: what needs the player now comes first; the map stays above it
   const myPending = !!view.pending && heroIds.includes(view.pending.hero);
   const myPause = !!view.pause && heroIds.some((h) => view.pause!.awaiting.includes(h));
-  const myDialogue = !!view.world?.dialogue && heroIds.includes(view.world.dialogue.hero);
+  const myDialogue = ownTalk(view.world?.dialogue, heroIds);
   const rollQueue = <ResultQueue view={view} logs={g.logs} heroIds={heroIds} nameOf={nameOf} waiting={!!rolling && !view.pending} thrown={rolling === 'thrown'} queue={queue} />;
   const unreadResults = queue.shown.filter((b) => !isMinor(b)).length;
   const interactions = (
@@ -271,7 +277,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
       <PhysicalRoll view={view} heroIds={heroIds} cmd={cmd} />
       {view.pause && <PausePanel view={view} heroIds={heroIds} cmd={cmd} logs={g.logs} host={layout === 'side'} busy={g.busy} />}
       {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host={layout === 'side'} saved={!isLive(g)} />}
-      <DialoguePanel view={view} logs={g.logs} heroIds={heroIds} cmd={cmd} busy={g.busy} />
+      <DialoguePanel view={view} logs={g.logs} heroIds={heroIds} host={layout === 'side'} cmd={cmd} busy={g.busy} />
       <ChallengesPanel view={view} heroIds={heroIds} cmd={cmd} busy={g.busy} />
     </>
   );

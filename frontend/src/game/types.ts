@@ -239,7 +239,23 @@ export interface DialogueView extends SpokenLine {
   aside?: string;
   /** U1: the turn is spent and something here is still open — for the next opportunity */
   later?: boolean;
+  /** a question to the whole party: `options` are then the list of this screen's first hero (none on a shared screen) */
+  party?: PartyQuestionView;
+  /** an event spoke to the party by itself: this is answered, not closed */
+  forced?: boolean;
   options: DialogueOptionView[];
+}
+
+/** One question for everybody. `any`: whoever answers first answers for all. `vote`: one voice each, and nobody sees
+ * what the others chose until it is decided. */
+export interface PartyQuestionView {
+  mode: 'any' | 'vote';
+  heroes: string[];
+  voted: string[];
+  /** the heroes this screen answers for, each with its own list and the voice already given */
+  seats: { hero: string; options: DialogueOptionView[]; vote: string | null }[];
+  /** the voices parted equally: these heroes throw the dice */
+  dispute?: string[];
 }
 
 export interface NarrativeView extends SpokenLine { point: string; text_id?: string | null; text: string; audio?: string | null; awaiting: string[] }
