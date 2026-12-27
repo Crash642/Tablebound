@@ -2750,6 +2750,24 @@
      "node": "won",
      "condition": {
       "flags_all": [
+       "sparwon",
+       "sparwon_win"
+      ]
+     }
+    },
+    {
+     "node": "lost",
+     "condition": {
+      "flags_all": [
+       "sparwon",
+       "sparwon_loss"
+      ]
+     }
+    },
+    {
+     "node": "was",
+     "condition": {
+      "flags_all": [
        "sparwon"
       ]
      }
@@ -2879,7 +2897,7 @@
     {
      "id": "ask_1",
      "speaker": "Тарас",
-     "text": "Бьёмся честно, пока я не лягу. Дерево не железо, а у Фёдора ковш наготове. Синяки заживут.",
+     "text": "Бьёмся, пока кто-нибудь не ляжет. Дерево не железо, а у Фёдора ковш наготове. Отольёт, и встанешь целый. Что в круге потратишь, то потом вернём.",
      "options": [
       {
        "id": "n_ask_1",
@@ -2910,6 +2928,7 @@
        "text": "Взять деревянную саблю и выйти в круг",
        "condition": {
         "flags_none": [
+         "pair",
          "sparon",
          "seated"
         ]
@@ -2924,22 +2943,52 @@
          "flag": "sparon"
         },
         {
-         "op": "heal",
-         "amount": 20,
-         "target": "party"
+         "op": "start_quest",
+         "quest": "sp.q.spar"
         },
         {
-         "op": "npc_state",
-         "npc": "mate",
-         "state": "gone"
+         "op": "spar",
+         "encounter": "sp.enc.spar",
+         "flag": "sparwon",
+         "npc": "mate"
+        }
+       ],
+       "fail_ops": []
+      },
+      {
+       "id": "spar2",
+       "text": "Взять деревянную саблю и выйти в круг",
+       "condition": {
+        "flags_all": [
+         "pair"
+        ],
+        "flags_none": [
+         "sparon",
+         "seated"
+        ]
+       },
+       "ops": [
+        {
+         "op": "narrate",
+         "text_id": "sp.n.d667ecf604"
+        },
+        {
+         "op": "narrate",
+         "text_id": "sp.n.b7b233d1dc"
+        },
+        {
+         "op": "set_flag",
+         "flag": "sparon"
         },
         {
          "op": "start_quest",
          "quest": "sp.q.spar"
         },
         {
-         "op": "spawn_encounter",
-         "encounter": "sp.enc.spar"
+         "op": "spar",
+         "encounter": "sp.enc.spar",
+         "flag": "sparwon",
+         "npc": "mate"
         }
        ],
        "fail_ops": []
@@ -3007,6 +3056,28 @@
        "text": "К карте"
       }
      ]
+    },
+    {
+     "id": "lost",
+     "speaker": "Тарас",
+     "text": "Не хмурься. Я этой саблей с весны махал, а ты с дороги. Вот пирог, вот лавка, садись.",
+     "options": [
+      {
+       "id": "leave_lost",
+       "text": "К карте"
+      }
+     ]
+    },
+    {
+     "id": "was",
+     "speaker": "Тарас",
+     "text": "Славно рубились. Сабли я приберу, пока Серко их не сгрыз.",
+     "options": [
+      {
+       "id": "leave_was",
+       "text": "К карте"
+      }
+     ]
     }
    ]
   },
@@ -3016,40 +3087,21 @@
    "kind": "quest",
    "activation": "trigger",
    "objective": {
-    "type": "defeat",
-    "target": "sp.enemy.mate",
-    "count": 1
+    "type": "flag",
+    "flag": "sparwon"
    },
    "optional": false,
-   "hint": "Уложить Тараса на лопатки.",
+   "hint": "Биться в круге, пока кто-нибудь не ляжет.",
    "flavor": "Фёдор судит, двор орёт.",
    "rewards": [
-    {
-     "op": "set_flag",
-     "flag": "sparwon"
-    },
     {
      "op": "set_flag",
      "flag": "dancefree"
     },
     {
-     "op": "heal",
-     "amount": 20,
-     "target": "party"
-    },
-    {
      "op": "give_item",
      "item": "sp.item.wrap",
      "count": 1
-    },
-    {
-     "op": "npc_state",
-     "npc": "mate",
-     "state": "active"
-    },
-    {
-     "op": "narrate",
-     "text_id": "sp.n.6a7d911b24"
     }
    ],
    "done_text": "Поединок окончен, все живы и целы."
