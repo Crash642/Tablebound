@@ -212,7 +212,7 @@
     "stat": "strength",
     "range": 1,
     "damage": 4,
-    "accuracy": 0
+    "accuracy": 2
    },
    "media": {
     "icon": "icon.item.sword"
@@ -232,7 +232,7 @@
      "endurance": 2,
      "perception": 2
     },
-    "hp": 8,
+    "hp": 16,
     "attacks": [
      {
       "name": "Деревянная сабля",
