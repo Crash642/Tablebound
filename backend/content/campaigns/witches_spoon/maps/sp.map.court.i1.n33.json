@@ -1,7 +1,7 @@
 {
- "id": "sp.map.court.ways.n33",
+ "id": "sp.map.court.i1.n33",
  "version": 1,
- "name": "Седьмая ложка · Двор Ланцюжихи · III",
+ "name": "Седьмая ложка · Двор Ланцюжихи · IV",
  "image": "sp.map.court.n33.bg",
  "grid": {
   "cols": 14,
@@ -38,11 +38,11 @@
    }
   },
   {
-   "id": "shore",
+   "id": "end",
    "kind": "exit",
    "cell": {
-    "x": 1,
-    "y": 8
+    "x": 7,
+    "y": 4
    }
   }
  ],
