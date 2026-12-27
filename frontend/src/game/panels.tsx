@@ -1057,6 +1057,9 @@ export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: stri
     case 'dialogue_started': return t('log.dialogue_started', { hero: n(d.hero), npc: typeof d.npc_name === 'string' && d.npc_name ? d.npc_name : n(d.npc) });
     // an answer that only closed the window is not a decision
     case 'dialogue_choice': return d.exit ? '' : d.party && d.text ? t(`log.party_${String(d.party)}`, { hero: n(d.hero), text: bare(d.text) }) : d.text ? t('log.dialogue_said', { hero: n(d.hero), text: bare(d.text) }) : t('log.dialogue_choice', { hero: n(d.hero) });
+    case 'spar_started': return t(d.foe ? 'log.spar_started_foe' : 'log.spar_started', { who: (d.heroes as unknown[] ?? []).map(n).join(', '), foe: n(d.foe) });
+    case 'spar_down': return t('log.spar_down', { who: n(d.who) });
+    case 'spar_over': return d.winner ? t('log.spar_over', { who: n(d.winner) }) : t('log.spar_draw');
     case 'dialogue_dispute': return t('log.dialogue_dispute', { who: (d.heroes as unknown[] ?? []).map(n).join(', ') });
     case 'dialogue_wait_skipped': return t('log.dialogue_wait_skipped', { who: (d.skipped as unknown[] ?? []).map(n).join(', ') });
     case 'dialogue_ended': return d.later ? t('log.dialogue_ended_later') : '';

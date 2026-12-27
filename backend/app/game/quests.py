@@ -44,7 +44,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import Field
 
-from app.game.catalog import Condition, DialogueDef, EventDef, GroupDef, QuestDef, WorldObjectDef
+from app.game.catalog import FLAG_OPS, Condition, DialogueDef, EventDef, GroupDef, QuestDef, WorldObjectDef
 from app.game.engine import Cmd
 from app.game.state import Character, EngineReject
 from app.game.world_ops import is_gm, living_heroes, require_gm, require_turn, safe_apply, wstate
@@ -444,7 +444,7 @@ def _producers(pt: "Playthrough", ctx: "EngineContext") -> tuple[dict[str, list[
     def add(ops: Any, cond: Condition, reward_of: str | None = None, spent: bool = False) -> None:
         for op in ops:
             kind = getattr(op, "op", None)
-            if kind == "set_flag":
+            if kind in FLAG_OPS:
                 if op.value:
                     flags.setdefault(op.flag, []).append((cond, reward_of, spent))
                 else:

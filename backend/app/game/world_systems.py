@@ -17,13 +17,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Literal
 
-from app.game import challenges, dialogue, events, narrative, party, quests, triggers
+from app.game import challenges, dialogue, events, narrative, party, quests, sparring, triggers
 from app.game.state import Playthrough
 
 if TYPE_CHECKING:
     from app.game.engine import Hooks
 
-MODULES = (quests, triggers, narrative, events, dialogue, party, challenges)
+MODULES = (quests, triggers, narrative, events, dialogue, party, sparring, challenges)
 
 
 def install_all(hooks: "Hooks") -> None:
@@ -88,6 +88,9 @@ def world_view_fragments(state: Playthrough, role: Literal["public", "hero", "gm
                                       "can_vote": c["status"] == "open" and (
                                           hero_id in c["judges"] or (c["self_confirm"] and hero_id == c["performer"]))
                                       and hero_id not in c["votes"]})
+
+    if sparring.state(state) is not None:            # a training fight: who is in the ring, everybody sees it
+        out["spar"] = sparring.view(state)
 
     if gm:
         pools = (state.events or {}).get("pools", {})

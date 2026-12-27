@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Iterable
 
 from app.game import reach
-from app.game.catalog import Condition, DialogueDef, EncounterDef, GroupDef, NpcDef, QuestDef, WorldObjectDef
+from app.game.catalog import FLAG_OPS, Condition, DialogueDef, EncounterDef, GroupDef, NpcDef, QuestDef, WorldObjectDef
 from app.game.state import ObjectState
 
 if TYPE_CHECKING:
@@ -106,7 +106,7 @@ def _ops(ctx: "EngineContext", ops: Iterable[Any]) -> _Ops:
         enc = cat.defs.get(op.encounter) if op.op == "spawn_encounter" else None
         if isinstance(enc, EncounterDef):
             foes |= {m.ref for m in enc.members}
-    return _Ops(frozenset(op.flag for op in ops if op.op == "set_flag" and op.value), frozenset(reach.gifts(cat, ops)),
+    return _Ops(frozenset(op.flag for op in ops if op.op in FLAG_OPS and op.value), frozenset(reach.gifts(cat, ops)),
                 frozenset(op.quest for op in ops if op.op == "start_quest"), frozenset(foes))
 
 

@@ -11,7 +11,7 @@ Levels (ADR-0012 §2): Definition (here) -> MapDef / Campaign (maps.py, campaign
 from __future__ import annotations
 
 import unicodedata
-from typing import Annotated, Literal, Union
+from typing import Annotated, ClassVar, Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -180,12 +180,28 @@ class OpTalk(Strict):
     npc: str = Field(pattern=r"^[a-z0-9][a-z0-9_.\-]{0,63}$")
 
 
+class OpSpar(Strict):
+    """A training fight of the heroes who are here (``app.game.sparring``): with each other, the odd one with the
+    trainer (the first member of ``encounter``; ``npc`` — the placement that steps into the ring for that time).
+    Nobody dies in it; ``flag`` is set when it is over."""
+    op: Literal["spar"]
+    encounter: Ref
+    npc: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9_.\-]{0,63}$")
+    flag: str = Field(pattern=r"^[a-z0-9_.\-]{1,58}$")
+    value: ClassVar[bool] = True
+
+
+# the ops after which a flag stands (``op.flag`` with ``op.value``): a training fight sets its own when it is over
+FLAG_OPS = ("set_flag", "spar")
+
+
 class OpEndTurn(Strict):
     op: Literal["end_turn"]        # explicit interrupt (trap, event); never implied
 
 
 Op = Annotated[Union[OpDamage, OpHeal, OpApplyEffect, OpRemoveEffect, OpGiveItem, OpRemoveItem, OpSpawnEncounter,
-                     OpSetFlag, OpStartQuest, OpNarrate, OpRevealArea, OpAtmosphere, OpNpcState, OpTalk, OpEndTurn],
+                     OpSetFlag, OpStartQuest, OpNarrate, OpRevealArea, OpAtmosphere, OpNpcState, OpTalk, OpSpar,
+                     OpEndTurn],
                Field(discriminator="op")]
 
 

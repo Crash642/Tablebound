@@ -14,7 +14,7 @@ import { useFullscreen } from '../app/fullscreen';
 import { useBack } from '../app/router';
 import { errorText, useT } from '../i18n';
 import { Board } from './Board';
-import { attackOf, CombatCards } from './combat';
+import { attackOf, CombatCards, foesOf, rivalOf } from './combat';
 import { useDefs } from './names';
 import {
   Abilities, answerDue, CellActions, ChallengesPanel, charName, CombatOrder, deadNotice, DialoguePanel, ErrorLine, exitAvailability, goThenDo, HeroSheet, Inventory, LogList, OutcomeCard, ownTalk, PausePanel, standingWords,
@@ -104,7 +104,9 @@ function useVisualViewport(active: boolean) {
   }, [active]);
 }
 
-const enemyAt = (view: GameView, c: { x: number; y: number }) => view.enemies.find((e) => e.pos.x === c.x && e.pos.y === c.y && e.alive);
+/** Whom the one who acts now may strike on this cell: an enemy, or the rival of a training bout. */
+const enemyAt = (view: GameView, c: { x: number; y: number }) => view.enemies.find((e) => e.pos.x === c.x && e.pos.y === c.y && e.alive)
+  ?? foesOf(view, view.turn.active).find((e) => e.pos.x === c.x && e.pos.y === c.y);
 
 export interface HudState { key: string; tone: 'go' | 'wait' | 'act' | 'warn' | 'err' | 'done'; title: string; sub?: string }
 
@@ -137,6 +139,11 @@ export function hudState(view: GameView, heroIds: string[], heroId: string | nul
     if (view.turn.acted) return { key: 'ending', tone: 'wait', title: t('hud.turn_ending') };
     const n = view.turn.movement_left ?? 0;
     return { key: 'mine', tone: 'go', title: t('play.your_turn'), sub: t(n > 0 ? 'hud.mine_sub' : 'hud.mine_sub_nomove', { n }) };
+  }
+  const ring = view.world?.spar;
+  if (ring && !heroIds.some((h) => ring.fighters.includes(h))) {
+    return { key: 'spar_watch', tone: 'wait', title: t('spar.watch', { who: names([...ring.fighters, ...(ring.foe ? [ring.foe] : [])]) }),
+      sub: t(ring.bout < ring.bouts ? 'spar.watch_next' : 'spar.watch_sub') };
   }
   if (view.turn.side === 'enemies') return { key: 'enemies', tone: 'warn', title: t('hud.enemies'), sub: active && active !== 'hidden' ? charName(view, active) : undefined };
   if (active && active !== 'hidden') return { key: 'other', tone: 'wait', title: t('hud.turn_of', { name: charName(view, active) }), sub: heroIds.includes(active) ? undefined : t('hud.other_sub') };
@@ -205,7 +212,8 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
   const isLegal = canAct && !!sel && reachable.some(([x, y]) => x === sel.x && y === sel.y);
   const target = sel ? enemyAt(view, sel)?.id ?? null : null;
   // a hero on the selected cell (a companion or oneself): the target of an ally ability or item
-  const ally = sel ? view.heroes.find((h) => h.alive && h.pos.scene === view.scene?.id && h.pos.x === sel.x && h.pos.y === sel.y)?.id ?? null : null;
+  // (in a training bout the one across the ring is no ally, and those who watch are left alone)
+  const ally = sel ? view.heroes.find((h) => h.alive && (!view.world?.spar || h.id === view.turn.active) && h.pos.scene === view.scene?.id && h.pos.x === sel.x && h.pos.y === sel.y)?.id ?? null : null;
   const focus = useMemo<[number, number][]>(() => {
     const cells: [number, number][] = [...reachable];
     if (hero && hero.pos.x != null && hero.pos.y != null && hero.pos.scene === view.scene?.id) cells.push([hero.pos.x, hero.pos.y]);
@@ -332,7 +340,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
   // step away, else the reason; with nobody chosen it says so. Choosing and tapping stay the player's own.
   const defer = (type: string, payload: Record<string, unknown>) => activeMine && setIntent({ type, payload, scene: view.scene?.id ?? null, hero: activeMine.id });
   const strike = activeMine && myTurn && view.combat && !blockedOthers && !view.turn.acted
-    && view.enemies.some((e) => e.alive && e.pos.scene === view.scene?.id) ? { a: target ? attackOf(view, activeMine.id, target) : null } : null;
+    && (view.enemies.some((e) => e.alive && e.pos.scene === view.scene?.id) || !!rivalOf(view, activeMine.id)) ? { a: target ? attackOf(view, activeMine.id, target) : null } : null;
   const strikeWhy = !strike ? '' : !target ? t('play.ability_pick_target')
     : !strike.a ? t('combat.no_attack') : strike.a.available || strike.a.approach ? '' : errorText({ code: `play.${strike.a.reason}`, message: strike.a.reason ?? '' });
   const sheet = sheetMin && screen !== 'event' ? 'min' : 'open';
@@ -429,7 +437,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
                     : <p className="pp-hint" data-testid="cell-actions-empty">{t(myTurn ? (reachable.length ? 'hud.hint_pick' : 'hud.hint_pick_nomove') : 'hud.hint_wait')}</p>}
                   {hero && <Abilities me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} target={target} ally={ally} compact
                     verdicts={view.actions_by_hero?.[hero.id]?.abilities} onDefer={defer}
-                    enemiesInSight={view.enemies.some((e) => e.alive && e.pos.scene === view.scene?.id)} />}
+                    enemiesInSight={view.enemies.some((e) => e.alive && e.pos.scene === view.scene?.id) || !!rivalOf(view, hero.id)} />}
                 </section>
               )}
             </section>

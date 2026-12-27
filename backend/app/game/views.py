@@ -32,6 +32,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Iterable
 
 from app.game import effects as fx
+from app.game import sparring
 from app.game import visibility as vis
 from app.game.state import Character, LogEntry, ObjectState, Playthrough
 
@@ -142,7 +143,7 @@ def _quest_visible(q: dict[str, Any], viewer: str) -> bool:
 
 
 def _combat_order(pt: Playthrough, gm: bool) -> list[dict[str, Any]]:
-    out: list[dict[str, Any]] = [{"id": h, "side": "hero"} for h in pt.heroes if pt.characters[h].alive]
+    out: list[dict[str, Any]] = [{"id": h, "side": "hero"} for h in sparring.order(pt) if pt.characters[h].alive]
     for eid in pt.enemy_order:
         e = pt.characters.get(eid)
         if e is None or not e.alive or not e.engaged or e.pos.scene != pt.scene:

@@ -106,7 +106,7 @@ def _trigger_info(t: dict, scene: dict, camp: dict, defs: dict, state: dict) -> 
         item: dict[str, Any] = {"op": k}
         if k == "start_quest":
             item["name"] = _name(defs, o.get("quest"))
-        elif k == "spawn_encounter":
+        elif k in ("spawn_encounter", "spar"):
             item["name"] = _name(defs, o.get("encounter"))
         elif k in ("give_item", "remove_item", "apply_effect", "remove_effect"):
             item["name"] = _name(defs, o.get("item") or o.get("effect"))

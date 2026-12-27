@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Callable
 
+from app.game import sparring
 from app.game.catalog import Attack
 from app.game.effects import apply_ops, damage_bonus, deal_damage, defense, effective_stats
 from app.game.state import Character, EngineReject, PendingCheck, Playthrough
@@ -65,7 +66,7 @@ def check_subject(pc: PendingCheck, pt: Playthrough) -> dict[str, Any]:
     out: dict[str, Any] = {}
     if isinstance(c.get("target"), str) and c.get("target"):
         actor, target = pt.characters.get(pc.hero), pt.characters.get(c["target"])
-        hostile = actor is not None and target is not None and actor.side != target.side
+        hostile = actor is not None and target is not None and sparring.against(pt, actor, target)
         out["against" if hostile else "on"] = c["target"]
     if isinstance(c.get("object"), str):
         out["object"] = c["object"]

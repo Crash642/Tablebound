@@ -35,7 +35,7 @@ export interface Beat {
 
 /** Entries that close the current beat and are not shown themselves. */
 const CLOSE = new Set(['round_started', 'end_turn', 'turn_ended', 'started', 'scene_entered', 'pause_ended', 'ack',
-  'narrative_done', 'transition', 'transition_proposed', 'transition_declined', 'transition_cancelled', 'combat_started']);
+  'narrative_done', 'transition', 'transition_proposed', 'transition_declined', 'transition_cancelled', 'combat_started', 'spar_started', 'spar_over']);
 /** Entries that begin a new action of a character. */
 const START = new Set(['interact_attempt', 'ability', 'item_used', 'revive_attempt', 'equipped', 'unequipped', 'item_taken']);
 /** Consequences: attached to the current beat. */

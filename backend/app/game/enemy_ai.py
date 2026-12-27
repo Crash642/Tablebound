@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from app.game import grid
+from app.game import grid, sparring
 from app.game.catalog import AbilityDef, Attack, EnemyDef, NpcDef, OpApplyEffect, OpHeal
 from app.game.state import Character, EngineReject, Pos
 
@@ -49,7 +49,7 @@ def _weights(tx: "Tx", e: Character) -> dict[str, float]:
 
 
 def _heroes(tx: "Tx") -> list[Character]:
-    return [h for h in tx.pt.hero_chars() if h.alive and tx.in_scene(h)]
+    return [h for h in tx.pt.hero_chars() if h.alive and tx.in_scene(h) and not sparring.watches(tx.pt, h.id)]
 
 
 def _min_dist(tx: "Tx", cell: tuple[int, int] | None, heroes: list[Character]) -> int:

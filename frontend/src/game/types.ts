@@ -273,7 +273,12 @@ export interface ChallengeView {
   self_confirm?: boolean;
 }
 
+/** A training fight of the heroes: whose bout is going on (`fighters` in the order of their turns), and with whom
+ * (`foe` — the trainer; none when two heroes fight each other). Nobody dies in it. */
+export interface SparView { fighters: string[]; foe: string | null; bout: number; bouts: number }
+
 export interface WorldView {
+  spar?: SparView | null;
   narrative: NarrativeView | null;
   dialogue: DialogueView | null;
   challenges: ChallengeView[];

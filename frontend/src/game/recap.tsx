@@ -28,7 +28,7 @@ export interface Recap {
 
 /** Events worth recalling when no decision was recorded in words. */
 const TELLING = new Set(['quest_done', 'quest_failed', 'quest_started', 'item_taken', 'item_gained', 'item_removed', 'interaction_result', 'death',
-  'combat_started', 'combat_ended', 'challenge_resolved', 'event']);
+  'combat_started', 'combat_ended', 'spar_over', 'challenge_resolved', 'event']);
 /** Of these, the ones that say whose bag a thing is in. */
 const BAGS = new Set(['item_taken', 'item_gained', 'item_removed']);
 /** Anything a player did: the game is under way. */

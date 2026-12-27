@@ -39,6 +39,7 @@ from app.game import combat as combat_mod
 from app.game import effects as fx
 from app.game import enemy_ai
 from app.game import grid
+from app.game import sparring
 from app.game import visibility
 from app.game.catalog import (
     AbilityDef, Catalog, ClassDef, Condition, ConsumableDef, Definition, EncounterDef, EnemyDef, GearDef,
@@ -689,6 +690,7 @@ CHRONICLE_KINDS = frozenset({
     "dialogue_started", "dialogue_choice", "dialogue_ended", "narrative", "narrate", "event", "challenge_resolved",
     "transition", "transition_declined", "transition_cancelled", "outcome", "equipped", "unequipped", "item_used",
     "damage", "heal",      # UX audit: who was hurt / healed and by how much belongs to the story (same audience)
+    "spar_started", "spar_over",        # a training fight: who stepped into the ring and who stood up last
     "item_gained", "item_removed",      # S4: what was given or handed over, in the journal of the hero concerned
 })
 CHRONICLE_MAX = 400
@@ -813,6 +815,8 @@ def _finish(tx: Tx) -> None:
         return
     from app.game.dialogue import close_fallen
     _refresh_combat(tx)
+    if pt.pending is None and sparring.settle(tx):
+        _refresh_combat(tx)
     close_fallen(tx)
     act = tx.pt.characters.get(pt.turn.active or "")
     if act is not None and not act.alive and pt.pending is None:
@@ -1386,7 +1390,7 @@ def _refresh_combat(tx: Tx) -> bool:
     for e in spotted:
         if e.id not in live:
             tx.log("enemy_out_of_reach", "all", enemy=e.id, name=e.name)
-    now = bool(live)
+    now = bool(live) or sparring.rivals(pt)
     started = now and not pt.combat
     if now != pt.combat:
         pt.combat = now
@@ -1436,9 +1440,12 @@ def _check_outcome(tx: Tx) -> bool:
 def _next_actor(tx: Tx, last: str | None, side: str) -> str | None:
     """Pick the next character in the fixed order; rolls the round over when needed."""
     pt = tx.pt
+    heroes = sparring.order(pt)
+    if sparring.opening(pt):
+        side = "none"                       # a bout of a training fight starts with a round of its own
     if side == "heroes":
-        idx = pt.heroes.index(last) + 1 if last in pt.heroes else 0
-        for h in pt.heroes[idx:]:
+        idx = heroes.index(last) + 1 if last in heroes else 0
+        for h in heroes[idx:]:
             if pt.characters[h].alive:
                 pt.turn.side = "heroes"
                 return h
@@ -1447,7 +1454,7 @@ def _next_actor(tx: Tx, last: str | None, side: str) -> str | None:
                 if e.alive and e.engaged and tx.in_scene(e):
                     pt.turn.side = "enemies"
                     return e.id
-    elif pt.combat:                         # F08: a stand-off ended the fight — the remaining foes do not act
+    elif side == "enemies" and pt.combat:   # F08: a stand-off ended the fight — the remaining foes do not act
         order = pt.enemy_order
         idx = order.index(last) + 1 if last in order else 0
         for eid in order[idx:]:
@@ -1459,7 +1466,7 @@ def _next_actor(tx: Tx, last: str | None, side: str) -> str | None:
     pt.turn.side = "heroes"
     tx.log("round_started", "all", round=pt.turn.round)
     tx.emit("round_started", round=pt.turn.round)
-    for h in pt.heroes:
+    for h in heroes:
         if pt.characters[h].alive:
             return h
     # a round_started listener (world event, hazard) may have killed the last hero just now
@@ -1476,6 +1483,8 @@ def _advance(tx: Tx) -> None:
         steps += 1
         if steps > MAX_AUTO_STEPS:
             raise RuntimeError("turn advance did not converge (engine invariant broken)")
+        if sparring.settle(tx):
+            _refresh_combat(tx)
         if _check_outcome(tx) or pt.pause is not None or pt.pending is not None:
             return
         nxt = _next_actor(tx, pt.turn.last, pt.turn.side)
@@ -1504,8 +1513,9 @@ def _begin_turn(tx: Tx, cid: str) -> Literal["wait", "spent"]:
     _apply_control_request(tx)          # safe boundary for the GM's auto/manual switch
     aud = "gm" if tx.is_secret_char(ch) else "all"
     tx.log("turn_started", aud, character=cid, round=pt.turn.round, side=pt.turn.side)
+    sparring.counted(pt)
     fx.start_of_turn(tx, ch)
-    if not ch.alive:
+    if not ch.alive or sparring.over(pt):
         _close_turn(tx)
         return "spent"
     stun = next((s for s in ch.debuffs.values() if s.control == "stun"), None)
@@ -1962,6 +1972,7 @@ def _h_take_item(tx: Tx, cmd: TakeItemCmd) -> None:
 
 def _consume(tx: Tx, ch: Character, item: str) -> None:
     ch.inventory.remove(item)
+    sparring.used_up(tx.pt, ch, item)
     tx.log("item_used_up", f"hero:{ch.id}", hero=ch.id, item=item)
 
 
@@ -1982,9 +1993,11 @@ def _target_in_range(tx: Tx, user: Character, target_kind: str, target_id: str |
         t = tx.char(target_id)                      # enemies/NPCs know where their allies and foes are
         if not t.alive or not tx.in_scene(t):
             raise EngineReject("invalid_target", "the target is not here")
-    if target_kind == "enemy" and t.side == user.side:
+    if sparring.watches(tx.pt, t.id):
+        raise EngineReject("invalid_target", "they stand beside the ring")
+    if target_kind == "enemy" and not sparring.against(tx.pt, user, t):
         raise EngineReject("invalid_target", "that is not an enemy")
-    if target_kind == "ally" and t.side != user.side:
+    if target_kind == "ally" and sparring.against(tx.pt, user, t):
         raise EngineReject("invalid_target", "that is not an ally")
     if tx.distance(user.pos.cell(), t.pos.cell()) > max(1, rng):
         raise EngineReject("out_of_range", "the target is out of range")
@@ -2002,7 +2015,7 @@ def _h_use_item(tx: Tx, cmd: UseItemCmd) -> None:
         if cmd.target is None:
             raise EngineReject("target_required", "choose a target")
         t = _visible_target(tx, cmd.target)
-        if t.side == ch.side:
+        if not sparring.against(tx.pt, ch, t):
             raise EngineReject("invalid_target", "attack items target enemies")
         if tx.distance(ch.pos.cell(), t.pos.cell()) > d.attack.range:
             raise EngineReject("out_of_range", "the target is out of range")
@@ -2093,7 +2106,7 @@ def hero_attack(tx: Tx, ch: Character, unarmed: bool = False):
 def _h_attack(tx: Tx, cmd: AttackCmd) -> None:
     ch = _require_turn(tx, cmd.hero)
     t = _visible_target(tx, cmd.target)
-    if t.side != "enemy":
+    if t.side != "enemy" and not sparring.rival(tx.pt, ch, t):
         raise EngineReject("invalid_target", "only enemies can be attacked")
     atk, origin = hero_attack(tx, ch, cmd.unarmed)
     if tx.distance(ch.pos.cell(), t.pos.cell()) > atk.range:
@@ -2120,7 +2133,7 @@ def use_ability(tx: Tx, ch: Character, ability: str, target_id: str | None) -> N
         if target_id is None:
             raise EngineReject("target_required", "choose a target")
         t = _visible_target(tx, target_id) if ch.side == "hero" else tx.char(target_id)
-        if not t.alive or t.side == ch.side:
+        if not t.alive or not sparring.against(tx.pt, ch, t) or sparring.watches(tx.pt, t.id):
             raise EngineReject("invalid_target", "that is not an enemy")
         if tx.distance(ch.pos.cell(), t.pos.cell()) > d.attack.range:
             raise EngineReject("out_of_range", "the target is out of range")
@@ -2430,7 +2443,7 @@ def _h_enemy_act(tx: Tx, cmd: EnemyActCmd) -> None:
         if cmd.attack >= len(attacks) or cmd.target is None:
             raise EngineReject("invalid_attack", "choose one of the enemy's attacks and a target")
         t = tx.char(cmd.target)
-        if t.side != "hero" or not t.alive or not tx.in_scene(t):
+        if t.side != "hero" or not t.alive or not tx.in_scene(t) or sparring.watches(tx.pt, t.id):
             raise EngineReject("invalid_target", "enemies attack living heroes")
         atk = attacks[cmd.attack]
         if tx.distance(e.pos.cell(), t.pos.cell()) > atk.range:
@@ -2866,7 +2879,7 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
             continue
         acts: list[dict[str, Any]] = []
         cell = c.pos.cell()
-        if c.side == "enemy" and c.alive:
+        if c.alive and (c.side == "enemy" or sparring.rival(pt, ch, c)):
             for unarmed in (False, True):
                 atk, origin = hero_attack(tx, ch, unarmed)
                 if unarmed and origin == "unarmed" and acts and acts[0]["weapon"] == "unarmed":

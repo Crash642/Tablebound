@@ -32,6 +32,18 @@ export function visibleEnemies(view: GameView): CharView[] {
   return view.enemies.filter((e) => e.alive && !e.hidden && e.pos.scene === view.scene?.id && e.pos.x != null && e.pos.y != null);
 }
 
+/** The hero this one fights in a training bout, if it is in the ring against a companion. */
+export function rivalOf(view: GameView, heroId: string | null | undefined): string | null {
+  const two = view.world?.spar?.fighters ?? [];
+  return heroId && two.includes(heroId) ? two.find((h) => h !== heroId) ?? null : null;
+}
+
+/** Everybody `heroId` may strike here: the enemies it sees and, in a training bout, its rival. */
+export function foesOf(view: GameView, heroId: string | null | undefined): CharView[] {
+  const rival = rivalOf(view, heroId);
+  return [...visibleEnemies(view), ...view.heroes.filter((h) => h.id === rival && h.alive && h.pos.x != null && h.pos.y != null)];
+}
+
 /** The attack entries the server offers this hero against `enemyId` (attack, unarmed), best first. */
 export function attackOf(view: GameView, heroId: string | null | undefined, enemyId: string): CharAction | null {
   if (!heroId) return null;
@@ -43,7 +55,7 @@ export type HoldNote = 'held' | 'single' | 'lost' | null;
 
 /** Pure: what the experimental hold should select at the start of this hero's turn (null = nothing, keep as is). */
 export function holdPick(view: GameView, heroId: string, lastTarget: string | null): { id: string; note: Exclude<HoldNote, null> } | { id: null; note: 'lost' | null } {
-  const foes = visibleEnemies(view);
+  const foes = foesOf(view, heroId);
   const usable = (id: string) => { const a = attackOf(view, heroId, id); return !!a && (a.available || !!a.approach); };
   if (lastTarget) {
     if (foes.some((e) => e.id === lastTarget) && usable(lastTarget)) return { id: lastTarget, note: 'held' };
@@ -72,7 +84,8 @@ export function CombatCards({ view, heroId, myTurn, sel, setSel, nameOf }: {
   view: GameView; heroId: string | null; myTurn: boolean; sel: Cell; setSel: (c: Cell) => void; nameOf: NameOf;
 }) {
   const t = useT();
-  const foes = useMemo(() => visibleEnemies(view), [view]);
+  const foes = useMemo(() => foesOf(view, heroId), [view, heroId]);
+  const spar = !!view.world?.spar;
   const [hold, setHold] = useState(readHold);
   const [note, setNote] = useState<HoldNote>(null);
   // the remembered target and the last turn the hold acted on live per playthrough + hero, outside the component: the
@@ -102,10 +115,10 @@ export function CombatCards({ view, heroId, myTurn, sel, setSel, nameOf }: {
     try { localStorage.setItem(HOLD_KEY, v ? '1' : '0'); } catch { /* private mode: the choice lasts this page */ }
   };
   return (
-    <section className="cb" data-testid="combat-cards" aria-label={t('play.combat')} data-count={foes.length}>
+    <section className="cb" data-testid="combat-cards" aria-label={t(spar ? 'spar.title' : 'play.combat')} data-count={foes.length}>
       <div className="cb-head">
-        <strong>{t('play.combat')}</strong>
-        <span className="muted small">{t(foes.length === 1 ? 'combat.pick_one' : 'combat.pick', { n: foes.length })}</span>
+        <strong>{t(spar ? 'spar.title' : 'play.combat')}</strong>
+        <span className="muted small">{t(spar ? 'spar.rule' : foes.length === 1 ? 'combat.pick_one' : 'combat.pick', { n: foes.length })}</span>
       </div>
       <ul className="cb-cards">
         {foes.map((e) => {
@@ -113,7 +126,7 @@ export function CombatCards({ view, heroId, myTurn, sel, setSel, nameOf }: {
           const isSel = selected?.id === e.id;
           const turn = view.turn.active === e.id;
           const pct = e.max_hp > 0 ? Math.max(0, Math.min(100, (100 * e.hp) / e.max_hp)) : 0;
-          const glyph = charGlyph({ side: 'enemy', ref: e.ref });
+          const glyph = charGlyph({ side: e.side, ref: e.ref, class_id: e.class_id });
           const state = !heroId ? 'none' : !a ? 'none' : a.available ? 'ok' : a.approach ? 'approach' : 'blocked';
           const reason = !a || a.available ? null : a.approach ? t('combat.approach') : errorText({ code: `play.${a.reason}`, message: a.reason ?? '' });
           return (

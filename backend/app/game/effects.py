@@ -30,6 +30,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from app.game import sparring
 from app.game.catalog import (
     ClassDef, EffectDef, EffectDef_, EncounterDef, GearDef, OpApplyEffect, OpAtmosphere, OpDamage, OpEndTurn, OpNpcState,
     OpGiveItem, OpHeal, OpNarrate, OpRemoveEffect, OpRemoveItem, OpRevealArea, OpSetFlag, OpSpawnEncounter,
@@ -180,6 +181,8 @@ def heal(tx: "Tx", ch: Character, amount: int, source: str | None, cause: str) -
 
 
 def kill(tx: "Tx", ch: Character, source: str | None) -> None:
+    if sparring.falls(tx, ch, source):
+        return
     ch.alive = False
     ch.hp = 0
     ch.temp_buff = None
@@ -375,6 +378,8 @@ def _targets(tx: "Tx", target_kind: str, source: Character | None, primary: Char
     if target_kind in ("enemy", "ally", "any_character"):
         return [primary] if primary else ([source] if source and target_kind == "ally" else [])
     if target_kind == "party":
+        if source is not None and source.id in sparring.fighters(tx.pt):
+            return [source]              # in the ring everybody is on their own
         return [c for c in tx.pt.hero_chars() if c.alive]
     raise EngineReject("unsupported_mechanic", f"op target '{target_kind}' is not supported by the engine yet")
 

@@ -53,6 +53,7 @@ from app.game.capacity import (
     static_free,
 )
 from app.game.catalog import (
+    FLAG_OPS,
     AbilityDef,
     Catalog,
     ClassDef,
@@ -935,7 +936,7 @@ def _found_items(data: Any, op: str) -> list[str]:
 
 
 def _sets(ops) -> set[str]:
-    return {op.flag for op in ops if op.op == "set_flag" and op.value}
+    return {op.flag for op in ops if op.op in FLAG_OPS and op.value}
 
 
 def _ending_exclusivity(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, sink: _Sink) -> None:
@@ -1246,7 +1247,7 @@ class _Model:
     def matters(self, ops) -> bool:
         """Can these ops change where the party gets to?"""
         return any(op.op in ("start_quest", "spawn_encounter", "reveal_area", "remove_item")
-                   or (op.op == "set_flag" and (not op.value or op.flag in self.relevant_flags or op.flag in self.neg_flags))
+                   or (op.op in FLAG_OPS and (not op.value or op.flag in self.relevant_flags or op.flag in self.neg_flags))
                    or (op.op == "give_item" and bool(({op.item} if op.item else set(self.members(op.group or ""))) & self.wanted))
                    for op in ops)
 
@@ -1290,7 +1291,7 @@ class _Model:
         """What a character's answers can give or set (the ops that count for the story)."""
         return [op for dl in getattr(o.d, "dialogues", []) for _, x in self._live_actions.get(dl, [])
                 for op in [*x.ops, *x.fail_ops] if op.op in ("give_item", "start_quest")
-                or (op.op == "set_flag" and op.flag in self.relevant_flags)]
+                or (op.op in FLAG_OPS and op.flag in self.relevant_flags)]
 
     # -- how far a goal can be counted -----------------------------------------------------
     def _count_limit(self, qid: str) -> int | None:
@@ -1465,7 +1466,7 @@ class _Model:
         def hard(cond_ops) -> bool:
             _, ops, state = cond_ops
             return bool(state) or any(op.op in ("give_item", "start_quest", "spawn_encounter", "reveal_area")
-                                      or (op.op == "set_flag" and (not op.value or op.flag in relevant)) for op in ops)
+                                      or (op.op in FLAG_OPS and (not op.value or op.flag in relevant)) for op in ops)
         grew = True
         while grew:
             grew = False
@@ -1479,11 +1480,11 @@ class _Model:
 
         def gains(src) -> set | None:
             cond, ops, state = src
-            if state == "@transition" or any(op.op == "set_flag" and not op.value for op in ops):
+            if state == "@transition" or any(op.op in FLAG_OPS and not op.value for op in ops):
                 return None                       # never redundant
             g: set = {("s", state)} if state else set()
             for op in ops:
-                if op.op == "set_flag" and op.flag in relevant:
+                if op.op in FLAG_OPS and op.flag in relevant:
                     g.add(("f", op.flag))
                 elif op.op == "give_item":
                     g.add(("i", op.item or op.group, op.count))
@@ -1502,7 +1503,7 @@ class _Model:
             if not f or f in neg:
                 continue
             mine = gains(src)
-            setters = [x for x in srcs if any(op.op == "set_flag" and op.value and op.flag == f for op in x[1])]
+            setters = [x for x in srcs if any(op.op in FLAG_OPS and op.value and op.flag == f for op in x[1])]
             if mine is None or any(not mine <= (gains(x) or set()) for x in setters) or not setters:
                 neg.add(f)
         return neg
@@ -1671,7 +1672,7 @@ class _Model:
     # -- ops ---------------------------------------------------------------------------
     def nonmono(self, ops) -> bool:
         # F03: handing an item over loses it — a choice to explore, never a free monotone gain
-        return any((op.op == "set_flag" and (not op.value or op.flag in self.neg_flags)) or op.op == "remove_item"
+        return any((op.op in FLAG_OPS and (not op.value or op.flag in self.neg_flags)) or op.op == "remove_item"
                    for op in ops)
 
     def removable(self, label: str | None, ops, w: _W) -> bool:
@@ -1708,7 +1709,7 @@ class _Model:
                 elif op.group and self.unk("group gift resolved at publication"):
                     for m in self.members(op.group):
                         w.inv[m] = w.inv.get(m, 0) + op.count
-            elif op.op == "set_flag":
+            elif op.op in FLAG_OPS:
                 (w.flags.add if op.value else w.flags.discard)(op.flag)
             elif op.op == "start_quest":
                 w.qa.add(op.quest)
