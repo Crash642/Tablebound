@@ -460,8 +460,9 @@ def _scene(view: dict, version: dict, state: dict, p: Pack, have: Iterable[str] 
             if rule.score:
                 sc["score"] = rule.score
         sc["look"] = on
-    if st is None:
+    if st is None and not p.events:
         return
+    st = st or SceneStage(None, Dress(), {}, {})      # a scene without its own entry still strikes and misses with the common sounds
     fits = st.geometry == shape
     d: dict[str, Any] = {}
     pieces: dict[str, Piece | None] = {}
@@ -496,10 +497,10 @@ def _scene(view: dict, version: dict, state: dict, p: Pack, have: Iterable[str] 
             continue
         out.append({"id": n, "art": x.art, **spot, **({"params": x.params} if x.params else {})})
     d["pieces"] = out
-    if view.get("combat"):
-        fx = {k: v for k in sorted(EVENTS) if (v := _put(st.events.get(k, p.events.get(k, [])), view, sid, have, fits))}
-        if fx:
-            d["events"] = fx
+    # Not only while a fight goes on: the blow that ends it arrives with a view where the fight is already over.
+    fx = {k: v for k in sorted(EVENTS) if (v := _put(st.events.get(k, p.events.get(k, [])), view, sid, have, fits))}
+    if fx:
+        d["events"] = fx
     sc["stage"] = d
 
 

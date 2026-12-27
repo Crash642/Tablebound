@@ -247,6 +247,19 @@ def test_a_look_follows_the_flags_and_the_shape_of_the_map(version, edition, sta
     assert sc["image"] != "sp.art.bg" and {p["id"] for p in sc["stage"]["pieces"]} == {"barrel"} and sc["stage"]["light"] == "day"
 
 
+def test_a_strike_is_told_after_the_last_blow_too_and_a_scene_may_have_its_own(version, edition, staged):
+    geo = stage.pack(CID).looks["fair"].geometry
+    common = {"hit": [{"id": "h", "fx": "spark"}], "miss": [{"id": "m", "sound": "sp.s.iron1"}]}
+    staged(events=common)
+    d = drive(version)
+    assert not d.pt.combat                       # the blow that ends a fight comes with a view without the fight
+    sc = told(d.ctx, d.pt, edition, {"sp.s.iron1"})["scene"]["stage"]
+    assert (sc["events"]["hit"][0]["fx"], sc["events"]["miss"][0]["sound"], sc["pieces"]) == ("spark", "sp.s.iron1", [])
+    staged(events=common, scenes={"fair": {"geometry": geo, "events": {"hit": [{"id": "h", "fx": "wood_clack"}]}}})
+    sc = told(d.ctx, d.pt, edition, {"sp.s.iron1"})["scene"]["stage"]
+    assert sc["events"]["hit"][0]["fx"] == "wood_clack" and "miss" in sc["events"]
+
+
 def test_without_the_files_of_the_stage_the_game_is_as_it_was(version, edition, staged, monkeypatch):
     staged("looks", scenes={}, text_only=[])
     d = drive(version)
