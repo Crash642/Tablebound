@@ -104,4 +104,5 @@ class Party(Driver):
             self.pt.flags.pop(f, None)
         tx = Tx(self.pt, self.ctx)
         _enter_scene(tx, scene, at or "in")
+        self.logs.extend(tx.logs)
         self.settle()

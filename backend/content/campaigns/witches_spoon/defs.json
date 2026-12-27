@@ -2146,12 +2146,9 @@
        ],
        "fail_ops": [],
        "next": "f_sabre1_0"
-      },
-      {
-       "id": "leave_start",
-       "text": "К карте"
       }
-     ]
+     ],
+     "party": "vote"
     },
     {
      "id": "wait",
@@ -2852,12 +2849,9 @@
        ],
        "fail_ops": [],
        "next": "f_sabre2_0"
-      },
-      {
-       "id": "leave_start",
-       "text": "К карте"
       }
-     ]
+     ],
+     "party": "vote"
     },
     {
      "id": "wait",
@@ -13239,7 +13233,7 @@
     },
     {
      "op": "narrate",
-     "text_id": "sp.n.0d2b5d2ba0"
+     "text_id": "sp.n.13fa4eb04c"
     }
    ],
    "done_text": "Дозор разбит. Ворота свободны."
@@ -13287,7 +13281,7 @@
     },
     {
      "op": "narrate",
-     "text_id": "sp.n.0d2b5d2ba0"
+     "text_id": "sp.n.13fa4eb04c"
     }
    ],
    "done_text": "Дозор разбит. Ворота свободны."
@@ -14520,6 +14514,32 @@
        "quiet"
       ]
      }
+    },
+    {
+     "node": "stuck",
+     "condition": {
+      "flags_all": [
+       "alarm",
+       "pinp"
+      ]
+     }
+    },
+    {
+     "node": "stuck",
+     "condition": {
+      "flags_all": [
+       "alarm",
+       "pind"
+      ]
+     }
+    },
+    {
+     "node": "idle",
+     "condition": {
+      "flags_all": [
+       "alarm"
+      ]
+     }
     }
    ],
    "nodes": [
@@ -14957,6 +14977,8 @@
        "condition": {
         "flags_none": [
          "shadesseen",
+         "pinp",
+         "pind",
          "quiet"
         ]
        },
@@ -17105,27 +17127,19 @@
    "nodes": [
     {
      "id": "hear_0",
-     "speaker": "Чёрный",
-     "text": "Чьи вы, я и сам унюхаю. А за чужих кто поручится?",
+     "speaker": "Рассказчик",
+     "text": "Чёрный глухо ворчит, не сводя с вас глаз.",
      "options": [
       {
        "id": "n_hear_0",
        "text": "Дальше",
-       "next": "hear_1"
-      }
-     ]
-    },
-    {
-     "id": "hear_1",
-     "speaker": "Рассказчик",
-     "text": "Остальные слышат только рычание.",
-     "options": [
-      {
-       "id": "n_hear_1",
-       "text": "Дальше",
        "next": "start"
       }
-     ]
+     ],
+     "aside": {
+      "text": "«Чьи вы, я и сам унюхаю. А за чужих кто поручится?»",
+      "condition": {}
+     }
     },
     {
      "id": "start",
@@ -17422,7 +17436,6 @@
        "id": "bluff1",
        "text": "«Нас к той, с бубликами. У неё и спроси»",
        "condition": {
-        "has_item": "sp.item.gift",
         "flags_all": [
          "bearheard",
          "crowgone"
@@ -17439,7 +17452,7 @@
        "ops": [
         {
          "op": "narrate",
-         "text_id": "sp.n.248b833c9b"
+         "text_id": "sp.n.6934b93faf"
         },
         {
          "op": "narrate",
@@ -17537,7 +17550,6 @@
        "id": "bluff2",
        "text": "«Нас к той, с бубликами. У неё и спроси»",
        "condition": {
-        "has_item": "sp.item.gift",
         "flags_all": [
          "bearheard"
         ],
@@ -17956,12 +17968,9 @@
         }
        ],
        "fail_ops": []
-      },
-      {
-       "id": "leave_start",
-       "text": "К карте"
       }
-     ]
+     ],
+     "party": "any"
     }
    ]
   },
@@ -24159,7 +24168,7 @@
      "options": [
       {
        "id": "c_bind",
-       "text": "Спасать Фёдора. Связать Катрусю",
+       "text": "Спасать Фёдора. Спросить, что будет, если связать Катрусю",
        "condition": {
         "flags_all": [
          "yavcame"
@@ -24169,13 +24178,18 @@
          "yardend"
         ]
        },
-       "ops": [],
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "heardbind"
+        }
+       ],
        "fail_ops": [],
        "next": "bind"
       },
       {
        "id": "c_give",
-       "text": "Спасать Катрусю. Принять то, что предлагает Фёдор",
+       "text": "Спасать Катрусю. Спросить, что задумал Фёдор",
        "condition": {
         "flags_all": [
          "yavcame"
@@ -24186,13 +24200,18 @@
          "yardend"
         ]
        },
-       "ops": [],
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "heardgive"
+        }
+       ],
        "fail_ops": [],
        "next": "give"
       },
       {
        "id": "c_mill",
-       "text": "Искать спасение для обоих. Идти через мост на мельницу",
+       "text": "Искать спасение для обоих. Спросить, что ждёт на мельнице",
        "condition": {
         "flags_all": [
          "yavcame"
@@ -24202,9 +24221,33 @@
          "yardend"
         ]
        },
-       "ops": [],
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "heardmill"
+        }
+       ],
        "fail_ops": [],
        "next": "mill"
+      },
+      {
+       "id": "c_all",
+       "text": "«Мы решили»",
+       "condition": {
+        "flags_all": [
+         "heardbind",
+         "heardgive",
+         "heardmill",
+         "yavcame"
+        ],
+        "flags_none": [
+         "gomill",
+         "yardend"
+        ]
+       },
+       "ops": [],
+       "fail_ops": [],
+       "next": "vote"
       },
       {
        "id": "c_think",
@@ -24229,8 +24272,8 @@
      "text": "Свяжете меня, и я ему уже ничего не сделаю. Только до утра мне тогда не дожить. Вы это понимаете?",
      "options": [
       {
-       "id": "yes",
-       "text": "Связать её и оставить здесь",
+       "id": "no1",
+       "text": "Вернуться к выбору",
        "condition": {
         "flags_all": [
          "yavcame"
@@ -24240,46 +24283,43 @@
          "yardend"
         ]
        },
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "yardend"
-        },
-        {
-         "op": "npc_state",
-         "npc": "yav",
-         "state": "silent"
-        },
-        {
-         "op": "narrate",
-         "text_id": "sp.n.74f9945cd1"
-        },
-        {
-         "op": "narrate",
-         "text_id": "sp.n.d4c27db378"
-        },
-        {
-         "op": "narrate",
-         "text_id": "sp.n.e9637d5e1b"
-        },
-        {
-         "op": "narrate",
-         "text_id": "sp.n.097b33e5c2"
-        },
-        {
-         "op": "narrate",
-         "text_id": "sp.n.fc81acad69"
-        },
-        {
-         "op": "set_flag",
-         "flag": "fin3"
-        }
-       ],
-       "fail_ops": []
-      },
+       "ops": [],
+       "fail_ops": [],
+       "next": "choice"
+      }
+     ]
+    },
+    {
+     "id": "give",
+     "speaker": "Фёдор",
+     "text": "Вы только отойдите и не держите меня. Я за неё собой заплачу. Назад меня уже не докличетесь. Понимаете?",
+     "options": [
       {
-       "id": "no1",
-       "text": "Не трогать рушник",
+       "id": "no2",
+       "text": "Вернуться к выбору",
+       "condition": {
+        "flags_all": [
+         "yavcame"
+        ],
+        "flags_none": [
+         "gomill",
+         "yardend"
+        ]
+       },
+       "ops": [],
+       "fail_ops": [],
+       "next": "choice"
+      }
+     ]
+    },
+    {
+     "id": "mill",
+     "speaker": "Катруся",
+     "text": "На мельнице мать. К камню она никого не подпустит, она там до последнего стоять будет. Вы сами можете не вернуться. И никто не обещал, что выйдет.",
+     "options": [
+      {
+       "id": "no3",
+       "text": "Вернуться к выбору",
        "condition": {
         "flags_all": [
          "yavcame"
@@ -24368,13 +24408,131 @@
      ]
     },
     {
-     "id": "give",
-     "speaker": "Фёдор",
-     "text": "Вы только отойдите и не держите меня. Я за неё собой заплачу. Назад меня уже не докличетесь. Понимаете?",
+     "id": "go1_0",
+     "speaker": "Катруся",
+     "text": "Тогда вместе.",
      "options": [
       {
+       "id": "n_go1_0",
+       "text": "Дальше",
+       "next": "go1_1"
+      }
+     ]
+    },
+    {
+     "id": "go1_1",
+     "speaker": "Рассказчик",
+     "text": "Фёдор берёт её за руку. Явдоха остаётся у ведра, следить за петлёй. Они пойдут с вами, шаг в шаг.",
+     "options": [
+      {
+       "id": "leave_go1_1",
+       "text": "К карте"
+      }
+     ]
+    },
+    {
+     "id": "go3_0",
+     "speaker": "Катруся",
+     "text": "Пойдёмте вместе. Мне так спокойнее.",
+     "options": [
+      {
+       "id": "n_go3_0",
+       "text": "Дальше",
+       "next": "go3_1"
+      }
+     ]
+    },
+    {
+     "id": "go3_1",
+     "speaker": "Рассказчик",
+     "text": "Фёдор держится чуть позади жены. Явдоха остаётся у ведра, следить за петлёй. Они пойдут с вами, шаг в шаг.",
+     "options": [
+      {
+       "id": "leave_go3_1",
+       "text": "К карте"
+      }
+     ]
+    },
+    {
+     "id": "go2_0",
+     "speaker": "Катруся",
+     "text": "А если вы не за то потянете? Я сперва у Водяного спрошу.",
+     "options": [
+      {
+       "id": "n_go2_0",
+       "text": "Дальше",
+       "next": "go2_1"
+      }
+     ]
+    },
+    {
+     "id": "go2_1",
+     "speaker": "Рассказчик",
+     "text": "Она подбирает подол и бежит через мост. Фёдор бросается за ней. Догонять их придётся уже на том берегу.",
+     "options": [
+      {
+       "id": "leave_go2_1",
+       "text": "К карте"
+      }
+     ]
+    },
+    {
+     "id": "vote",
+     "speaker": "Рассказчик",
+     "text": "Катруся и Фёдор замолчали и ждут. Что вы скажете сейчас, то и будет.",
+     "options": [
+      {
+       "id": "yes",
+       "text": "Спасать Фёдора. Связать Катрусю и оставить здесь",
+       "condition": {
+        "flags_all": [
+         "yavcame"
+        ],
+        "flags_none": [
+         "gomill",
+         "yardend"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "yardend"
+        },
+        {
+         "op": "npc_state",
+         "npc": "yav",
+         "state": "silent"
+        },
+        {
+         "op": "narrate",
+         "text_id": "sp.n.74f9945cd1"
+        },
+        {
+         "op": "narrate",
+         "text_id": "sp.n.d4c27db378"
+        },
+        {
+         "op": "narrate",
+         "text_id": "sp.n.e9637d5e1b"
+        },
+        {
+         "op": "narrate",
+         "text_id": "sp.n.097b33e5c2"
+        },
+        {
+         "op": "narrate",
+         "text_id": "sp.n.fc81acad69"
+        },
+        {
+         "op": "set_flag",
+         "flag": "fin3"
+        }
+       ],
+       "fail_ops": []
+      },
+      {
        "id": "yes1",
-       "text": "Отойти",
+       "text": "Спасать Катрусю. Отойти и не держать Фёдора",
        "condition": {
         "flags_all": [
          "resolve",
@@ -24429,7 +24587,7 @@
       },
       {
        "id": "yes2",
-       "text": "Отойти",
+       "text": "Спасать Катрусю. Отойти и не держать Фёдора",
        "condition": {
         "flags_all": [
          "yavcame"
@@ -24451,8 +24609,105 @@
        "next": "yes2_0"
       },
       {
-       "id": "no2",
-       "text": "Остаться рядом с ним",
+       "id": "go1",
+       "text": "Искать спасение для обоих. Идти через мост на мельницу",
+       "condition": {
+        "flags_all": [
+         "remorse",
+         "yavcame"
+        ],
+        "flags_none": [
+         "gomill",
+         "yardend"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "gomill"
+        },
+        {
+         "op": "start_quest",
+         "quest": "sp.q.way1"
+        }
+       ],
+       "fail_ops": [],
+       "next": "go1_0"
+      },
+      {
+       "id": "go3",
+       "text": "Искать спасение для обоих. Идти через мост на мельницу",
+       "condition": {
+        "flags_all": [
+         "trust",
+         "yavcame"
+        ],
+        "flags_none": [
+         "remorse",
+         "gomill",
+         "yardend"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "gomill"
+        },
+        {
+         "op": "start_quest",
+         "quest": "sp.q.way1"
+        }
+       ],
+       "fail_ops": [],
+       "next": "go3_0"
+      },
+      {
+       "id": "go2",
+       "text": "Искать спасение для обоих. Идти через мост на мельницу",
+       "condition": {
+        "flags_all": [
+         "yavcame"
+        ],
+        "flags_none": [
+         "trust",
+         "gomill",
+         "yardend"
+        ]
+       },
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "gomill"
+        },
+        {
+         "op": "set_flag",
+         "flag": "catahead"
+        },
+        {
+         "op": "npc_state",
+         "npc": "cat",
+         "state": "silent"
+        },
+        {
+         "op": "npc_state",
+         "npc": "fed2",
+         "state": "gone"
+        },
+        {
+         "op": "start_quest",
+         "quest": "sp.q.way2"
+        },
+        {
+         "op": "set_flag",
+         "flag": "off_cat"
+        }
+       ],
+       "fail_ops": [],
+       "next": "go2_0"
+      },
+      {
+       "id": "c_wait",
+       "text": "Подождать. Мы ещё не всё решили",
        "condition": {
         "flags_all": [
          "yavcame"
@@ -24463,10 +24718,10 @@
         ]
        },
        "ops": [],
-       "fail_ops": [],
-       "next": "choice"
+       "fail_ops": []
       }
-     ]
+     ],
+     "party": "vote"
     },
     {
      "id": "stop_0",
@@ -24563,195 +24818,6 @@
         }
        ],
        "fail_ops": []
-      }
-     ]
-    },
-    {
-     "id": "go1_0",
-     "speaker": "Катруся",
-     "text": "Тогда вместе.",
-     "options": [
-      {
-       "id": "n_go1_0",
-       "text": "Дальше",
-       "next": "go1_1"
-      }
-     ]
-    },
-    {
-     "id": "go1_1",
-     "speaker": "Рассказчик",
-     "text": "Фёдор берёт её за руку. Явдоха остаётся у ведра, следить за петлёй. Они пойдут с вами, шаг в шаг.",
-     "options": [
-      {
-       "id": "leave_go1_1",
-       "text": "К карте"
-      }
-     ]
-    },
-    {
-     "id": "go3_0",
-     "speaker": "Катруся",
-     "text": "Пойдёмте вместе. Мне так спокойнее.",
-     "options": [
-      {
-       "id": "n_go3_0",
-       "text": "Дальше",
-       "next": "go3_1"
-      }
-     ]
-    },
-    {
-     "id": "go3_1",
-     "speaker": "Рассказчик",
-     "text": "Фёдор держится чуть позади жены. Явдоха остаётся у ведра, следить за петлёй. Они пойдут с вами, шаг в шаг.",
-     "options": [
-      {
-       "id": "leave_go3_1",
-       "text": "К карте"
-      }
-     ]
-    },
-    {
-     "id": "go2_0",
-     "speaker": "Катруся",
-     "text": "А если вы не за то потянете? Я сперва у Водяного спрошу.",
-     "options": [
-      {
-       "id": "n_go2_0",
-       "text": "Дальше",
-       "next": "go2_1"
-      }
-     ]
-    },
-    {
-     "id": "go2_1",
-     "speaker": "Рассказчик",
-     "text": "Она подбирает подол и бежит через мост. Фёдор бросается за ней. Догонять их придётся уже на том берегу.",
-     "options": [
-      {
-       "id": "leave_go2_1",
-       "text": "К карте"
-      }
-     ]
-    },
-    {
-     "id": "mill",
-     "speaker": "Катруся",
-     "text": "На мельнице мать. К камню она никого не подпустит, она там до последнего стоять будет. Вы сами можете не вернуться. И никто не обещал, что выйдет.",
-     "options": [
-      {
-       "id": "go1",
-       "text": "«Идём спасать обоих»",
-       "condition": {
-        "flags_all": [
-         "remorse",
-         "yavcame"
-        ],
-        "flags_none": [
-         "gomill",
-         "yardend"
-        ]
-       },
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "gomill"
-        },
-        {
-         "op": "start_quest",
-         "quest": "sp.q.way1"
-        }
-       ],
-       "fail_ops": [],
-       "next": "go1_0"
-      },
-      {
-       "id": "go3",
-       "text": "«Идём спасать обоих»",
-       "condition": {
-        "flags_all": [
-         "trust",
-         "yavcame"
-        ],
-        "flags_none": [
-         "remorse",
-         "gomill",
-         "yardend"
-        ]
-       },
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "gomill"
-        },
-        {
-         "op": "start_quest",
-         "quest": "sp.q.way1"
-        }
-       ],
-       "fail_ops": [],
-       "next": "go3_0"
-      },
-      {
-       "id": "go2",
-       "text": "«Идём спасать обоих»",
-       "condition": {
-        "flags_all": [
-         "yavcame"
-        ],
-        "flags_none": [
-         "trust",
-         "gomill",
-         "yardend"
-        ]
-       },
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "gomill"
-        },
-        {
-         "op": "set_flag",
-         "flag": "catahead"
-        },
-        {
-         "op": "npc_state",
-         "npc": "cat",
-         "state": "silent"
-        },
-        {
-         "op": "npc_state",
-         "npc": "fed2",
-         "state": "gone"
-        },
-        {
-         "op": "start_quest",
-         "quest": "sp.q.way2"
-        },
-        {
-         "op": "set_flag",
-         "flag": "off_cat"
-        }
-       ],
-       "fail_ops": [],
-       "next": "go2_0"
-      },
-      {
-       "id": "no3",
-       "text": "Не сейчас",
-       "condition": {
-        "flags_all": [
-         "yavcame"
-        ],
-        "flags_none": [
-         "gomill",
-         "yardend"
-        ]
-       },
-       "ops": [],
-       "fail_ops": [],
-       "next": "choice"
       }
      ]
     },
@@ -25172,7 +25238,7 @@
     "flag": "chosen7"
    },
    "optional": false,
-   "hint": "Решить всем вместе, кого спасать. Говорить об этом надо с Катрусей на ступенях. Закончить дела во дворе можно до решения.",
+   "hint": "Выслушать, чего стоит каждый путь, и решить всем вместе, кого спасать. Говорить об этом надо с Катрусей на ступенях. Закончить дела во дворе можно до решения.",
    "flavor": "Каждый из них готов отдать жизнь за другого. По крайней мере, так они говорят.",
    "rewards": [],
    "done_text": "Решение принято."
