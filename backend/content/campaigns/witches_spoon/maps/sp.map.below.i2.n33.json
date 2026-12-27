@@ -1,7 +1,7 @@
 {
- "id": "sp.map.below",
+ "id": "sp.map.below.i2.n33",
  "version": 1,
- "name": "Седьмая ложка · Подполье",
+ "name": "Седьмая ложка · Подполье · II",
  "image": "sp.map.below.bg",
  "grid": {
   "cols": 14,
@@ -35,22 +35,6 @@
    "cell": {
     "x": 2,
     "y": 3
-   }
-  },
-  {
-   "id": "back",
-   "kind": "exit",
-   "cell": {
-    "x": 5,
-    "y": 8
-   }
-  },
-  {
-   "id": "air",
-   "kind": "exit",
-   "cell": {
-    "x": 11,
-    "y": 7
    }
   }
  ],
