@@ -221,7 +221,7 @@ class Walk(Party):
             raise Lost(f"{word} never comes")
         if word.startswith("@"):
             x, y = map(int, word[1:].split(","))
-            self.goto("a", (x, y))
+            self.goto(self.living()[0], (x, y))
             return self.after()
         if word.startswith(">"):
             return self.leave_for(word[1:])
@@ -231,7 +231,7 @@ class Walk(Party):
         options = [o.id for n in talk.nodes for o in n.options]
         low, option = option.endswith("*"), option.rstrip("*")
         tx = Tx(self.pt, self.ctx)
-        hero = self.hero(who or "a")
+        hero = self.hero(who or self.living()[0])
         fits = [o.id for n in talk.nodes for o in n.options if o.id.rstrip("0123456789") == option.rstrip("0123456789")
                 and (o.id == option or option not in options) and _condition_ok(tx, o.condition, hero)] or [option]
         self.say(hero.id, name, fits, low)
@@ -248,7 +248,8 @@ class Walk(Party):
         self.last = ("exit", self.pt.scene, ways[0].id, scene)
         self.gather(points[ways[0].from_point])
         self.close_talk()
-        self.act("a", {"type": "travel", "hero": "a", "transition": ways[0].id})
+        first = self.living()[0]
+        self.act(first, {"type": "travel", "hero": first, "transition": ways[0].id})
         assert self.pt.scene == scene or self.over, (self.pt.scene, scene)
         self.after()
 
