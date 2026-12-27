@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import itertools
+import json
 
 import pytest
 
 from app.game.engine import Actor, apply
+from app.game.world_systems import world_view_fragments
 from game.spoon_party import Party
 from game.test_spoon_pilot import BEEN
 
@@ -163,19 +165,98 @@ def test_a_phone_answers_for_its_own_hero_only():
     assert r.ok and r.state.world["dialogue"]["active"]["party"]["votes"] == {"b": MILL}
 
 
-def test_the_host_goes_on_without_the_lost_phone_but_not_without_any_voice():
-    g = court(3)
+def phones(g):
+    """Every hero is played from a phone of its own."""
+    for h in g.pt.heroes:
+        g.pt.characters[h].controller = f"device:{h}"
+    return g
+
+
+def without(g, hero):
     s = g.dialogue()
-    skip = {"type": "dialogue_skip_wait", "talk": s["id"], "step": s["step"]}
-    assert g.try_(skip).rejection.code == "nobody_voted"
+    return {"type": "dialogue_skip_wait", "talk": s["id"], "step": s["step"], "hero": hero}
+
+
+def test_the_host_goes_on_without_one_lost_phone_and_everybody_else_still_answers():
+    g = phones(court(3))
     voice(g, "a", BIND)
-    voice(g, "b", MILL)
-    assert g.try_(skip | {"heroes": ["a"]}).rejection.code == "not_awaited"
+    assert g.try_(without(g, "a")).rejection.code == "not_awaited", "a voice given is never thrown away"
+    g.do(without(g, "c"))
+    s = g.dialogue()
+    assert s and s["party"]["heroes"] == ["a", "b"] and s["party"]["votes"] == {"a": BIND}, "b is still thinking"
+    assert not decided(g) and not g.pt.flags.get("gomill") and not g.pt.flags.get("fin3")
+    assert g.try_(without(g, "c")).rejection.code == "not_awaited"
     g.dice.faces = [1, 1, 5, 5]
-    g.do(skip)
+    voice(g, "b", MILL)
     g.settle()
     assert [e.data["skipped"] for e in g.logged("dialogue_wait_skipped")] == [["c"]]
-    assert decided(g)[0]["party"] == "dispute" and g.pt.flags["gomill"]
+    assert decided(g)[0]["party"] == "dispute" and g.pt.flags["gomill"] and len(decided(g)) == 1
+
+
+def test_the_last_one_awaited_is_lost_and_the_given_voices_decide():
+    g = phones(court(3))
+    voice(g, "a", MILL)
+    voice(g, "b", MILL)
+    g.do(without(g, "c"))
+    g.settle()
+    assert g.pt.flags["gomill"] and [d["party"] for d in decided(g)] == ["agreed"]
+
+
+def test_somebody_has_to_answer_and_a_hero_of_the_computer_is_not_lost():
+    g = phones(court(2))
+    g.do(without(g, "a"))                      # nobody has answered yet: the other one decides alone
+    assert g.try_(without(g, "b")).rejection.code == "nobody_voted"
+    g.pt.characters["b"].controller = "pc"
+    assert g.try_(without(g, "b")).rejection.code == "answers_here"
+    s = g.dialogue()
+    whole = {"type": "dialogue_skip_wait", "talk": s["id"], "step": s["step"]}
+    assert not g.try_(whole).ok, "there is no command that drops everybody"
+    voice(g, "b", MILL)
+    g.settle()
+    assert g.pt.flags["gomill"] and len(decided(g)) == 1
+
+
+def test_the_phone_that_comes_back_still_answers_while_the_question_is_open():
+    g = phones(court(3))
+    voice(g, "a", BIND)
+    g.do(without(g, "c"))
+    g.reload()
+    assert world(g, "c")["party"]["seats"][0]["options"], "its list is still there"
+    assert world(g, "c")["party"]["left_out"] == ["c"]
+    voice(g, "c", MILL)
+    assert g.dialogue()["party"]["heroes"] == ["a", "b", "c"] and not decided(g), "counted again; b still thinks"
+    voice(g, "b", MILL)
+    g.settle()
+    assert decided(g)[0]["party"] == "majority" and g.pt.flags["gomill"]
+
+
+def world(g, hero=None):
+    """The open question as the shared screen (or the phone of ``hero``) gets it."""
+    return world_view_fragments(g.pt, "hero" if hero else "public", hero)["dialogue"]
+
+
+@pytest.mark.parametrize("before", [True, False], ids=["then_given_to_the_computer", "played_from_the_computer"])
+def test_the_shared_screen_never_learns_the_voice_of_a_hero_of_the_computer(before):
+    g = phones(court(3))
+    if not before:
+        g.pt.characters["a"].controller = "pc"
+        assert [s["hero"] for s in world(g)["party"]["seats"]] == ["a"], "it can be answered from the computer"
+    voice(g, "a", MILL)
+    g.pt.characters["a"].controller = "pc"
+    q = world(g)
+    assert q["party"]["voted"] == ["a"] and q["party"]["seats"] == [] and q["options"] == []
+    assert "vote" not in json.dumps(q["party"]["seats"]) and all("option" not in e.data for e in g.logged("dialogue_vote"))
+    host = Actor("player", heroes=frozenset({"a"}))        # the computer sends for its own hero
+    s = g.dialogue()
+    ctx = type(g.ctx)(**{**g.ctx.__dict__, "actor": host})
+    for o in (MILL, BIND):                                  # whatever is tried, the refusal is the same
+        r = apply(g.pt, {"type": "dialogue_choose", "session": s["id"], "step": s["step"], "option": o, "hero": "a"}, ctx)
+        assert r.rejection.code == "already_voted"
+    assert world(g, "b")["party"]["voted"] == ["a"] and [x["hero"] for x in world(g, "b")["party"]["seats"]] == ["b"]
+    voice(g, "b", MILL)
+    voice(g, "c", BIND)
+    g.settle()
+    assert decided(g)[0]["party"] == "majority" and len(decided(g)) == 1
 
 
 def test_real_dice_are_thrown_one_after_another():

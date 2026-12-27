@@ -269,7 +269,13 @@ def command_policy(actor: Actor, cmd_type: str, payload: dict, mode: str, test: 
 
 
 class PlayEngine(EngineAdapter):
-    """EngineAdapter with the play roles (gm_remote, hero) and the command policy above."""
+    """EngineAdapter with the play roles (gm_remote, hero) and the command policy above.
+    ``online``: the devices of a playthrough that are connected now (``PlayHub.connected``) — the game itself does not
+    know whether a phone is there."""
+
+    def __init__(self, installers: tuple | None = None) -> None:
+        super().__init__(installers)
+        self.online: Callable[[str], set[str]] = lambda pid: set()
 
     @staticmethod
     def engine_actor(actor: Actor, mode: str, test: bool, state: dict, payload: dict | None = None) -> Any:
@@ -287,4 +293,8 @@ class PlayEngine(EngineAdapter):
         refused = command_policy(actor, cmd.type, cmd.payload, ctx.mode, ctx.test, state)
         if refused is not None:
             return Reduced(rejected=refused)
+        if cmd.type == "dialogue_skip_wait":        # judged now, not when the question was shown: the phone may be back
+            hero = (state.get("characters") or {}).get(str(cmd.payload.get("hero") or "")) or {}
+            if hero.get("controller") in self.online(ctx.playthrough_id):
+                return Reduced(rejected=("hero_back", "the phone of this hero is connected again"))
         return super().reduce(state, cmd, actor, ctx)

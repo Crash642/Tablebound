@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import ru from '../src/i18n/ru.json';
 import en from '../src/i18n/en.json';
-import { answerDue, logLine, mayAnswer, ownTalk } from '../src/game/panels';
+import { answerDue, logLine, mayAnswer, mayGoWithout, ownTalk } from '../src/game/panels';
 import { hudState } from '../src/game/PlayerPanel';
 import { isContest } from '../src/game/rolls';
 import type { DialogueView, GameView, LogEntry, PartyQuestionView } from '../src/game/types';
@@ -42,6 +42,18 @@ describe('a question to the whole party', () => {
     expect(sameVote(view(talk()), 'dialogue_choose', p)).toBe(false);
     expect(sameVote(view(null), 'dialogue_choose', p)).toBe(false);
     expect(sameVote(view(talk({})), 'end_turn', p)).toBe(false);
+  });
+
+  it('goes on without one lost phone at a time, and never without everybody', () => {
+    const p = (more: Partial<PartyQuestionView>) => talk({ heroes: ['a', 'b', 'c'], ...more }).party!;
+    expect(mayGoWithout(p({ voted: ['a'] }))).toEqual([]);                          // everybody is connected
+    expect(mayGoWithout(p({ voted: ['a'], offline: ['c'] }))).toEqual(['c']);
+    expect(mayGoWithout(p({ voted: ['a', 'c'], offline: ['c'] }))).toEqual([]);     // the answer came meanwhile
+    expect(mayGoWithout(p({ offline: ['c'], dispute: ['a', 'b'] }))).toEqual([]);
+    expect(mayGoWithout(p({ heroes: ['c'], offline: ['c'] }))).toEqual([]);         // nobody else is left to decide
+    expect(mayGoWithout(p({ mode: 'any', offline: ['c'] }))).toEqual([]);
+    const out = talk({ heroes: ['a'], left_out: ['b'], seats: [{ hero: 'b', options: [opt('x')], vote: null }] });
+    expect([ownTalk(out, ['b']), answerDue(out, ['b'])]).toEqual([true, true]);     // the phone that came back may answer
   });
 
   it('the journal tells the decision once, with one pair of quotes, and never as passed or failed', () => {

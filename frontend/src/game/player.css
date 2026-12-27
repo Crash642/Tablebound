@@ -635,3 +635,5 @@
 .party-give { min-height: 48px; }
 .party-given { padding: 8px 10px; border-left: 3px solid #5aab95; overflow-wrap: anywhere; }
 .party-dispute { font-weight: 600; }
+.party-lost { align-items: center; gap: 10px; }
+.party-without { padding: 10px 12px; border: 1px solid #c98a4b; border-radius: 8px; }

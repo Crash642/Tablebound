@@ -252,8 +252,13 @@ export interface PartyQuestionView {
   mode: 'any' | 'vote';
   heroes: string[];
   voted: string[];
-  /** the heroes this screen answers for, each with its own list and the voice already given */
+  /** the heroes this screen answers for, each with its own list; `vote` is the voice given on the hero's own phone. The
+   * computer of the party is everybody's screen: a hero who has answered there has no seat any more */
   seats: { hero: string; options: DialogueOptionView[]; vote: string | null }[];
+  /** the computer goes on without these heroes; until it is decided their phones may still answer */
+  left_out?: string[];
+  /** the computer only: these are awaited and their phones are not connected */
+  offline?: string[];
   /** the voices parted equally: these heroes throw the dice */
   dispute?: string[];
 }

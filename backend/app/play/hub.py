@@ -130,10 +130,30 @@ def _display(plays: Playthroughs) -> dict:
         return settings_svc.Gameplay().model_dump(mode="json")
 
 
+def open_vote(state: dict) -> dict | None:
+    q = (((state.get("world") or {}).get("dialogue") or {}).get("active") or {}).get("party")
+    return q if q and q.get("mode") == "vote" else None
+
+
+def _asked(view: dict, who: PlayPrincipal, state: dict, online: set[str]) -> None:
+    """A question to the whole party on the screens of this computer. The projector answers nothing: it gets no list of
+    a hero who plays from the computer. The computer learns whose phone is gone (``offline``): only such a hero may be
+    left out of the decision."""
+    d = (view.get("world") or {}).get("dialogue") or {}
+    q = d.get("party")
+    if q and who.kind == "display":
+        d.update(party=dict(q, seats=[]), options=[])
+    elif q and who.kind == "pc" and open_vote(state):
+        lost = [h for h in q["heroes"] if h not in q["voted"] and state["characters"][h].get("controller") not in ("pc", *online)]
+        if lost:
+            d["party"] = dict(q, offline=lost)
+
+
 def render(plays: Playthroughs, who: PlayPrincipal, info: dict, state: dict, version: dict,
-           log: list[dict] | None = None) -> dict:
+           log: list[dict] | None = None, online: set[str] | frozenset[str] = frozenset()) -> dict:
     aud = audience_of(who, info, state)
     view = plays.role_view(state, version, aud)
+    _asked(view, who, state, set(online))
     # the GM remote phone, and (D3, C-FTS-03) the GM at the computer: prepared triggers/events with readable names
     if info["mode"] == "gm" and ((who.kind == "gm_remote" and not info["test"]) or (who.kind == "pc" and aud.kind == "gm")):
         view = dict(view, remote=remote_block(version, state))
@@ -265,24 +285,28 @@ class PlayHub:
             if since is not None and c.log_cursor is None and since >= 0:
                 c.log_cursor = since
             # a socket that connects now (again) reads what it missed; what sounded meanwhile stays unheard
-            msg = self._logged(c, info, state, render(self.plays, c.who, info, state, version), None, {}, version, live=c.ready)
+            msg = self._logged(c, info, state, render(self.plays, c.who, info, state, version, online=self.connected(c.pid)),
+                               None, {}, version, live=c.ready)
             c.last_revision = max(c.last_revision, info["revision"])
             c.ready = True
             c.push(msg)
         return msg
 
-    def publish(self, pid: str, log: list[dict] | None = None, force: bool = False) -> None:
+    def publish(self, pid: str, log: list[dict] | None = None, force: bool = False, kinds: tuple[str, ...] = ()) -> None:
         """Push the current state to every socket of this playthrough that does not have it yet (``force``: to
-        all). ``log`` is only used for a state without a log counter (test reducers); the engine's log is read from
+        all; ``kinds``: to these screens only). ``log`` is only used for a state without a log counter (test reducers); the engine's log is read from
         the registry per socket (F09), so a push that comes late or is skipped never loses entries."""
         conns = self.conns(pid)
         if not conns:
             return
         info, state = self.plays.load(pid)
         version = self.plays.version_of(pid)
+        online = self.connected(pid)
         cache: dict[Any, dict] = {}
         windows: dict[int, tuple[list[dict], bool]] = {}
         for c in conns:
+            if kinds and c.who.kind not in kinds:
+                continue
             with c.lock:
                 if not c.ready:
                     continue      # F15: its first resync (still to come) delivers this state from its own cursor
@@ -291,7 +315,7 @@ class PlayHub:
                 key = (c.who.kind, c.who.lan, c.who.device_id if c.who.kind != "pc" else None)
                 view = cache.get(key)
                 if view is None:
-                    view = cache[key] = render(self.plays, c.who, info, state, version)
+                    view = cache[key] = render(self.plays, c.who, info, state, version, online=online)
                 c.last_revision = max(c.last_revision, info["revision"])
                 c.push(self._logged(c, info, state, view, log, windows, version))
 
@@ -304,6 +328,11 @@ class PlayHub:
                 self.publish(pid, force=True)
             except Exception:      # one broken playthrough never stops the others from following
                 continue
+
+    def publish_presence(self, pid: str) -> None:
+        """A phone came or went: while the party decides, the computer sees at once who can still answer."""
+        if any(c.who.kind == "pc" for c in self.conns(pid)) and open_vote(self.plays.load(pid)[1]):
+            self.publish(pid, force=True, kinds=("pc",))
 
     def publish_lobby(self, pid: str) -> None:
         conns = self.conns(pid)

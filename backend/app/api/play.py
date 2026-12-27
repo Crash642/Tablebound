@@ -127,6 +127,7 @@ class PlayService:
         self.pairing = Pairing(store)
         self.lobby = Lobby(store, self.plays)
         self.hub = PlayHub(self.plays, self._lobby_view_or_none)
+        self.plays.engine.online = self.hub.connected          # type: ignore[attr-defined]
         self.principal = resolver(self.pairing, base_principal)
 
     def _lobby_view_or_none(self, pid: str, who: PlayPrincipal, online: set[str]) -> dict | None:
@@ -150,7 +151,7 @@ class PlayService:
     def view(self, pid: str, who: PlayPrincipal) -> dict:
         info = self.bound(who, pid)
         info, state = self.plays.load(pid)
-        msg = render(self.plays, who, info, state, self.plays.version_of(pid))
+        msg = render(self.plays, who, info, state, self.plays.version_of(pid), online=self.hub.connected(pid))
         out = {k: info[k] for k in ("id", "mode", "test", "status", "revision")} | {"view": msg["view"]}
         if info["status"] != "active" and not info["test"]:
             out["has_save"] = self.plays.has_save(pid)      # S1: is there anything to continue a closed game from
@@ -171,7 +172,7 @@ class PlayService:
             res = self.plays.apply(pid, cmd, actor)
         except StaleRevision as e:
             info2, st2 = self.plays.load(pid)
-            e.view = render(self.plays, who, info2, st2, self.plays.version_of(pid))["view"]
+            e.view = render(self.plays, who, info2, st2, self.plays.version_of(pid), online=self.hub.connected(pid))["view"]
             raise
         log = res.get("log") or []
         if publish and res.get("status") == "committed" and not res.get("replayed"):
@@ -187,6 +188,7 @@ class PlayService:
 
     def lobby_changed(self, pid: str) -> None:
         self.hub.publish_lobby(pid)
+        self.hub.publish_presence(pid)
 
 
 _SERVICES: "weakref.WeakValueDictionary[str, PlayService]" = weakref.WeakValueDictionary()
@@ -388,7 +390,7 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
             res = svc.plays.save_and_finish(pid, body.expected_revision)
         except StaleRevision as e:
             info, st = svc.plays.load(pid)
-            e.view = render(svc.plays, p, info, st, svc.plays.version_of(pid))["view"]
+            e.view = render(svc.plays, p, info, st, svc.plays.version_of(pid), online=svc.hub.connected(pid))["view"]
             raise
         svc.hub.publish(pid, force=True)
         return res

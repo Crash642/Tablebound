@@ -69,7 +69,7 @@ def world_view_fragments(state: Playthrough, role: Literal["public", "hero", "gm
             if "party" in s:                 # asked of everybody: each screen gets the lists of its own heroes only
                 seats = (mine or [hero_id]) if role == "hero" else [h for h in state.heroes if state.characters[h].controller == "pc"
                                                                     or (gm and state.mode == "test")]
-                q = party.shown(s, seats, alias=not gm and state.campaign_id == "witches_spoon")      # type: ignore[arg-type]
+                q = party.shown(s, seats, alias=not gm and state.campaign_id == "witches_spoon", own=role == "hero")   # type: ignore[arg-type]
                 out["dialogue"].update(party=q, options=[dict(o) for o in q["seats"][0]["options"]] if q["seats"] else [])
             if s.get("forced"):
                 out["dialogue"]["forced"] = True

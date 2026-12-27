@@ -5,17 +5,22 @@ first answers for all: from there the talk is theirs. It needs nobody's turn and
 ``vote`` — one decision for all, told once:
   * every living hero of the scene gives one voice, and it stays as it was given (the same answer again changes nothing,
     another one is refused);
-  * until the last voice nobody sees what the others chose: the screens and the chronicle know only who has answered;
+  * until the last voice nobody sees what the others chose: the screens and the chronicle know only who has answered.
+    The own choice is shown on the hero's own phone alone: a hero who plays from the computer answers there, but the
+    computer is everybody's screen, so it says no more about that voice than about the others;
   * all agree or the larger part agrees -> that answer; the largest parts are equal -> those who argue throw the dice of
     the game (nothing is added: an argument is not a trial of a class), the highest throw decides, equal throws of the
     two sides are thrown again;
   * the answer then runs exactly once, for a hero who chose it, and leaves one entry in the chronicle.
   * a solo game, or a hero who stands there alone, decides at once.
-Nobody is waited for without end: the host (or the GM) sends ``dialogue_skip_wait`` — those who have not answered drop out,
-the voices already given decide; and a hero whose phone was given up answers from the computer like in every talk.
+Nobody is waited for without end: the host (or the GM) sends ``dialogue_skip_wait`` for one hero by name — the one
+whose phone is gone (``app.play`` refuses it while the phone is there). The voices given stay, the others go on
+thinking, and the hero who was left out may still answer while the question is open: the phone that comes back finds its
+list again. A hero whose phone was given up answers from the computer like in every talk.
 
 State: ``world.dialogue.active.party = {mode, heroes, ballots: {hero: options}, votes: {hero: option},
-dispute?: {round, heroes, throws: {hero: total}}}`` — kept in the save, so a phone that comes back finds its list again."""
+dispute?: {round, heroes, throws: {hero: total}}}`` — kept in the save. ``heroes``: whose voices count; who has a ballot
+and is not among them was left out."""
 
 from __future__ import annotations
 
@@ -48,7 +53,7 @@ def _speaks_for(tx: "Tx", h: str) -> bool:
 
 def _voice(tx: "Tx", session: dict[str, Any], named: str | None) -> Character:
     p = session["party"]
-    mine = [h for h in p["heroes"] if _speaks_for(tx, h)]
+    mine = [h for h in p["ballots"] if _speaks_for(tx, h)]          # one who was left out may still come back
     if not mine or (named is not None and named not in mine):
         raise EngineReject("forbidden", "this answer is not yours to choose")
     if named is None:         # a device with one hero need not name it
@@ -71,14 +76,16 @@ def choose(tx: "Tx", session: dict[str, Any], option: str, hero: str | None) -> 
         _decide(tx, session, name, voice, None)
         return
     before = p["votes"].get(voice.id)
-    if before == name:
+    if before == name and not (voice.controller == "pc" and tx.ctx.actor.role != "system"):
         return                                       # the same voice again: nothing changes
-    if before is not None:
+    if before is not None:                           # (the computer is told the same whatever is tried: no guessing)
         raise EngineReject("already_voted", "your voice is already counted")
     if not shown["available"]:
         raise EngineReject("option_unavailable", "that answer is not available")
     p["votes"][voice.id] = name
-    tx.log("dialogue_vote", "gm", session=session["id"], hero=voice.id, option=name)
+    if voice.id not in p["heroes"]:
+        p["heroes"] = [h for h in tx.pt.heroes if h in p["heroes"] or h == voice.id]
+    tx.log("dialogue_vote", "gm", session=session["id"], hero=voice.id)      # that there is a voice, never which
     _count(tx, session)
 
 
@@ -156,7 +163,7 @@ class DialogueSkipWaitCmd(Cmd):
     type: Literal["dialogue_skip_wait"] = "dialogue_skip_wait"
     talk: str = Field(min_length=1, max_length=32)          # not «session»: the host does not speak in the talk
     step: int = Field(ge=0, le=10_000)
-    heroes: list[str] | None = Field(default=None, max_length=8)      # None = everybody who has not answered
+    hero: str = Field(min_length=1, max_length=64)          # the one who is left out: always one, always by name
 
 
 def _h_skip_wait(tx: "Tx", cmd: DialogueSkipWaitCmd) -> None:
@@ -166,33 +173,37 @@ def _h_skip_wait(tx: "Tx", cmd: DialogueSkipWaitCmd) -> None:
             or session.get("party", {}).get("mode") != "vote"):
         raise EngineReject("stale_choice", "that choice is no longer open")
     p = session["party"]
-    away = [h for h in p["heroes"] if h not in p["votes"] and (cmd.heroes is None or h in cmd.heroes)]
-    if not away:
-        raise EngineReject("not_awaited", "nobody of those is awaited")
-    if not p["votes"]:
-        raise EngineReject("nobody_voted", "nobody has chosen yet")
-    p["heroes"] = [h for h in p["heroes"] if h not in away]
-    tx.log("dialogue_wait_skipped", "all", session=session["id"], skipped=away)
+    if cmd.hero not in p["heroes"] or cmd.hero in p["votes"]:       # answered or left out meanwhile
+        raise EngineReject("not_awaited", "this hero is not awaited")
+    if tx.pt.characters[cmd.hero].controller == "pc":
+        raise EngineReject("answers_here", "this hero answers from the computer")
+    if len(p["heroes"]) == 1:
+        raise EngineReject("nobody_voted", "nobody else is left to choose")
+    p["heroes"] = [h for h in p["heroes"] if h != cmd.hero]
+    tx.log("dialogue_wait_skipped", "all", session=session["id"], skipped=[cmd.hero])
     _count(tx, session)
 
 
 # ------------------------------------------------------------------ what a screen may know
 
-def shown(session: dict[str, Any], seats: list[str], alias: bool) -> dict[str, Any]:
+def shown(session: dict[str, Any], seats: list[str], alias: bool, own: bool) -> dict[str, Any]:
     """The open question for one screen: who is asked, who has answered (never what), and the lists of ``seats`` — the
-    heroes this screen speaks for, each with its own voice when it is given."""
+    heroes this screen speaks for. ``own``: the screen is the hero's own phone and shows the voice given on it; any
+    other screen (the computer of the party) is done with a hero whose voice is given: no list, no voice."""
     p = session["party"]
 
     def named(h: str, o: str) -> str:
         return dlg.option_alias(p["ballots"][h], o) if alias else o
 
     out = []
-    for h in p["heroes"]:
-        if h in seats:
+    out_of = [h for h in p["ballots"] if h not in p["heroes"]]
+    for h in p["ballots"]:
+        if h in seats and (own or h not in p["votes"]):
             opts = [{**{k: v for k, v in o.items() if k != "secret_for"}, "id": named(h, o["id"])} for o in p["ballots"][h]
                     if not o.get("secret") or o.get("secret_for") == h]
             out.append({"hero": h, "options": opts, "vote": named(h, p["votes"][h]) if h in p["votes"] else None})
     return {"mode": p["mode"], "heroes": list(p["heroes"]), "voted": [h for h in p["heroes"] if h in p["votes"]], "seats": out,
+            **({"left_out": out_of} if out_of else {}),
             **({"dispute": list(p["dispute"]["heroes"])} if "dispute" in p else {})}
 
 

@@ -66,7 +66,7 @@ export function HostScreen({ pid, g }: { pid: string; g: GameHandle }) {
         <PlacementCard view={view} pid={pid} />
         {recap.show && <RecapCard view={view} nameOf={nameOf} onClose={recap.dismiss} />}
         {view.pause && <PausePanel view={view} heroIds={[]} cmd={cmd} logs={g.logs} host busy={g.busy} />}
-        {asked && <DialoguePanel view={view} logs={g.logs} heroIds={byPc} host cmd={cmd} busy={g.busy} />}
+        {asked && <DialoguePanel view={view} logs={g.logs} heroIds={byPc} host shared cmd={cmd} busy={g.busy} />}
         {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host saved={!isLive(g)} />}
         <ErrorLine err={g.lastError} onClose={g.clearError} />
         {/* the computer enters the dice of a hero whose phone was revoked (audit C-SRV-01) */}

@@ -111,7 +111,8 @@ def test_a_lost_phone_does_not_stop_the_game(spoon, way):  # noqa: F811
     pid, devs = at_the_vote(spoon)
     assert answer(spoon, pid, devs[0], MILL).json()["status"] == "committed"
     d = talk(spoon, pid)
-    skip = {"talk": d["id"], "step": d["step"]}
+    skip = {"talk": d["id"], "step": d["step"], "hero": "h2"}
+    assert view(spoon.pc, pid)["world"]["dialogue"]["party"]["offline"] == ["h2"], "the computer names who is gone"
     r = spoon.cmd(spoon.lan, pid, "dialogue_skip_wait", headers=devs[0][0], **skip)
     assert r.status_code == 403 or r.json()["status"] == "rejected", "a phone hurries nobody"
     if way == "skip":
@@ -122,6 +123,96 @@ def test_a_lost_phone_does_not_stop_the_game(spoon, way):  # noqa: F811
         assert [s["hero"] for s in seats] == ["h2"] and seats[0]["options"], "the computer now speaks for the second hero"
         o = next(o for o in seats[0]["options"] if "мельницу" in o["text"])
         assert spoon.cmd(spoon.pc, pid, "dialogue_choose", session=d["id"], step=d["step"], option=o["id"], hero="h2").json()["status"] == "committed"
+    assert spoon.state(pid)["flags"]["gomill"] and len(told(spoon, pid)) == 1
+
+
+def phone(env, dev):
+    return env.svc.pairing.resolve(dev[0]["Authorization"].split()[1], True)
+
+
+def last(s, kind="view"):
+    return next(m for m in reversed(s.msgs) if m.get("type") == kind)
+
+
+def test_only_a_phone_that_is_gone_is_left_out_and_it_may_come_back(spoon):  # noqa: F811
+    """Between the question «go on without them?» and «yes» the phone may return: the server looks again."""
+    pid, devs = at_the_vote(spoon, heroes=3)
+    table = Socket(spoon, pid, PC)
+    on = [Socket(spoon, pid, phone(spoon, d)) for d in devs]
+    assert answer(spoon, pid, devs[0], MILL).json()["status"] == "committed"
+    d = talk(spoon, pid)
+    skip = {"talk": d["id"], "step": d["step"], "hero": "h3"}
+    assert "offline" not in last(table)["view"]["world"]["dialogue"]["party"]
+    assert spoon.cmd(spoon.pc, pid, "dialogue_skip_wait", **skip).json()["error"]["code"] == "hero_back"
+
+    spoon.svc.hub.detach(on[2].conn)                      # the third phone is out of reach …
+    spoon.svc.lobby_changed(pid)
+    assert last(table)["view"]["world"]["dialogue"]["party"]["offline"] == ["h3"], "… and the computer sees it at once"
+    assert "offline" not in last(on[1])["view"]["world"]["dialogue"]["party"]
+    back = Socket(spoon, pid, phone(spoon, devs[2]))      # … it returns while the computer is still asked «are you sure?»
+    spoon.svc.lobby_changed(pid)
+    assert "offline" not in last(table)["view"]["world"]["dialogue"]["party"]
+    assert spoon.cmd(spoon.pc, pid, "dialogue_skip_wait", **skip).json()["error"]["code"] == "hero_back"
+
+    spoon.svc.hub.detach(back.conn)
+    assert spoon.cmd(spoon.pc, pid, "dialogue_skip_wait", **skip).json()["status"] == "committed"
+    p = talk(spoon, pid)["party"]
+    assert p["heroes"] == ["h1", "h2"] and set(p["votes"]) == {"h1"} and not spoon.state(pid)["flags"].get("gomill")
+    late = Socket(spoon, pid, phone(spoon, devs[2]))
+    mine = last(late)["view"]["world"]["dialogue"]["party"]
+    assert mine["left_out"] == ["h3"] and mine["seats"][0]["options"]
+    assert answer(spoon, pid, devs[2], BIND).json()["status"] == "committed" and talk(spoon, pid)["party"]["heroes"] == ["h1", "h2", "h3"]
+    assert answer(spoon, pid, devs[1], MILL).json()["status"] == "committed"
+    assert spoon.state(pid)["flags"]["gomill"] and [e["data"]["party"] for e in told(spoon, pid)] == ["majority"]
+
+
+def test_an_answer_that_came_first_is_not_thrown_away(spoon):  # noqa: F811
+    pid, devs = at_the_vote(spoon, heroes=3)
+    assert answer(spoon, pid, devs[0], MILL).json()["status"] == "committed"
+    d, seen = talk(spoon, pid), spoon.pc.get(f"{P}/{pid}/view").json()["revision"]
+    assert answer(spoon, pid, devs[2], BIND).json()["status"] == "committed"
+    skip = {"talk": d["id"], "step": d["step"], "hero": "h3"}
+    assert spoon.cmd(spoon.pc, pid, "dialogue_skip_wait", rev=seen, **skip).status_code == 409, "asked about an older table"
+    assert spoon.cmd(spoon.pc, pid, "dialogue_skip_wait", **skip).json()["error"]["code"] == "not_awaited"
+    assert set(talk(spoon, pid)["party"]["votes"]) == {"h1", "h3"}
+
+
+@pytest.mark.parametrize("moved", [False, True], ids=["from_the_computer", "phone_given_up_after_the_answer"])
+def test_the_voice_of_a_hero_of_the_computer_is_nobodys_business(spoon, moved):  # noqa: F811
+    """One hero is played from the computer, two from phones: views, pushes, journal, answers to commands, the projector."""
+    pid, devs = at_the_vote(spoon, heroes=3)
+    screens = [Socket(spoon, pid, PC), Socket(spoon, pid, PlayPrincipal("display", False)), Socket(spoon, pid, phone(spoon, devs[1]))]
+    raw = [dict(o) for o in talk(spoon, pid)["party"]["ballots"]["h1"]]
+    if moved:
+        assert answer(spoon, pid, devs[0], MILL).json()["status"] == "committed"
+        assert spoon.pc.delete(f"{P}/{pid}/devices/{devs[0][1]}").status_code == 200
+        r = {}
+    else:
+        assert spoon.pc.delete(f"{P}/{pid}/devices/{devs[0][1]}").status_code == 200
+        d = view(spoon.pc, pid)["world"]["dialogue"]
+        o = next(o for o in d["party"]["seats"][0]["options"] if "мельницу" in o["text"])
+        one = {"session": d["session"], "step": d["step"], "option": o["id"], "hero": "h1"}
+        rev = spoon.pc.get(f"{P}/{pid}/view").json()["revision"]
+        assert last(screens[1])["view"]["world"]["dialogue"]["party"]["seats"] == [], "the projector answers nothing"
+        r = spoon.cmd(spoon.pc, pid, "dialogue_choose", command_id="from-the-pc", **one).json()
+        assert r["status"] == "committed"
+        again = spoon.cmd(spoon.pc, pid, "dialogue_choose", command_id="from-the-pc", rev=rev, **one).json()
+        assert again["replayed"] and not again.get("log"), "the same packet twice tells no more"
+        for x in d["party"]["seats"][0]["options"]:
+            no = spoon.cmd(spoon.pc, pid, "dialogue_choose", **one | {"option": x["id"]}).json()
+            assert no["error"]["code"] == "already_voted"
+    assert talk(spoon, pid)["party"]["votes"] == {"h1": MILL}
+    texts = {o["text"] for o in raw}
+    for v in [view(spoon.pc, pid), *(last(s)["view"] for s in screens)]:
+        p = v["world"]["dialogue"]["party"]
+        assert p["voted"] == ["h1"] and not any(s["hero"] == "h1" for s in p["seats"])
+    for v in (view(spoon.pc, pid), last(screens[0])["view"], last(screens[1])["view"], r):
+        assert not any(t in json.dumps(v, ensure_ascii=False) for t in texts)
+    for s in screens:
+        assert not any(e["kind"] in ("dialogue_vote", "dialogue_choice") for m in s.msgs if m.get("type") == "view" for e in m["log"])
+    assert all("option" not in e["data"] for e in spoon.svc.plays.log_window(pid, 0, 10**6)[0] if e["kind"] == "dialogue_vote")
+    for dev in devs[1:]:
+        assert answer(spoon, pid, dev, MILL).json()["status"] == "committed"
     assert spoon.state(pid)["flags"]["gomill"] and len(told(spoon, pid)) == 1
 
 
