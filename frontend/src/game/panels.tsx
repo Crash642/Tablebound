@@ -678,11 +678,17 @@ export function mayGoWithout(p: PartyQuestionView): string[] {
 function GoWithout({ view, d, p, cmd, busy }: { view: GameView; d: DialogueView; p: PartyQuestionView; cmd: Cmd; busy?: boolean }) {
   const t = useT();
   const [ask, setAsk] = useState<string | null>(null);
+  const [came, setCame] = useState<string | null>(null);
   const lost = mayGoWithout(p);
-  const [who, of] = ask?.split('@') ?? [];
-  const here = of === `${d.session}:${d.step}`;
-  const sure = here ? lost.find((h) => h === who) : undefined;
-  const back = here && !sure && p.heroes.includes(who) && !p.voted.includes(who) && !p.dispute;
+  const now = `${d.session}:${d.step}`;
+  const about = (mark: string | null) => (mark?.endsWith(`@${now}`) ? mark.slice(0, -now.length - 1) : '');
+  const asked = about(ask);
+  const sure = lost.find((h) => h === asked);
+  const waits = (h: string) => !!h && !lost.includes(h) && p.heroes.includes(h) && !p.voted.includes(h) && !p.dispute;
+  const returned = waits(asked);
+  // the phone came back while the computer was asked «are you sure?»: the question is over, a new loss asks anew
+  useEffect(() => { if (returned) { setCame(`${asked}@${now}`); setAsk(null); } }, [returned, asked, now]);
+  const back = returned ? asked : waits(about(came)) ? about(came) : null;
   const others = p.heroes.filter((h) => h !== sure && !p.voted.includes(h));
   const name = (h: string) => charName(view, h);
   return (
@@ -699,10 +705,10 @@ function GoWithout({ view, d, p, cmd, busy }: { view: GameView; d: DialogueView;
       ) : lost.map((h) => (
         <div key={h} className="row party-lost" data-testid={`party-lost-${h}`}>
           <span className="grow">{t('play.party.lost', { hero: name(h) })}</span>
-          <button disabled={busy} onClick={() => setAsk(`${h}@${d.session}:${d.step}`)} data-testid={`party-without-${h}`}>{t('play.party.without', { hero: name(h) })}</button>
+          <button disabled={busy} onClick={() => setAsk(`${h}@${now}`)} data-testid={`party-without-${h}`}>{t('play.party.without', { hero: name(h) })}</button>
         </div>
       ))}
-      {back && <p className="muted" role="status" data-testid="party-back">{t('play.party.back', { hero: name(who) })}</p>}
+      {back && <p className="muted" role="status" data-testid="party-back">{t('play.party.back', { hero: name(back) })}</p>}
       {p.heroes.length === 1 && p.offline?.includes(p.heroes[0]) && <p className="muted" role="status" data-testid="party-lost-all">{t('play.party.lost_all', { hero: name(p.heroes[0]) })}</p>}
     </>
   );
