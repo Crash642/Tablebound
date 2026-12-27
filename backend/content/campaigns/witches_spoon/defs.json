@@ -581,6 +581,120 @@
    }
   },
   {
+   "id": "sp.enemy.para1",
+   "kind": "enemy",
+   "name": "Параска с огарком",
+   "subtype": "humanoid",
+   "role": "caster",
+   "campaign_bound": true,
+   "body": {
+    "stats": {
+     "strength": 3,
+     "dexterity": 3,
+     "endurance": 3,
+     "perception": 2
+    },
+    "hp": 4,
+    "attacks": [
+     {
+      "name": "Искры",
+      "stat": "dexterity",
+      "range": 4,
+      "damage": 2,
+      "accuracy": 0,
+      "on_hit": []
+     }
+    ]
+   },
+   "behaviour": {
+    "profile": "aggressive",
+    "weights": {
+     "attack": 4,
+     "advance": 2
+    }
+   },
+   "media": {
+    "icon": "sp.art.pawn-para",
+    "image": "sp.art.para"
+   }
+  },
+  {
+   "id": "sp.enemy.dun1",
+   "kind": "enemy",
+   "name": "Дунька с ножиком",
+   "subtype": "humanoid",
+   "role": "skirmisher",
+   "campaign_bound": true,
+   "body": {
+    "stats": {
+     "strength": 3,
+     "dexterity": 3,
+     "endurance": 3,
+     "perception": 2
+    },
+    "hp": 5,
+    "attacks": [
+     {
+      "name": "Кривой нож",
+      "stat": "dexterity",
+      "range": 1,
+      "damage": 2,
+      "accuracy": 0,
+      "on_hit": []
+     }
+    ]
+   },
+   "behaviour": {
+    "profile": "aggressive",
+    "weights": {
+     "attack": 4,
+     "advance": 2
+    }
+   },
+   "media": {
+    "icon": "sp.art.pawn-dun",
+    "image": "sp.art.dun"
+   }
+  },
+  {
+   "id": "sp.enemy.black1",
+   "kind": "enemy",
+   "name": "Чёрный у загородки",
+   "subtype": "beast",
+   "role": "elite",
+   "campaign_bound": true,
+   "body": {
+    "stats": {
+     "strength": 4,
+     "dexterity": 2,
+     "endurance": 3,
+     "perception": 2
+    },
+    "hp": 9,
+    "attacks": [
+     {
+      "name": "Тяжёлая лапа",
+      "stat": "dexterity",
+      "range": 1,
+      "damage": 3,
+      "accuracy": 0,
+      "on_hit": []
+     }
+    ]
+   },
+   "behaviour": {
+    "profile": "aggressive",
+    "weights": {
+     "attack": 4,
+     "advance": 2
+    }
+   },
+   "media": {
+    "icon": "sp.art.pawn-bear",
+    "image": "sp.art.bear"
+   }
+  },
+  {
    "id": "sp.enemy.servant",
    "kind": "enemy",
    "name": "Ведьмин прислужник",
@@ -665,20 +779,6 @@
    "members": [
     {
      "ref": "sp.enemy.mate",
-     "count": 1,
-     "min_heroes": 1
-    }
-   ]
-  },
-  {
-   "id": "sp.enc.black",
-   "name": "Схватка · Страж ступеней",
-   "kind": "encounter",
-   "difficulty": "hard",
-   "min_cells": 8,
-   "members": [
-    {
-     "ref": "sp.enemy.black",
      "count": 1,
      "min_heroes": 1
     }
@@ -13194,13 +13294,59 @@
    "kind": "group",
    "purpose": "quest_target",
    "members": [
+    "sp.enemy.dun1",
+    "sp.enemy.para1",
     "sp.enemy.dun",
     "sp.enemy.para"
    ]
   },
   {
-   "id": "sp.enc.patrol",
+   "id": "sp.enc.patrol1",
    "name": "Схватка · Дозор у ворот",
+   "kind": "encounter",
+   "difficulty": "normal",
+   "min_cells": 8,
+   "members": [
+    {
+     "ref": "sp.enemy.dun1",
+     "count": 1,
+     "min_heroes": 1
+    },
+    {
+     "ref": "sp.enemy.para1",
+     "count": 1,
+     "min_heroes": 1
+    }
+   ]
+  },
+  {
+   "id": "sp.q.patrol1",
+   "name": "Дозор у ворот",
+   "kind": "quest",
+   "activation": "trigger",
+   "objective": {
+    "type": "defeat",
+    "group": "sp.group.patrol",
+    "count": 2
+   },
+   "optional": false,
+   "hint": "Одолеть обеих дозорных у ворот.",
+   "flavor": "У ворот поднялся крик.",
+   "rewards": [
+    {
+     "op": "set_flag",
+     "flag": "gate"
+    },
+    {
+     "op": "narrate",
+     "text_id": "sp.n.0d2b5d2ba0"
+    }
+   ],
+   "done_text": "Дозор разбит. Ворота свободны."
+  },
+  {
+   "id": "sp.enc.patrol2",
+   "name": "Схватка · Дозор у ворот · вместе",
    "kind": "encounter",
    "difficulty": "normal",
    "min_cells": 8,
@@ -13218,8 +13364,8 @@
    ]
   },
   {
-   "id": "sp.q.patrol",
-   "name": "Дозор у ворот",
+   "id": "sp.q.patrol2",
+   "name": "Дозор у ворот · вместе",
    "kind": "quest",
    "activation": "trigger",
    "objective": {
@@ -17340,12 +17486,8 @@
          "state": "gone"
         },
         {
-         "op": "start_quest",
-         "quest": "sp.q.black"
-        },
-        {
-         "op": "spawn_encounter",
-         "encounter": "sp.enc.black"
+         "op": "set_flag",
+         "flag": "go_black"
         }
        ],
        "fail_ops": []
@@ -17474,12 +17616,8 @@
          "state": "gone"
         },
         {
-         "op": "start_quest",
-         "quest": "sp.q.black"
-        },
-        {
-         "op": "spawn_encounter",
-         "encounter": "sp.enc.black"
+         "op": "set_flag",
+         "flag": "go_black"
         }
        ],
        "fail_ops": []
@@ -17589,12 +17727,8 @@
          "state": "gone"
         },
         {
-         "op": "start_quest",
-         "quest": "sp.q.black"
-        },
-        {
-         "op": "spawn_encounter",
-         "encounter": "sp.enc.black"
+         "op": "set_flag",
+         "flag": "go_black"
         }
        ]
       },
@@ -17663,12 +17797,8 @@
          "state": "gone"
         },
         {
-         "op": "start_quest",
-         "quest": "sp.q.black"
-        },
-        {
-         "op": "spawn_encounter",
-         "encounter": "sp.enc.black"
+         "op": "set_flag",
+         "flag": "go_black"
         }
        ],
        "fail_ops": [
@@ -17715,12 +17845,8 @@
          "state": "gone"
         },
         {
-         "op": "start_quest",
-         "quest": "sp.q.black"
-        },
-        {
-         "op": "spawn_encounter",
-         "encounter": "sp.enc.black"
+         "op": "set_flag",
+         "flag": "go_black"
         }
        ]
       },
@@ -17829,12 +17955,8 @@
          "state": "gone"
         },
         {
-         "op": "start_quest",
-         "quest": "sp.q.black"
-        },
-        {
-         "op": "spawn_encounter",
-         "encounter": "sp.enc.black"
+         "op": "set_flag",
+         "flag": "go_black"
         }
        ]
       },
@@ -17901,12 +18023,8 @@
          "state": "gone"
         },
         {
-         "op": "start_quest",
-         "quest": "sp.q.black"
-        },
-        {
-         "op": "spawn_encounter",
-         "encounter": "sp.enc.black"
+         "op": "set_flag",
+         "flag": "go_black"
         }
        ],
        "fail_ops": [
@@ -17953,12 +18071,8 @@
          "state": "gone"
         },
         {
-         "op": "start_quest",
-         "quest": "sp.q.black"
-        },
-        {
-         "op": "spawn_encounter",
-         "encounter": "sp.enc.black"
+         "op": "set_flag",
+         "flag": "go_black"
         }
        ]
       },
@@ -18011,12 +18125,8 @@
          "state": "gone"
         },
         {
-         "op": "start_quest",
-         "quest": "sp.q.black"
-        },
-        {
-         "op": "spawn_encounter",
-         "encounter": "sp.enc.black"
+         "op": "set_flag",
+         "flag": "go_black"
         }
        ],
        "fail_ops": []
@@ -18041,13 +18151,76 @@
    }
   },
   {
-   "id": "sp.q.black",
+   "id": "sp.group.black",
+   "name": "Противники · Страж ступеней",
+   "kind": "group",
+   "purpose": "quest_target",
+   "members": [
+    "sp.enemy.black1",
+    "sp.enemy.black"
+   ]
+  },
+  {
+   "id": "sp.enc.black1",
+   "name": "Схватка · Страж ступеней",
+   "kind": "encounter",
+   "difficulty": "hard",
+   "min_cells": 8,
+   "members": [
+    {
+     "ref": "sp.enemy.black1",
+     "count": 1,
+     "min_heroes": 1
+    }
+   ]
+  },
+  {
+   "id": "sp.q.black1",
    "name": "Страж ступеней",
    "kind": "quest",
    "activation": "trigger",
    "objective": {
     "type": "defeat",
-    "target": "sp.enemy.black",
+    "group": "sp.group.black",
+    "count": 1
+   },
+   "optional": false,
+   "hint": "Устоять против Чёрного.",
+   "flavor": "Медведь поднялся на задние лапы.",
+   "rewards": [
+    {
+     "op": "set_flag",
+     "flag": "bear"
+    },
+    {
+     "op": "narrate",
+     "text_id": "sp.n.a40370280d"
+    }
+   ],
+   "done_text": "Чёрный ушёл за скалу зализывать бок."
+  },
+  {
+   "id": "sp.enc.black2",
+   "name": "Схватка · Страж ступеней · вместе",
+   "kind": "encounter",
+   "difficulty": "hard",
+   "min_cells": 8,
+   "members": [
+    {
+     "ref": "sp.enemy.black",
+     "count": 1,
+     "min_heroes": 1
+    }
+   ]
+  },
+  {
+   "id": "sp.q.black2",
+   "name": "Страж ступеней · вместе",
+   "kind": "quest",
+   "activation": "trigger",
+   "objective": {
+    "type": "defeat",
+    "group": "sp.group.black",
     "count": 1
    },
    "optional": false,

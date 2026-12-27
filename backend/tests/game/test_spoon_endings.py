@@ -63,3 +63,18 @@ def test_a_party_that_dies_has_no_end_of_the_story(size):
     g.walk("p1:hit")
     assert g.pt.outcome == "defeat" and reason(g) == ["all_heroes_dead"]
     assert g.pt.scene == "slope" and not g.true() & FINS
+
+
+@pytest.mark.parametrize("size, patrol, guard", [(1, [4, 5], [9]), (2, [6, 7], [12]), (3, [6, 7], [12])])
+def test_the_patrol_and_the_guard_are_lighter_for_one_hero_only(size, patrol, guard):
+    """Measured balance: one hero alone met both of these fights in the strength of a company."""
+    seen = []
+
+    class Watch(Walk):
+        def fight(self, max_steps=400):
+            seen.append(sorted(e.max_hp for e in self.pt.characters.values()
+                               if e.side == "enemy" and e.alive and e.pos.scene == self.pt.scene))
+            super().fight(max_steps)
+
+    Watch(size).walk(road(size) + "guard:hit")
+    assert seen == [patrol, guard]

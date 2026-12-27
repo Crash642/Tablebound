@@ -3914,19 +3914,44 @@
      "order": 10
     },
     {
-     "id": "duel_patrol",
+     "id": "duel_patrol1",
      "source": "flag",
      "condition": {
-      "flag": "go_patrol"
+      "flag": "go_patrol",
+      "flags_none": [
+       "pair"
+      ]
      },
      "ops": [
       {
        "op": "start_quest",
-       "quest": "sp.q.patrol"
+       "quest": "sp.q.patrol1"
       },
       {
        "op": "spawn_encounter",
-       "encounter": "sp.enc.patrol"
+       "encounter": "sp.enc.patrol1"
+      }
+     ],
+     "once": true,
+     "order": 50
+    },
+    {
+     "id": "duel_patrol2",
+     "source": "flag",
+     "condition": {
+      "flag": "go_patrol",
+      "flags_all": [
+       "pair"
+      ]
+     },
+     "ops": [
+      {
+       "op": "start_quest",
+       "quest": "sp.q.patrol2"
+      },
+      {
+       "op": "spawn_encounter",
+       "encounter": "sp.enc.patrol2"
       }
      ],
      "once": true,
@@ -5753,6 +5778,50 @@
      ],
      "once": true,
      "order": 70
+    },
+    {
+     "id": "duel_black1",
+     "source": "flag",
+     "condition": {
+      "flag": "go_black",
+      "flags_none": [
+       "pair"
+      ]
+     },
+     "ops": [
+      {
+       "op": "start_quest",
+       "quest": "sp.q.black1"
+      },
+      {
+       "op": "spawn_encounter",
+       "encounter": "sp.enc.black1"
+      }
+     ],
+     "once": true,
+     "order": 50
+    },
+    {
+     "id": "duel_black2",
+     "source": "flag",
+     "condition": {
+      "flag": "go_black",
+      "flags_all": [
+       "pair"
+      ]
+     },
+     "ops": [
+      {
+       "op": "start_quest",
+       "quest": "sp.q.black2"
+      },
+      {
+       "op": "spawn_encounter",
+       "encounter": "sp.enc.black2"
+      }
+     ],
+     "once": true,
+     "order": 50
     },
     {
      "id": "t8",
@@ -9108,7 +9177,11 @@
    "assigned_to": "party"
   },
   {
-   "quest": "sp.q.patrol",
+   "quest": "sp.q.patrol1",
+   "assigned_to": "party"
+  },
+  {
+   "quest": "sp.q.patrol2",
    "assigned_to": "party"
   },
   {
@@ -9132,7 +9205,11 @@
    "assigned_to": "party"
   },
   {
-   "quest": "sp.q.black",
+   "quest": "sp.q.black1",
+   "assigned_to": "party"
+  },
+  {
+   "quest": "sp.q.black2",
    "assigned_to": "party"
   },
   {
