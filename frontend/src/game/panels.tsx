@@ -824,7 +824,7 @@ export function DialoguePanel({ view: now, logs, heroIds, gm = false, host = fal
       {!d.awaiting_check && (d.later ? <p className="muted small" data-testid="dialogue-later">{t('play.dialogue.later')}</p>
         : mine && !more && !open && <p className="muted small" data-testid="dialogue-over">{t('play.dialogue.nothing_left')}</p>)}
       </>}
-      {mine && !(d.party && (d.forced || d.party.voted.length > 0)) && <button disabled={busy || d.awaiting_check} onClick={() => void cmd('dialogue_leave', { session: d.session })} data-testid="dlg-leave">{t('play.dialogue.leave')}</button>}
+      {mine && !d.forced && !d.party?.voted.length && <button disabled={busy || d.awaiting_check} onClick={() => void cmd('dialogue_leave', { session: d.session })} data-testid="dlg-leave">{t('play.dialogue.leave')}</button>}
     </section>
   );
 }

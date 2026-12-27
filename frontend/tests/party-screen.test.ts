@@ -31,4 +31,11 @@ describe('the open conversation on a screen', () => {
     expect(html(talk({ voted: ['a'] }), { host: true, shared: true })).not.toContain('party-without');
     expect(html(talk({ seats: list }), { heroIds: ['a'] })).toContain('Тайный ответ');    // the hero's own phone
   });
+
+  it('nobody is offered to walk away from an event that speaks by itself, at none of its lines', () => {
+    const html = (d: DialogueView) => renderToStaticMarkup(createElement(DialoguePanel, { view: view(d), logs: [], heroIds: ['a'], cmd: (async () => null) as never }));
+    expect(html(talk())).toContain('dlg-leave');
+    expect(html({ ...talk(), forced: true })).not.toContain('dlg-leave');
+    expect(html({ ...talk({ mode: 'any', seats: [{ hero: 'a', options: [opt('x')], vote: null }] }), forced: true })).not.toContain('dlg-leave');
+  });
 });

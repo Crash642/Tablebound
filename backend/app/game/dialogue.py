@@ -110,10 +110,6 @@ def _ddef(tx: "Tx", did: str) -> DialogueDef:
     return d
 
 
-def _ddef_node(tx: "Tx", session: dict[str, Any]) -> DialogueNode:
-    return next(n for n in _ddef(tx, session["dialogue"]).nodes if n.id == session["node"])
-
-
 def _secret_owner(tx: "Tx", opt: DialogueOption | DialogueStart) -> str | None:
     """The hero owning a secret quest named by the condition of an option or of an opening line (None = no secret)."""
     for qid in (opt.condition.quest_active, opt.condition.quest_done):
@@ -578,13 +574,20 @@ def _h_leave(tx: "Tx", cmd: DialogueLeaveCmd) -> None:
     session = _st(tx)["active"]
     if session is None or session["id"] != cmd.session or session["awaiting_check"]:
         raise EngineReject("stale_choice", "that conversation is not open")
-    if (session.get("forced") and _ddef_node(tx, session).party) or session.get("party", {}).get("votes"):
+    if (session.get("forced") and _answerable(session)) or session.get("party", {}).get("votes"):
         raise EngineReject("answer_needed", "the party has to answer first")
     a = tx.ctx.actor
     if not (a.role == "system" or (a.role == "player" and session["hero"] in a.heroes) or _gm_plays(tx, session)
             or (a.role == "gm" and is_gm(tx) and not session["private"])):
         raise EngineReject("forbidden", "only the speaking hero's player can leave this conversation")
     _end(tx, session, "left")
+
+
+def _answerable(session: dict[str, Any]) -> bool:
+    """Somebody has an open answer to the present line. A talk that an event has begun goes on to its own end at every
+    line of it, a page between two questions included; only a line that nobody can answer may be closed."""
+    lists = session["party"]["ballots"].values() if "party" in session else [session["render"].get("options", [])]
+    return any(o["available"] for ballot in lists for o in ballot)
 
 
 def close_fallen(tx: "Tx") -> None:
@@ -595,7 +598,8 @@ def close_fallen(tx: "Tx") -> None:
     if session is None or session["awaiting_check"] or tx.pt.characters[session["hero"]].alive:
         return
     left = living_heroes(tx, tx.pt.scene)
-    if "party" in session and left:           # the question was to everybody: the living answer it
+    if ("party" in session or (session.get("forced") and not session["private"])) and left:
+        # the question was to everybody, or the event waits for an answer: the living give it
         session["hero"] = left[0].id
         session["step"] += 1
         _render(tx, session)

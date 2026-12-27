@@ -7,6 +7,8 @@ import itertools
 import pytest
 
 from app.game import grid
+from app.game.dialogue import close_fallen
+from app.game.engine import Actor, Tx, apply
 from game.spoon_party import Dice, Party
 from game.test_spoon_pilot import BEEN, look, people
 
@@ -214,6 +216,56 @@ def test_what_the_bear_mutters_is_understood_by_one_and_helps_all():
     assert "Чьи вы" not in look(g)["world"]["dialogue"]["text"]
     g.forward()
     assert g.node() == "start" and all("bluff1" in {o["id"] for o in b} for b in g.dialogue()["party"]["ballots"].values())
+
+
+@pytest.mark.parametrize("how", ["oint_pota", "oint_potb", "bluff1", "hit"])
+@pytest.mark.parametrize("size", [1, 2, 3])
+def test_the_bear_is_answered_to_the_end_also_after_listening(size, how):
+    """The one who understands him listens first: the page between two questions is no way out, for nobody."""
+    holder = "abc"[size - 1]                          # the ointment is carried by a friend when there is one
+    g = on_hill(size, *(["crowgone"] if how in ("oint_pota", "bluff1") else []), gear={"a": ["gift"], holder: ["gift", "pot"]})
+    began = g.dialogue()["id"]
+
+    def no_way_out():
+        s = g.dialogue()
+        assert s["id"] == began and look(g)["world"]["dialogue"]["forced"]
+        assert g.try_({"type": "dialogue_leave", "session": s["id"]}).rejection.code == "answer_needed"
+        for h in g.pt.heroes:
+            leave = apply(g.pt, {"type": "dialogue_leave", "session": s["id"]}, g.ctx.as_actor(Actor("player", heroes=frozenset({h}))))
+            assert not leave.ok
+            assert g.try_({"type": "end_turn", "hero": h}).rejection
+
+    no_way_out()
+    say(g, "a", "hear")
+    assert g.node() == "hear_0"
+    no_way_out()
+    page = look(g, "a")["world"]["dialogue"]
+    g.reload()                                       # a load, a phone that comes back: the same page with the same words
+    assert look(g, "a")["world"]["dialogue"] == page
+    no_way_out()
+    say(g, "a", "n_hear_0")
+    assert g.node() == "start" and "hear" not in {o["id"] for o in g.dialogue()["render"]["options"]}
+    no_way_out()
+    say(g, holder if how.startswith("oint") else "a", how)
+    g.settle()
+    fought = how in ("oint_potb", "hit")
+    assert g.pt.combat is fought and bool(g.pt.flags.get("bear")) is (not fought)
+    if fought:
+        g.fight()
+        g.settle()
+    assert g.pt.flags["bear"] and g.dialogue() is None and "guard" not in g.here()
+    ends = [e.data["reason"] for e in g.logged("dialogue_ended") if e.data["session"] == began]
+    assert ends == ["finished"], "the talk ends once and by its own answer"
+
+
+def test_the_bear_waits_for_the_others_when_the_one_who_listened_falls():
+    g = on_hill(2, gear={"a": ["gift"]})
+    say(g, "a", "hear")
+    g.hero("a").alive, g.hero("a").hp = False, 0
+    tx = Tx(g.pt, g.ctx)
+    close_fallen(tx)
+    s = g.dialogue()
+    assert s and s["hero"] == "b" and s["forced"] and not g.pt.flags.get("bear")
 
 
 @pytest.mark.parametrize("size", [1, 3])
