@@ -35,6 +35,9 @@ Contract
   order is drawn with the playthrough RNG from the **repeatable** events only; a one-shot event
   gets exactly one sequential chance per playthrough and never comes back. No repeatable event ->
   the pool is exhausted for good (logged once).
+* A pool with ``chance`` (rare meetings of one scene) replaces 1-2 and the walk through the order: every check has this
+  very chance, a failed check leaves its event waiting (the cursor stays), a one-shot event leaves the pool only when it
+  has really happened, and a boundary inside a fight makes no check. Nothing is spent while the party is elsewhere.
 * At most one event fires per boundary (local pool first, then global) — no avalanche.
 * Events never consume a hero turn. At a boundary there is no active turn, so an ``end_turn`` op
   of a boundary event is dropped; a GM-triggered event during a turn keeps an explicit ``end_turn``.
@@ -277,6 +280,8 @@ def check_pool(tx: "Tx", key: str, pool: EventPool, scope: str, basis: str, hero
     if ps["last_basis"] == basis:
         return False
     ps["last_basis"] = basis
+    if pool.chance is not None:
+        return _check_rare(tx, key, ps, pool, scope, basis, hero_id)
     if ps["cursor"] >= len(ps["order"]) and not _reshuffle(tx, key, ps, pool):
         return False
     ev_id = ps["order"][ps["cursor"]]
@@ -309,10 +314,28 @@ def check_pool(tx: "Tx", key: str, pool: EventPool, scope: str, basis: str, hero
     return fired
 
 
+def _check_rare(tx: "Tx", key: str, ps: dict[str, Any], pool: EventPool, scope: str, basis: str,
+                hero_id: str | None) -> bool:
+    """One check of a pool with a ``chance`` of its own: the first event of the order that can still happen here."""
+    assert pool.chance is not None
+    left = [d for e in ps["order"] if _unavailable(tx, d := _event_def(tx, e), ps, scope) is None and d is not None]
+    if not left:
+        if not ps["exhausted"]:
+            ps["exhausted"] = True
+            tx.log("event_pool_exhausted", "gm", pool=key)
+        return False
+    ps["checks"] += 1
+    d, hit = left[0], tx.randint(1, STAGE1_SCALE) <= round(pool.chance * STAGE1_SCALE)
+    fired = hit and _fire(tx, key, ps, d, _subject(tx, hero_id), "random", boundary=True)
+    tx.log("event_check", "gm", pool=key, event=d.id, basis=basis, result="fired" if fired else "refused" if hit else "chance_failed",
+           p1=pool.chance)
+    return fired
+
+
 def _boundary(tx: "Tx", freq: str, basis: str, hero_id: str | None) -> None:
     if tx.pt.outcome is not None or not tx.pt.started:
         return
-    pools = [(k, p, s) for k, p, s in _active_pools(tx) if p.frequency == freq]
+    pools = [(k, p, s) for k, p, s in _active_pools(tx) if p.frequency == freq and not (p.chance is not None and tx.pt.combat)]
     if not pools:
         return
     if tx.pt.pause is not None:

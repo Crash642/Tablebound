@@ -110,7 +110,7 @@ def test_a_failed_answer_and_the_number_of_a_line_have_their_own_names(version, 
 def test_every_line_of_the_campaign_has_one_name(edition):
     names = [x.ref for x in stage._walk(edition)]
     assert len(names) == len(set(names)) == len(stage.lines(edition))
-    assert {r[0] for r in names} == set("dtoqew")
+    assert {r[0] for r in names} == set("adtoqew")
 
 
 def test_a_recording_sounds_only_with_its_own_words_and_its_own_file(edition, staged):
@@ -271,7 +271,7 @@ def test_the_count_of_the_voices_is_of_lines_that_can_be_heard(edition, staged):
     ls = lines_of(edition)
     own = {x.audio for x in ls.values() if x.audio}
     c = stage.coverage(edition, own)
-    said = [r for r, x in ls.items() if x.text.strip() and r not in stage.pack(CID).text_only]
+    said = [r for r, x in ls.items() if x.text.strip() and r not in stage.pack(CID).text_only and r[0] != "a"]
     assert c == {"voiced": sum(1 for r in said if ls[r].audio), "points": len(said), "state": "partial"} and c["voiced"] > 0
     assert any(r.startswith("t:") for r in said) and any(r.startswith("q:") for r in said) and any(r.startswith("e:") for r in said)
     assert stage.coverage(edition, set())["state"] == "none"                    # named, but the files are not there

@@ -1115,6 +1115,7 @@
   "play.dialogue.secret": "personal",
   "play.dialogue.leave": "Finish",
   "play.dialogue.more": "Keep going here",
+  "play.dialogue.aside": "Only you understand this",
   "play.dialogue.later": "The turn is spent. There is more to do here: come back on the next turn.",
   "play.dialogue.nothing_left": "There is nothing more to do here for now.",
   "play.dialogue.answers": "{hero} answers. You are listening.",

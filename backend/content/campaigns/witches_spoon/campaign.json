@@ -719,7 +719,7 @@
      "condition": {
       "flags_all": [
        "sk0",
-       "met"
+       "serko"
       ],
       "flags_none": [
        "skm"
@@ -759,7 +759,7 @@
      "condition": {
       "flags_all": [
        "sk1",
-       "met"
+       "serko"
       ],
       "flags_none": [
        "skm"
@@ -799,7 +799,7 @@
      "condition": {
       "flags_all": [
        "sk2",
-       "met"
+       "serko"
       ],
       "flags_none": [
        "skm"
@@ -850,6 +850,42 @@
      ],
      "once": false,
      "order": 64
+    },
+    {
+     "id": "sk_come",
+     "source": "flag",
+     "condition": {
+      "flag": "serko"
+     },
+     "ops": [
+      {
+       "op": "npc_state",
+       "npc": "ser1",
+       "state": "active"
+      }
+     ],
+     "once": true,
+     "order": 50
+    },
+    {
+     "id": "sk_late",
+     "source": "turn",
+     "condition": {
+      "flags_all": [
+       "met"
+      ],
+      "flags_none": [
+       "serko"
+      ]
+     },
+     "ops": [
+      {
+       "op": "set_flag",
+       "flag": "serko"
+      }
+     ],
+     "once": true,
+     "order": 99
     },
     {
      "id": "sk_hide",
@@ -2247,7 +2283,15 @@
    "ambience": [
     "mist"
    ],
-   "illustration": "sp.art.event_wood"
+   "illustration": "sp.art.event_wood",
+   "event_pool": {
+    "id": "wonders",
+    "events": [
+     "sp.event.deer"
+    ],
+    "frequency": "round",
+    "chance": 0.018
+   }
   },
   {
    "id": "slope",
@@ -8914,12 +8958,5 @@
    "assigned_to": "party"
   }
  ],
- "cover": "sp.art.cover",
- "global_events": {
-  "id": "wonders",
-  "events": [
-   "sp.event.deer"
-  ],
-  "frequency": "round"
- }
+ "cover": "sp.art.cover"
 }

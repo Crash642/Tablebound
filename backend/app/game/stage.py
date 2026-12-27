@@ -324,6 +324,8 @@ def _walk(version: dict) -> Iterator[Line]:
         if k == "dialogue":
             for n in d.get("nodes") or ():
                 yield Line(f"d:{did}#{n['id']}", n.get("text") or "", n.get("speaker"), n.get("audio"))
+                if n.get("aside"):          # understood by one player only: on their screen, never aloud
+                    yield Line(f"a:{did}#{n['id']}", n["aside"]["text"], None, None)
                 for o in n.get("options") or ():
                     yield from _said(f"o:{did}#{n['id']}/{o['id']}", o.get("ops"), texts)
                     yield from _said(f"o:{did}#{n['id']}/{o['id']}!", o.get("fail_ops"), texts)
@@ -357,6 +359,11 @@ def _words(x: Line) -> set[str]:
     return {sha(x.text)} | ({sha(f"{x.speaker} — {x.text}")} if x.speaker else set())
 
 
+def _unspoken(p: Pack | None, x: Line) -> bool:
+    """Left as text on purpose; what one player alone understands is never read aloud, whatever is bound to it."""
+    return x.ref[:2] == "a:" or (p is not None and x.ref in p.text_only)
+
+
 def voice_of(p: Pack | None, x: Line, have: Iterable[str] | None) -> tuple[str | None, str]:
     """(asset or None, why): bound | own | stale | missing | text_only | none. A recording sounds only when it says
     exactly these words and its file is there; a refused one is never replaced by another «just in case»."""
@@ -364,7 +371,7 @@ def voice_of(p: Pack | None, x: Line, have: Iterable[str] | None) -> tuple[str |
         return have is None or a in have
 
     b = p.voice.get(x.ref) if p else None
-    if p is not None and x.ref in p.text_only:
+    if _unspoken(p, x):
         return None, "text_only"
     if b is not None and b.sha == sha(x.text):
         return (b.audio, "bound") if there(b.audio) else (None, "missing")
@@ -380,7 +387,7 @@ def coverage(version: dict, have: Iterable[str] | None = None) -> dict[str, Any]
     """How much of the campaign's narration is really voiced: every place where a line is spoken, wherever it stands.
     Answers of the players, lines left as text on purpose and recordings that are not there never count."""
     p = pack(version["campaign"]["id"])
-    said = [x for x in lines(version).values() if x.text.strip() and not (p and x.ref in p.text_only)]
+    said = [x for x in lines(version).values() if x.text.strip() and not _unspoken(p, x)]
     how = [voice_of(p, x, have)[1] for x in said]
     test = bool(p and p.fixture)
     n = sum(1 for h in how if h == "own" or (h == "bound" and not test))
@@ -641,7 +648,7 @@ def verify(folder: Path, stage_folder: Path | None = None) -> dict[str, Any]:
     man = _json(folder / "media" / "asset_manifest.json", []) or {}
     have = {a["id"] for a in man.get("assets") or () if isinstance(a, dict) and a.get("id")}
     by_ref = {x.ref: x for x in lines(v).values()}
-    moments = {r.rsplit("#", 1)[0] for r in by_ref if not r.startswith(("d:", "p:"))} | set(_moments(v))
+    moments = {r.rsplit("#", 1)[0] for r in by_ref if not r.startswith(("d:", "p:", "a:"))} | set(_moments(v))
     out: dict[str, Any] = {"campaign": cid, "fixture": p.fixture, "problems": list(p.problems), "voice": {}, "unknown": [],
                            "missing_assets": set(), "geometry": {}, "places": []}
     for ref, b in p.voice.items():

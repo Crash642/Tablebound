@@ -279,10 +279,11 @@ def _render(tx: "Tx", session: dict[str, Any]) -> None:
 
     session["render"] = {
         "speaker": node.speaker, "text": node.text, "audio": node.audio,
+        **({"aside": node.aside.text} if node.aside is not None and condition_ok(tx, node.aside.condition, hero) else {}),
         "options": [{"id": o.id, "text": o.text,
                      "available": _available(tx, o, hero) and not (o.check is not None and _option_tried(tx, session, o, hero))
                      and _removal_unmet(tx, session, o, hero) is None and held(o) is None,
-                     "risky": o.check is not None, "done": bool(o.ops) and _option_done(tx, session, o),
+                     "risky": o.check is not None, "done": bool(o.ops) and not o.page and _option_done(tx, session, o),
                      "tried": o.check is not None and _option_tried(tx, session, o, hero),
                      # §2.1: before a meaningful check the player sees which stat and how hard (never the target number
                      # of a hidden roll — the difficulty name is the rule's own public word)
@@ -445,7 +446,7 @@ def _choose_inner(tx: "Tx", session: dict[str, Any], d: DialogueDef, node: Any, 
     tx.log("dialogue_choice", _aud(session), session=session["id"], node=node.id, option=opt.id, hero=hero.id,
            by=tx.ctx.actor.role, npc=session["npc"], text=opt.text,      # S4: the chronicle keeps what was decided
            # «To the map» is not a decision, nor is the only «Go on» of a line that has nothing else to say
-           **({"exit": True} if _is_exit(opt) or (len(node.options) == 1 and not opt.ops and opt.check is None) else {}))
+           **({"exit": True} if _is_exit(opt) or opt.page or (len(node.options) == 1 and not opt.ops and opt.check is None) else {}))
     if opt.check is not None:
         t = tx.pt.turn
         if t.side != "heroes" or t.active != hero.id or t.acted:

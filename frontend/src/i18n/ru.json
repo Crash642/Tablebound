@@ -1131,6 +1131,7 @@
   "play.dialogue.secret": "личное",
   "play.dialogue.leave": "Закончить",
   "play.dialogue.more": "Продолжить взаимодействие",
+  "play.dialogue.aside": "Это понимаете только вы",
   "play.dialogue.later": "Ход потрачен. Здесь ещё есть чем заняться: вернитесь в следующий ход.",
   "play.dialogue.nothing_left": "Больше здесь пока ничего не сделать.",
   "play.dialogue.answers": "Отвечает {hero}. Вы слушаете.",

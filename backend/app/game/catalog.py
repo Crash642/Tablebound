@@ -492,6 +492,15 @@ class DialogueOption(Strict):
     fail_ops: list[Op] = Field(default_factory=list)
     next: str | None = None                # node id, None = end
     fail_next: str | None = None           # U32: node after a failed check (the NPC's reaction); None = the talk ends
+    # only turns the page: what its ops do is told by the next line and is not the player's decision (left out of the
+    # dump when false: stored definitions and published hashes stay the same)
+    page: bool = Field(default=False, exclude_if=lambda v: not v)
+
+
+class DialogueAside(Strict):
+    """What only the speaking hero understands of a line everybody hears (``condition``: when it does)."""
+    text: str = Field(min_length=1, max_length=600)
+    condition: Condition = Field(default_factory=Condition)
 
 
 class DialogueNode(Strict):
@@ -500,6 +509,7 @@ class DialogueNode(Strict):
     text: str = Field(min_length=1, max_length=1200)
     options: list[DialogueOption] = Field(default_factory=list)
     audio: str | None = Field(default=None, pattern=ASSET_ID)   # U10: the line spoken (games without a GM only)
+    aside: DialogueAside | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class DialogueStart(Strict):

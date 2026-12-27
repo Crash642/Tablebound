@@ -121,7 +121,7 @@ def test_a_moment_without_words_sounds_once_live_and_never_after_a_reconnect(spo
     hero = next(iter(spoon.state(pid)["heroes"]))
     while spoon.state(pid)["pause"]:
         spoon.cmd(spoon.pc, pid, "ack", hero=hero, pause=spoon.state(pid)["pause"]["id"])
-    spoon.write_state(pid, lambda s: s["flags"].update(sk0=True, met=True))             # the dog is already about
+    spoon.write_state(pid, lambda s: s["flags"].update(sk0=True, met=True, serko=True))             # the dog is already about
     cursor = near.conn.log_cursor
     spoon.cmd(spoon.pc, pid, "end_turn", hero=hero, command_id="turn-one")
     raw = [e for e in spoon.svc.plays.log_window(pid, 0, 10**6)[0] if e["kind"] == "moment"]

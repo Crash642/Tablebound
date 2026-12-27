@@ -235,6 +235,8 @@ export interface DialogueView extends SpokenLine {
   audio?: string | null;
   /** the talk came back to a line already told: it is shown, but neither spoken nor played again */
   again?: boolean;
+  /** what only the speaking hero understands of this line: sent to that player's own screen, never spoken aloud */
+  aside?: string;
   /** U1: the turn is spent and something here is still open — for the next opportunity */
   later?: boolean;
   options: DialogueOptionView[];

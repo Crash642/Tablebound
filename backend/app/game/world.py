@@ -177,6 +177,10 @@ class EventPool(Strict):
     groups: list[str] = Field(default_factory=list)  # event_pool groups to resolve from
     size: int = Field(default=0, ge=0, le=200)       # desired resolved size when drawing from groups
     frequency: Literal["turn", "round"] = "round"
+    # a rare meeting of one place: every check has this very chance instead of the curve of the impact, a check that
+    # fails leaves the event waiting for the next one, a one-shot event comes at most once, and no check is made in a
+    # fight (left out of the dump when empty: published hashes stay the same)
+    chance: float | None = Field(default=None, gt=0, le=1, exclude_if=lambda v: v is None)
 
 
 class Scene(Strict):

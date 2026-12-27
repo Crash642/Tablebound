@@ -17,7 +17,7 @@ import { Board } from './Board';
 import { attackOf, CombatCards } from './combat';
 import { useDefs } from './names';
 import {
-  Abilities, CellActions, ChallengesPanel, charName, CombatOrder, deadNotice, DialoguePanel, ErrorLine, exitAvailability, goThenDo, HeroSheet, Inventory, lastNarration, LogList, OutcomeCard, PausePanel,
+  Abilities, CellActions, ChallengesPanel, charName, CombatOrder, deadNotice, DialoguePanel, ErrorLine, exitAvailability, goThenDo, HeroSheet, Inventory, LogList, OutcomeCard, PausePanel, standingWords,
   QuestList, Statuses, TeamList, TurnBanner, turnState, CLOSES_PANEL,
 } from './panels';
 import { HeroToken } from './Icon';
@@ -309,7 +309,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
   const dockMode = busyDock ? 'focus' : 'play';
   const phase = view.world?.dialogue ? 'dialogue' : view.combat ? 'combat' : 'explore';
   // the scene's own words under the map while nothing else needs the space (the latest narration this client heard)
-  const sceneText = !busyDock && !sel && !view.outcome && !view.combat ? lastNarration(told) : null;
+  const sceneText = !busyDock && !sel && !view.outcome && !view.combat ? standingWords(view, told) : null;
   // an object, a dialogue, an event or a choice of THIS player is a screen of its own over the (still mounted) map:
   // the text scrolls, the actions stay at the bottom; «to the map» peeks at the map without losing the choice
   const myEvent = myPending || myPause || myDialogue;

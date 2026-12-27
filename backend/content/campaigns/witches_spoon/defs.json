@@ -703,9 +703,9 @@
    "name": "Белый олень",
    "kind": "event",
    "category": "positive",
-   "scope": "global",
+   "scope": "local",
    "impact": 6.0,
-   "repeatable": true,
+   "repeatable": false,
    "flavor": "Он делает шаг, а отражение ещё стоит на месте.",
    "ops": [
     {
@@ -782,7 +782,18 @@
       {
        "id": "n_knock_0",
        "text": "Дальше",
-       "next": "knock_1"
+       "next": "knock_1",
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "met"
+        },
+        {
+         "op": "set_flag",
+         "flag": "downbarrel"
+        }
+       ],
+       "page": true
       }
      ]
     },
@@ -806,7 +817,14 @@
       {
        "id": "n_knock_2",
        "text": "Дальше",
-       "next": "knock_3"
+       "next": "knock_3",
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "serko"
+        }
+       ],
+       "page": true
       }
      ]
     },
@@ -859,21 +877,7 @@
          "met"
         ]
        },
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "met"
-        },
-        {
-         "op": "set_flag",
-         "flag": "downbarrel"
-        },
-        {
-         "op": "npc_state",
-         "npc": "ser1",
-         "state": "active"
-        }
-       ],
+       "ops": [],
        "fail_ops": [],
        "next": "knock_0"
       },
@@ -1112,7 +1116,39 @@
       {
        "id": "n_evening_0",
        "text": "Дальше",
-       "next": "evening_1"
+       "next": "evening_1",
+       "ops": [
+        {
+         "op": "set_flag",
+         "flag": "evening"
+        },
+        {
+         "op": "npc_state",
+         "npc": "yav",
+         "state": "gone"
+        },
+        {
+         "op": "npc_state",
+         "npc": "dance",
+         "state": "active"
+        },
+        {
+         "op": "npc_state",
+         "npc": "swa",
+         "state": "active"
+        },
+        {
+         "op": "npc_state",
+         "npc": "mate",
+         "state": "active"
+        },
+        {
+         "op": "npc_state",
+         "npc": "gil",
+         "state": "active"
+        }
+       ],
+       "page": true
       }
      ]
     },
@@ -1174,37 +1210,7 @@
          "evening"
         ]
        },
-       "ops": [
-        {
-         "op": "set_flag",
-         "flag": "evening"
-        },
-        {
-         "op": "npc_state",
-         "npc": "yav",
-         "state": "gone"
-        },
-        {
-         "op": "npc_state",
-         "npc": "dance",
-         "state": "active"
-        },
-        {
-         "op": "npc_state",
-         "npc": "swa",
-         "state": "active"
-        },
-        {
-         "op": "npc_state",
-         "npc": "mate",
-         "state": "active"
-        },
-        {
-         "op": "npc_state",
-         "npc": "gil",
-         "state": "active"
-        }
-       ],
+       "ops": [],
        "fail_ops": [],
        "next": "evening_0"
       },
@@ -11995,14 +12001,20 @@
     {
      "id": "free_1",
      "speaker": "Рассказчик",
-     "text": "С того берега доносится раздражённое: «Долго ещё? У меня лапы мёрзнут». Там сидит лягушка. Ваши друзья слышат обычное кваканье.",
+     "text": "С того берега доносится раздражённое кваканье. Там сидит лягушка.",
      "options": [
       {
        "id": "n_free_1",
        "text": "Дальше",
        "next": "empty"
       }
-     ]
+     ],
+     "aside": {
+      "text": "В кваканье вы вдруг разбираете слова. «Долго ещё? У меня лапы мёрзнут». Кроме вас, их никто не услышал.",
+      "condition": {
+       "has_item": "sp.item.gift"
+      }
+     }
     },
     {
      "id": "start",
@@ -12349,6 +12361,9 @@
        "id": "q3",
        "text": "«Стукните оба каблуком!»",
        "condition": {
+        "flags_all": [
+         "q_leg"
+        ],
         "flags_none": [
          "q_heel"
         ]

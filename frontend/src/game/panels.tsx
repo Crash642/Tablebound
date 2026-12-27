@@ -627,6 +627,14 @@ export function lastNarration(logs: LogEntry[]): string | null {
   return null;
 }
 
+/** The words left standing under the map of the Seventh Spoon. A conversation held since then has moved the scene on:
+ * «Fedor has climbed the barrel» must not stay there after he jumped down to embrace you. */
+export function standingWords(view: GameView, logs: LogEntry[]): string | null {
+  if (!view.scene?.image?.startsWith('sp.map.')) return lastNarration(logs);
+  const since = logs.findLastIndex((e) => e.kind === 'dialogue_started');
+  return lastNarration(logs.slice(since + 1));
+}
+
 // ------------------------------------------------------------------ dialogue
 
 /** U07: the server's reason in words (item / stat / known quest / «not yet»). */
@@ -666,6 +674,7 @@ export function DialoguePanel({ view: now, logs, heroIds, gm = false, cmd, busy 
         icon={!d.audio && contact ? view.names?.[contact.ref]?.icon : null} />}
       {d.speaker && <strong>{d.speaker}</strong>}
       {d.text && <p className="narrative" data-testid="dialogue-text">{d.text}</p>}
+      {d.aside && <p className="dialogue-aside" data-testid="dialogue-aside"><span>{t('play.dialogue.aside')}</span> {d.aside}</p>}
       {d.awaiting_check && <p className="muted">{t('play.dialogue.awaiting_check')}</p>}
       {!mine && <p className="dialogue-listen" data-testid="dialogue-listen">{t('play.dialogue.answers', { hero: charName(view, d.hero) })}</p>}
       {mine && more && !d.awaiting_check && <button className="primary dialogue-more" disabled={busy} onClick={() => choose(more)} data-testid="dlg-more">{t('play.dialogue.more')}</button>}

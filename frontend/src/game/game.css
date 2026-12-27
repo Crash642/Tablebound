@@ -212,6 +212,8 @@ img.g-item-icon { object-fit: contain; padding: 2px; }
 .pause-panel { border: 1px solid #7fb2ff; border-radius: 8px; padding: 10px 12px; background: #151b28f2; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 8px 30px #000a; }
 .pause-panel h3 { margin: 0; }
 .narrative { white-space: pre-wrap; font-size: 16px; line-height: 1.45; }
+.dialogue-aside { margin: 0; padding: 6px 10px; border-left: 3px solid #5aab95; font-style: italic; overflow-wrap: anywhere; }
+.dialogue-aside span { display: block; font-style: normal; font-size: .85em; opacity: .75; }
 .dialogue { border: 1px solid #c9a84a; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .dialogue-options button { width: 100%; text-align: left; }
 .team li.active { color: #f5c542; }
