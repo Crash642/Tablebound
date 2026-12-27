@@ -8,18 +8,25 @@
   nobody counts as fallen) and not a victory over an enemy (no loot, no ``defeat`` goal): the campaign learns only from
   the flags.
 * ``flag`` is set once when the last bout is over; ``<flag>_pair`` / ``<flag>_win`` / ``<flag>_loss`` / ``<flag>_draw``
-  say what there was: a bout of two heroes; the trainer beaten, not beaten, or stopped by time.
+  say what there was: a bout of two heroes; the trainer beaten, not beaten, or stopped by time. Only a bout in which a
+  hero struck at all (a miss counts) leaves such a mark; when there was none in the whole training, ``<flag>_idle`` is
+  set instead: the campaign ends the scene without praise and without a prize.
+* ``weapon`` of the op is the training weapon: for the time of the bout it is in everybody's hand instead of the own one,
+  and the bout knows no other blow — no attack ability, no thrown thing, no fist. The own weapon waits in the state and is
+  back in the hand when the bout is over, after a load too.
+* While the training goes on the story waits (``CLOSED``): nobody talks, picks things up, opens, leaves or changes the
+  equipment, neither between two bouts. To move, strike, use an own thing or ability and end the turn is all there is.
 * The heroes are rivals only inside their bout: ``rival`` / ``against`` are the one rule of who may be attacked.
 
-State: ``world.spar = {flag, encounter, npc, at, bouts: [[hero, hero | None]], i, foe, opens, turns, down, was}``; it is
-gone when the training is over, so nothing of it reaches the rest of the game."""
+State: ``world.spar = {flag, encounter, npc, weapon, at, bouts: [[hero, hero | None]], i, foe, opens, turns, blows, down,
+was, marks}``; it is gone when the training is over, so nothing of it reaches the rest of the game."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
 from app.game import grid
-from app.game.catalog import EncounterDef, OpSetFlag, OpSpar
+from app.game.catalog import EncounterDef, OpSetFlag, OpSpar, WeaponDef
 from app.game.state import Character, Playthrough, Pos, StatusInst
 
 if TYPE_CHECKING:
@@ -27,6 +34,8 @@ if TYPE_CHECKING:
 
 ROUNDS = 12
 RESULTS = ("pair", "win", "loss", "draw")
+IN_THE_RING = "spar_in_progress"      # the refusal of everything the story offers beside the ring
+CLOSED = frozenset({"dialogue_start", "interact", "take_item", "travel", "equip", "unequip"})
 
 
 def state(pt: Playthrough) -> dict[str, Any] | None:
@@ -64,12 +73,37 @@ def against(pt: Playthrough, a: Character, b: Character) -> bool:
     return a.side != b.side or rival(pt, a, b)
 
 
+def closed(pt: Playthrough) -> str | None:
+    """Why the yard around the ring offers nothing now (None: no training goes on)."""
+    return IN_THE_RING if state(pt) is not None else None
+
+
+def armed(pt: Playthrough, cid: str) -> bool:
+    """This hero fights with the training weapon now, and with nothing else."""
+    s = state(pt)
+    return bool(s and s.get("weapon") and cid in s.get("was", {}))
+
+
+def misfit(defs: dict[str, Any], op: OpSpar, party: int) -> str | None:
+    """Why this training cannot be held by a party of ``party``: the ring has room for one trainer, and what is to be
+    fought with must be a weapon. The same words for the validator and for the refusal of the op."""
+    enc = defs.get(op.encounter)
+    if not isinstance(enc, EncounterDef):
+        return f"unknown_encounter:{op.encounter}"
+    if sum(m.count for m in enc.members_for(party)) != 1:
+        return f"spar_one_foe:{op.encounter}"
+    if op.weapon is not None and not isinstance(defs.get(op.weapon), WeaponDef):
+        return f"unknown_weapon:{op.weapon}"
+    return None
+
+
 # ------------------------------------------------------------------ the bout
 
 def _op_spar(tx: "Tx", op: OpSpar, source: Character | None, primary: Character | None, origin: str) -> None:
     from app.game.world_ops import living_heroes
     heroes = living_heroes(tx, tx.pt.scene)
-    if state(tx.pt) is not None or tx.pt.combat or not heroes or tx.pt.flags.get(op.flag):
+    if (state(tx.pt) is not None or tx.pt.combat or not heroes or tx.pt.flags.get(op.flag)
+            or misfit(tx.ctx.catalog.defs, op, tx.pt.party_size())):
         tx.log("world_refused", "gm", origin=origin, reason="spar")
         return
     first = source if source in heroes else heroes[0]
@@ -78,6 +112,7 @@ def _op_spar(tx: "Tx", op: OpSpar, source: Character | None, primary: Character 
     npc = tx.pt.characters.get(f"{tx.pt.scene}.{op.npc}") if op.npc else None
     at = (npc.pos.cell() if npc is not None and tx.in_scene(npc) else None) or first.pos.cell()
     tx.pt.world["spar"] = {"flag": op.flag, "encounter": op.encounter, "npc": op.npc, "at": list(at) if at else None,
+                           "weapon": op.weapon,
                            "bouts": [p if len(p) == 2 else [p[0], None] for p in pairs], "i": 0, "foe": None}
     _begin(tx)
 
@@ -102,9 +137,12 @@ def _begin(tx: "Tx") -> None:
         s["was"][h] = {"buff": ch.temp_buff.model_dump(mode="json") if ch.temp_buff else None,
                        "debuffs": {k: v.model_dump(mode="json") for k, v in ch.debuffs.items()},
                        "cooldowns": dict(ch.cooldowns), "immunity": ch.control_immunity, "used": []}
+        if s.get("weapon"):
+            s["was"][h]["weapon"] = ch.equipped.get("weapon")
+            ch.equipped["weapon"] = s["weapon"]
         ch.temp_buff, ch.debuffs, ch.cooldowns, ch.control_immunity = None, {}, {}, 0
         ch.hp = ch.max_hp
-    s.update(opens=True, turns=0, down=None)
+    s.update(opens=True, turns=0, blows=0, down=None)
     tx.log("spar_started", "all", heroes=[a, b] if b else [a], foe=s["foe"], bout=s["i"] + 1, bouts=len(s["bouts"]),
            who_names=_names(tx.pt, a, b, s["foe"]))
     _stop_the_turn(tx)
@@ -153,6 +191,13 @@ def counted(pt: Playthrough) -> None:
         s["turns"] += 1
 
 
+def struck(pt: Playthrough, ch: Character) -> None:
+    """A hero in the ring strikes at the other one (whether it hits or not)."""
+    s = state(pt)
+    if s is not None and ch.id in fighters(pt):
+        s["blows"] = s.get("blows", 0) + 1
+
+
 def used_up(pt: Playthrough, ch: Character, item: str) -> None:
     """A thing spent in the ring is given back when the bout is over."""
     s = state(pt)
@@ -184,8 +229,9 @@ def settle(tx: "Tx") -> bool:
     a, b = s["bouts"][s["i"]]
     down = s["down"]
     won = next(x for x in (a, b or s["foe"]) if x != down) if down else None
+    fought = s.get("blows", 1) > 0                   # a bout begun by an earlier build did not count: as before
     tx.log("spar_over", "all", winner=won, loser=down, heroes=[h for h in (a, b) if h], foe=s["foe"],
-           who_names=_names(tx.pt, a, b, s["foe"]))
+           who_names=_names(tx.pt, a, b, s["foe"]), **({} if fought else {"idle": True}))
     for h, was in s["was"].items():
         ch = tx.pt.characters[h]
         ch.hp = ch.max_hp
@@ -193,13 +239,15 @@ def settle(tx: "Tx") -> bool:
         ch.debuffs = {k: StatusInst(**v) for k, v in was["debuffs"].items()}
         ch.cooldowns, ch.control_immunity = dict(was["cooldowns"]), was["immunity"]
         ch.inventory.extend(was["used"])
+        if "weapon" in was:
+            ch.equipped["weapon"] = was["weapon"]
     if s["foe"] is not None:
         tx.pt.characters.pop(s["foe"])
         tx.pt.enemy_order = [e for e in tx.pt.enemy_order if e != s["foe"]]
         if s["npc"]:
             tx.set_npc_state(None, s["npc"], "active", None)
     result = "pair" if b else "draw" if won is None else "win" if won == a else "loss"
-    s["marks"] = sorted({*s.get("marks", []), result})
+    s["marks"] = sorted({*s.get("marks", []), *([result] if fought else [])})
     s["i"] += 1
     if s["i"] < len(s["bouts"]):
         _begin(tx)
@@ -208,7 +256,7 @@ def settle(tx: "Tx") -> bool:
     _stop_the_turn(tx)
     from app.game.world_ops import safe_apply
     first = tx.pt.characters[s["bouts"][0][0]]
-    safe_apply(tx, [OpSetFlag(op="set_flag", flag=f) for f in (*(f"{s['flag']}_{m}" for m in s["marks"]), s["flag"])],
+    safe_apply(tx, [OpSetFlag(op="set_flag", flag=f) for f in (*(f"{s['flag']}_{m}" for m in s["marks"] or ["idle"]), s["flag"])],
                first, first, "spar")
     return True
 

@@ -24,6 +24,7 @@ from app.game.catalog import (
     Condition, EffectDef, EncounterDef, EnemyDef, GroupDef, NpcDef, OpApplyEffect, OpDamage, OpEndTurn, OpGiveItem,
     OpHeal, OpNpcState, OpRemoveEffect, OpRemoveItem, OpRevealArea, OpSpar, OpSpawnEncounter, OpStartQuest, OpTalk, QuestDef,
 )
+from app.game.sparring import misfit
 from app.game.state import Character, EngineReject
 
 if TYPE_CHECKING:
@@ -196,6 +197,8 @@ def preflight(tx: "Tx", ops: list[Any], source: Character | None, primary: Chara
             enc = cat.get(op.encounter)
             if not isinstance(enc, EncounterDef) or not isinstance(cat.get(enc.members[0].ref), (EnemyDef, NpcDef)):
                 return f"unknown_encounter:{op.encounter}"
+            if (why := misfit(cat, op, tx.pt.party_size())) is not None:
+                return why
             if op.npc is not None and (tx.pt.scene is None or not tx.is_npc_placement(tx.pt.scene, op.npc)):
                 return f"unknown_npc:{op.npc}"
         elif isinstance(op, OpTalk):

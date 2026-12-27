@@ -43,6 +43,7 @@ from typing import Any, Iterable
 from pydantic import ValidationError
 
 from app.game import rules as rules_mod
+from app.game import sparring
 from app.game.capacity import (
     Cell,
     adjacency,
@@ -65,6 +66,7 @@ from app.game.catalog import (
     GroupDef,
     HeroTemplateDef,
     NpcDef,
+    OpSpar,
     QuestDef,
     WeaponDef,
     WorldObjectDef,
@@ -205,7 +207,7 @@ class _Sink:
 _REF_KEYS = {"ref", "item", "group", "effect", "encounter", "quest", "has_item", "has_item_in_group", "quest_active",
              "quest_done", "tool_group", "open_group", "fill_group", "loot_group", "reward_group", "target",
              "class_id", "abilities", "items", "equipped", "starting_items", "members", "dialogues", "events",
-             "groups", "contents", "allowed_classes", "hero_templates"}
+             "groups", "contents", "allowed_classes", "hero_templates", "weapon"}
 
 
 _TARGET_WORDS = {"self", "ally", "enemy", "any_character", "area", "object", "party"}   # catalog.Target literals
@@ -742,6 +744,15 @@ def _spawn_fit_checks(s: Scene, m: MapDef, eff: list, catalog: Catalog, rs: rule
                 sink.add("error", "encounter_too_big_for_scene",
                          f"'{ref}' calls up '{e}': {total} characters for a party of {max_heroes}, but the scene "
                          f"allows {cap} — the engine would refuse it and the fight would never start", s.id, ref)
+        spars: list[dict[str, Any]] = []
+        _find_op_dicts(data, "spar", spars)
+        for o in spars:
+            op = OpSpar.model_validate(o)
+            why = next((w for n in range(1, max_heroes + 1) if (w := sparring.misfit(catalog.defs, op, n))), None)
+            if why is not None:
+                sink.add("error", "spar_cannot_be_held",
+                         f"'{ref}' calls a training fight that cannot be held ({why}): it needs one trainer for any party "
+                         f"and a real training weapon — the engine would refuse the whole answer", s.id, ref)
 
 
 def _blocking_cells(s: Scene, m: MapDef, catalog: Catalog) -> set[Cell]:

@@ -182,10 +182,12 @@ class OpTalk(Strict):
 
 class OpSpar(Strict):
     """A training fight of the heroes who are here (``app.game.sparring``): with each other, the odd one with the
-    trainer (the first member of ``encounter``; ``npc`` — the placement that steps into the ring for that time).
-    Nobody dies in it; ``flag`` is set when it is over."""
+    trainer (the one member of ``encounter``; ``npc`` — the placement that steps into the ring for that time).
+    ``weapon``: what everybody fights with in the ring instead of the own weapon. Nobody dies in it; ``flag`` is set
+    when it is over."""
     op: Literal["spar"]
     encounter: Ref
+    weapon: Ref | None = Field(default=None, exclude_if=lambda v: v is None)
     npc: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9_.\-]{0,63}$")
     flag: str = Field(pattern=r"^[a-z0-9_.\-]{1,58}$")
     value: ClassVar[bool] = True
@@ -315,6 +317,8 @@ class WeaponDef(DefBase):
     attack: Attack
     two_handed: bool = False
     movement_mod: int = Field(default=0, ge=-3, le=0)    # heavy weapon counterweight while equipped
+    # a training weapon: every hit takes the same, neither strength nor magic adds to it
+    flat: bool = Field(default=False, exclude_if=lambda v: not v)
 
 
 class GearDef(DefBase):

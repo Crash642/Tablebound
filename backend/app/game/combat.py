@@ -136,6 +136,8 @@ def strike_kind(ctx: Any, attack: Attack, origin: str) -> dict[str, bool]:
     """Which bonus the damage of an attack takes."""
     from app.game.catalog import WeaponDef
     src = ctx.catalog.defs.get(origin)
+    if isinstance(src, WeaponDef) and src.flat:
+        return {"melee": False, "magic": False}
     # magic: a magic-category weapon, or a non-weapon attack (ability / item) driven by intellect
     magic = src.category == "magic" if isinstance(src, WeaponDef) else attack.stat == "intellect"
     # melee: a melee-category weapon (a spear reaching 2 cells is still melee), otherwise an adjacent attack
@@ -161,6 +163,7 @@ def attack_check(tx: "Tx", attacker: Character, target: Character, attack: Attac
     """An active attack is ALWAYS a check vs the target's defense (no auto-hit, even 'unblockable')."""
     ctx = {"target": target.id, "attack": attack.model_dump(mode="json"), "origin": origin,
            **strike_kind(tx.ctx, attack, origin), "extra_ops": [o.model_dump(mode="json") for o in (extra_ops or [])]}
+    sparring.struck(tx.pt, attacker)
     return start_check(tx, attacker, "attack", attack.stat, defense(tx.ctx, target), attack.accuracy, ctx)
 
 

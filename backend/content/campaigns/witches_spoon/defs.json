@@ -201,6 +201,24 @@
    "flavor": "Мелкие колечки, одно к одному. Чья-то работа на совесть."
   },
   {
+   "id": "sp.weapon.sabre",
+   "name": "Деревянная сабля",
+   "kind": "weapon",
+   "category": "melee",
+   "flat": true,
+   "flavor": "Липовая, в зазубринах. Рукоять погрызена, и ясно кем.",
+   "attack": {
+    "name": "Удар деревянной саблей",
+    "stat": "strength",
+    "range": 1,
+    "damage": 4,
+    "accuracy": 0
+   },
+   "media": {
+    "icon": "icon.item.sword"
+   }
+  },
+  {
    "id": "sp.enemy.mate",
    "kind": "enemy",
    "name": "Сослуживец Тарас",
@@ -2865,6 +2883,15 @@
      }
     },
     {
+     "node": "idle",
+     "condition": {
+      "flags_all": [
+       "sparwon",
+       "sparwon_idle"
+      ]
+     }
+    },
+    {
      "node": "was",
      "condition": {
       "flags_all": [
@@ -3050,7 +3077,8 @@
          "op": "spar",
          "encounter": "sp.enc.spar",
          "flag": "sparwon",
-         "npc": "mate"
+         "npc": "mate",
+         "weapon": "sp.weapon.sabre"
         }
        ],
        "fail_ops": []
@@ -3088,7 +3116,8 @@
          "op": "spar",
          "encounter": "sp.enc.spar",
          "flag": "sparwon",
-         "npc": "mate"
+         "npc": "mate",
+         "weapon": "sp.weapon.sabre"
         }
        ],
        "fail_ops": []
@@ -3169,6 +3198,17 @@
      ]
     },
     {
+     "id": "idle",
+     "speaker": "Тарас",
+     "text": "Ну, не сегодня так не сегодня. Сабли не убегут.",
+     "options": [
+      {
+       "id": "leave_idle",
+       "text": "К карте"
+      }
+     ]
+    },
+    {
      "id": "was",
      "speaker": "Тарас",
      "text": "Славно рубились. Сабли я приберу, пока Серко их не сгрыз.",
@@ -3197,11 +3237,6 @@
     {
      "op": "set_flag",
      "flag": "dancefree"
-    },
-    {
-     "op": "give_item",
-     "item": "sp.item.wrap",
-     "count": 1
     }
    ],
    "done_text": "Поединок окончен, все живы и целы."

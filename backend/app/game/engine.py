@@ -800,6 +800,8 @@ def _gate(tx: Tx, cmd: Cmd) -> None:
     if dialogue_open(pt) and cmd.type not in DIALOGUE_ALLOWED and not cmd.type.startswith(("debug_", "gm_")):
         # D08/D32: an open conversation is finished or left first (no walking away, no end of turn, no other action)
         raise EngineReject("dialogue_active", "finish or leave the conversation first")
+    if cmd.type in sparring.CLOSED and sparring.closed(pt):
+        raise EngineReject(sparring.IN_THE_RING, "finish the training fight first")
 
 
 def _dispatch(tx: Tx, cmd: Cmd) -> None:
@@ -2017,6 +2019,8 @@ def _h_use_item(tx: Tx, cmd: UseItemCmd) -> None:
         t = _visible_target(tx, cmd.target)
         if not sparring.against(tx.pt, ch, t):
             raise EngineReject("invalid_target", "attack items target enemies")
+        if sparring.armed(tx.pt, ch.id):
+            raise EngineReject("ring_weapon", "only the training weapon strikes in the ring")
         if tx.distance(ch.pos.cell(), t.pos.cell()) > d.attack.range:
             raise EngineReject("out_of_range", "the target is out of range")
         _consume(tx, ch, cmd.item)
@@ -2108,6 +2112,8 @@ def _h_attack(tx: Tx, cmd: AttackCmd) -> None:
     t = _visible_target(tx, cmd.target)
     if t.side != "enemy" and not sparring.rival(tx.pt, ch, t):
         raise EngineReject("invalid_target", "only enemies can be attacked")
+    if cmd.unarmed and sparring.armed(tx.pt, ch.id):
+        raise EngineReject("ring_weapon", "only the training weapon strikes in the ring")
     atk, origin = hero_attack(tx, ch, cmd.unarmed)
     if tx.distance(ch.pos.cell(), t.pos.cell()) > atk.range:
         raise EngineReject("out_of_range", "the target is out of range")
@@ -2135,6 +2141,8 @@ def use_ability(tx: Tx, ch: Character, ability: str, target_id: str | None) -> N
         t = _visible_target(tx, target_id) if ch.side == "hero" else tx.char(target_id)
         if not t.alive or not sparring.against(tx.pt, ch, t) or sparring.watches(tx.pt, t.id):
             raise EngineReject("invalid_target", "that is not an enemy")
+        if sparring.armed(tx.pt, ch.id):
+            raise EngineReject("ring_weapon", "only the training weapon strikes in the ring")
         if tx.distance(ch.pos.cell(), t.pos.cell()) > d.attack.range:
             raise EngineReject("out_of_range", "the target is out of range")
         _set_cooldown(ch, d)
@@ -2189,6 +2197,8 @@ def ability_options(pt: Playthrough, ctx: EngineContext, hero_id: str) -> list[d
                 reason = "silenced"
             elif reason is None and not ch.alive:
                 reason = "dead"
+            elif reason is None and d.attack is not None and sparring.armed(pt, ch.id):
+                reason = "ring_weapon"
         rng = d.attack.range if d.attack is not None else d.range
         out.append({"id": aid, "context": c, "target": "enemy" if d.attack is not None else d.target, "range": rng,
                     "cooldown": ch.cooldowns.get(aid, 0), "cooldown_turns": d.cooldown_turns,
@@ -2230,7 +2240,7 @@ def item_options(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
         if isinstance(d, (WeaponDef, GearDef)):
             slot = "weapon" if isinstance(d, WeaponDef) else d.slot
             sim = ch.model_copy(deep=True)
-            reason, changes = block, {}
+            reason, changes = block or sparring.closed(pt), {}
             try:
                 _equip(tx, sim, item, log=False)
                 changes = _delta(before, _derived(tx, sim))
@@ -2243,15 +2253,17 @@ def item_options(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
                                      "range": d.attack.range if d.attack is not None else d.range,
                                      # UX audit: the client can warn before a heal is spent at full health
                                      "heals": any(getattr(o, "op", None) == "heal" for o in d.ops),
-                                     "available": block is None, "reason": block})
+                                     "available": (no := block or ("ring_weapon" if d.attack is not None and sparring.armed(pt, ch.id) else None)) is None,
+                                     "reason": no})
         out["carried"].append(entry)
     for slot, item in ch.equipped.items():
         if not item:
             continue
         sim = ch.model_copy(deep=True)
         sim.equipped[slot] = None   # type: ignore[index]
+        shut = block or sparring.closed(pt)
         out["equipped"].append({"slot": slot, "item": item, "changes": _delta(before, _derived(tx, sim)),
-                                "available": block is None, "reason": block})
+                                "available": shut is None, "reason": shut})
     return out
 
 
@@ -2731,7 +2743,7 @@ def interaction_options(pt: Playthrough, ctx: EngineContext, hero_id: str, obj_i
         first = next(it for it in d.interactions if it.action == action)
         it_shown, reason = first, None
         try:
-            block = turn_block(pt, hero_id)
+            block = turn_block(pt, hero_id) or sparring.closed(pt)
             if block:
                 raise EngineReject(block)
             if obj.x is not None and ch.pos.cell() is not None and tx.distance(ch.pos.cell(), (obj.x, obj.y)) > 1:
@@ -2739,7 +2751,7 @@ def interaction_options(pt: Playthrough, ctx: EngineContext, hero_id: str, obj_i
             _, it_shown = _select_interaction(tx, ch, obj, d, action)
         except EngineReject as e:
             reason = e.code
-            if reason in ("busy", "dialogue_active", "dead", "not_your_turn", "turn_ending", "too_far"):
+            if reason in ("busy", "dialogue_active", "dead", "not_your_turn", "turn_ending", "too_far", sparring.IN_THE_RING):
                 try:      # still tell whether the action exists in this state (what a look would show)
                     _, it_shown = _select_interaction(tx, ch, obj, d, action)
                 except EngineReject as e2:
@@ -2815,6 +2827,7 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
     tx = Tx(pt, ctx)   # read-only use
     block = turn_block(pt, hero_id)
     out["blocked"] = block
+    shut = sparring.closed(pt)            # a training fight: the yard around the ring waits
     here = ch.pos.cell()
 
     def near(cell: tuple[int, int] | None, rng: int = 1) -> bool:
@@ -2865,7 +2878,7 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
             items = [obj.ref]
         elif isinstance(d, WorldObjectDef) and _container_open(d, obj):
             items = list(obj.contents)
-        reason = block or (None if near(cell) else "too_far")
+        reason = block or shut or (None if near(cell) else "too_far")
         for it, n in Counter(items).items():
             entry["take"].append({"item": it, "count": n, "available": reason is None, "reason": reason})
         if any(x.get("reason") == "too_far" for x in entry["interactions"] + entry["take"]):
@@ -2882,8 +2895,8 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
         if c.alive and (c.side == "enemy" or sparring.rival(pt, ch, c)):
             for unarmed in (False, True):
                 atk, origin = hero_attack(tx, ch, unarmed)
-                if unarmed and origin == "unarmed" and acts and acts[0]["weapon"] == "unarmed":
-                    break           # no weapon: one unarmed entry only
+                if unarmed and origin == "unarmed" and acts and (acts[0]["weapon"] == "unarmed" or sparring.armed(pt, hero_id)):
+                    break           # no weapon: one unarmed entry only; the training weapon: no fists beside it
                 r = block or (None if near(cell, atk.range) else "out_of_range")
                 acts.append({"type": "unarmed" if unarmed else "attack", "weapon": origin, "range": atk.range,
                              "accuracy": atk.accuracy, "available": r is None, "reason": r,
@@ -2895,7 +2908,7 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
         elif c.side == "npc" and c.alive:
             nd = ctx.catalog.defs.get(c.ref)
             if isinstance(nd, NpcDef) and nd.dialogues and npc_talks(pt, cid):
-                r = block or (None if near(cell) else "too_far")
+                r = block or shut or (None if near(cell) else "too_far")
                 acts.append({"type": "talk", "available": r is None, "reason": r,
                              **(approach(cell) if r == "too_far" else {})})
         elif c.side == "hero" and not c.alive and pt.death_mode == "lenient":
@@ -2912,7 +2925,7 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
 
     # exits: a hero travels from the exit area (hero_at_point); one the hero sees but stands away from gets the
     # same «go there» destinations as a too-far object
-    if sp is not None and block is None:
+    if sp is not None and block is None and shut is None:
         m = tx.map()
         for t in ctx.version.campaign.transitions:
             if t.from_scene == pt.scene:

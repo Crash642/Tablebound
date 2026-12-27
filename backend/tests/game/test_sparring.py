@@ -3,16 +3,17 @@ the trainer. Real turns, dice and damage; whoever is down gets up at once, and n
 from __future__ import annotations
 
 import random
+from dataclasses import replace
 
 import pytest
 
 from app.game import sparring
 from app.game.effects import deal_damage
-from app.game.engine import Tx, hero_actions, legal_moves
+from app.game.engine import Tx, ability_options, hero_actions, legal_moves
 from app.game.state import StatusInst
 from app.game.views import public_view
 from app.game.world_systems import world_view_fragments
-from game.spoon_party import Dice, Party
+from game.spoon_party import Dice, Party, edition
 
 RING = ("chosen", "sparfree")
 
@@ -130,7 +131,9 @@ def test_the_one_who_loses_to_the_trainer_is_brought_back(size):
     challenge(g)
     while hero not in sparring.fighters(g.pt):
         turn(g)
-    while sparring.state(g.pt):             # the hero only waits, with the last bit of strength
+    g.dice.faces = [1, 1]                   # one blow, a miss
+    turn(g)
+    while sparring.state(g.pt):             # then the hero only waits, with the last bit of strength
         g.hero(hero).hp, g.dice.faces = 1, [6] * 8
         g.do({"type": "end_turn", "hero": hero})
     g.dice.faces = []
@@ -212,13 +215,218 @@ def test_a_wound_that_works_by_itself_ends_the_bout_too():
     well(g)
 
 
-def test_a_bout_without_blows_is_stopped():
-    g = ring(1)
+def wraps(g):
+    return sum(h.inventory.count("sp.item.wrap") for h in g.pt.hero_chars())
+
+
+def feast(g, hero):
+    """The party sits down at the table: the wedding goes on."""
+    g.pt.flags["evening"] = True
+    g.open(hero, "table")
+    g.select("sit")
+    assert g.pt.flags["seated"]
+
+
+@pytest.mark.parametrize("beaten", [False, True], ids=["nobody_falls", "the_trainer_wins"])
+@pytest.mark.parametrize("size", [1, 2, 3])
+def test_a_training_without_a_single_blow_is_not_praised_and_stops_nothing(size, beaten):
+    g = ring(size)
     challenge(g)
-    g.dice.low = True
-    turns = fight(g, attack=False)
-    assert len(turns) <= sparring.ROUNDS and g.logged("spar_over")[-1].data["winner"] is None
-    assert g.pt.flags["sparwon_draw"]
+    n = len(g.told())
+    while sparring.state(g.pt):
+        hero = g.pt.turn.active
+        g.dice.low = not beaten
+        if beaten and sparring.state(g.pt)["foe"]:
+            g.hero(hero).hp, g.dice.faces = 1, [6] * 8
+        g.do({"type": "end_turn", "hero": hero})
+    g.dice.faces, g.dice.low = [], False
+    g.settle()
+    over = [e.data for e in g.logged("spar_over")]
+    assert all(d["idle"] for d in over) and (beaten and size != 2) == any(d["winner"] for d in over)
+    assert g.pt.flags["sparwon_idle"] and not [r for r in sparring.RESULTS if g.pt.flags.get("sparwon_" + r)]
+    told = " ".join(g.told()[n:])
+    assert "Сабли так и не стукнули" in told and "перевязь" not in told and "на совесть" not in told and wraps(g) == 0
+    well(g)
+    g.open(g.pt.turn.active, "mate")
+    assert g.node() == "idle" and not any(o.startswith("spar") for o in g.choices())
+    g.leave()
+    assert g.pt.flags["dancefree"], "the dancing begins all the same"
+    feast(g, g.pt.turn.active)
+
+
+@pytest.mark.parametrize("size", [1, 2])
+def test_a_bout_that_was_fought_and_ends_undecided_is_paid_once(size):
+    """Real blows, nobody falls in time: the time runs out. The prize is for the fight, not for the victory."""
+    g = ring(size)
+    challenge(g)
+    while sparring.state(g.pt):
+        for h in sparring.fighters(g.pt):
+            g.hero(h).hp = g.hero(h).max_hp
+        if foe := sparring.state(g.pt)["foe"]:
+            g.hero(foe).hp = g.hero(foe).max_hp
+        turn(g)
+    g.settle()
+    last = g.logged("spar_over")[-1].data
+    assert last["winner"] is None and "idle" not in last and g.logged("damage")
+    assert g.pt.flags["sparwon_pair" if size == 2 else "sparwon_draw"] and not g.pt.flags.get("sparwon_idle")
+    assert wraps(g) == 1
+    well(g)
+    for _ in range(3):
+        g.do({"type": "end_turn", "hero": g.pt.turn.active})
+        g.settle()
+    assert wraps(g) == 1
+
+
+def test_one_bout_of_two_was_fought():
+    """The pair only stands there, the third one fights with Тарас: praise and prize are for that bout alone."""
+    g = ring(3)
+    challenge(g)
+    while sparring.state(g.pt)["i"] == 0:
+        g.do({"type": "end_turn", "hero": g.pt.turn.active})
+    assert sparring.fighters(g.pt) == ["c"]
+    fight(g)
+    assert [bool(e.data.get("idle")) for e in g.logged("spar_over")] == [True, False]
+    assert g.pt.flags["sparwon_win"] and not g.pt.flags.get("sparwon_pair") and not g.pt.flags.get("sparwon_idle") and wraps(g) == 1
+
+
+@pytest.mark.parametrize("name,own", [("lovchiy", "weapon.longbow.base"), ("rubaka", "weapon.axe.base"), ("volhv", "weapon.staff.frost"), ("shield", "weapon.mace.base")])
+def test_everybody_fights_with_a_wooden_sabre_and_gets_the_own_weapon_back(name, own):
+    g = ring(1, seed=3, heroes=(name,))
+    a = g.hero("a")
+    before = (dict(a.equipped), sorted(a.inventory), dict(a.base_stats), a.max_hp, list(a.abilities))
+    assert a.equipped["weapon"] == own
+    challenge(g)
+    a = g.hero("a")
+    assert a.equipped == before[0] | {"weapon": SABRE} and a.hp == a.max_hp, "armour and shield stay on"
+    foe = foe_of(g, "a")
+    acts = hero_actions(g.pt, g.ctx, "a")["characters"][foe]
+    assert [(x["type"], x["weapon"], x["range"]) for x in acts] == [("attack", SABRE, 1)], "no bow across the yard, no fists"
+    armed = [i for i in ability_options(g.pt, g.ctx, "a") if g.ctx.catalog.defs[i["id"]].attack is not None]
+    assert all(i["reason"] == "ring_weapon" and not i["usable"] for i in armed)
+    g.hero(foe).pos = g.hero(foe).pos.model_copy(update={"x": a.pos.x + 1, "y": a.pos.y})
+    for i in armed:
+        assert g.try_({"type": "use_ability", "hero": "a", "ability": i["id"], "target": foe}).rejection.code == "ring_weapon"
+    assert g.try_({"type": "attack", "hero": "a", "target": foe, "unarmed": True}).rejection.code == "ring_weapon"
+    for cmd in ({"type": "unequip", "hero": "a", "slot": "weapon"}, {"type": "equip", "hero": "a", "item": own}):
+        assert g.try_(cmd).rejection.code == "spar_in_progress"
+    g.dice.faces = [5, 5]
+    turn(g)
+    if sparring.state(g.pt):
+        g.reload()                                  # the game is closed in the middle of the bout and opened again
+        assert g.hero("a").equipped["weapon"] == SABRE
+        fight(g)
+    g.settle()
+    blows = [e.data for e in g.logged("attack") if e.data["attacker"] == "a"]
+    assert blows and {d["weapon"] for d in blows} == {SABRE}
+    hits = [e.data["amount"] for e in g.logged("damage") if e.data["source"] == "a"]
+    assert hits and set(hits) <= {4, 6}, "every hit takes the same whoever strikes; a double six takes two more"
+    a = g.hero("a")
+    assert (a.equipped, sorted(i for i in a.inventory if i != "sp.item.wrap"), a.base_stats, a.max_hp, a.abilities) == before
+    assert any(i["usable"] for i in ability_options(g.pt, g.ctx, "a") if g.ctx.catalog.defs[i["id"]].attack is not None) or not armed
+    well(g)
+
+
+def test_the_story_waits_through_every_bout_and_then_goes_on():
+    """Three heroes: during both bouts nobody sits down at the table, talks, takes or leaves; to walk and to strike is free."""
+    g = ring(3)
+    challenge(g)
+    seen, table = set(), g.contact("table").id
+    while sparring.state(g.pt):
+        hero, i = g.pt.turn.active, sparring.state(g.pt)["i"]
+        if i not in seen:
+            seen.add(i)
+            t = g.hero(table).pos
+            here = g.hero(hero).pos.model_copy()
+            free = next(c for c in ((t.x + dx, t.y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+                        if c != (t.x, t.y) and g._space().static_free(c) and not any(o.pos.cell() == c for o in g.pt.characters.values()))
+            g.hero(hero).pos = here.model_copy(update={"x": free[0], "y": free[1]})
+            Tx(g.pt, g.ctx).explore_around(g.hero(hero))
+            assert g.try_({"type": "dialogue_start", "npc": table, "hero": hero}).rejection.code == "spar_in_progress"
+            acts = hero_actions(g.pt, g.ctx, hero)
+            assert next(x for x in acts["characters"][table] if x["type"] == "talk")["reason"] == "spar_in_progress"
+            assert all(not x["available"] for o in acts["objects"].values() for x in (*o["interactions"], *o["take"])) and not acts["exits"]
+            g.hero(hero).pos = here
+            assert legal_moves(g.pt, g.ctx, hero) and g.dialogue() is None and not g.pt.flags.get("seated")
+        turn(g)
+    g.settle()
+    assert seen == {0, 1} and g.logged("spar_started")[-1].data["heroes"] == ["c"]
+    well(g)
+    feast(g, g.pt.turn.active)
+
+
+def test_an_ordinary_fight_knows_none_of_the_rules_of_the_ring():
+    g = Party(1, heroes=("lovchiy",))
+    g.jump("wood")
+    spawn(g, "sp.enc.wolf")
+    assert g.pt.combat and sparring.closed(g.pt) is None
+    a = g.hero("a")
+    assert a.equipped["weapon"] == "weapon.longbow.base"
+    assert any(i["usable"] and i["target"] == "enemy" for i in ability_options(g.pt, g.ctx, "a"))
+    g.do({"type": "unequip", "hero": "a", "slot": "weapon"})
+    g.do({"type": "equip", "hero": "a", "item": "weapon.longbow.base"})
+
+
+SABRE = "sp.weapon.sabre"
+
+
+def spawn(g, enc):
+    from app.game.catalog import OpSpawnEncounter
+    from app.game.world_ops import safe_apply
+    tx = Tx(g.pt, g.ctx)
+    assert safe_apply(tx, [OpSpawnEncounter(op="spawn_encounter", encounter=enc)], g.hero("a"), g.hero("a"), "test")
+    for e in g.pt.enemies():
+        e.engaged = True
+    g.do({"type": "end_turn", "hero": "a"})
+
+
+@pytest.mark.parametrize("size", [1, 2, 3])
+def test_a_ring_with_two_trainers_is_refused_before_anything_happens(size):
+    from app.game.catalog import OpSetFlag, OpSpar
+    from app.game.world_ops import preflight, safe_apply
+    g = ring(size)
+    defs = dict(g.ctx.catalog.defs)
+    two = defs["sp.enc.spar"].model_copy(deep=True)
+    two.members[0].count = 2
+    ctx = replace(g.ctx, catalog=type(g.ctx.catalog)(defs=defs | {"sp.enc.spar": two}))
+    tx = Tx(g.pt, ctx)
+    ops = [OpSetFlag(op="set_flag", flag="sparon"), OpSpar(op="spar", encounter="sp.enc.spar", npc="mate", flag="sparwon", weapon=SABRE)]
+    whole = g.pt.model_dump_json(exclude={"log_seq"})
+    assert preflight(tx, ops, g.hero("a"), g.hero("a"), None) == "spar_one_foe:sp.enc.spar"
+    assert not safe_apply(tx, ops, g.hero("a"), g.hero("a"), "test")
+    assert g.pt.model_dump_json(exclude={"log_seq"}) == whole, "no flag, no enemy, nobody moved, no fight"
+    wrong = [ops[1].model_copy(update={"weapon": "sp.item.wrap"})]
+    assert preflight(Tx(g.pt, g.ctx), wrong, g.hero("a"), g.hero("a"), None) == "unknown_weapon:sp.item.wrap"
+
+
+def test_the_workshop_does_not_publish_a_ring_that_cannot_be_held():
+    """One trainer for a hero alone and two for a company: the check looks at every party the campaign takes."""
+    from app.game import validate
+    from app.game.catalog import Catalog
+    v = edition()
+    defs = dict(Party(1).ctx.catalog.defs)
+    ring_ = defs["sp.enc.spar"].model_copy(deep=True)
+    ring_.members.append(ring_.members[0].model_copy(update={"min_heroes": 3}))
+    fair = next(s for s in v.campaign.scenes if s.id == "fair")
+    for enc, bad in ((defs["sp.enc.spar"], 0), (ring_, 1)):
+        sink = validate._Sink(None, False)
+        m = v.maps[f"{fair.map_id}@{fair.map_version}"]
+        validate._spawn_fit_checks(fair, m, validate.effective_placements(fair, m), Catalog(defs=defs | {"sp.enc.spar": enc}), Party(1).ctx.ruleset, 3, sink)
+        assert ({i.code for i in sink.issues} == {"spar_cannot_be_held"}) is bool(bad)
+
+
+def test_a_bout_begun_by_the_earlier_build_is_finished_as_it_was_begun():
+    """A game saved in the ring before there were training weapons: no field of them in the state."""
+    g = ring(1, seed=4)
+    own = g.hero("a").equipped["weapon"]
+    challenge(g)
+    s = sparring.state(g.pt)
+    g.hero("a").equipped["weapon"] = s["was"]["a"].pop("weapon")
+    s.pop("weapon"), s.pop("blows")
+    g.reload()
+    fight(g)
+    g.settle()
+    assert g.hero("a").equipped["weapon"] == own and {e.data["weapon"] for e in g.logged("attack") if e.data["attacker"] == "a"} == {own}
+    assert g.pt.flags["sparwon_win"] and wraps(g) == 1
     well(g)
 
 
