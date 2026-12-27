@@ -9,7 +9,7 @@ import pytest
 from app.game import grid
 from app.game.dialogue import close_fallen
 from app.game.engine import Actor, Tx, apply
-from game.spoon_party import Dice, Party
+from game.spoon_party import Dice, Party, edition
 from game.test_spoon_pilot import BEEN, look, people
 
 UP = (*BEEN, "leshy", "forkdone")
@@ -386,3 +386,81 @@ def test_nothing_is_repaired_before_the_bargain_and_a_failed_repair_goes_on(ahea
     told = said(g, n)
     assert g.pt.flags["jammed"] and "Багор соскальзывает" in told and "Слово даёшь?" in told
     assert sum(bool(g.pt.flags.get(f)) for f in ("fin7", "fin8", "fin9")) == 1, "the story goes on to an end of its own"
+
+
+# ------------------------------------------------------------------ the mill: the repair is decided once
+# The validator warns that ``repairend`` is set by two triggers (``spin`` on ``wheel``, ``jam`` on ``jammed``). The two
+# tests below show why both can never happen in one party: over the conditions of the edition, and with the rules at work.
+
+WHEEL = ("cleared", "jammed", "drained", "wheel")
+
+
+def _writers():
+    """Every answer of the campaign that changes the wheel: (name, needs, forbids, what it sets) by its real conditions."""
+    from app.game.engine import build_catalog
+    for did, d in build_catalog(edition()).defs.items():
+        for n in getattr(d, "nodes", None) or ():
+            for o in n.options:
+                for tail, ops in (("", o.ops), ("!", o.fail_ops)):
+                    sets = {x.flag for x in ops or () if x.op == "set_flag"} & set(WHEEL)
+                    if sets:
+                        c = o.condition
+                        yield f"{did}#{n.id}/{o.id}{tail}", set(c.flags_all) & set(WHEEL), set(c.flags_none) & set(WHEEL), sets
+
+
+def test_the_wheel_never_both_turns_and_jams():
+    ways = list(_writers())
+    assert sorted(w for w, *_ in ways) == ["sp.dlg.c8.gate#work/calm", "sp.dlg.c8.gate#work/calm!", "sp.dlg.c8.gate#work/force",
+                                           "sp.dlg.c8.gate#work/force!", "sp.dlg.m.lever#ready/turn", "sp.dlg.m.lever#start/hook"]
+    raw = edition().model_dump_json()
+    assert sum(raw.count(f'"op":"set_flag","flag":"{f}"') for f in WHEEL) == sum(len(x) for *_, x in ways), "and nothing else sets them"
+    met, todo = {frozenset()}, [frozenset()]
+    while todo:
+        now = todo.pop()
+        for _, needs, forbids, sets in ways:
+            if needs <= now and not forbids & now and (new := now | sets) not in met:
+                met.add(new)
+                todo.append(new)
+    assert not [s for s in met if {"wheel", "jammed"} <= s] and not [s for s in met if {"cleared", "jammed"} <= s]
+    assert {frozenset({"cleared", "wheel"}), frozenset({"cleared", "drained", "wheel"}), frozenset({"jammed"}),
+            frozenset({"drained", "jammed"})} <= met, "all four ends are there"
+
+
+@pytest.mark.parametrize("size", [1, 2])
+@pytest.mark.parametrize("lucky", [True, False])
+@pytest.mark.parametrize("drain", [False, True])
+def test_the_repair_ends_once_by_the_wheel_or_by_the_jam(drain, lucky, size):
+    g = Party(size)
+    g.jump("mill", *MILL, "remorse")
+    daylight(g)
+    ask_the_river(g, "t1", "p1")
+    g.leave()
+    if drain:
+        assert "hook" not in g.open("a", "lever")
+        g.select("see")
+        g.forward()
+        g.select("hook")
+    who = "ab"[size - 1]
+    way = "calm" if drain else "force"
+    assert way in g.open(who, "wheel") and len({"calm", "force"} & g.choices()) == 1, "one way to try, by where the water runs"
+    g.dice.low = not lucky
+    g.select(way)
+    g.leave()
+    g.dice.low = False
+    if drain and lucky:
+        assert not g.pt.flags.get("repairend") and not {"calm", "force"} & g.open("a", "wheel"), "the water is not back yet"
+        assert "turn" in g.open("a", "lever")
+        g.select("turn")
+        g.leave()
+    assert bool(g.pt.flags.get("wheel")) is lucky and bool(g.pt.flags.get("jammed")) is not lucky
+    if not g.over:                                       # nothing at the wheel or the lever can decide it again
+        for h in "ab"[:size]:
+            for name in ("wheel", "lever"):
+                assert not {"force", "calm", "turn", "hook"} & g.open(h, name)
+                s = g.dialogue()
+                for o in ("force", "calm", "turn", "hook"):
+                    assert g.try_({"type": "dialogue_choose", "session": s["id"], "step": s["step"], "option": o}).rejection
+                g.leave()
+    ends = [e for e in g.logged("quest_done") if "repair" in str(e.data)]
+    assert len(ends) == 1, [e.data for e in ends]
+    assert not (g.pt.flags.get("wheel") and g.pt.flags.get("jammed"))
