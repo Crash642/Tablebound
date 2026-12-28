@@ -56,12 +56,12 @@ def test_gameplay_display_settings_are_shared_and_reach_the_play_views(data_dir)
     with LoopbackClient(create_app(data_dir)) as c:
         s = c.get("/api/settings").json()
         assert s["gameplay"] == {"show_moves": True, "projector_correction": False, "grid_contrast": 75, "figure_highlight_s": 10,
-                                 "event_hide_grid": False}
-        s["gameplay"] = {"show_moves": False, "projector_correction": True, "grid_contrast": 40, "figure_highlight_s": 5}
+                                 "event_hide_grid": False, "projector_text": True}
+        s["gameplay"] = {"show_moves": False, "projector_correction": True, "grid_contrast": 40, "figure_highlight_s": 5, "projector_text": False}
         assert c.put("/api/settings", json=s).status_code == 200
         assert _display(service_for(data_dir).plays) == {
             "show_moves": False, "projector_correction": True, "grid_contrast": 40, "figure_highlight_s": 5,
-            "event_hide_grid": False, "language": "ru"}        # C-FTS-17: phones follow the computer's language
+            "event_hide_grid": False, "projector_text": False, "language": "ru"}        # C-FTS-17: phones follow the computer's language
         assert c.put("/api/settings", json=dict(s, gameplay={"show_moves": "maybe"})).status_code == 422
 
 
@@ -75,7 +75,7 @@ def test_d2_grid_contrast_and_highlight_time_bounds_defaults_and_old_documents(d
           ' "gameplay": {"show_moves": false, "projector_correction": false}}'
     s = st.parse(old)
     assert (s.language, s.audio.music, s.gameplay.show_moves) == ("en", 0.3, False)
-    assert (s.gameplay.grid_contrast, s.gameplay.figure_highlight_s, s.audio.voice) == (75, 10, 0.8)
+    assert (s.gameplay.grid_contrast, s.gameplay.figure_highlight_s, s.gameplay.projector_text, s.audio.voice) == (75, 10, True, 0.8)
     with LoopbackClient(create_app(data_dir)) as c:
         base = c.get("/api/settings").json()
         for bad in ({"grid_contrast": 0}, {"grid_contrast": 9}, {"grid_contrast": 101}, {"figure_highlight_s": 4},

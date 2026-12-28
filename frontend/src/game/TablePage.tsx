@@ -2,14 +2,15 @@
  * `/table/<pid>` — the table display / projector (§3.2, §6.2, D2): the PUBLIC view only (WS `as=display`; this
  * page never polls a route that could return more): the whole location with the grid, fog fully hidden, visible
  * tokens and objects — physical heroes are not drawn again; their real start/destination cells and the placement
- * cells are highlighted for the configured time (a display setting, never a turn timer) —, the big event card in
- * the centre while the game is paused, and blackout. No panels, no HUD, no private data.
+ * cells are highlighted for the configured time (a display setting, never a turn timer) —, the teller's words as
+ * subtitles at the lower edge while the game is paused (Settings → Game may leave them to the phones and the computer;
+ * the voice does not depend on it), and blackout. No panels, no HUD, no private data.
  */
 import { useEffect, useState } from 'react';
 import { useT } from '../i18n';
 import { Board } from './Board';
 import { ProjectorTable } from './CalibratedTable';
-import { bigEvent, FieldEvent, gridHiddenFor, HighlightMarks, isPhysical, useEventEffects, useFigureHighlights, useTableSettings } from './PublicField';
+import { bigEvent, gridHiddenFor, HighlightMarks, isPhysical, useEventEffects, useFigureHighlights, useTableSettings } from './PublicField';
 import { useGameSfx } from './sfx';
 import { loadTableSettings } from './settings';
 import { useGame } from './useGame';
@@ -17,6 +18,7 @@ import { useNarrationVoice, useSpeechLine } from './useNarrationVoice';
 import { useSpoonScore } from './useSpoonScore';
 import { PublicRolls } from './publicRolls';
 import { useScene } from './scene/useScene';
+import { FieldEvent } from './Subtitles';
 import { useDiceBusy, useShown, useTellMaps } from './rollStage';
 import './game.css';
 
@@ -50,17 +52,17 @@ export function TablePage({ pid }: { pid: string }) {
   const board = (onDrawn?: (c: HTMLCanvasElement) => void) => view && (
     <Board view={view} publicMode hideHeroes={physical} highlights={lit} gridHidden={!dice && gridHiddenFor(view)} testId="table-board" onDrawn={onDrawn} scene={scene} />
   );
+  const words = view && !dice && view.display?.projector_text !== false ? <FieldEvent view={view} testId="table" /> : null;
   return (
     <div className="g-table" data-testid="table-display"
       onDoubleClick={() => (document.fullscreenElement ? void document.exitFullscreen() : void document.documentElement.requestFullscreen().catch(() => null))}>
       {!blackout && view && (corrected
-        ? <ProjectorTable onState={setCal} flat={board()} renderBoard={board} />
-        : board())}
+        ? <ProjectorTable onState={setCal} flat={board()} renderBoard={board} over={words} />
+        : <>{board()}{words}</>)}
       {!blackout && corrected && cal === 'no_profile' && <div className="g-table-calnote" data-testid="table-calibration" data-state={cal}>{t('table.no_profile')}</div>}
       {corrected && cal === 'calibrated' && <div className="g-sr" data-testid="table-calibration" data-state={cal} />}
       {blackout && <div className="g-blackout" data-testid="table-blackout" />}
       {!blackout && <HighlightMarks lit={lit} testId="table" />}
-      {!blackout && view && !dice && <FieldEvent view={view} testId="table" />}
       {!blackout && view && <PublicRolls view={view} logs={g.logs} epoch={g.logCursor.epoch} testId="table-roll" event={bigEvent(view)} />}
       {!view && <div className="g-table-wait">{g.live === 'offline' ? t('table.offline') : t('table.waiting')}</div>}
       {g.live === 'offline' && view && <div className="g-table-offline" title={t('table.offline')} />}

@@ -56,6 +56,8 @@ Settings → Projector walks through four steps:
 
 Settings → Game → «Correct the table window for the projector» warps the shared table with this profile. The board is fitted into the calibrated rectangle. Cells match physical miniatures only when the table and the map have the same proportions.
 
+The narrator's words run in two lines at the lower edge of the table; a long text turns its pages by itself. If they are in the way, switch off Settings → Game → «Narration text on the projector», or press «Take the narration text off the projector» in the session menu. The voice and the text on the computer and the phones stay.
+
 ## Data
 
 | Started as | Data folder |

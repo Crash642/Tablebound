@@ -6,8 +6,8 @@
  * Physical figures (lobby setting, carried by every view as `view.table`): the field does not draw the heroes again; after an ACCEPTED move it highlights
  * only the real start and destination cells for the configured time (Settings → Game; a display time, never a
  * turn timer); when a map opens (start, continue, transition) it highlights where every hero stands so the figures
- * can be placed — repeatable from the computer (`view.table.place_seq`). A big event (narrative pause, outcome)
- * covers the centre for its duration; the grid underneath is untouched and comes back as it was.
+ * can be placed — repeatable from the computer (`view.table.place_seq`). The words of a big event (narrative pause,
+ * outcome) are subtitles at the lower edge (Subtitles.tsx); the grid underneath is untouched and comes back as it was.
  */
 import { useEffect, useRef, useState } from 'react';
 import { describeError } from '../app/ui';
@@ -18,6 +18,7 @@ import { loadTableSettings, patchTableSettings, type TableSettings } from './set
 import { PublicRolls } from './publicRolls';
 import { useDiceBusy } from './rollStage';
 import { useScene } from './scene/useScene';
+import { FieldEvent } from './Subtitles';
 import type { GameView, LogEntry } from './types';
 
 const LOCAL_EVENT = 'tb-table-settings';
@@ -159,7 +160,7 @@ export function useEventEffects(view: GameView | null): Highlight[] {
   return list;
 }
 
-/** D2-08: a big event covers the table — narrative, a transition, the end of the adventure (not a dialogue). */
+/** D2-08: a big event of the table — narrative, a transition, the end of the adventure (not a dialogue). */
 export function bigEvent(view: GameView | null | undefined): boolean {
   return !!view && (view.pause?.kind === 'narrative' || view.pause?.kind === 'transition' || !!view.outcome);
 }
@@ -167,21 +168,6 @@ export function bigEvent(view: GameView | null | undefined): boolean {
 /** The grid steps aside only during a big event and only when the owner chose so (Settings → Game). */
 export function gridHiddenFor(view: GameView | null | undefined): boolean {
   return !!view?.display?.event_hide_grid && bigEvent(view);
-}
-
-/** The public event card over the centre of the field (narrative pause / transition / outcome) — text only, no controls. */
-export function FieldEvent({ view, testId }: { view: GameView; testId: string }) {
-  const t = useT();
-  const p = view.pause;
-  let text: string | null = null;
-  if (p) text = p.text || view.world?.narrative?.text || (p.kind === 'transition' && p.to_scene_name ? t('play.pause.to_scene', { name: p.to_scene_name }) : t(`play.pause.${p.kind}`));
-  else if (view.outcome) text = t(`play.outcome.${view.outcome}`);
-  if (!text) return null;
-  return (
-    <div className="pf-event" data-testid={`${testId}-event`} role="status">
-      <p>{text}</p>
-    </div>
-  );
 }
 
 const NO_LOGS: LogEntry[] = [];

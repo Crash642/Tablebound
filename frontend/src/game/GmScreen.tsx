@@ -344,7 +344,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
         </button>
         <button aria-pressed={tray === 'log'} onClick={() => setTray((x) => (x === 'log' ? null : 'log'))} data-testid="gm-log">{t('gm.journal')}</button>
       </footer>
-      {menu && <SessionMenu pid={pid} revision={g.data?.revision ?? 0} correction={g.data?.state?.display?.projector_correction ?? null} onClose={() => setMenu(false)} />}
+      {menu && <SessionMenu pid={pid} revision={g.data?.revision ?? 0} display={g.data?.state?.display} onClose={() => setMenu(false)} />}
     </div>
   );
 }

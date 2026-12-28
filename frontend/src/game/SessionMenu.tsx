@@ -8,7 +8,7 @@
  * Pressed again, «Back» closes it; the game under it is never unmounted.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { ApiError } from '../api/http';
+import { api, type ApiError } from '../api/http';
 import { useBack } from '../app/router';
 import { describeError } from '../app/ui';
 import { holdWindow } from '../app/windowGuard';
@@ -16,6 +16,7 @@ import { useT } from '../i18n';
 import { useFullscreen } from '../app/fullscreen';
 import { play } from './api';
 import { toMenu } from './leave';
+import type { GameView } from './types';
 
 /** `live`: a running game, whose unsaved progress neither a system «Back» nor the cross of the program's window may drop
  * without a question. */
@@ -39,7 +40,7 @@ export function useEscapeMenu(live = false): [boolean, (v: boolean) => void] {
   return [open, setOpen];
 }
 
-export function SessionMenu({ pid, revision, onClose, children, correction }: { pid: string; revision: number; onClose: () => void; children?: ReactNode; correction?: boolean | null }) {
+export function SessionMenu({ pid, revision, onClose, children, display }: { pid: string; revision: number; onClose: () => void; children?: ReactNode; display?: GameView['display'] }) {
   const t = useT();
   const [confirmExit, setConfirmExit] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -108,8 +109,9 @@ export function SessionMenu({ pid, revision, onClose, children, correction }: { 
             {/* D22: calibration is an action — open the projector setup in another window (the game keeps running);
                 whether the table window is corrected is the shared setting shown here, changed in Settings → Game */}
             <a className="button" href="/settings?tab=projector" target="tb-settings" rel="noopener" data-testid="session-calibrate">{t('session.calibrate')}</a>
-            {correction != null && <p className="muted small" data-testid="session-correction" data-on={correction ? '1' : '0'}>
-              {t(correction ? 'session.correction_on' : 'session.correction_off')}</p>}
+            {display && <p className="muted small" data-testid="session-correction" data-on={display.projector_correction ? '1' : '0'}>
+              {t(display.projector_correction ? 'session.correction_on' : 'session.correction_off')}</p>}
+            {display && <TableTextItem on={display.projector_text !== false} onError={setErr} />}
             <FullscreenItem />
             {children}
           </div>
@@ -125,6 +127,26 @@ export function SessionMenu({ pid, revision, onClose, children, correction }: { 
       </div>
     </div>
   );
+}
+
+/** The teller's words on the table window, on or off in the middle of a game: the same setting as in Settings → Game. */
+function TableTextItem({ on: saved, onError }: { on: boolean; onError: (text: string | null) => void }) {
+  const t = useT();
+  const [on, setOn] = useState(saved), [busy, setBusy] = useState(false);
+  const turn = async () => {
+    setBusy(true);
+    onError(null);
+    try {
+      const s = await api.get<{ gameplay?: Record<string, unknown> }>('/api/settings');
+      await api.put('/api/settings', { ...s, gameplay: { ...s.gameplay, projector_text: !on } });
+      setOn(!on);
+    } catch (e) {
+      onError(describeError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <button disabled={busy} onClick={() => void turn()} data-testid="session-table-text" data-on={on ? '1' : '0'}>{t(on ? 'session.text_off' : 'session.text_on')}</button>;
 }
 
 /** U03: the game's own way to enter/leave full screen (F11 works too). */

@@ -58,8 +58,10 @@ export default function PanelPage() {
             <p>{[t('b4.counts', { layers: r.layers, opened: r.opened, paints: r.paints }),
               r.gaps.length > 0 && t('b4.rate', { fps: (1000 / mean).toFixed(0), p95: slow.toFixed(1) }),
               r.surface && t('b4.surface', { w: r.surface.w, h: r.surface.h, cell: r.surface.cell.toFixed(1) }),
+              r.loading > 0 && t('b4.loading', { n: r.loading }),
               r.lost > 0 && t('b4.lost', { n: r.lost })].filter(Boolean).join(' ')}</p>
             {r.broken.length > 0 && <p style={{ color: '#ff9b8f' }}>{t('b4.broken', { list: r.broken.slice(-3).join('; ') })}</p>}
+            {r.missed.length > 0 && <p>{t('b4.missed', { list: r.missed.join(', ') })}</p>}
             {r.unknown.length > 0 && <p>{t('b4.unknown', { list: r.unknown.join(', ') })}</p>}
             <table style={{ borderSpacing: '14px 4px' }}><thead><tr><th>{t('b4.col.n')}</th><th>{t('b4.col.at')}</th><th>{t('b4.col.fx')}</th><th>{t('b4.col.params')}</th><th>{t('b4.col.channel')}</th><th>play</th></tr></thead>
               <tbody>{r.fired.slice(-12).reverse().map((f) => (

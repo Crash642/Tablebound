@@ -62,6 +62,9 @@ class Gameplay(_S):
     # D2-08: while a big event covers the table (narrative, transition, outcome) the grid may step aside; it comes
     # back with the same contrast, layout and calibration. Off by default: the grid is never hidden without a reason
     event_hide_grid: bool = False
+    # the teller's words at the lower edge of the table window; without them the voice, the phones and the computer's own
+    # screen still tell everything
+    projector_text: bool = True
 
 
 def display_block(db: Session) -> dict[str, Any]:

@@ -21,13 +21,16 @@
 .g-side-panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; border-left: 1px solid #2a2f30; }
 .pf { position: relative; flex: 1; display: flex; min-width: 0; min-height: 0; }
 .pf .board, .g-table .board { border-radius: 0; background: #0b0f12; }
-/* a scene without a grid: its name heads the field, the centre stays free for the event card (no overlap) */
+/* a scene without a grid: its name heads the field */
 .pf .board-nogrid { align-content: start; }
-/* a big public event covers the centre for its duration; the field (and its grid) underneath stays as it was */
-.pf-event { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(720px, 80%); max-height: 70%; overflow: auto; z-index: 6;
-  padding: 22px 28px; border-radius: 22px; background: rgba(14, 22, 24, .9); border: 1px solid rgba(229, 188, 119, .6); color: #f3ead8;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, .55); font-family: Georgia, 'Times New Roman', serif; font-size: clamp(18px, 1.6vw, 26px); line-height: 1.5; text-align: center; pointer-events: none; }
-.pf-event p { margin: 0; white-space: pre-wrap; }
+/* the words of a big public event (Subtitles.tsx): two lines at the lower edge of the field, the table window or the plane of a
+ * calibrated table (.pf-sub is as large as any of them); the map above them stays open */
+.pf-sub { position: absolute; inset: 0; z-index: 6; container-type: size; pointer-events: none; }
+.pf-event { position: absolute; left: 50%; bottom: 1cqh; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: min(46em, 94cqw);
+  padding: .3em 1em .36em; border-radius: .5em; background: rgba(8, 12, 14, .82); color: #f6efdf; text-align: center;
+  font-family: Georgia, 'Times New Roman', serif; font-size: clamp(15px, min(2.5cqh, 2.7cqw), 72px); line-height: 1.35; }
+.pf-event-lines { max-height: 2.7em; overflow: hidden; }
+.pf-event p { margin: 0; white-space: pre-wrap; text-wrap: balance; overflow-wrap: anywhere; transform: translateY(calc(var(--page, 0) * -2.7em)); }
 .host-side { background: var(--bg, #121316); }
 .g-map-area { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .g-side { overflow-y: auto; border-left: 1px solid var(--line, #333); padding: 8px 10px 40px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
@@ -257,6 +260,8 @@ button.big { min-height: 48px; font-size: 17px; width: 100%; }
 .phone-pair form { display: flex; flex-direction: column; gap: 10px; }
 .phone-pair input { font-size: 18px; padding: 8px; }
 .g-table-warp { position: absolute; inset: 0; display: block; }
+/* what lies in the plane of a calibrated table over its picture */
+.g-table-plane { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
 .g-table-texture { position: absolute; left: -100000px; top: 0; display: flex; }
 .g-table-texture .board { width: 100%; height: 100%; min-height: 0; }
 .g-table-calnote { position: absolute; left: 8px; top: 8px; color: #888; font-size: 13px; }

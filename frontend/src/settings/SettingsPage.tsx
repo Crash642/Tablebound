@@ -31,7 +31,7 @@ interface AppSettings {
   audio: { master: number; music: number; ambience: number; sfx: number; voice?: number; muted: boolean };
   motion?: { dice_animation: boolean; reduced_motion: 'system' | 'on' | 'off' };
   hardware: { default_profile_id: string; projector_display_hint: string | null; audio_output: 'game_window' | 'projector_window' };
-  gameplay?: { show_moves: boolean; projector_correction: boolean; grid_contrast?: number; figure_highlight_s?: number; event_hide_grid?: boolean };
+  gameplay?: { show_moves: boolean; projector_correction: boolean; grid_contrast?: number; figure_highlight_s?: number; event_hide_grid?: boolean; projector_text?: boolean };
   [k: string]: unknown;
 }
 
@@ -122,7 +122,7 @@ function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' |
       setMsg({ kind: 'err', text: describeError(e) });
     }
   }, [s, t]);
-  const gp = { show_moves: true, projector_correction: false, grid_contrast: 75, figure_highlight_s: 10, event_hide_grid: false, ...(s.gameplay ?? {}) };
+  const gp = { show_moves: true, projector_correction: false, grid_contrast: 75, figure_highlight_s: 10, event_hide_grid: false, projector_text: true, ...(s.gameplay ?? {}) };
   const setGp = (p: Partial<typeof gp>, save = true) => {
     const next = { ...s, gameplay: { ...gp, ...p } };
     if (save) void put(next);
@@ -191,6 +191,10 @@ function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' |
           <Row label={t('settings.gameplay.projector_correction')} hint={t('settings.gameplay.projector_correction_hint')}>
             <label className="toggle"><input type="checkbox" checked={gp.projector_correction} data-testid="setting-projector-correction"
               onChange={(e) => setGp({ projector_correction: e.target.checked })} /> {t(gp.projector_correction ? 'settings.on' : 'settings.off')}</label>
+          </Row>
+          <Row label={t('settings.gameplay.projector_text')} hint={t('settings.gameplay.projector_text_hint')}>
+            <label className="toggle"><input type="checkbox" checked={gp.projector_text} data-testid="setting-projector-text"
+              onChange={(e) => setGp({ projector_text: e.target.checked })} /> {t(gp.projector_text ? 'settings.on' : 'settings.off')}</label>
           </Row>
         </>
       )}
