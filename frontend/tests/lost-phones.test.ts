@@ -8,7 +8,7 @@ vi.mock('../src/i18n', async (real) => {
   const m = await real<typeof import('../src/i18n')>();
   return { ...m, useT: () => m.t };
 });
-const { lostPhones, myHeroes, withHand } = await import('../src/game/heroes');
+const { lostPhones, myHeroes, phoneIsBack, withHand } = await import('../src/game/heroes');
 const { LostPhones } = await import('../src/game/LostPhones');
 
 const seat = (id: string, connected: boolean, owner_kind: string | null = 'device') => ({ seat: id, connected, owner_kind });
@@ -35,6 +35,14 @@ describe('a phone is gone', () => {
     expect(html).not.toContain('take-over-yes');
     const calm = { lobby: lobby('started', seat('h1', true), seat('h2', true)) } as unknown as GameHandle;
     expect(renderToStaticMarkup(createElement(LostPhones, { pid: 'p', g: calm, view: view() }))).toBe('');
+  });
+
+  it('a hero just given to the computer is not a phone that came back, whichever news comes first', () => {
+    expect(phoneIsBack(lobby('started', seat('h1', true), seat('h2', true)), 'h1')).toBe(true);
+    expect(phoneIsBack(lobby('started', seat('h1', false, 'pc'), seat('h2', true)), 'h1')).toBe(false);     // the seats are told before the game is
+    expect(phoneIsBack(lobby('started', seat('h1', true, 'pc')), 'h1')).toBe(false);
+    expect(phoneIsBack(lobby('started', seat('h1', false)), 'h1')).toBe(false);
+    expect(phoneIsBack(null, 'h1')).toBe(false);
   });
 
   it('the panel of a player reads the cards of the heroes given to the computer and nobody else', () => {

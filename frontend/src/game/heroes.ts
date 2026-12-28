@@ -8,6 +8,12 @@ export function lostPhones(lobby: Lobby | null, view: GameView): string[] {
   return view.outcome ? [] : view.heroes.filter((h) => !h.by_pc && seats.includes(h.id)).map((h) => h.id);
 }
 
+/** Whether this hero's own phone is there again. The seat says it: a hero just given to the computer has left the list of
+ * the lost as well, and the news of the seats comes a moment before the view that shows who plays the hero. */
+export function phoneIsBack(lobby: Lobby | null, hero: string): boolean {
+  return !!lobby?.seats.some((s) => s.seat === hero && s.owner_kind === 'device' && s.connected);
+}
+
 /** The view of the party's computer as the panel of a player reads it: with the cards and moves of the heroes it plays. */
 export function withHand(view: GameView): GameView {
   const { hand, ...rest } = view;

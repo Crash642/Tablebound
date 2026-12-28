@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { describeError } from '../app/ui';
 import { useT } from '../i18n';
 import { play } from './api';
-import { lostPhones } from './heroes';
+import { lostPhones, phoneIsBack } from './heroes';
 import { charName } from './panels';
 import type { GameView } from './types';
 import type { GameHandle } from './useGame';
@@ -21,7 +21,7 @@ export function LostPhones({ pid, g, view }: { pid: string; g: GameHandle; view:
   const [err, setErr] = useState<string | null>(null);
   const lost = lostPhones(g.lobby, view);
   if (ask && !lost.includes(ask)) {          // the phone is back, or the hero is taken: nothing to confirm (a new loss asks anew)
-    setBack(view.heroes.some((h) => h.id === ask && h.by_pc) ? null : ask);
+    setBack(phoneIsBack(g.lobby, ask) ? ask : null);
     setAsk(null);
   }
   if (back && lost.includes(back)) setBack(null);
