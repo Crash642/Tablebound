@@ -245,7 +245,7 @@ def test_a_training_without_a_single_blow_is_not_praised_and_stops_nothing(size,
     assert all(d["idle"] for d in over) and (beaten and size != 2) == any(d["winner"] for d in over)
     assert g.pt.flags["sparwon_idle"] and not [r for r in sparring.RESULTS if g.pt.flags.get("sparwon_" + r)]
     told = " ".join(g.told()[n:])
-    assert "Сабли так и не стукнули" in told and "перевязь" not in told and "на совесть" not in told and wraps(g) == 0
+    assert "Поединка так и не вышло" in told and "перевязь" not in told and "на совесть" not in told and wraps(g) == 0
     well(g)
     g.open(g.pt.turn.active, "mate")
     assert g.node() == "idle" and not any(o.startswith("spar") for o in g.choices())
@@ -287,6 +287,111 @@ def test_one_bout_of_two_was_fought():
     fight(g)
     assert [bool(e.data.get("idle")) for e in g.logged("spar_over")] == [True, False]
     assert g.pt.flags["sparwon_win"] and not g.pt.flags.get("sparwon_pair") and not g.pt.flags.get("sparwon_idle") and wraps(g) == 1
+
+
+def strikes(g, hero, faces):
+    """``hero`` comes up and strikes once with these faces; the others only let their turns pass."""
+    while g.pt.turn.active != hero:
+        g.do({"type": "end_turn", "hero": g.pt.turn.active})
+    foe = foe_of(g, hero)
+    for _ in range(4):
+        if next(a for a in hero_actions(g.pt, g.ctx, hero)["characters"][foe] if a["type"] == "attack")["available"]:
+            break
+        cell = g.hero(foe).pos.cell()
+        x, y = min(legal_moves(g.pt, g.ctx, hero), key=lambda c: max(abs(c[0] - cell[0]), abs(c[1] - cell[1])))
+        g.do({"type": "move", "hero": hero, "x": x, "y": y})
+    g.dice.faces = list(faces)
+    n = len(g.logs)
+    g.do({"type": "attack", "hero": hero, "target": foe})
+    g.dice.faces = []
+    return any(e.kind == "damage" for e in g.logs[n:])
+
+
+def stand(g):
+    """Everybody in the present bout only lets the turns pass until it is over."""
+    i = sparring.state(g.pt)["i"]
+    while sparring.state(g.pt) and sparring.state(g.pt)["i"] == i:
+        g.do({"type": "end_turn", "hero": g.pt.turn.active})
+
+
+MISS, HIT = [1, 1], [6, 5]
+
+
+@pytest.mark.parametrize("faces", [MISS, HIT], ids=["one_miss", "one_hit"])
+@pytest.mark.parametrize("loaded", [False, True])
+def test_one_who_strikes_at_one_who_only_stands_there_is_no_fight(faces, loaded):
+    g = ring(2)
+    challenge(g)
+    n = len(g.told())
+    first = g.pt.turn.active
+    assert strikes(g, first, faces) is (faces == HIT)
+    if loaded:
+        g.reload()
+    assert sparring.state(g.pt)["struck"] == [first]
+    stand(g)
+    g.settle()
+    over, = [e.data for e in g.logged("spar_over")]
+    assert over["idle"] and over["winner"] is None and g.pt.flags["sparwon_idle"] and not g.pt.flags.get("sparwon_pair")
+    told = " ".join(g.told()[n:])
+    assert "Поединка так и не вышло" in told and "на совесть" not in told and "перевязь" not in told and wraps(g) == 0
+    well(g)
+    feast(g, g.pt.turn.active)
+
+
+def test_two_who_missed_each_other_did_fight():
+    g = ring(2)
+    challenge(g)
+    a, b = sparring.fighters(g.pt)
+    assert not strikes(g, a, MISS) and not strikes(g, b, MISS)
+    stand(g)
+    g.settle()
+    over, = [e.data for e in g.logged("spar_over")]
+    assert "idle" not in over and over["winner"] is None and g.pt.flags["sparwon_pair"] and wraps(g) == 1
+    assert sum("Двое рубились" in t for t in g.told()) == 1
+    well(g)
+    for _ in range(4):
+        g.do({"type": "end_turn", "hero": g.pt.turn.active})
+        g.settle()
+    assert wraps(g) == 1
+
+
+def test_a_victory_needs_no_answer():
+    g = ring(2, death="permadeath")
+    challenge(g)
+    a, b = sparring.fighters(g.pt)
+    g.hero(b).hp = 1
+    assert strikes(g, a, HIT)
+    g.settle()
+    over, = [e.data for e in g.logged("spar_over")]
+    assert over["winner"] == a and "idle" not in over and g.pt.flags["sparwon_pair"] and wraps(g) == 1
+    well(g)
+
+
+def test_who_struck_is_known_for_one_bout_only():
+    """Three heroes: the pair hardly begins (one miss, saved and loaded), the third one really fights with Тарас."""
+    g = ring(3)
+    challenge(g)
+    strikes(g, sparring.fighters(g.pt)[0], MISS)
+    g.reload()
+    stand(g)
+    assert sparring.fighters(g.pt) == ["c"] and sparring.state(g.pt)["struck"] == [] and sparring.state(g.pt)["blows"] == 0
+    assert wraps(g) == 0
+    fight(g)
+    assert [bool(e.data.get("idle")) for e in g.logged("spar_over")] == [True, False]
+    assert not g.pt.flags.get("sparwon_pair") and not g.pt.flags.get("sparwon_idle") and wraps(g) == 1
+    well(g)
+
+
+def test_a_bout_saved_before_it_was_known_who_struck_is_judged_as_before():
+    g = ring(2)
+    challenge(g)
+    strikes(g, g.pt.turn.active, MISS)
+    sparring.state(g.pt).pop("struck")
+    g.reload()
+    stand(g)
+    g.settle()
+    assert g.pt.flags["sparwon_pair"] and wraps(g) == 1
+    well(g)
 
 
 @pytest.mark.parametrize("name,own", [("lovchiy", "weapon.longbow.base"), ("rubaka", "weapon.axe.base"), ("volhv", "weapon.staff.frost"), ("shield", "weapon.mace.base")])

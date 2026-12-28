@@ -8,9 +8,10 @@
   nobody counts as fallen) and not a victory over an enemy (no loot, no ``defeat`` goal): the campaign learns only from
   the flags.
 * ``flag`` is set once when the last bout is over; ``<flag>_pair`` / ``<flag>_win`` / ``<flag>_loss`` / ``<flag>_draw``
-  say what there was: a bout of two heroes; the trainer beaten, not beaten, or stopped by time. Only a bout in which a
-  hero struck at all (a miss counts) leaves such a mark; when there was none in the whole training, ``<flag>_idle`` is
-  set instead: the campaign ends the scene without praise and without a prize.
+  say what there was: a bout of two heroes; the trainer beaten, not beaten, or stopped by time. Only a bout that was
+  fought leaves such a mark: a hero struck at all (a miss counts), and two heroes who were parted by time have BOTH
+  struck — one who only stood there was not in a fight, while a victory needs no answer. When there was none in the
+  whole training, ``<flag>_idle`` is set instead: the campaign ends the scene without praise and without a prize.
 * ``weapon`` of the op is the training weapon: for the time of the bout it is in everybody's hand instead of the own one,
   and the bout knows no other blow — no attack ability, no thrown thing, no fist. The own weapon waits in the state and is
   back in the hand when the bout is over, after a load too.
@@ -18,8 +19,9 @@
   equipment, neither between two bouts. To move, strike, use an own thing or ability and end the turn is all there is.
 * The heroes are rivals only inside their bout: ``rival`` / ``against`` are the one rule of who may be attacked.
 
-State: ``world.spar = {flag, encounter, npc, weapon, at, bouts: [[hero, hero | None]], i, foe, opens, turns, blows, down,
-was, marks}``; it is gone when the training is over, so nothing of it reaches the rest of the game."""
+State: ``world.spar = {flag, encounter, npc, weapon, at, bouts: [[hero, hero | None]], i, foe, opens, turns, blows,
+struck: [hero], down, was, marks}``; ``blows`` and ``struck`` are of the present bout alone. It is gone when the training
+is over, so nothing of it reaches the rest of the game."""
 
 from __future__ import annotations
 
@@ -142,7 +144,7 @@ def _begin(tx: "Tx") -> None:
             ch.equipped["weapon"] = s["weapon"]
         ch.temp_buff, ch.debuffs, ch.cooldowns, ch.control_immunity = None, {}, {}, 0
         ch.hp = ch.max_hp
-    s.update(opens=True, turns=0, blows=0, down=None)
+    s.update(opens=True, turns=0, blows=0, struck=[], down=None)
     tx.log("spar_started", "all", heroes=[a, b] if b else [a], foe=s["foe"], bout=s["i"] + 1, bouts=len(s["bouts"]),
            who_names=_names(tx.pt, a, b, s["foe"]))
     _stop_the_turn(tx)
@@ -205,6 +207,17 @@ def struck(pt: Playthrough, ch: Character) -> None:
     s = state(pt)
     if s is not None and ch.id in fighters(pt):
         s["blows"] = s.get("blows", 0) + 1
+        who = s.get("struck")                            # None: a bout begun by an earlier build does not know them
+        if who is not None and ch.id not in who:
+            who.append(ch.id)
+
+
+def _fought(s: dict[str, Any]) -> bool:
+    """Whether the bout that is over was a fight. A bout begun by an earlier build is judged by what it had counted."""
+    a, b = s["bouts"][s["i"]]
+    if s.get("blows", 1) == 0:
+        return False
+    return b is None or s["down"] is not None or "struck" not in s or {a, b} <= set(s["struck"])
 
 
 def used_up(pt: Playthrough, ch: Character, item: str) -> None:
@@ -238,7 +251,7 @@ def settle(tx: "Tx") -> bool:
     a, b = s["bouts"][s["i"]]
     down = s["down"]
     won = next(x for x in (a, b or s["foe"]) if x != down) if down else None
-    fought = s.get("blows", 1) > 0                   # a bout begun by an earlier build did not count: as before
+    fought = _fought(s)
     tx.log("spar_over", "all", winner=won, loser=down, heroes=[h for h in (a, b) if h], foe=s["foe"],
            who_names=_names(tx.pt, a, b, s["foe"]), **({} if fought else {"idle": True}))
     for h, was in s["was"].items():

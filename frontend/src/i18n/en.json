@@ -1165,7 +1165,7 @@
   "log.spar_down": "{who} is down. The bout is over",
   "log.spar_over": "Left standing: {who}. Everybody is whole again",
   "log.spar_draw": "Nobody gave way, the fighters were parted. Everybody is whole again",
-  "log.spar_idle": "Nobody struck at all, the fighters were parted",
+  "log.spar_idle": "It never came to a fight, the fighters were parted",
   "errors.play.spar_in_progress": "Finish the training fight first",
   "errors.play.ring_weapon": "Only the training weapon strikes in the ring",
   "log.dialogue_wait_skipped": "Decided not to wait for: {who}",
