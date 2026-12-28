@@ -4,7 +4,10 @@
  * hears of it: nothing here decides, waits for or ends anything of the game.
  *
  * - One loop (`pageLoop`) for all screens of the page; it runs only while something moves or has changed.
- * - Another map, another game or a loaded save closes the pictures with everything that was going on or still to come.
+ * - An action begins when every layer has loaded what it needs and has drawn its first frame, and its delays are counted
+ *   from there: a slow computer sees the whole of it. A telling that has left the screen by then is over, not late.
+ * - Another map, another game or a loaded save (a new entry onto the map, or the log that went back: `epoch`) closes the
+ *   pictures with everything that was going on or still to come.
  * - A layer that throws is taken away alone until the next map; the board without layers is the ordinary board.
  * - A lost graphics context: the layer is made anew with the present look, and what has been told is not told again.
  */
@@ -21,6 +24,8 @@ const BROWSER: Clock = {
 const SLACK_MS = 4;
 const NEAR_MS = 40;
 const KEEP = 60;
+/** How long a new action waits for a layer that is still loading, and for one whose graphics context is away. */
+const READY_MS = 15000, LOST_MS = 3000;
 
 export class FrameLoop {
   private id = 0;
@@ -48,7 +53,9 @@ export class FrameLoop {
 export const pageLoop = new FrameLoop();
 
 type Picture = HTMLCanvasElement | OffscreenCanvas;
-interface Slot { n: number; make: SceneFactory; layer: SceneLayer; dirty: boolean; last: number; canvas: Picture | null; seen: Picture | null; gl: boolean; copy: HTMLCanvasElement | null; lost: boolean; off: () => void }
+interface Slot { n: number; make: SceneFactory; layer: SceneLayer; dirty: boolean; last: number; canvas: Picture | null; seen: Picture | null; gl: boolean; copy: HTMLCanvasElement | null; lost: boolean;
+  /** loaded; has drawn its first frame; nothing waits for it after `until` */
+  ready: boolean; drawn: boolean; until: number; off: () => void }
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface Covers { map: boolean; figures: readonly string[] }
 export interface SceneReport {
@@ -56,6 +63,8 @@ export interface SceneReport {
   /** every action that has begun, how many times (more than one would be a mistake) and when by the clock on the wall */
   fired: { play: string; channel: string; id: string; fx: string; params: Readonly<Record<string, unknown>>; n: number; at: number }[];
   unknown: string[]; broken: string[]; lost: number;
+  /** layers still loading, and the actions whose telling was over before the layers came */
+  loading: number; missed: string[];
   /** the last intervals between the paints, ms */
   gaps: number[];
 }
@@ -74,7 +83,9 @@ export class SceneHost {
   private told = '';
   private place: { scene: string; s: Surface } | null = null;
   private open = false;
+  /** not begun: the dice are in the air, or a layer is not ready */
   private held: Fresh[] = [];
+  private hold = false;
   private waiting: SceneAction[] = [];
   private timer = 0;
   private dirty = false;
@@ -84,7 +95,7 @@ export class SceneHost {
   private readonly listeners = new Set<() => void>();
   private readonly off: () => void;
   private lastPaint = 0;
-  private readonly r = { opened: 0, paints: 0, lost: 0, fired: [] as SceneReport['fired'], unknown: [] as string[], broken: [] as string[], gaps: [] as number[] };
+  private readonly r = { opened: 0, paints: 0, lost: 0, fired: [] as SceneReport['fired'], unknown: [] as string[], broken: [] as string[], missed: [] as string[], gaps: [] as number[] };
 
   constructor(o: { audience: Audience; loop?: FrameLoop; still?: boolean; canvas?: () => HTMLCanvasElement }) {
     this.o = { ...o, loop: o.loop ?? pageLoop, still: !!o.still };
@@ -113,7 +124,7 @@ export class SceneHost {
   /** `hold`: the dice of the table are still in the air, what they led to comes after them. */
   update(view: GameView, o: { heroes: boolean; hold?: boolean; epoch?: number }): void {
     const fresh = this.heard.take(view, this.o.audience, o.epoch);
-    const state = sceneState(view, o.heroes), key = state ? JSON.stringify([view.id, state.scene.id, state.scene.map, view.table?.entry]) : '';
+    const state = sceneState(view, o.heroes), key = state ? JSON.stringify([view.id, state.scene.id, state.scene.map, view.table?.entry, o.epoch ?? 0]) : '';
     if (key !== this.key) {
       this.close();
       this.key = key;
@@ -129,10 +140,18 @@ export class SceneHost {
     this.told = told;
     this.enter();
     if (!state || this.o.still) return;
-    this.held.push(...fresh);
-    if (o.hold || !this.held.length) return;
     const now = this.o.loop.clock.now();
-    this.waiting.push(...this.held.splice(0).map(({ delay, ...a }) => ({ ...a, start: now + delay })));
+    // the dice keep what they led to; a slow layer does not: the look already shows what came of a telling that is over
+    if (this.held.length && !this.hold && !this.settled(now)) {
+      const on = [view.pause?.play, view.world?.dialogue?.play], gone = this.held.filter((a) => !on.includes(a.play));
+      if (gone.length) {
+        this.held = this.held.filter((a) => on.includes(a.play));
+        this.r.missed = [...this.r.missed, ...gone.map((a) => a.fx)].slice(-KEEP);
+      }
+    }
+    this.held.push(...fresh);
+    this.hold = !!o.hold;
+    this.release(now);
     this.wake(now);
   }
 
@@ -170,7 +189,7 @@ export class SceneHost {
   };
 
   report(): SceneReport {
-    return { audience: this.o.audience, scene: this.state?.scene.id ?? null, layers: this.slots.length, surface: this.place?.s ?? null, ...structuredClone(this.r) };
+    return { audience: this.o.audience, scene: this.state?.scene.id ?? null, layers: this.slots.length, loading: this.slots.filter((x) => !x.ready).length, surface: this.place?.s ?? null, ...structuredClone(this.r) };
   }
 
   dispose(): void {
@@ -182,6 +201,7 @@ export class SceneHost {
 
   // ------------------------------------------------------------------ frames
   private due(x: Slot): boolean {
+    if (!x.ready) return false;
     if (x.dirty) return true;
     if (this.o.still || !this.guard(x, 'moving', () => x.layer.moving())) return false;
     return !x.layer.fps || this.now - x.last >= 1000 / x.layer.fps - SLACK_MS;
@@ -191,6 +211,7 @@ export class SceneHost {
     const c = x.layer.frame({ now: this.now, dt: x.last ? Math.min(100, this.now - x.last) : 0 });
     x.last = this.now;
     x.dirty = false;
+    x.drawn = true;
     x.canvas = c;
     if (c && c !== x.seen) this.meet(x, c);
     // a WebGL canvas keeps its picture only within this frame: one that will be laid again without a new frame is copied
@@ -210,17 +231,12 @@ export class SceneHost {
     const lost = (e: Event) => {
       e.preventDefault();                      // lets the browser give the context back
       x.lost = true;
+      x.until = this.o.loop.clock.now() + LOST_MS;
       this.r.lost++;
       this.recount();
       this.redraw();
     };
-    const back = () => {
-      this.drop(x);
-      const again = this.make(x.n, x.make);
-      this.slots = this.slots.flatMap((y) => (y === x ? (again ? [again] : []) : [y]));
-      this.recount();
-      this.redraw();
-    };
+    const back = () => this.renew(x);
     c.addEventListener('webglcontextlost', lost);
     c.addEventListener('webglcontextrestored', back);
     x.off = () => {
@@ -229,8 +245,29 @@ export class SceneHost {
     };
   }
 
+  private renew(x: Slot): void {
+    if (!this.slots.includes(x)) return;
+    this.drop(x);
+    const again = this.make(x.n, x.make);
+    this.slots = this.slots.flatMap((y) => (y === x ? (again ? [again] : []) : [y]));
+    this.recount();
+    this.redraw();
+  }
+
+  /** Every layer can show an action from its beginning (or is waited for no more). */
+  private settled(now: number): boolean {
+    return this.open && this.slots.every((x) => (x.ready && x.drawn && !x.lost) || now >= x.until);
+  }
+
+  /** The clock of the held actions starts. */
+  private release(now: number): void {
+    if (this.hold || !this.held.length || !this.settled(now)) return;
+    this.waiting.push(...this.held.splice(0).map(({ delay, ...a }) => ({ ...a, start: now + delay })));
+  }
+
   private tick(now: number): boolean {
     this.now = now;
+    this.release(now);
     const ready = this.open ? this.waiting.filter((a) => a.start <= now) : [];
     if (ready.length) {
       this.waiting = this.waiting.filter((a) => a.start > now);
@@ -245,18 +282,21 @@ export class SceneHost {
         this.lastPaint = now;
       }
     }
-    const more = !!this.paint && !this.o.still && this.slots.some((x) => !x.lost && this.guard(x, 'moving', () => x.layer.moving()));
+    const more = !!this.paint && !this.o.still && this.slots.some((x) => x.ready && !x.lost && this.guard(x, 'moving', () => x.layer.moving()));
     if (!more) this.lastPaint = 0;             // a rest is no slow frame
     return this.wake(now) || more || this.dirty;
   }
 
-  /** Sleeps until the next action; true when it is so near that the loop had better go on. */
+  /** Sleeps until the next action, or until a layer is waited for no more; true when that is so near that the loop had better go on. */
   private wake(now: number): boolean {
     const { clock } = this.o.loop;
     if (this.timer) clock.never(this.timer);
     this.timer = 0;
-    if (!this.waiting.length || !this.open) return false;
-    const left = Math.min(...this.waiting.map((a) => a.start)) - now;
+    if (!this.open) return false;
+    const at = this.waiting.map((a) => a.start);
+    if (this.held.length && !this.hold) at.push(this.settled(now) ? now : Math.min(...this.slots.map((x) => x.until).filter((t) => t > now)));
+    if (!at.length) return false;
+    const left = Math.min(...at) - now;
     if (left > NEAR_MS) this.timer = clock.later(() => { this.timer = 0; this.o.loop.kick(); }, left);
     else this.o.loop.kick();
     return left <= NEAR_MS;
@@ -265,7 +305,7 @@ export class SceneHost {
   private begin(a: SceneAction): void {
     let known = false;
     for (const x of [...this.slots]) {
-      if (x.lost || !this.guard(x, 'play', () => x.layer.play(a))) continue;
+      if (!x.ready || x.lost || !this.guard(x, 'play', () => x.layer.play(a))) continue;
       known = true;
       x.dirty = true;
     }
@@ -289,7 +329,7 @@ export class SceneHost {
     const state = this.state!, { scene } = state;
     let slot: Slot | null = null;
     const init: SceneInit = { scene: scene.id, map: scene.map, surface: this.place!.s, audience: this.o.audience, still: this.o.still,
-      redraw: () => { if (slot && this.slots.includes(slot)) { slot.dirty = true; this.recount(); this.redraw(); } } };
+      redraw: () => { if (slot && this.slots.includes(slot)) { slot.dirty = true; this.recount(); this.redraw(); } }, renew: () => { if (slot) this.renew(slot); } };
     let layer: SceneLayer | null = null;
     try {
       layer = make(init);
@@ -300,8 +340,15 @@ export class SceneHost {
       try { layer?.dispose(); } catch { /* it is broken anyway */ }
       return null;
     }
-    slot = { n, make, layer, dirty: true, last: 0, canvas: null, seen: null, gl: false, copy: null, lost: false, off: () => undefined };
-    return slot;
+    const made: Slot = { n, make, layer, dirty: true, last: 0, canvas: null, seen: null, gl: false, copy: null, lost: false,
+      ready: !layer.ready, drawn: false, until: this.o.loop.clock.now() + READY_MS, off: () => undefined };
+    layer.ready?.then(() => {
+      if (!this.slots.includes(made)) return;
+      made.ready = true;
+      this.recount();
+      this.redraw();
+    }, (e) => { if (this.slots.includes(made)) this.guard(made, 'ready', () => { throw e; }); });
+    return slot = made;
   }
 
   private close(): void {
@@ -342,7 +389,7 @@ export class SceneHost {
   }
 
   private recount(): void {
-    const all = this.slots.filter((x) => !x.lost).map((x) => x.layer.covers), next: Covers = { map: all.some((c) => c?.map), figures: all.flatMap((c) => c?.figures ?? []) };
+    const all = this.slots.filter((x) => x.ready && !x.lost).map((x) => x.layer.covers), next: Covers = { map: all.some((c) => c?.map), figures: all.flatMap((c) => c?.figures ?? []) };
     if (next.map === this.cover.map && next.figures.join() === this.cover.figures.join()) return;
     this.cover = next;
     for (const fn of this.listeners) fn();

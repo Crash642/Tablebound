@@ -138,6 +138,60 @@ describe('the actions', () => {
     expect([log.plays.length, log.made.length, s.host.report().opened, s.host.report().fired.map((x) => x.n)]).toEqual([1, 1, 1, [1]]);
   });
 
+  it('however long the layers were coming, the action begins with them, and its parts keep their distances', () => {
+    const [f, log] = layer(), s = screen([f], { late: true });
+    s.show(view());
+    s.show(view({ play: 'a.1', cues: [cue('x'), { ...cue('y', 500), id: 'b' }] }));
+    s.run(200);                                        // 3.2 s
+    s.host.use([f]);
+    s.run(1);
+    expect([log.frames.length, log.plays]).toEqual([1, []]);   // the first picture may be a long work: the clock starts after it
+    s.step(700);
+    const t = s.now();
+    expect(log.plays).toEqual([`a.1@${t}`]);
+    s.run(40);
+    expect(log.plays).toEqual([`a.1@${t}`, `a.1@${t + 500}`]);
+    expect(s.host.report().fired.map((x) => x.n)).toEqual([1, 1]);
+  });
+
+  it('a telling that was over before the layers came is not told late', () => {
+    const [f, log] = layer(), s = screen([f], { late: true });
+    s.show(view());
+    s.show(view({ play: 'a.1' }));
+    s.run(30);
+    s.show(view({ play: 'a.2', look: ['struck3'] }));
+    s.run(30);
+    s.host.use([f]);
+    s.run(5);
+    expect(log.plays.map((x) => x.split('@')[0])).toEqual(['a.2']);
+    expect([log.states.at(-1)!.scene.look, s.host.report().missed]).toEqual([['struck3'], ['x']]);
+  });
+
+  it('the log went back: the pictures are opened anew though the map and the entry are the same', () => {
+    const [f, log] = layer(), s = screen([f]);
+    s.show(view());
+    s.show(view({ play: 'a.1', cues: [cue('x'), { ...cue('late', 500), id: 'b' }] }));
+    s.run(4);
+    expect(log.plays.length).toBe(1);
+    s.show(view({ look: ['before'] }), { epoch: 1 });
+    expect([log.gone, log.made.length, log.states.at(-1)!.scene.look]).toEqual([1, 2, ['before']]);
+    s.run(80);
+    expect(log.plays.length).toBe(1);
+    s.show(view({ play: 'a.2' }), { epoch: 1 });
+    s.run(3);
+    expect([log.plays.length, log.made.length]).toEqual([2, 2]);
+  });
+
+  it('the log went back while the layers were coming: what waited for them is gone', () => {
+    const [f, log] = layer(), s = screen([f], { late: true });
+    s.show(view());
+    s.show(view({ play: 'a.1' }));
+    s.show(view({ play: 'a.1' }), { epoch: 1 });
+    s.host.use([f]);
+    s.run(80);
+    expect(log.plays).toEqual([]);
+  });
+
   it('another map ends the old picture, what is going on it and what was still to come', () => {
     const [f, log] = layer(), s = screen([f]);
     s.show(view());
@@ -168,6 +222,75 @@ describe('the actions', () => {
     s.host.dispose();
     s.run(5);
     expect([log.gone, s.waiting(), log.canvas.every((c) => c.lost)]).toEqual([10, false, true]);
+  });
+});
+
+describe('a layer that has to load its pictures', () => {
+  const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+  const slow = (more: Partial<SceneLayer> = {}) => { let come!: () => void, fail!: (e: Error) => void; const ready = new Promise<void>((a, b) => { come = a; fail = b; }); const [f, log] = layer({ ready, ...more }); return { f, log, come, fail }; };
+
+  it('is told the look but asked for nothing until it is ready, and the action waits for it', async () => {
+    const { f, log, come } = slow({ covers: { map: true, figures: ['mom'] } }), [quick, lq] = layer(), s = screen([quick, f]);
+    log.moving = true;
+    s.show(view());
+    s.show(view({ play: 'a.1', cues: [cue('x', 100)] }));
+    s.run(150);
+    expect([log.states.length > 0, log.frames.length, log.plays, lq.plays, s.host.covers().map, s.waiting()]).toEqual([true, 0, [], [], false, false]);
+    expect(s.host.report().loading).toBe(1);
+    come();
+    await settle();
+    expect(s.host.covers()).toEqual({ map: true, figures: ['mom'] });
+    s.run(1);
+    const t = s.now() + 16 + 100;
+    s.run(20);
+    expect([log.plays, lq.plays, s.host.report().loading]).toEqual([[`a.1@${t}`], [`a.1@${t}`], 0]);
+  });
+
+  it('that cannot be loaded goes alone, and the action goes on with the others', async () => {
+    const { f, log, fail } = slow({ covers: { map: true } }), [quick, lq] = layer(), s = screen([f, quick]);
+    s.show(view());
+    s.show(view({ play: 'a.1' }));
+    s.run(5);
+    fail(new Error('no picture'));
+    await settle();
+    s.run(5);
+    expect([log.gone, lq.plays.length, s.host.report().layers, s.host.covers().map]).toEqual([1, 1, 1, false]);
+    expect(s.host.report().broken).toEqual(['0:ready: no picture']);
+  });
+
+  it('is not waited for for ever, and still comes in when it is ready', async () => {
+    const { f, log, come } = slow(), [quick, lq] = layer(), s = screen([f, quick]);
+    s.show(view());
+    s.show(view({ play: 'a.1' }));
+    s.run(900);                                        // 14.4 s
+    expect(lq.plays).toEqual([]);
+    s.run(60);
+    expect([lq.plays.length, log.plays]).toEqual([1, []]);
+    come();
+    await settle();
+    s.run(3);
+    expect(log.frames.length).toBe(1);
+  });
+
+  it('that comes when its map is gone changes nothing', async () => {
+    const { f, log, come } = slow(), s = screen([f]);
+    s.show(view());
+    s.host.dispose();
+    come();
+    await settle();
+    expect([log.gone, log.frames.length, s.waiting()]).toEqual([1, 0, false]);
+  });
+
+  it('may ask to be made anew (a graphics context of its own was lost): the present look, no second action', () => {
+    const [f, log] = layer(), s = screen([f]);
+    s.show(view());
+    s.show(view({ play: 'a.1', look: ['struck3'] }));
+    s.run(3);
+    log.made[0].renew();
+    s.run(3);
+    expect([log.made.length, log.gone, log.plays.length, log.states.at(-1)!.scene.look]).toEqual([2, 1, 1, ['struck3']]);
+    log.made[0].renew();                               // the old one has nothing to say any more
+    expect(log.made.length).toBe(2);
   });
 });
 
@@ -221,6 +344,22 @@ describe('what breaks', () => {
     s.run(3);
     expect([log.made.length, log.gone, log.plays.length, log.states.at(-1)!.scene.look]).toEqual([2, 1, 1, ['struck3']]);
     expect(log.frames.length).toBeGreaterThan(n);
+  });
+
+  it('what happens while a graphics context is away waits for it, a little', () => {
+    const [f, log] = layer(), s = screen([f]);
+    s.show(view());
+    s.run(3);
+    log.canvas[0].dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    s.show(view({ play: 'a.1' }));
+    s.run(60);
+    log.canvas[0].dispatchEvent(new Event('webglcontextrestored'));
+    s.run(3);
+    expect([log.made.length, log.plays.length]).toEqual([2, 1]);
+    log.canvas[1].dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    s.show(view({ play: 'a.2' }));
+    s.run(200);
+    expect(s.host.report().fired.map((x) => x.play)).toEqual(['a.1', 'a.2']);   // it did not come back: the game does not wait
   });
 
   it('figures a layer draws itself come back to the board when it breaks', () => {

@@ -31,6 +31,9 @@ export interface SceneInit {
   still: boolean;
   /** «something of mine has changed» (a picture has loaded): the board asks for a frame soon */
   redraw(): void;
+  /** «make me anew»: a graphics context inside the layer was lost and has come back. The board itself watches only the
+   * canvas it is given by `frame` */
+  renew(): void;
 }
 
 /** A figure, an object or an exit this screen shows. A figure the players do not see is in no list, for the Game Master too. */
@@ -69,7 +72,8 @@ export interface SceneAction {
   at?: string;
   x?: number;
   y?: number;
-  /** the moment it began, ms of the clock of `FrameTime.now`; progress = (now - start) / length */
+  /** the moment it began, ms of the clock of `FrameTime.now`; progress = (now - start) / length. Never earlier than the
+   * first frame of the layers: however long they were loading, an action is seen from its beginning */
   start: number;
 }
 
@@ -77,6 +81,10 @@ export interface SceneAction {
 export interface FrameTime { now: number; dt: number }
 
 export interface SceneLayer {
+  /** what has to be loaded before the first frame. Until then the layer hears `state`, `resize` and `dispose` only, its
+   * `covers` do not count, and new actions wait for it (15 s at most). A failure takes this layer away alone.
+   * None = the layer can draw at once */
+  readonly ready?: Promise<unknown>;
   /** `ground` lies on the map under the figures, `air` (the default) over them; both under the fog, the grid and the marks */
   readonly order?: 'ground' | 'air';
   readonly blend?: 'source-over' | 'screen' | 'multiply' | 'lighter';
