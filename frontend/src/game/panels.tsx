@@ -646,11 +646,11 @@ export function reasonText(t: (k: string, p?: Record<string, string | number>) =
   return s === key ? t('reason.not_yet') : s;
 }
 
-/** U5: whether this screen may give this answer — the speaking hero's own device, or the GM in an open talk and never a
- * secret answer (the server's own rule; it refuses anybody else in any case). */
+/** U5: whether this screen may give this answer — the speaking hero's own device, or the GM in an open talk, never a
+ * secret answer and never the hero's own word (the server's own rule; it refuses anybody else in any case). */
 export function mayAnswer(d: DialogueView, heroIds: string[], gm: boolean, o?: DialogueOptionView): boolean {
   if (d.party) return d.party.seats.length > 0;
-  return heroIds.includes(d.hero) || (gm && !d.private && !o?.secret);
+  return heroIds.includes(d.hero) || (gm && !d.private && !d.own && !o?.secret);
 }
 
 /** Whether the open conversation is this screen's own: its hero speaks, or everybody is asked. */

@@ -270,6 +270,7 @@ def _render(tx: "Tx", session: dict[str, Any]) -> None:
         "speaker": node.speaker, "text": node.text, "audio": node.audio,
         **({"aside": node.aside.text} if node.aside is not None and condition_ok(tx, node.aside.condition, hero) else {}),
         "options": _answers(tx, session, node, hero),
+        **({"own": True} if node.own else {}),
     }
     if node.id != _start_node(tx, d, hero, session["private"]) and all(_is_exit(o) for o in node.options) and _further(tx, session):
         # U1: the outcome was the last word of this branch, but the hero can still do something here
@@ -432,7 +433,7 @@ def _may_choose(tx: "Tx", session: dict[str, Any], secret: bool) -> None:
     if a.role == "player":
         if session["hero"] in a.heroes:     # D08: answered by the speaking hero's own device, never taken over
             return
-    elif a.role == "gm" and is_gm(tx) and not session["private"] and not secret:
+    elif a.role == "gm" and is_gm(tx) and not session["private"] and not secret and not session["render"].get("own"):
         return
     raise EngineReject("forbidden", "this answer is not yours to choose")
 

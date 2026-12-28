@@ -63,6 +63,7 @@ def world_view_fragments(state: Playthrough, role: Literal["public", "hero", "gm
                                # U10: the line's voice-over; a private talk never reaches a shared screen at all
                                **({"audio": r["audio"]} if r.get("audio") else {}),
                                **({"later": True} if r.get("later") else {}),
+                               **({"own": True} if r.get("own") else {}),      # only who plays this hero answers it
                                # what only the speaking hero understands: its own phone, never the shared table
                                **({"aside": r["aside"]} if r.get("aside") and (own or gm or state.mode == "solo") else {}),
                                "options": [dict(o) for o in opts]}

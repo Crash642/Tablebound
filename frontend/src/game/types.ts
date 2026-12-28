@@ -243,6 +243,8 @@ export interface DialogueView extends SpokenLine {
   party?: PartyQuestionView;
   /** an event spoke to the party by itself: this is answered, not closed */
   forced?: boolean;
+  /** the speaking hero's own word: only who plays that hero answers it, not the GM for a player with a phone */
+  own?: boolean;
   options: DialogueOptionView[];
 }
 

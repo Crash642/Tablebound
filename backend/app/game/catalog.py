@@ -540,6 +540,9 @@ class DialogueNode(Strict):
     # who answers this line when several heroes stand there: None — the speaking hero; ``any`` — whoever answers first,
     # each from their own list; ``vote`` — everybody once, one decision for all (``app.game.party``)
     party: Literal["any", "vote"] | None = Field(default=None, exclude_if=lambda v: v is None)
+    # the answer is the speaking hero's own word («shall I strike?»): only who plays that hero gives it, so the GM does
+    # not say it for a player with a phone (everywhere else in an open talk the GM may)
+    own: bool = Field(default=False, exclude_if=lambda v: not v)
 
 
 class DialogueStart(Strict):
@@ -568,6 +571,8 @@ class DialogueDef(DefBase):
         for n in self.nodes:
             if n.party == "vote" and any(o.check is not None for o in n.options):
                 raise ValueError(f"node {n.id}: a decision of the whole party has no check of one hero")
+            if n.party is not None and n.own:
+                raise ValueError(f"node {n.id}: a question to the whole party is not one hero's own word")
             for o in n.options:
                 if o.next is not None and o.next not in ids:
                     raise ValueError(f"option {o.id} points to unknown node {o.next}")
