@@ -94,7 +94,7 @@ export function HostScreen({ pid, g }: { pid: string; g: GameHandle }) {
         {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host saved={!isLive(g)} />}
         <ErrorLine err={g.lastError} onClose={g.clearError} />
         {/* the computer enters the dice of a hero whose phone was revoked (audit C-SRV-01) */}
-        <PhysicalRoll view={view} heroIds={byPc} cmd={cmd} />
+        <PhysicalRoll view={withHand(view)} heroIds={byPc} cmd={cmd} />
         <LastCheck view={view} logs={g.logs} nameOf={nameOf} />
         <h4>{t('play.team')}</h4>
         <TeamList view={view} nameOf={nameOf} />

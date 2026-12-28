@@ -566,6 +566,9 @@ class Tx:
     def give_item(self, hero: Character, item: str, origin: str, told: bool = False) -> None:
         """``told``: the action's own line already names this item (a take) — the gain is not told twice."""
         self.defn(item)
+        _keep_secrets(self.pt)            # what is gone by now does not hide this new one
+        if self._private:
+            self.pt.world.setdefault("secret_items", {}).setdefault(hero.id, []).append(item)
         hero.inventory.append(item)
         # S4: a quest's reward says in the hero's own journal what it was given for
         why = {"quest": origin[6:]} if origin.startswith("quest:") else {}
@@ -820,6 +823,7 @@ def _dispatch(tx: Tx, cmd: Cmd) -> None:
 
 def _finish(tx: Tx) -> None:
     pt = tx.pt
+    _keep_secrets(pt)
     if not pt.started or pt.outcome is not None:
         return
     from app.game.dialogue import close_fallen
@@ -836,6 +840,24 @@ def _finish(tx: Tx) -> None:
         return
     if pt.turn.active is None and pt.pause is None and pt.pending is None:
         _advance(tx)
+
+
+# ====================================================================== what was given in private
+
+def secret_items(world: dict[str, Any], hero_id: str, inventory: Iterable[str]) -> Counter[str]:
+    """What this hero still carries of the things given in private (a secret answer, a secret motive, a talk in
+    private). They are the hero's like any other and stand on the own screen; a screen that everybody looks at leaves
+    them out (``app.play.hub._hand``)."""
+    return Counter((world.get("secret_items") or {}).get(hero_id, ())) & Counter(inventory)
+
+
+def _keep_secrets(pt: Playthrough) -> None:
+    """A thing that was used, handed over or put on is no secret any more: the same thing got later is an ordinary one."""
+    if known := pt.world.get("secret_items"):
+        left = {h: sorted(secret_items(pt.world, h, pt.characters[h].inventory).elements()) for h in known}
+        pt.world["secret_items"] = {h: items for h, items in left.items() if items}
+        if not pt.world["secret_items"]:
+            del pt.world["secret_items"]
 
 
 # ====================================================================== authority helpers

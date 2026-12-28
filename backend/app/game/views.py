@@ -482,10 +482,12 @@ def hero_view(pt: Playthrough, ctx: "EngineContext", hero_id: str, logs: Iterabl
     view["world"] = _world(pt, "hero", hero_id, mine)
     view["names"] = _names(ctx, view, pt)
     p = pt.pending
+    # the private roll of another hero of this same screen: ``pending`` names nothing of it, the dice are needed all the same
+    ours = p is not None and (p.hero == hero_id or (p.hero in mine and bool(p.context.get("private"))))
     view["my_pending"] = ({"check": p.id, "kind": p.kind, "stat": p.stat, "target": p.target, "modifier": p.modifier,
                            "ones_fail": ctx.ruleset.combat.fumble == "min_roll_fail",
                            "dice_count": p.dice_count, "dice_sides": p.dice_sides}
-                          if p is not None and p.hero == hero_id else None)
+                          if ours else None)
     return view
 
 

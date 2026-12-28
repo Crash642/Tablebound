@@ -1,0 +1,1031 @@
+{
+ "2d6": [
+  {
+   "enemies": [],
+   "hand": {
+    "mine": {
+     "ann": {
+      "inventory": [
+       "pot.heal"
+      ],
+      "item_options": {
+       "carried": [
+        {
+         "actions": [
+          {
+           "available": false,
+           "heals": true,
+           "range": 0,
+           "reason": "busy",
+           "target": "self",
+           "type": "use"
+          }
+         ],
+         "count": 1,
+         "item": "pot.heal",
+         "kind": "consumable"
+        }
+       ],
+       "equipped": [
+        {
+         "available": false,
+         "changes": {
+          "damage": -2
+         },
+         "item": "wpn.sword",
+         "reason": "busy",
+         "slot": "weapon"
+        }
+       ]
+      }
+     }
+    },
+    "my_pending": {
+     "check": "chk-1",
+     "dice_count": 2,
+     "dice_sides": 6
+    },
+    "names": {
+     "ab.rally": {
+      "icon": null,
+      "kind": "ability",
+      "name": "Rally"
+     },
+     "ab.tough": {
+      "icon": null,
+      "kind": "ability",
+      "name": "Tough"
+     },
+     "pot.heal": {
+      "icon": null,
+      "kind": "consumable",
+      "name": "Healing potion"
+     },
+     "wpn.sword": {
+      "category": "melee",
+      "icon": null,
+      "kind": "weapon",
+      "name": "Sword"
+     }
+    },
+    "private_talk": {
+     "hero": "ann",
+     "session": "dlg-1"
+    }
+   },
+   "heroes": [
+    {
+     "alive": true,
+     "by_pc": true,
+     "class_id": "cls.fighter",
+     "equipped": {
+      "accessory": null,
+      "armor": null,
+      "shield": null,
+      "weapon": "wpn.sword"
+     },
+     "hp": 14,
+     "id": "ann",
+     "max_hp": 14,
+     "name": "Ann",
+     "pos": {
+      "scene": "s1",
+      "x": 1,
+      "y": 2
+     },
+     "ref": "cls.fighter",
+     "revive": {
+      "attempts_left": 0,
+      "available": false,
+      "possible": false,
+      "reason": "alive"
+     },
+     "revive_left": 0,
+     "side": "hero",
+     "statuses": []
+    },
+    {
+     "alive": true,
+     "by_pc": false,
+     "class_id": "cls.fighter",
+     "equipped": {
+      "accessory": null,
+      "armor": null,
+      "shield": null,
+      "weapon": "wpn.sword"
+     },
+     "hp": 14,
+     "id": "bob",
+     "max_hp": 14,
+     "name": "Bob",
+     "pos": {
+      "scene": "s1",
+      "x": 1,
+      "y": 1
+     },
+     "ref": "cls.fighter",
+     "revive": {
+      "attempts_left": 0,
+      "available": false,
+      "possible": false,
+      "reason": "alive"
+     },
+     "revive_left": 0,
+     "side": "hero",
+     "statuses": []
+    }
+   ],
+   "names": {
+    "cls.fighter": {
+     "icon": null,
+     "kind": "class",
+     "name": "Fighter"
+    },
+    "npc.guard": {
+     "icon": null,
+     "kind": "npc",
+     "name": "npc.guard"
+    },
+    "wpn.sword": {
+     "category": "melee",
+     "icon": null,
+     "kind": "weapon",
+     "name": "Sword"
+    }
+   },
+   "npcs": [
+    {
+     "alive": true,
+     "class_id": null,
+     "hp": 1,
+     "id": "s1.g",
+     "max_hp": 1,
+     "name": "npc.guard",
+     "pos": {
+      "scene": "s1",
+      "x": 2,
+      "y": 2
+     },
+     "ref": "npc.guard",
+     "side": "npc",
+     "statuses": []
+    }
+   ],
+   "pending": {
+    "check": "chk-1",
+    "hero": "ann",
+    "private": true
+   }
+  },
+  {
+   "enemies": [],
+   "hand": {
+    "mine": {
+     "ann": {
+      "inventory": [
+       "pot.heal"
+      ],
+      "item_options": {
+       "carried": [
+        {
+         "actions": [
+          {
+           "available": false,
+           "heals": true,
+           "range": 0,
+           "reason": "not_your_turn",
+           "target": "self",
+           "type": "use"
+          }
+         ],
+         "count": 1,
+         "item": "pot.heal",
+         "kind": "consumable"
+        }
+       ],
+       "equipped": [
+        {
+         "available": false,
+         "changes": {
+          "damage": -2
+         },
+         "item": "wpn.sword",
+         "reason": "not_your_turn",
+         "slot": "weapon"
+        }
+       ]
+      }
+     }
+    },
+    "names": {
+     "ab.rally": {
+      "icon": null,
+      "kind": "ability",
+      "name": "Rally"
+     },
+     "ab.tough": {
+      "icon": null,
+      "kind": "ability",
+      "name": "Tough"
+     },
+     "pot.heal": {
+      "icon": null,
+      "kind": "consumable",
+      "name": "Healing potion"
+     },
+     "wpn.sword": {
+      "category": "melee",
+      "icon": null,
+      "kind": "weapon",
+      "name": "Sword"
+     }
+    }
+   },
+   "heroes": [
+    {
+     "alive": true,
+     "by_pc": true,
+     "class_id": "cls.fighter",
+     "equipped": {
+      "accessory": null,
+      "armor": null,
+      "shield": null,
+      "weapon": "wpn.sword"
+     },
+     "hp": 14,
+     "id": "ann",
+     "max_hp": 14,
+     "name": "Ann",
+     "pos": {
+      "scene": "s1",
+      "x": 1,
+      "y": 2
+     },
+     "ref": "cls.fighter",
+     "revive": {
+      "attempts_left": 0,
+      "available": false,
+      "possible": false,
+      "reason": "alive"
+     },
+     "revive_left": 0,
+     "side": "hero",
+     "statuses": []
+    },
+    {
+     "alive": true,
+     "by_pc": false,
+     "class_id": "cls.fighter",
+     "equipped": {
+      "accessory": null,
+      "armor": null,
+      "shield": null,
+      "weapon": "wpn.sword"
+     },
+     "hp": 14,
+     "id": "bob",
+     "max_hp": 14,
+     "name": "Bob",
+     "pos": {
+      "scene": "s1",
+      "x": 1,
+      "y": 1
+     },
+     "ref": "cls.fighter",
+     "revive": {
+      "attempts_left": 0,
+      "available": false,
+      "possible": false,
+      "reason": "alive"
+     },
+     "revive_left": 0,
+     "side": "hero",
+     "statuses": []
+    }
+   ],
+   "names": {
+    "cls.fighter": {
+     "icon": null,
+     "kind": "class",
+     "name": "Fighter"
+    },
+    "npc.guard": {
+     "icon": null,
+     "kind": "npc",
+     "name": "npc.guard"
+    },
+    "wpn.sword": {
+     "category": "melee",
+     "icon": null,
+     "kind": "weapon",
+     "name": "Sword"
+    }
+   },
+   "npcs": [
+    {
+     "alive": true,
+     "class_id": null,
+     "hp": 1,
+     "id": "s1.g",
+     "max_hp": 1,
+     "name": "npc.guard",
+     "pos": {
+      "scene": "s1",
+      "x": 2,
+      "y": 2
+     },
+     "ref": "npc.guard",
+     "side": "npc",
+     "statuses": []
+    }
+   ],
+   "pending": null
+  }
+ ],
+ "3d6": [
+  {
+   "enemies": [],
+   "hand": {
+    "mine": {
+     "ann": {
+      "inventory": [
+       "pot.heal"
+      ],
+      "item_options": {
+       "carried": [
+        {
+         "actions": [
+          {
+           "available": false,
+           "heals": true,
+           "range": 0,
+           "reason": "busy",
+           "target": "self",
+           "type": "use"
+          }
+         ],
+         "count": 1,
+         "item": "pot.heal",
+         "kind": "consumable"
+        }
+       ],
+       "equipped": [
+        {
+         "available": false,
+         "changes": {
+          "damage": -2
+         },
+         "item": "wpn.sword",
+         "reason": "busy",
+         "slot": "weapon"
+        }
+       ]
+      }
+     }
+    },
+    "my_pending": {
+     "check": "chk-1",
+     "dice_count": 3,
+     "dice_sides": 6
+    },
+    "names": {
+     "ab.rally": {
+      "icon": null,
+      "kind": "ability",
+      "name": "Rally"
+     },
+     "ab.tough": {
+      "icon": null,
+      "kind": "ability",
+      "name": "Tough"
+     },
+     "pot.heal": {
+      "icon": null,
+      "kind": "consumable",
+      "name": "Healing potion"
+     },
+     "wpn.sword": {
+      "category": "melee",
+      "icon": null,
+      "kind": "weapon",
+      "name": "Sword"
+     }
+    },
+    "private_talk": {
+     "hero": "ann",
+     "session": "dlg-1"
+    }
+   },
+   "heroes": [
+    {
+     "alive": true,
+     "by_pc": true,
+     "class_id": "cls.fighter",
+     "equipped": {
+      "accessory": null,
+      "armor": null,
+      "shield": null,
+      "weapon": "wpn.sword"
+     },
+     "hp": 14,
+     "id": "ann",
+     "max_hp": 14,
+     "name": "Ann",
+     "pos": {
+      "scene": "s1",
+      "x": 1,
+      "y": 2
+     },
+     "ref": "cls.fighter",
+     "revive": {
+      "attempts_left": 0,
+      "available": false,
+      "possible": false,
+      "reason": "alive"
+     },
+     "revive_left": 0,
+     "side": "hero",
+     "statuses": []
+    },
+    {
+     "alive": true,
+     "by_pc": false,
+     "class_id": "cls.fighter",
+     "equipped": {
+      "accessory": null,
+      "armor": null,
+      "shield": null,
+      "weapon": "wpn.sword"
+     },
+     "hp": 14,
+     "id": "bob",
+     "max_hp": 14,
+     "name": "Bob",
+     "pos": {
+      "scene": "s1",
+      "x": 1,
+      "y": 1
+     },
+     "ref": "cls.fighter",
+     "revive": {
+      "attempts_left": 0,
+      "available": false,
+      "possible": false,
+      "reason": "alive"
+     },
+     "revive_left": 0,
+     "side": "hero",
+     "statuses": []
+    }
+   ],
+   "names": {
+    "cls.fighter": {
+     "icon": null,
+     "kind": "class",
+     "name": "Fighter"
+    },
+    "npc.guard": {
+     "icon": null,
+     "kind": "npc",
+     "name": "npc.guard"
+    },
+    "wpn.sword": {
+     "category": "melee",
+     "icon": null,
+     "kind": "weapon",
+     "name": "Sword"
+    }
+   },
+   "npcs": [
+    {
+     "alive": true,
+     "class_id": null,
+     "hp": 1,
+     "id": "s1.g",
+     "max_hp": 1,
+     "name": "npc.guard",
+     "pos": {
+      "scene": "s1",
+      "x": 2,
+      "y": 2
+     },
+     "ref": "npc.guard",
+     "side": "npc",
+     "statuses": []
+    }
+   ],
+   "pending": {
+    "check": "chk-1",
+    "hero": "ann",
+    "private": true
+   }
+  },
+  {
+   "enemies": [],
+   "hand": {
+    "mine": {
+     "ann": {
+      "inventory": [
+       "pot.heal"
+      ],
+      "item_options": {
+       "carried": [
+        {
+         "actions": [
+          {
+           "available": false,
+           "heals": true,
+           "range": 0,
+           "reason": "not_your_turn",
+           "target": "self",
+           "type": "use"
+          }
+         ],
+         "count": 1,
+         "item": "pot.heal",
+         "kind": "consumable"
+        }
+       ],
+       "equipped": [
+        {
+         "available": false,
+         "changes": {
+          "damage": -2
+         },
+         "item": "wpn.sword",
+         "reason": "not_your_turn",
+         "slot": "weapon"
+        }
+       ]
+      }
+     }
+    },
+    "names": {
+     "ab.rally": {
+      "icon": null,
+      "kind": "ability",
+      "name": "Rally"
+     },
+     "ab.tough": {
+      "icon": null,
+      "kind": "ability",
+      "name": "Tough"
+     },
+     "pot.heal": {
+      "icon": null,
+      "kind": "consumable",
+      "name": "Healing potion"
+     },
+     "wpn.sword": {
+      "category": "melee",
+      "icon": null,
+      "kind": "weapon",
+      "name": "Sword"
+     }
+    }
+   },
+   "heroes": [
+    {
+     "alive": true,
+     "by_pc": true,
+     "class_id": "cls.fighter",
+     "equipped": {
+      "accessory": null,
+      "armor": null,
+      "shield": null,
+      "weapon": "wpn.sword"
+     },
+     "hp": 14,
+     "id": "ann",
+     "max_hp": 14,
+     "name": "Ann",
+     "pos": {
+      "scene": "s1",
+      "x": 1,
+      "y": 2
+     },
+     "ref": "cls.fighter",
+     "revive": {
+      "attempts_left": 0,
+      "available": false,
+      "possible": false,
+      "reason": "alive"
+     },
+     "revive_left": 0,
+     "side": "hero",
+     "statuses": []
+    },
+    {
+     "alive": true,
+     "by_pc": false,
+     "class_id": "cls.fighter",
+     "equipped": {
+      "accessory": null,
+      "armor": null,
+      "shield": null,
+      "weapon": "wpn.sword"
+     },
+     "hp": 14,
+     "id": "bob",
+     "max_hp": 14,
+     "name": "Bob",
+     "pos": {
+      "scene": "s1",
+      "x": 1,
+      "y": 1
+     },
+     "ref": "cls.fighter",
+     "revive": {
+      "attempts_left": 0,
+      "available": false,
+      "possible": false,
+      "reason": "alive"
+     },
+     "revive_left": 0,
+     "side": "hero",
+     "statuses": []
+    }
+   ],
+   "names": {
+    "cls.fighter": {
+     "icon": null,
+     "kind": "class",
+     "name": "Fighter"
+    },
+    "npc.guard": {
+     "icon": null,
+     "kind": "npc",
+     "name": "npc.guard"
+    },
+    "wpn.sword": {
+     "category": "melee",
+     "icon": null,
+     "kind": "weapon",
+     "name": "Sword"
+    }
+   },
+   "npcs": [
+    {
+     "alive": true,
+     "class_id": null,
+     "hp": 1,
+     "id": "s1.g",
+     "max_hp": 1,
+     "name": "npc.guard",
+     "pos": {
+      "scene": "s1",
+      "x": 2,
+      "y": 2
+     },
+     "ref": "npc.guard",
+     "side": "npc",
+     "statuses": []
+    }
+   ],
+   "pending": null
+  }
+ ],
+ "d20": [
+  {
+   "enemies": [],
+   "hand": {
+    "mine": {
+     "ann": {
+      "inventory": [
+       "pot.heal"
+      ],
+      "item_options": {
+       "carried": [
+        {
+         "actions": [
+          {
+           "available": false,
+           "heals": true,
+           "range": 0,
+           "reason": "busy",
+           "target": "self",
+           "type": "use"
+          }
+         ],
+         "count": 1,
+         "item": "pot.heal",
+         "kind": "consumable"
+        }
+       ],
+       "equipped": [
+        {
+         "available": false,
+         "changes": {
+          "damage": -2
+         },
+         "item": "wpn.sword",
+         "reason": "busy",
+         "slot": "weapon"
+        }
+       ]
+      }
+     }
+    },
+    "my_pending": {
+     "check": "chk-1",
+     "dice_count": 1,
+     "dice_sides": 20
+    },
+    "names": {
+     "ab.rally": {
+      "icon": null,
+      "kind": "ability",
+      "name": "Rally"
+     },
+     "ab.tough": {
+      "icon": null,
+      "kind": "ability",
+      "name": "Tough"
+     },
+     "pot.heal": {
+      "icon": null,
+      "kind": "consumable",
+      "name": "Healing potion"
+     },
+     "wpn.sword": {
+      "category": "melee",
+      "icon": null,
+      "kind": "weapon",
+      "name": "Sword"
+     }
+    },
+    "private_talk": {
+     "hero": "ann",
+     "session": "dlg-1"
+    }
+   },
+   "heroes": [
+    {
+     "alive": true,
+     "by_pc": true,
+     "class_id": "cls.fighter",
+     "equipped": {
+      "accessory": null,
+      "armor": null,
+      "shield": null,
+      "weapon": "wpn.sword"
+     },
+     "hp": 14,
+     "id": "ann",
+     "max_hp": 14,
+     "name": "Ann",
+     "pos": {
+      "scene": "s1",
+      "x": 1,
+      "y": 2
+     },
+     "ref": "cls.fighter",
+     "revive": {
+      "attempts_left": 0,
+      "available": false,
+      "possible": false,
+      "reason": "alive"
+     },
+     "revive_left": 0,
+     "side": "hero",
+     "statuses": []
+    },
+    {
+     "alive": true,
+     "by_pc": false,
+     "class_id": "cls.fighter",
+     "equipped": {
+      "accessory": null,
+      "armor": null,
+      "shield": null,
+      "weapon": "wpn.sword"
+     },
+     "hp": 14,
+     "id": "bob",
+     "max_hp": 14,
+     "name": "Bob",
+     "pos": {
+      "scene": "s1",
+      "x": 1,
+      "y": 1
+     },
+     "ref": "cls.fighter",
+     "revive": {
+      "attempts_left": 0,
+      "available": false,
+      "possible": false,
+      "reason": "alive"
+     },
+     "revive_left": 0,
+     "side": "hero",
+     "statuses": []
+    }
+   ],
+   "names": {
+    "cls.fighter": {
+     "icon": null,
+     "kind": "class",
+     "name": "Fighter"
+    },
+    "npc.guard": {
+     "icon": null,
+     "kind": "npc",
+     "name": "npc.guard"
+    },
+    "wpn.sword": {
+     "category": "melee",
+     "icon": null,
+     "kind": "weapon",
+     "name": "Sword"
+    }
+   },
+   "npcs": [
+    {
+     "alive": true,
+     "class_id": null,
+     "hp": 1,
+     "id": "s1.g",
+     "max_hp": 1,
+     "name": "npc.guard",
+     "pos": {
+      "scene": "s1",
+      "x": 2,
+      "y": 2
+     },
+     "ref": "npc.guard",
+     "side": "npc",
+     "statuses": []
+    }
+   ],
+   "pending": {
+    "check": "chk-1",
+    "hero": "ann",
+    "private": true
+   }
+  },
+  {
+   "enemies": [],
+   "hand": {
+    "mine": {
+     "ann": {
+      "inventory": [
+       "pot.heal"
+      ],
+      "item_options": {
+       "carried": [
+        {
+         "actions": [
+          {
+           "available": false,
+           "heals": true,
+           "range": 0,
+           "reason": "not_your_turn",
+           "target": "self",
+           "type": "use"
+          }
+         ],
+         "count": 1,
+         "item": "pot.heal",
+         "kind": "consumable"
+        }
+       ],
+       "equipped": [
+        {
+         "available": false,
+         "changes": {
+          "damage": -2
+         },
+         "item": "wpn.sword",
+         "reason": "not_your_turn",
+         "slot": "weapon"
+        }
+       ]
+      }
+     }
+    },
+    "names": {
+     "ab.rally": {
+      "icon": null,
+      "kind": "ability",
+      "name": "Rally"
+     },
+     "ab.tough": {
+      "icon": null,
+      "kind": "ability",
+      "name": "Tough"
+     },
+     "pot.heal": {
+      "icon": null,
+      "kind": "consumable",
+      "name": "Healing potion"
+     },
+     "wpn.sword": {
+      "category": "melee",
+      "icon": null,
+      "kind": "weapon",
+      "name": "Sword"
+     }
+    }
+   },
+   "heroes": [
+    {
+     "alive": true,
+     "by_pc": true,
+     "class_id": "cls.fighter",
+     "equipped": {
+      "accessory": null,
+      "armor": null,
+      "shield": null,
+      "weapon": "wpn.sword"
+     },
+     "hp": 14,
+     "id": "ann",
+     "max_hp": 14,
+     "name": "Ann",
+     "pos": {
+      "scene": "s1",
+      "x": 1,
+      "y": 2
+     },
+     "ref": "cls.fighter",
+     "revive": {
+      "attempts_left": 0,
+      "available": false,
+      "possible": false,
+      "reason": "alive"
+     },
+     "revive_left": 0,
+     "side": "hero",
+     "statuses": []
+    },
+    {
+     "alive": true,
+     "by_pc": false,
+     "class_id": "cls.fighter",
+     "equipped": {
+      "accessory": null,
+      "armor": null,
+      "shield": null,
+      "weapon": "wpn.sword"
+     },
+     "hp": 14,
+     "id": "bob",
+     "max_hp": 14,
+     "name": "Bob",
+     "pos": {
+      "scene": "s1",
+      "x": 1,
+      "y": 1
+     },
+     "ref": "cls.fighter",
+     "revive": {
+      "attempts_left": 0,
+      "available": false,
+      "possible": false,
+      "reason": "alive"
+     },
+     "revive_left": 0,
+     "side": "hero",
+     "statuses": []
+    }
+   ],
+   "names": {
+    "cls.fighter": {
+     "icon": null,
+     "kind": "class",
+     "name": "Fighter"
+    },
+    "npc.guard": {
+     "icon": null,
+     "kind": "npc",
+     "name": "npc.guard"
+    },
+    "wpn.sword": {
+     "category": "melee",
+     "icon": null,
+     "kind": "weapon",
+     "name": "Sword"
+    }
+   },
+   "npcs": [
+    {
+     "alive": true,
+     "class_id": null,
+     "hp": 1,
+     "id": "s1.g",
+     "max_hp": 1,
+     "name": "npc.guard",
+     "pos": {
+      "scene": "s1",
+      "x": 2,
+      "y": 2
+     },
+     "ref": "npc.guard",
+     "side": "npc",
+     "statuses": []
+    }
+   ],
+   "pending": null
+  }
+ ]
+}

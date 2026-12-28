@@ -46,6 +46,7 @@ import threading
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
+from app.game.engine import secret_items
 from app.play.principal import PlayPrincipal
 from app.play.table import board_for, table_block
 from app.store.playthroughs import Audience, Playthroughs, _pc_heroes, audience_for
@@ -156,18 +157,21 @@ def _hand(plays: Playthroughs, state: dict, version: dict) -> dict | None:
     """What this computer needs to play the heroes given to it (their phones are gone): where they may step, what they
     may do, their cards. The computer of a party without a Game Master is everybody's screen, so a card names only what
     is used by itself — the weapon, the armour, food and dressings; a thing that only matters for the story is left out
-    without a word (in a talk its answer opens by itself). The projector gets nothing of this."""
+    without a word (in a talk its answer opens by itself), and so is what the hero was given in private: it stays the
+    hero's and is seen again on a phone. The projector gets nothing of this."""
     mine = _pc_heroes(state)
     if not mine:
         return None
     own = plays.role_view(state, version, Audience("heroes", tuple(h for h in state["heroes"] if h in mine)))
     cards = own.get("mine") or {own["viewer"]: own["me"]}
     names: dict[str, dict] = {}
-    for card in cards.values():
+    for hero, card in cards.items():
         opts = card["item_options"]
-        opts["carried"] = [e for e in opts["carried"] if e["actions"]]
-        useful = {e["item"] for e in opts["carried"]}
-        card["inventory"] = [i for i in card["inventory"] if i in useful]
+        secret = secret_items(state.get("world") or {}, hero, card["inventory"])
+        opts["carried"] = [dict(e, count=e["count"] - secret[e["item"]]) for e in opts["carried"]
+                           if e["actions"] and e["count"] > secret[e["item"]]]
+        useful = {e["item"]: e["count"] for e in opts["carried"]}
+        card["inventory"] = [i for i, n in useful.items() for _ in range(n)]
         for ref in (*useful, *card["abilities"], *(x for x in card["equipped"].values() if x)):
             if ref in own["names"]:
                 names[ref] = own["names"][ref]
@@ -179,6 +183,11 @@ def _hand(plays: Playthroughs, state: dict, version: dict) -> dict | None:
     talk = ((state.get("world") or {}).get("dialogue") or {}).get("active") or {}
     # a talk in private stays with the phone it was held on: this screen may only end it
     alone = {"private_talk": {"session": talk["id"], "hero": talk["hero"]}} if talk.get("private") and talk.get("hero") in mine else {}
+    # a roll of such a talk that real dice were already asked for is still thrown, here and by hand: how many dice and of
+    # which kind is all this screen learns, not what they are for, how hard it is or how good the hero is at it
+    roll = state.get("pending") or {}
+    if roll.get("hero") in mine and (roll.get("context") or {}).get("private"):
+        alone["my_pending"] = {"check": roll["id"], "dice_count": roll["dice_count"], "dice_sides": roll["dice_sides"]}
     return {"mine": cards, "names": names, "exits": exits, **{k: own[k] for k in HAND}, **alone}
 
 

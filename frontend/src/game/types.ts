@@ -134,8 +134,11 @@ export interface SpokenLine {
   ref?: string | null;
 }
 
-export interface Pending { check: string; hero: string; kind: string; stat: string; target: number; modifier: number; dice: string; subject_name?: string | null }
-export interface MyPending { check: string; kind: string; stat: string; target: number; modifier: number; dice_count: number; dice_sides: number
+/** A check that waits for real dice. `private`: a secret answer's one — everybody else learns only whose dice are awaited. */
+export interface Pending { check: string; hero: string; private?: boolean; kind?: string; stat?: string; target?: number; modifier?: number; dice?: string; subject_name?: string | null }
+/** The same check for the screen that throws. The shared computer that plays a hero whose phone is gone gets of a secret
+ * one only how many dice and of which kind: neither the number to reach nor the bonus. */
+export interface MyPending { check: string; kind?: string; stat?: string; target?: number; modifier?: number; dice_count: number; dice_sides: number
   /** all ones fail whatever the sum: said beside the dice a player throws by hand (an older server sends none) */
   ones_fail?: boolean }
 
@@ -304,6 +307,8 @@ export interface HandView {
   abilities_by_hero: Record<string, AbilityOption[]>;
   /** a talk one of them held in private: not shown, it can only be ended */
   private_talk?: { session: string; hero: string };
+  /** a secret answer of one of them still waits for its real dice: only how many to throw and of which kind */
+  my_pending?: MyPending;
 }
 
 export interface GameView {

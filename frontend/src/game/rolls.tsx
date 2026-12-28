@@ -203,7 +203,7 @@ export function PhysicalRoll({ view, heroIds, cmd }: { view: GameView; heroIds: 
   const mine = !!p && heroIds.includes(p.hero);
   const [count, sides] = (p?.dice ?? '2d6').split('d').map(Number);
   const n = mp?.dice_count ?? count ?? 2, s = mp?.dice_sides ?? sides ?? 6;
-  const [faces, setFaces] = useState<(number | null)[]>([]);
+  const [faces, setFaces] = useState<(number | null)[]>(() => Array.from({ length: n }, () => null));
   const [sent, setSent] = useState(false);
   useEffect(() => {
     setFaces(Array.from({ length: n }, () => null));
@@ -211,13 +211,16 @@ export function PhysicalRoll({ view, heroIds, cmd }: { view: GameView; heroIds: 
   }, [p?.check, n]);
   if (!p) return null;
   const valid = faces.length === n && faces.every((f) => f != null && f >= 1 && f <= s);
+  // a secret answer thrown on the shared computer: neither the number to reach nor the bonus came, so neither is said
+  const target = mp?.target ?? p.target, mod = mp?.modifier ?? p.modifier;
   const title = `${t(`roll.kind.${p.kind}`) === `roll.kind.${p.kind}` ? t('roll.kind.other') : t(`roll.kind.${p.kind}`)}${p.subject_name ? `: ${p.subject_name}` : ''}`;
   return (
     <section className="roll-card physical" data-testid="pending-check" role="alert">
       <div className="roll-head"><strong className="roll-title">{mine ? title : t('roll.wait_other', { name: charName(view, p.hero) })}</strong>{p.stat && !isContest(p) && <span className="roll-stat">{t(`stat.${p.stat}`)}</span>}</div>
       {mine && (
         <>
-          <p className="roll-ask">{t('roll.throw', { n, sides: s })} {isContest(p) ? <span className="muted">{t('roll.contest')}</span> : <span className="muted">{t('roll.throw_need', { target: p.target, mod: `${p.modifier >= 0 ? '+' : '−'}${Math.abs(p.modifier)}` })}{mp?.ones_fail && <> <span data-testid="roll-ones-fail">{t('roll.ones_fail', { ones: Array.from({ length: n }, () => 1).join(' + ') })}</span></>}</span>}</p>
+          <p className="roll-ask">{t(n === 1 ? 'roll.throw_one' : 'roll.throw', { n, sides: s })} {isContest(p) ? <span className="muted">{t('roll.contest')}</span> : target == null || mod == null ? <span className="muted" data-testid="roll-secret">{t('roll.throw_secret')}</span>
+            : <span className="muted">{t('roll.throw_need', { target, mod: `${mod >= 0 ? '+' : '−'}${Math.abs(mod)}` })}{mp?.ones_fail && <> <span data-testid="roll-ones-fail">{t('roll.ones_fail', { ones: Array.from({ length: n }, () => 1).join(' + ') })}</span></>}</span>}</p>
           <form onSubmit={(e) => {
             e.preventDefault();
             if (valid && !sent) {
