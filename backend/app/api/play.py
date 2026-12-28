@@ -186,6 +186,33 @@ class PlayService:
             res = dict(res, log=self.plays.read_log(log, st, self.plays.version_of(pid), aud, live=not res.get("replayed")))
         return res
 
+    def take_over(self, pid: str, hero: str) -> None:
+        """This computer plays on with one hero whose phone is gone, named by the one who asks. Judged now, not when the
+        question was shown: a phone that is back keeps its hero. The phone loses the game for good (``Pairing.revoke``),
+        so a hero never has two owners; the way back is the ordinary one — save, then hand the heroes to phones again."""
+        info, state = self.plays.load(pid)
+        ch = (state.get("characters") or {}).get(hero) if hero in (state.get("heroes") or []) else None
+        if ch is None:
+            raise NotFound("hero_not_found", "Герой не найден", hero=hero)
+        if info["test"] or info["mode"] == "solo" or info["status"] != "active":
+            raise Conflict("not_a_phone_game", "Герои этой игры сейчас не ведутся с телефонов")
+        owner = str(ch.get("controller") or "")
+        if owner == "pc":
+            return                                      # asked twice: it is done already
+        if not owner.startswith("device:"):
+            raise Conflict("not_a_phone_game", "Герои этой игры сейчас не ведутся с телефонов")
+        if owner in self.hub.connected(pid):
+            raise Conflict("hero_back", "Телефон этого героя снова на связи", hero=hero)
+        self.give_up(pid, owner[7:])
+
+    def give_up(self, pid: str, device_id: str) -> None:
+        """The device leaves the game; its heroes, if any, are the computer's from now on, and every screen sees it."""
+        if not self.pairing.revoke(pid, device_id):
+            raise NotFound("device_not_found", "Устройство не найдено")
+        self.hub.close_device(device_id)
+        self.lobby_changed(pid)
+        self.hub.publish(pid, force=True)
+
     def lobby_changed(self, pid: str) -> None:
         self.hub.publish_lobby(pid)
         self.hub.publish_presence(pid)
@@ -305,12 +332,15 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
     @ep("delete", "/{pid}/devices/{device_id}")
     def revoke(pid: str, device_id: str, request: Request):
         pc(request)
-        if not svc.pairing.revoke(pid, device_id):
-            raise NotFound("device_not_found", "Устройство не найдено")
-        svc.hub.close_device(device_id)
-        svc.lobby_changed(pid)
-        svc.hub.publish(pid, force=True)          # its heroes may now be the computer's: everyone sees it
+        svc.give_up(pid, device_id)
         return {"revoked": device_id}
+
+    @ep("post", "/{pid}/heroes/{hero}/take-over")
+    def take_over(pid: str, hero: str, request: Request):
+        """The phone of this hero is gone: the computer plays the hero from here on (see ``PlayService.take_over``)."""
+        p = pc(request)
+        svc.take_over(pid, hero)
+        return svc.view(pid, p)
 
     # ------------------------------------------------------------ pairing
     @ep("post", "/pair")

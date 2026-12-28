@@ -48,7 +48,7 @@ from typing import Any, Callable
 
 from app.play.principal import PlayPrincipal
 from app.play.table import board_for, table_block
-from app.store.playthroughs import Audience, Playthroughs, audience_for
+from app.store.playthroughs import Audience, Playthroughs, _pc_heroes, audience_for
 
 PROTOCOL = "play-1"
 
@@ -149,11 +149,46 @@ def _asked(view: dict, who: PlayPrincipal, state: dict, online: set[str]) -> Non
             d["party"] = dict(q, offline=lost)
 
 
+HAND = ("legal_moves_by_hero", "actions_by_hero", "abilities_by_hero")
+
+
+def _hand(plays: Playthroughs, state: dict, version: dict) -> dict | None:
+    """What this computer needs to play the heroes given to it (their phones are gone): where they may step, what they
+    may do, their cards. The computer of a party without a Game Master is everybody's screen, so a card names only what
+    is used by itself — the weapon, the armour, food and dressings; a thing that only matters for the story is left out
+    without a word (in a talk its answer opens by itself). The projector gets nothing of this."""
+    mine = _pc_heroes(state)
+    if not mine:
+        return None
+    own = plays.role_view(state, version, Audience("heroes", tuple(h for h in state["heroes"] if h in mine)))
+    cards = own.get("mine") or {own["viewer"]: own["me"]}
+    names: dict[str, dict] = {}
+    for card in cards.values():
+        opts = card["item_options"]
+        opts["carried"] = [e for e in opts["carried"] if e["actions"]]
+        useful = {e["item"] for e in opts["carried"]}
+        card["inventory"] = [i for i in card["inventory"] if i in useful]
+        for ref in (*useful, *card["abilities"], *(x for x in card["equipped"].values() if x)):
+            if ref in own["names"]:
+                names[ref] = own["names"][ref]
+    for acts in own["actions_by_hero"].values():
+        for entry in acts["objects"].values():
+            for it in entry["interactions"]:
+                it.pop("key", None)              # whether a key is in the bag is not said aloud: the action tells
+    exits = [{k: v for k, v in e.items() if k != "can_pass"} for e in own["exits"]]
+    talk = ((state.get("world") or {}).get("dialogue") or {}).get("active") or {}
+    # a talk in private stays with the phone it was held on: this screen may only end it
+    alone = {"private_talk": {"session": talk["id"], "hero": talk["hero"]}} if talk.get("private") and talk.get("hero") in mine else {}
+    return {"mine": cards, "names": names, "exits": exits, **{k: own[k] for k in HAND}, **alone}
+
+
 def render(plays: Playthroughs, who: PlayPrincipal, info: dict, state: dict, version: dict,
            log: list[dict] | None = None, online: set[str] | frozenset[str] = frozenset()) -> dict:
     aud = audience_of(who, info, state)
     view = plays.role_view(state, version, aud)
     _asked(view, who, state, set(online))
+    if who.kind == "pc" and info["mode"] == "no_gm" and not info["test"] and (hand := _hand(plays, state, version)):
+        view = dict(view, hand=hand)
     # the GM remote phone, and (D3, C-FTS-03) the GM at the computer: prepared triggers/events with readable names
     if info["mode"] == "gm" and ((who.kind == "gm_remote" and not info["test"]) or (who.kind == "pc" and aud.kind == "gm")):
         view = dict(view, remote=remote_block(version, state))

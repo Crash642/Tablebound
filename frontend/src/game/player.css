@@ -71,6 +71,7 @@
 .pp .pp-top button:hover:not(:disabled), .pp .pp-quiet:hover:not(:disabled) { background: rgba(255, 255, 255, .18); }
 .pp .pp-top :focus-visible, .pp .pp-sheet-head :focus-visible { outline-color: #9fd4e6; }
 .pp .pp-menu-btn { width: 44px; height: 44px; }
+.pp .pp-menu-btn.host-swap { width: auto; padding: 0 12px; }
 
 /* ---- the hero card + the bag beside it */
 .pp-hero-row { grid-area: hero; display: flex; gap: 9px; align-items: stretch; padding: 12px 14px 0; min-width: 0; }
@@ -636,4 +637,5 @@
 .party-given { padding: 8px 10px; border-left: 3px solid #5aab95; overflow-wrap: anywhere; }
 .party-dispute { font-weight: 600; }
 .party-lost { align-items: center; gap: 10px; }
+.lost-phones { display: grid; gap: 8px; }
 .party-without { padding: 10px 12px; border: 1px solid #c98a4b; border-radius: 8px; }

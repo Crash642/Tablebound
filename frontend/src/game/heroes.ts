@@ -1,5 +1,20 @@
 /** Heroes this device controls and the definition ids their panels name (shared by the phone and the solo PC). */
+import type { Lobby } from './api';
 import type { GameView, MeView } from './types';
+
+/** The heroes whose phone is not connected now, by the server's last word (it comes with every phone that comes or goes). */
+export function lostPhones(lobby: Lobby | null, view: GameView): string[] {
+  const seats = (lobby?.status === 'started' ? lobby.seats : []).filter((s) => s.owner_kind === 'device' && !s.connected).map((s) => s.seat);
+  return view.outcome ? [] : view.heroes.filter((h) => !h.by_pc && seats.includes(h.id)).map((h) => h.id);
+}
+
+/** The view of the party's computer as the panel of a player reads it: with the cards and moves of the heroes it plays. */
+export function withHand(view: GameView): GameView {
+  const { hand, ...rest } = view;
+  if (!hand) return view;
+  const { names, private_talk: _, ...own } = hand;
+  return { ...rest, ...own, names: { ...names, ...view.names } };
+}
 
 export function myHeroes(view: GameView): MeView[] {
   // several heroes on one device: hero_view of the first one (viewer/me) + `mine` cards for all of them

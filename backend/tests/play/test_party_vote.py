@@ -9,7 +9,7 @@ import pytest
 from app.game.state import Playthrough
 from app.play.principal import PlayPrincipal
 from game.spoon_party import Party
-from game.test_party_question import BIND, MILL, NIGHT
+from game.test_party_question import BIND, GIVE, MILL, NIGHT
 
 from .conftest import P
 from .test_stage_play import PC, Socket, begin, spoon, view  # noqa: F401
@@ -214,6 +214,44 @@ def test_the_voice_of_a_hero_of_the_computer_is_nobodys_business(spoon, moved): 
     for dev in devs[1:]:
         assert answer(spoon, pid, dev, MILL).json()["status"] == "committed"
     assert spoon.state(pid)["flags"]["gomill"] and len(told(spoon, pid)) == 1
+
+
+def test_the_second_question_belongs_to_every_phone_too(spoon):  # noqa: F811
+    """Fyodor wavers after the common decision: both answers on every phone, one voice each, one end."""
+    pid, devs = at_the_vote(spoon, heroes=3)
+    for dev, o in zip(devs, (GIVE, GIVE, MILL)):
+        assert answer(spoon, pid, dev, o).json()["status"] == "committed"
+    while (d := talk(spoon, pid))["node"] != "waver":
+        only, = [o["text"] for o in d["render"]["options"]]
+        who = devs[int(d["hero"][1:]) - 1]
+        v = view(spoon.lan, pid, who[0])["world"]["dialogue"]
+        assert only == "Дальше" and spoon.cmd(spoon.lan, pid, "dialogue_choose", headers=who[0], session=v["session"], step=v["step"], option=v["options"][0]["id"]).json()["status"] == "committed"
+    lists = [{o["text"] for o in view(spoon.lan, pid, dev[0])["world"]["dialogue"]["party"]["seats"][0]["options"] if o["available"]} for dev in devs]
+    assert len(lists[0]) == 2 and lists[0] == lists[1] == lists[2]
+    d = view(spoon.lan, pid, devs[2][0])["world"]["dialogue"]
+    away = next(o["id"] for o in d["options"] if o["text"].startswith("Высвободить"))
+    one = {"session": d["session"], "step": d["step"], "option": away}
+    rev = spoon.pc.get(f"{P}/{pid}/view").json()["revision"]
+    first = spoon.cmd(spoon.lan, pid, "dialogue_choose", headers=devs[2][0], command_id="let-them-go", **one)
+    again = spoon.cmd(spoon.lan, pid, "dialogue_choose", headers=devs[2][0], command_id="let-them-go", rev=rev, **one)
+    assert first.json()["status"] == "committed" and again.json().get("replayed")
+    assert talk(spoon, pid)["party"]["votes"] == {"h3": "go"} and not spoon.state(pid)["flags"].get("fin5")
+    assert spoon.cmd(spoon.lan, pid, "dialogue_leave", headers=devs[0][0], session=d["session"]).json()["status"] == "rejected"
+    for v in (view(spoon.pc, pid), view(spoon.lan, pid, devs[0][0])):
+        q = v["world"]["dialogue"]["party"]
+        assert q["voted"] == ["h3"] and not any(s["hero"] == "h3" or s["vote"] for s in q["seats"])
+    assert "Высвободить" not in json.dumps(view(spoon.pc, pid), ensure_ascii=False)
+    assert not [e for e in spoon.svc.plays.log_window(pid, 0, 10**6)[0] if e["kind"] == "dialogue_choice" and e["data"].get("node") == "waver"]
+    assert spoon.pc.post(f"{P}/{pid}/save-and-finish", json={}).status_code == 200
+    assert spoon.pc.post(f"{P}/{pid}/resume", json={}).status_code == 200
+    assert talk(spoon, pid)["party"]["votes"] == {"h3": "go"}
+    for dev in devs[:2]:
+        assert answer(spoon, pid, dev, "stop").json()["status"] == "committed"
+    late = spoon.cmd(spoon.lan, pid, "dialogue_choose", headers=devs[2][0], **one).json()
+    st = spoon.state(pid)
+    assert late["status"] == "rejected" and st["flags"]["stopped"] and not st["flags"].get("fin5")
+    done = [e["data"] for e in spoon.svc.plays.log_window(pid, 0, 10**6)[0] if e["kind"] == "dialogue_choice" and e["data"].get("node") == "waver"]
+    assert [(e["option"], e["party"]) for e in done] == [("stop", "majority")]
 
 
 def test_an_older_game_plays_on_as_it_was(spoon):  # noqa: F811

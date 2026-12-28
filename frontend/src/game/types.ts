@@ -291,7 +291,21 @@ export interface WorldView {
 }
 
 /** public_view (+ hero_view / gm_view extras). */
+/** The heroes this computer plays in a party with phones (their phones are gone): what `hero_view` tells about them, without
+ * anything only their player knew — everybody looks at this screen. */
+export interface HandView {
+  mine: NonNullable<GameView['mine']>;
+  names: NonNullable<GameView['names']>;
+  exits: GameView['exits'];
+  legal_moves_by_hero: Record<string, [number, number][]>;
+  actions_by_hero: Record<string, HeroActions>;
+  abilities_by_hero: Record<string, AbilityOption[]>;
+  /** a talk one of them held in private: not shown, it can only be ended */
+  private_talk?: { session: string; hero: string };
+}
+
 export interface GameView {
+  hand?: HandView;
   /** D19/D22: this computer's shared display settings (Settings → Game), the same for every screen and phone. */
   display?: { show_moves: boolean; projector_correction: boolean; grid_contrast?: number; figure_highlight_s?: number; event_hide_grid?: boolean; language?: 'ru' | 'en' };
   /** D2: the physical table (lobby figures, the current entry onto the map, placement repeat / ready) — public. */

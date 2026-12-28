@@ -1018,7 +1018,8 @@ export function TeamList({ view, nameOf }: { view: GameView; nameOf: NameOf }) {
     <ul className="team" data-testid="team">
       {view.heroes.map((h) => (
         <li key={h.id} className={`row ${h.id === view.turn.active ? 'active' : ''}`}>
-          <span className="grow"><strong>{h.name}</strong> {h.class_id && <span className="muted">{nameOf(h.class_id).name}</span>}</span>
+          <span className="grow"><strong>{h.name}</strong> {h.class_id && <span className="muted">{nameOf(h.class_id).name}</span>}
+            {h.by_pc && view.mode !== 'solo' && <span className="pill" data-testid={`by-pc-${h.id}`}>{t('play.by_pc')}</span>}</span>
           <span className={h.alive ? '' : 'err'}>{h.alive ? t('play.hp_value', { hp: h.hp, max: h.max_hp }) : t('play.dead')}</span>
         </li>
       ))}

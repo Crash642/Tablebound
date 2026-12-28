@@ -151,7 +151,7 @@ export function hudState(view: GameView, heroIds: string[], heroId: string | nul
   return { key: 'idle', tone: 'wait', title: t('hud.idle') };
 }
 
-export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title }: {
+export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title, shared = false }: {
   g: GameHandle;
   layout: 'phone' | 'side';
   /** the selected cell is shared with the solo PC's field (a click there selects here) */
@@ -162,6 +162,8 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
   /** host-device cards above the dock (solo PC: placing physical figures) */
   extra?: ReactNode;
   title?: string;
+  /** the computer of a party with phones, playing a hero whose phone is gone: everybody looks at this screen */
+  shared?: boolean;
 }) {
   const t = useT();
   const view = g.data!.state!;
@@ -285,7 +287,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
       <PhysicalRoll view={view} heroIds={heroIds} cmd={cmd} />
       {view.pause && <PausePanel view={view} heroIds={heroIds} cmd={cmd} logs={g.logs} host={layout === 'side'} busy={g.busy} />}
       {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host={layout === 'side'} saved={!isLive(g)} />}
-      <DialoguePanel view={view} logs={g.logs} heroIds={heroIds} host={layout === 'side'} cmd={cmd} busy={g.busy} />
+      <DialoguePanel view={view} logs={g.logs} heroIds={heroIds} host={layout === 'side'} shared={shared} cmd={cmd} busy={g.busy} />
       <ChallengesPanel view={view} heroIds={heroIds} cmd={cmd} busy={g.busy} />
     </>
   );

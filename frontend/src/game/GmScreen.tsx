@@ -17,6 +17,7 @@ import { Board, cellAt } from './Board';
 import { IconSvg } from './Icon';
 import { charGlyph, heroColor, objectIcon, type IconName } from './icons';
 import { useDefs } from './names';
+import { LostPhones } from './LostPhones';
 import { RecapCard, useRecap } from './recap';
 import { ResultQueue, useResultQueue } from './results';
 import { LastCheck, PhysicalRoll } from './rolls';
@@ -233,6 +234,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
             ]} />
             <div className="gm-side-body">
               <ErrorLine err={g.lastError} onClose={g.clearError} />
+              <LostPhones pid={pid} g={g} view={view} />
               {recap.show && <RecapCard view={view} nameOf={nameOf} onClose={recap.dismiss} />}
               {/* §2, U2: the same card as the players see — what every hero and enemy did last */}
               <ResultQueue view={view} logs={g.logs} heroIds={allHeroIds} nameOf={nameOf} waiting={false} queue={queue} />
