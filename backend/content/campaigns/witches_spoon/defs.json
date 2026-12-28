@@ -17371,7 +17371,9 @@
      ],
      "aside": {
       "text": "«Чьи вы, я и сам унюхаю. А за чужих кто поручится?»",
-      "condition": {}
+      "condition": {
+       "has_item": "sp.item.gift"
+      }
      }
     },
     {
@@ -18120,6 +18122,27 @@
          "bearfight"
         ]
        },
+       "ops": [],
+       "fail_ops": [],
+       "next": "dare"
+      }
+     ],
+     "party": "any"
+    },
+    {
+     "id": "dare",
+     "speaker": "Рассказчик",
+     "text": "Чёрный перестаёт нюхать и поднимает голову. Он ждёт, что вы сделаете.",
+     "options": [
+      {
+       "id": "strike",
+       "text": "Ударить",
+       "condition": {
+        "flags_none": [
+         "bear",
+         "bearfight"
+        ]
+       },
        "ops": [
         {
          "op": "narrate",
@@ -18165,9 +18188,21 @@
         }
        ],
        "fail_ops": []
+      },
+      {
+       "id": "lower",
+       "text": "Опустить оружие",
+       "condition": {
+        "flags_none": [
+         "bear",
+         "bearfight"
+        ]
+       },
+       "ops": [],
+       "fail_ops": [],
+       "next": "start"
       }
-     ],
-     "party": "any"
+     ]
     }
    ]
   },
@@ -25001,8 +25036,9 @@
      "text": "Я не хочу так. Ни за него, ни за себя.",
      "options": [
       {
-       "id": "leave_stop_1",
-       "text": "К карте"
+       "id": "n_stop_1",
+       "text": "Дальше",
+       "next": "choice"
       }
      ]
     },
@@ -25079,7 +25115,8 @@
        ],
        "fail_ops": []
       }
-     ]
+     ],
+     "party": "vote"
     },
     {
      "id": "going",

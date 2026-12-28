@@ -51,9 +51,9 @@ def road(size=1, trust=True, drunk=False, slope=True):
             + WOOD.format(cord="one" if size == 1 else "two") + (SLOPE if slope else ""))
 
 
-RITE = "guard:hit yav:hey pot:board +t4 pot:knock +t5 pot:find +t7 pot:call +lastring "
-WASHED = "guard:hit yav:hey pot:board bucket:take +t2 pot:wash +t4 pot:knock +t5 pot:find +t7 pot:call +lastring "
-YARD = "guard:hit yav:hey +lastring >court fed:take gate:outa cat:conf cat:towel bench:ok +yavcame cat:c_bind cat:c_give cat:c_mill "
+RITE = "guard:hit guard:strike yav:hey pot:board +t4 pot:knock +t5 pot:find +t7 pot:call +lastring "
+WASHED = "guard:hit guard:strike yav:hey pot:board bucket:take +t2 pot:wash +t4 pot:knock +t5 pot:find +t7 pot:call +lastring "
+YARD = "guard:hit guard:strike yav:hey +lastring >court fed:take gate:outa cat:conf cat:towel bench:ok +yavcame cat:c_bind cat:c_give cat:c_mill "
 WHEEL = "pool:t1 pool:p1 wheel:door lever:see lever:hook "
 STONE = "pool:t2 pool:p2 mom:warn mom:push "
 

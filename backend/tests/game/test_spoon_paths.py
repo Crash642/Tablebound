@@ -8,7 +8,7 @@ import pytest
 
 from app.game import grid
 from app.game.dialogue import close_fallen
-from app.game.engine import Actor, Tx, apply
+from app.game.engine import Actor, Tx, apply, legal_moves
 from game.spoon_party import Dice, Party, edition
 from game.test_spoon_pilot import BEEN, look, people
 
@@ -247,6 +247,10 @@ def test_the_bear_is_answered_to_the_end_also_after_listening(size, how):
     assert g.node() == "start" and "hear" not in {o["id"] for o in g.dialogue()["render"]["options"]}
     no_way_out()
     say(g, holder if how.startswith("oint") else "a", how)
+    if how == "hit":                                 # the first blow is asked for once more, and that line is no way out either
+        assert g.node() == "dare"
+        no_way_out()
+        say(g, "a", "strike")
     g.settle()
     fought = how in ("oint_potb", "hit")
     assert g.pt.combat is fought and bool(g.pt.flags.get("bear")) is (not fought)
@@ -266,12 +270,96 @@ def test_the_bear_waits_for_the_others_when_the_one_who_listened_falls():
     close_fallen(tx)
     s = g.dialogue()
     assert s and s["hero"] == "b" and s["forced"] and not g.pt.flags.get("bear")
+    # b does not understand the bear: nothing of what a heard, not now, not in the journal, not after a load
+    heard = "Чьи вы, я и сам унюхаю"
+    for _ in range(2):
+        assert "aside" not in s["render"] and all(heard not in str(look(g, h)) for h in ("b", None))
+        assert not [e for e in (*g.logs, *tx.logs) if heard in str(e.data)]
+        g.reload()
+        s = g.dialogue()
+    g.forward()
+    assert g.node() == "start" and g.pt.flags["bearheard"] and "bluff2" in g.choices(), "what it gave to all is not lost"
+    assert "Прислушаться, что он ворчит" not in lists(g, "b")
+
+
+def fall(g, hero):
+    """The boundary case: this hero is out at this very moment (the bear himself touches nobody while he is asked)."""
+    g.hero(hero).alive, g.hero(hero).hp = False, 0
+    tx = Tx(g.pt, g.ctx)
+    close_fallen(tx)
+    g.logs.extend(tx.logs)
+
+
+def calm(g):
+    """All that an unconfirmed blow must not touch."""
+    pt = g.pt
+    return ({c.id: (c.pos.model_dump(), c.hp, c.alive, sorted(c.inventory), dict(c.equipped)) for c in pt.characters.values()},
+            sorted(g.here()), pt.turn.model_dump(), pt.combat, dict(pt.flags), sorted(legal_moves(pt, g.ctx, "a")))
+
+
+@pytest.mark.parametrize("size", [1, 2, 3])
+def test_the_first_blow_is_confirmed_by_the_one_who_wants_it(size):
+    who = "abc"[size - 1]
+    g = on_hill(size, gear={who: ["gift"], "a": ["gift", "pot"]})
+    say(g, who, "hear")
+    g.forward()
+    before, began, open_ = calm(g), g.dialogue()["id"], {h: lists(g, h) for h in g.pt.heroes}
+    for _ in range(2):                                   # think better of it, as often as one likes
+        old = g.dialogue()
+        say(g, who, "hit")
+        s = g.dialogue()
+        assert g.node() == "dare" and s["hero"] == who and "party" not in s and calm(g) == before
+        assert lists(g, who) == {"Ударить", "Опустить оружие"}
+        late = {"type": "dialogue_choose", "session": s["id"], "step": old["step"], "option": "hit", "hero": who}
+        assert g.try_(late).rejection.code == "stale_choice", "the same packet again is no second word"
+        for h in g.pt.heroes:
+            mine = {"type": "dialogue_choose", "session": s["id"], "step": s["step"], "option": "strike", "hero": h}
+            if h != who:
+                assert apply(g.pt, mine, g.ctx.as_actor(Actor("player", heroes=frozenset({h})))).rejection.code == "forbidden"
+        g.reload()
+        assert g.node() == "dare" and calm(g) == before and g.dialogue()["hero"] == who
+        say(g, who, "lower")
+        assert g.node() == "start" and calm(g) == before and {h: lists(g, h) for h in g.pt.heroes} == open_
+        assert "Прислушаться, что он ворчит" not in lists(g, who)
+    say(g, who, "hit")
+    s = g.dialogue()
+    say(g, who, "strike")
+    again = g.try_({"type": "dialogue_choose", "session": s["id"], "step": s["step"], "option": "strike", "hero": who})
+    assert again.rejection
+    g.settle()
+    assert g.pt.combat and len([c for c in g.pt.enemies() if c.alive]) == 1 and g.pt.flags["bearfight"]
+    assert [e.data["reason"] for e in g.logged("dialogue_ended") if e.data["session"] == began] == ["finished"]
+
+
+@pytest.mark.parametrize("node,option", [("dare", "hit"), ("hear_0", "hear")])
+def test_nobody_inherits_the_word_of_the_one_who_fell(node, option):
+    g = on_hill(3, gear={"a": ["gift"], "c": ["pot"]})
+    say(g, "a", option)
+    assert g.node() == node
+    fall(g, "a")
+    s = g.dialogue()
+    assert s["forced"] and not g.pt.combat and not g.pt.flags.get("bearfight")
+    if node == "dare":                                   # b never said they would strike: the bear asks everybody again
+        assert g.node() == "start" and sorted(s["party"]["ballots"]) == ["b", "c"]
+    else:
+        g.forward()
+    g.reload()
+    assert g.node() == "start" and not g.pt.flags.get("bearfight")
+    assert g.try_({"type": "dialogue_leave", "session": s["id"]}).rejection.code == "answer_needed"
+    assert "Пока он занят, пустить мазь по рукам" in lists(g, "c") and "Пока он занят, пустить мазь по рукам" not in lists(g, "b")
+    say(g, "b", "hit")
+    assert g.node() == "dare" and g.dialogue()["hero"] == "b"
+    say(g, "b", "lower")
+    say(g, "c", "oint_pota" if g.pt.flags.get("crowgone") else "oint_potb")
+    g.settle()
+    assert g.pt.flags.get("bear") or g.pt.combat
 
 
 @pytest.mark.parametrize("size", [1, 3])
 def test_an_attack_is_a_choice_and_ends_at_the_open_way(size):
     g = on_hill(size)
     say(g, "a", "hit")
+    say(g, "a", "strike")
     g.settle()
     assert g.pt.combat
     g.fight()

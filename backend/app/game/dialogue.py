@@ -40,7 +40,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from pydantic import Field
 
 from app.game import combat as combat_mod
-from app.game.catalog import Catalog, DialogueDef, DialogueNode, DialogueOption, DialogueStart, NpcDef, OpTalk, ToolDef
+from app.game.catalog import Catalog, Condition, DialogueDef, DialogueNode, DialogueOption, DialogueStart, NpcDef, OpTalk, ToolDef
 from app.game.engine import Cmd, npc_talks
 from app.game.state import Character, EngineReject, PendingCheck
 from app.game.world_ops import condition_ok, is_gm, living_heroes, require_turn, safe_apply, wstate
@@ -258,8 +258,7 @@ def _go_on(tx: "Tx", session: dict[str, Any]) -> None:
 def _render(tx: "Tx", session: dict[str, Any]) -> None:
     d = _ddef(tx, session["dialogue"])
     node = next(n for n in d.nodes if n.id == session["node"])
-    if node.id not in session.setdefault("heard", []):
-        session["heard"].append(node.id)
+    session["heard"] = [*(n for n in session.get("heard", ()) if n != node.id), node.id]       # the last heard comes last
     session["play"], session["again"] = tx.play_id(), False      # this line, this time (a voice sounds once for it)
     hero = tx.pt.characters[session["hero"]]
     group = _answering(tx, session, node)
@@ -590,6 +589,19 @@ def _answerable(session: dict[str, Any]) -> bool:
     return any(o["available"] for ballot in lists for o in ballot)
 
 
+def _line_for_the_next(tx: "Tx", session: dict[str, Any]) -> DialogueNode:
+    """The line a talk of the event goes on from when the one who spoke is gone. A page is simply read on. A line with a
+    choice of its own is where only the fallen one had come to (their «shall I?»): the next hero never said that, so the
+    talk goes back to the question that was put to everybody. What a vote has decided stays decided."""
+    nodes = {n.id: n for n in _ddef(tx, session["dialogue"]).nodes}
+    node = nodes[session["node"]]
+    page = all(o.check is None and (o.page or not o.ops) for o in node.options) and len(node.options) <= 1
+    if "party" in session or page:
+        return node
+    asked = next((nodes[n] for n in reversed(session.get("heard", ())) if n in nodes and nodes[n].party), node)
+    return asked if asked.party == "any" else node
+
+
 def close_fallen(tx: "Tx") -> None:
     """A13: the speaking hero has fallen — by an answer, by what it set off or by the GM's hand: nobody can answer any
     more, so the talk ends at once and the others go on without the fallen player's phone. A line that nobody had time
@@ -600,9 +612,12 @@ def close_fallen(tx: "Tx") -> None:
     left = living_heroes(tx, tx.pt.scene)
     if ("party" in session or (session.get("forced") and not session["private"])) and left:
         # the question was to everybody, or the event waits for an answer: the living give it
-        session["hero"] = left[0].id
+        node = _line_for_the_next(tx, session)
+        session["hero"], session["node"] = left[0].id, node.id
         session["step"] += 1
         _render(tx, session)
+        if node.aside is not None and node.aside.condition == Condition():      # it was said to the one who asked
+            session["render"].pop("aside", None)
         return
     if any(e.kind == "dialogue_node" and e.data.get("session") == session["id"] for e in tx.logs):
         r = session["render"]

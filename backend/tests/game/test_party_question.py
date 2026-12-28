@@ -259,6 +259,131 @@ def test_the_shared_screen_never_learns_the_voice_of_a_hero_of_the_computer(befo
     assert decided(g)[0]["party"] == "majority" and len(decided(g)) == 1
 
 
+# ------------------------------------------------------------------ Фёдор wavers: the second question is everybody's too
+
+STOP, GO = "stop", "go"
+
+
+def wavers(size, mode=None):
+    """The party has decided to let him go, and he has lost his nerve."""
+    g = court(size, mode=mode)
+    if "party" in g.dialogue():
+        for i, h in enumerate("abc"[:size]):
+            voice(g, h, MILL if i == 2 else GIVE)            # one of three was against it
+        g.settle()
+        assert decided(g)[-1]["option"] == GIVE
+        g.forward()
+    else:
+        g.select(GIVE)
+        g.forward()
+    assert g.node() == "waver" and g.pt.flags["wavered"]
+    return g
+
+
+def ended(g):
+    return [e.data for e in g.logged("dialogue_choice") if e.data.get("node") == "waver"]
+
+
+@pytest.mark.parametrize("size,mode", [(1, None), (3, "solo")])
+@pytest.mark.parametrize("word,flag", [(GO, "fin5"), (STOP, "stopped")])
+def test_one_player_still_answers_the_second_question_alone(size, mode, word, flag):
+    g = wavers(size, mode)
+    assert "party" not in g.dialogue()
+    g.select(word)
+    assert g.pt.flags[flag] and len(ended(g)) == 1
+
+
+def test_the_last_one_alive_decides_alone():
+    g = wavers(2)
+    g.hero("b").alive, g.hero("b").hp = False, 0
+    g.leave()
+    g.open("a", "cat")
+    assert g.node() == "waver" and "party" not in g.dialogue()
+    g.select(GO)
+    assert g.pt.flags["fin5"]
+
+
+def test_one_of_three_cannot_end_the_story_for_all():
+    g = wavers(3)
+    q = g.dialogue()["party"]
+    assert q["mode"] == "vote" and q["heroes"] == ["a", "b", "c"] and all(lists(g, h) == {STOP, GO} for h in "abc")
+    # before anybody has spoken the party may go back to the map; whoever comes up again finds the question of all
+    for h in "abc":
+        g.leave()
+        assert g.dialogue() is None and not g.pt.flags.get("fin5")
+        g.open(h, "cat")
+        assert g.node() == "waver" and g.dialogue()["party"]["mode"] == "vote" and not g.dialogue()["party"]["votes"]
+    s = g.dialogue()
+    voice(g, "c", GO)
+    assert not g.pt.flags.get("fin5") and not g.pt.flags.get("stopped"), "one voice is one voice"
+    for h in "abc":                                          # and now nobody walks away from it
+        out = apply(g.pt, {"type": "dialogue_leave", "session": s["id"]}, as_player(g, h))
+        assert out.rejection.code in ("answer_needed", "forbidden")
+        assert g.try_({"type": "dialogue_start", "hero": h, "npc": g.contact("cat").id}).rejection
+    g.reload()
+    assert g.dialogue()["party"]["votes"] == {"c": GO} and lists(g, "a") == {STOP, GO}
+    voice(g, "c", GO)
+    assert voice(g, "c", STOP, ok=False) == "already_voted"
+    voice(g, "a", STOP)
+    assert not g.pt.flags.get("stopped")
+    voice(g, "b", STOP)
+    late = {"type": "dialogue_choose", "session": s["id"], "step": s["step"], "option": GO, "hero": "c"}
+    assert g.try_(late).rejection.code == "stale_choice"
+    g.settle()
+    d, = ended(g)
+    assert (d["option"], d["party"]) == (STOP, "majority") and g.pt.flags["stopped"] and not g.pt.flags.get("fin5")
+    # back at the common decision: the way that was called off is closed, the last word is again everybody's
+    g.forward()
+    assert g.node() == "choice"
+    g.select("c_all")
+    assert g.node() == "vote" and all(lists(g, h) >= {BIND, MILL} and GIVE not in lists(g, h) for h in "abc")
+    for h in "abc":
+        voice(g, h, MILL)
+    g.settle()
+    assert g.pt.flags["gomill"] and not g.pt.flags.get("fin5") and g.pt.outcome is None
+
+
+def test_the_party_may_step_back_and_the_story_ends_once():
+    g = wavers(3)
+    s = g.dialogue()
+    for h in "abc":
+        voice(g, h, STOP if h == "b" else GO)
+    assert g.try_({"type": "dialogue_choose", "session": s["id"], "step": s["step"], "option": GO, "hero": "a"}).rejection
+    g.settle()
+    d, = ended(g)
+    assert (d["option"], d["party"]) == (GO, "majority") and g.pt.flags["fin5"] and not g.pt.flags.get("stopped")
+    assert sum("поправляет ему сбившийся ворот" in t for t in g.told()) == 1
+
+
+@pytest.mark.parametrize("faces,flag", [([6, 6, 1, 1], "fin5"), ([1, 1, 6, 6], "stopped")])
+def test_two_who_differ_about_the_last_word_throw_the_dice(faces, flag):
+    g = wavers(2)
+    voice(g, "a", GO)
+    g.dice.faces = list(faces)
+    voice(g, "b", STOP)
+    g.settle()
+    d, = ended(g)
+    assert d["party"] == "dispute" and g.pt.flags[flag] and bool(g.pt.flags.get("fin5")) != bool(g.pt.flags.get("stopped"))
+
+
+@pytest.mark.parametrize("moved", [False, True], ids=["phones", "one_is_given_to_the_computer"])
+def test_nobody_learns_the_last_word_before_it_is_decided(moved):
+    g = phones(wavers(3))
+    before = len(g.logs)
+    voice(g, "a", GO)
+    if moved:
+        g.pt.characters["a"].controller = "pc"
+    for _ in range(2):
+        q = world(g)["party"]
+        assert q["voted"] == ["a"] and q["seats"] == [] and GO not in json.dumps(q) and "Высвободить" not in json.dumps(world(g), ensure_ascii=False)
+        assert [x["vote"] for x in world(g, "b")["party"]["seats"]] == [None]
+        assert all(not {"option", "text"} & set(e.data) for e in g.logs[before:] if e.kind == "dialogue_vote")
+        assert not [e for e in g.logs[before:] if e.kind == "dialogue_choice"]
+        mine = world(g, "a")["party"]["seats"][0]
+        assert next(o["text"] for o in mine["options"] if o["id"] == mine["vote"]).startswith("Высвободить"), "the own phone shows the own word"
+        g.reload()
+
+
 def test_real_dice_are_thrown_one_after_another():
     g = Party(2)
     g.pt.dice_mode = "physical"

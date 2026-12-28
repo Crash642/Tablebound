@@ -76,5 +76,5 @@ def test_the_patrol_and_the_guard_are_lighter_for_one_hero_only(size, patrol, gu
                                if e.side == "enemy" and e.alive and e.pos.scene == self.pt.scene))
             super().fight(max_steps)
 
-    Watch(size).walk(road(size) + "guard:hit")
+    Watch(size).walk(road(size) + "guard:hit guard:strike")
     assert seen == [patrol, guard]
