@@ -4,7 +4,8 @@
  * it never takes a click, never moves the camera and never changes the map's geometry or what is visible.
  * Cheap on purpose (the gift runs on weak computers): at most ~30 frames a second, a particle budget scaled by area,
  * nothing while the tab is hidden, nothing at all with reduced motion. The projector output (a warped copy of the
- * map canvas) does not include it, so the projected field keeps its contrast.
+ * map canvas) does not include it, so the projected field keeps its contrast. With B4 on (`scene/`) the same air is a
+ * layer of the common picture and reaches the projector as well.
  */
 import { useEffect, useRef } from 'react';
 
@@ -16,7 +17,7 @@ const PER_100K: Record<Ambience, number> = { mist: 1.2, smoke: 2.5, embers: 6, d
 const CAP: Record<Ambience, number> = { mist: 9, smoke: 18, embers: 45, dust: 55, wind: 30, rain: 160, snow: 90 };
 const FRAME_MS = 33;
 
-function reducedMotion(): boolean {
+export function reducedMotion(): boolean {
   return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
 
@@ -70,6 +71,25 @@ function draw(g: CanvasRenderingContext2D, p: P): void {
   }
 }
 
+/** The air over a field of `w`×`h` CSS pixels: `step` moves it by `dt` seconds, `draw` puts it down. */
+export function airOver(list: Ambience[], w: number, h: number): { step(dt: number): void; draw(g: CanvasRenderingContext2D): void } {
+  const budget = (k: Ambience) => Math.min(CAP[k], Math.max(2, Math.round((PER_100K[k] * w * h) / 100_000)));
+  let parts: P[] = list.flatMap((k) => Array.from({ length: budget(k) }, () => spawn(k, w, h, true)));
+  return {
+    step(dt) {
+      parts = parts.map((p) => {
+        p.age += dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.k === 'snow' || p.k === 'embers') p.x += Math.sin(p.age * 2 + p.r) * 12 * dt;
+        const gone = p.age > p.life || p.y < -60 || p.y > h + 60 || p.x < -320 || p.x > w + 320;
+        return gone ? spawn(p.k, w, h, false) : p;
+      });
+    },
+    draw(g) { for (const p of parts) draw(g, p); },
+  };
+}
+
 /** The atmosphere canvas for a board of `w`×`h` CSS pixels; `kinds` from the scene (empty = nothing at all). */
 export function AtmosphereLayer({ kinds, w, h, testId }: { kinds: Ambience[]; w: number; h: number; testId?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -81,9 +101,7 @@ export function AtmosphereLayer({ kinds, w, h, testId }: { kinds: Ambience[]; w:
     if (!g) return undefined;
     c.width = Math.round(w);
     c.height = Math.round(h);
-    const list = key.split(',') as Ambience[];
-    const budget = (k: Ambience) => Math.min(CAP[k], Math.max(2, Math.round((PER_100K[k] * w * h) / 100_000)));
-    let parts: P[] = list.flatMap((k) => Array.from({ length: budget(k) }, () => spawn(k, w, h, true)));
+    const air = airOver(key.split(',') as Ambience[], w, h);
     let last = performance.now();
     let raf = 0;
     let frames = 0;
@@ -95,15 +113,8 @@ export function AtmosphereLayer({ kinds, w, h, testId }: { kinds: Ambience[]; w:
       frames += 1;
       c.dataset.frames = String(frames);
       g.clearRect(0, 0, w, h);
-      parts = parts.map((p) => {
-        p.age += dt;
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        if (p.k === 'snow' || p.k === 'embers') p.x += Math.sin(p.age * 2 + p.r) * 12 * dt;
-        const gone = p.age > p.life || p.y < -60 || p.y > h + 60 || p.x < -320 || p.x > w + 320;
-        return gone ? spawn(p.k, w, h, false) : p;
-      });
-      for (const p of parts) draw(g, p);
+      air.step(dt);
+      air.draw(g);
     };
     raf = requestAnimationFrame(tick);
     return () => {

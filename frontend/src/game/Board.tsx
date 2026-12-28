@@ -8,12 +8,13 @@
  * plain grid. Objects/tokens are letters and shapes per kind — placeholders, never fake art.
  */
 import { AtmosphereLayer } from './Atmosphere';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { BoardFx } from './BoardFx';
 import { useT } from '../i18n';
 import { mediaObjectUrl } from './api';
 import { charGlyph, drawIcon, heroColor, objectIcon } from './icons';
 import { terrainImage } from './mapArt';
+import type { Covers, Rect, SceneHost } from './scene/host';
 import type { CharView, GameView, ObjView } from './types';
 
 /** to/from/place: physical figures (D2); damage/heal/magic: a confirmed event on that cell (D2-08) */
@@ -51,7 +52,15 @@ export interface BoardProps {
   gutterTop?: number;
   /** called after every redraw with the canvas (the calibrated projector warps it onto the output) */
   onDrawn?: (c: HTMLCanvasElement) => void;
+  /** B4: the moving pictures of this screen. With them the map is painted as three sheets (the map, what stands on it, the
+   * fog with the grid and the marks) and laid together with the layers on the page's clock; without them all as before */
+  scene?: SceneHost | null;
 }
+
+/** B4: the largest picture of a map a layer is asked for, px (a personal map is zoomed, its picture is not made anew). */
+const MAX_SURFACE = 4096, PERSONAL_SURFACE = 2048;
+const NO_COVERS: Covers = { map: false, figures: [] };
+const noCovers = () => NO_COVERS, noSubscribe = () => () => undefined;
 
 // U16: the personal map tells unexplored (fog: cool slate with faint dots) from a known wall (warm hatching); the
 // shared field keeps its closed black fog and never marks walls
@@ -121,7 +130,7 @@ const ZOOM_STACK = 150;
 /** U7: the personal map's legend has a line of its own under the framed cells: it never lies on a cell one can go to */
 const LEGEND_ROW = 28;
 
-export function Board({ view, legal, selected, highlight, highlights, publicMode, gmFog, names, hideHeroes, gridHidden, focus, activeId, meId, onCell, testId = 'board', className, onDrawn, gutterTop = 0 }: BoardProps) {
+export function Board({ view, legal, selected, highlight, highlights, publicMode, gmFog, names, hideHeroes, gridHidden, focus, activeId, meId, onCell, testId = 'board', className, onDrawn, gutterTop = 0, scene = null }: BoardProps) {
   const t = useT();
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -242,15 +251,31 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
   }, [view.scene?.explored]);
 
   // ---- draw
+  const covers = useSyncExternalStore(scene?.subscribe ?? noSubscribe, scene?.covers ?? noCovers);
+  const sheets = useRef<{ list: HTMLCanvasElement[]; map: Rect } | null>(null);
   useEffect(() => {
     const c = canvas.current;
     if (!c) return;
     const dpr = window.devicePixelRatio || 1;
-    c.width = Math.round(size.w * dpr);
-    c.height = Math.round(size.h * dpr);
-    const g = c.getContext('2d');
+    const list = scene ? sheets.current?.list ?? [0, 1, 2].map(() => document.createElement('canvas')) : [c];
+    const sheet = (n: number) => {
+      list[n].width = Math.round(size.w * dpr);
+      list[n].height = Math.round(size.h * dpr);
+      const on = list[n].getContext('2d');
+      on?.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return on;
+    };
+    let g = sheet(0)!;
     if (!g) return;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    /** B4: what follows lies on the next sheet; without B4 there is only one */
+    const next = (n: number) => {
+      if (!scene) return;
+      g.restore();
+      g = sheet(n)!;
+      g.save();
+      g.translate(view2.x, view2.y);
+      g.scale(view2.z, view2.z);
+    };
     g.fillStyle = publicMode ? '#0b0f12' : COLORS.bg;
     g.fillRect(0, 0, size.w, size.h);
     if (!grid) return;
@@ -258,7 +283,10 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     g.translate(view2.x, view2.y);
     g.scale(view2.z, view2.z);
     // background
-    if (img && grid.cell_px > 0) {
+    if (covers.map) {
+      g.fillStyle = COLORS.bg;               // a layer paints the map itself
+      g.fillRect(0, 0, cols * CELL, rows * CELL);
+    } else if (img && grid.cell_px > 0) {
       const s = CELL / grid.cell_px;
       g.drawImage(img, -(grid.origin_x_px ?? 0) * s, -(grid.origin_y_px ?? 0) * s, img.width * s, img.height * s);
     } else if (view.scene?.terrain) {
@@ -287,6 +315,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
       }
       g.stroke();
     };
+    next(1);
     // legal moves
     for (const k of legalSet) {
       const [x, y] = k.split(',').map(Number);
@@ -331,7 +360,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     }
     // characters (D2: physical heroes are on the table, the shared field does not draw them again).
     // Shape by side (hero circle, enemy shield, NPC rounded square), a colour per hero, a class / family glyph inside.
-    const chars = [...view.npcs, ...view.enemies, ...(hideHeroes ? [] : view.heroes)].filter((ch) => ch.pos.scene === view.scene?.id);
+    const chars = [...view.npcs, ...view.enemies, ...(hideHeroes ? [] : view.heroes)].filter((ch) => ch.pos.scene === view.scene?.id && !covers.figures.includes(ch.id));
     const tokenPath = (side: string, cx: number, cy: number, r: number) => {
       g.beginPath();
       if (side === 'enemy') {
@@ -397,6 +426,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
       }
       g.globalAlpha = 1;
     }
+    next(2);
     // fog: one path filled once — no anti-aliasing seams that would leak the grid/art of hidden cells
     g.beginPath();
     let fogged = false;
@@ -542,8 +572,34 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
       g.strokeRect(cursor.x * CELL + 4, cursor.y * CELL + 4, CELL - 8, CELL - 8);
     }
     g.restore();
+    if (!scene) {
+      sheets.current = null;
+      onDrawnRef.current?.(c);
+      return;
+    }
+    const cell = CELL * view2.z * dpr;
+    sheets.current = { list, map: { x: view2.x * dpr, y: view2.y * dpr, w: cols * cell, h: rows * cell } };
+    // the public field shows the whole map as it is; a personal map is panned and zoomed, its layers keep one size
+    const side = Math.min(publicMode ? cell : CELL * dpr, (publicMode ? MAX_SURFACE : PERSONAL_SURFACE) / Math.max(cols, rows));
+    const w = Math.max(1, Math.round(cols * side));
+    scene.surface(view.scene!.id, { w, h: Math.max(1, Math.round((rows * w) / cols)), cell: w / cols, px: (dpr * w) / (cols * (publicMode ? cell : CELL * dpr)), cols, rows });
+    scene.redraw();
+  }, [size, view, view2, grid, cols, rows, img, sprites, legalSet, explored, publicMode, hideHeroes, gridHidden, gmFog, names, activeId, meId, lit, contrast, selected, cursor, scene, covers]);
+
+  // B4: the whole board of one frame, from the map up to the marks; the projector's correction takes this finished picture
+  useEffect(() => scene?.mount(() => {
+    const c = canvas.current, s = sheets.current, g = c?.getContext('2d');
+    if (!c || !s || !g) return;
+    const [map, things, over] = s.list;
+    if (c.width !== map.width || c.height !== map.height) { c.width = map.width; c.height = map.height; }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(map, 0, 0);
+    scene.lay('ground', g, s.map);
+    g.drawImage(things, 0, 0);
+    scene.lay('air', g, s.map);
+    g.drawImage(over, 0, 0);
     onDrawnRef.current?.(c);
-  }, [size, view, view2, grid, cols, rows, img, sprites, legalSet, explored, publicMode, hideHeroes, gridHidden, gmFog, names, activeId, meId, lit, contrast, selected, cursor]);
+  }), [scene]);
 
   // ---- input
   const toCell = (clientX: number, clientY: number) => {
@@ -656,7 +712,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
       />
       <BoardFx view={view} z={view2.z} ox={view2.x} oy={view2.y} cell={CELL} />
       {/* §8: the scene's light atmosphere; the projector's warped output (onDrawn) keeps the plain field */}
-      {!onDrawn && <AtmosphereLayer kinds={view.scene.ambience ?? []} w={size.w} h={size.h} testId={`${testId}-atmo`} />}
+      {!onDrawn && !scene && <AtmosphereLayer kinds={view.scene.ambience ?? []} w={size.w} h={size.h} testId={`${testId}-atmo`} />}
       {!publicMode && !gmFog && (
         <ul className="board-legend" data-testid="board-legend" aria-label={t('play.legend')}>
           {legalSet.size > 0 && <li><span className="lg lg-move" aria-hidden="true" />{t('play.legend_move')}</li>}

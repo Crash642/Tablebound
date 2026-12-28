@@ -25,6 +25,7 @@ import {
   CellActions, ChallengesPanel, charName, DialoguePanel, ErrorLine, HeroSheet, LogList, OutcomeCard, PausePanel, QuestList, Statuses, Tabs, tOr, turnState, TurnBanner,
 } from './panels';
 import { SessionMenu, useEscapeMenu } from './SessionMenu';
+import { useScene } from './scene/useScene';
 import { loadTableSettings, patchTableSettings } from './settings';
 import { useCampaignName } from './SoloScreen';
 import type { CharView, GameView, ObjView } from './types';
@@ -123,6 +124,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
   }
   const allHeroIds = useMemo(() => (view?.heroes ?? []).map((h) => h.id), [view?.heroes]);
   // F04: the result queue state stays when the control column is folded or the tab changes (kept per playthrough)
+  const scene = useScene(view, { audience: 'gm', epoch: g.logCursor.epoch, where: 'gm' });
   const queue = useResultQueue(pid, 'gm', view, g.logs, allHeroIds, nameOf, g.logCursor);
   const recap = useRecap(view, 'gm');
   if (!view) return <div className="g-loading" aria-busy="true">{t('common.loading')}</div>;
@@ -212,7 +214,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
               </button>
             </div>
           </div>
-          <Board view={view} selected={sel} activeId={active} onCell={pick} gmFog={fog} names={names} legal={localHero ? legalCells : undefined} />
+          <Board view={view} selected={sel} activeId={active} onCell={pick} gmFog={fog} names={names} legal={localHero ? legalCells : undefined} scene={scene} />
           <div className="gm-map-caption muted small">
             <span><i className="gm-dot" />{t('gm.legend.heroes')}</span>
             <span><i className="gm-dot is-npc" />{t('gm.legend.npcs')}</span>

@@ -25,6 +25,7 @@ import { RecapCard, RecapLines, useRecap } from './recap';
 import { PhysicalRoll, ROLLING_COMMANDS } from './rolls';
 import { isMinor, PASSIVE_COMMANDS, ResultQueue, useResultQueue } from './results';
 import { useShownLogs } from './rollStage';
+import { useScene } from './scene/useScene';
 import { defIds, myHeroes } from './heroes';
 import type { GameView, MeView } from './types';
 import { isLive, type GameHandle } from './useGame';
@@ -233,6 +234,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
   const recap = useRecap(view, heroIds.join('+') || layout);
   // §2/§3.1, U2: one card with what the server confirmed last (hero → enemy turn → …). F04: its state lives here, in the
   // panel that stays mounted, and is kept per playthrough + viewer: the map tab only shows it
+  const scene = useScene(view, { audience: 'player', epoch: g.logCursor.epoch, where: 'phone', off: layout !== 'phone' });
   const queue = useResultQueue(view.id, view.viewer ?? (heroIds.length ? [...heroIds].sort().join('+') : 'none'), view, g.logs, heroIds, nameOf, g.logCursor);
   // S4: after a break the recap is the one card about the past
   const { close: closeCard } = queue;
@@ -399,7 +401,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
         {/* the map stays mounted under every other screen: its camera (position, zoom) survives a section or an event */}
         <div className="pp-mapbox" aria-hidden={screen !== 'map' || undefined} inert={screen !== 'map' || undefined}>
           <Board view={view} legal={legal} selected={sel} activeId={view.turn.active} meId={hero?.id} focus={focus}
-            onCell={(x, y) => setSel((cur) => (cur && cur.x === x && cur.y === y ? null : { x, y }))} className="pp-map" gutterTop={strip ? 52 : 0} />
+            onCell={(x, y) => setSel((cur) => (cur && cur.x === x && cur.y === y ? null : { x, y }))} className="pp-map" gutterTop={strip ? 52 : 0} scene={scene} />
           <CombatOrder view={view} nameOf={nameOf} />
         </div>
         {tab === 'map' ? (

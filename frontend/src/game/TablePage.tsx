@@ -16,6 +16,7 @@ import { useGame } from './useGame';
 import { useNarrationVoice, useSpeechLine } from './useNarrationVoice';
 import { useSpoonScore } from './useSpoonScore';
 import { PublicRolls } from './publicRolls';
+import { useScene } from './scene/useScene';
 import { useDiceBusy, useShown, useTellMaps } from './rollStage';
 import './game.css';
 
@@ -31,6 +32,7 @@ export function TablePage({ pid }: { pid: string }) {
   const figures = useFigureHighlights(view, view?.display?.figure_highlight_s ?? 10);
   const fx = useEventEffects(view);
   const lit = [...figures, ...fx];
+  const scene = useScene(view, { audience: 'public', heroes: !physical, hold: dice, epoch: g.logCursor.epoch, where: 'table' });
   // C-FTS-05: with Settings → «Устройство вывода: окно проектора» the game's voice and effects play here, not in the game window
   const line = useSpeechLine(view, g.logs);
   useSpoonScore(view, 'table');
@@ -46,7 +48,7 @@ export function TablePage({ pid }: { pid: string }) {
   // D22: projector correction is the computer's saved setting (Settings → Game), the same for every table window
   const corrected = view?.display?.projector_correction ?? false;
   const board = (onDrawn?: (c: HTMLCanvasElement) => void) => view && (
-    <Board view={view} publicMode hideHeroes={physical} highlights={lit} gridHidden={!dice && gridHiddenFor(view)} testId="table-board" onDrawn={onDrawn} />
+    <Board view={view} publicMode hideHeroes={physical} highlights={lit} gridHidden={!dice && gridHiddenFor(view)} testId="table-board" onDrawn={onDrawn} scene={scene} />
   );
   return (
     <div className="g-table" data-testid="table-display"

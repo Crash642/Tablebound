@@ -17,6 +17,7 @@ import { Board, type Highlight } from './Board';
 import { loadTableSettings, patchTableSettings, type TableSettings } from './settings';
 import { PublicRolls } from './publicRolls';
 import { useDiceBusy } from './rollStage';
+import { useScene } from './scene/useScene';
 import type { GameView, LogEntry } from './types';
 
 const LOCAL_EVENT = 'tb-table-settings';
@@ -196,9 +197,10 @@ export function PublicField({ view, pid, testId = 'field', onCell, onDrawn, boar
   const fx = useEventEffects(view);
   const lit = [...figures, ...fx];
   const dice = useDiceBusy(logs ?? NO_LOGS);     // U3: first the dice that led to it, then the story text or the ending
+  const scene = useScene(view, { audience: 'public', heroes: !physical, hold: dice, epoch: logEpoch, where: 'field' });
   return (
     <div className="pf" data-testid={testId} data-figures={physical ? 'physical' : 'virtual'} data-pid={pid}>
-      <Board view={view} publicMode hideHeroes={physical} highlights={lit} gridHidden={!dice && gridHiddenFor(view)} onCell={onCell} testId={boardTestId ?? `${testId}-board`} onDrawn={onDrawn} />
+      <Board view={view} publicMode hideHeroes={physical} highlights={lit} gridHidden={!dice && gridHiddenFor(view)} onCell={onCell} testId={boardTestId ?? `${testId}-board`} onDrawn={onDrawn} scene={scene} />
       {!dice && <FieldEvent view={view} testId={testId} />}
       {logs && <PublicRolls view={view} logs={logs} epoch={logEpoch} testId={`${testId}-roll`} event={bigEvent(view)} />}
       <HighlightMarks lit={lit} testId={testId} />

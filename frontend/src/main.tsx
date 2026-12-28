@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import './app/app.css';
 import { installFullscreenKey } from './app/fullscreen';
@@ -8,11 +8,15 @@ import { StartGame } from './app/StartGame';
 import { DisplayPage } from './display/DisplayPage';
 import { GameRoute } from './game/GameRoute';
 import { PhonePage } from './game/PhonePage';
+import './game/scene/flag';
 import { TablePage } from './game/TablePage';
 import { loadLanguage, useT } from './i18n';
 import './index.css';
 import { SettingsPage } from './settings/SettingsPage';
 import { WorkshopPage } from './workshop/WorkshopPage';
+
+/** B4: the panel of the tests, a window of its own; not a part of an ordinary start */
+const ScenePanel = lazy(() => import('./game/scene/PanelPage'));
 
 /**
  * Route table. New desktop shell (rules v2): `/` main menu, `/start` launch path, `/game` play
@@ -34,6 +38,7 @@ function Root() {
   if (path === '/phone' || path === '/play/join') return <PhonePage />;
   if (parts[0] === 'workshop') return <WorkshopPage />;
   if (path === '/settings') return <SettingsPage />;
+  if (path === '/b4') return <Suspense fallback={null}><ScenePanel /></Suspense>;
   return (
     <p style={{ padding: 24 }}>
       {t('route.unknown')} <a href="/">{t('route.home')}</a>
@@ -50,7 +55,7 @@ function App() {
   const { path } = useRoute();
   return (
     <>
-      {path !== '/display' && <MenuHost />}
+      {path !== '/display' && path !== '/b4' && <MenuHost />}
       <Root />
     </>
   );
