@@ -246,7 +246,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
                 {ctx === 'event' && view.pause && <PausePanel view={view} heroIds={localIds} gm cmd={cmd} logs={g.logs} host busy={g.busy} />}
                 {ctx === 'event' && !view.pause && view.world?.narrative && <p className="narrative" data-testid="gm-narrative">{view.world.narrative.text}</p>}
                 {ctx === 'dialogue' && <>
-                  <p className="muted small" data-testid="gm-dialogue-hint">{t('gm.dialogue_hint')}</p>
+                  <p className="muted small" data-testid="gm-dialogue-hint">{t(view.world.dialogue?.own ? 'gm.dialogue_own' : 'gm.dialogue_hint')}</p>
                   <DialoguePanel view={view} logs={g.logs} heroIds={localIds} gm cmd={cmd} busy={g.busy} />
                 </>}
                 {view.outcome && !view.pause && <OutcomeCard view={view} logs={g.logs} host saved={!isLive(g) && !g.data?.test} />}

@@ -1905,6 +1905,7 @@
   "gm.legend.enemies": "Enemies",
   "gm.legend.hidden": "Hidden from players",
   "gm.dialogue_hint": "The player answers on the phone or the GM enters the spoken choice; the engine accepts the first answer only",
+  "gm.dialogue_own": "This is the hero's own decision. Only whoever plays the hero now answers it",
   "gm.explore_hint": "Exploration: heroes take turns; prepared events are on the Events tab",
   "gm.events_hint": "Only events the campaign prepared; visibility rules stay as they are",
   "gm.atmosphere": "The story has changed the mood of this scene",
