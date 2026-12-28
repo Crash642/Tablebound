@@ -1518,6 +1518,7 @@
   "b4.broken": "Broken: {list}",
   "b4.unknown": "Unknown effects: {list}",
   "b4.col.n": "Starts",
+  "b4.col.at": "Began",
   "b4.col.fx": "Effect",
   "b4.col.params": "Parameters",
   "b4.col.channel": "Channel",

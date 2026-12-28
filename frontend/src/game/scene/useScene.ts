@@ -14,15 +14,11 @@ export function useScene(view: GameView | null | undefined, o: { audience: Audie
     const h = new SceneHost({ audience, still: reducedMotion() });
     let quiet = () => undefined as void, live = true;
     setHost(h);
-    // without its pictures (a chunk that did not come) the board stays the ordinary one
-    void import('./packs').then((m) => m.loadPacks()).then((list) => { if (live) h.use(list); }, (e) => { console.warn('scene layers', e); if (live) h.use([]); });
+    // the layers did not come: the ordinary board, with everything it always had
+    const give = () => { live = false; quiet(); h.dispose(); setHost(null); };
+    void import('./packs').then((m) => m.loadPacks()).then((list) => { if (live) h.use(list); }, (e) => { console.warn('scene layers', e); if (live) give(); });
     void import('./report').then((m) => { if (live) quiet = m.tellPanel(h, where); }, () => undefined);
-    return () => {
-      live = false;
-      quiet();
-      h.dispose();
-      setHost(null);
-    };
+    return give;
   }, [on, audience, where]);
   useEffect(() => {
     if (host && view) host.update(view, { heroes, hold, epoch });

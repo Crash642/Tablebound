@@ -14,6 +14,8 @@ export function p95(gaps: number[]): number {
   return gaps.length ? [...gaps].sort((a, b) => a - b)[Math.min(gaps.length - 1, Math.floor(gaps.length * .95))] : 0;
 }
 
+const clock = (at: number) => { const d = new Date(at); return `${d.toLocaleTimeString()}.${String(d.getMilliseconds()).padStart(3, '0')}`; };
+
 export default function PanelPage() {
   const t = useT(), on = useSceneOn(), line = useRef<BroadcastChannel | null>(null);
   const [screens, setScreens] = useState<Record<string, Screen>>({});
@@ -59,10 +61,10 @@ export default function PanelPage() {
               r.lost > 0 && t('b4.lost', { n: r.lost })].filter(Boolean).join(' ')}</p>
             {r.broken.length > 0 && <p style={{ color: '#ff9b8f' }}>{t('b4.broken', { list: r.broken.slice(-3).join('; ') })}</p>}
             {r.unknown.length > 0 && <p>{t('b4.unknown', { list: r.unknown.join(', ') })}</p>}
-            <table style={{ borderSpacing: '14px 4px' }}><thead><tr><th>{t('b4.col.n')}</th><th>{t('b4.col.fx')}</th><th>{t('b4.col.params')}</th><th>{t('b4.col.channel')}</th><th>play</th></tr></thead>
+            <table style={{ borderSpacing: '14px 4px' }}><thead><tr><th>{t('b4.col.n')}</th><th>{t('b4.col.at')}</th><th>{t('b4.col.fx')}</th><th>{t('b4.col.params')}</th><th>{t('b4.col.channel')}</th><th>play</th></tr></thead>
               <tbody>{r.fired.slice(-12).reverse().map((f) => (
                 <tr key={f.play + f.id} data-testid="b4-fired" style={f.n > 1 ? { color: '#ff9b8f' } : undefined}>
-                  <td>{f.n}</td><td>{f.fx}</td><td>{JSON.stringify(f.params)}</td><td>{t(f.channel === 'pause' ? 'b4.pause' : 'b4.dialogue')}</td><td>{f.play}</td>
+                  <td>{f.n}</td><td>{clock(f.at)}</td><td>{f.fx}</td><td>{JSON.stringify(f.params)}</td><td>{t(f.channel === 'pause' ? 'b4.pause' : 'b4.dialogue')}</td><td>{f.play}</td>
                 </tr>))}</tbody></table>
           </section>
         );

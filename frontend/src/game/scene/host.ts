@@ -53,8 +53,8 @@ export interface Rect { x: number; y: number; w: number; h: number }
 export interface Covers { map: boolean; figures: readonly string[] }
 export interface SceneReport {
   audience: Audience; scene: string | null; layers: number; opened: number; paints: number; surface: Surface | null;
-  /** every action that has begun and how many times: more than one would be a mistake */
-  fired: { play: string; channel: string; id: string; fx: string; params: Readonly<Record<string, unknown>>; n: number }[];
+  /** every action that has begun, how many times (more than one would be a mistake) and when by the clock on the wall */
+  fired: { play: string; channel: string; id: string; fx: string; params: Readonly<Record<string, unknown>>; n: number; at: number }[];
   unknown: string[]; broken: string[]; lost: number;
   /** the last intervals between the paints, ms */
   gaps: number[];
@@ -272,7 +272,7 @@ export class SceneHost {
     if (!known) this.r.unknown = [...this.r.unknown, a.fx].slice(-KEEP);
     const had = this.r.fired.find((f) => f.play === a.play && f.id === a.id);
     if (had) had.n++;
-    else this.r.fired = [...this.r.fired, { play: a.play, channel: a.channel, id: a.id, fx: a.fx, params: a.params, n: 1 }].slice(-KEEP);
+    else this.r.fired = [...this.r.fired, { play: a.play, channel: a.channel, id: a.id, fx: a.fx, params: a.params, n: 1, at: Date.now() }].slice(-KEEP);
   }
 
   // ------------------------------------------------------------------ opening and closing
