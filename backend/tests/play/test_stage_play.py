@@ -135,6 +135,49 @@ def test_a_moment_without_words_sounds_once_live_and_never_after_a_reconnect(spo
     assert again.get("replayed") and not [e for e in again["log"] if e["kind"] == "cue"]
 
 
+def test_a_line_of_a_talk_has_its_own_channel_and_a_loaded_game_brings_the_same_occurrence(spoon):
+    """What is told comes in ``pause.cues``, what is said in ``world.dialogue.cues``. A saved and loaded game shows the
+    open line under the same ``play`` (nothing sounds twice), the same talk opened anew has another one."""
+    told, said = "t:fair/open#0", "d:sp.dlg.c1.fed#start"
+    spoon.stage(cues={told: [{"id": "a", "fx": "x.told", "params": {"n": 7}}], said: [{"id": "b", "fx": "x.said", "params": {"thread": "loop"}}]})
+    pid, devs = begin(spoon)
+    screens = ((spoon.pc, None), (spoon.lan, devs[0][0]), (spoon.lan, devs[1][0]))
+
+    def channels():
+        out = []
+        for c, h in screens:
+            v = view(c, pid, h)
+            out.append(tuple((x["key"], x["play"], [(q["fx"], q["params"]) for q in x.get("cues", [])]) if x else None
+                             for x in (v["pause"], v["world"]["dialogue"])))
+        assert out[0] == out[1] == out[2]
+        return out[0]
+
+    pause, talk = channels()
+    assert pause[2] == [("x.told", {"n": 7})] and talk is None
+    while (p := spoon.state(pid)["pause"]):
+        h = p["awaiting"][0]
+        assert spoon.cmd(spoon.lan, pid, "ack", headers=devs[int(h[1]) - 1][0], hero=h, pause=p["id"]).json()["status"] == "committed"
+    me = spoon.state(pid)["turn"]["active"]
+    phone = devs[int(me[1]) - 1][0]
+    fed = next(c for c in spoon.state(pid)["characters"].values() if c["ref"] == "sp.npc.c1.fed")
+    spoon.write_state(pid, lambda s: s["characters"][me]["pos"].update(x=fed["pos"]["x"], y=fed["pos"]["y"] + 1))
+
+    def speak():
+        r = spoon.cmd(spoon.lan, pid, "dialogue_start", headers=phone, hero=me, npc=fed["id"]).json()
+        assert r["status"] == "committed", r
+        return channels()
+
+    pause, first = speak()
+    assert pause is None and first[2] == [("x.said", {"thread": "loop"})]
+    assert spoon.pc.post(f"{P}/{pid}/save-and-finish", json={}).status_code == 200
+    assert spoon.pc.post(f"{P}/{pid}/resume", json={}).status_code == 200
+    assert channels() == (None, first)
+    d = spoon.state(pid)["world"]["dialogue"]["active"]
+    assert spoon.cmd(spoon.lan, pid, "dialogue_leave", headers=phone, session=d["id"]).json()["status"] == "committed"
+    _, second = speak()
+    assert second[0] == first[0] and second[1] != first[1] and second[2] == first[2]
+
+
 def test_the_lobby_tells_no_part_and_all_of_the_voices_apart(spoon, monkeypatch):
     refs = [x for x in stage.lines(spoon.cv).values() if x.text.strip()]
     pid = spoon.lobby("solo", cid=CID, hero_count=1)
