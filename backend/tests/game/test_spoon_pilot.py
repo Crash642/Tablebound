@@ -297,6 +297,60 @@ def test_a_passage_may_end_without_the_deer_and_nothing_is_spent_elsewhere():
     assert d.asked == asked and not deers(g)
 
 
+def test_the_deer_may_come_in_the_first_round_before_a_word_with_the_old_man_of_the_wood():
+    """Nothing has to be heard or opened first. And whoever connects again sees the same showing, not another one."""
+    d = Woods()
+    g = Party(2, dice=d)
+    g.jump("wood", *BEEN)
+    quests = [(q["id"], q["status"]) for q in look(g)["quests"]]
+    d.deer = [True]
+    g.do({"type": "end_turn", "hero": g.pt.turn.active})
+    before = len(g.logs)
+    g.do({"type": "end_turn", "hero": g.pt.turn.active})
+    assert g.pt.turn.round == 2 and d.asked == 1 and len(deers(g)) == 1
+    assert ("sp.q.wood", "active") in quests and [(q["id"], q["status"]) for q in look(g)["quests"]] == quests
+    assert not g.logged("dialogue_started")
+    version = g.ctx.version.model_dump(mode="json")
+
+    def table():
+        return stage.dress(look(g), g.pt.model_dump(mode="json"), version, "public")["pause"]
+
+    first = table()
+    assert "белый олень" in first["text"] and first["play"]
+    g.reload()
+    assert (table()["key"], table()["play"]) == (first["key"], first["play"])
+    fresh = [e for e in g.logs[before:] if e.kind == "event"]
+    g.settle()
+    assert len(fresh) == 1 and len(deers(g)) == 1 and look(g)["pause"] is None
+
+
+@pytest.mark.parametrize("scene", ["fair", "house", "below", "slope", "hill", "court", "mill"])
+def test_the_rare_meeting_belongs_to_the_wood(scene):
+    d = Woods()
+    g = Party(1, dice=d)
+    if scene != g.pt.scene:
+        g.jump(scene, *BEEN)
+    if g.dialogue() is not None:                        # the watch of the hill lets them by
+        g.select("bluff4")
+        g.forward()
+    d.deer, d.asked = [True] * 50, 0
+    rounds(g, 2)
+    assert g.pt.turn.round >= 3 and d.asked == 0 and not deers(g)
+    assert [s.id for s in g.ctx.version.campaign.scenes if s.event_pool] == ["wood"]
+
+
+@pytest.mark.parametrize("draw, comes", [(18_000, True), (18_001, False)])
+def test_the_chance_of_the_meeting_is_eighteen_in_a_thousand_a_round(draw, comes):
+    class One(Woods):
+        def draw(self, seed, cursor, lo, hi):
+            return draw if hi == events.STAGE1_SCALE else super().draw(seed, cursor, lo, hi)
+
+    g = Party(1, dice=One())
+    g.jump("wood", *BEEN)
+    rounds(g, 1)
+    assert bool(deers(g)) is comes
+
+
 def test_no_deer_steps_into_a_fight():
     d = Woods()
     g = Party(2, dice=d)
