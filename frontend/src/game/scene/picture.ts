@@ -31,6 +31,9 @@ export interface Picture<R> {
   load(): Promise<R>;
   /** how long an effect lasts, ms; null = not known here */
   lasts(a: SceneAction): number | null;
+  /** what the effect led to is not in the look yet: it stays in `going` with `k` = 1. The guests fly away in one line of the
+   * story and leave the data two lines later, and between them the players may talk for as long as they like */
+  keeps?(a: SceneAction, s: SceneState): boolean;
   /** the look moves by itself (water, fire, wind) */
   alive?(s: SceneState): boolean;
   /** what the board must not draw itself now */
@@ -45,7 +48,7 @@ export function pictureLayer<R>(p: Picture<R>): SceneFactory {
   return (init) => {
     if (!p.scenes.includes(init.scene)) return null;
     const c = document.createElement('canvas');
-    let surface = init.surface, look: SceneState | null = null, going: { a: SceneAction; ms: number }[] = [], painter: Painter | null = null, over = false;
+    let surface = init.surface, look: SceneState | null = null, going: { a: SceneAction; ms: number }[] = [], painter: Painter | null = null, over = false, busy = false;
     const fit = () => {
       const { w, h } = p.raster ?? surface;
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
@@ -61,15 +64,18 @@ export function pictureLayer<R>(p: Picture<R>): SceneFactory {
         const ms = p.lasts(a);
         if (ms === null) return false;
         going.push({ a, ms });
+        busy = true;
         return true;
       },
       frame({ now, dt }) {
         if (!painter || !look) return null;
-        going = going.filter(({ a, ms }) => now - a.start < ms);
-        painter.draw({ now, dt, state: look, surface, going: going.map(({ a, ms }) => { const age = Math.max(0, now - a.start); return { action: a, age, k: age / ms }; }) });
+        const s = look;
+        going = going.filter(({ a, ms }) => now - a.start < ms || p.keeps?.(a, s));
+        busy = going.some(({ a, ms }) => now - a.start < ms);
+        painter.draw({ now, dt, state: s, surface, going: going.map(({ a, ms }) => { const age = Math.max(0, now - a.start); return { action: a, age, k: Math.min(1, age / ms) }; }) });
         return c;
       },
-      moving: () => going.length > 0 || !!(look && p.alive?.(look)),
+      moving: () => busy || !!(look && p.alive?.(look)),
       dispose() { over = true; going = []; painter?.dispose?.(); painter = null; },
     };
   };

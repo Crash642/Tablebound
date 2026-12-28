@@ -42,6 +42,27 @@ describe('a whole scene as a layer', () => {
     expect([seen[2].going, l.moving()]).toEqual([[], false]);
   });
 
+  it('keeps what an effect led to until the look says it too, and rests meanwhile', async () => {
+    // the guests fly away in one line of the story and leave the data two lines later: they must not come back between
+    const here = (ids: string[]) => ({ scene: { id: 'hill', look: ['over'] }, npcs: ids.map((id) => ({ id })) }) as unknown as SceneState;
+    const { make, seen } = hill({ keeps: (a, s) => a.fx === 'hill.strike' && s.npcs.length > 0 }), l = make(init())!;
+    await l.ready;
+    l.state(here(['hill.mom']));
+    l.play(act('hill.strike', 1000));
+    l.frame({ now: 1500, dt: 16 });
+    expect([seen[0].going[0].k, l.moving()]).toEqual([.5, true]);
+    l.frame({ now: 2100, dt: 16 });
+    expect([seen[1].going.map((g) => g.k), l.moving()]).toEqual([[1], false]);
+    l.frame({ now: 90_000, dt: 16 });
+    expect(seen[2].going.map((g) => g.k)).toEqual([1]);
+    l.state(here([]));
+    l.frame({ now: 90_016, dt: 16 });
+    expect(seen[3].going).toEqual([]);
+    l.state(here(['hill.mom']));               // it is over for good
+    l.frame({ now: 90_032, dt: 16 });
+    expect(seen[4].going).toEqual([]);
+  });
+
   it('may keep a raster of its own, or follow the map', async () => {
     const own = hill({ raster: { w: 1568, h: 1120 } }).make(init())!, free = hill().make(init())!;
     for (const l of [own, free]) { await l.ready; l.state(look()); l.resize({ ...surface, w: 600, h: 400 }); }
