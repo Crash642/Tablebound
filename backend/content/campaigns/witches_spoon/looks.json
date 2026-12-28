@@ -279,10 +279,108 @@
      }
     },
     {
+     "id": "struck1",
+     "when": {
+      "all": [
+       "ritual",
+       "t2"
+      ],
+      "none": [
+       "t3",
+       "resolved"
+      ]
+     }
+    },
+    {
+     "id": "struck2",
+     "when": {
+      "all": [
+       "ritual",
+       "t3"
+      ],
+      "none": [
+       "t4",
+       "resolved"
+      ]
+     }
+    },
+    {
+     "id": "struck3",
+     "when": {
+      "all": [
+       "ritual",
+       "t4"
+      ],
+      "none": [
+       "t5",
+       "resolved"
+      ]
+     }
+    },
+    {
+     "id": "struck4",
+     "when": {
+      "all": [
+       "ritual",
+       "t5"
+      ],
+      "none": [
+       "t6",
+       "resolved"
+      ]
+     }
+    },
+    {
+     "id": "struck5",
+     "when": {
+      "all": [
+       "ritual",
+       "t6"
+      ],
+      "none": [
+       "t7",
+       "resolved"
+      ]
+     }
+    },
+    {
+     "id": "struck6",
+     "when": {
+      "all": [
+       "ritual",
+       "t7"
+      ],
+      "none": [
+       "resolved"
+      ]
+     }
+    },
+    {
+     "id": "gold",
+     "when": {
+      "all": [
+       "golden"
+      ],
+      "none": [
+       "washed",
+       "resolved"
+      ]
+     }
+    },
+    {
      "id": "over",
      "when": {
       "all": [
        "resolved"
+      ],
+      "none": []
+     }
+    },
+    {
+     "id": "fallen",
+     "when": {
+      "all": [
+       "motherdead"
       ],
       "none": []
      }
@@ -359,14 +457,24 @@
      }
     },
     {
+     "id": "clear",
+     "when": {
+      "all": [
+       "cleared"
+      ],
+      "none": [
+       "repairend"
+      ]
+     }
+    },
+    {
      "id": "wheel",
      "when": {
       "all": [
-       "wheel"
+       "wheel",
+       "repairend"
       ],
-      "none": [
-       "free"
-      ]
+      "none": []
      }
     },
     {
@@ -381,10 +489,50 @@
      }
     },
     {
+     "id": "fallen",
+     "when": {
+      "all": [
+       "momdead"
+      ],
+      "none": []
+     }
+    },
+    {
+     "id": "undone",
+     "when": {
+      "all": [
+       "stoneend"
+      ],
+      "none": [
+       "free"
+      ]
+     }
+    },
+    {
      "id": "free",
      "when": {
       "all": [
        "free"
+      ],
+      "none": []
+     }
+    },
+    {
+     "id": "calm",
+     "when": {
+      "all": [
+       "free",
+       "paidup"
+      ],
+      "none": []
+     }
+    },
+    {
+     "id": "easing",
+     "when": {
+      "all": [
+       "free",
+       "momdead"
       ],
       "none": []
      }
@@ -404,7 +552,8 @@
      "score": "turning",
      "when": {
       "all": [
-       "wheel"
+       "wheel",
+       "repairend"
       ],
       "none": []
      }

@@ -399,10 +399,16 @@ def apply_ops(tx: "Tx", ops: list[Any], source: Character | None, primary: Chara
     if missing is not None:
         raise EngineReject("missing_item", "the items to hand over are not carried")
     pending_removals = iter(removals)
+    from app.game.narrative import keep, moment
+    whole, before = sum(op.op == "narrate" for op in ops) + (said or 0), tx.ahead
+    tx.ahead = whole > (said or 0) or before
     if say is not None and ops and said is None:
-        tx.moment(say)
-    said = said or 0
+        moment(tx, say)
+    said = first = said or 0
     for op in ops:
+        # what stands before the first line of its list is told by that line, everything else by the line above it;
+        # a list without lines is told together with the step that has brought it about
+        tx.ahead = said == first if whole > first else before
         handler = tx.ctx.hooks.op_handlers.get(op.op)
         if handler is not None:
             handler(tx, op, source, primary, origin)
@@ -451,6 +457,7 @@ def apply_ops(tx: "Tx", ops: list[Any], source: Character | None, primary: Chara
             if tx.pt.campaign_id == "witches_spoon":
                 from app.game.spoon import record_flag
                 record_flag(tx, source, op.flag)
+            keep(tx, "flag", op.flag, tx.pt.flags.get(op.flag))
             tx.pt.flags[op.flag] = op.value
             tx.log("flag", "gm", flag=op.flag, value=op.value)
             tx.emit("flag_set", flag=op.flag, value=op.value)
@@ -484,3 +491,4 @@ def apply_ops(tx: "Tx", ops: list[Any], source: Character | None, primary: Chara
             tx.interrupt_turn(origin)
         else:  # pragma: no cover - the Op union is closed
             raise EngineReject("unsupported_mechanic", f"op {getattr(op, 'op', op)} is not supported")
+    tx.ahead = before

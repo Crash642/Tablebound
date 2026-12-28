@@ -18259,12 +18259,12 @@
    "flavor": "Медведь поднялся на задние лапы.",
    "rewards": [
     {
-     "op": "set_flag",
-     "flag": "bear"
-    },
-    {
      "op": "narrate",
      "text_id": "sp.n.a40370280d"
+    },
+    {
+     "op": "set_flag",
+     "flag": "bear"
     }
    ],
    "done_text": "Чёрный ушёл за скалу зализывать бок."
@@ -18298,12 +18298,12 @@
    "flavor": "Медведь поднялся на задние лапы.",
    "rewards": [
     {
-     "op": "set_flag",
-     "flag": "bear"
-    },
-    {
      "op": "narrate",
      "text_id": "sp.n.a40370280d"
+    },
+    {
+     "op": "set_flag",
+     "flag": "bear"
     }
    ],
    "done_text": "Чёрный ушёл за скалу зализывать бок."
@@ -28103,10 +28103,6 @@
    "flavor": "Мать стоит между вами и жерновом.",
    "rewards": [
     {
-     "op": "set_flag",
-     "flag": "momdead"
-    },
-    {
      "op": "narrate",
      "text_id": "sp.n.aadcd81d8e"
     },
@@ -28121,6 +28117,10 @@
     {
      "op": "narrate",
      "text_id": "sp.n.ffcac88d19"
+    },
+    {
+     "op": "set_flag",
+     "flag": "momdead"
     }
    ],
    "done_text": "К жернову больше никто не мешает подойти."
@@ -28403,6 +28403,10 @@
          "text_id": "sp.n.c1580a95c0"
         },
         {
+         "op": "set_flag",
+         "flag": "stoneend"
+        },
+        {
          "op": "narrate",
          "text_id": "sp.n.0519a4f5e2"
         },
@@ -28418,10 +28422,6 @@
          "op": "npc_state",
          "npc": "cat",
          "state": "gone"
-        },
-        {
-         "op": "set_flag",
-         "flag": "stoneend"
         },
         {
          "op": "set_flag",

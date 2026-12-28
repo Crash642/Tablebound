@@ -360,6 +360,8 @@ class Tx:
         self._private: list[str] = []     # stack of "hero:<id>" scopes (secret dialogue option / secret quest)
         self.turn_spent: str | None = None    # whose check is being resolved: that turn can no longer use a new effect
         self.turn_counted = False             # the end-of-turn countdown of the active character has already run
+        self.ahead = False                    # the step being run now is told by a line of its list that is still to come
+        self.arriving = False                 # the party enters a scene: how it stands there is the first thing they see
 
     # -- logging / hooks ---------------------------------------------------------
     def _named(self, data: dict[str, Any]) -> dict[str, Any]:
@@ -623,6 +625,11 @@ class Tx:
             self._set_npc_state(f"{sid}.{placement}", state, icon)
 
     def _set_npc_state(self, cid: str, state: str, icon: str | None) -> None:
+        from app.game.narrative import keep
+        ch = self.pt.characters.get(cid)
+        if ch is not None:
+            rec = (self.pt.world.get("npc") or {}).get(cid)
+            keep(self, "npc", cid, {"rec": dict(rec) if rec else None, "pos": ch.pos.model_dump(mode="json")})
         rec = self.pt.world.setdefault("npc", {}).setdefault(cid, {})
         rec["state"] = state
         if icon:
@@ -1146,7 +1153,9 @@ def _enter_scene(tx: Tx, scene_id: str, point_id: str | None) -> None:
         tx.explore_around(h)
     tx.log("scene_entered", "all", scene=scene_id, name=scene.name, first=first)
     _refresh_combat(tx)
+    tx.arriving, before = True, tx.arriving
     tx.emit("scene_entered", scene=scene_id, first=first)
+    tx.arriving = before
     if scene.outcome in ("victory", "defeat", "neutral") and pt.outcome is None:
         if pt.campaign_id == "witches_spoon" and pt.pause and pt.pause.kind == "narrative":
             # Keep the party at dawn until the final shared epilogue has been acknowledged.
@@ -1198,6 +1207,7 @@ def _spawn_char(tx: Tx, scene_id: str, cid: str, d: EnemyDef | NpcDef, cell: tup
 
 def _spawn_encounter(tx: Tx, scene_id: str, enc: EncounterDef, near: tuple[int, int] | None, base_id: str,
                      hidden: bool) -> list[str]:
+    from app.game.narrative import keep
     members = enc.members_for(tx.pt.party_size())
     total = sum(m.count for m in members)
     spots: list[tuple[int, int] | None]
@@ -1222,6 +1232,7 @@ def _spawn_encounter(tx: Tx, scene_id: str, enc: EncounterDef, near: tuple[int, 
             raise EngineReject("bad_reference", f"encounter member {m.ref} is not a character")
         for _ in range(m.count):
             ch = _spawn_char(tx, scene_id, f"{scene_id}.{base_id}.{i}", d, spots[i], hidden, base_id)
+            keep(tx, "spawn", ch.id, None)
             out.append(ch.id)
             i += 1
     tx.log("encounter_spawned", "gm", encounter=enc.id, members=out, scene=scene_id)

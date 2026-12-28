@@ -5891,12 +5891,12 @@
      },
      "ops": [
       {
-       "op": "set_flag",
-       "flag": "t7"
-      },
-      {
        "op": "narrate",
        "text_id": "sp.n.6369a81a30"
+      },
+      {
+       "op": "set_flag",
+       "flag": "t7"
       }
      ],
      "once": true,
@@ -5917,12 +5917,12 @@
      },
      "ops": [
       {
-       "op": "set_flag",
-       "flag": "t6"
-      },
-      {
        "op": "narrate",
        "text_id": "sp.n.856b5cb396"
+      },
+      {
+       "op": "set_flag",
+       "flag": "t6"
       }
      ],
      "once": true,
@@ -5943,12 +5943,12 @@
      },
      "ops": [
       {
-       "op": "set_flag",
-       "flag": "t5"
-      },
-      {
        "op": "narrate",
        "text_id": "sp.n.42f8cd324a"
+      },
+      {
+       "op": "set_flag",
+       "flag": "t5"
       }
      ],
      "once": true,
@@ -5969,12 +5969,12 @@
      },
      "ops": [
       {
-       "op": "set_flag",
-       "flag": "t4"
-      },
-      {
        "op": "narrate",
        "text_id": "sp.n.3496e0e5b8"
+      },
+      {
+       "op": "set_flag",
+       "flag": "t4"
       }
      ],
      "once": true,
@@ -5995,12 +5995,12 @@
      },
      "ops": [
       {
-       "op": "set_flag",
-       "flag": "t3"
-      },
-      {
        "op": "narrate",
        "text_id": "sp.n.05bea524cf"
+      },
+      {
+       "op": "set_flag",
+       "flag": "t3"
       }
      ],
      "once": true,
@@ -6021,12 +6021,12 @@
      },
      "ops": [
       {
-       "op": "set_flag",
-       "flag": "t2"
-      },
-      {
        "op": "narrate",
        "text_id": "sp.n.d145e27d23"
+      },
+      {
+       "op": "set_flag",
+       "flag": "t2"
       }
      ],
      "once": true,
@@ -6046,12 +6046,12 @@
      },
      "ops": [
       {
-       "op": "set_flag",
-       "flag": "t1"
-      },
-      {
        "op": "narrate",
        "text_id": "sp.n.4049a74542"
+      },
+      {
+       "op": "set_flag",
+       "flag": "t1"
       }
      ],
      "once": true,
@@ -6073,6 +6073,10 @@
       {
        "op": "narrate",
        "text_id": "sp.n.8cd0afa51f"
+      },
+      {
+       "op": "set_flag",
+       "flag": "golden"
       }
      ],
      "once": true,
@@ -6116,16 +6120,16 @@
        "text_id": "sp.n.2a51c86973"
       },
       {
+       "op": "set_flag",
+       "flag": "motherdead"
+      },
+      {
        "op": "narrate",
        "text_id": "sp.n.6aa435f042"
       },
       {
        "op": "set_flag",
        "flag": "broken"
-      },
-      {
-       "op": "set_flag",
-       "flag": "motherdead"
       }
      ],
      "once": true,
@@ -6170,16 +6174,16 @@
        "text_id": "sp.n.2a51c86973"
       },
       {
+       "op": "set_flag",
+       "flag": "motherdead"
+      },
+      {
        "op": "narrate",
        "text_id": "sp.n.6aa435f042"
       },
       {
        "op": "set_flag",
        "flag": "broken"
-      },
-      {
-       "op": "set_flag",
-       "flag": "motherdead"
       }
      ],
      "once": true,
@@ -6223,10 +6227,6 @@
        "flag": "resolved"
       },
       {
-       "op": "set_flag",
-       "flag": "seventh"
-      },
-      {
        "op": "narrate",
        "text_id": "sp.n.73ac27f590"
       },
@@ -6264,6 +6264,10 @@
        "op": "npc_state",
        "npc": "mom",
        "state": "gone"
+      },
+      {
+       "op": "set_flag",
+       "flag": "seventh"
       }
      ],
      "once": true,
@@ -6280,16 +6284,16 @@
      },
      "ops": [
       {
-       "op": "set_flag",
-       "flag": "fin1"
-      },
-      {
        "op": "narrate",
        "text_id": "sp.n.77ab20f36b"
       },
       {
        "op": "narrate",
        "text_id": "sp.n.878997715b"
+      },
+      {
+       "op": "set_flag",
+       "flag": "fin1"
       }
      ],
      "once": true,
@@ -6306,10 +6310,6 @@
      },
      "ops": [
       {
-       "op": "set_flag",
-       "flag": "fin2"
-      },
-      {
        "op": "narrate",
        "text_id": "sp.n.3a5e5bdca5"
       },
@@ -6325,6 +6325,10 @@
        "op": "npc_state",
        "npc": "kat",
        "state": "gone"
+      },
+      {
+       "op": "set_flag",
+       "flag": "fin2"
       }
      ],
      "once": true,

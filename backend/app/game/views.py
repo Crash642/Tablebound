@@ -34,6 +34,7 @@ from typing import TYPE_CHECKING, Any, Iterable
 from app.game import effects as fx
 from app.game import sparring
 from app.game import visibility as vis
+from app.game.narrative import told
 from app.game.state import Character, LogEntry, ObjectState, Playthrough
 
 if TYPE_CHECKING:
@@ -369,6 +370,7 @@ def _terrain(m: Any, explored: list[str], gm: bool) -> dict[str, Any] | None:
 
 def public_view(pt: Playthrough, ctx: "EngineContext", logs: Iterable[LogEntry] = (), _viewer: str = "public") -> dict[str, Any]:
     gm = _viewer == "gm"
+    pt = pt if gm else told(pt)
     scene = None
     if pt.scene is not None:
         sd = ctx.scene_def(pt.scene)
@@ -444,6 +446,7 @@ def hero_view(pt: Playthrough, ctx: "EngineContext", hero_id: str, logs: Iterabl
     from app.game.engine import ability_options, hero_actions, interaction_options, item_options, legal_moves
     if hero_id not in pt.heroes:
         raise KeyError("unknown hero")
+    pt = told(pt)
     view = public_view(pt, ctx, logs, _viewer=f"hero:{hero_id}")
     ch = pt.characters[hero_id]
     view["viewer"] = hero_id

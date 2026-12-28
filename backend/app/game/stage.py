@@ -447,7 +447,18 @@ def _put(cues: list[Cue], view: dict, sid: str, have: Iterable[str] | None, fits
     return out
 
 
-def _scene(view: dict, version: dict, state: dict, p: Pack, have: Iterable[str] | None) -> None:
+def told_flags(world: dict[str, Any], flags: dict[str, bool]) -> dict[str, bool]:
+    """The facts the players have already read of. What the waiting lines will tell (``narrative.keep``) is not true yet."""
+    out = dict(flags)
+    for _, kind, name, was in reversed((world.get("narrative") or {}).get("later") or ()):
+        if kind == "flag":
+            out.pop(name, None)
+            if was is not None:
+                out[name] = was
+    return out
+
+
+def _scene(view: dict, version: dict, state: dict, p: Pack, have: Iterable[str] | None, gm: bool) -> None:
     sc = view.get("scene")
     if not sc:
         return
@@ -456,6 +467,8 @@ def _scene(view: dict, version: dict, state: dict, p: Pack, have: Iterable[str] 
     shape = geometry(m) if m else None
     lk, st = p.looks.get(sid), p.scenes.get(sid)
     flags = state.get("flags") or {}
+    if not gm and state.get("pause"):
+        flags = told_flags(state.get("world") or {}, flags)
     on: list[str] = []
     if lk is not None and lk.geometry == shape:       # looks of another edition of the scene say nothing of this one
         on = [x.id for x in lk.looks if x.when.holds(flags)]
@@ -552,7 +565,7 @@ def dress(view: dict, state: dict, version: dict, role: str, have: Iterable[str]
     p = pack(version["campaign"]["id"])
     gm, sid = role == "gm", state.get("scene") or ""
     if p is not None:
-        _scene(view, version, state, p, have)
+        _scene(view, version, state, p, have, gm)
     pause = (state.get("pause") or {})
     data = pause.get("data") or {}
     if pause.get("kind") == "narrative" and isinstance(view.get("pause"), dict):
@@ -591,6 +604,8 @@ def _public_entry(e: dict, gm: bool) -> None:
         return
     if e.get("kind") in ("dialogue_node", "dialogue_choice", "dialogue_already_done"):
         e["data"] = {k: v for k, v in data.items() if k not in ("node", "option")}
+    elif e.get("kind") == "quest_started" and "origin" in data:         # «trigger:…», «dialogue:…:…»
+        e["data"] = {k: v for k, v in data.items() if k != "origin"}
     elif "audio" in data:
         e["data"] = {k: v for k, v in data.items() if k != "audio"}
 

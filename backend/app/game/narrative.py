@@ -36,8 +36,8 @@ from typing import TYPE_CHECKING, Any, Literal
 from pydantic import Field
 
 from app.game.engine import Cmd
-from app.game.stage import line_key
-from app.game.state import Character, EngineReject, Pause
+from app.game.stage import line_key, told_flags
+from app.game.state import Character, EngineReject, Pause, Playthrough, Pos
 from app.game.world import NarrativePoint
 from app.game.world_ops import in_rects, living_heroes, require_host_or_gm, wstate
 
@@ -90,6 +90,82 @@ def queue_line(tx: "Tx", text_id: str, audio: str | None, ref: str | None = None
     _activate(tx, key)
 
 
+def keep(tx: "Tx", kind: str, name: str, was: Any) -> None:
+    """Something changes while lines still wait to be read. The world is already different, the story is not there yet:
+    ``later`` remembers what the players saw until now (``was``) and how many lines must open before the change is told
+    (``told`` below shows the party the world as far as it has been read). Nothing waits: nothing is kept; how a scene
+    stands when the party comes there is no news either. Only a campaign whose scripted lines stand in this queue needs
+    it, the others stay byte for byte as they were."""
+    if waits := _waits(tx):
+        tx.pt.world["narrative"].setdefault("later", []).append([waits, kind, name, was])
+
+
+def report(tx: "Tx", kind: str, audience: str, **data: Any) -> None:
+    """An entry of the journal about something that waits to be told waits with it (a task named «dawn» says that the
+    story is over). What only one hero may read is written at once, as ever."""
+    waits = _waits(tx) if audience == "all" and not tx._private else 0
+    if waits:
+        tx.pt.world["narrative"].setdefault("later", []).append([waits, "log", kind, data])
+    else:
+        tx.log(kind, audience, **data)
+
+
+def moment(tx: "Tx", ref: str) -> None:
+    """The ops named ``ref`` run now; the sound or the effect bound to them comes with the line that tells of them."""
+    if waits := 0 if tx._private else _waits(tx):
+        tx.pt.world["narrative"].setdefault("later", []).append([waits, "moment", ref, tx.pt.scene])
+    else:
+        tx.moment(ref)
+
+
+def _waits(tx: "Tx") -> int:
+    """How many lines must still open before the change being made now is told."""
+    st = tx.pt.world.get("narrative") or {}
+    return len(st.get("queue") or ()) + tx.ahead if st.get("lines") and tx.pt.pause is not None and not tx.arriving else 0
+
+
+def _next(tx: "Tx") -> None:
+    """The next line opens and with it what it tells."""
+    st = _st(tx)
+    later = [[n - 1, *x] for n, *x in st.pop("later", ())]
+    if rest := [x for x in later if x[0] > 0]:
+        st["later"] = rest
+    _open(tx, st["queue"].pop(0))
+    _write(tx, [x for x in later if x[0] <= 0])
+
+
+def _write(tx: "Tx", later: list[list[Any]]) -> None:
+    for _, what, name, data in later:
+        if what == "log":
+            tx.log(name, "all", **data)
+        elif what == "moment" and data == tx.pt.scene:
+            tx.moment(name)
+
+
+def told(pt: Playthrough) -> Playthrough:
+    """The game as the players have read it so far, for their screens only: the rules always work with the real one (and
+    nobody can do anything but read on while a line is open). The same object when nothing waits to be told."""
+    later = (pt.world.get("narrative") or {}).get("later")
+    if not later or pt.pause is None:
+        return pt
+    flags, quests, chars, npcs = told_flags(pt.world, pt.flags), dict(pt.quests), dict(pt.characters), dict(pt.world.get("npc") or {})
+    for _, kind, name, was in reversed(later):
+        if kind == "quest":
+            quests.pop(name, None)
+            if was is not None:
+                quests[name] = was
+        elif kind == "spawn":
+            chars.pop(name, None)
+        elif kind == "npc" and name in chars:
+            chars[name] = chars[name].model_copy(update={"pos": Pos(**was["pos"])})
+            npcs.pop(name, None)
+            if was["rec"] is not None:
+                npcs[name] = was["rec"]
+    fought = pt.combat and (len(chars) == len(pt.characters) or any(c.side == "enemy" and c.alive and c.engaged for c in chars.values()))
+    return pt.model_copy(update={"flags": flags, "quests": quests, "characters": chars, "combat": fought,
+                                 "world": {**pt.world, "npc": npcs}})
+
+
 def _point(tx: "Tx", key: str) -> NarrativePoint | None:
     scene, pid = key.split(":", 1)
     lines = _st(tx).get("lines", {})
@@ -135,7 +211,7 @@ def evaluate(tx: "Tx", reason: str) -> None:
         return
     st = _st(tx)
     if tx.pt.pause is None and st["queue"]:
-        _open(tx, st["queue"].pop(0))
+        _next(tx)
     scene = tx.pt.scene
     for p in tx.ctx.scene_def(scene).narrative:
         key = _key(scene, p)
@@ -171,9 +247,12 @@ def _resolve(tx: "Tx", pause: Pause, accepted: bool) -> None:
     st = _st(tx)
     st["done"].append(pause.data.get("key", pause.id))
     tx.log("narrative_done", "all", point=pause.id)
-    if tx.pt.pause is None and st["queue"]:
-        _open(tx, st["queue"].pop(0))
-    elif tx.pt.campaign_id == "witches_spoon" and tx.pt.pause is None:
+    if tx.pt.pause is not None:
+        return
+    if st["queue"]:
+        return _next(tx)
+    _write(tx, st.pop("later", []))
+    if tx.pt.campaign_id == "witches_spoon":
         outcome = tx.pt.world.get("spoon", {}).pop("ending", None)
         if outcome:
             tx.pt.outcome = outcome

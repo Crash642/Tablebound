@@ -46,6 +46,7 @@ from pydantic import Field
 
 from app.game.catalog import FLAG_OPS, Condition, DialogueDef, EventDef, GroupDef, QuestDef, WorldObjectDef
 from app.game.engine import Cmd
+from app.game.narrative import keep, report
 from app.game.state import Character, EngineReject
 from app.game.world_ops import is_gm, living_heroes, require_gm, require_turn, safe_apply, wstate
 
@@ -122,8 +123,9 @@ def activate(tx: "Tx", qid: str, source: Character | None, origin: str) -> bool:
             return False
     q = {"status": "active", "progress": 0, "count": d.objective.count, "objective": d.objective.type,
          "secret": secret, "hero": hero, "optional": d.optional, "rewarded": False}
+    keep(tx, "quest", qid, None)
     tx.pt.quests[qid] = q
-    tx.log("quest_started", audience(q), quest=qid, name=d.name, origin=origin)
+    report(tx, "quest_started", audience(q), quest=qid, name=d.name, origin=origin)
     tx.emit("quest_updated", quest=qid, status="active", hero=hero)
     _check_state_objective(tx, qid, d)
     if d.objective.type == "real_world" and tx.pt.quests[qid]["status"] == "active":
@@ -168,7 +170,7 @@ def progress(tx: "Tx", qid: str, key: str, hero: str | None, fill: bool = False)
         return False
     seen.append(key)
     q["progress"] = q["count"] if fill else q["progress"] + 1
-    tx.log("quest_progress", audience(q), quest=qid, progress=q["progress"], count=q["count"])
+    report(tx, "quest_progress", audience(q), quest=qid, progress=q["progress"], count=q["count"])
     if q["progress"] >= q["count"]:
         _complete(tx, qid, hero)
     return True
@@ -189,8 +191,9 @@ def _receiver(tx: "Tx", q: dict[str, Any], hero: str | None) -> Character | None
 def _complete(tx: "Tx", qid: str, hero: str | None) -> None:
     q = tx.pt.quests[qid]
     d = _def(tx, qid)
+    keep(tx, "quest", qid, dict(q))
     q["status"] = "done"
-    tx.log("quest_done", audience(q), quest=qid)
+    report(tx, "quest_done", audience(q), quest=qid)
     # D02: the rewards/consequences of a secret motive are logged privately; the table only sees neutral effects
     with tx.private(q.get("hero") if q.get("secret") else None):
         if d is not None and d.rewards and not q["rewarded"]:
@@ -206,7 +209,7 @@ def _complete(tx: "Tx", qid: str, hero: str | None) -> None:
             if paid:
                 q["rewarded"] = True
                 # S4: how many things were given (their names are in the receiving hero's own journal, like any gain)
-                tx.log("quest_rewarded", audience(q), quest=qid, hero=rcv.id if rcv else None,
+                report(tx, "quest_rewarded", audience(q), quest=qid, hero=rcv.id if rcv else None,
                        given=sum(op.count for op in paid if op.op == "give_item"))
         tx.emit("quest_updated", quest=qid, status="done", hero=q.get("hero"))
 
