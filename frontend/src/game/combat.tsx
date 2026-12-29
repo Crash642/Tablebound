@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { errorText, useT } from '../i18n';
 import { mediaObjectUrl } from './api';
-import { IconSvg } from './Icon';
+import { HeroPicture, IconSvg } from './Icon';
 import { charGlyph } from './icons';
 import { charName, Statuses, type NameOf } from './panels';
 import type { CharAction, CharView, GameView } from './types';
@@ -67,7 +67,7 @@ export function holdPick(view: GameView, heroId: string, lastTarget: string | nu
 }
 
 /** The enemy's attached picture (an uploaded file or a pack id the server confirmed), else its family's glyph. */
-function Portrait({ icon, glyph }: { icon: string | null | undefined; glyph: ReturnType<typeof charGlyph> }) {
+function Portrait({ icon, glyph, look }: { icon: string | null | undefined; glyph: ReturnType<typeof charGlyph>; look?: string | null }) {
   const [src, setSrc] = useState<{ id: string; url: string | null } | null>(null);
   useEffect(() => {
     if (!icon) return;
@@ -77,7 +77,8 @@ function Portrait({ icon, glyph }: { icon: string | null | undefined; glyph: Ret
   }, [icon]);
   const url = icon && src?.id === icon ? src.url : null;
   if (url) return <img src={url} alt="" data-testid="combat-card-img" />;
-  return glyph ? <IconSvg name={glyph} size={40} bg="#5b231c" /> : null;
+  const own = glyph ? <IconSvg name={glyph} size={40} bg="#5b231c" /> : null;
+  return <HeroPicture look={look} face>{own}</HeroPicture>;
 }
 
 export function CombatCards({ view, heroId, myTurn, sel, setSel, nameOf }: {
@@ -134,7 +135,7 @@ export function CombatCards({ view, heroId, myTurn, sel, setSel, nameOf }: {
               <button type="button" className={`cb-card${isSel ? ' sel' : ''}${turn ? ' turn' : ''}`} aria-pressed={isSel}
                 onClick={() => setSel(isSel ? null : { x: e.pos.x!, y: e.pos.y! })}
                 data-testid={`combat-card-${e.id}`} data-selected={isSel ? '1' : '0'} data-turn={turn ? '1' : '0'} data-attack={state}>
-                <span className="cb-pic" aria-hidden="true"><Portrait icon={view.names?.[e.ref]?.icon} glyph={glyph} /></span>
+                <span className="cb-pic" aria-hidden="true"><Portrait icon={view.names?.[e.ref]?.icon} glyph={glyph} look={e.look} /></span>
                 {turn && <span className="cb-turn">{t('combat.acting')}</span>}
                 {isSel && <span className="cb-target">{t('combat.target')}</span>}
                 <span className="cb-name">{charName(view, e.id)}</span>

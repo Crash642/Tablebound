@@ -14,7 +14,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useBack } from '../app/router';
 import { useT } from '../i18n';
 import { Board, cellAt } from './Board';
-import { IconSvg } from './Icon';
+import { heroUrl } from './heroLook';
+import { HeroToken, IconSvg } from './Icon';
 import { charGlyph, heroColor, objectIcon, type IconName } from './icons';
 import { useDefs } from './names';
 import { LostPhones } from './LostPhones';
@@ -467,6 +468,7 @@ function CharAvatar({ view, c }: { view: GameView; c: CharView }) {
   const kind = c.side === 'hero' ? 'hero' : c.side;
   const icon: IconName | null = charGlyph(c);
   const idx = view.heroes.findIndex((h) => h.id === c.id);
+  if (kind === 'hero' && idx >= 0 && heroUrl(c.look, true)) return <span className="gm-avatar hero" aria-hidden="true"><HeroToken index={idx} classId={c.class_id} look={c.look} size={36} /></span>;
   const bg = kind === 'hero' && idx >= 0 ? heroColor(idx) : AVATAR_BG[kind];
   return (
     <span className={`gm-avatar ${kind}`} style={kind === 'hero' ? { background: bg } : undefined} aria-hidden="true">

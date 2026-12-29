@@ -126,6 +126,7 @@
 .gm-item-text small { font-size: 11px; color: var(--gm-muted); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gm-arrow { font-size: 17px; color: #9ab7bb; }
 .gm-avatar { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none; background: #34596b; color: #d6eff0; font-weight: 700; }
+.gm-avatar.hero { background: none; }
 .gm-avatar.enemy { background: #684447; color: #f7d6c6; }
 .gm-avatar.npc { background: #515e45; color: #e9e6bc; }
 .gm-avatar.obj { background: #514938; color: #f0d7a3; }
@@ -314,6 +315,14 @@ button.big { min-height: 48px; font-size: 17px; width: 100%; }
 .hero-card-title .fit-chip { margin-top: 4px; max-width: 100%; white-space: normal; overflow-wrap: break-word; line-height: 1.35; }
 .hero-glyph { flex: 0 0 auto; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
   background: #1d2633; border: 1px solid rgba(208, 166, 64, 0.45); color: #f3e2b3; font-size: 22px; font-weight: 700; }
+/* B5.2: the painted heroes: the whole figure in its card, the face where the place is small */
+.hero-glyph.is-face { overflow: hidden; background: #3b4a56; }
+.hero-glyph.is-face img { width: 100%; height: 100%; object-fit: cover; }
+.hero-figure { flex: 0 0 auto; display: grid; place-items: end center; width: 92px; height: 112px; border-radius: 9px; overflow: hidden;
+  background: radial-gradient(ellipse 42% 9% at 50% 93%, rgba(0, 0, 0, .55), transparent 100%), linear-gradient(#3c4a49, #27322f); }
+.hero-figure img { width: 88px; height: 104px; object-fit: contain; object-position: 50% 100%; margin-bottom: 4px; }
+.hero-card.picked .hero-figure { width: 128px; height: 156px; }
+.hero-card.picked .hero-figure img { width: 122px; height: 146px; }
 .hero-role { color: var(--fg, #e8edf3); }
 .hero-card-actions { justify-content: space-between; align-items: center; margin-top: auto; padding-top: 4px; }
 .hero-card-actions button.link { background: none; border: 0; padding: 4px 0; color: var(--accent, #9cc7ff); text-decoration: underline; cursor: pointer; }

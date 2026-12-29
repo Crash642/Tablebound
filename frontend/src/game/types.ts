@@ -22,6 +22,8 @@ export interface CharView {
   name: string;
   ref: string;
   class_id?: string | null;
+  /** B5.2: a hero's public key of its picture (the ready-made hero it was made from), null when nothing is known */
+  look?: string | null;
   hp: number;
   max_hp: number;
   alive: boolean;

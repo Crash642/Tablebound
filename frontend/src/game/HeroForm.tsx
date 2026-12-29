@@ -8,7 +8,8 @@
  * Ranges/budget come from the pinned ruleset in the lobby view; the server validates again, its refusal is shown.
  */
 import { useState } from 'react';
-import { IconSvg } from './Icon';
+import { heroUrl } from './heroLook';
+import { HeroPicture, IconSvg } from './Icon';
 import { charGlyph } from './icons';
 import { describeError } from '../app/ui';
 import { useT } from '../i18n';
@@ -111,7 +112,7 @@ export function HeroForm({ lb, seat, takenClasses, onSubmit, testPrefix }: {
                 return (
                   <label key={c.id} className={`class-card${cls === c.id ? ' on' : ''}${full2 ? ' off' : ''}`} title={full2 ? t('hero.class_taken', full2) : undefined}>
                     <input type="radio" name={`${testPrefix}-class`} value={c.id} checked={cls === c.id} disabled={!!full2} onChange={() => setCls(c.id)} data-testid={`${testPrefix}-class-${c.id}`} />
-                    <ClassGlyph id={c.id} />
+                    <ClassGlyph id={c.id} look={onlyOf(lb.templates, c.id)} />
                     <span><strong>{c.name}</strong><span className="small muted">{roleOf(t, c)}</span>
                       {full2 && <span className="small danger-text">{t('hero.class_taken', full2)}</span>}</span>
                   </label>
@@ -158,6 +159,12 @@ export function HeroForm({ lb, seat, takenClasses, onSubmit, testPrefix }: {
 
 type T = ReturnType<typeof useT>;
 
+/** The same rule as on the server (views.hero_look): a hero made by hand looks like the only ready-made one of its class. */
+const onlyOf = (list: readonly LobbyTemplate[], cls: string): string | undefined => {
+  const same = list.filter((x) => x.class_id === cls);
+  return same.length === 1 ? same[0].id : undefined;
+};
+
 /** The class's role line: the built-in classes have a localized one; a class from the Workshop shows its own text. */
 function roleOf(t: T, c: LobbyClass | undefined): string {
   if (!c) return '';
@@ -166,8 +173,10 @@ function roleOf(t: T, c: LobbyClass | undefined): string {
   return v !== key ? v : (c.flavor ?? '');
 }
 
-function ClassGlyph({ id }: { id: string }) {
+/** The class as its pictogram; in a campaign with painted heroes the only ready-made hero of the class shows its face. */
+function ClassGlyph({ id, look }: { id: string; look?: string }) {
   const g = charGlyph({ side: 'hero', ref: '', class_id: id });
+  if (heroUrl(look, true)) return <span className="hero-glyph is-face" aria-hidden="true"><HeroPicture look={look} face>{g && <IconSvg name={g} size={30} cc="#f3e2b3" bg="#1d2633" />}</HeroPicture></span>;
   return <span className="hero-glyph" aria-hidden="true">{g ? <IconSvg name={g} size={30} cc="#f3e2b3" bg="#1d2633" /> : '?'}</span>;
 }
 
@@ -182,7 +191,7 @@ function HeroCard({ tpl, cls, taken, onPick, open, testId }: {
   const body = (
     <>
       <span className="hero-card-head">
-        <ClassGlyph id={tpl.class_id} />
+        {heroUrl(tpl.id) ? <span className="hero-figure"><HeroPicture look={tpl.id}><ClassGlyph id={tpl.class_id} /></HeroPicture></span> : <ClassGlyph id={tpl.class_id} />}
         {/* 0.3.2 (owner's remark 5): the badge has its own line under the class, never laid over the name */}
         <span className="grow hero-card-title"><strong>{tpl.name}</strong><span className="small muted">{cls?.name ?? ''}</span>
           {tpl.fit && <span className={`fit-chip fit-${tpl.fit}`} data-testid="hero-fit">{t(`lobby.fit.${tpl.fit}`)}</span>}

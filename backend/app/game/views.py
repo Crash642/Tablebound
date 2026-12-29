@@ -88,11 +88,25 @@ def _char_public(ch: Character) -> dict[str, Any]:
                 "by_pc": ch.controller == "pc"} if ch.side == "hero" else {})}
 
 
+def hero_look(ctx: "EngineContext", ch: Character) -> str | None:
+    """Which ready-made hero this one looks like: the id of the template the seat took (everybody at the table saw that
+    choice). A hero made by hand looks like the only template of the campaign with the same class; with none or several
+    of them nothing is guessed — the screen shows its own substitute."""
+    if ch.template_id:
+        return ch.template_id
+    defs = ctx.catalog.defs
+    ids = ctx.version.campaign.party.hero_templates or sorted(k for k, d in defs.items() if d.kind == "hero_template")
+    same = [k for k in ids if getattr(defs.get(k), "class_id", None) == ch.class_id]
+    return same[0] if ch.class_id and len(same) == 1 else None
+
+
 def _hero_public(pt: Playthrough, ctx: "EngineContext", hero_id: str) -> dict[str, Any]:
     """A hero card plus ``revive`` (audit F07): {available, possible, reason, attempts_left} from the engine's one
-    rule (``engine.revive_status``) — the UI offers a revive only when the server says it can happen."""
+    rule (``engine.revive_status``) — the UI offers a revive only when the server says it can happen — and ``look``,
+    the public key of its picture."""
     from app.game.engine import revive_status
-    return {**_char_public(pt.characters[hero_id]), "revive": revive_status(pt, ctx, hero_id)}
+    ch = pt.characters[hero_id]
+    return {**_char_public(ch), "look": hero_look(ctx, ch), "revive": revive_status(pt, ctx, hero_id)}
 
 
 def _obj_public(ctx: "EngineContext", o: ObjectState) -> dict[str, Any]:

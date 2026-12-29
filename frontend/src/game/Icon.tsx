@@ -2,8 +2,10 @@
  * Icon of a definition: the media asset named by `view.names[ref].icon` when the local media pack has it,
  * otherwise the game's own pictogram of its kind, otherwise a letter. Never a path or URL from content — only a media id.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { mediaObjectUrl } from './api';
+import { markOf, markPoints } from './heroDraw';
+import { heroUrl } from './heroLook';
 import { ICONS, charGlyph, heroColor, itemIcon, type IconDef, type IconName } from './icons';
 import type { DefInfo } from './names';
 
@@ -20,9 +22,36 @@ export function IconSvg({ name, size = 24, cc = '#fff', bg = '#000', tint, class
   );
 }
 
-/** A hero as on every map: the hero's own colour and the class silhouette. */
-export function HeroToken({ index, classId, size = 40 }: { index: number; classId?: string | null; size?: number }) {
-  const color = heroColor(index);
+/** The player's small mark as on the board: a shape and a colour. */
+export function OwnerMark({ index, size = 14 }: { index: number; size?: number }) {
+  return (
+    <svg className="owner-mark" viewBox="-1.6 -1.6 3.2 3.2" width={size} height={size} aria-hidden="true" data-mark={markOf(index)}>
+      <polygon points={markPoints(markOf(index)).map(([x, y]) => `${x.toFixed(3)},${y.toFixed(3)}`).join(' ')} fill={heroColor(index)}
+        stroke="#fff6df" strokeWidth={0.34} strokeLinejoin="round" paintOrder="stroke" />
+    </svg>
+  );
+}
+
+/** B5.2: a painted hero of the campaign, the whole figure or the face; what did not come gives its place to `children`. */
+export function HeroPicture({ look, face = false, className, children = null }: { look: string | null | undefined; face?: boolean; className?: string; children?: ReactNode }) {
+  const url = heroUrl(look, face);
+  const [lost, setLost] = useState<string | null>(null);
+  if (!url || lost === url) return <>{children}</>;
+  return <img className={className} src={url} alt="" aria-hidden="true" draggable={false} data-testid="hero-picture" data-look={look} onError={() => setLost(url)} />;
+}
+
+/** A hero as on every map: its face with the owner's mark, or the hero's own colour and the class silhouette. */
+export function HeroToken({ index, classId, look, size = 40 }: { index: number; classId?: string | null; look?: string | null; size?: number }) {
+  const color = heroColor(index), face = heroUrl(look, true);
+  const [lost, setLost] = useState<string | null>(null);
+  if (face && lost !== face) {
+    return (
+      <span className="hero-token is-face" style={{ width: size, height: size }} data-testid="hero-token" data-color={color} data-look={look}>
+        <img src={face} alt="" aria-hidden="true" draggable={false} onError={() => setLost(face)} />
+        <OwnerMark index={index} size={Math.max(11, Math.round(size * 0.36))} />
+      </span>
+    );
+  }
   const glyph = charGlyph({ side: 'hero', ref: '', class_id: classId });
   return (
     <span className="hero-token" style={{ width: size, height: size, background: color }} data-testid="hero-token" data-color={color}>

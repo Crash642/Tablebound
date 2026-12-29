@@ -12,6 +12,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { BoardFx } from './BoardFx';
 import { useT } from '../i18n';
 import { mediaObjectUrl } from './api';
+import { drawHero } from './heroDraw';
+import { heroLook, heroSpan, looksVersion, subscribeLooks } from './heroLook';
 import { charGlyph, drawIcon, heroColor, objectIcon } from './icons';
 import { terrainImage } from './mapArt';
 import type { Covers, Rect, SceneHost } from './scene/host';
@@ -253,6 +255,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
 
   // ---- draw
   const covers = useSyncExternalStore(scene?.subscribe ?? noSubscribe, scene?.covers ?? noCovers);
+  const looks = useSyncExternalStore(subscribeLooks, looksVersion);     // a hero's picture came (or did not)
   const under = useRef<unknown>(null);
   const sheets = useRef<{ list: HTMLCanvasElement[]; cols: number; map: Rect } | null>(null);
   useEffect(() => {
@@ -392,6 +395,22 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     for (const ch of chars) {
       if (ch.pos.x == null || ch.pos.y == null) continue;
       const cx = ch.pos.x * CELL + CELL / 2, cy = ch.pos.y * CELL + CELL / 2;
+      const look = ch.side === 'hero' ? heroLook(ch, view.scene?.map) : null;
+      if (look && look.state !== 'none') {
+        g.save();
+        g.globalAlpha = ch.hidden ? 0.5 : 1;
+        drawHero(g, {
+          x: cx, y: cy, cell: CELL, px: g.getTransform().a, look, span: heroSpan(view.scene?.map), index: view.heroes.findIndex((h) => h.id === ch.id),
+          hp: ch.hp, max: ch.max_hp, alive: ch.alive, own: ch.id === meId && !publicMode, glyph: charGlyph(ch),
+        });
+        g.restore();
+        if (ch.id === activeId && !publicMode) {
+          g.strokeStyle = COLORS.sel;
+          g.lineWidth = 3;
+          g.strokeRect(ch.pos.x * CELL + 2, ch.pos.y * CELL + 2, CELL - 4, CELL - 4);
+        }
+        continue;
+      }
       const col = !ch.alive ? COLORS.dead : ch.side === 'hero' ? heroColor(view.heroes.findIndex((h) => h.id === ch.id)) : COLORS[ch.side];
       // playtest: the fallen lie there small and faded with a skull — never mistaken for someone still standing
       const k = ch.alive ? 1 : 0.68;
@@ -596,7 +615,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     const w = Math.max(1, Math.round(cols * side));
     scene.surface(view.scene!.id, { w, h: Math.max(1, Math.round((rows * w) / cols)), cell: w / cols, px: (dpr * w) / (cols * (publicMode ? cell : CELL * dpr)), cols, rows });
     scene.redraw();
-  }, [size, view, view2, grid, cols, rows, img, sprites, legalSet, explored, publicMode, hideHeroes, gridHidden, gmFog, names, activeId, meId, lit, contrast, selected, cursor, scene, covers]);
+  }, [size, view, view2, grid, cols, rows, img, sprites, legalSet, explored, publicMode, hideHeroes, gridHidden, gmFog, names, activeId, meId, lit, contrast, selected, cursor, scene, covers, looks]);
 
   // B4: the whole board of one frame, from the map up to the marks; the projector's correction takes this finished picture
   useEffect(() => scene?.mount(() => {
@@ -735,7 +754,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
   return (
     <div ref={wrap} className={`board ${className ?? ''}`} data-testid={testId} data-cols={cols} data-rows={rows}
       data-z={view2.z} data-ox={view2.x} data-oy={view2.y} data-grid-contrast={contrast} data-public={publicMode ? '1' : undefined}
-      data-heroes-drawn={hideHeroes ? '0' : '1'} data-whole={whole ? '1' : '0'} data-grid-hidden={gridHidden ? '1' : '0'}>
+      data-heroes-drawn={hideHeroes ? '0' : '1'} data-looks={view.heroes.map((h) => `${h.id}=${heroLook(h, view.scene?.map).state}`).join(' ')} data-whole={whole ? '1' : '0'} data-grid-hidden={gridHidden ? '1' : '0'}>
       <canvas
         ref={canvas}
         style={{ width: size.w, height: size.h, touchAction: 'none', display: 'block' }}

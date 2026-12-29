@@ -1,0 +1,82 @@
+{
+ "sp.hero.cossack": {
+  "file": "cossack",
+  "w": 403,
+  "h": 638,
+  "source": "f48922db798e3c",
+  "mended": false,
+  "sha256": "d3b14e78fe0f2962"
+ },
+ "sp.hero.shield": {
+  "file": "shield",
+  "w": 582,
+  "h": 638,
+  "source": "4e3c619e9acbdf",
+  "mended": false,
+  "sha256": "799b222c93a99aba"
+ },
+ "sp.hero.vityaz": {
+  "file": "vityaz",
+  "w": 499,
+  "h": 638,
+  "source": "042f7464d9f94e",
+  "mended": false,
+  "sha256": "da8a707a54ac9ab5"
+ },
+ "sp.hero.rubaka": {
+  "file": "rubaka",
+  "w": 638,
+  "h": 601,
+  "source": "af6dbf7dedaac6",
+  "mended": false,
+  "sha256": "2e33b19aaafbf5f2"
+ },
+ "sp.hero.lovchiy": {
+  "file": "lovchiy",
+  "w": 520,
+  "h": 638,
+  "source": "7df4a7f6347434",
+  "mended": true,
+  "sha256": "dd9b684646a6ea1e"
+ },
+ "sp.hero.chumak": {
+  "file": "chumak",
+  "w": 347,
+  "h": 638,
+  "source": "c71543446d3289",
+  "mended": false,
+  "sha256": "147b440cb2e43dd4"
+ },
+ "sp.hero.volhv": {
+  "file": "volhv",
+  "w": 587,
+  "h": 638,
+  "source": "de83d16b46eeb6",
+  "mended": false,
+  "sha256": "46cae302934f1546"
+ },
+ "sp.hero.znahar": {
+  "file": "znahar",
+  "w": 438,
+  "h": 637,
+  "source": "8886fc92c4fa2a",
+  "mended": false,
+  "sha256": "8a414f9e04b81156"
+ },
+ "sp.hero.kobzar": {
+  "file": "kobzar",
+  "w": 401,
+  "h": 638,
+  "source": "3879831188ba97",
+  "mended": false,
+  "sha256": "e9fe12cf2ec76c16"
+ },
+ "sp.hero.plastun": {
+  "file": "plastun",
+  "w": 602,
+  "h": 599,
+  "source": "0892d7a864d200",
+  "mended": true,
+  "sha256": "4a5d9432135a5e3b"
+ }
+}
