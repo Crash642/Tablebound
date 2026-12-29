@@ -105,22 +105,26 @@ function way(){
   g.fillStyle='rgba(9,17,44,.3)';g.fillRect(0,0,208,120)
   const m=g.createLinearGradient(0,0,208,0);for(let [z,a] of [[16,0],[30,1],[178,1],[194,0]])m.addColorStop(z/208,'rgba(0,0,0,'+a+')')
   g.globalCompositeOperation='destination-in';g.fillStyle=m;g.fillRect(0,0,208,120);g.globalCompositeOperation='source-over'
-  for(let x of [424,590]){let q=x-X;g.save();g.beginPath();g.ellipse(q,32,9.6,8.6,0,PI,0);g.lineTo(q+9,111);g.lineTo(q-9,111);g.closePath();g.clip();g.drawImage(im,557,1020,21,92,q-10.5,20,21,92);g.restore()}
  }
  c.drawImage(way9,404,1000)}
+let post9=null
+// What the gate of the yard hangs on: the painted post of that very wattle at either hinge, its foot on the line the boards
+// stand on, and the painted rail from each post on to the wattle.
+function posts(){
+ if(!post9){
+  const cut=(w,h,f)=>{const b=document.createElement('canvas');b.width=w;b.height=h;f(b.getContext('2d'));return b},im=images.courtBlue
+  const post=cut(42,184,g=>{g.scale(2,2);g.beginPath();g.ellipse(10.5,12,9.6,8.6,0,PI,0);g.lineTo(19.5,86);g.quadraticCurveTo(10.5,92,1.5,86);g.closePath();g.clip();g.drawImage(im,557,1020,21,92,0,0,21,92)})
+  const rail=cut(108,18,g=>{g.scale(2,2);g.beginPath();g.roundRect(0,0,54,9,3);g.clip();g.rotate(-.175);g.drawImage(im,-229.5,-1041.4,1568,1120)})
+  const dark=b=>cut(b.width,b.height,g=>{g.drawImage(b,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#060a16';g.fillRect(0,0,b.width,b.height)})
+  post9={post,rail,post_:dark(post),rail_:dark(rail)}}
+ const at=(k,x,y,r,w,h,z)=>{c.save();c.translate(x,y);c.rotate(r);c.drawImage(post9[k],-w*z,-h,w,h);c.restore()}
+ for(let [x,y,r,w] of [[421,1010,2.62,66],[421,1032,2.62,66],[595,1008,.52,64],[595,1030,.52,64]]){alpha(.5,()=>at('rail_',x+6,y+13,r,w,10,0));at('rail',x,y+4,r,w,10,0)}
+ for(let x of [426,588]){glow(x+3,1047,23,'#050914',.8,9);alpha(.5,()=>at('post_',x+7,1056,.0,20,86,.5));at('post',x,1049,0,20,86,.5)}}
 """
 
 
-# The same for the yard of the wedding, in its own light; shut, the boards are the picture itself (`obj`).
-BOARDS = """ const boards=v=>{
- const im=B.gate,sh=shadow('gate'),w=237,h=w*im.height/im.width*.34,z=h*.21,th=1.14*v,dx=(o.light?lerp(-.23,.22,dusk):0)*w,ca=cos(-.12),sa=sin(-.12)
- // `d`: -1 = the left board, 1 = the right one; `lift`, `skew`, `flat`: the shadow lies on the ground, the board stands
- const half=(pic,d,lift,skew,flat,top)=>{c.save();c.translate(462,936+lift);c.rotate(-.12);c.translate(d<0?.5:w+.5,0);c.transform(cos(th),d*sin(th),skew,flat,0,0);c.drawImage(pic,d<0?0:im.width/2,0,im.width/2,im.height,d<0?0:-w/2,top,w/2,h);c.restore()}
- alpha(1-v,()=>haze(465+119*ca,936+119*sa+z,w*.77,h*.56,'#190e19dc'))
- for(let d of [-1,1])alpha(.9*v,()=>{let f=(d<0?0:w)-d*w*.25*cos(th),g=-w*.25*sin(th);haze(462+f*ca-g*sa,936+f*sa+g*ca+z+h*.2,w*.3,h*.5,'#190e19b8')})
- for(let d of [-1,1])alpha(o.light?.54:.32,()=>half(sh,d,z,-dx/(h*.65),.57,-h*.89))
- for(let d of [-1,1]){half(im,d,0,0,1,-h/2);alpha(.3*sin(th),()=>half(sh,d,0,0,1,-h/2))}}
-"""
+# The gates of the wedding, the same text as in the hand-over's sunset (`fair.mjs`): a pair of boards between two posts each.
+CUTS, BOARDS = Path(__file__).with_name('fair_gates.js').read_text('utf8').split('//---- every frame\n')
 
 
 def hill(s: str) -> str:
@@ -306,7 +310,7 @@ def build(src: Path):
     t.sub("let op=n==1?win(.111,.53,.129):is(3,3)", "let op=N&&!busy(1,3,4)?0:n==1?s(.0314,.1945)*(1-s(.4642,.6147)):is(3,3)")
     # (`n==1`: 100 to 620 ms, shut from 1480 to 1960 ms of his running in; whoever goes out with the sabre shuts it behind him)
     t.sub("is(3,3)?s(.42,.74):n==4", "is(3,3)?s(.36,.58)*(1-s(.86,.985)):n==4")
-    t.sub(" pose(gx-72,gy+49,()=>{cast('gate',81,11,153,59,0,.66);img('gate',73,0,149,57)},-1.42*op)", " if(N?.gate>op)op=N.gate\n gates('gate',gx+1,gy+49,149,57,op)")
+    t.sub(" pose(gx-72,gy+49,()=>{cast('gate',81,11,153,59,0,.66);img('gate',73,0,149,57)},-1.42*op)", " if(N?.gate>op)op=N.gate\n gates('gate',gx+1,gy+49,149,57,op)\n posts()")
     t.sub(" img(scene+(modern?'Blue':'Ref'),784,560,W,H)\n", " img(scene+(modern?'Blue':'Ref'),784,560,W,H)\n if(modern&&scene=='court')way()\n")
     # who comes in at the gate comes from outside: from the edge of the map, when the boards have cleared the way
     t.sub("route(['gate',[525,842],'fed1'],u)", "route([[506,1130],[506,980],[506,862],'fed1'],u)").sub("let u=n==1?s(.149,.69)", "let u=n==1?s(0,.69)").sub("(n!=1||p>.155)", "(n!=1||p>.01)")
@@ -395,13 +399,19 @@ def build(src: Path):
     t.sub(" obj('Lshop',869,710,162,.057)\n", " tag='ser3';man('curled',616,842,73,.1)\n obj('Lshop',869,710,162,.057)\n")
     t.sub("a=o.env?t:0", "a=o.env?(o.T??t):0").sub("landed=k==='sunset'||go||e.dog", "landed=k==='sunset'||go||e.dog||e.down").sub("||['greet','ost','call'].includes(k)", "")
     t.sub("if((jump||go)&&!o.heroes)", "if(0)")
+    # B5.2: one Fedor all through the wedding, in his cap and his boots: on the barrel, in the leap, on the ground, on the way to
+    # the table and at it. The two who cross the yard keep the side they walk to and never turn over in the middle of it
+    t.sub("man(d===1?'LlooseFed':jump", "man(d===1?'calm':jump").sub("man('guestBlue',540,762,120,-.08)", "man('guestBlue',540,762,120,-.08,0,0,-1)")
+    # and the one with the brushwood stops short of the gate, not on it
+    t.sub("man('helper',483,924,113,.08)", "man('helper',512,838,113,.08)")
+    t.sub("man('guestRed',384,826,122,.12)", "man('guestRed',384,826,122,.12,0,0,-1)")
     # the gate of the yard: two boards, each on its own hinge. The lad steps out of the way of his board, takes hold of it when
     # it has come round, and goes back to his place behind it; a gate left in the middle of its swing falls shut (`swing`)
     t.sub(" let swing=go?win(.17,.62,1.86):kn?.03*bump(1.59,.16):0\n let ga=-.12-.96*swing\n obj('gate',462+119*cos(ga),936+119*sin(ga),237,ga)\n",
-          " let swing=max(go?u(.17,.68)*(1-u(1.5,2.2)):kn?.03*bump(1.59,.16):0,+o.swing||0),held=go?u(0,.4)*(1-u(1.75,2.4)):0\n"
-          " if(swing<=0)obj('gate',462+119*cos(-.12),936+119*sin(-.12),237,-.12);else boards(swing)\n m.swing=swing\n")
-    t.sub("man('holdDoor',478,854,118,.08+swing*.19)", "man('holdDoor',478-20*held,854-4*held,118,.08-.02*held,0,.5*sin(PI*held),go&&t>.36&&t<2.36?-1:1)")
-    t.sub(" const lamps=", BOARDS + " const lamps=")
+          " let swing=max(go?u(.17,.68)*(1-u(1.5,2.2)):kn?.03*bump(1.59,.16):0,+o.swing||0)\n"
+          " if(!post)alpha(1-dusk,()=>keeper(swing))\n gates(swing)\n m.swing=swing\n").sub(" obj('gate',972,932,217,.06)\n", "")
+    t.sub(" man('holdDoor',478,854,118,.08+swing*.19)\n", "")
+    t.sub(" function shadow(k){\n", CUTS + " function shadow(k){\n").sub(" const lamps=", BOARDS + " const lamps=")
     # the greeting ends where the list of the game has the dog: under the bench again, unless it already names his second place
     t.sub(" let arc=sin(PI*dest),dogX=840+224*dest-93*arc,dogY=747+93*dest+46*arc\n",
           " let arc=sin(PI*dest),dogX=840+224*dest-93*arc,dogY=747+93*dest+46*arc\n"

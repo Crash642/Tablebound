@@ -209,9 +209,21 @@ function way(){
   g.fillStyle='rgba(9,17,44,.3)';g.fillRect(0,0,208,120)
   const m=g.createLinearGradient(0,0,208,0);for(let [z,a] of [[16,0],[30,1],[178,1],[194,0]])m.addColorStop(z/208,'rgba(0,0,0,'+a+')')
   g.globalCompositeOperation='destination-in';g.fillStyle=m;g.fillRect(0,0,208,120);g.globalCompositeOperation='source-over'
-  for(let x of [424,590]){let q=x-X;g.save();g.beginPath();g.ellipse(q,32,9.6,8.6,0,PI,0);g.lineTo(q+9,111);g.lineTo(q-9,111);g.closePath();g.clip();g.drawImage(im,557,1020,21,92,q-10.5,20,21,92);g.restore()}
  }
  c.drawImage(way9,404,1000)}
+let post9=null
+// What the gate of the yard hangs on: the painted post of that very wattle at either hinge, its foot on the line the boards
+// stand on, and the painted rail from each post on to the wattle.
+function posts(){
+ if(!post9){
+  const cut=(w,h,f)=>{const b=document.createElement('canvas');b.width=w;b.height=h;f(b.getContext('2d'));return b},im=images.courtBlue
+  const post=cut(42,184,g=>{g.scale(2,2);g.beginPath();g.ellipse(10.5,12,9.6,8.6,0,PI,0);g.lineTo(19.5,86);g.quadraticCurveTo(10.5,92,1.5,86);g.closePath();g.clip();g.drawImage(im,557,1020,21,92,0,0,21,92)})
+  const rail=cut(108,18,g=>{g.scale(2,2);g.beginPath();g.roundRect(0,0,54,9,3);g.clip();g.rotate(-.175);g.drawImage(im,-229.5,-1041.4,1568,1120)})
+  const dark=b=>cut(b.width,b.height,g=>{g.drawImage(b,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#060a16';g.fillRect(0,0,b.width,b.height)})
+  post9={post,rail,post_:dark(post),rail_:dark(rail)}}
+ const at=(k,x,y,r,w,h,z)=>{c.save();c.translate(x,y);c.rotate(r);c.drawImage(post9[k],-w*z,-h,w,h);c.restore()}
+ for(let [x,y,r,w] of [[421,1010,2.62,66],[421,1032,2.62,66],[595,1008,.52,64],[595,1030,.52,64]]){alpha(.5,()=>at('rail_',x+6,y+13,r,w,10,0));at('rail',x,y+4,r,w,10,0)}
+ for(let x of [426,588]){glow(x+3,1047,23,'#050914',.8,9);alpha(.5,()=>at('post_',x+7,1056,.0,20,86,.5));at('post',x,1049,0,20,86,.5)}}
 function atmosphere(k,x,y,w,a){
  const warm=['clay','rail','collar','moon','oneBoot','steps','admit','admitDawn','bond','fiend','stare','shout','clawLoop','anger','throw','bite','wrist','oneBoot','stopped','offer','lanterns','yavScene','farewell']
  alpha(a,()=>{
@@ -1154,6 +1166,7 @@ function courtField(){
  let op=N&&!busy(1,3,4)?0:n==1?s(.0314,.1945)*(1-s(.4642,.6147)):is(3,3)?s(.36,.58)*(1-s(.86,.985)):n==4?win(.192,.438,.08):0
  if(N?.gate>op)op=N.gate
  gates('gate',gx+1,gy+49,149,57,op)
+ posts()
  let yaw=N&&!busy(4)?(N.yav?1:0):n==4?s(.26,.41):n>4?1:0
  let after=n==6,hand=n==6&&v==0,far=n==6&&v==2
  let u=n==1?s(0,.69):n==2?s(.11,.83):after?s(far?.26:.16,hand?.93:.993):1

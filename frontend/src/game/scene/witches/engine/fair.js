@@ -7,6 +7,11 @@ function fair9(canvas,B){
  let day=dupe(B.noon),g=day.getContext('2d')
  g.filter='saturate(62%) brightness(99%)';g.drawImage(B.noon,0,0);g.filter='none'
  g.globalCompositeOperation='soft-light';g.fillStyle='#669ad1';g.fillRect(0,0,day.width,day.height)
+ // B5.2: what the gates of the wedding stand on. The post and the rail are cut out of this very painting; the post is set upright.
+ const cutting=(w,h,f)=>{let m=document.createElement('canvas');m.width=w;m.height=h;let g=m.getContext('2d');f(g);return m}
+ B={...B,post9:cutting(34,88,g=>{g.beginPath();g.moveTo(5.5,84);g.lineTo(5.5,33);g.quadraticCurveTo(-.5,27,-.5,14);g.ellipse(13.4,14.2,13.9,13.8,0,PI,0);g.quadraticCurveTo(27.8,24,28.6,34);g.lineTo(29.4,84);g.quadraticCurveTo(17,89,5.5,84);g.closePath();g.clip()
+  g.transform(1,0,-.278,1,17-353.2+.278*1044,-1030);g.drawImage(B.noon,0,0,1568,1120)}),
+  rail9:cutting(78,13,g=>{g.beginPath();g.roundRect(0,0,78,13,4);g.clip();g.drawImage(B.noon,-1122,-1055,1568,1120)})}
  function shadow(k){
  if(sil[k])return sil[k]
  let m=dupe(B[k]),g=m.getContext('2d');g.drawImage(B[k],0,0)
@@ -65,14 +70,36 @@ function fair9(canvas,B){
  },mirror,1)
  }
  let man=(key,x,y,s=119,ang=0,dz=0,step=0,z=1)=>{let who=tag;tag=null;if(who?o.who&&!o.who(who):o.taken?.(x,y))return;obj(key,x,y,s,ang,true,dz,step,z)},tag=null
- const boards=v=>{
- const im=B.gate,sh=shadow('gate'),w=237,h=w*im.height/im.width*.34,z=h*.21,th=1.14*v,dx=(o.light?lerp(-.23,.22,dusk):0)*w,ca=cos(-.12),sa=sin(-.12)
- // `d`: -1 = the left board, 1 = the right one; `lift`, `skew`, `flat`: the shadow lies on the ground, the board stands
- const half=(pic,d,lift,skew,flat,top)=>{c.save();c.translate(462,936+lift);c.rotate(-.12);c.translate(d<0?.5:w+.5,0);c.transform(cos(th),d*sin(th),skew,flat,0,0);c.drawImage(pic,d<0?0:im.width/2,0,im.width/2,im.height,d<0?0:-w/2,top,w/2,h);c.restore()}
- alpha(1-v,()=>haze(465+119*ca,936+119*sa+z,w*.77,h*.56,'#190e19dc'))
- for(let d of [-1,1])alpha(.9*v,()=>{let f=(d<0?0:w)-d*w*.25*cos(th),g=-w*.25*sin(th);haze(462+f*ca-g*sa,936+f*sa+g*ca+z+h*.2,w*.3,h*.5,'#190e19b8')})
- for(let d of [-1,1])alpha(o.light?.54:.32,()=>half(sh,d,z,-dx/(h*.65),.57,-h*.89))
- for(let d of [-1,1]){half(im,d,0,0,1,-h/2);alpha(.3*sin(th),()=>half(sh,d,0,0,1,-h/2))}}
+ const deep=.94                              // how much of a step to the north is seen from above
+ // a thing of wood: the day of the board, then its lamps; `f` draws one picture of it
+ const timber=(k,x,f)=>{f(B[k]);let n=o.light?x<769?1:-1:0,a=n?ease((N-.4)/.24):0;if(a)alpha(a,()=>f(lit(k,n)));if(!n&&N)alpha(.3*N,()=>f(shadow(k)))}
+ const skew=()=>o.light?lerp(-.23,.22,dusk):-.05
+ function pillar(x,y,h=92){const w=h*34/88
+  haze(x+2,y-1,w*.95,h*.13,'#140c18e6')
+  if(!o.noShadow)alpha(o.light?.5:.3,()=>{c.save();c.translate(x,y-2);c.transform(1,0,-skew()*1.6,.6,0,0);c.drawImage(shadow('post9'),-w/2,-h,w,h);c.restore()})
+  timber('post9',x,m=>c.drawImage(m,-w/2+x,y-h,w,h))}
+ function rail(x,y,X,Y,h=12){const l=Math.hypot(X-x,Y-y),r=Math.atan2(Y-y,X-x),n=max(1,Math.round(l/84))
+  if(!o.noShadow)alpha(.34,()=>move(x-4,y+15,r,()=>{for(let j=0;j<n;j++)c.drawImage(shadow('rail9'),j*l/n,-h*.3,l/n+.5,h*.7)}))
+  timber('rail9',x,m=>move(x,y,r,()=>{for(let j=0;j<n;j++)c.drawImage(m,j*l/n,-h/2,l/n+.5,h)}))}
+ // Two boards between two posts. `v`: 0 = shut, 1 = open into the yard. A board turns on the post it hangs on; its foot goes round
+ // on the ground, its height stays its height, and the edge of the wood is seen when it comes round.
+ function gatePair(x,y,r,W,v){
+  const im=B.gate,h=W*im.height/im.width*.34,w=W/2,th=1.24*v,X=x+W*cos(r),Y=y+W*sin(r),iw=im.width/2
+  const boards=[[x,y,r-th,0],[X,Y,PI+r+th,1]].map(([x,y,f,i])=>({x,y,i,a:cos(f)*(i?-1:1),b:deep*sin(f)*(i?-1:1),nx:-sin(f),ny:deep*cos(f)}))
+  const face=({x,y,i,a,b},m,dx=0,dy=0,sk=0,fl=1,top=-h/2)=>{c.save();c.translate(x+dx,y+dy);c.transform(a,b,sk,fl,0,0);c.drawImage(m,i*iw,0,iw,im.height,i?-w-.5:0,top,w+.5,h);c.restore()}
+  for(let q of boards){haze(q.x+(q.i?-1:1)*q.a*w*.5,q.y+(q.i?-1:1)*q.b*w*.5+h*.42,abs(q.a)*w*.62+15,h*.3+abs(q.b)*w*.5,'#190e19c4')
+   if(!o.noShadow)alpha(o.light?.5:.3,()=>face(q,shadow('gate'),0,h*.42,-skew()*1.6,.57,-h))}
+  for(let q of boards){const s=(q.i?-1:1)*(q.ny>0?-1:1)
+   for(let j=th>.05?4:0;j>=0;j--)timber('gate',x,m=>{const dx=j*q.nx*s,dy=j*q.ny*s;face(q,m,dx,dy);if(j)alpha(.55,()=>face(q,shadow('gate'),dx,dy))})
+   if(th)alpha(.26*sin(th),()=>face(q,shadow('gate')))}
+  const foot=h*.5+5
+  pillar(x-7,y+foot);pillar(X+7,Y+foot)
+ }
+ // the fence goes on from the posts to the painted one; the way between the two gates is the way the guests come in by
+ const gates=v=>{if(o.castOnly)return;rail(452,944,356,1040);rail(451,968,358,1066);rail(1090,948,1108,1040);rail(856,944,861,1052)
+  gatePair(462,936,-.12,237,v);gatePair(863.7,925.5,.06,217,0)}
+ // The lad stands behind the left board with his hands on it and goes round with it: always on the same side, never through it.
+ const keeper=v=>{const f=-.12-1.24*v;man('holdDoor',462+72*cos(f)+31*sin(f),936+deep*(72*sin(f)-31*cos(f)),118,.03*v,0,.5*sin(PI*min(1,v)),-1)}
  const lamps=[[235,218],[669,155],[930,155],[1361,205],[1442,688],[894,901],[280,840]]
  for(let [j,[x,y]]of lamps.entries()){
  let l=o.light?sat(2.4*N-.2*(j%5)):0
@@ -82,10 +109,10 @@ function fair9(canvas,B){
  obj('lamp',x,y,49);alpha(l,()=>{oval(x,y+5,7,10+sin(7*a+x),'#fff1a7');haze(x,y+4,39,42,'#ffbc39c9')})
  }
  let kn=k==='rim',jump=k==='jump',go=k==='gate',landed=k==='sunset'||go||e.dog||e.down
- let swing=max(go?u(.17,.68)*(1-u(1.5,2.2)):kn?.03*bump(1.59,.16):0,+o.swing||0),held=go?u(0,.4)*(1-u(1.75,2.4)):0
- if(swing<=0)obj('gate',462+119*cos(-.12),936+119*sin(-.12),237,-.12);else boards(swing)
+ let swing=max(go?u(.17,.68)*(1-u(1.5,2.2)):kn?.03*bump(1.59,.16):0,+o.swing||0)
+ if(!post)alpha(1-dusk,()=>keeper(swing))
+ gates(swing)
  m.swing=swing
- obj('gate',972,932,217,.06)
  obj('feastTable',1260,268,313,.058)
  obj('clothRed',358,352,186,-.08);obj('breadDish',347,354,68,.18)
  obj('Lshop',325,564,193,-.078);obj('rolls',317,555,100,-.06)
@@ -103,11 +130,10 @@ function fair9(canvas,B){
  let carry=5*sin(a*1.78),v=9*sin(a*.82)
  alpha(1-dusk,()=>{
  tag='fed2';man('calm',1288,392,121,-.17)
- man('holdDoor',478-20*held,854-4*held,118,.08-.02*held,0,.5*sin(PI*held),go&&t>.36&&t<2.36?-1:1)
  man('carryBench',298+v,815+carry*.14,128,.017,0,.3)
  man('helper',187+v,806,111,-.18,0,.22)
  obj('Lplank',235+v,818+carry*.12,188,.061);for(let x of [209,260,322])oval(x+v,816+carry*.12,6,4,'#d48644',.22)
- man('guestBlue',540,762,120,-.08)
+ man('guestBlue',540,762,120,-.08,0,0,-1)
  man('guestRed',1068,281,119,.07)
  man('guestBlue',1384,376,118,-.15)
  man('match',1151,393,159,.09)
@@ -121,7 +147,7 @@ function fair9(canvas,B){
  let n=kn?bump(.43,.17)+bump(.89,.17):0
  let x=728+4*d+74*sin(PI*d),y=529+194*d+9*b
  alpha(1-dusk,()=>{
- tag='fed';man(d===1?'LlooseFed':jump&&d>0?'pledge':'fed',x,y,d===0?126:120,.1*d-.19*b+.051*n,rise)
+ tag='fed';man(d===1?'calm':jump&&d>0?'pledge':'fed',x,y,d===0?126:120,.1*d-.19*b+.051*n,rise)
  if(kn){let A=-.52+n*.52,X=672-9*cos(A)+26*n,Y=542+16*sin(-A)+8*n
  move(X-4,Y,-.89,()=>c.drawImage(B.grasp,0,-11,71,45),-1,1)
  oval(X,Y,8,6,'#f4cb92')
@@ -150,10 +176,10 @@ function fair9(canvas,B){
  tag='dance';man('guestBlue',1102+14*r,385+16*r,119,-.13*r,0,dance?.97:0,-1)
  if(dance){stroke(1047+r*14,393,1077+r*14,387,'#522a21',9);stroke(1048+r*14,390,1077+r*14,384,'#f2c083',5)}
  tag='gil';man('guestBlue',1352,696,117,-.12);obj('branch',1400,641-(sprig?39*u(.15,1.06):0),102,sprig?.77*sin(4*t):.5)
- man('guestRed',384,826,122,.12)
+ man('guestRed',384,826,122,.12,0,0,-1)
  tag='mate';man('taras',278,837,134,-.06)
  man('match',508,739,159,.05)
- man('helper',483,924,113,.08)
+ man('helper',512,838,113,.08)
  if(k.startsWith('spar')){
  let w=k==='sparEnd'?1-u(.24,2.42):k==='spar'?u(.03,1):1,l=k==='sparIdle'?0:win(.16,.86,1.27)
  for(let j of [-1,1]){

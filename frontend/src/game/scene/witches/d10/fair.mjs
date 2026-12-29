@@ -6,6 +6,11 @@ function fair9(canvas,B){
  let day=dupe(B.noon),g=day.getContext('2d')
  g.filter='saturate(62%) brightness(99%)';g.drawImage(B.noon,0,0);g.filter='none'
  g.globalCompositeOperation='soft-light';g.fillStyle='#669ad1';g.fillRect(0,0,day.width,day.height)
+ // B5.2: what the gates of the wedding stand on. The post and the rail are cut out of this very painting; the post is set upright.
+ const cutting=(w,h,f)=>{let m=document.createElement('canvas');m.width=w;m.height=h;let g=m.getContext('2d');f(g);return m}
+ B={...B,post9:cutting(34,88,g=>{g.beginPath();g.moveTo(5.5,84);g.lineTo(5.5,33);g.quadraticCurveTo(-.5,27,-.5,14);g.ellipse(13.4,14.2,13.9,13.8,0,PI,0);g.quadraticCurveTo(27.8,24,28.6,34);g.lineTo(29.4,84);g.quadraticCurveTo(17,89,5.5,84);g.closePath();g.clip()
+  g.transform(1,0,-.278,1,17-353.2+.278*1044,-1030);g.drawImage(B.noon,0,0,1568,1120)}),
+  rail9:cutting(78,13,g=>{g.beginPath();g.roundRect(0,0,78,13,4);g.clip();g.drawImage(B.noon,-1122,-1055,1568,1120)})}
  function shadow(k){
  if(sil[k])return sil[k]
  let m=dupe(B[k]),g=m.getContext('2d');g.drawImage(B[k],0,0)
@@ -70,6 +75,36 @@ function fair9(canvas,B){
    if(tag?!allowed(tag):taken(x,y))return
    obj(key,x,y,s,ang,true,dz,step,z)
  }
+ const deep=.94                              // how much of a step to the north is seen from above
+ // a thing of wood: the day of the board, then its lamps; `f` draws one picture of it
+ const timber=(k,x,f)=>{f(B[k]);let n=o.light?x<769?1:-1:0,a=n?ease((N-.4)/.24):0;if(a)alpha(a,()=>f(lit(k,n)));if(!n&&N)alpha(.3*N,()=>f(shadow(k)))}
+ const skew=()=>o.light?lerp(-.23,.22,dusk):-.05
+ function pillar(x,y,h=92){const w=h*34/88
+  haze(x+2,y-1,w*.95,h*.13,'#140c18e6')
+  if(!o.noShadow)alpha(o.light?.5:.3,()=>{c.save();c.translate(x,y-2);c.transform(1,0,-skew()*1.6,.6,0,0);c.drawImage(shadow('post9'),-w/2,-h,w,h);c.restore()})
+  timber('post9',x,m=>c.drawImage(m,-w/2+x,y-h,w,h))}
+ function rail(x,y,X,Y,h=12){const l=Math.hypot(X-x,Y-y),r=Math.atan2(Y-y,X-x),n=max(1,Math.round(l/84))
+  if(!o.noShadow)alpha(.34,()=>move(x-4,y+15,r,()=>{for(let j=0;j<n;j++)c.drawImage(shadow('rail9'),j*l/n,-h*.3,l/n+.5,h*.7)}))
+  timber('rail9',x,m=>move(x,y,r,()=>{for(let j=0;j<n;j++)c.drawImage(m,j*l/n,-h/2,l/n+.5,h)}))}
+ // Two boards between two posts. `v`: 0 = shut, 1 = open into the yard. A board turns on the post it hangs on; its foot goes round
+ // on the ground, its height stays its height, and the edge of the wood is seen when it comes round.
+ function gatePair(x,y,r,W,v){
+  const im=B.gate,h=W*im.height/im.width*.34,w=W/2,th=1.24*v,X=x+W*cos(r),Y=y+W*sin(r),iw=im.width/2
+  const boards=[[x,y,r-th,0],[X,Y,PI+r+th,1]].map(([x,y,f,i])=>({x,y,i,a:cos(f)*(i?-1:1),b:deep*sin(f)*(i?-1:1),nx:-sin(f),ny:deep*cos(f)}))
+  const face=({x,y,i,a,b},m,dx=0,dy=0,sk=0,fl=1,top=-h/2)=>{c.save();c.translate(x+dx,y+dy);c.transform(a,b,sk,fl,0,0);c.drawImage(m,i*iw,0,iw,im.height,i?-w-.5:0,top,w+.5,h);c.restore()}
+  for(let q of boards){haze(q.x+(q.i?-1:1)*q.a*w*.5,q.y+(q.i?-1:1)*q.b*w*.5+h*.42,abs(q.a)*w*.62+15,h*.3+abs(q.b)*w*.5,'#190e19c4')
+   if(!o.noShadow)alpha(o.light?.5:.3,()=>face(q,shadow('gate'),0,h*.42,-skew()*1.6,.57,-h))}
+  for(let q of boards){const s=(q.i?-1:1)*(q.ny>0?-1:1)
+   for(let j=th>.05?4:0;j>=0;j--)timber('gate',x,m=>{const dx=j*q.nx*s,dy=j*q.ny*s;face(q,m,dx,dy);if(j)alpha(.55,()=>face(q,shadow('gate'),dx,dy))})
+   if(th)alpha(.26*sin(th),()=>face(q,shadow('gate')))}
+  const foot=h*.5+5
+  pillar(x-7,y+foot);pillar(X+7,Y+foot)
+ }
+ // the fence goes on from the posts to the painted one; the way between the two gates is the way the guests come in by
+ const gates=v=>{if(o.castOnly)return;rail(452,944,356,1040);rail(451,968,358,1066);rail(1090,948,1108,1040);rail(856,944,861,1052)
+  gatePair(462,936,-.12,237,v);gatePair(863.7,925.5,.06,217,0)}
+ // The lad stands behind the left board with his hands on it and goes round with it: always on the same side, never through it.
+ const keeper=v=>{const f=-.12-1.24*v;man('holdDoor',462+72*cos(f)+31*sin(f),936+deep*(72*sin(f)-31*cos(f)),118,.03*v,0,.5*sin(PI*min(1,v)),-1)}
  const lamps=[[235,218],[669,155],[930,155],[1361,205],[1442,688],[894,901],[280,840]]
  for(let [j,[x,y]]of lamps.entries()){
  let l=o.light?sat(2.4*N-.2*(j%5)):0
@@ -80,9 +115,8 @@ function fair9(canvas,B){
  }
  let kn=k==='rim',jump=k==='jump',go=k==='gate',landed=k==='sunset'||go||e.dog||['greet','ost','call'].includes(k)
  let swing=go?win(.17,.62,1.86):kn?.03*bump(1.59,.16):0
- let ga=-.12-.96*swing
- obj('gate',462+119*cos(ga),936+119*sin(ga),237,ga)
- obj('gate',972,932,217,.06)
+ if(!post)alpha(1-u(.18,1.3,k==='sunset'?t:dusk*3),()=>keeper(swing))
+ gates(swing)
  obj('feastTable',1260,268,313,.058)
  obj('clothRed',358,352,186,-.08);obj('breadDish',347,354,68,.18)
  obj('Lshop',325,564,193,-.078);obj('rolls',317,555,100,-.06)
@@ -103,25 +137,25 @@ function fair9(canvas,B){
  let change=k==='sunset',P=change?u(.03,2.60):dusk,W=4*P*(1-P)
  let slide=(key,x,y,endX,endY,r1,r2,z,endAngle,bend,tilt,b2,t2,mirror=1)=>{
    let q=sin(PI*P)
-   obj(key,lerp(x,endX,P)+q*bend+sin(2*PI*P)*b2,lerp(y,endY,P)+q*tilt+sin(2*PI*P)*t2,lerp(r1,r2,P),lerp(z,endAngle,P)+.04*W*sin(a*8),true,0,.87*W,mirror<0?(x===540?(P<.42?1:-1):(P<.63?-1:1)):1)
+   obj(key,lerp(x,endX,P)+q*bend+sin(2*PI*P)*b2,lerp(y,endY,P)+q*tilt+sin(2*PI*P)*t2,lerp(r1,r2,P),lerp(z,endAngle,P)+.04*W*sin(a*8),true,0,.87*W,mirror)
  }
  // Keep the original shot if no map state was passed. With a map, draw in
  // the order of the incoming evening so the two full boards dissolve cleanly.
  const match=()=>slide('match',1151,393,508,739,159,159,0.09,0.05,-47,-98,18,38),
-       helper=()=>slide('helper',187,806,483,924,111,113,-0.18,0.08,-46,73,-9,13),
+       helper=()=>slide('helper',187,806,512,838,111,113,-0.18,0.08,-20,26,-9,13),
        lute=()=>slide('lute',1079,699,1249,862,118,115,-0.14,-0.12,-18,22,-1,-21),
        fiddle=()=>slide('fiddle',1200,747,1123,854,121,122,0.18,0.08,23,-91,2,-1),
        red=()=>slide('guestRed',1068,281,1017,399,119,120,0.07,0,-56,46,22,-17),
        blue=()=>slide('guestBlue',1384,376,1352,696,118,117,-0.15,-0.12,-54,-8,-6,-1),
        partner=()=>slide('guestBlue',540,762,1102,385,120,119,-0.08,0,-11,-221,-26,9,-1),
        guest=()=>slide('guestRed',1341,806,384,826,116,122,-0.14,0.12,0,14,0,17,-1),
-       fedor=()=>slide(P<.21?'LlooseFed':'calm',732,723,1288,392,120,121,0.1,-0.17,75,-70,33,-26)
+       fedor=()=>slide('calm',732,723,1288,392,120,121,0.1,-0.17,75,-70,33,-26)
  if(change&&e.legacy){
   match();helper();lute();fiddle();red();blue();partner();guest()
  }
  if(!change&&!dusk){
   man('helper',187+v,806,111,-.18,0,.22)
-  man('guestBlue',540,762,120,-.08)
+  man('guestBlue',540,762,120,-.08,0,0,-1)
   man('guestRed',1068,281,119,.07)
   man('guestBlue',1384,376,118,-.15)
   man('match',1151,393,159,.09)
@@ -130,7 +164,6 @@ function fair9(canvas,B){
   man('guestRed',1341,806,116,-.14,0,0,-1)
  }
  alpha(1-u(.18,1.3,change?t:dusk*3),()=>{
- man('holdDoor',478,854,118,.08+swing*.19)
  man('carryBench',298+v,815+carry*.14,128,.017,0,.3)
  obj('Lplank',235+v,818+carry*.12,188,.061);for(let x of [209,260,322])oval(x+v,816+carry*.12,6,4,'#d48644',.22)
  obj('breadDish',1130,277+4*sin(a),62)
@@ -140,7 +173,7 @@ function fair9(canvas,B){
  let n=kn?bump(.43,.17)+bump(.89,.17):0
  let x=728+4*d+74*sin(PI*d),y=529+194*d+9*b
  alpha(change?1:1-dusk,()=>{
- if(change&&e.legacy)fedor();else if(!change)man(d===1?'LlooseFed':jump&&d>0?'pledge':'fed',x,y,d===0?126:120,.1*d-.19*b+.051*n,rise)
+ if(change&&e.legacy)fedor();else if(!change)man(d===1?'calm':jump&&d>0?'pledge':'fed',x,y,d===0?126:120,.1*d-.19*b+.051*n,rise)
  if(kn){let A=-.52+n*.52,X=672-9*cos(A)+26*n,Y=542+16*sin(-A)+8*n
  move(X-4,Y,-.89,()=>c.drawImage(B.grasp,0,-11,71,45),-1,1)
  oval(X,Y,8,6,'#f4cb92')
@@ -158,7 +191,7 @@ function fair9(canvas,B){
  if(k==='pet'){let f=win(.15,.73,2.58);alpha(f,()=>obj('grasp',1095,914-56*f+4*sin(t*15)*f,70,1.37))}
  if(k==='whistle'){let f=win(.04,.44,1.63);move(704,719-32*f,.32,()=>c.drawImage(B.grasp,0,-9,40,28));if(f>.43)haze(706,696,25,15,'#f8dc9c91')}
  if(change&&!e.legacy){
-  if(allowed('fed')&&!allowed('fed2'))alpha(1-dusk,()=>man('LlooseFed',732,723,120,.1,0,0,1,'fed'))
+  if(allowed('fed')&&!allowed('fed2'))alpha(1-dusk,()=>man('calm',732,723,120,.1,0,0,1,'fed'))
   if(allowed('fed2'))fedor()
   if(allowed('swa')){
    fiddle()
@@ -179,10 +212,10 @@ function fair9(canvas,B){
  man('guestBlue',1102+14*r,385+16*r,119,-.13*r,0,dance?.97:0,-1)
  if(dance){stroke(1047+r*14,393,1077+r*14,387,'#522a21',9);stroke(1048+r*14,390,1077+r*14,384,'#f2c083',5)}
  man('guestBlue',1352,696,117,-.12);}obj('branch',1400,641-(sprig?39*u(.15,1.06):0),102,sprig?.77*sin(4*t):.5)
- if(!change)man('guestRed',384,826,122,.12)
+ if(!change)man('guestRed',384,826,122,.12,0,0,-1)
  if(!change||e.legacy)man('taras',278,837,134,-.06)
  if(!change)man('match',508,739,159,.05)
- if(!change)man('helper',483,924,113,.08)
+ if(!change)man('helper',512,838,113,.08)
  if(k.startsWith('spar')){
  let w=k==='sparEnd'?1-u(.24,2.42):k==='spar'?u(.03,1):1,l=k==='sparIdle'?0:win(.16,.86,1.27)
  for(let j of [-1,1]){
@@ -204,7 +237,7 @@ function fair9(canvas,B){
   if(!taken(384,826))guest()
   alpha(dusk,()=>man('taras',278,837,134,-.06,0,0,1,'mate'))
   if(!taken(508,739))match()
-  if(!taken(483,924))helper()
+  if(!taken(512,838))helper()
  }
  }else{
  for(let j=0;j<15;j++){let x=353+41*j,y=745+76*sin(j*4.1);obj(j%3?'Lleaf':'cup',x,y,j%3?31:36,j*.72)}

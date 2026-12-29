@@ -57,7 +57,7 @@ def main():
     import probe_102 as probe
 
     read, name = probe.read_object, json.loads((root / 'manifest.json').read_text('utf-8-sig')).get('revision')
-    probe.require(isinstance(name, str) and re.fullmatch(r'D10\.(2(\.\d+)?|[3-9]|\d{2,})', name), f'Не ревизия после D10.2: {name!r}')
+    probe.require(isinstance(name, str) and re.fullmatch(r'D10\.(2(\.\d+){0,2}|[3-9]|\d{2,})', name), f'Не ревизия после D10.2: {name!r}')
 
     def as_102(path):
         """The kit reads the manifest of the round: everything in it as it stands, the name as that of the kit's own round."""

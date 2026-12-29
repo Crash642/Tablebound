@@ -35,7 +35,7 @@ def read(src: Path) -> tuple[dict, str]:
     m = json.loads(body.read_text('utf8'))
     if m.get('format') != 'tb.d10.1':
         raise Broken(f"формат {m.get('format')!r}, ожидался tb.d10.1")
-    if mark.get('manifest_sha256') != sha or mark.get('revision') != m.get('revision') or not re.fullmatch(r'D10(\.\d+){1,2}', str(m.get('revision'))):
+    if mark.get('manifest_sha256') != sha or mark.get('revision') != m.get('revision') or not re.fullmatch(r'D10(\.\d+){1,3}', str(m.get('revision'))):
         raise Broken('READY.json говорит о другом комплекте')
     for name, info in m['files'].items():
         f = (src / name).resolve()
