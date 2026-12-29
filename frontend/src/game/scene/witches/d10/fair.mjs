@@ -52,21 +52,26 @@ function fair9(canvas,B){
  function obj(key,x,y,size,ang=0,actor=false,dz=0,walk=0,mirror=1){if(c.globalAlpha<.002)return;if(o.castOnly&&!actor)return;
  let im=B[key],s=size/max(im.width,im.height),w=im.width*s,h=im.height*s
  if(key==='gate')h*=.34
- let side=x<769?1:-1,z=actor?h*.39:h*.21
+ // B5.2: whoever walks past the middle of the yard is lit from the other side by degrees, and so turns the shadow
+ let side=actor?max(-1,min(1,(769-x)/110)):x<769?1:-1,z=actor?h*.39:h*.21
  if(actor&&o.noCast)return; if(actor)m.people.push({k:key,x,y,size,opacity:c.globalAlpha})
  if(!o.noShadow)haze(x+3,y+z,w*.77,h*(actor?.22:.56),'#190e19dc')
  let dx=o.light?lerp(-.23,side*.22,dusk)*size:0
  if(!o.noShadow)move(x,y+z,ang,()=>{c.transform(mirror,0,-dx/(h*.65),.57,0,0);alpha((o.light?.54:.32)*(1-dz/220),()=>c.drawImage(shadow(key),-w/2,-h*.89,w,h))})
  let f=sin(t*14)*walk
  move(x+2*f,y-dz-2*abs(f),ang+.027*f,()=>{
- let n=o.light&&N>.52?side:0
- let i=lit(key,n)
+ const body=i=>{
  if(!actor)c.drawImage(i,-w/2,-h/2,w,h)
  else{
  let v=.79,hi=i.height*v
  c.drawImage(i,0,0,i.width,hi,-w/2,-h/2,w,h*v+.3)
  for(let j of [0,1]){let lift=max(0,f*(2*j-1))*6;c.drawImage(i,j*i.width/2,hi,i.width/2,i.height-hi,(j-1)*w/2,h*(v-.5),w/2+.15,h*(1-v)-lift)}
- }
+ }}
+ // B5.2: the lamps take the figures over by degrees, not all of them in one frame
+ let warm=o.light?ease((N-.4)/.24):0,near=side<0?-1:1,far=.5-abs(side)/2
+ if(warm<1)body(B[key])
+ if(warm)alpha(warm,()=>body(lit(key,near)))
+ if(warm&&far>.01)alpha(warm*far,()=>body(lit(key,-near)))
  },mirror,1)
  }
  const allowed=k=>e.ids.has(k)
@@ -76,8 +81,8 @@ function fair9(canvas,B){
    obj(key,x,y,s,ang,true,dz,step,z)
  }
  const deep=.94                              // how much of a step to the north is seen from above
- // a thing of wood: the day of the board, then its lamps; `f` draws one picture of it
- const timber=(k,x,f)=>{f(B[k]);let n=o.light?x<769?1:-1:0,a=n?ease((N-.4)/.24):0;if(a)alpha(a,()=>f(lit(k,n)));if(!n&&N)alpha(.3*N,()=>f(shadow(k)))}
+ // a thing of wood: the day of the board, then its lamps; `f` draws one picture of it; `dark`: it goes dark with the fence it leads to
+ const timber=(k,x,f,dark=0)=>{f(B[k]);let n=o.light&&!dark?x<769?1:-1:0,a=n?ease((N-.4)/.24):0;if(a)alpha(a,()=>f(lit(k,n)));if(!n&&N)alpha((dark||.3)*N,()=>f(shadow(k)))}
  const skew=()=>o.light?lerp(-.23,.22,dusk):-.05
  function pillar(x,y,h=92){const w=h*34/88
   haze(x+2,y-1,w*.95,h*.13,'#140c18e6')
@@ -85,7 +90,7 @@ function fair9(canvas,B){
   timber('post9',x,m=>c.drawImage(m,-w/2+x,y-h,w,h))}
  function rail(x,y,X,Y,h=12){const l=Math.hypot(X-x,Y-y),r=Math.atan2(Y-y,X-x),n=max(1,Math.round(l/84))
   if(!o.noShadow)alpha(.34,()=>move(x-4,y+15,r,()=>{for(let j=0;j<n;j++)c.drawImage(shadow('rail9'),j*l/n,-h*.3,l/n+.5,h*.7)}))
-  timber('rail9',x,m=>move(x,y,r,()=>{for(let j=0;j<n;j++)c.drawImage(m,j*l/n,-h/2,l/n+.5,h)}))}
+  timber('rail9',x,m=>move(x,y,r,()=>{for(let j=0;j<n;j++)c.drawImage(m,j*l/n,-h/2,l/n+.5,h)}),.56)}
  // Two boards between two posts. `v`: 0 = shut, 1 = open into the yard. A board turns on the post it hangs on; its foot goes round
  // on the ground, its height stays its height, and the edge of the wood is seen when it comes round.
  function gatePair(x,y,r,W,v){

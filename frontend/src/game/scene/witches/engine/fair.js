@@ -71,8 +71,8 @@ function fair9(canvas,B){
  }
  let man=(key,x,y,s=119,ang=0,dz=0,step=0,z=1)=>{let who=tag;tag=null;if(who?o.who&&!o.who(who):o.taken?.(x,y))return;obj(key,x,y,s,ang,true,dz,step,z)},tag=null
  const deep=.94                              // how much of a step to the north is seen from above
- // a thing of wood: the day of the board, then its lamps; `f` draws one picture of it
- const timber=(k,x,f)=>{f(B[k]);let n=o.light?x<769?1:-1:0,a=n?ease((N-.4)/.24):0;if(a)alpha(a,()=>f(lit(k,n)));if(!n&&N)alpha(.3*N,()=>f(shadow(k)))}
+ // a thing of wood: the day of the board, then its lamps; `f` draws one picture of it; `dark`: it goes dark with the fence it leads to
+ const timber=(k,x,f,dark=0)=>{f(B[k]);let n=o.light&&!dark?x<769?1:-1:0,a=n?ease((N-.4)/.24):0;if(a)alpha(a,()=>f(lit(k,n)));if(!n&&N)alpha((dark||.3)*N,()=>f(shadow(k)))}
  const skew=()=>o.light?lerp(-.23,.22,dusk):-.05
  function pillar(x,y,h=92){const w=h*34/88
   haze(x+2,y-1,w*.95,h*.13,'#140c18e6')
@@ -80,7 +80,7 @@ function fair9(canvas,B){
   timber('post9',x,m=>c.drawImage(m,-w/2+x,y-h,w,h))}
  function rail(x,y,X,Y,h=12){const l=Math.hypot(X-x,Y-y),r=Math.atan2(Y-y,X-x),n=max(1,Math.round(l/84))
   if(!o.noShadow)alpha(.34,()=>move(x-4,y+15,r,()=>{for(let j=0;j<n;j++)c.drawImage(shadow('rail9'),j*l/n,-h*.3,l/n+.5,h*.7)}))
-  timber('rail9',x,m=>move(x,y,r,()=>{for(let j=0;j<n;j++)c.drawImage(m,j*l/n,-h/2,l/n+.5,h)}))}
+  timber('rail9',x,m=>move(x,y,r,()=>{for(let j=0;j<n;j++)c.drawImage(m,j*l/n,-h/2,l/n+.5,h)}),.56)}
  // Two boards between two posts. `v`: 0 = shut, 1 = open into the yard. A board turns on the post it hangs on; its foot goes round
  // on the ground, its height stays its height, and the edge of the wood is seen when it comes round.
  function gatePair(x,y,r,W,v){

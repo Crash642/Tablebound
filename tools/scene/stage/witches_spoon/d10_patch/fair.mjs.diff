@@ -12,13 +12,44 @@
   function shadow(k){
   if(sil[k])return sil[k]
   let m=dupe(B[k]),g=m.getContext('2d');g.drawImage(B[k],0,0)
-@@ -70,6 +75,36 @@
+@@ -47,21 +52,26 @@
+  function obj(key,x,y,size,ang=0,actor=false,dz=0,walk=0,mirror=1){if(c.globalAlpha<.002)return;if(o.castOnly&&!actor)return;
+  let im=B[key],s=size/max(im.width,im.height),w=im.width*s,h=im.height*s
+  if(key==='gate')h*=.34
+- let side=x<769?1:-1,z=actor?h*.39:h*.21
++ // B5.2: whoever walks past the middle of the yard is lit from the other side by degrees, and so turns the shadow
++ let side=actor?max(-1,min(1,(769-x)/110)):x<769?1:-1,z=actor?h*.39:h*.21
+  if(actor&&o.noCast)return; if(actor)m.people.push({k:key,x,y,size,opacity:c.globalAlpha})
+  if(!o.noShadow)haze(x+3,y+z,w*.77,h*(actor?.22:.56),'#190e19dc')
+  let dx=o.light?lerp(-.23,side*.22,dusk)*size:0
+  if(!o.noShadow)move(x,y+z,ang,()=>{c.transform(mirror,0,-dx/(h*.65),.57,0,0);alpha((o.light?.54:.32)*(1-dz/220),()=>c.drawImage(shadow(key),-w/2,-h*.89,w,h))})
+  let f=sin(t*14)*walk
+  move(x+2*f,y-dz-2*abs(f),ang+.027*f,()=>{
+- let n=o.light&&N>.52?side:0
+- let i=lit(key,n)
++ const body=i=>{
+  if(!actor)c.drawImage(i,-w/2,-h/2,w,h)
+  else{
+  let v=.79,hi=i.height*v
+  c.drawImage(i,0,0,i.width,hi,-w/2,-h/2,w,h*v+.3)
+  for(let j of [0,1]){let lift=max(0,f*(2*j-1))*6;c.drawImage(i,j*i.width/2,hi,i.width/2,i.height-hi,(j-1)*w/2,h*(v-.5),w/2+.15,h*(1-v)-lift)}
+- }
++ }}
++ // B5.2: the lamps take the figures over by degrees, not all of them in one frame
++ let warm=o.light?ease((N-.4)/.24):0,near=side<0?-1:1,far=.5-abs(side)/2
++ if(warm<1)body(B[key])
++ if(warm)alpha(warm,()=>body(lit(key,near)))
++ if(warm&&far>.01)alpha(warm*far,()=>body(lit(key,-near)))
+  },mirror,1)
+  }
+  const allowed=k=>e.ids.has(k)
+@@ -70,6 +80,36 @@
     if(tag?!allowed(tag):taken(x,y))return
     obj(key,x,y,s,ang,true,dz,step,z)
   }
 + const deep=.94                              // how much of a step to the north is seen from above
-+ // a thing of wood: the day of the board, then its lamps; `f` draws one picture of it
-+ const timber=(k,x,f)=>{f(B[k]);let n=o.light?x<769?1:-1:0,a=n?ease((N-.4)/.24):0;if(a)alpha(a,()=>f(lit(k,n)));if(!n&&N)alpha(.3*N,()=>f(shadow(k)))}
++ // a thing of wood: the day of the board, then its lamps; `f` draws one picture of it; `dark`: it goes dark with the fence it leads to
++ const timber=(k,x,f,dark=0)=>{f(B[k]);let n=o.light&&!dark?x<769?1:-1:0,a=n?ease((N-.4)/.24):0;if(a)alpha(a,()=>f(lit(k,n)));if(!n&&N)alpha((dark||.3)*N,()=>f(shadow(k)))}
 + const skew=()=>o.light?lerp(-.23,.22,dusk):-.05
 + function pillar(x,y,h=92){const w=h*34/88
 +  haze(x+2,y-1,w*.95,h*.13,'#140c18e6')
@@ -26,7 +57,7 @@
 +  timber('post9',x,m=>c.drawImage(m,-w/2+x,y-h,w,h))}
 + function rail(x,y,X,Y,h=12){const l=Math.hypot(X-x,Y-y),r=Math.atan2(Y-y,X-x),n=max(1,Math.round(l/84))
 +  if(!o.noShadow)alpha(.34,()=>move(x-4,y+15,r,()=>{for(let j=0;j<n;j++)c.drawImage(shadow('rail9'),j*l/n,-h*.3,l/n+.5,h*.7)}))
-+  timber('rail9',x,m=>move(x,y,r,()=>{for(let j=0;j<n;j++)c.drawImage(m,j*l/n,-h/2,l/n+.5,h)}))}
++  timber('rail9',x,m=>move(x,y,r,()=>{for(let j=0;j<n;j++)c.drawImage(m,j*l/n,-h/2,l/n+.5,h)}),.56)}
 + // Two boards between two posts. `v`: 0 = shut, 1 = open into the yard. A board turns on the post it hangs on; its foot goes round
 + // on the ground, its height stays its height, and the edge of the wood is seen when it comes round.
 + function gatePair(x,y,r,W,v){
@@ -49,7 +80,7 @@
   const lamps=[[235,218],[669,155],[930,155],[1361,205],[1442,688],[894,901],[280,840]]
   for(let [j,[x,y]]of lamps.entries()){
   let l=o.light?sat(2.4*N-.2*(j%5)):0
-@@ -80,9 +115,8 @@
+@@ -80,9 +120,8 @@
   }
   let kn=k==='rim',jump=k==='jump',go=k==='gate',landed=k==='sunset'||go||e.dog||['greet','ost','call'].includes(k)
   let swing=go?win(.17,.62,1.86):kn?.03*bump(1.59,.16):0
@@ -61,7 +92,7 @@
   obj('feastTable',1260,268,313,.058)
   obj('clothRed',358,352,186,-.08);obj('breadDish',347,354,68,.18)
   obj('Lshop',325,564,193,-.078);obj('rolls',317,555,100,-.06)
-@@ -103,25 +137,25 @@
+@@ -103,25 +142,25 @@
   let change=k==='sunset',P=change?u(.03,2.60):dusk,W=4*P*(1-P)
   let slide=(key,x,y,endX,endY,r1,r2,z,endAngle,bend,tilt,b2,t2,mirror=1)=>{
     let q=sin(PI*P)
@@ -91,7 +122,7 @@
    man('guestRed',1068,281,119,.07)
    man('guestBlue',1384,376,118,-.15)
    man('match',1151,393,159,.09)
-@@ -130,7 +164,6 @@
+@@ -130,7 +169,6 @@
    man('guestRed',1341,806,116,-.14,0,0,-1)
   }
   alpha(1-u(.18,1.3,change?t:dusk*3),()=>{
@@ -99,7 +130,7 @@
   man('carryBench',298+v,815+carry*.14,128,.017,0,.3)
   obj('Lplank',235+v,818+carry*.12,188,.061);for(let x of [209,260,322])oval(x+v,816+carry*.12,6,4,'#d48644',.22)
   obj('breadDish',1130,277+4*sin(a),62)
-@@ -140,7 +173,7 @@
+@@ -140,7 +178,7 @@
   let n=kn?bump(.43,.17)+bump(.89,.17):0
   let x=728+4*d+74*sin(PI*d),y=529+194*d+9*b
   alpha(change?1:1-dusk,()=>{
@@ -108,7 +139,7 @@
   if(kn){let A=-.52+n*.52,X=672-9*cos(A)+26*n,Y=542+16*sin(-A)+8*n
   move(X-4,Y,-.89,()=>c.drawImage(B.grasp,0,-11,71,45),-1,1)
   oval(X,Y,8,6,'#f4cb92')
-@@ -158,7 +191,7 @@
+@@ -158,7 +196,7 @@
   if(k==='pet'){let f=win(.15,.73,2.58);alpha(f,()=>obj('grasp',1095,914-56*f+4*sin(t*15)*f,70,1.37))}
   if(k==='whistle'){let f=win(.04,.44,1.63);move(704,719-32*f,.32,()=>c.drawImage(B.grasp,0,-9,40,28));if(f>.43)haze(706,696,25,15,'#f8dc9c91')}
   if(change&&!e.legacy){
@@ -117,7 +148,7 @@
    if(allowed('fed2'))fedor()
    if(allowed('swa')){
     fiddle()
-@@ -179,10 +212,10 @@
+@@ -179,10 +217,10 @@
   man('guestBlue',1102+14*r,385+16*r,119,-.13*r,0,dance?.97:0,-1)
   if(dance){stroke(1047+r*14,393,1077+r*14,387,'#522a21',9);stroke(1048+r*14,390,1077+r*14,384,'#f2c083',5)}
   man('guestBlue',1352,696,117,-.12);}obj('branch',1400,641-(sprig?39*u(.15,1.06):0),102,sprig?.77*sin(4*t):.5)
@@ -130,7 +161,7 @@
   if(k.startsWith('spar')){
   let w=k==='sparEnd'?1-u(.24,2.42):k==='spar'?u(.03,1):1,l=k==='sparIdle'?0:win(.16,.86,1.27)
   for(let j of [-1,1]){
-@@ -204,7 +237,7 @@
+@@ -204,7 +242,7 @@
    if(!taken(384,826))guest()
    alpha(dusk,()=>man('taras',278,837,134,-.06,0,0,1,'mate'))
    if(!taken(508,739))match()
