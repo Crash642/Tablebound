@@ -11,9 +11,25 @@ export function draw(c,f){
  let t=halt?2200:f.still?(f.ageMs<=2200?2200:4200):Math.min(4200,Math.max(0,f.ageMs)),A=f.assets,im=A['art/rooms_Lbare.webp'],sword=A['art/rooms_sabre.webp']
  let {sin,cos,PI,max,min,hypot,floor,atan2}=Math
  const s=(a,b,x=t)=>{let r=max(0,min(1,(x-a)/(b-a)));return r*r*(3-2*r)}
- let u=s(0,2180),give=s(2340,3670),pace=12*u,j=min(11,floor(pace)),r=pace-j
- function route(a){return [504+112*a-18*sin(PI*a),952-224*a]}
- const [x,y]=route(u),w=sin(PI*pace),bob=4*w*w,lean=(1-give)*sin(u*PI)*.1
+ const entering=t<2180
+ let u=s(0,2180),give=s(2340,3670)
+ // Board Y at the boundaries of the strides. Shorter steps in the turn and into the halt.
+ const lane=[1130,1100,1070,1040,1010,980,950,920,890,860,832,808,786,765,745,736,728]
+ function route(Y){
+  const z=min(1,max(0,(860-Y)/132))
+  return [506+110*z*z*(2-z),Y]
+ }
+ const [x,y]=route(1130-402*u)
+ let j=0
+ while(j<15&&y<=lane[j+1])j++
+ let r=(lane[j]-y)/(lane[j]-lane[j+1])
+ const pace=entering?j+r:12
+ function pin(n){
+  if(n<0)return route(lane[0])
+  if(n>=15)return route(728)
+  return route((lane[n]+lane[n+1])*.5)
+ }
+ const w=sin(PI*pace),bob=4*w*w,lean=(1-give)*sin(u*PI)*.1
  let {body,shade}=sheet(im),g=body.getContext('2d'),sh=shade.getContext('2d')
  g.setTransform(2,0,0,2,272,272);g.clearRect(-136,-136,272,272)
  const move=(x,y,a,z,fn)=>{g.save();g.translate(x,y);g.rotate(a);g.scale(z,z);fn();g.restore()}
@@ -35,7 +51,7 @@ export function draw(c,f){
  }
  for(let k=0;k<2;k++){
   let sign=k?1:-1,plant=j%2===k
-  let pin=n=>route(n<=0?0:n>=11?1:(n+.5)/12),a=pin(plant?j:j-1),b=pin(plant?j:j+1)
+  let a=pin(plant?j:j-1),b=pin(plant?j:j+1)
   let m=s(.01,.99,r),lift=plant?0:sin(m*PI)
   let fx=a[0]+(b[0]-a[0])*m+sign*13,fy=a[1]+(b[1]-a[1])*m+53-sign*2
   feet.push({plant:plant||u===1,x:fx,y:fy})

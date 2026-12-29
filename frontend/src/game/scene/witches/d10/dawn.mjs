@@ -14,6 +14,61 @@ function cloth(m){
  }
  return sheets.get(m)
 }
+// Two pieces of rooms_gate on vertical hinge axes. Same source scale throughout.
+// Under this orthographic camera 92 / (621 * 221/640) is the vertical projection.
+const leafCache=new WeakMap()
+function doors(img){
+ if(leafCache.has(img))return leafCache.get(img)
+ const boards=[0,1].map(i=>{
+  let b=document.createElement('canvas');b.width=320;b.height=621
+  let g=b.getContext('2d');g.drawImage(img,i*320,0,320,621,0,0,320,621)
+  let s=document.createElement('canvas');s.width=320;s.height=621
+  let q=s.getContext('2d');q.drawImage(b,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#291b26';q.fillRect(0,0,320,621)
+  return {wood:b,shadow:s}
+ })
+ leafCache.set(img,boards);return boards
+}
+function hingePair(c,img,amount,noShadow,paint){
+ const {sin,cos,sqrt}=Math,sx=221/640,H=92,depth=sqrt(1-(H/(621*sx))**2)
+ const Y=393,W=320*sx,join=582,boards=doors(img)
+ const parts=[0,1].map(i=>{
+  let angle=amount*(i?1.29:1.32),side=i?-1:1
+  let h=(i?49:31)*sx,X=join-side*(W-h)
+  const point=(u,v=0)=>[X+side*u*cos(angle),Y+v-u*depth*sin(angle)]
+  return {i,side,h,X,angle,point}
+ })
+ if(paint){
+  for(let {i,side,h,X,angle:a} of parts){
+   let x=i?h-W:-h,dx=cos(a),dy=-side*depth*sin(a)
+   if(!noShadow){
+    c.save();c.translate(X,Y+46);c.transform(dx,dy,-.29,.36,0,0)
+    c.globalAlpha*=.39;c.drawImage(boards[i].shadow,x,-H,W,H);c.restore()
+   }
+  }
+  for(let {i,side,h,X,angle:a} of parts){
+   // Stationary jambs sit flush with the cut ends of the existing fence.
+   let lo=i?X-2:452,hi=i?712:X+2
+   c.save()
+   if(!noShadow){
+    c.globalAlpha*=.34;c.drawImage(boards[i].shadow,100,0,78,621,lo+3,Y+32,hi-lo,21)
+   }
+   c.restore()
+   c.drawImage(boards[i].wood,i?209:128,0,(hi-lo)/sx,621,lo,Y-46,hi-lo,H)
+   let x=i?h-W:-h
+   c.save();c.translate(X,Y)
+   // Successive faces of the timber give a physical edge. No painted substitute.
+   for(let j=5;j>=0;j--){
+    c.save();c.translate(side*j*sin(a),j*depth*cos(a))
+    c.transform(cos(a),-side*depth*sin(a),0,1,0,0)
+    c.drawImage(boards[i].wood,x,-H/2,W,H)
+    if(j){c.globalAlpha*=.54;c.drawImage(boards[i].shadow,x,-H/2,W,H)}
+    c.restore()
+   }
+   c.restore()
+  }
+ }
+ return {grip:parts[0].point(14,32),panels:parts.map(({X,h,angle,point})=>({axis:[X,Y],angle,tip:point(W-h),radius:W-h}))}
+}
 export function draw(c,F){
  const {sin,cos,min,max,PI,abs,floor}=Math
  const [id,n,only]=(F.variant||'').split('.'),N=count[id],duration=id==='missing'?5900:2700
@@ -41,7 +96,7 @@ export function draw(c,F){
    if(!bodies.has(m)){
     let a=document.createElement('canvas');a.width=m.width;a.height=m.height;let g=a.getContext('2d')
     g.scale(a.width/100,a.height/100)
-    let cut=k==='oneFed'?'M0 0H63L85 15L75 41L72 62H100V100H0Z':k==='fed'?'M33 0H67L79 17L74 40L68 60L71 85V100H30V81L32 62L28 38L21 18Z':k==='Lkat'?'M30 0H71L84 31L70 45L96 91V100H14L29 48L19 32Z':'M33 0H70L83 38L76 49L100 77V100H0V66L24 52L16 32Z'
+    let cut=k==='oneFed'?'M0 0H63L85 15Q78 33 76 39L78 47L77 55L73 61L73 64L77 67L88 69H100V100H0Z':k==='fed'?'M33 0H67L79 17L74 40L68 60L71 85V100H30V81L32 62L28 38L21 18Z':k==='Lkat'?'M30 0H71L84 31L70 45L96 91V100H14L29 48L19 32Z':'M33 0H70L83 38L76 49L100 77V100H0V66L24 52L16 32Z'
     g.clip(new Path2D(cut));g.drawImage(m,0,0,100,100)
     if(k==='sew'){
      g.save();g.clip(new Path2D('M26 50Q47 47 77 50L83 64L45 65L21 62Z'))
@@ -171,19 +226,20 @@ export function draw(c,F){
    c.fillStyle=h;c.beginPath();c.ellipse(3,-side*4,4,2,-side*.5,0,2*PI);c.fill()
   })
  }
- let gate=id==='fin3'?1-s(2.74,2.96):['fin7','fin9','fin10'].includes(id)?0:id==='fin1'?s(.99,1.66):1
+ let gate=id==='fin3'?1-s(2.74,2.96):['fin7','fin9','fin10'].includes(id)?0:id==='fin1'?s(1,1.66):1
  const tap=max(0,1-min(abs(p-.237),abs(p-.466))/.12),reply=s(.68,.77,p)*(1-s(.77,.94,p))
  const knocking=(id==='fin8'&&(i===1||i===3))||(id==='fin3'&&i===2)||(id==='fin4'&&i===3)
  const sound=knocking?tap:0
  function door(x,y){if(use('set')){spot(x+6,y+58,210,89);pic('millDoor',x,y,342)}}
+ const pair=id==='fin1'?hingePair(c,L('gate'),gate,F.noShadow,use('set')):null
  if(use('set')){
-  at(459,393,gate*1.32-.025*sound,()=>{if(!F.noShadow)spot(117,31,151,51);pic('gate',109,0,221,0,92)})
+  if(!pair)at(459,393,gate*1.32-.025*sound,()=>{if(!F.noShadow)spot(117,31,151,51);pic('gate',109,0,221,0,92)})
   if(id==='fin6b'&&i>0){spot(1258,140,123,56,'#09162aab',.82);c.fillStyle='#18212e';c.fillRect(1230,119,38,44);c.fillStyle='#674a34';c.fillRect(1247,119,4,44);c.fillRect(1230,137,38,4)}
-  if(id==='fin8'&&knocking){door(1218,249);spot(1224,260,116,90,'#ffd680ed',reply)}
+  if(id==='fin8'&&i>=1){door(1218,249);if(knocking)spot(1224,260,116,90,'#ffd680ed',reply)}
   if(id==='fin7'&&i===2){alpha(.72,()=>pic('caustic',959,467,981,.02,579));door(1127,313)}
   if(id==='fin10'||id==='fin9'&&i>0)door(789,438)
  }
- function done(){return {people,i,hands,open:gate,reply:id==='fin8'&&knocking?reply:0}}
+ function done(){return {people,i,hands,open:gate,...(pair?{gateParts:pair.panels}:{}),reply:id==='fin8'&&knocking?reply:0}}
  if(id==='missing'){
   if(use('set')){spot(733,689,343,94);pic('plank',730,657,545);for(let x of [529,669,839]){spot(x+9,672,36,19);pic('cup',x,657,68)}}
   man('fed',t>.79?'bootFixed':'fed',824+154*(1-s(.55,.88)),527,120)
@@ -211,7 +267,7 @@ export function draw(c,F){
  const linked=s(3,3.113)
  if(id==='fin6b'){fx=582-30*enter;fy=475-231*enter;kx=fx+148-63*linked;ky=fy+41-36*linked}
  if(id==='fin6a'){fx=mix(685+42*hold-34*release,552,enter);fy=mix(725+18*release,244,enter);kx=mix(856-52*hold+18*release,651,enter);ky=mix(735,246,enter)}
- if(id==='fin1'){fx=541-19*gate;fy=449+18*gate;[kx,ky]=route([[947,731],[687,544],[651,246]],enter)}
+ if(id==='fin1'){fx=522;fy=467;[kx,ky]=route([[947,731],[687,544],[651,246]],enter)}
  if(id==='fin3'){let u=s(2.58,2.96);fx=562+54*u;fy=481-242*u}
  if(id==='fin4'){let hug=s(1,1.39);kx-=90*hug;ky-=12*hug}
  if(id==='fin8'){kx=582;ky=508}
@@ -225,7 +281,7 @@ export function draw(c,F){
  if(fed&&enter<1){
   if(id==='fin1'&&use('fed')){
    c.save();c.translate(2*fx,0);c.scale(-1,1);man('fed','oneFed',fx,fy,120,-.02,0);c.restore()
-   arm('fed',[fx-20,fy-20],[fx-23-8*gate,fy-15+39*gate],1,.52)
+   arm('fed',[fx-20,fy-20],pair.grip,-1,.62)
   }else if(id!=='fin1')man('fed','fed',fx,fy,120,-.02,12*enter)
   if(id!=='fin1'&&id!=='fin7'){
    let h=id==='fin2'?s(3.14,3.64):0

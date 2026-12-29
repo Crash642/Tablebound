@@ -64,7 +64,12 @@ function fair9(canvas,B){
  }
  },mirror,1)
  }
- let man=(key,x,y,s=119,ang=0,dz=0,step=0,z=1)=>obj(key,x,y,s,ang,true,dz,step,z)
+ const allowed=k=>e.ids.has(k)
+ const taken=(x,y)=>e.busy.some(([i,j])=>abs(112*i+56-x)<89.6&&abs(112*j+56-y)<89.6)
+ let man=(key,x,y,s=119,ang=0,dz=0,step=0,z=1,tag=null)=>{
+   if(tag?!allowed(tag):taken(x,y))return
+   obj(key,x,y,s,ang,true,dz,step,z)
+ }
  const lamps=[[235,218],[669,155],[930,155],[1361,205],[1442,688],[894,901],[280,840]]
  for(let [j,[x,y]]of lamps.entries()){
  let l=o.light?sat(2.4*N-.2*(j%5)):0
@@ -85,8 +90,8 @@ function fair9(canvas,B){
  let spill=jump?sin(max(t-.856,0)*18)*(1-u(.9,1.73)):0
  haze(726,663,92,29,'#1d0c18dc');obj('barrel',728,611,137);oval(728,557,39,12,grad(701,558,765,558,'#94592f','#d1a568','#81502b'));for(let i=-2;i<=2;i++)stroke(728+11*i,549,728+11*i,566,'#63371d',1);obj('apples',812+8*spill,654,68,.21*spill)
  if(!post){
- man('worried',392,499,151,-.11);man('horp',1176,604,116,.07)
- man('ostap',504,280,122,k==='ost'?-.16*win(.4,1.1,2):0)
+ if(allowed('yav'))obj('worried',392,499,151,-.11,true);if(allowed('hor'))obj('horp',1176,604,116,.07,true)
+ man('ostap',504,280,122,0,0,0,1,'ost')
  if(k==='ost'||k==='call'){
  let bone=k==='call',h=win(.23,1,2.56)
  obj(bone?'whistle':'bootSolo',552,320-49*h,bone?42:61,.42-.75*h)
@@ -98,18 +103,23 @@ function fair9(canvas,B){
  let change=k==='sunset',P=change?u(.03,2.60):dusk,W=4*P*(1-P)
  let slide=(key,x,y,endX,endY,r1,r2,z,endAngle,bend,tilt,b2,t2,mirror=1)=>{
    let q=sin(PI*P)
-   man(key,lerp(x,endX,P)+q*bend+sin(2*PI*P)*b2,lerp(y,endY,P)+q*tilt+sin(2*PI*P)*t2,lerp(r1,r2,P),lerp(z,endAngle,P)+.04*W*sin(a*8),0,.87*W,mirror<0?(x===540?(P<.42?1:-1):(P<.63?-1:1)):1)
+   obj(key,lerp(x,endX,P)+q*bend+sin(2*PI*P)*b2,lerp(y,endY,P)+q*tilt+sin(2*PI*P)*t2,lerp(r1,r2,P),lerp(z,endAngle,P)+.04*W*sin(a*8),true,0,.87*W,mirror<0?(x===540?(P<.42?1:-1):(P<.63?-1:1)):1)
  }
- if(!post&&change){
-  slide('match',1151,393,508,739,159,159,0.09,0.05,-47,-98,18,38)
-  slide('helper',187,806,483,924,111,113,-0.18,0.08,-46,73,-9,13)
-  slide('lute',1079,699,1249,862,118,115,-0.14,-0.12,-18,22,-1,-21)
-  slide('fiddle',1200,747,1123,854,121,122,0.18,0.08,23,-91,2,-1)
-  slide('guestRed',1068,281,1017,399,119,120,0.07,0,-56,46,22,-17)
-  slide('guestBlue',1384,376,1352,696,118,117,-0.15,-0.12,-54,-8,-6,-1)
-  slide('guestBlue',540,762,1102,385,120,119,-0.08,0,-11,-221,-26,9,-1)
-  slide('guestRed',1341,806,384,826,116,122,-0.14,0.12,0,14,0,17,-1)
- }else if(!dusk){
+ // Keep the original shot if no map state was passed. With a map, draw in
+ // the order of the incoming evening so the two full boards dissolve cleanly.
+ const match=()=>slide('match',1151,393,508,739,159,159,0.09,0.05,-47,-98,18,38),
+       helper=()=>slide('helper',187,806,483,924,111,113,-0.18,0.08,-46,73,-9,13),
+       lute=()=>slide('lute',1079,699,1249,862,118,115,-0.14,-0.12,-18,22,-1,-21),
+       fiddle=()=>slide('fiddle',1200,747,1123,854,121,122,0.18,0.08,23,-91,2,-1),
+       red=()=>slide('guestRed',1068,281,1017,399,119,120,0.07,0,-56,46,22,-17),
+       blue=()=>slide('guestBlue',1384,376,1352,696,118,117,-0.15,-0.12,-54,-8,-6,-1),
+       partner=()=>slide('guestBlue',540,762,1102,385,120,119,-0.08,0,-11,-221,-26,9,-1),
+       guest=()=>slide('guestRed',1341,806,384,826,116,122,-0.14,0.12,0,14,0,17,-1),
+       fedor=()=>slide(P<.21?'LlooseFed':'calm',732,723,1288,392,120,121,0.1,-0.17,75,-70,33,-26)
+ if(change&&e.legacy){
+  match();helper();lute();fiddle();red();blue();partner();guest()
+ }
+ if(!change&&!dusk){
   man('helper',187+v,806,111,-.18,0,.22)
   man('guestBlue',540,762,120,-.08)
   man('guestRed',1068,281,119,.07)
@@ -130,7 +140,7 @@ function fair9(canvas,B){
  let n=kn?bump(.43,.17)+bump(.89,.17):0
  let x=728+4*d+74*sin(PI*d),y=529+194*d+9*b
  alpha(change?1:1-dusk,()=>{
- if(change)slide(P<.21?'LlooseFed':'calm',732,723,1288,392,120,121,0.1,-0.17,75,-70,33,-26);else man(d===1?'LlooseFed':jump&&d>0?'pledge':'fed',x,y,d===0?126:120,.1*d-.19*b+.051*n,rise)
+ if(change&&e.legacy)fedor();else if(!change)man(d===1?'LlooseFed':jump&&d>0?'pledge':'fed',x,y,d===0?126:120,.1*d-.19*b+.051*n,rise)
  if(kn){let A=-.52+n*.52,X=672-9*cos(A)+26*n,Y=542+16*sin(-A)+8*n
  move(X-4,Y,-.89,()=>c.drawImage(B.grasp,0,-11,71,45),-1,1)
  oval(X,Y,8,6,'#f4cb92')
@@ -141,13 +151,25 @@ function fair9(canvas,B){
  if(h>.45){move(737,704,-.35,()=>c.drawImage(B.grasp,-9,-6,58,42),-1,1)}
  }
  })
- let dest=go?u(.34,1.72):e.dog?1:0
- let arc=sin(PI*dest),dogX=840+224*dest-93*arc,dogY=747+93*dest+46*arc
- let rest=k==='whistle'?u(.49,1.22):k==='pet'?1:0
- man(rest>.71?'curled':dest?'ser':'curled',dogX-abs(sin(t*9))*(1-rest)*6*arc,dogY+9*rest,73,-.11+.13*arc,arc*9,arc)
+ if(e.dog==='ser2')man('ser',1064,840,73,-.11,0,0,1,e.dog)
+ else if(e.dog==='ser1')man('curled',840,747,73,-.11,0,0,1,e.dog)
+ else if(e.dog==='ser3')man('curled',616,842,73,.1,0,0,1,e.dog)
  obj('Lshop',869,710,162,.057)
  if(k==='pet'){let f=win(.15,.73,2.58);alpha(f,()=>obj('grasp',1095,914-56*f+4*sin(t*15)*f,70,1.37))}
  if(k==='whistle'){let f=win(.04,.44,1.63);move(704,719-32*f,.32,()=>c.drawImage(B.grasp,0,-9,40,28));if(f>.43)haze(706,696,25,15,'#f8dc9c91')}
+ if(change&&!e.legacy){
+  if(allowed('fed')&&!allowed('fed2'))alpha(1-dusk,()=>man('LlooseFed',732,723,120,.1,0,0,1,'fed'))
+  if(allowed('fed2'))fedor()
+  if(allowed('swa')){
+   fiddle()
+   lute()
+  }
+  if(allowed('dance')){
+   red()
+   partner()
+  }
+  if(allowed('gil'))blue()
+ }
  alpha(dusk,()=>{
  let dance=k==='dance',song=k==='sing',sprig=k==='branch',v=sin(t*6),r=dance?v:0
  if(!change)man('calm',1288,392,121,-.17)
@@ -158,7 +180,7 @@ function fair9(canvas,B){
  if(dance){stroke(1047+r*14,393,1077+r*14,387,'#522a21',9);stroke(1048+r*14,390,1077+r*14,384,'#f2c083',5)}
  man('guestBlue',1352,696,117,-.12);}obj('branch',1400,641-(sprig?39*u(.15,1.06):0),102,sprig?.77*sin(4*t):.5)
  if(!change)man('guestRed',384,826,122,.12)
- man('taras',278,837,134,-.06)
+ if(!change||e.legacy)man('taras',278,837,134,-.06)
  if(!change)man('match',508,739,159,.05)
  if(!change)man('helper',483,924,113,.08)
  if(k.startsWith('spar')){
@@ -178,6 +200,12 @@ function fair9(canvas,B){
  if(k==='honey'&&!o.detail)honey(1242,235,1.28)
  }
  })
+ if(change&&!e.legacy){
+  if(!taken(384,826))guest()
+  alpha(dusk,()=>man('taras',278,837,134,-.06,0,0,1,'mate'))
+  if(!taken(508,739))match()
+  if(!taken(483,924))helper()
+ }
  }else{
  for(let j=0;j<15;j++){let x=353+41*j,y=745+76*sin(j*4.1);obj(j%3?'Lleaf':'cup',x,y,j%3?31:36,j*.72)}
  obj('clothRed',1227,319,157,.4);obj('Lshop',867,708,157,.09)
@@ -240,5 +268,8 @@ export function draw(ctx,f){
  }
  const t=f.still?2.65:Math.max(0,Math.min(2.65,f.ageMs/1000))
  const castOnly=f.variant==='mask'
- return a.fn({id:'sunset',d:2.65},t,{light:true,env:true,particles:!castOnly,noFloor:castOnly,castOnly,noShadow:castOnly,noCast:f.variant==='clean'})
+ // Contract 2. An explicit list is authoritative, including when the dog is absent.
+ const ids=new Set((f.visibleIds??['yav','fed2','hor','ost','ser1','dance','swa','mate','gil','table']).map(k=>k.replace(/^fair\./,'')))
+ const dog=ids.has('ser2')?'ser2':ids.has('ser1')?'ser1':ids.has('ser3')?'ser3':null
+ return a.fn({id:'sunset',d:2.65,ids,dog,legacy:f.visibleIds==null&&f.heroCells==null,busy:f.heroCells??[]},t,{light:true,env:true,particles:!castOnly,noFloor:castOnly,castOnly,noShadow:castOnly,noCast:f.variant==='clean'})
 }
