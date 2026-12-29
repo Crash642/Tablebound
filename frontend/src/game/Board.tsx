@@ -253,6 +253,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
 
   // ---- draw
   const covers = useSyncExternalStore(scene?.subscribe ?? noSubscribe, scene?.covers ?? noCovers);
+  const under = useRef<unknown>(null);
   const sheets = useRef<{ list: HTMLCanvasElement[]; cols: number; map: Rect } | null>(null);
   useEffect(() => {
     const c = canvas.current;
@@ -602,8 +603,17 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     const c = canvas.current, s = sheets.current, g = c?.getContext('2d');
     if (!c || !s || !g) return;
     const [map, things, over] = s.list;
+    const same = c.width === map.width && c.height === map.height && under.current === s;
     if (c.width !== map.width || c.height !== map.height) { c.width = map.width; c.height = map.height; }
     g.setTransform(1, 0, 0, 1, 0, 0);
+    // a large picture covers the map: only its next frame is laid, what is round the map has not changed
+    if (same && scene.full()) {
+      scene.lay('ground', g, s.map, false);
+      scene.lay('air', g, s.map, false);
+      scene.lay('over', g, s.map);
+      if (scene.full()) { onDrawnRef.current?.(c); return; }
+    }
+    under.current = s;
     g.drawImage(map, 0, 0);
     scene.lay('ground', g, s.map);
     const thin = scene.thin(), bare = scene.bare(), cw = s.map.w / s.cols;

@@ -251,12 +251,18 @@ export class SceneHost {
     this.o.loop.kick();
   }
 
-  lay(order: 'ground' | 'air' | 'over', g: CanvasRenderingContext2D, at: Rect): void {
+  /** The last frame of a large picture covers all of the map. */
+  full(): boolean {
+    return this.slots.some((x) => x.ready && !x.lost && x.layer.order === 'over' && !!x.canvas && !!x.layer.full);
+  }
+
+  /** `seen` = false: the layer lives on, its picture is not laid (something covers it whole). */
+  lay(order: 'ground' | 'air' | 'over', g: CanvasRenderingContext2D, at: Rect, seen = true): void {
     for (const x of [...this.slots]) {
       if ((x.layer.order ?? 'air') !== order || x.lost) continue;
       if (this.due(x)) this.guard(x, 'frame', () => this.ask(x));
       const picture = x.copy ?? x.canvas;
-      if (!this.slots.includes(x) || !picture) continue;
+      if (!this.slots.includes(x) || !picture || !seen) continue;
       g.save();
       const near = order === 'over' ? x.layer.near : null;
       if (near && near.k > 1) {

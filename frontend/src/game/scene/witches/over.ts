@@ -23,6 +23,7 @@ import { mapOf, type StoryMap } from './maps';
 import { poseOf } from './paint/field';
 import { groveAsk } from './paint/grove';
 import { drawKeys } from './paint/keys';
+import { pace } from './pace';
 import { canvas, H, W, type Moment } from './paint/painter';
 import { roomAsk, type Room } from './paint/rooms';
 import { OVER, partOf, type Part } from './shows';
@@ -82,7 +83,7 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
   const [out, g] = canvas(), more: HTMLCanvasElement[] = [out], banks: Bank[] = [], played = new Set<string>();
   const sheet = (): [HTMLCanvasElement, G] => { const c = canvas(); more.push(c[0]); return c; };
   let look: Look | null = null, shot: Shot | null = null, closed = false, ready = false, shown = false, fresh = false, clock = 0, lit = 0;
-  let engine: Draw | null = null, six: Draw | null = null, own: OwnScene | null = null, slots: Slots | null = null, images: Images = {}, plate: [HTMLCanvasElement, G] | null = null, near: Near | null = null;
+  let engine: Draw | null = null, six: Draw | null = null, own: OwnScene | null = null, slots: Slots | null = null, images: Images = {}, plate: [HTMLCanvasElement, G] | null = null, near: Near | null = null, full = false, width = init.surface.w;
 
   /** The hand at the gate of an ending, with its arm: of the hand-over; undefined = the painting knocks with its own fist. */
   const hand: Knock = (to, variant, age) => { slots!.lay(to, 'dawn.cast', { variant, age, now: clock, detail: 'knock' }); };
@@ -93,7 +94,7 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
     const wait = [
       map === 'fair' ? null : openBank(name, use).then((b) => { banks.push(b); images = b.images; engine = engineOf(map, sheet()[0], b.images, (a) => { lit = Math.max(lit, a); }, knock); }),
       map === 'fair' || map === 'hill' || map === 'mill' ? openBank('six', `six/${map}`).then((b) => { banks.push(b); six = sixOf(map, sheet()[0], b.images, sheet); }) : null,
-      kind ? openScene(kind).then((x) => { own = x; }) : null,
+      kind ? openScene(kind, () => width).then((x) => { own = x; }) : null,
       openSlots(PLACES[map] ?? [], !init.still).then((x) => { slots = x; }),
     ];
     const got = await Promise.allSettled(wait), bad = got.find((x) => x.status === 'rejected');
@@ -118,6 +119,7 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
     if (!own!.put(to, u)) return false;
     // one camera for the board and for the picture that grows out of it; the board stands still meanwhile, it only comes closer
     if (!m.still && !x.stays) near = own!.near(u);
+    full = !near && own!.full(u);
     return !!near || own!.solid(u);
   };
   const roofs: Draw = (to, t, m, x) => {
@@ -200,11 +202,12 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
   return {
     order: 'over',
     ready: start(),
-    get fps() { return shot && (shot.still || shot.waits && shot.from + (clock - shot.x.start) / 1000 > shot.end + UNDER) ? 24 : undefined; },
+    get fps() { return shot && (shot.still || shot.waits && shot.from + (clock - shot.x.start) / 1000 > shot.end + UNDER) ? 24 : pace.fps; },
     /** an ending stands in the middle of the road: the tokens of the heroes do not show through its lower edge */
     get hush() { return shot?.part.show.mode === 'ending' && shown ? lit : 0; },
+    get full() { return full && link.solid; },
     get near() { return near && { x: near.x / W, y: near.y / H, k: near.k }; },
-    resize() { /* laid over the whole map like the map itself */ },
+    resize(s) { width = s.w; },
     state(next: SceneState) {
       look = new Look(next);
       fresh = true;
@@ -226,12 +229,14 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
     frame({ now }) {
       clock = now;
       near = null;
+      full = false;
       if (!ready || !look) return null;
       if (!shot && fresh && !look.s.asks) find(now);
       fresh = false;
       if (shot && !shot.waits && !shot.still && shot.from + (now - shot.x.start) / 1000 >= shot.part.to) shot = null;
       if (!shot) { shown = link.solid = false; return null; }
       if (now - shot.x.start > UNDER * 1000) shot.under = null;
+      if (!shot.still) pace.seen(now);
       link.solid = draw(shot, now);
       shown = true;
       return out;

@@ -10,6 +10,7 @@ import { fairPainter } from './paint/fair';
 import { fieldPainter } from './paint/field';
 import { grovePainter } from './paint/grove';
 import { drawKeysSmall } from './paint/keys';
+import { pace } from './pace';
 import { canvas, H, partTime, W, type Drawn, type Moment, type Painter } from './paint/painter';
 import { roomsPainter } from './paint/rooms';
 import { partOf } from './shows';
@@ -91,7 +92,7 @@ export function groundLayer(init: SceneInit, link: Link): SceneLayer | null {
   return {
     order: 'ground',
     ready: start(),
-    get fps() { return clock - born < RISE_MS || going.some((x) => !x.stays || ageOf(x, clock) < x.d) ? undefined : IDLE_FPS; },
+    get fps() { return clock - born < RISE_MS || going.some((x) => !x.stays || ageOf(x, clock) < x.d) ? pace.fps : IDLE_FPS; },
     get covers() { return { map: pristine, figures: pristine ? drawn.figures : [], things: pristine ? drawn.things : [], spots: pristine ? drawn.spots : undefined }; },
     get thin() { return pristine ? drawn.thin : undefined; },
     resize(_: Surface) { /* the raster is laid over the whole map: its size on the screen does not matter */ },
@@ -121,7 +122,8 @@ export function groundLayer(init: SceneInit, link: Link): SceneLayer | null {
       if (!link.solid || !pristine) paint(now); else clock = now;
       return raster;
     },
-    moving: () => !still && !!painter,
+    // under a picture that closes the field it stands still; it goes on with the frame that opens the field again
+    moving: () => !still && !!painter && !link.solid,
     about: () => ({ ...handOver, open: [...handOver.open.keys()] }),
     dispose() {
       closed = true;

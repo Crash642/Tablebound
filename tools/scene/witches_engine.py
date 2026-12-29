@@ -465,6 +465,14 @@ def build(src: Path):
     # ---------------------------------------------------------------- the three scenes of my own
     p = {n: (src / 'player' / f'claude_{n}.js').read_text('utf8') for n in ('gl', 'flight', 'hill', 'mill')}
     p['hill'] = hill(p['hill'])
+    # the sheet is as large as it is seen (`S.size`): a small window does not pay for a large one. The scenes know nothing of it
+    gl = Text('claude_gl.js', p['gl'])
+    gl.sub("uniform float flip;uniform vec4 cam;", "uniform float flip,px;uniform vec4 cam;").sub("gl_PointSize=uv.z*cam.z;}", "gl_PointSize=uv.z*cam.z*px;}")
+    gl.sub("{flip:S.flip,cam:S.cam,", "{flip:S.flip,px:S.k,cam:S.cam,")
+    gl.sub("if(!name){g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,W9,H9);S.flip=1}", "if(!name){g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,C.width,C.height);S.flip=1}")
+    gl.sub("  else{let f=S.fbo[name];if(!f){", "  else{w=Math.round(w*S.k);h=Math.round(h*S.k);let f=S.fbo[name];if(!f){")
+    gl.sub(" S.cam=[0,0,1,0]\n", " S.k=1;S.size=k=>{if(k===S.k)return;S.k=k;C.width=Math.round(W9*k);C.height=Math.round(H9*k);for(let n in S.fbo){g.deleteFramebuffer(S.fbo[n]);g.deleteTexture(S.tex[n]);delete S.tex[n]}S.fbo={}}\n S.cam=[0,0,1,0]\n")
+    p['gl'] = gl.s
     out['own.js'] = '\n'.join(p[n] for n in ('gl', 'flight', 'hill', 'mill')) + '\nexport { stageGL, initFlight, drawFlight, initHill, drawHill, initMill, drawMill, FL, HILL, MILL };\n'
     return out
 

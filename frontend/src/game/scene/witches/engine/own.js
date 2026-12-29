@@ -26,8 +26,8 @@ function stageGL(){
  C.addEventListener('webglcontextlost',e=>{e.preventDefault();S.lost=true})
  C.addEventListener('webglcontextrestored',()=>{S.lost=false;S.tex={};S.prog={};S.fbo={};setup();S.reset?.()})
  const VS=`#version 300 es
-precision highp float;in vec2 p;in vec4 uv;out vec2 P;out vec4 U;uniform float flip;uniform vec4 cam;
-void main(){P=p;U=uv;vec2 q=(p-cam.xy)*cam.z+cam.xy+vec2(cam.w,0);vec2 c=q/vec2(1568.,1120.)*2.-1.;gl_Position=vec4(c.x,-c.y*flip,0,1);gl_PointSize=uv.z*cam.z;}`
+precision highp float;in vec2 p;in vec4 uv;out vec2 P;out vec4 U;uniform float flip,px;uniform vec4 cam;
+void main(){P=p;U=uv;vec2 q=(p-cam.xy)*cam.z+cam.xy+vec2(cam.w,0);vec2 c=q/vec2(1568.,1120.)*2.-1.;gl_Position=vec4(c.x,-c.y*flip,0,1);gl_PointSize=uv.z*cam.z*px;}`
  let vb,ib
  function setup(){vb=g.createBuffer();ib=g.createBuffer();g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA)
   g.bindBuffer(g.ARRAY_BUFFER,vb);g.enableVertexAttribArray(0);g.enableVertexAttribArray(1);g.vertexAttribPointer(0,2,g.FLOAT,false,24,0);g.vertexAttribPointer(1,4,g.FLOAT,false,24,8);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,ib)}
@@ -48,14 +48,15 @@ precision highp float;in vec2 P;in vec4 U;out vec4 o;uniform float t;`+NOISE9+fs
   for(let [a,b]of[[g.TEXTURE_MIN_FILTER,mip?g.LINEAR_MIPMAP_LINEAR:g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,a,b)
   x.w=im.width;x.h=im.height;return S.tex[k]=x}
  S.target=(name,w,h)=>{
-  if(!name){g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,W9,H9);S.flip=1}
-  else{let f=S.fbo[name];if(!f){f=S.fbo[name]=g.createFramebuffer();let x=S.tex[name]=g.createTexture();g.bindTexture(g.TEXTURE_2D,x);g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,w,h,0,g.RGBA,g.UNSIGNED_BYTE,null)
+  if(!name){g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,C.width,C.height);S.flip=1}
+  else{w=Math.round(w*S.k);h=Math.round(h*S.k);let f=S.fbo[name];if(!f){f=S.fbo[name]=g.createFramebuffer();let x=S.tex[name]=g.createTexture();g.bindTexture(g.TEXTURE_2D,x);g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,w,h,0,g.RGBA,g.UNSIGNED_BYTE,null)
     for(let [a,b]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,a,b)
     g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,x,0);f.w=w;f.h=h}
    g.bindFramebuffer(g.FRAMEBUFFER,f);g.viewport(0,0,f.w,f.h);S.flip=-1}
   g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT)}
+ S.k=1;S.size=k=>{if(k===S.k)return;S.k=k;C.width=Math.round(W9*k);C.height=Math.round(H9*k);for(let n in S.fbo){g.deleteFramebuffer(S.fbo[n]);g.deleteTexture(S.tex[n]);delete S.tex[n]}S.fbo={}}
  S.cam=[0,0,1,0]
- S.use=(name,u={})=>{let q=S.prog[name],n=0;g.useProgram(q.p);u={flip:S.flip,cam:S.cam,t:S.t||0,...u}
+ S.use=(name,u={})=>{let q=S.prog[name],n=0;g.useProgram(q.p);u={flip:S.flip,px:S.k,cam:S.cam,t:S.t||0,...u}
   for(let k in u){let a=q.u[k];if(!a)continue;let [l,ty]=a,v=u[k]
    if(ty===g.SAMPLER_2D){g.activeTexture(g.TEXTURE0+n);g.bindTexture(g.TEXTURE_2D,typeof v==='string'?S.tex[v]:v);g.uniform1i(l,n++)}
    else if(ty===g.FLOAT)v.length?g.uniform1fv(l,v):g.uniform1f(l,v)

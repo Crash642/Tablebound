@@ -114,6 +114,9 @@ export interface SceneLayer {
   readonly covers?: { map?: boolean; figures?: readonly string[]; things?: readonly string[]; /** those of them drawn beside their cell */ spots?: readonly Spot[] };
   /** 0…1, B5: how far the tokens of the board step back under the large picture of this layer. Read with every frame */
   readonly hush?: number;
+  /** B5.1, only of an `over` layer: its last frame covers the whole map and lets nothing through: the board under it need not be
+   * laid again. Read right after `frame` */
+  readonly full?: boolean;
   /** B5.1, only of an `over` layer: the board under it as its camera sees it. The point `x`,`y` (0…1 of the map) stands still,
    * everything on the board comes `k` times closer to it, cells and tokens too. A picture alone: nobody is moved by it.
    * Read with every frame */
