@@ -18,13 +18,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import witches_d10 as d10
 
 ROOT = Path(__file__).resolve().parents[2]
-HOME = Path(os.environ.get('TB_B5_HOME') or ROOT.parent)            # WITCHES_B5: the viewer, the previous build and temp files
+HOME = Path(os.environ.get('TB_B5_HOME') or ROOT.parent)            # WITCHES_B5_1: the viewer, the previous build and temp files
 OUT = [Path(p) for p in os.environ['TB_D10_OUT'].split(os.pathsep)] if os.environ.get('TB_D10_OUT') else sorted(HOME.parent.glob('WITCHES_D10*/out'))
 CHECKS = HOME.parent / 'TABLEBOUND_B5_D10_2/checks'
 CHROME = [Path(os.environ.get(k, '')) / 'Google/Chrome/Application/chrome.exe' for k in ('ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA')]
 # the first round, as it was given: its probe in a browser is known to end with 1 and it is taken for the time being
 KNOWN = {'19def0e53640624c18855391c18846961aaf5d28edd2f38d68f3bee846d44888': 'D10.1'}
-PORTS = range(19900, 19939, 2)
+PORTS = range(19840, 19880, 2)
 LIVE = {'d10': d10.HOME, 'dist': ROOT / 'frontend/dist', 'viewer': HOME / 'viewer'}
 PREV, WORK, TAKEN, BOOK = HOME / 'run/previous', HOME / 'run/tmp/import', HOME / 'run/tmp/taken', HOME / 'run/imports.json'
 Broken = d10.Broken
