@@ -56,6 +56,16 @@ def find(lines, start, begin=0):
     return next(i + 1 for i in range(begin, len(lines)) if lines[i].startswith(start))
 
 
+# The blue leaf of the picture `door`: cut by its own outline and turned on its hinges until it meets the other post.
+LEAF = """function leaf(x,y,w,u){
+ const L=288,R=480,E=586,z=1+u*((E-L)/(R-L)-1),k=w/864
+ c.save();c.translate(x-w/2,y-w/2);c.scale(k,k);c.translate(L,0);c.scale(z,1);c.translate(-L,0)
+ c.beginPath();for(let [X,Y] of [[288,347],[300,333],[320,325],[358,320],[396,316],[436,311],[473,311],[480,780],[283,780]])c.lineTo(X,Y)
+ c.closePath();c.clip();c.drawImage(images.door,0,0,864,864)
+ c.fillStyle='rgba(8,12,20,'+.26*u+')';c.fillRect(L-9,300,R-L+18,490);c.restore()}
+"""
+
+
 def build(src: Path):
     eng = src / 'engine'
     L = (eng / 'fixed.js').read_text('utf8').split('\n')
@@ -190,6 +200,12 @@ def build(src: Path):
     # how much of a large picture stands over the board now: the tokens of the heroes step back as much
     t.sub("alpha(a,()=>{frame.layers.push(k);glow(x,y,w*.74", "alpha(a,()=>{o.lit?.(c.globalAlpha);frame.layers.push(k);glow(x,y,w*.74")
     t.sub("alpha(win(a,b,fade),()=>{frame.layers.push(id);", "alpha(win(a,b,fade),()=>{o.lit?.(c.globalAlpha);frame.layers.push(id);")
+    # the first ending is told at sunrise: the two of them do not stand under the moon
+    t.sub("A('reach',.48,1,847);A('admit',2,3.02)", "A('reach',.48,1,847);A('admitDawn',2,3.02)").sub("'steps','admit','bond'", "'steps','admit','admitDawn','bond'")
+    # the third one: it is the gate of the picture itself that shuts, not another one laid over it
+    t.sub("close('door');img('gate',710+64*u,634,324*u,468)", "close('door');leaf(784,544,920,u)")
+    t.sub("if(id=='fin3'){img('gate',832,622,316,459);glow(837,838,266,'#100d17',.57,69)}", "if(id=='fin3')leaf(784,535,957,1)")
+    t.sub("function atmosphere(k,x,y,w,a){", LEAF + "function atmosphere(k,x,y,w,a){")
     t.s += "\nexport { rooms9 };\n"
     out['rooms.js'] = t.s
 

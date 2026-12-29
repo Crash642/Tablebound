@@ -169,8 +169,14 @@ function tabletop(){
 function close(k,x=784,y=544,w=920,a=1,ang=0){
  alpha(a,()=>{o.lit?.(c.globalAlpha);frame.layers.push(k);glow(x,y,w*.74,'#050b13',.94,w*.66);img(k,x,y,w,undefined,ang)})
 }
+function leaf(x,y,w,u){
+ const L=288,R=480,E=586,z=1+u*((E-L)/(R-L)-1),k=w/864
+ c.save();c.translate(x-w/2,y-w/2);c.scale(k,k);c.translate(L,0);c.scale(z,1);c.translate(-L,0)
+ c.beginPath();for(let [X,Y] of [[288,347],[300,333],[320,325],[358,320],[396,316],[436,311],[473,311],[480,780],[283,780]])c.lineTo(X,Y)
+ c.closePath();c.clip();c.drawImage(images.door,0,0,864,864)
+ c.fillStyle='rgba(8,12,20,'+.26*u+')';c.fillRect(L-9,300,R-L+18,490);c.restore()}
 function atmosphere(k,x,y,w,a){
- const warm=['clay','rail','collar','moon','oneBoot','steps','admit','bond','fiend','stare','shout','clawLoop','anger','throw','bite','wrist','oneBoot','stopped','offer','lanterns','yavScene','farewell']
+ const warm=['clay','rail','collar','moon','oneBoot','steps','admit','admitDawn','bond','fiend','stare','shout','clawLoop','anger','throw','bite','wrist','oneBoot','stopped','offer','lanterns','yavScene','farewell']
  alpha(a,()=>{
  if(warm.includes(k)){
  light(x-w*.29,y+w*.16,w*.38,'#f77d27',.085+.059*sin(T*6.2))
@@ -1295,7 +1301,7 @@ function dawnStory(){
  })}
  switch(id){
  case 'fin1':
- A('reach',.48,1,847);A('admit',2,3.02);A('over',3.28,4.04)
+ A('reach',.48,1,847);A('admitDawn',2,3.02);A('over',3.28,4.04)
  break
  case 'fin2':
  A('waitDog',.54,1);A('neck',1,3)
@@ -1309,7 +1315,7 @@ function dawnStory(){
  break
  case 'fin3':
  A('waitDog',.52,1);A('stillFed',1,2);tap(2)
- band(2.705,2.994,()=>{let u=s(.74,.96,f);close('door');img('gate',710+64*u,634,324*u,468)})
+ band(2.705,2.994,()=>{let u=s(.74,.96,f);close('door');leaf(784,544,920,u)})
  break
  case 'fin4':A('reach',.51,1);A('hug',1,3);A('friends',3,3.22);tap(3);break
  case 'fin5':A('looseHands',1,1.55);A('apron',1.45,3);A('door',3,4);break
@@ -1353,7 +1359,7 @@ function lastPlate(){
  let k={fin1:'over',fin2:'door',fin3:'door',fin4:'hug',fin5:'apron',fin6a:'motherGate',fin6b:'arm',fin7:'evening',fin8:'stopDog',fin9:'millDoor',fin10:'feet',missing:'oak'}[id]
  close(k,784,535,957)
  if(id=='fin2'){line('#322423',11,461,284,461,326);item('necklace',461,493,348,.018)}
- if(id=='fin3'){img('gate',832,622,316,459);glow(837,838,266,'#100d17',.57,69)}
+ if(id=='fin3')leaf(784,535,957,1)
  if(id=='fin6a')light(567,362,157,'#ffdea7',.18)
  if(id=='fin8')for(let j=0;j<90;j++)light(482+hash(101+j)*606,222+hash(671+j)*611,6,'#ebffff',.69)
  if(id=='missing'){

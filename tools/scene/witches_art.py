@@ -44,6 +44,7 @@ def main():
 
     banks['own'] = {k: own_id(f) for k, f in own.items()}
     banks['rooms']['roof'] = banks['own'].pop('x_roof')     # the roofs of the corrected flight, not those of D9
+    banks['rooms']['admitDawn'] = banks['own'].pop('x_admitDawn')     # witches_dawnsky.py: the same two people at sunrise
     for bank in banks.values():
         for k in bank.values():
             files.setdefault(k, img / ids[k] if k in ids else None)
