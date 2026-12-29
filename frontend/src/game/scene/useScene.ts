@@ -5,6 +5,7 @@ import type { GameView } from '../types';
 import { useSceneOn, useStoryOn } from './flag';
 import { SceneHost } from './host';
 import type { Audience } from './cues';
+import { openPeers } from './peers';
 import { storyMap } from './witches/maps';
 
 export function useScene(view: GameView | null | undefined, o: { audience: Audience; heroes?: boolean; hold?: boolean; epoch?: number; where: string; off?: boolean }): SceneHost | null {
@@ -12,7 +13,7 @@ export function useScene(view: GameView | null | undefined, o: { audience: Audie
   const [host, setHost] = useState<SceneHost | null>(null);
   useEffect(() => {
     if (!on) return undefined;
-    const h = new SceneHost({ audience, still: reducedMotion(), ...(story ? { story: storyMap } : {}) });
+    const h = new SceneHost({ audience, still: reducedMotion(), ...(story ? { story: storyMap, peers: audience === 'player' ? null : openPeers() } : {}) });
     let quiet = () => undefined as void, live = true;
     setHost(h);
     // the layers did not come: the ordinary board, with everything it always had

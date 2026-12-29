@@ -87,7 +87,8 @@ export interface SceneAction {
   x?: number;
   y?: number;
   /** the moment it began, ms of the clock of `FrameTime.now`; progress = (now - start) / length. Never earlier than the
-   * first frame of the layers: however long they were loading, an action is seen from its beginning */
+   * first frame of the layers: however long they were loading, an action is seen from its beginning. Only behind another
+   * window of the same computer it may lie up to a quarter of a second back (B5): both show the same moment */
   start: number;
 }
 

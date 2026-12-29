@@ -5,16 +5,17 @@ import type { SceneFactory, SceneLayer, SceneState } from '../src/game/scene/api
 import { openPlays, sceneState } from '../src/game/scene/cues';
 import { asked } from '../src/game/scene/flag';
 import { FrameLoop, SceneHost } from '../src/game/scene/host';
+import type { Peers } from '../src/game/scene/peers';
 import type { GameView, StageCue } from '../src/game/types';
 
 class Canvas extends EventTarget { width = 10; height = 10; getContext(kind: string) { return kind === '2d' ? { clearRect() {}, drawImage() {} } : null; } }
-function bench(factories: SceneFactory[], story = (map: string) => map === 'm') {
+function bench(factories: SceneFactory[], story = (map: string) => map === 'm', peers: Peers | null = null) {
   let now = 1000, next: ((t: number) => void) | null = null, n = 0;
   const timers: { at: number; fn: () => void; id: number }[] = [], laid: string[] = [];
   const loop = new FrameLoop({ raf: (fn) => { next = fn; return ++n; }, caf: () => { next = null; }, now: () => now,
     later: (fn, ms) => { timers.push({ at: now + ms, fn, id: ++n }); return n; }, never: (id) => { const i = timers.findIndex((t) => t.id === id); if (i >= 0) timers.splice(i, 1); } });
   const step = (ms = 16) => { now += ms; for (const t of timers.splice(0)) { if (t.at <= now) t.fn(); else timers.push(t); } const f = next; next = null; f?.(now); };
-  const host = new SceneHost({ audience: 'public', loop, story, canvas: () => new Canvas() as unknown as HTMLCanvasElement });
+  const host = new SceneHost({ audience: 'public', loop, story, peers, canvas: () => new Canvas() as unknown as HTMLCanvasElement });
   host.use(factories);
   let order = '';
   const g = { save() {}, restore() {}, drawImage: () => laid.push(order) } as unknown as CanvasRenderingContext2D;
@@ -171,5 +172,55 @@ describe('the switch in the address', () => {
     expect(asked(at, 'b5')).toEqual({ on: false, rest: '/game?playthrough=7&b4=1#x' });
     expect(asked(at).on).toBe(true);
     expect(asked('http://127.0.0.1:1/game', 'b5').on).toBeNull();
+  });
+});
+
+describe('two windows of one computer', () => {
+  /** the other window, as this one hears it */
+  const other = (near = true) => { let fn: (name: string, at: number) => void = () => undefined; const told: [string, number][] = []; return { told, say: (name: string, at: number) => fn(name, at), near, tell: (name: string, at: number) => { told.push([name, at]); }, hear: (f: typeof fn) => { fn = f; }, close() {} }; };
+
+  it('begin a telling together: the one that is late enters it where the first one is, delays and all', () => {
+    const [f, log] = layer(), o = other(), s = bench([f], undefined, o);
+    s.show(view());
+    s.run(3);
+    const at = s.now() - 50;
+    o.say('p/a', at);                                   // the word has come before the packet was taken in
+    s.show(view({ play: 'a', cues: [cue('x'), cue('y', 300, 'b5.1')] }));
+    s.run(30);
+    expect([log.plays, log.at]).toEqual([['a:x', 'a:y'], [at, at + 300]]);
+    expect(o.told).toEqual([]);
+    s.show(view({ play: 'b' }));                        // the word comes while the packet is being taken in
+    const mine = s.now();
+    o.say('p/b', mine - 40);
+    s.run(4);
+    expect(log.at.at(-1)).toBe(mine - 40);
+    expect(o.told).toEqual([['p/b', mine]]);
+  });
+
+  it('a window that opened its pictures much later tells the story from the beginning; a later word moves nothing', () => {
+    const [f, log] = layer(), o = other(), s = bench([f], undefined, o);
+    s.show(view());
+    s.run(3);
+    o.say('p/a', s.now() - 900);
+    s.show(view({ play: 'a' }));
+    const at = s.now();
+    o.say('p/a', at + 20);
+    s.run(4);
+    expect(log.at).toEqual([at]);
+    o.say('p/a', at - 10);
+    s.run(4);
+    expect([log.plays, log.at]).toEqual([['a:x'], [at]]);
+  });
+
+  it('the new look does not come a frame before the gesture that brings it', () => {
+    const [f, log] = layer(), s = bench([f], undefined, other());
+    s.show(view({ look: ['struck6'] }));
+    s.run(3);
+    s.show(view({ look: ['struck7'], play: 'a' }));
+    for (let i = 0; i < 4; i++) {
+      s.step();
+      expect(log.states.at(-1)!.scene.look).toEqual([log.plays.length ? 'struck7' : 'struck6']);
+    }
+    expect(log.plays).toEqual(['a:x']);
   });
 });

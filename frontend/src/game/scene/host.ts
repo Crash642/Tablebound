@@ -13,11 +13,13 @@
  * - A layer that throws is taken away alone until the next map; the board without layers is the ordinary board.
  * - A lost graphics context: the layer is made anew with the present look, and what has been told is not told again.
  * - `story` (B5, only on the maps it names): the layers also hear which lines are open, a line that leaves takes its picture and all that was still to
- *   come of it along at once, and a layer may lie over the whole board.
+ *   come of it along at once, and a layer may lie over the whole board. The windows of one computer begin a telling together
+ *   (`peers`).
  */
 import type { GameView } from '../types';
 import type { SceneAction, SceneFactory, SceneInit, SceneLayer, SceneState, Surface } from './api';
 import { Heard, openPlays, sceneState, type Audience, type Fresh } from './cues';
+import type { Peers } from './peers';
 
 interface Clock { raf: (fn: (now: number) => void) => number; caf: (id: number) => void; now: () => number; later: (fn: () => void, ms: number) => number; never: (id: number) => void }
 const BROWSER: Clock = {
@@ -32,6 +34,8 @@ const KEEP = 60;
 const READY_MS = 15000, LOST_MS = 3000;
 /** B5: how long the board keeps still for the pictures of a map; then it is the ordinary board until they come. */
 const WAIT_MS = 8000;
+/** B5: a window this much behind another one of the same computer joins it; a later one tells the story from its beginning. */
+const JOIN_MS = 250;
 
 export class FrameLoop {
   private id = 0;
@@ -79,16 +83,18 @@ export interface SceneReport {
 const NOTHING: Covers = { map: false, figures: [] };
 /** `before`: what the layers were showing when the telling came (nothing of it is newer than that screen) */
 type Held = Fresh & { before: SceneState | null };
-interface Coming { a: SceneAction; before: SceneState | null }
+/** `set`: when the telling was set going, `turn`: the last frame of this page before that */
+interface Coming { a: SceneAction; before: SceneState | null; set: number; turn: number }
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 160);
 
 export class SceneHost {
-  private readonly o: { audience: Audience; loop: FrameLoop; still: boolean; story: (map: string) => boolean; canvas?: () => HTMLCanvasElement };
+  private readonly o: { audience: Audience; loop: FrameLoop; still: boolean; story: (map: string) => boolean; peers?: Peers | null; canvas?: () => HTMLCanvasElement };
   private readonly heard = new Heard();
   /** null until the layers have come: a map opens with them, and what happens before that waits for them */
   private factories: SceneFactory[] | null = null;
   private slots: Slot[] = [];
   private key = '';
+  private game = '';
   /** the newest look, and the one the layers have been told */
   private state: SceneState | null = null;
   private look: SceneState | null = null;
@@ -101,6 +107,9 @@ export class SceneHost {
   private held: Held[] = [];
   private hold = false;
   private waiting: Coming[] = [];
+  /** when other windows began, by the clock of this page */
+  private readonly begun = new Map<string, number>();
+  private turn = 0;
   private timer = 0;
   private wait = { until: 0, timer: 0 };
   private dirty = false;
@@ -112,10 +121,25 @@ export class SceneHost {
   private lastPaint = 0;
   private readonly r = { opened: 0, paints: 0, lost: 0, fired: [] as SceneReport['fired'], unknown: [] as string[], broken: [] as string[], missed: [] as string[], gaps: [] as number[] };
 
-  constructor(o: { audience: Audience; loop?: FrameLoop; still?: boolean; story?: (map: string) => boolean; canvas?: () => HTMLCanvasElement }) {
+  constructor(o: { audience: Audience; loop?: FrameLoop; still?: boolean; story?: (map: string) => boolean; peers?: Peers | null; canvas?: () => HTMLCanvasElement }) {
     this.o = { ...o, loop: o.loop ?? pageLoop, still: !!o.still, story: o.story ?? (() => false) };
     this.off = this.o.loop.add((now) => this.tick(now));
+    this.o.peers?.hear((name, at) => {
+      this.begun.set(name, at);
+      if (this.begun.size > KEEP) this.begun.delete(this.begun.keys().next().value!);
+      for (const c of this.waiting) if (this.nameOf(c.a.play) === name) this.join(c, at);
+    });
   }
+
+  /** Another window has begun this telling a moment ago: this one enters it where that one is. */
+  private join(c: Coming, at: number): void {
+    const late = c.set - at;
+    if (late <= 0 || late > JOIN_MS) return;
+    c.a = { ...c.a, start: c.a.start - late };
+    c.set = at;
+  }
+  /** The telling as every window of this game calls it. */
+  private nameOf(play: string): string { return `${this.game}/${play}`; }
 
   // ------------------------------------------------------------------ what the page tells
   /** Who draws the scenes (code of the client, never a name out of the campaign's data). */
@@ -148,6 +172,7 @@ export class SceneHost {
       this.key = key;
     }
     this.state = state;
+    this.game = view.id;
     if (!state) return;
     if (this.o.still) {
       this.tell();
@@ -171,7 +196,7 @@ export class SceneHost {
     this.hold = !!o.hold;
     this.release(now);
     // what begins with the very next frame is shown by that frame: its look may come now
-    for (const { a } of this.waiting) if (a.start <= now) this.quiet.delete(a.play);
+    if (!this.o.peers?.near) for (const { a } of this.waiting) if (a.start <= now) this.quiet.delete(a.play);
     if (!this.look || !this.quiet.size) this.tell();
     this.enter();
     this.wake(now);
@@ -254,6 +279,7 @@ export class SceneHost {
     this.expect(false);
     this.close();
     this.off();
+    this.o.peers?.close();
     this.paint = null;
     this.listeners.clear();
   }
@@ -319,18 +345,28 @@ export class SceneHost {
   }
 
   /** The clock of the held actions starts. */
-  private release(now: number): void {
+  private release(now: number, ticks = false): void {
     if (this.hold || !this.held.length || !this.settled(now)) return;
-    this.waiting.push(...this.held.splice(0).map(({ delay, before, ...a }) => ({ a: { ...a, start: now + delay }, before })));
+    const mine = new Set<string>();
+    for (const { delay, before, ...x } of this.held.splice(0)) {
+      const c: Coming = { a: { ...x, start: now + delay }, before, set: now, turn: this.turn - (ticks ? 1 : 0) }, name = this.nameOf(x.play), at = this.begun.get(name);
+      if (at !== undefined) this.join(c, at);
+      else mine.add(name);
+      this.waiting.push(c);
+    }
+    for (const name of mine) this.o.peers?.tell(name, now);
   }
 
   private tick(now: number): boolean {
     this.now = now;
-    this.release(now);
+    this.turn++;
+    this.release(now, true);
     // a frame carries the time of its beginning: news that came within it are a little «later» and still belong to it
-    const till = Math.max(now, this.o.loop.clock.now()), ready = this.open ? this.waiting.filter(({ a }) => a.start <= till) : [];
+    const till = Math.max(now, this.o.loop.clock.now()), due = ({ a, turn }: Coming) => a.start <= till && !(this.o.peers?.near && this.turn - turn < 2);
+    // with another window near, one frame passes first: its word about the beginning may be on the way
+    const ready = this.open ? this.waiting.filter(due) : [];
     if (ready.length) {
-      this.waiting = this.waiting.filter(({ a }) => a.start > till);
+      this.waiting = this.waiting.filter((c) => !due(c));
       for (const { a } of ready) this.quiet.delete(a.play);
       if (!this.quiet.size) this.tell();
       for (const c of ready.sort((p, q) => p.a.start - q.a.start)) this.begin(c);
@@ -374,7 +410,7 @@ export class SceneHost {
     if (!known) this.r.unknown = [...this.r.unknown, a.fx].slice(-KEEP);
     const had = this.r.fired.find((f) => f.play === a.play && f.id === a.id);
     if (had) had.n++;
-    else this.r.fired = [...this.r.fired, { play: a.play, channel: a.channel, id: a.id, fx: a.fx, params: a.params, n: 1, at: Date.now() }].slice(-KEEP);
+    else this.r.fired = [...this.r.fired, { play: a.play, channel: a.channel, id: a.id, fx: a.fx, params: a.params, n: 1, at: Math.round(Date.now() - Math.max(0, this.o.loop.clock.now() - a.start)) }].slice(-KEEP);
   }
 
   // ------------------------------------------------------------------ opening and closing
