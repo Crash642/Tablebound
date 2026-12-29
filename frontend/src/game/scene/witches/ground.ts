@@ -47,7 +47,7 @@ export function groundLayer(init: SceneInit, link: Link): SceneLayer | null {
     const [engine, use] = bankOf(map);
     // the boards under a hero at the pot, as long as the hand-over has none of its own
     const mine = map === 'hill' && CONTRACT > 1 && !FOOTING && hasSlot('hill.ritual');
-    const [bank, slots, small, boards] = await Promise.all([openBank(engine, use), openSlots(PLACES[map] ?? []), field ? openBank('six', `six/${map}`) : null, mine ? openBank('rooms', 'rooms/boards') : null]);
+    const [bank, slots, small, boards] = await Promise.all([openBank(engine, use), openSlots(PLACES[map] ?? [], !still), field ? openBank('six', `six/${map}`) : null, mine ? openBank('rooms', 'rooms/boards') : null]);
     images = bank.images;
     banks.push(bank, slots, ...(small ? [small] : []), ...(boards ? [boards] : []));
     if (closed) { for (const b of banks.splice(0)) b.close(); return; }

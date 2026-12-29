@@ -26,7 +26,7 @@ import { drawKeys } from './paint/keys';
 import { pace } from './pace';
 import { canvas, H, W, type Moment } from './paint/painter';
 import { roomAsk, type Room } from './paint/rooms';
-import { OVER, partOf, type Part } from './shows';
+import { OVER, partOf, SHOWS, type Part } from './shows';
 import { DETAILS, hasSlot, openSlots, type Slots } from './slots';
 import { openScene, type Near, type OwnKind, type OwnScene } from './stage';
 
@@ -53,6 +53,8 @@ interface Shot {
 
 const s = (a: number, b: number, t: number) => smooth((t - a) / (b - a));
 const IN = .22, OUT = .3, UNDER = 1, CLOSING = .55;
+/** B5.2: moments of a picture at which it is drawn once before the map is seen, and the longest this may take, ms. */
+const REHEARSED = [.12, .5, .88], REHEARSE_MS = 700;
 /** The scenes with a clock of their own: where a part of them begins, how fast it goes, its last moment. */
 const OWN: Readonly<Record<string, { kind: OwnKind; at: number; rate: number; last: number }>> = {
   flight: { kind: 'flight', at: 0, rate: 1, last: 6.72 }, wheel: { kind: 'mill', at: 0, rate: 1, last: 9 },
@@ -100,8 +102,39 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
     const got = await Promise.allSettled(wait), bad = got.find((x) => x.status === 'rejected');
     if (closed) return free();
     if (bad) throw (bad as PromiseRejectedResult).reason;
+    if (!init.still) await rehearse();
+    if (closed) return free();
     ready = link.over = true;
   };
+  /**
+   * The graphics card builds its programs at the first drawing of a picture. A browser that had never seen it did so in the
+   * middle of the story and stood still for up to a quarter of a second. Now the pictures this map can bring are drawn once
+   * on a spare sheet while the map is still dark: of an ending its own lines, elsewhere every large picture of the map. The
+   * scenes with a clock of their own (`stage.ts`) and the shows of a hand-over (`slots.ts`) do the same for themselves.
+   */
+  async function rehearse(): Promise<void> {
+    if (!look) return;
+    const told = (look.s.lines ?? []).flatMap((l) => l.cues.map(partOf)).find((x) => x?.show.mode === 'ending');
+    const list = map === 'dawn' ? (told ? Array.from({ length: told.show.lines ?? 0 }, (_, line) => partOf({ fx: 'sp.dawn', params: { show: told.id, line } })) : [])
+      : Object.entries(SHOWS).filter(([id, x]) => x.map === map && OVER.has(x.mode) && !(id in OWN) && !hasSlot(x.slot)).map(([show]) => partOf({ fx: 'sp.show', params: { show } }));
+    const [c, q] = canvas(), until = performance.now() + REHEARSE_MS, m: Moment = { look, now: 0, T: 0, going: [], quiet: false, still: false };
+    try {
+      for (const k of REHEARSED) for (const part of list) {
+        const paint = part && drawOf(part);
+        if (closed || performance.now() > until) return;
+        if (!paint) continue;
+        const { from, to } = part;
+        q.clearRect(0, 0, W, H);
+        try { paint(q, from + (to - from) * k, m, { fx: '', params: {}, play: '', start: 0, d: to - from, part, before: null, stays: false }); } catch { /* it says so when it is asked for */ }
+        (await createImageBitmap(c, 0, 0, 1, 1)).close();      // the drawing is really done now, and nothing is read back
+      }
+    } finally {
+      c.width = c.height = 0;
+      lit = 0;
+      near = null;
+      full = false;
+    }
+  }
   function free(): void {
     own?.close();
     own = null;
