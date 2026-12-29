@@ -10,17 +10,17 @@
  * told who may be seen, and has a pose of its own to stand in.
  */
 import { openFiles, type Bank } from './bank';
-import { CONTRACT, MANIFEST, REVISION, SLOTS, type Drawn, type Show } from './d10';
+import { CONTRACT, DETAILS, MANIFEST, REVISION, SLOTS, type Drawn, type Show } from './d10';
 
 export const hasSlot = (id: string | undefined): id is string => !!id && Object.hasOwn(SLOTS, id);
 /** Length of a show of the hand-over, seconds; null = there is none. */
 export const slotLength = (id: string | undefined): number | null => (hasSlot(id) ? SLOTS[id].ms / 1000 : null);
 
-export { CONTRACT };
+export { CONTRACT, DETAILS };
 /** What of a hand-over runs here and what of it has failed: for the diagnostics of the page, never for the players. */
 export const handOver = { revision: REVISION, manifest: MANIFEST, contract: CONTRACT, open: new Map<string, number>(), failed: [] as { slot: string; variant: string; ms: number; error: string }[] };
 
-export interface Lay { variant?: string; /** ms of its show */ age: number; /** ms of the page's clock */ now: number; still?: boolean; /** the point of the field its anchor stands on; none = the same point */ at?: readonly [number, number]; alpha?: number; /** who of the show is open on the map now */ visibleIds?: readonly string[] }
+export interface Lay { variant?: string; /** ms of its show */ age: number; /** ms of the page's clock */ now: number; still?: boolean; /** the point of the field its anchor stands on; none = the same point */ at?: readonly [number, number]; alpha?: number; /** who of the show is open on the map now */ visibleIds?: readonly string[]; /** one foreground of the moment alone */ detail?: string }
 export interface Slots {
   has(id: string): boolean;
   /** what the module says of its moment; null = nothing has been drawn, the scene has to draw its own picture */
@@ -75,17 +75,17 @@ export async function openSlots(names: readonly string[], rehearse = false): Pro
   const has = (id: string) => mine.includes(id) && !bad.has(id);
   return {
     has,
-    lay(to, id, { variant = 'default', age, now, still = false, at, alpha = 1, visibleIds }) {
+    lay(to, id, { variant = 'default', age, now, still = false, at, alpha = 1, visibleIds, detail }) {
       const x = has(id) ? showOf(id, variant) : null;
       if (!x) return null;
       const s = sheetOf(id);
       // the same moment of the same picture is not painted twice
-      const ms = Math.max(0, Math.min(x.ms, age)), told = `${variant}/${ms}/${still}/${visibleIds?.join() ?? '*'}`;
+      const ms = Math.max(0, Math.min(x.ms, age)), told = `${variant}/${ms}/${still}/${visibleIds?.join() ?? '*'}/${detail ?? ''}`;
       if (told !== s.told) {
         const { g } = s;
         g.reset();
         try {
-          const said = x.draw(g, { variant, ageMs: ms, nowMs: now, still, assets: imagesOf(`${id}/${variant}`, x), ...(visibleIds ? { visibleIds } : {}) });
+          const said = x.draw(g, { variant, ageMs: ms, nowMs: now, still, assets: imagesOf(`${id}/${variant}`, x), ...(visibleIds ? { visibleIds } : {}), ...(detail ? { detail } : {}) });
           s.said = said && typeof said === 'object' ? said : {};
           s.told = told;
         } catch (e) {

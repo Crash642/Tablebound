@@ -1,7 +1,7 @@
 // Одна связка. Исходные мазки D4.1 и D5.1 разбиты по плоскостям кистей и металла.
 const mats=new WeakMap()
 export function draw(c,f){
- const kind="door",A=f.assets
+ const kind='door',A=f.assets
  const {sin,cos,min,max,PI,exp}=Math
  const at=(x,y,r,z,fn)=>{c.save();c.translate(x,y);c.rotate(r);c.scale(z,z);fn();c.restore()}
  const alpha=(a,fn)=>{if(a>0){c.save();c.globalAlpha*=a;fn();c.restore()}}
@@ -74,27 +74,29 @@ export function draw(c,f){
   })
  }
  function lock(turn,pull){
-  at(1060,533,0,1,()=>{
-   haze(0,19,360,439,'#06070a',.91)
-   c.fillStyle=grad(-143,0,143,0,'#1c1716','#936535','#312820','#493726','#171313')
-   c.strokeStyle='#c58846';c.lineWidth=3
-   c.beginPath();c.roundRect(-137,-248,274,496,37);c.fill();c.stroke()
-   c.drawImage(room('Lgate'),0,0,62,81,-115,-196,230,392)
-   c.fillStyle='#251f1ddc';c.fillRect(-116,-197,232,394)
-   for(let j of [-1,1])for(let i of [-1,1]){
-    let x=j*103,y=i*212;c.fillStyle=grad(x-6,y-9,x+6,y+9,'#eec585','#986438','#110f0d')
-    c.beginPath();c.arc(x,y,11,0,7);c.fill()
-   }
-   c.fillStyle=grad(-120,0,125,0,'#130d0a','#b28d5c','#664328','#bba672','#281d17')
-   c.fillRect(-221+118*pull,-158,413,58);c.fillStyle='#130d0a';c.fillRect(-215+118*pull,-148,388,8)
-   at(0,0,turn*1.35,1,()=>{
-    c.fillStyle=grad(-74,-61,64,81,'#fbd08b','#37241b','#b49768','#261814')
-    c.beginPath();c.arc(0,0,92,0,7);c.fill()
-    c.strokeStyle='#211c16';c.lineWidth=5;c.stroke()
-    c.fillStyle='#090909';c.beginPath();c.arc(0,0,25,0,7);c.fill()
-    c.fill(new Path2D('M-11 0L-19 66H19L11 0Z'))
+  const piece=(id,x,y,r=0,d=12)=>{
+   let m=A['art/forge_'+id+'.webp']
+   at(x,y,r,1,()=>{
+    if(!f.noShadow){c.shadowColor='#080812e8';c.shadowOffsetX=d*.65;c.shadowOffsetY=d;c.shadowBlur=d*1.25}
+    c.drawImage(m,-m.width*.5,-m.height*.5)
    })
-  })
+  }
+  c.drawImage(A['art/forge_timber.webp'],0,0)
+  c.fillStyle=grad(78,187,1542,521,'#431b126d','#17162844','#1415288e','#082134af')
+  c.fillRect(0,0,1568,1120)
+  if(!f.noLight){
+   haze(540,320,683,675,'#f1a654',.31)
+   haze(1356,599,470,547,'#277396',.19)
+   for(let j=0;j<68;j++){
+    let X=(125+j*731)%1568,Y=(j*237+97)%1120
+    c.fillStyle='#ffe2ad45';c.fillRect(X,Y,1.3,1+6*(1+sin(j)))
+   }
+  }
+  piece('iron',1060,533,0,19)
+  piece('turn',1060,533,-turn*1.18,5)
+  piece('bolt',1076+147*pull,391,0,14)
+  for(let x of [838,971,1188,1339])piece('staple',x,391,0,7)
+  if(!f.noLight)haze(1031,518,158,174,'#ffb058',.105+.064*turn)
  }
  const duration={first:4500,direct:3900,via:5600,door:4200}[kind]||4500,t=(f.still?duration:f.ageMs)/1000
  const mix=(a,b,u)=>a+(b-a)*u,s=(a,b)=>{let u=max(0,min(1,(t-a)/(b-a)));return u*u*(3-2*u)}
@@ -123,10 +125,12 @@ export function draw(c,f){
  }else{
   let a=s(.34,2.02)
   turn=s(2.06,2.93);pull=s(2.72,3.25)
-  X=kx=592+205*a;Y=ky=497-26*a+71*turn
-  angle=-.08*sin(a*PI);hang=a
+  const tilt=1.30+.419*turn,q=1.23+.46*turn
+  X=kx=mix(592,1060-245*sin(tilt)-79*sin(q),a)
+  Y=ky=mix(497,533-245*cos(tilt)-79*cos(q),a)-41*sin(PI*a)
+  angle=0;hang=a
  }
- c.save();plate()
+ c.save();if(kind!=='door')plate()
  haze(178,336,798,858,'#824419',.54);haze(1363,807,671,790,'#235469',.31)
  if(kind==='door')lock(turn,pull)
  else {
@@ -150,13 +154,23 @@ export function draw(c,f){
    im('keyring',0,0,223)
    for(let i of [-1,1,0]){
     let a=.34*i+.062*sin(t*6+i)*sin(PI*t*1000/duration)
-    if(i===-1&&kind==='door')a+=1.53*hang
     let x=i*55,y=i?54:78
-    if(i===-1&&kind==='door'){x=79*sin(1.13*hang-.0+turn*.47)-55*(1-hang);y=54*(1-hang)+79*cos(1.13*hang+turn*.47)*hang}
-    if(i===-1&&kind==="door")a=mix(a,Math.atan2(1060-X-x,533-Y-y),hang);at(x,y,-a,1,()=>{
-     let W=116,H=280
-     if(i===-1&&kind==='door'){let vx=1060-X-x,vy=533-Y-y;H+=(Math.hypot(vx,vy)+18-H)*hang;W*=1-.56*turn}
-     c.drawImage(field('ward'),-W*.5,-16,W,H)
+    const active=i===1&&kind==='door'
+    if(active){
+     const q=.7958+(1.23-.7958)*hang+.46*turn
+     x=79*sin(q);y=79*cos(q)
+     a=mix(.34,1.30,hang)+.419*turn
+    }
+    at(x,y,-a,1,()=>{
+     // The bow, stem and end share one rigid transformation. Only the bit turns edge-on.
+     const key=field('ward')
+     if(active){
+      if(hang>.995){c.beginPath();c.rect(-80,-48,160,297);c.clip()}
+      const b=57.8,w=Math.cos(turn*1.24)
+      c.drawImage(key,0,0,152,232,-58,-16,116,181.45)
+      c.drawImage(key,68,231,84,127,-6.105,164.67,64.105,99.33)
+      c.drawImage(key,0,231,69,127,-5.34-52.66*w,164.67,52.66*w,99.33)
+     }else c.drawImage(key,-58,-16,116,280)
     })
    }
  })
@@ -166,5 +180,5 @@ export function draw(c,f){
  let m=c.createRadialGradient(784,542,421,784,542,918)
  m.addColorStop(0,'#08101e00');m.addColorStop(.67,'#07101b21');m.addColorStop(1,'#060b15bd')
  c.fillStyle=m;c.fillRect(0,0,1568,1120);c.restore()
- return {ring:[X,Y],kat:[kx,ky],green:[gx,gy],fed:[fx,fy],dist}
+ return {axis:kind==='door'?[1060,533]:null,turn,pull,ring:[X,Y],kat:[kx,ky],green:[gx,gy],fed:[fx,fy],dist}
 }

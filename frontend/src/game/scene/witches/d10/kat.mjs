@@ -16,8 +16,10 @@ export function draw(c,f){
  let t=+String(f.variant||'').replace('spent','')||0
  let q=Math.min(1,t/6),dx=108-366*q,dy=-159.56-48.60*q,d=Math.hypot(dx,dy)
  c.save();c.translate(320,216)
+ if(!f.noShadow){
  let v=c.createRadialGradient(0,0,0,0,0,67);v.addColorStop(0,'#080d1ff0');v.addColorStop(1,'#080d1f00')
  c.save();c.scale(1.2,.36);c.fillStyle=v;c.fillRect(-68,-68,136,136);c.restore()
  c.save();c.rotate(Math.atan2(dy,dx)+Math.PI/2);c.globalAlpha*=.83;c.drawImage(b,-w*.60,-d,w*1.2,d+9);c.restore()
+ }
  c.drawImage(a,-w/2,-.94*h,w,h);c.restore()
 }

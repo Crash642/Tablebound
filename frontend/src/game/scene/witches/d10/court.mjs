@@ -7,7 +7,8 @@ function sheet(im){
  cache.set(im,{body,shade});return cache.get(im)
 }
 export function draw(c,f){
- let t=f.still?4200:Math.min(4200,Math.max(0,f.ageMs)),A=f.assets,im=A['art/rooms_Lbare.webp'],sword=A['art/rooms_sabre.webp']
+ const halt=f.variant==='halt'||f.variant==='halt-dark',dark=f.variant==='dark'||f.variant==='halt-dark'
+ let t=halt?2200:f.still?(f.ageMs<=2200?2200:4200):Math.min(4200,Math.max(0,f.ageMs)),A=f.assets,im=A['art/rooms_Lbare.webp'],sword=A['art/rooms_sabre.webp']
  let {sin,cos,PI,max,min,hypot,floor,atan2}=Math
  const s=(a,b,x=t)=>{let r=max(0,min(1,(x-a)/(b-a)));return r*r*(3-2*r)}
  let u=s(0,2180),give=s(2340,3670),pace=12*u,j=min(11,floor(pace)),r=pace-j
@@ -44,34 +45,56 @@ export function draw(c,f){
   move(X,Y,.05*sign-.44+lift*.41,.59,()=>g.drawImage(im,111,170,23,39,-11,-20,23,39))
   leg(nx,ny,X,Y-6,sign,true);leg(H,K,nx,ny,sign,false)
  }
- const arm=.12*w+.45*give,torso=2*w
- let grip
+ const roll=s(2340,3310),arm=.12*w-.53*roll,torso=2*w
+ let grip,guard,pommel,blade,open=s(2640,2980)*(1-s(3360,3570))
  move(torso,-bob-2*give,lean,.577,()=>{
   g.translate(-143,-100)
   move(90,38,arm,1,()=>{
     g.translate(-90,-38)
-    crop('M24 28L79 0H107L104 57L80 57L68 65L49 75L30 60Z')
-    move(53,66,3.54-.89*give-.09*w,1,()=>{
-      // A single weapon turns inside the palm. The guard leads the presentation.
-      let Y=-137+51*give
-      g.drawImage(sword,-15,Y,30,158)
-      let M=g.getTransform()
-      grip=[x+(M.e-272)/2,y+(M.f-272)/2]
+    crop('M43 40L68 16L84 10L107 8L104 57L78 57L64 51L60 57L47 54Z')
+    // Wrist rolls under the guard. Fingers unlock before it passes to the far side.
+    const flip=s(2460,3540),hold=s(2960,3320),off=16*sin(PI*hold)
+    move(54+9*roll,62-4*(1-roll),.21*flip-.09*w,1,()=>{
+     let skin=g.createLinearGradient(-7,1,9,13)
+     skin.addColorStop(0,'#ffdea2');skin.addColorStop(.46,'#cb884c');skin.addColorStop(.88,'#84502b');skin.addColorStop(1,'#563721')
+     function brush(X,Y,x1,y1,x2,y2,weight,color){
+       g.lineCap='round';g.beginPath();g.moveTo(X,Y);g.quadraticCurveTo(x1,y1,x2,y2)
+       g.lineWidth=weight+1.35;g.strokeStyle='#4b2d1f';g.stroke()
+       g.lineWidth=weight;g.strokeStyle=color;g.stroke()
+     }
+     brush(0,-5,-1,7,off*.73,11,14,skin)
+     let angle=3.54-.71*flip+.53*roll
+     move(off*.67,9,angle,1,()=>{
+       const h=143-45*hold
+       let M=g.getTransform()
+       function world(u,v){return [x+(M.a*u+M.c*v+M.e-272)*.5,y+(M.b*u+M.d*v+M.f-272)*.5]}
+       blade=[world(0,-h),world(0,124-h)];grip=world(0,0);guard=world(0,129-h);pommel=world(0,155-h)
+       // Thumb opposes the palm, handle stays rigid while fingers fan outward.
+       brush(-6,-5,-14,2,-6,9,5,skin)
+       if(open>.01)for(let i=0;i<4;i++){
+         let v=i*3.3-5
+         brush(-4,v,-10,v*.94,-6-open*(9-Math.abs(i-1.4)*2),v*(1+open*.83),3.7,skin)
+       }
+       g.drawImage(sword,-15,-h,30,158)
+       for(let i=0;i<4;i++){
+        let v=i*3.4-5,fold=1-open
+        if(fold>.01){
+         g.save();g.globalAlpha*=fold
+         brush(-6,v,-2,v-2,4.6-open*8,v+.75,3.8,skin);g.restore()
+        }
+       }
+       brush(6,5,8,2,2+open*4,-3,4.7,skin)
+     })
     })
-    for(let i=0;i<4;i++){
-     g.lineCap='round';g.lineWidth=5;g.strokeStyle='#57291a';g.beginPath();g.moveTo(46+i*3,63);g.lineTo(47+i*3,70);g.stroke()
-     g.lineWidth=3.3;g.strokeStyle=i===0?'#ab6132':'#ebb376';g.stroke()
-    }
-    g.fillStyle='#f0bd85';g.beginPath();g.ellipse(58,62,4,8,-.52,0,2*PI);g.fill()
   })
   crop('M86 0H236V129L202 148L171 138L102 123L86 104L101 68L83 52Z')
  })
  sh.globalCompositeOperation='copy';sh.drawImage(body,0,0);sh.globalCompositeOperation='source-in';sh.fillStyle='#0a1021';sh.fillRect(0,0,544,544)
- c.save();c.translate(x,y+55);c.transform(1,0,f.variant==='dark'?.12:-.15,.42,0,0);c.globalAlpha*=.53;c.drawImage(shade,-136,-191,272,272);c.restore()
+ if(!f.noShadow){c.save();c.translate(x,y+55);c.transform(1,0,dark?.12:-.15,.42,0,0);c.globalAlpha*=.53;c.drawImage(shade,-136,-191,272,272);c.restore()}
  g.globalCompositeOperation='source-atop'
- const warm=f.variant!=='dark',light=g.createLinearGradient(-68,-46,35,43)
+ const warm=!dark,light=g.createLinearGradient(-68,-46,35,43)
  light.addColorStop(0,warm?'#ffcd724d':'#20285989');light.addColorStop(.39,warm?'#eea36409':'#1a245057');light.addColorStop(1,'#12162e63')
  g.fillStyle=light;g.fillRect(-136,-136,272,272);g.globalCompositeOperation='source-over'
  c.drawImage(body,x-136,y-136,272,272)
- return {feet,grip,x,y}
+ return {feet,grip,guard,pommel,blade,open,x,y,phase:t<=2200?"halt":"offer"}
 }

@@ -200,6 +200,11 @@ def build(src: Path):
     t.sub("active=p<1&&(!o.now||o.go);T=t;", "active=p<1&&(!o.now||o.go);T=o.T??t;")
     # a hand-over may bring the people of the dawn and the gate they come through
     t.sub(" pose(459,393,()=>img('gate',109,0,221,92),1.32*open)\n", " if(o.cast?.(c))return\n pose(459,393,()=>img('gate',109,0,221,92),1.32*open)\n")
+    # the hand that knocks in the close-up of the gate may come with a hand-over: with its arm, at the same two moments
+    t.sub(" let x=mill?840:888,y=mill?484:453\n alpha(win(.06,.68,.127,f),()=>clicks(x,y,[(z+.237)/len,(z+.466)/len],false,.94))",
+          " let x=mill?840:888,y=mill?484:453\n if(o.knock)for(let b of [.237,.466])reply((mill?834:id=='fin3'?716:976)-25,mill?467:449,(t-z-b)*2.7/.54,117)\n"
+          " else alpha(win(.06,.68,.127,f),()=>clicks(x,y,[(z+.237)/len,(z+.466)/len],false,.94))")
+    t.sub(" if(!mill)alpha(win(.62,.99,.10,f),()=>img('millDoor',1102,582,434))}\n })}", " if(!mill)alpha(win(.62,.99,.10,f),()=>img('millDoor',1102,582,434))}\n })\n if(t>=z&&t<z+1)o.knock?.(c,id+'.'+z,(t-z)*2700)}")
     # how much of a large picture stands over the board now: the tokens of the heroes step back as much
     t.sub("alpha(a,()=>{frame.layers.push(k);glow(x,y,w*.74", "alpha(a,()=>{o.lit?.(c.globalAlpha);frame.layers.push(k);glow(x,y,w*.74")
     t.sub("alpha(win(a,b,fade),()=>{frame.layers.push(id);", "alpha(win(a,b,fade),()=>{o.lit?.(c.globalAlpha);frame.layers.push(id);")

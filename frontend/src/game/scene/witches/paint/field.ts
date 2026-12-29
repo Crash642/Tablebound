@@ -16,6 +16,9 @@ const TOUCH = .46, TURN = 2.86;
 const RITE: readonly string[] = ['yav', 'w1', 'w2', 'w3', 'w4', 'w5', 'mom', 'kat', 'pot', 'bucket'];
 /** A blow, s, and how fast the circle of the hand-over comes out of the map's own and goes back into it. */
 const BLOW = 1.31, COMES = .14, GOES = .18;
+/** The water of a blow lies wider than its cell: a drawn token this near to its middle steps aside while the blow lasts. */
+const WATER = [840, 504, 230];
+export const atWater = ({ x, y }: { x: number; y: number }): boolean => Math.hypot((x + .5) * 112 - WATER[0], (y + .5) * 112 - WATER[1]) < WATER[2];
 
 /** The golden thread from the water to the seventh spoon, by the two points the picture itself has named. */
 export function threadOf({ rimCenter: r, threadAnchor: a }: Said): readonly number[] {
@@ -43,6 +46,7 @@ export function fieldPainter(scene: 'hill' | 'mill', raster: HTMLCanvasElement, 
 
   function draw(m: Moment): Drawn {
     const { look, now, T } = m, extra: string[] = [], without: string[] = [], foes: string[] = [];
+    let wide = false;
     if (flown && !['mom', 'yav', 'kat'].some((k) => look.has(k))) flown = false;
     if (started && (look.on('wheel') || look.on('jammed') || !look.has('wheel'))) started = false;
     for (const g of m.going) {
@@ -66,6 +70,7 @@ export function fieldPainter(scene: 'hill' | 'mill', raster: HTMLCanvasElement, 
       // the round before knows only the whole circle: with one of them in the fog the map draws those who are open itself
       if (CONTRACT < 2 && visibleIds.length < RITE.length) return null;
       const said = slots.lay(g, 'hill.ritual', { variant: `strike${n}`, age: age * 1000, now, visibleIds });
+      wide = !!said && CONTRACT > 1 && visibleIds.includes('pot');
       return said && { thread: pose.art.gold && open.includes('pot') && open.includes('mom') ? threadOf(said) : null };
     };
     const bypass = pose.art.flow === 'bypass';
@@ -107,7 +112,7 @@ export function fieldPainter(scene: 'hill' | 'mill', raster: HTMLCanvasElement, 
     }
     paint(q, o);
     // from its second round on the circle of a blow stands larger than the one that waits: they melt into each other, nothing jumps
-    const age = q.act?.hit && q.act.hit < 7 && CONTRACT > 1 && slots.has('hill.ritual') ? q.local! : -1, own = age < 0 ? 0 : 1 - Math.min(smooth(age / COMES), smooth((BLOW - age) / GOES));
+    const age = q.act?.hit && CONTRACT > 1 && slots.has('hill.ritual') ? q.local! : -1, own = age < 0 ? 0 : 1 - Math.min(smooth(age / COMES), smooth((BLOW - age) / GOES));
     if (own > 0) {
       const [c, g] = (melt ??= canvas());
       g.setTransform(1, 0, 0, 1, 0, 0);
@@ -122,7 +127,8 @@ export function fieldPainter(scene: 'hill' | 'mill', raster: HTMLCanvasElement, 
       to.drawImage(c, 0, 0);
       to.restore();
     }
-    return { figures: [...look.full(look.ids()), ...foes], things: [] };
+    const aside = wide && own < .5 ? look.s.heroes.filter(atWater).map((h) => h.id) : [];
+    return { figures: [...look.full(look.ids()), ...foes, ...aside], things: [] };
   }
 
   return {

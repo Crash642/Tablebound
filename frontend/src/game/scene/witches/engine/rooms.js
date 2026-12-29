@@ -1294,11 +1294,13 @@ function dawnStory(){
  band(z+(id=='fin4'?.13:0),z+1,()=>{
  close(mill?'millDoor':'door')
  let x=mill?840:888,y=mill?484:453
- alpha(win(.06,.68,.127,f),()=>clicks(x,y,[(z+.237)/len,(z+.466)/len],false,.94))
+ if(o.knock)for(let b of [.237,.466])reply((mill?834:id=='fin3'?716:976)-25,mill?467:449,(t-z-b)*2.7/.54,117)
+ else alpha(win(.06,.68,.127,f),()=>clicks(x,y,[(z+.237)/len,(z+.466)/len],false,.94))
  if(response){
  let r=(f-.772)*4.65;reply(mill?826:1094,mill?424:558,r,148)
  if(!mill)alpha(win(.62,.99,.10,f),()=>img('millDoor',1102,582,434))}
- })}
+ })
+ if(t>=z&&t<z+1)o.knock?.(c,id+'.'+z,(t-z)*2700)}
  switch(id){
  case 'fin1':
  A('reach',.48,1,847);A('admitDawn',2,3.02);A('over',3.28,4.04)

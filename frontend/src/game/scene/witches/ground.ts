@@ -61,7 +61,9 @@ export function groundLayer(init: SceneInit, link: Link): SceneLayer | null {
     clock = now;
     going = going.filter((x) => !isOver(x, now));
     const m: Moment = { look, now, T: still ? 0 : now / 1000, going, quiet: link.over, still, coming: init.coming };
+    const were = drawn.figures.join();
     drawn = painter.draw(m);
+    if (pristine && drawn.figures.join() !== were) init.redraw();      // the board draws the others again
     for (const x of going) {
       if (x.part?.show.mode === 'board' && x.part.id.startsWith('six/') && six) {
         const { show } = x.part, t = partTime(x, now);

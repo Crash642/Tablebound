@@ -26,7 +26,7 @@ import { drawKeys } from './paint/keys';
 import { canvas, H, W, type Moment } from './paint/painter';
 import { roomAsk, type Room } from './paint/rooms';
 import { OVER, partOf, type Part } from './shows';
-import { hasSlot, openSlots, type Slots } from './slots';
+import { DETAILS, hasSlot, openSlots, type Slots } from './slots';
 import { openScene, type OwnKind, type OwnScene } from './stage';
 
 type G = CanvasRenderingContext2D;
@@ -58,7 +58,7 @@ const OWN: Readonly<Record<string, { kind: OwnKind; at: number; rate: number; la
   strike7a: { kind: 'hill', at: 0, rate: 1, last: 5.28 }, strike7b: { kind: 'hill', at: 5.38, rate: 1.05, last: 9.37 },
 };
 /** What of a hand-over lies over the board of a map. */
-const PLACES: Partial<Record<StoryMap, string[]>> = { house: ['house.sparks'], mill: ['mill.keys.first', 'mill.keys.direct', 'mill.keys.via', 'mill.door'] };
+const PLACES: Partial<Record<StoryMap, string[]>> = { house: ['house.sparks'], mill: ['mill.keys.first', 'mill.keys.direct', 'mill.keys.via', 'mill.door'], ...(DETAILS.includes('knock') ? { dawn: ['dawn.cast'] } : {}) };
 const KINDS: Partial<Record<StoryMap, OwnKind>> = { house: 'flight', hill: 'hill', mill: 'mill' };
 /** The wheel when the water already runs to it; the sky of the flight card, from its first spark on. */
 const GATE_OPEN = 1.4, SKY = 4.86;
@@ -84,10 +84,14 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
   let look: Look | null = null, shot: Shot | null = null, closed = false, ready = false, shown = false, fresh = false, clock = 0, lit = 0;
   let engine: Draw | null = null, six: Draw | null = null, own: OwnScene | null = null, slots: Slots | null = null, images: Images = {}, plate: [HTMLCanvasElement, G] | null = null;
 
+  /** The hand at the gate of an ending, with its arm: of the hand-over; undefined = the painting knocks with its own fist. */
+  const hand: Knock = (to, variant, age) => { slots!.lay(to, 'dawn.cast', { variant, age, now: clock, detail: 'knock' }); };
+  const knock = (): Knock | undefined => (slots?.has('dawn.cast') ? hand : undefined);
+
   const start = async () => {
     const [name, use] = bankOf(map), kind = KINDS[map];
     const wait = [
-      map === 'fair' ? null : openBank(name, use).then((b) => { banks.push(b); images = b.images; engine = engineOf(map, sheet()[0], b.images, (a) => { lit = Math.max(lit, a); }); }),
+      map === 'fair' ? null : openBank(name, use).then((b) => { banks.push(b); images = b.images; engine = engineOf(map, sheet()[0], b.images, (a) => { lit = Math.max(lit, a); }, knock); }),
       map === 'fair' || map === 'hill' || map === 'mill' ? openBank('six', `six/${map}`).then((b) => { banks.push(b); six = sixOf(map, sheet()[0], b.images, sheet); }) : null,
       kind ? openScene(kind).then((x) => { own = x; }) : null,
       openSlots(PLACES[map] ?? [], !init.still).then((x) => { slots = x; }),
@@ -275,8 +279,9 @@ function sixOf(map: StoryMap, sheet: HTMLCanvasElement, images: Images, more: ()
   };
 }
 
+type Knock = (to: G, variant: string, age: number) => void;
 /** The engine of a map on a sheet of its own: only what lies over the board. */
-function engineOf(map: StoryMap, sheet: HTMLCanvasElement, images: Images, lit: (a: number) => void): Draw {
+function engineOf(map: StoryMap, sheet: HTMLCanvasElement, images: Images, lit: (a: number) => void, knock: () => Knock | undefined): Draw {
   const base = settings9({ lit, publicOnly: true, order: [], guards: 0, heroes: 0, big: true, sheet: 'over' });
   let paint: (t: number, m: Moment, x: Gesture) => void;
   if (map === 'wood') {
@@ -292,7 +297,7 @@ function engineOf(map: StoryMap, sheet: HTMLCanvasElement, images: Images, lit: 
     const room = rooms9(sheet, images);
     paint = (t, m, x) => {
       const ask = roomAsk(map as Room, { ...m, going: [x] });
-      room(ask.e, t, { ...base, ...ask.o, sheet: 'over' });
+      room(ask.e, t, { ...base, ...ask.o, sheet: 'over', knock: knock() });
     };
   }
   return (to, t, m, x) => { paint(t, m, x); to.drawImage(sheet, 0, 0); return false; };
