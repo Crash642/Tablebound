@@ -169,12 +169,33 @@ function tabletop(){
 function close(k,x=784,y=544,w=920,a=1,ang=0){
  alpha(a,()=>{o.lit?.(c.globalAlpha);frame.layers.push(k);glow(x,y,w*.74,'#050b13',.94,w*.66);img(k,x,y,w,undefined,ang)})
 }
+let boards9=null
 function leaf(x,y,w,u){
- const L=288,R=480,E=586,z=1+u*((E-L)/(R-L)-1),k=w/864
- c.save();c.translate(x-w/2,y-w/2);c.scale(k,k);c.translate(L,0);c.scale(z,1);c.translate(-L,0)
- c.beginPath();for(let [X,Y] of [[288,347],[300,333],[320,325],[358,320],[396,316],[436,311],[473,311],[480,780],[283,780]])c.lineTo(X,Y)
- c.closePath();c.clip();c.drawImage(images.door,0,0,864,864)
- c.fillStyle='rgba(8,12,20,'+.26*u+')';c.fillRect(L-9,300,R-L+18,490);c.restore()}
+ if(u<=0)return
+ const L=288,F=465,R=481,E=586,Y=780,M=1.03,GX=453,GY=525,k=w/864,wide=E-L,c0=(F-L)/(wide*M),a0=Math.acos(c0),s0=sin(a0),far=wide*s0*M/(M-1)
+ const tops=[[283,349],[288,347],[300,333],[320,325],[358,320],[396,316],[436,311],[473,311],[481,313]],a=a0*(1-u)
+ const m=(d,b)=>far/(far-d*sin(b)),X=d=>L+d*cos(a)*m(d,a),deep=v=>v*far/(c0*far+v*s0)
+ if(!boards9){
+  const sheet=()=>{let b=document.createElement('canvas');b.width=b.height=864;return [b,b.getContext('2d')]}
+  let [face,g]=sheet(),[dark,h]=sheet(),[grip,q]=sheet()
+  g.beginPath();for(let [i,j] of tops)g.lineTo(i,j);g.lineTo(R,Y+1);g.lineTo(283,Y+1);g.closePath();g.clip()
+  g.drawImage(images.door,0,0,864,864);g.beginPath();g.ellipse(GX,GY,15,20.5,0,0,7);g.rect(410,514,36,22);g.clip();g.drawImage(images.door,408,452,58,48,408,501,58,48)
+  h.drawImage(face,0,0);h.globalCompositeOperation='source-in';h.fillStyle='#080c14';h.fillRect(0,0,864,864)
+  q.beginPath();q.ellipse(GX,GY,13.5,18.5,0,0,7);q.rect(412,517,34,16);q.clip();q.drawImage(images.door,0,0,864,864)
+  boards9={face,dark,grip}}
+ c.save();c.translate(x-w/2,y-w/2);c.scale(k,k)
+ // what stands behind the board, where its painted top would look out over the turned one
+ for(let i=0;i<tops.length-1;i++){let [p0,q0]=tops[i],[p1,q1]=tops[i+1],n=Math.ceil((p1-p0)/3);for(let j=0;j<n;j++){let z=(p1-p0)/n,top=mix(q0,q1,(j+.5)/n)
+  c.drawImage(images.door,p0+z*j,top-24,z,21,p0+z*j,top-3,z+.4,21)}}
+ const strip=(im,p0,p1,x0,x1,r)=>c.drawImage(im,p0,300,p1-p0,Y+2-300,x0,Y+(300-Y)*r,x1-x0,(Y+2-300)*r)
+ const board=im=>{
+  for(let i=0;i<59;i++){let p0=3*i,p1=3*i+3,d0=deep(p0),d1=deep(p1),d=(d0+d1)/2;strip(im,L+p0,L+p1,X(d0),X(d1)+.5,m(d,a)/m(d,a0))}
+  let e=(R-F)*sin(a)/s0;if(e>.2)strip(im,F,R,X(wide),X(wide)+e,m(wide,a)/M)}
+ c.drawImage(boards9.face,280,300,L-280,Y+2-300,280,300,L-280,Y+2-300)
+ board(boards9.face)
+ let d=deep(GX-L),g=1+.27*(cos(a)-c0)/(1-c0),r=m(d,a)/m(d,a0);c.drawImage(boards9.grip,405,500,70,50,X(d)-(GX-405)*g,Y+(500-Y)*r,70*g,50*r)
+ let old=c.globalAlpha;c.globalAlpha=old*.26*u;board(boards9.dark);c.globalAlpha=old
+ c.restore()}
 function atmosphere(k,x,y,w,a){
  const warm=['clay','rail','collar','moon','oneBoot','steps','admit','admitDawn','bond','fiend','stare','shout','clawLoop','anger','throw','bite','wrist','oneBoot','stopped','offer','lanterns','yavScene','farewell']
  alpha(a,()=>{
@@ -1317,7 +1338,7 @@ function dawnStory(){
  break
  case 'fin3':
  A('waitDog',.52,1);A('stillFed',1,2);tap(2)
- band(2.705,2.994,()=>{let u=s(.74,.96,f);close('door');leaf(784,544,920,u)})
+ insert(2.735/len,3.4/len,()=>{let u=s(.74,.96,f);close('door');leaf(784,544,920,u)},.0005)
  break
  case 'fin4':A('reach',.51,1);A('hug',1,3);A('friends',3,3.22);tap(3);break
  case 'fin5':A('looseHands',1,1.55);A('apron',1.45,3);A('door',3,4);break
@@ -1359,9 +1380,9 @@ function dawnStory(){
 function lastPlate(){
  // A steady tableau at the final line. No beat, dialogue or arrival is retriggered.
  let k={fin1:'over',fin2:'door',fin3:'door',fin4:'hug',fin5:'apron',fin6a:'motherGate',fin6b:'arm',fin7:'evening',fin8:'stopDog',fin9:'millDoor',fin10:'feet',missing:'oak'}[id]
- close(k,784,535,957)
+ id=='fin3'?close(k):close(k,784,535,957)
  if(id=='fin2'){line('#322423',11,461,284,461,326);item('necklace',461,493,348,.018)}
- if(id=='fin3')leaf(784,535,957,1)
+ if(id=='fin3')leaf(784,544,920,1)
  if(id=='fin6a')light(567,362,157,'#ffdea7',.18)
  if(id=='fin8')for(let j=0;j<90;j++)light(482+hash(101+j)*606,222+hash(671+j)*611,6,'#ebffff',.69)
  if(id=='missing'){

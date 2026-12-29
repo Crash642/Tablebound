@@ -254,7 +254,7 @@ for ref, frm, to, phase, *via in (('t:mill/jam#6', 'pool', 'cat', 'given'), ('t:
 # ------------------------------------------------------------------ the dawns
 # where the last large picture of each line has fully come: there it waits. The very last one goes on into the accepted
 # closing picture of the ending (the engine shows that at the end of a line, so no line but the last may run to its end)
-HOLDS = {'fin1': [2.2, 2.6, 2.2, 2.3, 2.66], 'fin2': [2.2, 2.6, 2.2, 2.2], 'fin3': [2.2, 2.2, 2.35], 'fin4': [2.2, 2.6, 2.2, 2.2], 'fin5': [2.6, 2.6, 2.2, 2.2],
+HOLDS = {'fin1': [2.2, 2.6, 2.2, 2.3, 2.66], 'fin2': [2.2, 2.6, 2.2, 2.2], 'fin3': [2.2, 2.2, 2.65], 'fin4': [2.2, 2.6, 2.2, 2.2], 'fin5': [2.6, 2.6, 2.2, 2.2],
          'fin6a': [2.6, 2.2, 2.6, 2.2, 2.66, 2.66], 'fin6b': [2.2, 2.6, 2.2, 2.66], 'fin7': [2.6, 2.2, 2.2], 'fin8': [2.2, 2.3, 2.2, 2.3], 'fin9': [2.2, 2.2, 2.6, 2.2],
          'fin10': [2.2, 2.6, 2.2, 2.6, 2.2, 2.2], 'missing': [5.1]}
 LINES = {'fin1': ('dawn', 5), 'fin2': ('late', 4), 'fin3': ('late', 3), 'fin4': ('late', 4), 'fin5': ('after', 4), 'fin6a': ('dawn', 6),

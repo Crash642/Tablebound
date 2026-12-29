@@ -56,13 +56,36 @@ def find(lines, start, begin=0):
     return next(i + 1 for i in range(begin, len(lines)) if lines[i].startswith(start))
 
 
-# The blue leaf of the picture `door`: cut by its own outline and turned on its hinges until it meets the other post.
-LEAF = """function leaf(x,y,w,u){
- const L=288,R=480,E=586,z=1+u*((E-L)/(R-L)-1),k=w/864
- c.save();c.translate(x-w/2,y-w/2);c.scale(k,k);c.translate(L,0);c.scale(z,1);c.translate(-L,0)
- c.beginPath();for(let [X,Y] of [[288,347],[300,333],[320,325],[358,320],[396,316],[436,311],[473,311],[480,780],[283,780]])c.lineTo(X,Y)
- c.closePath();c.clip();c.drawImage(images.door,0,0,864,864)
- c.fillStyle='rgba(8,12,20,'+.26*u+')';c.fillRect(L-9,300,R-L+18,490);c.restore()}
+# The blue leaf of the picture `door` turns on its hinges as a stiff board: the hinge edge (L) and the ground (Y) stay, the face
+# (up to F) opens out by the cosine, the narrow side of the board (F to R) goes out of sight, the handle keeps its round rose.
+# In the picture it stands open towards the one who looks; shut it meets the other post (E). `u` is how far it has turned.
+LEAF = """let boards9=null
+function leaf(x,y,w,u){
+ if(u<=0)return
+ const L=288,F=465,R=481,E=586,Y=780,M=1.03,GX=453,GY=525,k=w/864,wide=E-L,c0=(F-L)/(wide*M),a0=Math.acos(c0),s0=sin(a0),far=wide*s0*M/(M-1)
+ const tops=[[283,349],[288,347],[300,333],[320,325],[358,320],[396,316],[436,311],[473,311],[481,313]],a=a0*(1-u)
+ const m=(d,b)=>far/(far-d*sin(b)),X=d=>L+d*cos(a)*m(d,a),deep=v=>v*far/(c0*far+v*s0)
+ if(!boards9){
+  const sheet=()=>{let b=document.createElement('canvas');b.width=b.height=864;return [b,b.getContext('2d')]}
+  let [face,g]=sheet(),[dark,h]=sheet(),[grip,q]=sheet()
+  g.beginPath();for(let [i,j] of tops)g.lineTo(i,j);g.lineTo(R,Y+1);g.lineTo(283,Y+1);g.closePath();g.clip()
+  g.drawImage(images.door,0,0,864,864);g.beginPath();g.ellipse(GX,GY,15,20.5,0,0,7);g.rect(410,514,36,22);g.clip();g.drawImage(images.door,408,452,58,48,408,501,58,48)
+  h.drawImage(face,0,0);h.globalCompositeOperation='source-in';h.fillStyle='#080c14';h.fillRect(0,0,864,864)
+  q.beginPath();q.ellipse(GX,GY,13.5,18.5,0,0,7);q.rect(412,517,34,16);q.clip();q.drawImage(images.door,0,0,864,864)
+  boards9={face,dark,grip}}
+ c.save();c.translate(x-w/2,y-w/2);c.scale(k,k)
+ // what stands behind the board, where its painted top would look out over the turned one
+ for(let i=0;i<tops.length-1;i++){let [p0,q0]=tops[i],[p1,q1]=tops[i+1],n=Math.ceil((p1-p0)/3);for(let j=0;j<n;j++){let z=(p1-p0)/n,top=mix(q0,q1,(j+.5)/n)
+  c.drawImage(images.door,p0+z*j,top-24,z,21,p0+z*j,top-3,z+.4,21)}}
+ const strip=(im,p0,p1,x0,x1,r)=>c.drawImage(im,p0,300,p1-p0,Y+2-300,x0,Y+(300-Y)*r,x1-x0,(Y+2-300)*r)
+ const board=im=>{
+  for(let i=0;i<59;i++){let p0=3*i,p1=3*i+3,d0=deep(p0),d1=deep(p1),d=(d0+d1)/2;strip(im,L+p0,L+p1,X(d0),X(d1)+.5,m(d,a)/m(d,a0))}
+  let e=(R-F)*sin(a)/s0;if(e>.2)strip(im,F,R,X(wide),X(wide)+e,m(wide,a)/M)}
+ c.drawImage(boards9.face,280,300,L-280,Y+2-300,280,300,L-280,Y+2-300)
+ board(boards9.face)
+ let d=deep(GX-L),g=1+.27*(cos(a)-c0)/(1-c0),r=m(d,a)/m(d,a0);c.drawImage(boards9.grip,405,500,70,50,X(d)-(GX-405)*g,Y+(500-Y)*r,70*g,50*r)
+ let old=c.globalAlpha;c.globalAlpha=old*.26*u;board(boards9.dark);c.globalAlpha=old
+ c.restore()}
 """
 
 
@@ -239,6 +262,10 @@ def build(src: Path):
     t.sub("close('door');img('gate',710+64*u,634,324*u,468)", "close('door');leaf(784,544,920,u)")
     t.sub("if(id=='fin3'){img('gate',832,622,316,459);glow(837,838,266,'#100d17',.57,69)}", "if(id=='fin3')leaf(784,535,957,1)")
     t.sub("function atmosphere(k,x,y,w,a){", LEAF + "function atmosphere(k,x,y,w,a){")
+    # the last plate of the third ending is the very picture its shutting ended with. The shutting takes the painting over from
+    # the knocks at once (it is the same one: a slow change would show the board twice) and does not melt away under the plate
+    t.sub(" band(2.705,2.994,()=>{let u=s(.74,.96,f);close('door');leaf(784,544,920,u)})", " insert(2.735/len,3.4/len,()=>{let u=s(.74,.96,f);close('door');leaf(784,544,920,u)},.0005)")
+    t.sub(" close(k,784,535,957)\n", " id=='fin3'?close(k):close(k,784,535,957)\n").sub("leaf(784,535,957,1)", "leaf(784,544,920,1)")
     t.s += "\nexport { rooms9 };\n"
     out['rooms.js'] = t.s
 
