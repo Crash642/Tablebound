@@ -7,10 +7,14 @@ import { drawFlight, drawHill, drawMill, FL, HILL, initFlight, initHill, initMil
 import { namesOf, urlOf } from './bank';
 
 export type OwnKind = 'flight' | 'hill' | 'mill';
-interface Scene { init(s: Stage): void; draw(s: Stage, t: number, o?: Record<string, unknown>): void; args: Record<string, unknown>; pics: RegExp; d: number; solid: [number, number]; warm: number[] }
+interface Scene { init(s: Stage): void; draw(s: Stage, t: number, o?: Record<string, unknown>): void; args: Record<string, unknown>; pics: RegExp; d: number; solid: [number, number]; warm: number[]; /** the board comes closer with the picture, as long as it is seen around it */ near?(t: number): Near | null }
+/** The camera over the board: `x`,`y` (of the map's 1568 × 1120) stand still, everything else comes `k` times closer to it. */
+export interface Near { x: number; y: number; k: number }
+/** The cauldron on the map: its centre and the radius of its rim. */
+const POT = [840, 504, 195], OPEN = .6;
 const SCENES: Record<OwnKind, Scene> = {
   flight: { init: initFlight, draw: drawFlight, args: { from: [616, 392], to: [385, 485] }, pics: /^f_/, d: FL.d, solid: [.81, 7.46], warm: [.4, 3, 5.4] },
-  hill: { init: initHill, draw: drawHill, args: { map: [840, 504, 50] }, pics: /^h_|^f_5$|^m_wheel$/, d: HILL.d, solid: [.42, 9.4], warm: [.3, 2.6, 4.2, 7.2, 8.8] },
+  hill: { init: initHill, draw: drawHill, args: { map: POT }, pics: /^h_|^f_5$|^m_wheel$/, d: HILL.d, solid: [OPEN, 9.4], warm: [.3, 2.6, 4.2, 7.2, 8.8], near: (t) => (t < OPEN ? HILL.near(t, POT) : null) },
   mill: { init: initMill, draw: drawMill, args: { map: [784, 440, 170] }, pics: /^m_/, d: MILL.d, solid: [.5, 8.6], warm: [.3, 1.3, 2, 5] },
 };
 const KEEP_MS = 20000;
@@ -59,6 +63,8 @@ export interface OwnScene {
   readonly d: number;
   /** the picture closes the whole board at this moment of the scene */
   solid(t: number): boolean;
+  /** how close the board under it has come at this moment; null = it lies as it lies */
+  near(t: number): Near | null;
   /** draws the moment `t` and lays it on `g`; false = there was no context, the still frame has been laid */
   put(g: CanvasRenderingContext2D, t: number): boolean;
   close(): void;
@@ -80,6 +86,7 @@ export async function openScene(kind: OwnKind): Promise<OwnScene> {
     return {
       d: scene.d,
       solid: (t) => t >= scene.solid[0] && t <= scene.solid[1],
+      near: (t) => scene.near?.(t) ?? null,
       put(g, t) {
         if (mine !== stage) mine = stage;
         if (!mine || mine.lost || mine.g.isContextLost()) { g.drawImage(still, 0, 0, 1568, 1120); return false; }

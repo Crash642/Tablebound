@@ -232,12 +232,20 @@ function drawFlight(S,t,o={}){
 // Лысая гора. Седьмой удар останавливает ветер. Вода становится зеркалом, и смотреть начинает она.
 const POT9=[780,568,428]
 const HILL={d:9.8,marks:[[.3,'До касания'],[.46,'Седьмой контакт'],[1.95,'Глаза'],[2.5,'Она с ножом'],[3.75,'Мать перехватила'],[5.5,'Строка #3'],[7.1,'Ложка Явдохи'],[8.7,'Кулак']],
- at:[71,123,174,226,277,329,20].map(a=>a*Math.PI/180)}
-const HILL_FS=`uniform sampler2D pot,shut,open,moonw;uniform float wind,hit,face,eyes,out9,seen,notch,cold;uniform vec2 kat;uniform float ang[7];
+ at:[-26,164,62,15,116,211,269].map(a=>a*Math.PI/180),
+ // `z` is the size of the close picture (1 = as painted), `k` how much closer the map is; `x`,`y` is the point that stands still
+ near:(t,map)=>{let z0=map[2]/420,z=track9([[0,z0],[.1,z0+.018],[.28,z0+.128],[.46,z0+.25],[.95,.85],[2.2,1]],t),q=1-z0
+  return {z,k:z/z0,x:780+(map[0]-780)/q,y:568+(map[1]-568)/q}},
+ // how far the picture has come out of the rim, how soft its edge is, how much of it is there; and the hands with their spoons
+ lead:t=>[...track9([[0,436,18],[.07,440,24],[.2,540,90],[.46,1000,300],[.64,2600,500]],t),ss9(.0,.066,t)],hands:t=>ss9(.03,.15,t)}
+const HILL_FS=`uniform sampler2D pot,shut,open,moonw;uniform float wind,hit,face,eyes,out9,seen,notch,cold;uniform vec2 kat;uniform float ang[7];uniform vec3 lead;
 const vec2 C=vec2(780.,568.);
 void main(){vec2 d=P-C;float r=length(d),a=atan(d.y,d.x);
- vec3 k=texture(pot,P/vec2(1568.,1120.)).rgb*1.28;
- float fog=fbm(vec2(P.x*.0042-wind*.95,P.y*.0062+wind*.12))*fbm(vec2(P.x*.0021-wind*.42,P.y*.004)+7.);
+ vec3 k=texture(pot,1.-abs(1.-mod(P/vec2(1568.,1120.),2.))).rgb;
+ // over and under the painting its ground goes on: mirrored at first, then with the rock of its sides, for a mirror would show a second cauldron
+ float e=max(-P.y,P.y-1120.);if(e>0.){float g=250.-abs(mod(e,500.)-250.);k=mix(k,textureLod(pot,vec2(P.y<0.?1568.-g:g,1120.-abs(1120.-mod(P.x+170.,2240.)))/vec2(1568.,1120.),0.).rgb,smoothstep(0.,95.,e));}
+ k*=1.28;
+ float fog=r<330.?0.:fbm(vec2(P.x*.0042-wind*.95,P.y*.0062+wind*.12))*fbm(vec2(P.x*.0021-wind*.42,P.y*.004)+7.);
  k=mix(k,vec3(.27,.34,.47),smoothstep(.16,.46,fog)*.62*smoothstep(330.,470.,r));
  // вода: рябь от ветра, кольцо от удара, потом ровное зеркало
  float in9=1.-smoothstep(352.,366.,r);
@@ -246,11 +254,11 @@ void main(){vec2 d=P-C;float r=length(d),a=atan(d.y,d.x);
  float ring=hit>0.?sin((q-front)*.075)*exp(-pow((q-front)/74.,2.))*exp(-hit*1.7):0.;
  vec2 w=normalize(P-src+.01)*ring*17.+vec2(rip*22.,rip*9.)+face*vec2(sin(d.y*.045+t*2.1)*3.4,sin(d.x*.03-t*1.6)*2.);
  vec2 fuv=(d+w)/772.+vec2(.505,.462);
- vec3 f0=texture(shut,fuv).rgb,f1=texture(open,fuv).rgb;
+ vec3 f0=vec3(0.),f1=f0;if(face>0.&&out9<1.){f0=texture(shut,fuv).rgb;f1=texture(open,fuv).rgb;}
  float ey=smoothstep(0.,1.,eyes*1.5-abs(d.y+100.)/420.);
  vec3 f=mix(f0,f1,ey);
  float glow=1.-smoothstep(120.,355.,r);
- vec2 g9=d*.0068;g9+=.55*vec2(vn(g9*1.9+vec2(wind*1.6,3.)),vn(g9*1.6-vec2(wind*1.2,7.)));float rd=1.-abs(2.*vn(g9*vec2(1.5,2.7)-vec2(wind*1.9,0.))-1.),rd2=1.-abs(2.*vn(g9*vec2(3.1,5.2)+vec2(-wind*2.6,9.))-1.);
+ float rd=0.,rd2=0.;if(r<367.){vec2 g9=d*.0068;g9+=.55*vec2(vn(g9*1.9+vec2(wind*1.6,3.)),vn(g9*1.6-vec2(wind*1.2,7.)));rd=1.-abs(2.*vn(g9*vec2(1.5,2.7)-vec2(wind*1.9,0.))-1.);rd2=1.-abs(2.*vn(g9*vec2(3.1,5.2)+vec2(-wind*2.6,9.))-1.);}
  vec3 water=vec3(.012,.018,.028)+(vec3(.15,.21,.33)*smoothstep(.80,.99,rd)+vec3(.08,.11,.18)*smoothstep(.86,1.,rd2))*(1.-face)*smoothstep(-.75,.55,(P.x-C.x-(P.y-C.y)*.35)/360.);
  water+=vec3(.55,.68,.9)*max(ring,0.)*.42;
  float fade=face*(1.-smoothstep(0.,1.,out9*1.35-glow*.35));
@@ -261,12 +269,12 @@ void main(){vec2 d=P-C;float r=length(d),a=atan(d.y,d.x);
  water*=mix(1.,.0,smoothstep(300.,362.,r)*.55);
  k=mix(k,water,in9);
  // обод: семь следов, последний ещё горячий
- for(int i=0;i<7;i++){if(i==6&&notch<=0.)continue;vec2 n=C+vec2(cos(ang[i]),sin(ang[i]))*396.;vec2 e=P-n;vec2 u=vec2(dot(e,vec2(cos(ang[i]),sin(ang[i]))),dot(e,vec2(-sin(ang[i]),cos(ang[i]))));
+ if(r>300.)for(int i=0;i<7;i++){if(i==6&&notch<=0.)continue;vec2 n=C+vec2(cos(ang[i]),sin(ang[i]))*396.;vec2 e=P-n;vec2 u=vec2(dot(e,vec2(cos(ang[i]),sin(ang[i]))),dot(e,vec2(-sin(ang[i]),cos(ang[i]))));
   float m=(1.-smoothstep(3.,6.,abs(u.y)-(u.x+24.)*.07))*step(abs(u.x),25.);k=mix(k,vec3(.005,.006,.01),m*.92);k+=vec3(.42,.5,.62)*(1.-smoothstep(0.,2.2,abs(abs(u.y)-(u.x+24.)*.07-5.5)))*step(abs(u.x),25.)*.5;
   if(i==6)k+=(vec3(1.,.56,.16)*exp(-length(e)/22.)*2.4+vec3(1.,.35,.06)*exp(-length(e)/90.)*.55)*notch;}
  k*=1.-.42*smoothstep(560.,1010.,length((P-C)*vec2(1.,1.15)));
  k*=mix(vec3(1.),vec3(.72,.82,1.05),cold);
- o=vec4(k,1.);}`
+ o=vec4(k,1.)*lead.z*(1.-smoothstep(lead.x,lead.x+lead.y,r));}`
 const REFL_FS=`uniform sampler2D a;uniform float k,wave;void main(){vec2 u=U.xy+vec2(sin(P.y*.05+t*3.)*wave,0.);vec4 c=texture(a,u);float r=length(P-vec2(780.,568.));float m=1.-smoothstep(330.,356.,r);float rim=clamp(c.a-.5*texture(a,u+vec2(.0028,-.0032)).a-.5*texture(a,u+vec2(.006,-.0068)).a,0.,1.);
  vec3 q=mix(vec3(.012,.018,.032),c.rgb*vec3(.28,.34,.5),.45)*c.a+vec3(.42,.55,.8)*rim*.65*c.a;o=vec4(q,c.a)*m*k;}`
 const BLADE_FS=`uniform sampler2D a;uniform float k;void main(){vec4 c=texture(a,U.xy+vec2(sin(P.y*.05+t*3.)*.004,0.));float m=1.-smoothstep(330.,352.,length(P-vec2(780.,568.)));float l=dot(c.rgb,vec3(.3,.5,.2));o=vec4(vec3(.36,.46,.72)*(l*1.5+.05*c.a),c.a)*m*k;}`
@@ -291,17 +299,21 @@ void main(){vec4 A=texture(a,U.xy),B=texture(b,U.xy);vec4 c=mix(A,B,w);
   float m9=(1.-smoothstep(.80,.99,r))*see;c.rgb=mix(c.rgb,k3*c.a,m9);}
  o=c*k;}`
 function initHill(S){S.make('pot',HILL_FS);S.make('refl',REFL_FS);S.make('blade',BLADE_FS);S.make('plate',PLATE_FS);S.make('ridge',RIDGE_FS);S.make('catch',CATCH_FS);S.make('spoon',SPOON_FS);S.make('post',POST_FS);S.make('spr',SPRITE_FS);S.make('pt',POINT_FS)}
+// the ground with the cauldron, as far as it is seen: within the screen and within what has come out of the rim
+function pot9(S,lead,u){
+ let [x,y,z]=S.cam,R=lead[0]+lead[1],[cx,cy]=POT9,l=Math.max(cx-R,x-x/z),r=Math.min(cx+R,x+(W9-x)/z),a=Math.max(cy-R,y-y/z),b=Math.min(cy+R,y+(H9-y)/z)
+ S.use('pot',u);S.tri(new Float32Array([l,a,0,0,0,0,r,a,0,0,0,0,l,b,0,0,0,0,r,b,0,0,0,0]))}
 function drawHill(S,t,o={}){
- S.t=t;let hit=t-.46,z=ss9(0,.34,t),[cx,cy]=POT9
+ S.t=t;let hit=t-.46,[cx,cy]=POT9
  // ветер стоит с удара до того, как мать сжала запястье
  let wind=t<.46?t:t<3.1?.46+(1-Math.exp(-(t-.46)*7))*.09:.55+(t-3.1)*ss9(3.1,3.9,t)
- let m0=o.map||[840,504,176],enter=t<.4
+ let near=HILL.near(t,o.map||[840,504,195]),lead=HILL.lead(t),hands=HILL.hands(t)
  S.cam=[0,0,1,0]
  if(t<3.32){
-  S.target('scene',W9,H9)
+  S.target(null)
   let face=ss9(.95,1.5,t),out=ss9(2.08,2.34,t),dive=ss9(2.62,3.3,t)
-  S.cam=[cx,cy,1+.05*ss9(.5,2.2,t)+.95*dive*dive,0]
-  S.full('pot',{pot:'h_pot',shut:'h_fed2',open:'h_fed4',wind,hit:hit>0?hit:0,face,eyes:ss9(1.72,1.94,t),out9:out,notch:hit<0?0:.32+.68*Math.exp(-hit*2.4),cold:ss9(.46,1.2,t)*.6,ang:HILL.at})
+  S.cam=dive?[cx,cy,1+dive*dive,0]:[near.x,near.y,near.z,0]
+  pot9(S,lead,{pot:'h_pot',shut:'h_fed2',open:'h_fed4',wind,hit:hit>0?hit:0,face,eyes:ss9(1.72,1.94,t),out9:out,notch:hit<0?0:.32+.68*Math.exp(-hit*2.4),cold:ss9(.46,1.2,t)*.6,ang:HILL.at,lead})
   // встречный план в той же воде: теперь видно то, что видит он. Она стоит над ним против луны
   let up=ss9(2.18,2.42,t)*(1-ss9(2.98,3.28,t))
   if(up>0){let s=.98,x=742,y=636+8*Math.sin(t*2.1),bx=x+(528-419)*s-3,by=y+(43-265)*s+26
@@ -315,19 +327,13 @@ function drawHill(S,t,o={}){
    let lift=0
    if(last){let up2=ss9(0,.24,t),f=cl9((t-.27)/.19),fall=f*f*f;lift=up2*(1-fall);r+=26*(1-up2)*0+92*lift+(hit>0?13*Math.exp(-hit*10)*Math.sin(hit*34)+8*ss9(0,.2,hit):0);k*=1+.13*lift;lean+=.12*lift-(hit>0?.05*Math.sin(hit*30)*Math.exp(-hit*8):0)}
    let im=S.tex['h_b'+(i+1)],w=im.w*k*1.12,h=im.h*k*1.12,x=cx+u*r,y=cy+v*r,rot=a-Math.PI/2+lean
-   S.sprite('spr',{a:'h_b'+(i+1),tint:[0,0,0,.52-.2*lift],rim:[0,0],rimc:[0,0,0]},x+9+40*lift,y+14+52*lift,w,h,rot,.5,0)
-   S.sprite('spr',{a:'h_b'+(i+1),tint:[.74,.80,.98,1],rim:[-.02*Math.cos(rot+.8),.012],rimc:[.16,.22,.34]},x,y,w,h,rot,.5,0)}
+   S.sprite('spr',{a:'h_b'+(i+1),tint:[0,0,0,(.52-.2*lift)*hands],rim:[0,0],rimc:[0,0,0]},x+9+40*lift,y+14+52*lift,w,h,rot,.5,0)
+   S.sprite('spr',{a:'h_b'+(i+1),tint:[.74,.80,.98,hands],rim:[-.02*Math.cos(rot+.8),.012],rimc:[.16,.22,.34]},x,y,w,h,rot,.5,0)}
   let ash=[]
-  for(let i=0;i<46;i++){let x=((hs9(i)*1800+wind*(150+120*hs9(i+9)))%1800)-110,y=hs9(i+50)*1120+Math.sin(wind*3+i)*26;ash.push([x,y,.34*(.4+.6*hs9(i+2)),.5,4+7*hs9(i+22),1])}
+  for(let i=0;i<46;i++){let x=((hs9(i)*1800+wind*(150+120*hs9(i+9)))%1800)-110,y=hs9(i+50)*1120+Math.sin(wind*3+i)*26;ash.push([x,y,ss9(.1,.5,t)*.34*(.4+.6*hs9(i+2)),.5,4+7*hs9(i+22),1])}
   S.points('pt',{col:[.44,.52,.66],col2:[.3,.36,.5]},ash)
   if(hit>0&&hit<.5){let sp=[],a=HILL.at[6];for(let i=0;i<30;i++){let q=a+Math.PI*(.5+hs9(i)*1.0),l=hit*(180+420*hs9(i+8))*Math.exp(-hit*2.6),x=cx+Math.cos(a)*396+Math.cos(q)*l,y=cy+Math.sin(a)*396+Math.sin(q)*l+hit*hit*220;sp.push([x,y,(1-hit/.5),hs9(i),5+7*hs9(i+4),0])}
    S.points('pt',{col:[1,.86,.5],col2:[1,.4,.08],add:1},sp)}
-  // общий вход: котёл карты вырастает в большой котёл
-  S.cam=[0,0,1,0];S.target('mask',392,280)
-  if(enter){let k=mx9(m0[2]/POT9[2],1,z),r=POT9[2]*k*1.01+Math.max(0,(z-.72)/.28)**2*1150;S.use('disc',{});let v=[];for(let i=0;i<4;i++)v.push(i%2?W9:0,i>1?H9:0,mx9(m0[0],cx,z),mx9(m0[1],cy,z),r,0);S.tri(new Float32Array(v))}else full9(S)
-  S.target(null)
-  let k=mx9(m0[2]/POT9[2],1,z)
-  S.full('zoomin',{s:'scene',m:'mask',from:[cx,cy],to:[mx9(m0[0],cx,z),mx9(m0[1],cy,z)],k})
  }else S.target(null)
  S.t=t
  // Удар остановлен: рывок, резкая остановка на запястье, потом отъезд показывает, кто держит
@@ -355,7 +361,6 @@ function drawHill(S,t,o={}){
 const DISC_FS=`void main(){float r=length(P-U.xy);float a=1.-smoothstep(U.z-10.,U.z,r);o=vec4(0,0,0,a);}`
 const ZOOM_FS=`uniform sampler2D s,m;uniform vec2 from,to;uniform float k;void main(){vec2 q=(P-to)/k+from;vec2 z=q/vec2(1568.,1120.);z=1.-abs(1.-mod(z,2.));vec4 c=texture(s,z);float a=texture(m,P/vec2(1568.,1120.)).a;o=vec4(c.rgb*a,a);}`
 function full9(S){S.g.clearColor(0,0,0,1);S.g.clear(S.g.COLOR_BUFFER_BIT)}
-{let f=initHill;initHill=S=>{f(S);S.make('disc',DISC_FS);S.make('zoomin',ZOOM_FS)}}
 
 // Мельница. Вода сначала шумит мимо, потом получает работу: принимает лопасть, тяжесть, скрип, срыв и ровный стук.
 const HUB9=[795,645],WR9=420,WS9=1024*420/406

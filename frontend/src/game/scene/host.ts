@@ -258,6 +258,13 @@ export class SceneHost {
       const picture = x.copy ?? x.canvas;
       if (!this.slots.includes(x) || !picture) continue;
       g.save();
+      const near = order === 'over' ? x.layer.near : null;
+      if (near && near.k > 1) {
+        // what is on the board already, from closer: the picture above it grows by the same measure
+        const w = at.w / near.k, h = at.h / near.k, sx = at.x + near.x * (at.w - w), sy = at.y + near.y * (at.h - h), c = g.canvas;
+        const l = Math.max(0, sx), t = Math.max(0, sy), r = Math.min(c.width, sx + w), b = Math.min(c.height, sy + h);
+        if (r > l && b > t) g.drawImage(c, l, t, r - l, b - t, at.x + (l - sx) * near.k, at.y + (t - sy) * near.k, (r - l) * near.k, (b - t) * near.k);
+      }
       g.globalCompositeOperation = x.layer.blend ?? 'source-over';
       g.drawImage(picture, at.x, at.y, at.w, at.h);
       g.restore();

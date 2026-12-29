@@ -27,7 +27,7 @@ import { canvas, H, W, type Moment } from './paint/painter';
 import { roomAsk, type Room } from './paint/rooms';
 import { OVER, partOf, type Part } from './shows';
 import { DETAILS, hasSlot, openSlots, type Slots } from './slots';
-import { openScene, type OwnKind, type OwnScene } from './stage';
+import { openScene, type Near, type OwnKind, type OwnScene } from './stage';
 
 type G = CanvasRenderingContext2D;
 /** Draws the moment `t` of a show on a clear field. True = it closes the field. */
@@ -82,7 +82,7 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
   const [out, g] = canvas(), more: HTMLCanvasElement[] = [out], banks: Bank[] = [], played = new Set<string>();
   const sheet = (): [HTMLCanvasElement, G] => { const c = canvas(); more.push(c[0]); return c; };
   let look: Look | null = null, shot: Shot | null = null, closed = false, ready = false, shown = false, fresh = false, clock = 0, lit = 0;
-  let engine: Draw | null = null, six: Draw | null = null, own: OwnScene | null = null, slots: Slots | null = null, images: Images = {}, plate: [HTMLCanvasElement, G] | null = null;
+  let engine: Draw | null = null, six: Draw | null = null, own: OwnScene | null = null, slots: Slots | null = null, images: Images = {}, plate: [HTMLCanvasElement, G] | null = null, near: Near | null = null;
 
   /** The hand at the gate of an ending, with its arm: of the hand-over; undefined = the painting knocks with its own fist. */
   const hand: Knock = (to, variant, age) => { slots!.lay(to, 'dawn.cast', { variant, age, now: clock, detail: 'knock' }); };
@@ -115,7 +115,10 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
     const o = OWN[x.part!.id], before = x.before?.scene.look ?? m.look.s.scene.look;
     // on the way by force the water runs to the wheel already: no gate is opened that stands open
     const at = o.kind === 'mill' && !before.includes('drained') ? GATE_OPEN : o.at, u = Math.min(o.last, at + t * o.rate);
-    return own!.put(to, u) && own!.solid(u);
+    if (!own!.put(to, u)) return false;
+    // one camera for the board and for the picture that grows out of it; the board stands still meanwhile, it only comes closer
+    if (!m.still && !x.stays) near = own!.near(u);
+    return !!near || own!.solid(u);
   };
   const roofs: Draw = (to, t, m, x) => {
     const roof = images.roof, k = roof.width / 1024;                   // the sky is open with the first frame, only the sparks run
@@ -200,6 +203,7 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
     get fps() { return shot && (shot.still || shot.waits && shot.from + (clock - shot.x.start) / 1000 > shot.end + UNDER) ? 24 : undefined; },
     /** an ending stands in the middle of the road: the tokens of the heroes do not show through its lower edge */
     get hush() { return shot?.part.show.mode === 'ending' && shown ? lit : 0; },
+    get near() { return near && { x: near.x / W, y: near.y / H, k: near.k }; },
     resize() { /* laid over the whole map like the map itself */ },
     state(next: SceneState) {
       look = new Look(next);
@@ -221,6 +225,7 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
     stop(plays) { if (shot && !plays.includes(shot.x.play)) shot = null; },
     frame({ now }) {
       clock = now;
+      near = null;
       if (!ready || !look) return null;
       if (!shot && fresh && !look.s.asks) find(now);
       fresh = false;

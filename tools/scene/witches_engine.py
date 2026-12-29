@@ -123,6 +123,48 @@ BOARDS = """ const boards=v=>{
 """
 
 
+def hill(s: str) -> str:
+    """The seventh blow comes out of the cauldron of the map itself: one dolly towards one point that does not move (`HILL.near`).
+    The rim of the picture lies on the rim of the map from the first frame to the last, the board under it comes closer by the
+    same measure, and the seven spoons strike where they strike on the map: the mother from above. Nothing goes by way of a
+    second sheet, so a weak card fills the screen once instead of three times."""
+    t = Text('claude_hill.js', s)
+    # the marks of the map, clockwise from the right; the sleeves in the order of those who stand there
+    t.sub(" at:[71,123,174,226,277,329,20].map(a=>a*Math.PI/180)}", """ at:[-26,164,62,15,116,211,269].map(a=>a*Math.PI/180),
+ // `z` is the size of the close picture (1 = as painted), `k` how much closer the map is; `x`,`y` is the point that stands still
+ near:(t,map)=>{let z0=map[2]/420,z=track9([[0,z0],[.1,z0+.018],[.28,z0+.128],[.46,z0+.25],[.95,.85],[2.2,1]],t),q=1-z0
+  return {z,k:z/z0,x:780+(map[0]-780)/q,y:568+(map[1]-568)/q}},
+ // how far the picture has come out of the rim, how soft its edge is, how much of it is there; and the hands with their spoons
+ lead:t=>[...track9([[0,436,18],[.07,440,24],[.2,540,90],[.46,1000,300],[.64,2600,500]],t),ss9(.0,.066,t)],hands:t=>ss9(.03,.15,t)}""")
+    t.sub("uniform float ang[7];\nconst vec2 C", "uniform float ang[7];uniform vec3 lead;\nconst vec2 C")
+    t.sub(" vec3 k=texture(pot,P/vec2(1568.,1120.)).rgb*1.28;\n float fog=", " vec3 k=texture(pot,1.-abs(1.-mod(P/vec2(1568.,1120.),2.))).rgb;\n"
+          " // over and under the painting its ground goes on: mirrored at first, then with the rock of its sides, for a mirror would show a second cauldron\n"
+          " float e=max(-P.y,P.y-1120.);if(e>0.){float g=250.-abs(mod(e,500.)-250.);k=mix(k,textureLod(pot,vec2(P.y<0.?1568.-g:g,1120.-abs(1120.-mod(P.x+170.,2240.)))/vec2(1568.,1120.),0.).rgb,smoothstep(0.,95.,e));}\n"
+          " k*=1.28;\n float fog=r<330.?0.:")
+    # the water is reckoned only where it is seen, the two faces only when they are
+    t.sub(" vec3 f0=texture(shut,fuv).rgb,f1=texture(open,fuv).rgb;", " vec3 f0=vec3(0.),f1=f0;if(face>0.&&out9<1.){f0=texture(shut,fuv).rgb;f1=texture(open,fuv).rgb;}")
+    t.sub(" vec2 g9=d*.0068;g9+=.55*vec2(vn(", " float rd=0.,rd2=0.;if(r<367.){vec2 g9=d*.0068;g9+=.55*vec2(vn(")
+    t.sub("float rd=1.-abs(2.*vn(g9*vec2(1.5,2.7)-vec2(wind*1.9,0.))-1.),rd2=1.-abs(2.*vn(g9*vec2(3.1,5.2)+vec2(-wind*2.6,9.))-1.);", "rd=1.-abs(2.*vn(g9*vec2(1.5,2.7)-vec2(wind*1.9,0.))-1.);rd2=1.-abs(2.*vn(g9*vec2(3.1,5.2)+vec2(-wind*2.6,9.))-1.);}")
+    t.sub(" for(int i=0;i<7;i++){if(i==6&&notch<=0.)continue;", " if(r>300.)for(int i=0;i<7;i++){if(i==6&&notch<=0.)continue;")
+    t.sub(" k*=mix(vec3(1.),vec3(.72,.82,1.05),cold);\n o=vec4(k,1.);}", " k*=mix(vec3(1.),vec3(.72,.82,1.05),cold);\n o=vec4(k,1.)*lead.z*(1.-smoothstep(lead.x,lead.x+lead.y,r));}")
+    t.sub(" S.t=t;let hit=t-.46,z=ss9(0,.34,t),[cx,cy]=POT9\n", " S.t=t;let hit=t-.46,[cx,cy]=POT9\n")
+    t.sub(" let m0=o.map||[840,504,176],enter=t<.4\n", " let near=HILL.near(t,o.map||[840,504,195]),lead=HILL.lead(t),hands=HILL.hands(t)\n")
+    t.sub("  S.target('scene',W9,H9)\n", "  S.target(null)\n")
+    t.sub("  S.cam=[cx,cy,1+.05*ss9(.5,2.2,t)+.95*dive*dive,0]\n  S.full('pot',{", "  S.cam=dive?[cx,cy,1+dive*dive,0]:[near.x,near.y,near.z,0]\n  pot9(S,lead,{")
+    t.sub("cold:ss9(.46,1.2,t)*.6,ang:HILL.at})", "cold:ss9(.46,1.2,t)*.6,ang:HILL.at,lead})")
+    t.sub("tint:[0,0,0,.52-.2*lift]", "tint:[0,0,0,(.52-.2*lift)*hands]").sub("tint:[.74,.80,.98,1],rim:[-.02*Math.cos(rot+.8),.012],rimc:[.16,.22,.34]", "tint:[.74,.80,.98,hands],rim:[-.02*Math.cos(rot+.8),.012],rimc:[.16,.22,.34]")
+    t.sub("ash.push([x,y,.34*(.4+.6*hs9(i+2))", "ash.push([x,y,ss9(.1,.5,t)*.34*(.4+.6*hs9(i+2))")
+    t.sub("{let f=initHill;initHill=S=>{f(S);S.make('disc',DISC_FS);S.make('zoomin',ZOOM_FS)}}\n", "")
+    a, b = t.s.index("  // общий вход: котёл карты вырастает в большой котёл\n"), t.s.index(" }else S.target(null)\n S.t=t\n")
+    t.s = t.s[:a] + t.s[b:]
+    t.sub("function drawHill(S,t,o={}){", """// the ground with the cauldron, as far as it is seen: within the screen and within what has come out of the rim
+function pot9(S,lead,u){
+ let [x,y,z]=S.cam,R=lead[0]+lead[1],[cx,cy]=POT9,l=Math.max(cx-R,x-x/z),r=Math.min(cx+R,x+(W9-x)/z),a=Math.max(cy-R,y-y/z),b=Math.min(cy+R,y+(H9-y)/z)
+ S.use('pot',u);S.tri(new Float32Array([l,a,0,0,0,0,r,a,0,0,0,0,l,b,0,0,0,0,r,b,0,0,0,0]))}
+function drawHill(S,t,o={}){""")
+    return t.s
+
+
 def build(src: Path):
     eng = src / 'engine'
     L = (eng / 'fixed.js').read_text('utf8').split('\n')
@@ -422,6 +464,7 @@ def build(src: Path):
 
     # ---------------------------------------------------------------- the three scenes of my own
     p = {n: (src / 'player' / f'claude_{n}.js').read_text('utf8') for n in ('gl', 'flight', 'hill', 'mill')}
+    p['hill'] = hill(p['hill'])
     out['own.js'] = '\n'.join(p[n] for n in ('gl', 'flight', 'hill', 'mill')) + '\nexport { stageGL, initFlight, drawFlight, initHill, drawHill, initMill, drawMill, FL, HILL, MILL };\n'
     return out
 
