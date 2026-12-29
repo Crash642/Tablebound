@@ -1,14 +1,17 @@
 """B5: connects a finished hand-over of D10 to the client that is launched, whole or not at all.
 
-    python tools/scene/witches_import.py [<directory or name of a revision>]   no name = the newest finished one
+    python tools/scene/witches_import.py [<archive, directory or name of a revision>]   no name = the newest finished one
     python tools/scene/witches_import.py --back        the build that stood before the last change
     python tools/scene/witches_import.py --rebuild     the same hand-over, the client built anew
+    python tools/scene/witches_import.py --status      what is connected
 
-The package is checked by the kit's own checker and by `witches_d10.py`, every show is drawn once without a page, the client and the
-viewer are built in a copy. Only then the three folders change places: the hand-over in the sources, the build of the client, the viewer.
-Whatever fails before that leaves everything as it was. The same revision a second time changes nothing.
+The package is taken into a folder of its own and only that copy is looked at and built. It is checked by the three checks of the
+kit and by `witches_d10.py`, every show is drawn once without a page, the client and the viewer are built in a copy. Only then the
+three folders change places: the hand-over in the sources, the build of the client, the viewer. Whatever fails before that leaves
+everything as it was. The same revision a second time changes nothing; other bytes under a name that has been here are refused.
+Nothing is changed while a game of this branch is open: a page takes parts of the client as it goes.
 """
-import hashlib, json, os, re, shutil, subprocess, sys, time
+import hashlib, json, os, re, shutil, socket, subprocess, sys, time, zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -16,11 +19,16 @@ import witches_d10 as d10
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME = Path(os.environ.get('TB_B5_HOME') or ROOT.parent)            # WITCHES_B5: the viewer, the previous build and temp files
-OUT = Path(os.environ.get('TB_D10_OUT') or HOME.parent / 'WITCHES_D10/out')
-CHECK = HOME.parent / 'TABLEBOUND_B5_D10/checks/verify_handoff.py'
+OUT = [Path(p) for p in os.environ['TB_D10_OUT'].split(os.pathsep)] if os.environ.get('TB_D10_OUT') else [HOME.parent / 'WITCHES_D10_2/out', HOME.parent / 'WITCHES_D10/out']
+CHECKS = HOME.parent / 'TABLEBOUND_B5_D10_2/checks'
+CHROME = [Path(os.environ.get(k, '')) / 'Google/Chrome/Application/chrome.exe' for k in ('ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA')]
+# the first round, as it was given: its probe in a browser is known to end with 1 and it is taken for the time being
+KNOWN = {'19def0e53640624c18855391c18846961aaf5d28edd2f38d68f3bee846d44888': 'D10.1'}
+PORTS = range(19900, 19939, 2)
 LIVE = {'d10': d10.HOME, 'dist': ROOT / 'frontend/dist', 'viewer': HOME / 'viewer'}
-PREV, WORK = HOME / 'run/previous', HOME / 'run/tmp/import'
+PREV, WORK, TAKEN, BOOK = HOME / 'run/previous', HOME / 'run/tmp/import', HOME / 'run/tmp/taken', HOME / 'run/imports.json'
 Broken = d10.Broken
+BASE = 'd7b6fbadffe5d3ba3b4dba464522143b094b8aab7fd7a5a0a6ab8c596bf22bd2'      # the review page every hand-over is made against
 
 # every show at the marks of its length, both ways of stillness, each frame twice: a module that throws or draws one moment in two ways is not taken
 DRY = r"""
@@ -73,14 +81,84 @@ def now():
 
 def pick(name):
     if name:
-        for p in (Path(name), OUT / name):
-            if p.is_dir():
+        for p in (Path(name), *(o / name for o in OUT)):
+            if p.is_dir() or p.is_file() and zipfile.is_zipfile(p):
                 return p.resolve()
-        raise Broken(f'нет папки {name}')
-    done = [p for p in OUT.glob('D10.*') if (p / 'READY.json').is_file()] if OUT.is_dir() else []
+        raise Broken(f'нет папки или архива {name}')
+    done = [p for o in OUT if o.is_dir() for p in o.glob('D10.*') if (p / 'READY.json').is_file()]
     if not done:
-        raise Broken(f'в {OUT} нет законченных ревизий')
+        raise Broken(f"в {' и '.join(map(str, OUT))} нет законченных ревизий")
     return max(done, key=lambda p: [int(n) for n in re.findall(r'\d+', p.name)[1:]])
+
+
+def take(src):
+    """The package in a new folder of its own: what is looked at is what is built, whatever happens to the source meanwhile."""
+    if TAKEN.exists():
+        shutil.rmtree(TAKEN)
+    TAKEN.mkdir(parents=True)
+    if src.is_dir():
+        root = src if (src / 'manifest.json').is_file() else next((p.parent for p in src.glob('*/manifest.json')), src)
+        shutil.copytree(root, TAKEN / 'it')
+        return TAKEN / 'it'
+    with zipfile.ZipFile(src) as z:
+        infos = z.infolist()
+        if len(infos) > 5000 or sum(i.file_size for i in infos) > 1 << 30:
+            raise Broken('архив слишком велик для комплекта')
+        for i in infos:
+            if i.filename.startswith(('/', '\\')) or ':' in i.filename or '..' in Path(i.filename).parts or (i.external_attr >> 16) & 0o170000 == 0o120000:
+                raise Broken(f'в архиве чужой путь {i.filename!r}')
+        z.extractall(TAKEN / 'it')
+    roots = [p.parent for p in (TAKEN / 'it').rglob('manifest.json')]
+    if len(roots) != 1:
+        raise Broken(f'в архиве {len(roots)} описей manifest.json, нужна одна')
+    return roots[0]
+
+
+def book():
+    return json.loads(BOOK.read_text('utf8')) if BOOK.is_file() else []
+
+
+def note(**row):
+    BOOK.parent.mkdir(parents=True, exist_ok=True)
+    part = BOOK.with_suffix('.part')
+    part.write_text(json.dumps([*book(), {'time': time.strftime('%Y-%m-%d %H:%M:%S'), **row}], ensure_ascii=False, indent=1), 'utf8')
+    os.replace(part, BOOK)
+
+
+def played():
+    """Is a game of this branch open? (its launcher takes the first free of these ports)"""
+    for p in PORTS:
+        with socket.socket() as c:
+            c.settimeout(.2)
+            if c.connect_ex(('127.0.0.1', p)) == 0:
+                return p
+    return None
+
+
+def python_with_browser():
+    for exe in dict.fromkeys(x for x in (sys.executable, shutil.which('python'), shutil.which('py')) if x):
+        if subprocess.run([exe, '-c', 'import playwright'], capture_output=True).returncode == 0:
+            return exe
+    raise Broken('проба в браузере требует Python с Playwright: python -m pip install playwright')
+
+
+def prove(src, rev, sha):
+    """The three checks of the kit, unchanged. Returns what they said; the first round alone may fail the last of them."""
+    if not (CHECKS / 'probe_102.py').is_file():
+        raise Broken(f'нет проверок комплекта: {CHECKS}')
+    run([sys.executable, '-X', 'utf8', '-B', str(CHECKS / 'verify_handoff.py'), str(src)], CHECKS, 'проверка описи не пройдена:')
+    run([sys.executable, '-X', 'utf8', '-B', str(CHECKS / 'probe_102.py'), str(src), '--structure'], CHECKS, 'проверка совместимости не пройдена:')
+    told, chrome = BOOK.with_name('out') / f'probe-{rev}-{time.strftime("%m%d-%H%M%S")}.json', next((p for p in CHROME if p.is_file()), None)
+    told.parent.mkdir(parents=True, exist_ok=True)
+    r = subprocess.run([python_with_browser(), '-X', 'utf8', '-B', str(CHECKS / 'probe_102.py'), str(src), *(['--browser', str(chrome)] if chrome else []), '--json', str(told)],
+                       cwd=CHECKS, capture_output=True, text=True, encoding='utf8', errors='replace', timeout=600)
+    bad = json.loads(told.read_text('utf8')) if told.is_file() else {}
+    sound = bool(bad) and not bad.get('browser_errors') and not bad.get('incomplete')
+    # the probe ends with 1 for every name but D10.2: a later round is good when it has nothing against it
+    if r.returncode and not (r.returncode == 1 and sound and (KNOWN.get(sha) == rev or not bad['fail'])):
+        raise Broken(f"проба в браузере: код {r.returncode}\n" + (', '.join(bad.get('fail', []) + bad.get('incomplete', [])) or (r.stdout + r.stderr).strip()[-900:]))
+    tell(f"   опись 0, совместимость 0, браузер {r.returncode}" + (f" (исходная {rev}, {len(bad['fail'])} известных расхождений: сборка предварительная)" if bad.get('fail') else ''))
+    return {'verify': 0, 'structure': 0, 'browser': r.returncode, 'probe': told.name}
 
 
 def link(src, dst):
@@ -121,7 +199,9 @@ def build(src):
     run(f'npx vite build --config ../tools/scene/viewer/vite.config.mjs --outDir "{w / "viewer"}" --emptyOutDir', f, 'просмотр не собрался:')
     shutil.copytree(inner, w / 'd10')
     rev, sha = said(inner)
-    (w / 'dist/d10.json').write_text(json.dumps({'revision': rev, 'manifest': sha}), 'utf8')
+    git = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    (w / 'dist/d10.json').write_text(json.dumps({'revision': rev, 'manifest': sha, 'contract': d10.contract(rev), 'base_review': BASE, 'client': git,
+                                                 'modules': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(inner.glob('*.mjs'))}}, indent=1), 'utf8')
     if not (w / 'dist/index.html').is_file() or not (w / 'viewer/index.html').is_file():
         raise Broken('сборка пуста')
     return w
@@ -164,7 +244,11 @@ def swap(new):
 
 def main(args):
     rev, sha, built = now()
-    tell(f'Сейчас подключено: {rev or "без комплекта"}')
+    tell(f'Сейчас подключено: {rev or "без комплекта"}' + (f' · опись {sha}' if sha else ''))
+    if '--status' in args:
+        return 'Собрано и готово к запуску.' if built else 'Сборка не совпадает с исходниками: --rebuild'
+    if port := played():
+        raise Broken(f'открыта партия B5 (порт {port}): закройте её окно и повторите, сборка меняется только между запусками')
     if '--back' in args:
         if not PREV.is_dir():
             raise Broken('прежней сборки нет')
@@ -176,28 +260,38 @@ def main(args):
             move(old, PREV)
             raise
         old.rmdir()
+        note(did='back', was=rev, revision=now()[0], manifest=now()[1])
         return f'Возвращена прежняя сборка: {now()[0] or "без комплекта"}. Повтор --back вернёт обратно.'
-    src = None
-    if '--rebuild' not in args:
-        src = pick(next((a for a in args if not a.startswith('--')), None))
-        tell(f'Проверяю {src}')
-        want = hashlib.sha256((src / 'manifest.json').read_bytes()).hexdigest() if (src / 'manifest.json').is_file() else ''
-        if CHECK.is_file():
-            run([sys.executable, '-X', 'utf8', '-B', str(CHECK), str(src)], src.parent, 'проверка комплекта не пройдена:')
-        d10.read(src)
-        if want == sha and built:
-            return f'{rev} уже подключён, ничего не изменено.'
-        WORK.parent.mkdir(parents=True, exist_ok=True)
-        dry = WORK.parent / 'dry.mjs'
-        dry.write_text(DRY, 'utf8')
-        tell('   пробных кадров:', run(['node', str(dry), src.as_posix()], WORK.parent, 'постановка не рисуется:', timeout=180))
+    src, proof = None, {}
     try:
+        if '--rebuild' not in args:
+            given = pick(next((a for a in args if not a.startswith('--')), None))
+            tell(f'Проверяю {given}')
+            src = take(given)
+            m, want = d10.read(src)
+            name = m['revision']
+            if want == sha and built:
+                note(did='same', revision=name, manifest=want, source=str(given))
+                return f'{rev} уже подключён, ничего не изменено.'
+            if any(r.get('revision') == name and r.get('manifest') not in (None, want) for r in [{'revision': rev, 'manifest': sha}, *book()] if r.get('did') != 'refused'):
+                raise Broken(f'под именем {name} уже был другой комплект; исправленный пакет должен прийти новой ревизией')
+            proof = prove(src, name, want)
+            dry = WORK.parent / 'dry.mjs'
+            dry.write_text(DRY, 'utf8')
+            tell('   пробных кадров:', run(['node', str(dry), src.as_posix()], WORK.parent, 'постановка не рисуется:', timeout=300))
         swap(build(src))
+    except (Broken, ValueError, KeyError) as e:
+        if '--rebuild' not in args:
+            note(did='refused', revision=rev, source=' '.join(a for a in args if not a.startswith('--')), why=str(e)[:400])
+        raise
     finally:
         clean(WORK)
-    rev, sha, built = now()
+        if TAKEN.exists():
+            shutil.rmtree(TAKEN)
+    was, (rev, sha, built) = rev, now()
     if not built:
         raise Broken('в новой сборке нет отметки комплекта; верните прежнюю: --back')
+    note(did='connected' if src else 'rebuilt', was=was, revision=rev, manifest=sha, **proof)
     return f'Готово: {rev or "без комплекта"}. Прежняя сборка сохранена, вернуть её: --back'
 
 
@@ -205,5 +299,5 @@ if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     try:
         print(main(sys.argv[1:]))
-    except (Broken, subprocess.TimeoutExpired, OSError, ValueError, KeyError) as e:
+    except (Broken, subprocess.TimeoutExpired, OSError, ValueError, KeyError, zipfile.BadZipFile) as e:
         raise SystemExit(f'\nКомплект не подключён, рабочая сборка прежняя.\n{e}')

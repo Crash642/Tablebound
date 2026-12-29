@@ -1,6 +1,6 @@
 """The hand-over D10 is connected whole or not at all. Run: python -m pytest tools/scene/tests -q
 Builds a real client twice in a folder of its own; the client that is launched is only read."""
-import hashlib, json, shutil, sys
+import hashlib, json, shutil, sys, zipfile
 from pathlib import Path
 
 import pytest
@@ -31,14 +31,16 @@ def look(folder: Path):
 
 @pytest.fixture
 def home(tmp_path, monkeypatch):
-    """A house of its own: the present hand-over copied, a build and a viewer of one file. The kit's checker wants the real eleven shows and stays aside."""
+    """A house of its own: the present hand-over copied, a build and a viewer of one file. The checks of the kit want the real
+    eleven shows and stay aside (`prove`), and nobody plays."""
     live = {'d10': tmp_path / 'live/d10', 'dist': tmp_path / 'live/dist', 'viewer': tmp_path / 'live/viewer'}
     shutil.copytree(imp.d10.HOME, live['d10'])
     for k in ('dist', 'viewer'):
         live[k].mkdir()
         (live[k] / 'index.html').write_text(k, 'utf8')
     (tmp_path / 'run/tmp').mkdir(parents=True)
-    for name, v in (('LIVE', live), ('PREV', tmp_path / 'run/previous'), ('WORK', tmp_path / 'run/tmp/import'), ('CHECK', tmp_path / 'none'), ('OUT', tmp_path / 'out')):
+    for name, v in (('LIVE', live), ('PREV', tmp_path / 'run/previous'), ('WORK', tmp_path / 'run/tmp/import'), ('TAKEN', tmp_path / 'run/tmp/taken'), ('BOOK', tmp_path / 'run/imports.json'), ('OUT', [tmp_path / 'out']),
+                    ('prove', lambda *a: {}), ('played', lambda: None)):
         monkeypatch.setattr(imp, name, v)
     return tmp_path
 
@@ -102,3 +104,77 @@ def test_a_new_revision_once_twice_and_back(home):
     assert look(home / 'live') == was
     imp.main(['--back'])
     assert look(home / 'live') == first
+
+
+def zipped(folder: Path, to: Path, *more):
+    with zipfile.ZipFile(to, 'w') as z:
+        for p in folder.rglob('*'):
+            if p.is_file():
+                z.write(p, f'{folder.name}/{p.relative_to(folder).as_posix()}')
+        for name in more:
+            z.writestr(name, 'x')
+    return to
+
+
+def test_an_archive_is_the_same_as_its_folder(home):
+    a = pack(home / 'D10.7')
+    assert 'Готово: D10.7' in imp.main([str(zipped(a, home / 'a.zip'))])
+    assert 'ничего не изменено' in imp.main([str(a)])
+    assert not imp.TAKEN.exists() and not imp.WORK.exists()
+    assert [r['did'] for r in imp.book()] == ['connected', 'same']
+
+
+@pytest.mark.parametrize('how', ['cut', 'path', 'two', 'text'])
+def test_a_bad_archive_changes_nothing(home, how):
+    was, a = look(home / 'live'), pack(home / 'D10.7')
+    z = zipped(a, home / 'a.zip', *{'path': ['../out.txt'], 'two': ['other/manifest.json']}.get(how, []))
+    if how == 'cut':
+        z.write_bytes(z.read_bytes()[:-60])
+    if how == 'text':
+        z.write_text('не архив', 'utf8')
+    with pytest.raises((imp.Broken, zipfile.BadZipFile)):
+        imp.main([str(z)])
+    assert look(home / 'live') == was and not (home / 'run/tmp/out.txt').exists() and not imp.WORK.exists() and not imp.TAKEN.exists()
+
+
+def test_other_bytes_under_a_known_name_are_refused_also_after_the_way_back(home):
+    imp.main([str(pack(home / 'a'))])
+    first = look(home / 'live')
+    other = pack(home / 'b', code=DRAW.replace('100', '120'))
+    for _ in range(2):
+        with pytest.raises(imp.Broken) as e:
+            imp.main([str(other)])
+        assert 'новой ревизией' in str(e.value)
+        imp.main(['--back'])
+    assert look(home / 'live') == first
+
+
+def test_nothing_changes_while_a_game_is_open(home, monkeypatch):
+    was = look(home / 'live')
+    monkeypatch.setattr(imp, 'played', lambda: 19900)
+    for args in ([str(pack(home / 'a'))], ['--back'], ['--rebuild']):
+        with pytest.raises(imp.Broken) as e:
+            imp.main(args)
+        assert 'закройте' in str(e.value)
+    assert look(home / 'live') == was
+
+
+def test_variants_with_their_own_modules_and_pictures_of_one_name(home):
+    a = pack(home / 'a', 'D10.8')
+    (a / 'art/b').mkdir()
+    (a / 'art/b/a.webp').write_bytes(b'RIFF1111WEBP')
+    (a / 'two.mjs').write_text(DRAW.replace('art/a.webp', 'art/b/a.webp'), 'utf8', newline='\n')
+    m = json.loads((a / 'manifest.json').read_text('utf8'))
+    for n in ('two.mjs', 'art/b/a.webp'):
+        m['files'][n] = {'sha256': hashlib.sha256((a / n).read_bytes()).hexdigest()}
+    m['slots']['court.fedor']['variants']['halt'] = {'entry': 'two.mjs', 'assets': ['art/b/a.webp'], 'duration_ms': 0}
+    (a / 'manifest.json').write_text(json.dumps(m), 'utf8')
+    (a / 'READY.json').write_text(json.dumps({'revision': 'D10.8', 'manifest_sha256': hashlib.sha256((a / 'manifest.json').read_bytes()).hexdigest()}), 'utf8')
+    imp.main([str(a)])
+    got, text = look(imp.LIVE['d10']), (imp.LIVE['d10'] / 'index.ts').read_text('utf8')
+    assert got['art/a.webp'] != got['art/b/a.webp']
+    assert "'halt': { draw: two, ms: 0, assets: [\"art/b/a.webp\"] }" in text and "'hold': {}" in text and 'CONTRACT: 1 | 2 = 2' in text
+
+
+def test_the_round_of_a_revision():
+    assert [imp.d10.contract(r) for r in (None, 'D10', 'D10.1', 'D10.1.9', 'D10.2', 'D10.2.1', 'D10.10')] == [1, 1, 1, 1, 2, 2, 2]

@@ -22,6 +22,10 @@ class Broken(Exception):
     pass
 
 
+def contract(revision) -> int:
+    return 2 if revision and [int(n) for n in re.findall(r'\d+', revision)] >= [10, 2] else 1
+
+
 def read(src: Path) -> tuple[dict, str]:
     """The whole package checked; what is said by it and the mark of its manifest."""
     ready, body = src / 'READY.json', src / 'manifest.json'
@@ -44,65 +48,68 @@ def read(src: Path) -> tuple[dict, str]:
     if strange:
         raise Broken(f'клиент не знает постановок {strange}')
     for id, s in m['slots'].items():
-        for v in (s, *s.get('variants', {}).values()):
+        for name, v in (('default', s), *s.get('variants', {}).items()):
             entry, size, anchor = v.get('entry', s['entry']), v.get('size', s['size']), v.get('anchor', s['anchor'])
             if entry not in m['files'] or not re.fullmatch(r'[\w-]+\.mjs', entry):
                 raise Broken(f'{id}: входа {entry} нет в описи')
             if not all(isinstance(n, (int, float)) for n in (*size, *anchor)) or max(size) > 4096 or min(size) < 1:
                 raise Broken(f'{id}: размер {size}')
+            for a in v.get('assets', []):
+                if a not in m['files'] or not re.fullmatch(r'(?:[\w-]+/)*[\w.-]+\.(?:webp|png|jpe?g)', a):
+                    raise Broken(f'{id}/{name}: рисунка {a} нет в описи')
             if v.get('duration_ms', 0) < 0 or v.get('duration_ms', 0) > 20000:
                 raise Broken(f"{id}: длина {v.get('duration_ms')}")
-        for a in s.get('assets', []):
-            if a not in m['files']:
-                raise Broken(f'{id}: рисунка {a} нет в описи')
-        code = (src / s['entry']).read_text('utf8')
-        if not re.search(r'export\s+(?:function\s+draw|const\s+draw|\{[^}]*\bdraw\b)', code):
-            raise Broken(f"{id}: в {s['entry']} нет draw")
-        bad = FORBIDDEN.search(code) or IMPORT.search(code)
-        if bad:
-            raise Broken(f"{id}: {s['entry']} просит больше, чем рисование: {bad[0].strip()!r}")
+        for entry in sorted({v.get('entry', s['entry']) for v in (s, *s.get('variants', {}).values())}):
+            code = (src / entry).read_text('utf8')
+            if not re.search(r'export\s+(?:function\s+draw|const\s+draw|\{[^}]*\bdraw\b)', code):
+                raise Broken(f'{id}: в {entry} нет draw')
+            bad = FORBIDDEN.search(code) or IMPORT.search(code)
+            if bad:
+                raise Broken(f'{id}: {entry} просит больше, чем рисование: {bad[0].strip()!r}')
     return m, sha
 
 
 def write(to: Path, src: Path | None) -> str:
     m, sha = read(src) if src else ({'revision': None, 'slots': {}}, None)
     shutil.rmtree(to, ignore_errors=True)
-    (to / 'art').mkdir(parents=True)
+    to.mkdir(parents=True)
     mods, arts, rows = {}, set(), []
+
+    def show(v, s):
+        entry = v.get('entry', s['entry'])
+        return {'draw': mods.setdefault(entry, re.sub(r'\W', '_', entry[:-4])), 'size': v.get('size', s['size']), 'anchor': v.get('anchor', s['anchor']),
+                'ms': v.get('duration_ms', s.get('duration_ms', 0)), 'assets': v.get('assets', s.get('assets', []))}
+
+    def said(d):
+        return ', '.join(f"{k}: {d[k] if k == 'draw' else json.dumps(d[k])}" for k in d)
     for id, s in sorted(m['slots'].items()):
-        name = mods.setdefault(s['entry'], re.sub(r'\W', '_', s['entry'][:-4]))
-        arts.update(s.get('assets', []))
-        base = [s['size'], s['anchor'], s.get('duration_ms', 0)]
-        other = {k: v for k, v in s.get('variants', {}).items()}
-        for v in other.values():
-            if v.get('entry', s['entry']) != s['entry']:
-                raise Broken(f'{id}: у варианта свой вход')
-        lone = {k: v['duration_ms'] for k, v in other.items() if v.get('duration_ms', base[2]) != base[2]}
-        for k, v in other.items():
-            if [v.get('size', base[0]), v.get('anchor', base[1])] != base[:2]:
-                raise Broken(f'{id}: у варианта {k} свой размер')
-        rows.append(f"  '{id}': {{ draw: {name}, size: {json.dumps(base[0])}, anchor: {json.dumps(base[1])}, ms: {base[2]}, variants: {json.dumps(sorted(other))}, lone: {json.dumps(lone)}, assets: {json.dumps(s.get('assets', []))} }},")
+        base, other = show(s, s), {k: show(v, s) for k, v in sorted(s.get('variants', {}).items())}
+        for d in (base, *other.values()):
+            arts.update(d['assets'])
+        # a variant says only what it has of its own
+        own = ', '.join(f"'{k}': {{ {said({x: v[x] for x in v if v[x] != base[x]})} }}".replace('{  }', '{}') for k, v in other.items())
+        rows.append(f"  '{id}': {{ {said(base)}, variants: {{ {own} }} }},".replace('{  }', '{}'))
     for e, name in mods.items():
         shutil.copyfile(src / e, to / e)
         (to / (e[:-4] + '.d.mts')).write_text(HEAD + "import type { Draw } from './index';\nexport const draw: Draw;\n", 'utf8', newline='\n')
-    names = {}
-    for a in sorted(arts):
-        shutil.copyfile(src / a, to / 'art' / Path(a).name)
-        names[a] = Path(a).name
-    if len(set(names.values())) != len(names):
-        raise Broken('два рисунка с одним именем')
+    for a in sorted(arts):                                     # by its whole path: two pictures of one name stay two
+        (to / a).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src / a, to / a)
     (to / 'index.ts').write_text(HEAD
         + ''.join(f"import {{ draw as {n} }} from './{e}';\n" for e, n in sorted(mods.items()))
-        + '\nexport interface DrawFrame { variant: string; ageMs: number; nowMs: number; still: boolean; assets: Readonly<Record<string, CanvasImageSource>> }\n'
-        + 'export type Draw = (ctx: CanvasRenderingContext2D, frame: DrawFrame) => void;\n'
-        + 'export interface Slot { draw: Draw; size: number[]; anchor: number[]; ms: number; variants: string[]; lone: Record<string, number>; assets: string[] }\n'
+        + '\nexport interface DrawFrame { variant: string; ageMs: number; nowMs: number; still: boolean; assets: Readonly<Record<string, CanvasImageSource>>; visibleIds?: readonly string[] }\n'
+        + '/** What a module may say of the moment it has drawn: points of the field. */\n'
+        + 'export interface Drawn { threadAnchor?: readonly number[]; rimCenter?: readonly number[]; arm?: Readonly<Record<string, readonly number[]>> }\n'
+        + 'export type Draw = (ctx: CanvasRenderingContext2D, frame: DrawFrame) => unknown;\n'
+        + 'export interface Show { draw: Draw; size: number[]; anchor: number[]; ms: number; assets: string[] }\n'
+        + 'export interface Slot extends Show { variants: Record<string, Partial<Show>> }\n'
         + f"export const REVISION: string | null = {json.dumps(m['revision'])};\nexport const MANIFEST: string | null = {json.dumps(sha)};\n"
+        + '/** 2 = from D10.2 on: a pose to stand still in, the blow by the open ids, the points of the thread. */\n'
+        + f"export const CONTRACT: 1 | 2 = {contract(m['revision'])};\n"
         + 'export const SLOTS: Readonly<Record<string, Slot>> = {\n' + ''.join(r + '\n' for r in rows) + '};\n'
-        + ("const FILES = import.meta.glob('./art/*', { query: '?url', import: 'default', eager: true }) as Record<string, string>;\n" if names else 'const FILES: Record<string, string> = {};\n')
+        + ("const FILES = import.meta.glob('./**/*.{webp,png,jpg,jpeg}', { query: '?url', import: 'default', eager: true }) as Record<string, string>;\n" if arts else 'const FILES: Record<string, string> = {};\n')
         + "export const fileOf = (asset: string): string => FILES[`./${asset}`] ?? '';\n", 'utf8', newline='\n')
-    if not names:
-        (to / 'art').rmdir()
-    return f"{m['revision'] or 'без комплекта'}: постановок {len(m['slots'])}, модулей {len(mods)}, рисунков {len(names)}"
+    return f"{m['revision'] or 'без комплекта'}: постановок {len(m['slots'])}, модулей {len(mods)}, рисунков {len(arts)}"
 
 
 def main():
