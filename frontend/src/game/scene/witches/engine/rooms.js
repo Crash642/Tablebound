@@ -200,6 +200,18 @@ function gates(k,x,y,w,h,u,A=1.26,sx=8,sy=11,a=.66){
  const th=A*u,half=(im,z,dx,dy)=>{c.save();c.translate(x+z*w/2+dx,y+dy);c.transform(cos(th),z*sin(th),0,1,0,0);c.drawImage(im,z<0?0:im.width/2,0,im.width/2,im.height,z<0?0:-w/2,-h/2,w/2,h);c.restore()}
  for(let z of [-1,1])alpha(a,()=>half(shape(k),z,sx,sy))
  for(let z of [-1,1]){half(tex(k),z,0,0);alpha(.34*sin(th),()=>half(shape(k),z,0,0))}}
+let way9=null
+function way(){
+ if(!way9){
+  const X=404,Y=1000,b=way9=document.createElement('canvas');b.width=208;b.height=120
+  const g=b.getContext('2d'),im=images.courtBlue
+  g.save();g.translate(0,0);g.scale(1,-1);g.drawImage(im,X,Y-120,208,120,0,-120,208,120);g.restore()
+  g.fillStyle='rgba(9,17,44,.3)';g.fillRect(0,0,208,120)
+  const m=g.createLinearGradient(0,0,208,0);for(let [z,a] of [[16,0],[30,1],[178,1],[194,0]])m.addColorStop(z/208,'rgba(0,0,0,'+a+')')
+  g.globalCompositeOperation='destination-in';g.fillStyle=m;g.fillRect(0,0,208,120);g.globalCompositeOperation='source-over'
+  for(let x of [424,590]){let q=x-X;g.save();g.beginPath();g.ellipse(q,32,9.6,8.6,0,PI,0);g.lineTo(q+9,111);g.lineTo(q-9,111);g.closePath();g.clip();g.drawImage(im,557,1020,21,92,q-10.5,20,21,92);g.restore()}
+ }
+ c.drawImage(way9,404,1000)}
 function atmosphere(k,x,y,w,a){
  const warm=['clay','rail','collar','moon','oneBoot','steps','admit','admitDawn','bond','fiend','stare','shout','clawLoop','anger','throw','bite','wrist','oneBoot','stopped','offer','lanterns','yavScene','farewell']
  alpha(a,()=>{
@@ -292,6 +304,7 @@ const intensity=(k,x)=>enabled(k)?.96+.026*sin(T*8+x)+.011*sin(T*4.3+x):0
 function floorLight(){
  if(atNight()){
  img(scene+(modern?'Blue':'Ref'),784,560,W,H)
+ if(modern&&scene=='court')way()
  if(modern){
  c.globalCompositeOperation='lighter'
  for(let [k,x] of scene=='slope'?[['Fire',1090]]:[['West',606],['East',982]]){

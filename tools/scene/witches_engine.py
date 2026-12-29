@@ -94,6 +94,21 @@ GATES = """function gates(k,x,y,w,h,u,A=1.26,sx=8,sy=11,a=.66){
  for(let z of [-1,1])alpha(a,()=>half(shape(k),z,sx,sy))
  for(let z of [-1,1]){half(tex(k),z,0,0);alpha(.34*sin(th),()=>half(shape(k),z,0,0))}}
 """
+# The painted wattle of the yard runs on under its gate. Between the hinges the ground goes on instead (the same painting,
+# mirrored down from the line of the gate), and the painted post stands at either hinge.
+WAY = """let way9=null
+function way(){
+ if(!way9){
+  const X=404,Y=1000,b=way9=document.createElement('canvas');b.width=208;b.height=120
+  const g=b.getContext('2d'),im=images.courtBlue
+  g.save();g.translate(0,0);g.scale(1,-1);g.drawImage(im,X,Y-120,208,120,0,-120,208,120);g.restore()
+  g.fillStyle='rgba(9,17,44,.3)';g.fillRect(0,0,208,120)
+  const m=g.createLinearGradient(0,0,208,0);for(let [z,a] of [[16,0],[30,1],[178,1],[194,0]])m.addColorStop(z/208,'rgba(0,0,0,'+a+')')
+  g.globalCompositeOperation='destination-in';g.fillStyle=m;g.fillRect(0,0,208,120);g.globalCompositeOperation='source-over'
+  for(let x of [424,590]){let q=x-X;g.save();g.beginPath();g.ellipse(q,32,9.6,8.6,0,PI,0);g.lineTo(q+9,111);g.lineTo(q-9,111);g.closePath();g.clip();g.drawImage(im,557,1020,21,92,q-10.5,20,21,92);g.restore()}
+ }
+ c.drawImage(way9,404,1000)}
+"""
 
 
 # The same for the yard of the wedding, in its own light; shut, the boards are the picture itself (`obj`).
@@ -250,6 +265,7 @@ def build(src: Path):
     # (`n==1`: 100 to 620 ms, shut from 1480 to 1960 ms of his running in; whoever goes out with the sabre shuts it behind him)
     t.sub("is(3,3)?s(.42,.74):n==4", "is(3,3)?s(.36,.58)*(1-s(.86,.985)):n==4")
     t.sub(" pose(gx-72,gy+49,()=>{cast('gate',81,11,153,59,0,.66);img('gate',73,0,149,57)},-1.42*op)", " if(N?.gate>op)op=N.gate\n gates('gate',gx+1,gy+49,149,57,op)")
+    t.sub(" img(scene+(modern?'Blue':'Ref'),784,560,W,H)\n", " img(scene+(modern?'Blue':'Ref'),784,560,W,H)\n if(modern&&scene=='court')way()\n")
     # who comes in at the gate comes from outside: from the edge of the map, when the boards have cleared the way
     t.sub("route(['gate',[525,842],'fed1'],u)", "route([[506,1130],[506,980],[506,862],'fed1'],u)").sub("let u=n==1?s(.149,.69)", "let u=n==1?s(0,.69)").sub("(n!=1||p>.155)", "(n!=1||p>.01)")
     t.sub("route(['gate',[613,771],[670,618],'yav'],yaw)", "route([[506,1130],[506,862],[613,771],[670,618],'yav'],yaw)")
@@ -286,7 +302,7 @@ def build(src: Path):
     # the third one: it is the gate of the picture itself that shuts, not another one laid over it
     t.sub("close('door');img('gate',710+64*u,634,324*u,468)", "close('door');leaf(784,544,920,u)")
     t.sub("if(id=='fin3'){img('gate',832,622,316,459);glow(837,838,266,'#100d17',.57,69)}", "if(id=='fin3')leaf(784,535,957,1)")
-    t.sub("function atmosphere(k,x,y,w,a){", LEAF + GATES + "function atmosphere(k,x,y,w,a){")
+    t.sub("function atmosphere(k,x,y,w,a){", LEAF + GATES + WAY + "function atmosphere(k,x,y,w,a){")
     # the last plate of the third ending is the very picture its shutting ended with. The shutting takes the painting over from
     # the knocks at once (it is the same one: a slow change would show the board twice) and does not melt away under the plate
     t.sub(" band(2.705,2.994,()=>{let u=s(.74,.96,f);close('door');leaf(784,544,920,u)})", " insert(2.735/len,3.4/len,()=>{let u=s(.74,.96,f);close('door');leaf(784,544,920,u)},.0005)")
