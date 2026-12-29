@@ -21,9 +21,33 @@ export interface Slots {
 }
 interface Sheet { c: HTMLCanvasElement; g: CanvasRenderingContext2D; told: string }
 
-export async function openSlots(names: readonly string[]): Promise<Slots> {
+/** Moments of a show at which each of its shots has been on the screen once. */
+const REHEARSED = [.03, .14, .24, .35, .46, .57, .68, .79, .9, .99];
+
+/** `rehearse`: every show is drawn through once while the map is still dark. The graphics card meets a picture or a shape for the
+ * first time there, and not in the middle of the story, where it cost up to six frames at once. */
+export async function openSlots(names: readonly string[], rehearse = false): Promise<Slots> {
   const mine = names.filter(hasSlot), bank: Bank = await openFiles([...new Set(mine.flatMap((id) => SLOTS[id].assets))]);
   const sheets = new Map<string, Sheet>(), bad = new Set<string>();
+  const sheetOf = (id: string): Sheet => {
+    let s = sheets.get(id);
+    if (!s) {
+      const [width, height] = SLOTS[id].size, c = Object.assign(document.createElement('canvas'), { width, height });
+      sheets.set(id, s = { c, g: c.getContext('2d')!, told: '' });
+    }
+    return s;
+  };
+  for (const id of rehearse ? mine : []) {
+    const { c, g } = sheetOf(id);
+    try {
+      for (const k of REHEARSED) {
+        g.reset();
+        SLOTS[id].draw(g, { variant: 'default', ageMs: SLOTS[id].ms * k, nowMs: 0, still: false, assets: bank.images });
+        (await createImageBitmap(c, 0, 0, 1, 1)).close();      // the drawing is really done now, and nothing is read back
+      }
+    } catch { /* what cannot be drawn says so when it is asked for */ }
+    g.reset();
+  }
   const has = (id: string) => mine.includes(id) && !bad.has(id);
   return {
     has,
@@ -31,11 +55,7 @@ export async function openSlots(names: readonly string[]): Promise<Slots> {
       if (!has(id)) return false;
       const x = SLOTS[id], known = variant === 'default' || x.variants.includes(variant);
       if (!known) return false;
-      let s = sheets.get(id);
-      if (!s) {
-        const c = Object.assign(document.createElement('canvas'), { width: x.size[0], height: x.size[1] });
-        sheets.set(id, s = { c, g: c.getContext('2d')!, told: '' });
-      }
+      const s = sheetOf(id);
       // the same moment of the same picture is not painted twice
       const ms = Math.max(0, Math.min(x.lone[variant] ?? x.ms, age)), told = `${variant}/${still ? 'still' : ms}`;
       if (told !== s.told) {

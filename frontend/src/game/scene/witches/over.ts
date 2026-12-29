@@ -90,7 +90,7 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
       map === 'fair' ? null : openBank(name, use).then((b) => { banks.push(b); images = b.images; engine = engineOf(map, sheet()[0], b.images, (a) => { lit = Math.max(lit, a); }); }),
       map === 'fair' || map === 'hill' || map === 'mill' ? openBank('six', `six/${map}`).then((b) => { banks.push(b); six = sixOf(map, sheet()[0], b.images, sheet); }) : null,
       kind ? openScene(kind).then((x) => { own = x; }) : null,
-      openSlots(PLACES[map] ?? []).then((x) => { slots = x; }),
+      openSlots(PLACES[map] ?? [], !init.still).then((x) => { slots = x; }),
     ];
     const got = await Promise.allSettled(wait), bad = got.find((x) => x.status === 'rejected');
     if (closed) return free();
