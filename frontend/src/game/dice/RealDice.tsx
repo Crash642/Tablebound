@@ -45,11 +45,14 @@ function draw(cv: HTMLCanvasElement, look: DiceLook, faces: readonly number[], m
   return true;
 }
 
-export function RealDice({ look, faces, from, landed, onFail }: { look: DiceLook; faces: number[]; from: number; landed: boolean; onFail: () => void }) {
+export function RealDice({ look, faces, from, landed, still = false, onFail }: {
+  look: DiceLook; faces: number[]; from: number; landed: boolean; onFail: () => void;
+  /** beside the map (rolls.tsx): only the lying pair, made ready while it still flies there and told when it has landed */
+  still?: boolean }) {
   const sheet = useRef<HTMLCanvasElement>(null);
-  const now = useRef({ from, landed, draw: () => {} });
+  const now = useRef({ from, landed: landed || still, draw: () => {} });
   now.current.from = from;
-  now.current.landed = landed;
+  now.current.landed = landed || still;
   const key = faces.join();
   useLayoutEffect(() => {
     const cv = sheet.current, pair = key.split(',').map(Number);

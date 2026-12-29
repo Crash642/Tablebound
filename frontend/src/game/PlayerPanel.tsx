@@ -244,8 +244,10 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
   const scene = useScene(view, { audience: 'player', epoch: g.logCursor.epoch, where: 'phone', off: layout !== 'phone' });
   const queue = useResultQueue(view.id, view.viewer ?? (heroIds.length ? [...heroIds].sort().join('+') : 'none'), view, g.logs, heroIds, nameOf, g.logCursor);
   // S4: after a break the recap is the one card about the past
-  const { close: closeCard } = queue;
-  useEffect(() => { if (recap.show) closeCard(); }, [recap.show, closeCard]);
+  // … about what was known when it opened: the result of the first action after a load comes under it and must stay
+  const closeCard = useRef(queue.close);
+  closeCard.current = queue.close;
+  useEffect(() => { if (recap.show) closeCard.current(); }, [recap.show]);
   // P6: a committed map action closes the cell panel it came from — only THAT panel (a late answer must not wipe
   // the next cell the player picked meanwhile)
   const cmd = async (type: string, payload?: Record<string, unknown>, opts?: { keepPanel?: boolean }) => {

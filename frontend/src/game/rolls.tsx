@@ -8,6 +8,9 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useT } from '../i18n';
+import { isPair, lookOf } from './dice/cast';
+import { RealDice } from './dice/RealDice';
+import { isReady } from './dice/sheets';
 import { charName, logLine, type Cmd, type NameOf } from './panels';
 import { rollStage, sceneFrom, useAwaited, useShownLogs } from './rollStage';
 import type { GameView, LogEntry } from './types';
@@ -150,6 +153,12 @@ export function CheckResult({ view, entry, logs, nameOf, compact, animate, onSet
   const [rolled, setRolled] = useState(!animate);
   const settled = awaited === null ? rolled : !awaited;
   useEffect(() => { if (awaited) rollStage.want(entry.seq); }, [awaited, entry.seq]);
+  // B5.2: the same two dice as on that map, lying as they have fallen there: no second flight. Without their pictures the drawn ones
+  const look = lookOf(view.display?.dice_look);
+  const [lost, setLost] = useState(false);
+  const [ready, setReady] = useState(() => isReady(look));
+  if (!ready && awaited === false && isReady(look)) setReady(true);           // a set that came while they flew
+  const pair = awaited !== null && !lost && ready && isPair(faces, sides) ? look : null;
   const fx = lines ?? consequences(view, logs, entry, nameOf, t);
   const stat = d.stat ? t(`stat.${String(d.stat)}`) : '';
   return (
@@ -159,7 +168,12 @@ export function CheckResult({ view, entry, logs, nameOf, compact, animate, onSet
         {action && <span className="roll-action">{action}</span>}
       </div>
       <div className="roll-math" data-testid="last-check-math">
-        {awaited
+        {pair ? (
+          <span className="dice-row for-real" data-testid="roll-dice" data-rolling={awaited ? '1' : '0'} data-real={pair}>
+            <RealDice look={pair} faces={faces} from={0} landed={!awaited} still onFail={() => setLost(true)} />
+            {awaited && <span className="dice-row for-now" aria-hidden="true">{faces.map((_, i) => <Die key={i} value={null} sides={sides} />)}</span>}
+          </span>
+        ) : awaited
           ? <span className="dice-row" data-testid="roll-dice" data-rolling="1">{faces.map((_, i) => <Die key={i} value={null} sides={sides} />)}</span>
           : <DiceRow faces={faces} sides={sides} tone={good ? 'ok' : 'err'} animate={!!animate && awaited === null} onSettled={() => { setRolled(true); onSettled?.(); }} />}
         <span className="roll-sum">
