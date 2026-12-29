@@ -120,4 +120,30 @@ describe('the look of the scene', () => {
     expect([s.scene.look, s.scene.stage.params, s.scene.ambience]).toEqual([F.mill.scene.look, F.mill.scene.stage.params, F.mill.scene.ambience]);
   });
   it('is nothing without a map', () => expect(sceneState({ ...view({}), scene: null } as unknown as GameView, true)).toBeNull());
+
+  // B5.1: a word of the teller and a talk's line in one packet, each with a show of its own (the lent ribbon, the rooster, the way past the devil)
+  const both = () => view({ pause: said('t.1', 'teller.show'), talk: said('d.1', 'talk.show') });
+  const take = (h: Heard, v: GameView, epoch = 0) => h.take(v, 'public', epoch, true).map((a) => `${a.channel}:${a.fx}`);
+  it('the talk waits under the teller and has its own show once when the word has been read', () => {
+    const h = opened();
+    expect(take(h, both())).toEqual(['pause:teller.show']);
+    expect(take(h, both())).toEqual([]);
+    expect(take(h, view({ talk: said('d.1', 'talk.show') }))).toEqual(['dialogue:talk.show']);
+    expect(take(h, view({ talk: said('d.1', 'talk.show') }))).toEqual([]);
+    expect(h.gone).toEqual([]);
+  });
+  it('a talk that went away under the teller is not shown over the next one, and is named as cancelled once', () => {
+    const h = opened();
+    take(h, both());
+    expect(take(h, view({ talk: said('d.2', 'next.show') }))).toEqual(['dialogue:next.show']);
+    expect(h.gone).toEqual(['talk.show']);
+    expect(take(h, view({}))).toEqual([]);
+    expect(h.gone).toEqual(['talk.show']);
+  });
+  it('a loaded game cancels nothing and starts nothing', () => {
+    const h = opened();
+    take(h, both());
+    expect(take(h, view({ entry: 'b-9', talk: said('d.1', 'talk.show') }), 1)).toEqual([]);
+    expect(h.gone).toEqual([]);
+  });
 });

@@ -16,6 +16,10 @@ export type Fresh = Omit<SceneAction, 'start'> & { delay: number };
 export class Heard {
   private plays = new Set<string>();
   private at: { game: string; scene?: string; entry?: string; epoch: number } | null = null;
+  /** a talk's telling under a word of the teller, and what it is going to begin */
+  private under: { play: string; fx: string[] } | null = null;
+  /** begun by nobody: the talk went away before the word over it was read. The report names it, no screen shows it later. */
+  readonly gone: string[] = [];
 
   /** `epoch`: how many times the log of this game went back (a loaded save), `useGame().logCursor.epoch`. `story` (B5): a talk that
    * waits under a word of the teller is not on the screen yet; it is met when the word has been read. */
@@ -23,12 +27,19 @@ export class Heard {
     const was = this.at, now = { game: view.id, scene: view.scene?.id, entry: view.table?.entry, epoch };
     this.at = now;
     if (was?.game !== now.game) this.plays.clear();
+    const kept = this.under, talk = view.world?.dialogue;
+    this.under = null;
+    if (kept && was?.game === now.game && was.epoch === epoch && talk?.play !== kept.play && view.pause?.play !== kept.play) this.gone.push(...kept.fx);
     // the same map entered anew without another one between: a load, not a passage
     const known = !was || was.game !== now.game || was.epoch !== epoch || (was.scene === now.scene && was.entry !== now.entry);
     const lines: [SceneAction['channel'], (SpokenLine & { again?: boolean }) | null | undefined][] = [['pause', view.pause], ['dialogue', view.world?.dialogue]];
     const out: Fresh[] = [];
     for (const [channel, line] of lines) {
-      if (!line?.play || this.plays.has(line.play) || (story && !known && channel === 'dialogue' && view.pause)) continue;
+      if (!line?.play || this.plays.has(line.play)) continue;
+      if (story && !known && channel === 'dialogue' && view.pause) {
+        this.under = { play: line.play, fx: (line.cues ?? []).flatMap((c) => c.fx ?? []) };
+        continue;
+      }
       this.plays.add(line.play);
       if (known || line.again) continue;
       for (const c of line.cues ?? []) {

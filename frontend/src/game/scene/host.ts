@@ -167,7 +167,8 @@ export class SceneHost {
   /** `hold`: the dice of the table are still in the air, what they led to comes after them. */
   update(view: GameView, o: { heroes: boolean; hold?: boolean; epoch?: number }): void {
     const story = !!view.scene && this.o.story(view.scene.map);
-    const fresh = this.heard.take(view, this.o.audience, o.epoch, story);
+    const fresh = this.heard.take(view, this.o.audience, o.epoch, story), gone = this.heard.gone.splice(0);
+    if (gone.length) this.r.missed = [...this.r.missed, ...gone].slice(-KEEP);
     const state = sceneState(view, o.heroes, story ? this.o.audience : undefined), key = state ? JSON.stringify([view.id, state.scene.id, state.scene.map, view.table?.entry, o.epoch ?? 0]) : '';
     if (key !== this.key) {
       this.expect(!!key && story);
