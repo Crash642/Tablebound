@@ -15,6 +15,7 @@ import { describeError } from '../app/ui';
 import { useT } from '../i18n';
 import { lobby as lobbyApi, type Invite } from './api';
 import { withHand } from './heroes';
+import { LanPanel } from './LanPanel';
 import { InviteCard } from './Lobby';
 import { LostPhones } from './LostPhones';
 import { PlayerPanel } from './PlayerPanel';
@@ -33,6 +34,7 @@ export function HostScreen({ pid, g }: { pid: string; g: GameHandle }) {
   const t = useT();
   const [menu, setMenu] = useEscapeMenu(isLive(g));
   const [invite, setInvite] = useState<Invite | null>(null);
+  const [lan, setLan] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const view = useShown(g.data?.state ?? null, g.logs);   // U3: the party's health follows the dice on the field
   useTellMaps(g.say, g.logs, g.logCursor.seq);            // the phones tell an enemy's answer after this field
@@ -106,6 +108,12 @@ export function HostScreen({ pid, g }: { pid: string; g: GameHandle }) {
       {menu && (
         <SessionMenu pid={pid} revision={g.data?.revision ?? 0} display={g.data?.state?.display} onClose={() => setMenu(false)}>
           <button onClick={() => lobbyApi.invite(pid, 'hero').then(setInvite, (e) => setErr(describeError(e)))} data-testid="host-invite">{t('lobby.invite_hero')}</button>
+          {/* A3-LAN-02: the network is off after every restart; its own switch stands above the invitation, as in the lobby */}
+          {invite && (lan || !invite.lan_enabled) && <LanPanel testPrefix="host-lan" onChange={(on) => {
+            setLan(true);
+            if (on) lobbyApi.invite(pid, 'hero').then(setInvite, (e) => setErr(describeError(e)));
+            else setInvite({ ...invite, urls: [], qr_svg: null, lan_enabled: false });
+          }} />}
           {invite && <InviteCard invite={invite} />}
           {err && <div className="notice err">{err}</div>}
         </SessionMenu>

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { aimsOf } from '../src/game/aims';
+import { aimsOf, verdictOf } from '../src/game/aims';
 import { arrives, deedsOf, lasts, wayOfAbility, wayOfWeapon } from '../src/game/strikes';
 import type { CharView, GameView, LogEntry, MeView } from '../src/game/types';
 import { setLanguage } from '../src/i18n';
@@ -11,7 +11,7 @@ vi.mock('../src/i18n', async (real) => {
   const m = await real<typeof import('../src/i18n')>();
   return { ...m, useT: () => m.t };
 });
-const { Abilities } = await import('../src/game/panels');
+const { Abilities, goThenDo } = await import('../src/game/panels');
 
 // B5.2: what a blow, a shot and a spell look like is read from the server's log and nothing else; whom an ability reaches
 // is the server's verdict and nothing else.
@@ -117,5 +117,31 @@ describe('whom an ability reaches', () => {
     const buttons = html.match(/<button[^>]*data-testid="ability-ability[^>]*>/g) ?? [];
     expect(buttons.length).toBe(3);
     for (const b of buttons) expect(b).toContain('disabled');
+  });
+});
+
+// A3-WALK-01: «go there and do it» after a story that stopped the hero half way
+describe('an action that waited for a story', () => {
+  const at = (talk: object) => ({ ...v2, actions_by_hero: { ann: { hero: 'ann', blocked: null, objects: { chest: { interactions: [{ action: 'open', available: false, reason: 'too_far' }], take: [], approach: [3, 3] } },
+    characters: { devil: [{ type: 'talk', ...talk }] }, exits: {}, abilities: verdicts } } }) as unknown as GameView;
+  it('is asked of the server view of that moment: near enough, a step short, or gone', () => {
+    expect(verdictOf(at({ available: true, reason: null }), 'ann', 'dialogue_start', { hero: 'ann', npc: 'devil' })?.available).toBe(true);
+    expect(verdictOf(at({ available: false, reason: 'too_far', approach: [16, 3] }), 'ann', 'dialogue_start', { hero: 'ann', npc: 'devil' })?.approach).toEqual([16, 3]);
+    expect(verdictOf(at({ available: true, reason: null }), 'ann', 'interact', { object: 'chest', action: 'open' })).toMatchObject({ available: false, approach: [3, 3] });
+    expect(verdictOf(view(), 'ann', 'dialogue_start', { npc: 'devil' })).toBeNull();
+  });
+
+  it('a walk cut short sends no second command: a story keeps the action, an alarm drops it', async () => {
+    const run = async (moved: object, story = false) => {
+      const sent: string[] = [], kept: unknown[] = [];
+      const cmd = async (type: string) => { sent.push(type); return { status: 'committed', log: [e(1, 'moved', { hero: 'ann', ...moved }), ...(story ? [e(2, 'narrative', {})] : [])] }; };
+      await goThenDo(cmd as never, 'ann', [16, 3], 'dialogue_start', {}, (_t, _p, on) => kept.push(on));
+      return { sent, kept };
+    };
+    expect(await run({ path: [[15, 4], [16, 3]], stopped: null })).toEqual({ sent: ['move', 'dialogue_start'], kept: [] });
+    expect(await run({ path: [[15, 4]], stopped: 'pause' }, true)).toEqual({ sent: ['move'], kept: [true] });
+    expect(await run({ path: [[15, 4]], stopped: 'enemy_spotted' })).toEqual({ sent: ['move'], kept: [] });
+    expect(await run({ path: [[15, 4]], stopped: 'trap' }, true)).toEqual({ sent: ['move'], kept: [false] });
+    expect(await run({ path: [[15, 4], [16, 3]], stopped: 'enemy_spotted' })).toEqual({ sent: ['move', 'dialogue_start'], kept: [] });
   });
 });

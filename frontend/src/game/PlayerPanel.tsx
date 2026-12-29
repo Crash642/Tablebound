@@ -13,13 +13,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useFullscreen } from '../app/fullscreen';
 import { useBack } from '../app/router';
 import { errorText, useT } from '../i18n';
-import { aimsOf } from './aims';
+import { aimsOf, verdictOf } from './aims';
 import { Board, type Highlight } from './Board';
 import { attackOf, CombatCards, foesOf, rivalOf } from './combat';
 import { useDefs } from './names';
 import {
   Abilities, answerDue, CellActions, ChallengesPanel, charName, CombatOrder, deadNotice, DialoguePanel, ErrorLine, exitAvailability, goThenDo, HeroSheet, Inventory, LogList, OutcomeCard, ownTalk, PausePanel, standingWords,
-  QuestList, Statuses, TeamList, TurnBanner, turnState, CLOSES_PANEL,
+  QuestList, Statuses, TeamList, TurnBanner, turnState, CLOSES_PANEL, type Defer,
 } from './panels';
 import { HeroToken } from './Icon';
 import { RecapCard, RecapLines, useRecap } from './recap';
@@ -177,7 +177,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
   // U05: on a phone the dock is a sheet OVER the personal map; the player may fold it to one line (it opens by itself
   // when something needs them: a roll, a pause, a conversation, a newly selected cell)
   const [sheetMin, setSheetMin] = useState(false);
-  const [intent, setIntent] = useState<{ type: string; payload: Record<string, unknown>; scene: string | null; hero: string } | null>(null);
+  const [intent, setIntent] = useState<{ type: string; payload: Record<string, unknown>; scene: string | null; hero: string; walkOn: boolean } | null>(null);
   useVisualViewport(layout === 'phone');
   // U8: an enemy chosen for one's own turn is over with that turn, and any chosen enemy once it has left the cell or
   // fallen (a held target is selected again where it stands now). A chosen chest stays: its contents may come next.
@@ -275,7 +275,11 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
     if (!intent || view.pause || g.busy) return;
     const stillMine = view.turn.active === intent.hero && view.scene?.id === intent.scene && !view.pending && !view.world?.dialogue && !view.outcome;
     setIntent(null);
-    if (stillMine) void cmd(intent.type, intent.payload);
+    if (!stillMine) return;
+    // A3-WALK-01: the story may have stopped the hero half way: what is left is asked of the server's view first
+    const now = verdictOf(view, intent.hero, intent.type, intent.payload);
+    if (!now || now.available) void cmd(intent.type, intent.payload);
+    else if (now.approach && intent.walkOn) void goThenDo(cmd, intent.hero, now.approach, intent.type, intent.payload, defer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [intent, view.pause, g.busy, view.turn.active, view.scene?.id]);
   const cls = hero?.class_id ? nameOf(hero.class_id).name : null;
@@ -351,7 +355,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
   const showEnd = !!hero && !view.outcome && (myTurn || hud.key === 'mine');
   // U4: in a fight the main command stands in the common bottom area (no scrolling to it): the chosen enemy, in reach or a
   // step away, else the reason; with nobody chosen it says so. Choosing and tapping stay the player's own.
-  const defer = (type: string, payload: Record<string, unknown>) => activeMine && setIntent({ type, payload, scene: view.scene?.id ?? null, hero: activeMine.id });
+  const defer: Defer = (type, payload, walkOn = true) => { if (activeMine) setIntent({ type, payload, scene: view.scene?.id ?? null, hero: activeMine.id, walkOn }); };
   const strike = activeMine && myTurn && view.combat && !blockedOthers && !view.turn.acted
     && (view.enemies.some((e) => e.alive && e.pos.scene === view.scene?.id) || !!rivalOf(view, activeMine.id)) ? { a: target ? attackOf(view, activeMine.id, target) : null } : null;
   const strikeWhy = !strike ? '' : !target ? t('play.ability_pick_target')

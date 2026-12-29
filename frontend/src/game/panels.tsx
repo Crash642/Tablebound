@@ -199,11 +199,15 @@ export function Inventory({ me, nameOf, cmd, canAct, big, target, ally }: { me: 
 /** Night task §1.2: a too-far action next to a reachable cell is offered as «go there and do it» — two ordinary commands,
  * each judged by the server; the second only follows a step that was made. U19: when the walk started the storyteller
  * (a pause), `onDefer` keeps the action until the pause is closed instead of a second, identical tap. */
-export type Defer = (type: string, payload: Record<string, unknown>) => void;
+export type Defer = (type: string, payload: Record<string, unknown>, walkOn?: boolean) => void;
 export async function goThenDo(cmd: Cmd, hero: string, to: [number, number], type: string, payload: Record<string, unknown>, onDefer?: Defer): Promise<void> {
   const r = await cmd('move', { hero, x: to[0], y: to[1] }, { keepPanel: true }) as { status?: string; log?: LogEntry[] } | null;
   if (r?.status !== 'committed') return;
-  if (onDefer && (r.log ?? []).some((e) => e.kind === 'narrative' || e.kind === 'transition_proposed')) { onDefer(type, payload); return; }
+  // a trap or an enemy come into sight stopped the hero: whether to go on is the player's choice again
+  const walk = (r.log ?? []).findLast((e) => e.kind === 'moved')?.data, end = (walk?.path as [number, number][] | undefined)?.at(-1);
+  const alarm = !!walk?.stopped && walk.stopped !== 'pause' && (end?.[0] !== to[0] || end[1] !== to[1]);
+  if (onDefer && (r.log ?? []).some((e) => e.kind === 'narrative' || e.kind === 'transition_proposed')) { onDefer(type, payload, !alarm); return; }
+  if (alarm) return;
   await cmd(type, payload);
 }
 
