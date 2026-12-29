@@ -1,0 +1,106 @@
+/**
+ * B5: the three scenes drawn by a graphics card: the flight, the seventh blow and the wheel. One context for the page
+ * (a browser keeps only a few), opened with a map that has such a scene and let go a while after the last one. A context
+ * that is lost leaves the still frame of the scene; when it comes back the textures are laid again and the scene goes on.
+ */
+import { drawFlight, drawHill, drawMill, FL, HILL, initFlight, initHill, initMill, MILL, stageGL, type Stage } from './engine/own';
+import { namesOf, urlOf } from './bank';
+
+export type OwnKind = 'flight' | 'hill' | 'mill';
+interface Scene { init(s: Stage): void; draw(s: Stage, t: number, o?: Record<string, unknown>): void; args: Record<string, unknown>; pics: RegExp; d: number; solid: [number, number]; warm: number[] }
+const SCENES: Record<OwnKind, Scene> = {
+  flight: { init: initFlight, draw: drawFlight, args: { from: [616, 392], to: [385, 485] }, pics: /^f_/, d: FL.d, solid: [.81, 7.46], warm: [.4, 3, 5.4] },
+  hill: { init: initHill, draw: drawHill, args: { map: [840, 504, 76] }, pics: /^h_|^f_5$|^m_wheel$/, d: HILL.d, solid: [.42, 9.4], warm: [.3, 2.6, 4.2, 7.2, 8.8] },
+  mill: { init: initMill, draw: drawMill, args: { map: [784, 440, 170] }, pics: /^m_/, d: MILL.d, solid: [.5, 8.6], warm: [.3, 1.3, 2, 5] },
+};
+const KEEP_MS = 20000;
+
+let stage: Stage | null = null, users = 0, timer = 0;
+const loaded = new Map<string, HTMLImageElement>(), fresh = new Set<OwnKind>();
+
+function open(): Stage | null {
+  window.clearTimeout(timer);
+  users++;
+  if (stage) return stage;
+  stage = stageGL();
+  if (stage) stage.reset = () => { fresh.clear(); };
+  return stage;
+}
+function close(): void {
+  if (--users > 0) return;
+  timer = window.setTimeout(() => {
+    if (users > 0 || !stage) return;
+    stage.g.getExtension('WEBGL_lose_context')?.loseContext();
+    stage = null;
+    fresh.clear();
+    loaded.clear();
+  }, KEEP_MS);
+}
+
+async function picture(name: string): Promise<HTMLImageElement> {
+  const had = loaded.get(name);
+  if (had) return had;
+  const im = new Image();
+  im.src = urlOf('own', name);
+  await im.decode();
+  loaded.set(name, im);
+  return im;
+}
+/** Programs and textures of a scene, laid once for a context (and once more for the one that came back). */
+function lay(s: Stage, kind: OwnKind): void {
+  if (fresh.has(kind)) return;
+  const scene = SCENES[kind];
+  scene.init(s);
+  for (const [name, im] of loaded) if (scene.pics.test(name)) s.load(name, im);
+  fresh.add(kind);
+}
+
+export interface OwnScene {
+  readonly d: number;
+  /** the picture closes the whole board at this moment of the scene */
+  solid(t: number): boolean;
+  /** draws the moment `t` and lays it on `g`; false = there was no context, the still frame has been laid */
+  put(g: CanvasRenderingContext2D, t: number): boolean;
+  close(): void;
+}
+
+export async function openScene(kind: OwnKind): Promise<OwnScene> {
+  const scene = SCENES[kind];
+  let mine = open(), closed = false;
+  const shut = () => { if (!closed) { closed = true; close(); } };
+  try {
+    const names = namesOf('own').filter((k) => scene.pics.test(k));
+    const [still] = await Promise.all([picture(`still_${kind}`), ...names.map(picture)]);
+    if (mine && !mine.lost) {
+      lay(mine, kind);
+      // the first drawing of every part of a scene builds its programs: here, not in the middle of the story
+      for (const t of scene.warm) scene.draw(mine, t, scene.args);
+      mine.g.readPixels(0, 0, 1, 1, mine.g.RGBA, mine.g.UNSIGNED_BYTE, new Uint8Array(4));
+    }
+    return {
+      d: scene.d,
+      solid: (t) => t >= scene.solid[0] && t <= scene.solid[1],
+      put(g, t) {
+        if (mine !== stage) mine = stage;
+        if (!mine || mine.lost || mine.g.isContextLost()) { g.drawImage(still, 0, 0, 1568, 1120); return false; }
+        lay(mine, kind);
+        scene.draw(mine, t, scene.args);
+        g.drawImage(mine.C, 0, 0);
+        return true;
+      },
+      close: shut,
+    };
+  } catch (e) {
+    shut();
+    throw e;
+  }
+}
+/** For the checks: takes the context away as a driver would; it comes back after `ms`. */
+export function loseStage(ms = 1000): boolean {
+  const x = stage?.g.getExtension('WEBGL_lose_context');
+  if (!x) return false;
+  x.loseContext();
+  window.setTimeout(() => x.restoreContext(), ms);
+  return true;
+}
+export const stageUsers = (): number => users;
