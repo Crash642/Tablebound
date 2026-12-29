@@ -204,16 +204,13 @@ def build(src: Path):
     t.sub("g=board.getContext('2d',{alpha:false})", "g=board.getContext('2d')")
     t.sub('Object.assign(art,bank)', 'Object.setPrototypeOf(art,bank)')
     t.sub("matchMedia('(prefers-reduced-motion: reduce)').matches", 'false')
-    t.sub("for(let k of ['flux','blender','bone','wood','magic'])", "for(let k of ['flux','blender'])")
+    t.sub("for(let k of ['flux','blender','bone','wood','magic'])", "for(let k of ['flux'])")
     t.sub(" const list=entities()\n", " if(O.sheet==='over'){c=g;c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.clearRect(0,0,W,H);c.save();c.lineCap='round';c.lineJoin='round';if(ev?.mode==='vision')apparition(ev);c.restore();return}\n const list=O.list||entities()\n")
     t.sub(" const open=state.wood>=1?1:ease(timeOf('open'),.16,1.75)\n const part=state.wood>=3?1:ease(timeOf('part'),.06,1.61)\n const listen=state.wood===2?1:ease(timeOf('inspect'),0,1.47)",
           " const open=timeOf('open')>=0?ease(timeOf('open'),.16,1.75):O.open?1:0\n const part=timeOf('part')>=0?ease(timeOf('part'),.06,1.61):O.part?1:0\n const listen=0")
     t.sub("if(ev?.mode==='vision')apparition(ev)\n io.visible", "if(ev?.mode==='vision'&&!O.quiet)apparition(ev)\n io.visible")
-    # pits: only those the board already shows, each in its own look
-    t.sub(" if(k.startsWith('pit')&&e.cell&&t>.38){\n let [x,y]=mid(e.cell),f=ease(t,.38,1.21)",
-          " for(let hole of O.pits||[]){let k=hole.k,[x,y]=mid(hole.cell),f=hole.age==null?1:ease(hole.age,.12,.95),u=hole.age==null?1:ease(clamp(hole.age/2.4),.23,.65)\n if(f<=0)continue")
-    t.sub("tr(x,y,0,f,f);shade(0,0,49,33)", "tr(x,y,0,.82*f,.82*f);shade(0,0,49,33)")
-    t.sub("if(k==='pitFall')stamp", "if(k==='pitFall'&&hole.age!=null)stamp")
+    # pits are drawn by paint/pit.ts: here a token stood over them and hid them
+    t.sub(" if(k.startsWith('pit')&&e.cell&&t>.38){", " if(false){")
     t.sub("if(s.wood===2){\n fire(365,263,t,.55,true)\n shade(1089,269,119,62);stamp('tangle',1086,245,161,124,-.12)", "if(s.wood===2){")
     t.sub("if(state.choice<0&&state.wood>=3){", "if(O.mara){")
     t.sub(" if(state.wood===3){\n   fire(364,252,t,a,true);stamp('mara',418,251", " if(1){\n   fire(364,252,t,a,true);stamp('mara',418,251") if " if(state.wood===3){\n   fire(364,252" in t.s else None
@@ -230,7 +227,13 @@ def build(src: Path):
                       ("man('calm',1288", 'fed2'), ("man('guestRed',1017", 'dance'), ("man('guestBlue',1102", 'dance'), ("man('guestBlue',1352", 'gil'), ("man('taras',278", 'mate'),
                       ("man('fiddle',1123", 'swa'), ("man('lute',1249", 'swa')):
         t.sub(call, f"tag='{who}';" + call)
-    t.sub(" obj('clothRed',1227,319,157,.4);obj('Lshop',867,708,157,.09)\n", " obj('clothRed',1227,319,157,.4);obj('Lshop',867,708,157,.09)\n tag='fedb';man('calm',1400,498,121,-.12);tag='ser3';man('curled',616,842,73,.1)\n")
+    t.sub(" obj('clothRed',1227,319,157,.4);obj('Lshop',867,708,157,.09)\n", " obj('clothRed',1227,319,157,.4);obj('Lshop',867,708,157,.09)\n tag='fedb';man('calm',1400,498,121,-.12);tag='ser3';man('curled',616,842,73,.1);tag='ser';man(e.dog?'ser':'curled',e.dog?1064:840,e.dog?840:747,73,-.11)\n"
+          # whoever still sits in the yard after the toast by the list of the game
+          " tag='hor';man('horp',1176,604,116,.07);tag='ost';man('ostap',504,280,122);tag='fed2';man('calm',1288,392,121,-.17);tag='swa';man('fiddle',1123,854,122,.08);tag='swa';man('lute',1249,862,115,-.12);tag='dance';man('guestRed',1017,399,120);tag='dance';man('guestBlue',1102,385,119,0,0,0,-1);tag='gil';man('guestBlue',1352,696,117,-.12);tag='mate';man('taras',278,837,134,-.06)\n")
+    # Fedor calls from the table while it is still day
+    t.sub(" man('holdDoor',478,854", " tag='fed2';man('calm',1288,392,121,-.17)\n man('holdDoor',478,854")
+    # the dog lies in its third place on any evening, not only after the feast
+    t.sub(" obj('Lshop',869,710,162,.057)\n", " tag='ser3';man('curled',616,842,73,.1)\n obj('Lshop',869,710,162,.057)\n")
     t.sub("a=o.env?t:0", "a=o.env?(o.T??t):0").sub("landed=k==='sunset'||go||e.dog", "landed=k==='sunset'||go||e.dog||e.down").sub("||['greet','ost','call'].includes(k)", "")
     t.sub("if((jump||go)&&!o.heroes)", "if(0)")
     t.sub("if(k==='honey'&&!o.detail)honey(1242,235,1.28)", "if(k==='honey')honey(1242,235,1.28)")

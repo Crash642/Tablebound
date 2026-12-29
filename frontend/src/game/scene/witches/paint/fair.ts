@@ -11,7 +11,8 @@ export function fairPainter(raster: HTMLCanvasElement, bank: Bank, still: boolea
   return {
     draw(m: Moment): Drawn {
       const { look, now, T } = m, g = m.going.filter((x) => x.part && x.part.id !== 'honey').at(-1), t = g ? partTime(g, now) : 9;
-      const evening = look.on('evening'), post = evening && (look.has('fedb') || look.has('ser3'));
+      // the feast is over when Fedor has gone to the bench, and stays over when he is led away
+      const evening = look.on('evening'), post = evening && (look.has('fedb') || (look.on('table') && !look.has('ost')));
       const id = g ? g.part!.id : post ? 'post' : look.on('table') ? 'table' : evening ? 'eve' : 'day';
       const rest = id === 'sunset' && t > DUSK && slots.has('fair.sunset') ? (post ? 'post' : look.on('table') ? 'table' : 'eve') : id;
       const s = look.s, busy = [...s.heroes, ...s.enemies.filter((e) => e.alive)];

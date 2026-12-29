@@ -1,6 +1,8 @@
 /** B5: every show of the game on one page, by the very layers the game uses, on looks written by hand (`states.ts`).
  * A tool beside the game: it is built apart and nothing of it is in the client. */
 import type { SceneInit, SceneLayer } from '../../../frontend/src/game/scene/api';
+import { sceneState } from '../../../frontend/src/game/scene/cues';
+import type { GameView } from '../../../frontend/src/game/types';
 import { witches } from '../../../frontend/src/game/scene/witches';
 import { heldPictures } from '../../../frontend/src/game/scene/witches/bank';
 import { MAP_IDS } from '../../../frontend/src/game/scene/witches/maps';
@@ -12,6 +14,7 @@ const out = document.querySelector<HTMLCanvasElement>('#field')!, g = out.getCon
 const list = cases();
 interface Open { c: Case; ground: SceneLayer | null; over: SceneLayer | null; at: number }
 let open: Open | null = null;
+let real: { map: string; ground: SceneLayer } | null = null;
 const FACTS = ['evening', 'table', 'down', 'gate', 'boot', 'night', 'flew', 'hatch', 'ritual', 'gold', 'over', 'fallen', 'drained', 'clear', 'wheel', 'jammed', 'free', 'calm', 'easing', 'undone', 'freed', 'decided', 'alarm', 'pinp', 'pind', 'passed'];
 
 async function show(c: Case, audience: SceneInit['audience'] = 'public', told = true): Promise<Open> {
@@ -95,6 +98,32 @@ Object.assign(window, { viewer: {
       for (let k = 0; k < 3; k++) o.ground?.frame({ now: T0 + i * 1700 + k * 430, dt: 16 });
     }
     return n;
+  },
+  /** Of a real open look of the game: whom the map covers and how much of the picture is theirs. A covered token nobody drew is lost. */
+  drawn: async (view: GameView) => {
+    const s = sceneState(view, true, 'public')!, map = s.scene.id as Case['map'], still = !real || real.map !== map;
+    if (still) {
+      real?.ground.dispose();
+      const ground = witches()[0]({ scene: map, map: s.scene.map, audience: 'public', still: true, surface: { w: 1568, h: 1120, cell: 112, px: 1, cols: 14, rows: 10 }, redraw: () => undefined, renew: () => undefined, coming: () => false })!;
+      real = { map, ground };
+      ground.state(s);
+      await ground.ready;
+    }
+    const { ground } = real!, unit = ['wood', 'slope', 'mill'].includes(map) ? 56 : 112, small = document.createElement('canvas'), k = .5;
+    small.width = 1568 * k; small.height = 1120 * k;
+    const q = small.getContext('2d', { willReadFrequently: true })!;
+    const pixels = (x: typeof s) => { ground.state(x); const p = ground.frame({ now: T0, dt: 16 }) as CanvasImageSource; q.clearRect(0, 0, small.width, small.height); q.drawImage(p, 0, 0, small.width, small.height); return q.getImageData(0, 0, small.width, small.height).data; };
+    const all = pixels(s), pic = small.toDataURL('image/webp', .9), who = [...(ground.covers?.figures ?? [])], out: [string, number][] = [];
+    for (const id of who) {
+      const n = [...s.npcs, ...s.enemies].find((x) => x.id === id);
+      if (!n) { out.push([id, -1]); continue; }
+      const less = pixels({ ...s, npcs: s.npcs.filter((x) => x.id !== id), enemies: s.enemies.filter((x) => x.id !== id) }), cx = (n.x + .5) * unit * k, cy = (n.y + .5) * unit * k, r = 1.7 * 112 * k;
+      let c = 0;
+      for (let y = Math.max(0, Math.round(cy - r)); y < Math.min(small.height, cy + r); y++) for (let x = Math.max(0, Math.round(cx - r)); x < Math.min(small.width, cx + r); x++) { const i = 4 * (y * small.width + x); if (Math.abs(all[i] - less[i]) + Math.abs(all[i + 1] - less[i + 1]) + Math.abs(all[i + 2] - less[i + 2]) > 36) c++; }
+      out.push([id, c]);
+    }
+    const covered = new Set(who), bare = s.npcs.filter((n) => n.alive && !covered.has(n.id)).map((n) => n.id);
+    return { map, look: s.scene.look, out, bare, pic };
   },
   held: heldPictures, lose: loseStage,
 } });

@@ -94,6 +94,7 @@ function fair9(canvas,B){
  }
  let carry=5*sin(a*1.78),v=9*sin(a*.82)
  alpha(1-dusk,()=>{
+ tag='fed2';man('calm',1288,392,121,-.17)
  man('holdDoor',478,854,118,.08+swing*.19)
  man('carryBench',298+v,815+carry*.14,128,.017,0,.3)
  man('helper',187+v,806,111,-.18,0,.22)
@@ -127,6 +128,7 @@ function fair9(canvas,B){
  let arc=sin(PI*dest),dogX=840+224*dest-93*arc,dogY=747+93*dest+46*arc
  let rest=k==='whistle'?u(.49,1.22):k==='pet'?1:0
  tag='ser';man(rest>.71?'curled':dest?'ser':'curled',dogX-abs(sin(t*9))*(1-rest)*6*arc,dogY+9*rest,73,-.11+.13*arc,arc*9,arc)
+ tag='ser3';man('curled',616,842,73,.1)
  obj('Lshop',869,710,162,.057)
  if(k==='pet'){let f=win(.15,.73,2.58);alpha(f,()=>obj('grasp',1095,914-56*f+4*sin(t*15)*f,70,1.37))}
  if(k==='whistle'){let f=win(.04,.44,1.63);move(704,719-32*f,.32,()=>c.drawImage(B.grasp,0,-9,40,28));if(f>.43)haze(706,696,25,15,'#f8dc9c91')}
@@ -163,7 +165,8 @@ function fair9(canvas,B){
  }else{
  for(let j=0;j<15;j++){let x=353+41*j,y=745+76*sin(j*4.1);obj(j%3?'Lleaf':'cup',x,y,j%3?31:36,j*.72)}
  obj('clothRed',1227,319,157,.4);obj('Lshop',867,708,157,.09)
- tag='fedb';man('calm',1400,498,121,-.12);tag='ser3';man('curled',616,842,73,.1)
+ tag='fedb';man('calm',1400,498,121,-.12);tag='ser3';man('curled',616,842,73,.1);tag='ser';man(e.dog?'ser':'curled',e.dog?1064:840,e.dog?840:747,73,-.11)
+ tag='hor';man('horp',1176,604,116,.07);tag='ost';man('ostap',504,280,122);tag='fed2';man('calm',1288,392,121,-.17);tag='swa';man('fiddle',1123,854,122,.08);tag='swa';man('lute',1249,862,115,-.12);tag='dance';man('guestRed',1017,399,120);tag='dance';man('guestBlue',1102,385,119,0,0,0,-1);tag='gil';man('guestBlue',1352,696,117,-.12);tag='mate';man('taras',278,837,134,-.06)
  }
  if(o.env)for(let [x,y,w] of [[133,389,98],[75,413,131],[1495,654,124],[1411,1013,101],[189,1004,167],[321,1067,89],[1515,307,112],[1146,145,87]]){
  let A=.08*sin(a*2+x*.007)+.031*sin(a*3.1+y*.012)

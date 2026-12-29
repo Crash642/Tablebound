@@ -8,7 +8,7 @@ import type { StoryMap } from '../../../frontend/src/game/scene/witches/maps';
 interface Placement { id: string; ref: string; cell: { x: number; y: number }; hidden?: boolean }
 const SCENES = Object.fromEntries((campaign.scenes as unknown as { id: string; map_id: string; placements: Placement[] }[]).map((s) => [s.id, s]));
 const ROWS: Record<string, [number, number]> = { wood: [28, 20], slope: [28, 20], mill: [28, 20] };
-export interface Setup { look?: string[]; not?: RegExp; only?: RegExp; foes?: [string, string, number, number][]; exits?: [string, number, number][]; objects?: [string, string, number, number, string][]; heroes?: [string, number, number][]; combat?: boolean; params?: Record<string, unknown> }
+export interface Setup { look?: string[]; not?: RegExp; only?: RegExp; foes?: [string, string, number, number][]; exits?: [string, number, number][]; objects?: [string, string, number, number, string][]; heroes?: [string, number, number, boolean?][]; combat?: boolean; params?: Record<string, unknown> }
 export interface Case { id: string; map: StoryMap; fx: string; params: Record<string, unknown>; before: Setup; after: Setup; d: number }
 
 export function stateOf(map: StoryMap, s: Setup, lines: SceneLine[] = []): SceneState {
@@ -17,7 +17,7 @@ export function stateOf(map: StoryMap, s: Setup, lines: SceneLine[] = []): Scene
   return {
     scene: { id: map, map: scene.map_id, look: s.look ?? [], ambience: [], stage: { params: s.params ?? {}, pieces: [] } },
     explored: Array.from({ length: rows }, () => '1'.repeat(cols)), combat: !!s.combat, asks: false, lines,
-    heroes: (s.heroes ?? []).map(([id, x, y]) => ({ id, ref: id, x, y, alive: true })),
+    heroes: (s.heroes ?? []).map(([id, x, y, alive = true]) => ({ id, ref: id, x, y, alive })),
     npcs: people.map((p) => ({ id: `${map}.${p.id}`, ref: p.ref, x: p.cell.x, y: p.cell.y, alive: true })),
     enemies: (s.foes ?? []).map(([id, ref, x, y]) => ({ id, ref, x, y, alive: true })),
     objects: [...scene.placements.filter((p) => p.ref.startsWith('sp.obj') && !p.hidden).map((p) => ({ id: `${map}.${p.id}`, ref: p.ref, x: p.cell.x, y: p.cell.y, state: 'idle' })),
@@ -64,7 +64,9 @@ function setup(id: string): [Setup, Setup] {
     if (['riddle', 'gift'].includes(id)) return same(shut);
     if (id === 'left' || id === 'right') return [open, deep];
     if (id === 'mara') return [deep, { ...deep, foes: [['mara1', 'sp.enemy.mara', 5, 4]] }];
-    if (id.startsWith('pit')) return [open, { ...open, objects: [['wood.pit0', 'sp.obj.pit', 6, 10, 'triggered']] }];
+    const hole: Setup = { ...open, objects: [['wood.pit0', 'sp.obj.pit', 6, 10, 'triggered']] };
+    if (id === 'pitHelp') return [{ ...hole, heroes: [['h1', 6, 10, false]] }, { ...hole, heroes: [['h1', 6, 10]] }];
+    if (id.startsWith('pit')) return [open, hole];
     return same(open);
   }
   if (map === 'slope') {

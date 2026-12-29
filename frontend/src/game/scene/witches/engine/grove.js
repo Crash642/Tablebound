@@ -785,13 +785,13 @@ function fell(list,t,still){
  if(surf==='moss')for(let i=0;i<19;i++)oDot(16*sin(i*4.57),15*cos(i*2.31),5,4,i%2?'#739748':'#4c7839')
  end()
  }
- for(let hole of O.pits||[]){let k=hole.k,[x,y]=mid(hole.cell),f=hole.age==null?1:ease(hole.age,.12,.95),u=hole.age==null?1:ease(clamp(hole.age/2.4),.23,.65)
- if(f<=0)continue
- tr(x,y,0,.82*f,.82*f);shade(0,0,49,33);oDot(0,0,34,24,'#402515');oDot(0,2,28,20,'#090e14')
+ if(false){
+ let [x,y]=mid(e.cell),f=ease(t,.38,1.21)
+ tr(x,y,0,f,f);shade(0,0,49,33);oDot(0,0,34,24,'#402515');oDot(0,2,28,20,'#090e14')
  for(let j=0;j<12;j++)line(26*sin(j*3),18*cos(j*3),44*sin(j*3),29*cos(j*3),'#9c7544',4)
  if(k==='pitHelp')line(0,0,64,54,'#d3b27c',4)
  if(k==='pitSafe')for(let j=-2;j<=2;j++)line(-37,j*9,34,j*9-5,'#b88053',7)
- if(k==='pitFall'&&hole.age!=null)stamp('bootSolo',6,3+u*14,27-21*u,30-21*u,u*3)
+ if(k==='pitFall')stamp('bootSolo',6,3+u*14,27-21*u,30-21*u,u*3)
  end()
  }
  if(k==='gift')stamp('breadDish',674,1090-41*u,39,31)
@@ -807,7 +807,7 @@ const windowDot=o
  Object.setPrototypeOf(art,bank);ready=true
  return (e,t,opts)=>{
  O=opts
- for(let k of ['flux','blender'])if(bank[k+'0']&&!sheets[k]){let a=sheets[k]=Array.from({length:/flux|blender/.test(k)?43:25},(_,i)=>bank[k+i]);a.horns=bank[k+'horns']}
+ for(let k of ['flux'])if(bank[k+'0']&&!sheets[k]){let a=sheets[k]=Array.from({length:/flux|blender/.test(k)?43:25},(_,i)=>bank[k+i]);a.horns=bank[k+'horns']}
  ev9=opts.T!=null?{...e,t}:e;phase=opts.T??t;Object.assign(s,start(),{wood:e.stage||0,choice:e.side||0,side:e.side||0,fx:O.env,reduced:false,actors:true,saved:e.saved,mat:O.mat,trio:O.trio,flat:O.flat,large:O.detail})
  let k=e.fx;current=k?{mode:k in scores?'vision':'effect',key:k,ms:t*1000}:null
  if(k==='part'&&t>1.5)s.wood=3
