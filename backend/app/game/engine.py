@@ -2847,9 +2847,10 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
 
     {hero, blocked, objects: {object_id: {interactions: [...interaction_options], take: [{item, count, available,
     reason}], approach?|toward?}}, characters: {char_id: [{type: attack|unarmed|talk|revive, available, reason,
-    approach?|toward?, ...}]}, exits: {transition_id: {approach|toward}}, abilities: {ability_id: {enemy_id:
+    approach?|toward?, ...}]}, exits: {transition_id: {approach|toward}}, abilities: {ability_id: {target_id:
     {available, reason, approach?|toward?}}}} (see ``reach``). U9: an ability aimed at an enemy is judged against each
-    enemy like the plain attack, so its range is known before the tap.
+    enemy like the plain attack, so its range is known before the tap. B5.2: one aimed at an ally is judged against each
+    hero (oneself among them) by the same rule as ``_target_in_range``.
     One ``take`` entry per distinct item of one object (D16: never a generic take next to a per-item one); a closed
     container offers none (D07). Only what the hero can see is listed."""
     out: dict[str, Any] = {"hero": hero_id, "blocked": None, "objects": {}, "characters": {}, "exits": {}, "abilities": {}}
@@ -2955,6 +2956,18 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
                          **(approach(cell) if r == "too_far" else {})})
         if acts:
             out["characters"][cid] = acts
+
+    for o in ability_options(pt, ctx, hero_id):
+        if o["target"] != "ally" or o["context"] == "passive":
+            continue
+        for cid in pt.heroes:
+            c = pt.characters[cid]
+            if not c.alive or not tx.in_scene(c) or sparring.watches(pt, cid) or (cid != hero_id and sparring.against(pt, ch, c)):
+                continue
+            rng = max(1, o["range"])
+            r = block or o["reason"] or (None if near(c.pos.cell(), rng) else "out_of_range")
+            out["abilities"].setdefault(o["id"], {})[cid] = {
+                "available": r is None, "reason": r, **(approach(c.pos.cell(), rng) if r == "out_of_range" else {})}
 
     # exits: a hero travels from the exit area (hero_at_point); one the hero sees but stands away from gets the
     # same «go there» destinations as a too-far object
