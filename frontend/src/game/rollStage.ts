@@ -255,8 +255,8 @@ export type Place = (typeof PLACES)[number];
 
 /** How many lines fit above the current card on a field `h` px high with `em` px text (publicRolls.css has a short card
  * for fields below 300 px): a small field shows fewer lines at a time, never a card that is cut off. */
-export function roomFor(h: number, em: number): number {
-  return Math.max(1, Math.min(MAX_LINES, Math.floor(((h * 0.92) / em - (h < 300 ? 7 : 11)) / 2.1)));
+export function roomFor(h: number, em: number, more = 0): number {
+  return Math.max(1, Math.min(MAX_LINES, Math.floor(((h * 0.92) / em - (h < 300 ? 7 : 11 + more)) / 2.1)));
 }
 
 /** The place that hides neither who rolls nor whom, then the fewest other figures; it does not move without a reason. */

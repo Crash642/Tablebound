@@ -17,6 +17,8 @@ import { CalibrationTab } from '../calibration/CalibrationTab';
 import { gridStyle } from '../game/Board';
 import { LanPanel } from '../game/LanPanel';
 import { errorText as calibrationErrorText, type CalibrationCtx } from '../calibration/ui';
+import type { DiceLook } from '../game/dice/cast';
+import { LookPick } from '../game/dice/LookPick';
 import { applyMotion, setLanguage, useT } from '../i18n';
 import { publicFromSession } from '../shared/protocol';
 import { useSession } from '../state/session';
@@ -31,7 +33,7 @@ interface AppSettings {
   audio: { master: number; music: number; ambience: number; sfx: number; voice?: number; muted: boolean };
   motion?: { dice_animation: boolean; reduced_motion: 'system' | 'on' | 'off' };
   hardware: { default_profile_id: string; projector_display_hint: string | null; audio_output: 'game_window' | 'projector_window' };
-  gameplay?: { show_moves: boolean; projector_correction: boolean; grid_contrast?: number; figure_highlight_s?: number; event_hide_grid?: boolean; projector_text?: boolean };
+  gameplay?: { show_moves: boolean; projector_correction: boolean; grid_contrast?: number; figure_highlight_s?: number; event_hide_grid?: boolean; projector_text?: boolean; dice_look?: DiceLook };
   [k: string]: unknown;
 }
 
@@ -122,7 +124,7 @@ function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' |
       setMsg({ kind: 'err', text: describeError(e) });
     }
   }, [s, t]);
-  const gp = { show_moves: true, projector_correction: false, grid_contrast: 75, figure_highlight_s: 10, event_hide_grid: false, projector_text: true, ...(s.gameplay ?? {}) };
+  const gp = { show_moves: true, projector_correction: false, grid_contrast: 75, figure_highlight_s: 10, event_hide_grid: false, projector_text: true, dice_look: 'bone' as DiceLook, ...(s.gameplay ?? {}) };
   const setGp = (p: Partial<typeof gp>, save = true) => {
     const next = { ...s, gameplay: { ...gp, ...p } };
     if (save) void put(next);
@@ -179,6 +181,9 @@ function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' |
             <select id="set-hl" value={gp.figure_highlight_s} onChange={(e) => setGp({ figure_highlight_s: Number(e.target.value) })} data-testid="setting-highlight-time">
               {HIGHLIGHT_CHOICES.map((n) => <option key={n} value={n}>{t('settings.seconds', { count: n })}</option>)}
             </select>
+          </Row>
+          <Row label={t('settings.gameplay.dice_look')} hint={t('settings.gameplay.dice_look_hint')}>
+            <LookPick value={gp.dice_look} onPick={(dice_look) => setGp({ dice_look })} />
           </Row>
           <Row label={t('settings.gameplay.event_hide_grid')} hint={t('settings.gameplay.event_hide_grid_hint')}>
             <label className="toggle"><input type="checkbox" checked={gp.event_hide_grid} data-testid="setting-event-hide-grid"

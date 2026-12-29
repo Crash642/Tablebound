@@ -56,13 +56,15 @@ def test_gameplay_display_settings_are_shared_and_reach_the_play_views(data_dir)
     with LoopbackClient(create_app(data_dir)) as c:
         s = c.get("/api/settings").json()
         assert s["gameplay"] == {"show_moves": True, "projector_correction": False, "grid_contrast": 75, "figure_highlight_s": 10,
-                                 "event_hide_grid": False, "projector_text": True}
-        s["gameplay"] = {"show_moves": False, "projector_correction": True, "grid_contrast": 40, "figure_highlight_s": 5, "projector_text": False}
+                                 "event_hide_grid": False, "projector_text": True, "dice_look": "bone"}
+        s["gameplay"] = {"show_moves": False, "projector_correction": True, "grid_contrast": 40, "figure_highlight_s": 5, "projector_text": False,
+                         "dice_look": "wood"}
         assert c.put("/api/settings", json=s).status_code == 200
         assert _display(service_for(data_dir).plays) == {
             "show_moves": False, "projector_correction": True, "grid_contrast": 40, "figure_highlight_s": 5,
-            "event_hide_grid": False, "projector_text": False, "language": "ru"}        # C-FTS-17: phones follow the computer's language
+            "event_hide_grid": False, "projector_text": False, "dice_look": "wood", "language": "ru"}        # C-FTS-17: phones follow the computer's language
         assert c.put("/api/settings", json=dict(s, gameplay={"show_moves": "maybe"})).status_code == 422
+        assert c.put("/api/settings", json=dict(s, gameplay={"dice_look": "glass"})).status_code == 422
 
 
 def test_d2_grid_contrast_and_highlight_time_bounds_defaults_and_old_documents(data_dir):

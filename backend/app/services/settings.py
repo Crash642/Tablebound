@@ -65,6 +65,8 @@ class Gameplay(_S):
     # the teller's words at the lower edge of the table window; without them the voice, the phones and the computer's own
     # screen still tell everything
     projector_text: bool = True
+    # which dice an open roll of two d6 is thrown with on the shared screens: bone, stained oak, moonstone
+    dice_look: Literal["bone", "wood", "magic"] = "bone"
 
 
 def display_block(db: Session) -> dict[str, Any]:

@@ -2,10 +2,11 @@
  * neither side of the fight, takes no pointer and never resizes the field; it leaves when shown (no permanent HUD). */
 .pr-layer { position: absolute; inset: 0; z-index: 7; pointer-events: none; overflow: hidden; container-type: size; }
 /* the newest roll is at the bottom of the panel: if it is ever too high for the field, the oldest line gives way, not the roll */
-.pr-panel { position: absolute; width: min(35em, calc(100% - 16px)); max-height: 92%; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
+.pr-panel { position: absolute; width: min(35em, calc(100% - 16px)); max-height: 92%; display: flex; flex-direction: column; justify-content: flex-end;
   font-size: clamp(16px, 1.5vw, 30px); line-height: 1.35; color: #f1ece0; }
 /* on a calibrated table the measure is the table, not the window its picture is thrown from */
 .g-table-plane .pr-panel { font-size: clamp(16px, 1.5cqw, 30px); }
+.pr-panel[data-full='1'] { overflow: hidden; }
 .pr-panel ol { flex: none; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3em; }
 .pr-item { display: flex; flex-direction: column; gap: .3em; }
 .pr-panel.at-bottom, .pr-panel.at-top { left: 50%; transform: translateX(-50%); }

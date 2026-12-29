@@ -1,0 +1,17 @@
+/* RealDice.tsx: `--die` is one cell of a sheet; the die itself fills about seven tenths of it. The row of the card keeps the
+ * place where the pair comes to rest, the sheet is larger: the dice fly in over the card. */
+.real-dice { --die: 5.2em; position: relative; display: inline-block; width: calc(1.66 * var(--die)); height: calc(.84 * var(--die)); }
+.real-dice canvas { position: absolute; z-index: 1; left: calc(50% - 1.62 * var(--die)); top: calc(50% - 1.66 * var(--die)); width: calc(3.24 * var(--die)); height: calc(2.32 * var(--die)); }
+.real-dice .die-real { position: absolute; top: 50%; left: calc(50% - .45 * var(--die)); width: calc(.7 * var(--die)); height: calc(.7 * var(--die)); transform: translate(-50%, -50%); }
+.real-dice .die-real:last-child { left: calc(50% + .45 * var(--die)); }
+@container (max-height: 300px) { .real-dice { --die: 2.9em; } }
+
+/* the choice of a set: one lying die of each */
+.dice-looks { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+.dice-look { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 104px; padding: 8px 10px 9px; border-radius: 12px; border: 1px solid rgba(201, 170, 110, .35); background: rgba(8, 14, 26, .55); cursor: pointer; font-size: 14px; line-height: 1.2; }
+.dice-look:has(input:checked) { border-color: #e5bc77; box-shadow: 0 0 0 1px #e5bc77; background: rgba(229, 188, 119, .12); }
+.dice-look:has(input:focus-visible) { outline: 2px solid #f3d9a4; outline-offset: 2px; }
+.dice-look input { position: absolute; opacity: 0; pointer-events: none; }
+.dice-look i { width: 72px; height: 72px; background-size: 600% 200%; background-position: 100% 0; }
+
+.g-menu-buttons .dice-looks { justify-content: center; }

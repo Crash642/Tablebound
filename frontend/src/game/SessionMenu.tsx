@@ -15,6 +15,8 @@ import { holdWindow } from '../app/windowGuard';
 import { useT } from '../i18n';
 import { useFullscreen } from '../app/fullscreen';
 import { play } from './api';
+import { lookOf, type DiceLook } from './dice/cast';
+import { LookPick } from './dice/LookPick';
 import { toMenu } from './leave';
 import type { GameView } from './types';
 
@@ -112,6 +114,7 @@ export function SessionMenu({ pid, revision, onClose, children, display }: { pid
             {display && <p className="muted small" data-testid="session-correction" data-on={display.projector_correction ? '1' : '0'}>
               {t(display.projector_correction ? 'session.correction_on' : 'session.correction_off')}</p>}
             {display && <TableTextItem on={display.projector_text !== false} onError={setErr} />}
+            {display && <DiceLookItem look={lookOf(display.dice_look)} onError={setErr} />}
             <FullscreenItem />
             {children}
           </div>
@@ -147,6 +150,25 @@ function TableTextItem({ on: saved, onError }: { on: boolean; onError: (text: st
     }
   };
   return <button disabled={busy} onClick={() => void turn()} data-testid="session-table-text" data-on={on ? '1' : '0'}>{t(on ? 'session.text_off' : 'session.text_on')}</button>;
+}
+
+/** The dice of the open rolls, in the middle of a game: the same setting as in Settings → Game, from the next roll on. */
+function DiceLookItem({ look, onError }: { look: DiceLook; onError: (text: string | null) => void }) {
+  const [now, setNow] = useState(look), [busy, setBusy] = useState(false);
+  const pick = async (dice_look: DiceLook) => {
+    setBusy(true);
+    onError(null);
+    try {
+      const s = await api.get<{ gameplay?: Record<string, unknown> }>('/api/settings');
+      await api.put('/api/settings', { ...s, gameplay: { ...s.gameplay, dice_look } });
+      setNow(dice_look);
+    } catch (e) {
+      onError(describeError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <LookPick value={now} disabled={busy} onPick={(k) => void pick(k)} />;
 }
 
 /** U03: the game's own way to enter/leave full screen (F11 works too). */

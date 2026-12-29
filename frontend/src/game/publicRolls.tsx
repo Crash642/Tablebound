@@ -17,10 +17,15 @@
  *   A scene change drops the rolls of the scene left behind.
  * - It sits over the canvas at the edge that hides neither side of the fight, takes no pointer, never resizes or
  *   redraws the field, and leaves when done: no permanent HUD. Reduced motion shows the faces at once.
+ * - B5.1: a pair of d6 is thrown with the real dice of the chosen set (dice/, `view.display.dice_look`) in the same card, by the
+ *   same clock. Any other dice, and a set whose pictures are not here when the roll begins, are drawn as before.
  */
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '../i18n';
 import { figuresIn, mapIn } from './boardPlace';
+import { isPair, lookOf, type DiceLook } from './dice/cast';
+import { RealDice } from './dice/RealDice';
+import { isReady, prepare } from './dice/sheets';
 import { useDefs } from './names';
 import { charName, type NameOf } from './panels';
 import { checkTitle, consequences, Die, isContest, reduced } from './rolls';
@@ -78,6 +83,9 @@ export function PublicRolls({ view, logs, epoch = 0, testId = 'public-roll', eve
   const { slots, want } = useRollStage();
   const [room, setRoom] = useState(MAX_LINES);
   const rolls = useMemo(() => stageRolls(logs, start, reduced()), [logs, start]);
+  // the pictures of the chosen set are fetched before the first roll; a set that did not come is asked for again with every roll
+  const look = lookOf(view.display?.dice_look);
+  useEffect(() => { void prepare(look); }, [look, rolls]);
   const waits = useMemo(() => event || logs.some((e) => e.kind === 'outcome' && e.seq > start), [event, logs, start]);
   useLayoutEffect(() => {
     rollStage.open(start);
@@ -100,7 +108,8 @@ export function PublicRolls({ view, logs, epoch = 0, testId = 'public-roll', eve
   useLayoutEffect(() => {
     const l = layer.current, p = panel.current;
     if (!l || !p) return;
-    setRoom(roomFor(l.clientHeight, parseFloat(getComputedStyle(p).fontSize) || 16));
+    setRoom(roomFor(l.clientHeight, parseFloat(getComputedStyle(p).fontSize) || 16, p.querySelector('.real-dice') ? 3 : 0));
+    p.dataset.full = (p.firstElementChild as HTMLElement).offsetHeight > p.clientHeight + 1 ? '1' : '0';      // only a panel that is too high cuts what stands out of it
     const ids = new Set(rolls.filter((r) => slots.some((x) => x.seq === r.seq) || r.seq > slots[slots.length - 1].seq).flatMap((r) => [r.actor, r.target ?? '']));
     const f = figures(l, view, ids);
     setPlace((now) => (f ? placeFor({ w: l.clientWidth, h: l.clientHeight }, { w: p.offsetWidth, h: p.offsetHeight }, f.fighters, f.others, now) : 'bottom'));
@@ -116,7 +125,7 @@ export function PublicRolls({ view, logs, epoch = 0, testId = 'public-roll', eve
     return (
       <li key={x.seq} className="pr-item">
         {round !== null && <p className="pr-round" data-testid={`${testId}-round`} data-round={round}>{t('play.round', { n: round })}</p>}
-        <RollRow view={view} logs={logs} entry={entry} slot={x} nameOf={nameOf} testId={testId} big={x === card} />
+        <RollRow view={view} logs={logs} entry={entry} slot={x} nameOf={nameOf} testId={testId} big={x === card} look={look} />
       </li>
     );
   });
@@ -128,8 +137,10 @@ export function PublicRolls({ view, logs, epoch = 0, testId = 'public-roll', eve
 }
 
 /** One roll: the big card while it is current, a line afterwards (or at once when the game had already gone on). */
-function RollRow({ view, logs, entry, slot, nameOf, testId, big }: { view: GameView; logs: LogEntry[]; entry: LogEntry; slot: Slot; nameOf: NameOf; testId: string; big: boolean }) {
+function RollRow({ view, logs, entry, slot, nameOf, testId, big, look }: { view: GameView; logs: LogEntry[]; entry: LogEntry; slot: Slot; nameOf: NameOf; testId: string; big: boolean; look: DiceLook }) {
   const t = useT();
+  // the set of this roll is settled when it begins: it neither changes in the air nor turns up when the roll is over
+  const [real, setReal] = useState<DiceLook | null>(() => (isReady(look) ? look : null));
   const d = entry.data;
   const ok = !!d.success, contest = isContest(d);
   const names = (d.who_names as Record<string, string> | undefined) ?? {};
@@ -177,7 +188,9 @@ function RollRow({ view, logs, entry, slot, nameOf, testId, big }: { view: GameV
       </div>
       <div className="pr-math">
         <span className="pr-dice" data-testid={`${testId}-faces`} data-faces={landed ? faces.join(',') : ''}>
-          {faces.map((f, i) => <Die key={i} value={landed ? f : 1 + ((i * 3 + slot.seq) % sides)} sides={sides} size={44} tone={landed ? (ok ? 'ok' : 'err') : 'plain'} rolling={!landed} />)}
+          {real && isPair(faces, sides)
+            ? <RealDice look={real} faces={faces} from={slot.from} landed={landed} onFail={() => setReal(null)} />
+            : faces.map((f, i) => <Die key={i} value={landed ? f : 1 + ((i * 3 + slot.seq) % sides)} sides={sides} size={44} tone={landed ? (ok ? 'ok' : 'err') : 'plain'} rolling={!landed} />)}
         </span>
         {mod !== 0 && <span className="pr-mod">{mod > 0 ? '+' : '−'}{Math.abs(mod)}</span>}
         <span className="pr-eq">=</span>
