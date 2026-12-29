@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { navigate } from '../app/router';
 import { errorText, useT } from '../i18n';
 import { play } from './api';
+import type { Aim } from './aims';
 import { cellAt } from './Board';
 import { DefIcon } from './Icon';
 import { toMenu } from './leave';
@@ -220,10 +221,40 @@ export function targetFor(kind: string, enemy: string | null | undefined, ally: 
   return {};
 }
 
-export function Abilities({ me, nameOf, cmd, canAct, target, ally, compact, enemiesInSight = true, verdicts, onDefer }: {
+/** How many of the visible enemies it reaches from here, before one of them is chosen. */
+const reachText = (t: (k: string, p?: Record<string, string | number>) => string, all: Aim[]): string => {
+  const n = all.filter((x) => x.ready).length;
+  return n ? t('play.aim.ready', { n, all: all.length }) : t(all.some((x) => x.step) ? 'play.aim.step' : 'play.aim.none');
+};
+
+/** An ability for one's own side names everybody it may go to: each hero has a button of their own, closed with the reason
+ * when out of reach. The hero chosen on the map (oneself when nobody is) keeps the row's main button. */
+function AllyButtons({ ability, me, aims, chosen, canAct, cmd, onDefer }: {
+  ability: string; me: MeView; aims: Aim[]; chosen: string; canAct: boolean; cmd: Cmd; onDefer?: Defer }) {
+  const t = useT();
+  const main = aims.some((x) => x.id === chosen) ? chosen : me.id;
+  return (
+    <span className="ability-aims" role="group" aria-label={t('play.aim.whom')}>
+      {aims.map((x) => {
+        const payload = { hero: me.id, ability, target: x.id };
+        const why = !x.ready && !x.step && x.reason ? errorText({ code: `play.${x.reason}`, message: x.reason }) : undefined;
+        return (
+          <button key={x.id} type="button" className={x.id === main ? 'chosen' : ''} disabled={!canAct || (!x.ready && !x.step)} title={why}
+            data-target={x.id} data-approach={x.step?.join(',')} data-reason={x.reason ?? ''} data-testid={x.id === main ? `ability-${ability}` : `ability-${ability}-on-${x.id}`}
+            onClick={() => void (x.step ? goThenDo(cmd, me.id, x.step, 'use_ability', payload, onDefer) : cmd('use_ability', payload))}>
+            {x.step && t('play.act.approach')}{x.self ? t('play.aim.self') : x.name}</button>
+        );
+      })}
+    </span>
+  );
+}
+
+export function Abilities({ me, nameOf, cmd, canAct, target, ally, compact, enemiesInSight = true, verdicts, onDefer, aims, onAim }: {
   me: MeView; nameOf: NameOf; cmd: Cmd; canAct: boolean; target?: string | null; ally?: string | null; compact?: boolean; enemiesInSight?: boolean;
   /** U9: the server's verdict on each ability against each enemy (`actions_by_hero[me].abilities`) */
-  verdicts?: Record<string, Record<string, ActAvail & Reach>>; onDefer?: Defer }) {
+  verdicts?: Record<string, Record<string, ActAvail & Reach>>; onDefer?: Defer;
+  /** B5.2: whom an ability reaches (`aimsOf`), and the one whose targets the map marks now */
+  aims?: (ability: string) => Aim[]; onAim?: (ability: string | null) => void }) {
   const t = useT();
   const [about, setAbout] = useState<string | null>(null);
   if (!me.abilities.length) return null;
@@ -235,6 +266,8 @@ export function Abilities({ me, nameOf, cmd, canAct, target, ally, compact, enem
   const active = opts.filter((o) => o.context !== 'passive' && o.reason !== 'wrong_context' && !(compact && o.target === 'enemy' && !enemiesInSight));
   const passive = opts.filter((o) => o.context === 'passive');
   const hidden = opts.length - active.length - passive.length;
+  // the map marks the targets of the row under the pointer or the focus; the one opened by a tap keeps its marks
+  const marks = (a: string | null) => (onAim && a ? { onPointerEnter: () => onAim(a), onFocus: () => onAim(a), onPointerLeave: () => onAim(about), onBlur: () => onAim(about) } : {});
   // night task §1.2: the dock lists only what can be tried in this situation; the hero sheet keeps the full list
   if (compact && !active.length) return null;
   return (
@@ -249,29 +282,33 @@ export function Abilities({ me, nameOf, cmd, canAct, target, ally, compact, enem
           const v = o.target === 'enemy' && target ? verdicts?.[a]?.[target] : undefined;
           const step = o.usable && v && !v.available && v.reason === 'out_of_range' ? v.approach : undefined;
           const closed = o.usable && !!v && !v.available && !step;
+          const all = o.usable && (o.target === 'enemy' || o.target === 'ally') ? aims?.(a) ?? [] : [];
           const why = !o.usable && o.reason && o.reason !== 'cooldown' ? t(`play.ability_reason.${o.reason}`) : noTarget && o.usable ? t('play.ability_pick_target')
             : closed && v?.reason && !TURN_WIDE.has(v.reason) ? errorText({ code: `play.${v.reason}`, message: v.reason }) : '';
           const payload = { hero: me.id, ability: a, ...(chosen ? { target: chosen } : {}) };
           const line = nameOf(a).flavor;
           return (
-            <li key={a} className="ability-row" data-context={o.context}>
+            <li key={a} className="ability-row" data-context={o.context} {...marks(all.length > 0 ? a : null)}>
               <span className="grow ability-text">
                 {/* what it does, in words: always on the hero sheet, by a tap on the name in the dock */}
                 {compact && line ? (
-                  <button type="button" className="ability-name ability-more" aria-expanded={about === a} onClick={() => setAbout(about === a ? null : a)}
+                  <button type="button" className="ability-name ability-more" aria-expanded={about === a} onClick={() => { setAbout(about === a ? null : a); onAim?.(about === a ? null : a); }}
                     data-testid={`ability-about-${a}`}>{nameOf(a).name}<span className="muted small" aria-hidden="true"> {about === a ? '▴' : '▾'}</span></button>
                 ) : <span className="ability-name">{nameOf(a).name}</span>}
                 <span className="ability-meta">
-                  {o.target === 'enemy' && o.range > 0 && <span className="muted small">{t('play.hint.range', { n: o.range })}</span>}
+                  {(o.target === 'enemy' || o.target === 'ally') && o.range > 0 && <span className="muted small">{t('play.hint.range', { n: o.range })}</span>}
                   {!!o.accuracy && <span className="muted small" data-testid={`ability-accuracy-${a}`}>{accuracyText(t, o.accuracy)}</span>}
                   {o.ends_turn && <span className="tag-ends" data-testid={`ability-ends-${a}`}>{t('play.hint.ends_turn')}</span>}
                   {o.cooldown > 0 && <span className="pill">{t('play.cooldown', { n: o.cooldown })}</span>}
+                  {o.target === 'enemy' && all.length > 0 && <span className="muted small" data-testid={`ability-reach-${a}`}>{reachText(t, all)}</span>}
                   {why && <span className="muted small" data-testid={`ability-reason-${a}`}>{why}</span>}
                 </span>
               </span>
-              <button disabled={!canAct || !o.usable || noTarget || closed} data-approach={step?.join(',')} data-reason={v?.reason ?? o.reason ?? ''}
-                onClick={() => void (step ? goThenDo(cmd, me.id, step, 'use_ability', payload, onDefer) : cmd('use_ability', payload))}
-                data-testid={`ability-${a}`}>{step && t('play.act.approach')}{chosen && chosen !== me.id ? t('play.use_on_target') : t('play.use')}</button>
+              {o.target === 'ally' && all.length
+                ? <AllyButtons ability={a} me={me} aims={all} chosen={ally ?? me.id} canAct={canAct} cmd={cmd} onDefer={onDefer} />
+                : <button disabled={!canAct || !o.usable || noTarget || closed} data-approach={step?.join(',')} data-reason={v?.reason ?? o.reason ?? ''}
+                  onClick={() => void (step ? goThenDo(cmd, me.id, step, 'use_ability', payload, onDefer) : cmd('use_ability', payload))}
+                  data-testid={`ability-${a}`}>{step && t('play.act.approach')}{chosen && chosen !== me.id ? t('play.use_on_target') : t('play.use')}</button>}
               {line && (!compact || about === a) && <span className="muted small ability-line" data-testid={`ability-line-${a}`}>{line}</span>}
             </li>
           );

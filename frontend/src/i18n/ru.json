@@ -985,6 +985,11 @@
   "play.use_on_target": "Применить к цели",
   "play.equip": "Надеть",
   "play.ability_passive": "действует всегда",
+  "play.aim.ready": "достаёт: {n} из {all}",
+  "play.aim.step": "достанет, если подойти",
+  "play.aim.none": "никто не в пределах досягаемости",
+  "play.aim.whom": "На кого",
+  "play.aim.self": "На себя",
   "play.ability_pick_target": "Сначала выберите врага на карте",
   "play.ability_hidden_combat": "Боевых способностей: {n} (доступны в бою)",
   "play.ability_hidden_exploration": "Способностей вне боя: {n} (доступны после боя)",
@@ -2165,5 +2170,11 @@
   "transfer.then.export.map_missing": "Такой пакет не откроется нигде. Назначьте сцене карту.",
   "transfer.then.import.background": "Карта откроется без картинки: останутся сетка, преграды и фишки. Свой фон можно загрузить в редакторе карты.",
   "transfer.then.import.card": "Вместо картинки будет обычный значок. Свою можно загрузить в карточке.",
-  "transfer.then.import.other": "В игре этого файла не будет."
+  "transfer.then.import.other": "В игре этого файла не будет.",
+  "strike.miss": "Мимо",
+  "strike.held": "Не подействовало",
+  "strike.gone": "Снято: {name}",
+  "strike.gone_any": "Снято",
+  "strike.good": "Усиление",
+  "strike.ill": "Ослабление"
 }

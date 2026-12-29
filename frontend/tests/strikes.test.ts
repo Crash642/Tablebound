@@ -1,0 +1,121 @@
+import { readFileSync } from 'node:fs';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import { aimsOf } from '../src/game/aims';
+import { arrives, deedsOf, lasts, wayOfAbility, wayOfWeapon } from '../src/game/strikes';
+import type { CharView, GameView, LogEntry, MeView } from '../src/game/types';
+import { setLanguage } from '../src/i18n';
+
+vi.mock('../src/i18n', async (real) => {
+  const m = await real<typeof import('../src/i18n')>();
+  return { ...m, useT: () => m.t };
+});
+const { Abilities } = await import('../src/game/panels');
+
+// B5.2: what a blow, a shot and a spell look like is read from the server's log and nothing else; whom an ability reaches
+// is the server's verdict and nothing else.
+setLanguage('ru');
+
+const who = (id: string, side: 'hero' | 'enemy', x: number, y: number, extra: Partial<CharView> = {}): CharView => ({ id, side, name: id, ref: `sp.${side}.${id}`,
+  hp: 10, max_hp: 10, alive: true, pos: { scene: 's', x, y }, statuses: [], ...extra } as CharView);
+const view = (extra: Partial<GameView> = {}): GameView => ({ id: 'g', scene: { id: 's', map: 'sp.map.x' }, heroes: [who('ann', 'hero', 1, 1), who('bob', 'hero', 2, 1)],
+  enemies: [who('wolf', 'enemy', 5, 1, { ref: 'sp.enemy.wolf' })], npcs: [], turn: { side: 'heroes', active: 'ann' }, ...extra } as unknown as GameView);
+const e = (seq: number, kind: string, data: Record<string, unknown>, audience = 'all'): LogEntry => ({ seq, kind, data, audience } as unknown as LogEntry);
+const bolt = (hit: boolean, seq = 1): LogEntry[] => [
+  e(seq, 'ability', { user: 'ann', ability: 'ability.mage.fire_bolt', target: 'wolf' }),
+  e(seq + 1, 'check', { kind: 'attack', actor: 'ann', against: 'wolf', success: hit }),
+  ...(hit ? [e(seq + 2, 'damage', { target: 'wolf', amount: 4 }), e(seq + 3, 'debuff_applied', { target: 'wolf', effect: 'effect.burning' })] : [])];
+
+describe('deeds of the log', () => {
+  it('a hit is one strike with its state; a miss says so and carries no harm', () => {
+    const [hit] = deedsOf(view(), bolt(true), 0);
+    expect(hit.strikes).toMatchObject([{ way: 'fire', from: { x: 1, y: 1 }, to: { x: 5, y: 1 }, hit: true }]);
+    expect(hit.words).toMatchObject([{ kind: 'ill', effect: 'effect.burning' }]);
+    const [miss, ...more] = deedsOf(view(), bolt(false), 0);
+    expect(more).toEqual([]);
+    expect(miss.strikes[0].hit).toBe(false);
+    expect(miss.words.map((w) => w.kind)).toEqual(['miss']);
+  });
+
+  it('nothing is shown while its dice are in the air, and a log that comes again brings nothing new', () => {
+    expect(deedsOf(view(), bolt(true), 0, 2)).toEqual([]);
+    expect(deedsOf(view(), bolt(true), 0)).toHaveLength(1);
+    expect(deedsOf(view(), bolt(true), 4)).toEqual([]);
+    expect(deedsOf(view(), [...bolt(true), ...bolt(true)].slice(0, 4), 4)).toEqual([]);
+  });
+
+  it('an unseen striker gives no place and no direction, an unseen target nothing at all', () => {
+    const v = view({ enemies: [who('wolf', 'enemy', 5, 1, { hidden: true } as Partial<CharView>)] });
+    const bite = [e(1, 'attack', { attacker: 'wolf', target: 'ann', weapon: 'клыки' }), e(2, 'check', { kind: 'attack', actor: 'wolf', against: 'ann', success: true }), e(3, 'damage', { target: 'ann', amount: 2 })];
+    expect(deedsOf(v, bite, 0)[0].strikes).toMatchObject([{ from: null, to: { x: 1, y: 1 } }]);
+    expect(deedsOf(v, bolt(true), 0).flatMap((d) => [...d.strikes, ...d.words])).toEqual([]);
+  });
+
+  it('the song of rest goes to the whole party, a help without a named target stays with its owner', () => {
+    expect(deedsOf(view(), [e(1, 'ability', { user: 'ann', ability: 'ability.envoy.rest_song' })], 0)[0].strikes.map((s) => s.to.x)).toEqual([1, 2]);
+    const own = deedsOf(view(), [e(1, 'ability', { user: 'bob', ability: 'ability.guardian.stance' }), e(2, 'buff_applied', { target: 'bob', effect: 'effect.guard' })], 0);
+    expect(own).toHaveLength(1);
+    expect(own[0]).toMatchObject({ strikes: [{ way: 'ward', from: null, to: { x: 2, y: 1 } }], words: [{ kind: 'good' }] });
+  });
+
+  it('a check that is no attack is no strike', () => {
+    expect(deedsOf(view(), [e(1, 'check', { kind: 'stat', actor: 'ann', success: true }, 'hero:ann')], 0)).toEqual([]);
+  });
+
+  it('every ability and weapon has a look of its own kind, and a flight takes its way', () => {
+    expect([wayOfAbility('ability.mage.frost_chains', true), wayOfAbility('ability.ranger.pinning_shot', true), wayOfAbility('ability.new.thing', true), wayOfAbility('ability.new.thing', false)]).toEqual(['frost', 'arrow', 'maul', 'gold']);
+    expect([wayOfWeapon('item.short_bow'), wayOfWeapon('item.iron_axe'), wayOfWeapon('item.club')]).toEqual(['arrow', 'blade', 'maul']);
+    const s = deedsOf(view(), bolt(true), 0)[0].strikes[0];
+    expect(arrives(s)).toBeGreaterThan(170);
+    expect(lasts(s)).toBeLessThan(1700);
+  });
+
+  it('every piece the drawing asks for is in the atlas', () => {
+    const src = readFileSync(new URL('../src/game/strikeDraw.ts', import.meta.url), 'utf8');
+    const at = JSON.parse(readFileSync(new URL('../src/game/scene/witches/strikes/strikes.json', import.meta.url), 'utf8')).at as Record<string, number[]>;
+    const asked = [...src.matchAll(/\bput\(g, '([a-z]+\d*)'/g)].map((m) => m[1]);
+    for (const n of new Set(asked)) expect(Object.keys(at)).toContain(n);
+    expect(Object.keys(at).length).toBeGreaterThan(40);
+  });
+});
+
+const verdicts = {
+  'ability.mage.fire_bolt': { wolf: { available: false, reason: 'out_of_range', approach: [2, 2] as [number, number] } },
+  'ability.healer.prayer': { ann: { available: true, reason: null }, bob: { available: false, reason: 'out_of_range' } },
+};
+const v2 = view({ actions_by_hero: { ann: { hero: 'ann', blocked: null, objects: {}, characters: {}, exits: {}, abilities: verdicts } } } as unknown as Partial<GameView>);
+const opt = (id: string, target: string) => ({ id, context: 'any', target, range: 3, cooldown: 0, cooldown_turns: 2, usable: true, reason: null });
+const me = { ...who('ann', 'hero', 1, 1), abilities: Object.keys(verdicts), cooldowns: {}, ability_options: [opt('ability.mage.fire_bolt', 'enemy'), opt('ability.healer.prayer', 'ally')] } as unknown as MeView;
+const panel = (over: Record<string, unknown> = {}) => renderToStaticMarkup(createElement(Abilities, { me, nameOf: (id: string) => ({ name: id }) as never, cmd: (async () => null) as never, canAct: true,
+  verdicts, aims: (a: string) => aimsOf(v2, 'ann', a), ...over }));
+const tag = (html: string, id: string) => html.match(new RegExp(`<button[^>]*data-testid="${id}"[^>]*>[^<]*`))?.[0] ?? '';
+
+describe('whom an ability reaches', () => {
+  it('repeats the server: ready, after a step, out of reach', () => {
+    expect(aimsOf(v2, 'ann', 'ability.mage.fire_bolt')).toMatchObject([{ id: 'wolf', ready: false, step: [2, 2] }]);
+    expect(aimsOf(v2, 'ann', 'ability.healer.prayer')).toMatchObject([{ id: 'ann', self: true, ready: true }, { id: 'bob', ready: false }]);
+    expect(aimsOf(view(), 'ann', 'ability.mage.fire_bolt')).toEqual([]);          // an older server says nothing: nothing is promised
+  });
+
+  it('an ability for an ally has a button for each hero, and the one out of reach is closed', () => {
+    const html = panel();
+    expect(tag(html, 'ability-ability.healer.prayer')).toMatch(/data-target="ann".*На себя/);
+    expect(tag(html, 'ability-ability.healer.prayer')).not.toContain('disabled');
+    expect(tag(html, 'ability-ability.healer.prayer-on-bob')).toContain('disabled');
+  });
+
+  it('an attack waits for a target and says beforehand whether anybody is near enough', () => {
+    const html = panel();
+    expect(tag(html, 'ability-ability.mage.fire_bolt')).toContain('disabled');
+    expect(html).toContain('достанет, если подойти');
+    expect(tag(panel({ target: 'wolf' }), 'ability-ability.mage.fire_bolt')).toContain('data-approach="2,2"');
+  });
+
+  it('while the hero may not act (a talk, a pause, another turn) no button is open, whatever the ability says of itself', () => {
+    const html = panel({ canAct: false, target: 'wolf' });
+    const buttons = html.match(/<button[^>]*data-testid="ability-ability[^>]*>/g) ?? [];
+    expect(buttons.length).toBe(3);
+    for (const b of buttons) expect(b).toContain('disabled');
+  });
+});

@@ -9,11 +9,12 @@
  * roll, a pause or a conversation needs reading), so choosing a cell never moves the map under the finger.
  * Private data comes only from this client's own view; nothing here reaches the shared field.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFullscreen } from '../app/fullscreen';
 import { useBack } from '../app/router';
 import { errorText, useT } from '../i18n';
-import { Board } from './Board';
+import { aimsOf } from './aims';
+import { Board, type Highlight } from './Board';
 import { attackOf, CombatCards, foesOf, rivalOf } from './combat';
 import { useDefs } from './names';
 import {
@@ -217,6 +218,12 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
   // a hero on the selected cell (a companion or oneself): the target of an ally ability or item
   // (in a training bout the one across the ring is no ally, and those who watch are left alone)
   const ally = sel ? view.heroes.find((h) => h.alive && (!view.world?.spar || h.id === view.turn.active) && h.pos.scene === view.scene?.id && h.pos.x === sel.x && h.pos.y === sel.y)?.id ?? null : null;
+  // B5.2: the targets of the ability under the pointer or opened by a tap: marked on the personal map only, the table shows nothing
+  const [aim, setAim] = useState<string | null>(null);
+  const aims = useCallback((a: string) => aimsOf(view, hero?.id, a), [view, hero]);
+  const marked = useMemo<Highlight[]>(() => (aim && canAct && hero && hero.id === activeMine?.id
+    ? aims(aim).map((x) => ({ x: x.x, y: x.y, until: Infinity, kind: x.ready ? 'aim' as const : 'aimfar' as const, hero: x.id })) : []),
+  [aim, aims, canAct, hero, activeMine]);
   const focus = useMemo<[number, number][]>(() => {
     const cells: [number, number][] = [...reachable];
     if (hero && hero.pos.x != null && hero.pos.y != null && hero.pos.scene === view.scene?.id) cells.push([hero.pos.x, hero.pos.y]);
@@ -400,8 +407,8 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
       <div className="pp-main" data-tab={tab} data-screen={screen}>
         {/* the map stays mounted under every other screen: its camera (position, zoom) survives a section or an event */}
         <div className="pp-mapbox" aria-hidden={screen !== 'map' || undefined} inert={screen !== 'map' || undefined}>
-          <Board view={view} legal={legal} selected={sel} activeId={view.turn.active} meId={hero?.id} focus={focus}
-            onCell={(x, y) => setSel((cur) => (cur && cur.x === x && cur.y === y ? null : { x, y }))} className="pp-map" gutterTop={strip ? 52 : 0} scene={scene} />
+          <Board view={view} legal={legal} selected={sel} activeId={view.turn.active} meId={hero?.id} focus={focus} highlights={marked}
+            onCell={(x, y) => setSel((cur) => (cur && cur.x === x && cur.y === y ? null : { x, y }))} className="pp-map" gutterTop={strip ? 52 : 0} scene={scene} logs={g.logs} />
           <CombatOrder view={view} nameOf={nameOf} />
         </div>
         {tab === 'map' ? (
@@ -440,7 +447,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
                     onDefer={defer} />
                     : <p className="pp-hint" data-testid="cell-actions-empty">{t(myTurn ? (reachable.length ? 'hud.hint_pick' : 'hud.hint_pick_nomove') : 'hud.hint_wait')}</p>}
                   {hero && <Abilities me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} target={target} ally={ally} compact
-                    verdicts={view.actions_by_hero?.[hero.id]?.abilities} onDefer={defer}
+                    verdicts={view.actions_by_hero?.[hero.id]?.abilities} onDefer={defer} aims={aims} onAim={setAim}
                     enemiesInSight={view.enemies.some((e) => e.alive && e.pos.scene === view.scene?.id) || !!rivalOf(view, hero.id)} />}
                 </section>
               )}
@@ -465,7 +472,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
                 <button className="pp-needs" onClick={() => setTab('map')} data-testid="pp-results-waiting">{t('hud.results_waiting', { n: unreadResults })} — {t('hud.open')}</button>
               )}
               {tab === 'hero' && hero && <><HeroSheet me={hero} nameOf={nameOf} /><Abilities me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} target={target} ally={ally}
-                verdicts={view.actions_by_hero?.[hero.id]?.abilities} onDefer={defer} /></>}
+                verdicts={view.actions_by_hero?.[hero.id]?.abilities} onDefer={defer} aims={aims} /></>}
               {tab === 'items' && hero && <Inventory me={hero} nameOf={nameOf} cmd={cmd} canAct={canAct && hero.id === activeMine?.id} big={layout === 'phone'} target={target} ally={ally} />}
               {tab === 'quests' && <QuestList view={view} me={hero?.id} canAct={canAct && !!hero && hero.id === activeMine?.id}
                 onDeliver={(q) => { if (hero) void cmd('quest_deliver', { hero: hero.id, quest: q }); }} />}

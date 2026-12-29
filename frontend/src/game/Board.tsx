@@ -18,11 +18,11 @@ import { charGlyph, drawIcon, heroColor, objectIcon } from './icons';
 import { terrainImage } from './mapArt';
 import type { Covers, Rect, SceneHost } from './scene/host';
 import { aimed, crowded } from './scene/spots';
-import type { CharView, GameView, ObjView } from './types';
+import type { CharView, GameView, ObjView, LogEntry } from './types';
 
 /** to/from/place: physical figures (D2); damage/heal/magic: a confirmed event on that cell (D2-08) */
 /** `hero`: whose figure the mark is for (a new move of that hero replaces all its older marks — U12) */
-export interface Highlight { x: number; y: number; until: number; kind?: 'to' | 'from' | 'place' | 'damage' | 'heal' | 'magic'; hero?: string }
+export interface Highlight { x: number; y: number; until: number; kind?: 'to' | 'from' | 'place' | 'damage' | 'heal' | 'magic' | 'aim' | 'aimfar'; hero?: string }
 
 export interface BoardProps {
   view: GameView;
@@ -58,6 +58,8 @@ export interface BoardProps {
   /** B4: the moving pictures of this screen. With them the map is painted as three sheets (the map, what stands on it, the
    * fog with the grid and the marks) and laid together with the layers on the page's clock; without them all as before */
   scene?: SceneHost | null;
+  /** B5.2: the log of this screen: what a blow or a spell looks like is read from it (strikes.ts); none = the numbers alone */
+  logs?: LogEntry[];
 }
 
 /** B4: the largest picture of a map a layer is asked for, px (a personal map is zoomed, its picture is not made anew). */
@@ -133,7 +135,7 @@ const ZOOM_STACK = 150;
 /** U7: the personal map's legend has a line of its own under the framed cells: it never lies on a cell one can go to */
 const LEGEND_ROW = 28;
 
-export function Board({ view, legal, selected, highlight, highlights, publicMode, gmFog, names, hideHeroes, gridHidden, focus, activeId, meId, onCell, testId = 'board', className, onDrawn, gutterTop = 0, scene = null }: BoardProps) {
+export function Board({ view, legal, selected, highlight, highlights, publicMode, gmFog, names, hideHeroes, gridHidden, focus, activeId, meId, onCell, testId = 'board', className, onDrawn, gutterTop = 0, scene = null, logs }: BoardProps) {
   const t = useT();
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -548,6 +550,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     for (const h of lit) {
       if (h.until <= now) continue;
       if (h.kind === 'damage' || h.kind === 'heal' || h.kind === 'magic') {
+        if (logs && view.scene?.map?.startsWith('sp.')) continue;       // the strike itself, its number and its word tell it: no coloured square over a painted figure
         // D2-08: what really happened on this cell (server-confirmed hit points / a new status)
         const fx = FX[h.kind];
         g.fillStyle = fx.fill;
@@ -557,6 +560,24 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
         if (h.kind === 'magic') g.setLineDash([6, 5]);
         g.strokeRect(h.x * CELL + 3, h.y * CELL + 3, CELL - 6, CELL - 6);
         g.setLineDash([]);
+        continue;
+      }
+      if (h.kind === 'aim' || h.kind === 'aimfar') {
+        // B5.2: whom the ability in hand reaches: four corners of the cell, whole when it does and thin when it does not
+        const far = h.kind === 'aimfar', L = h.x * CELL + 3, T = h.y * CELL + 3, S = CELL - 6, k = CELL * (far ? 0.13 : 0.24);
+        g.lineCap = 'round';
+        for (const [w, ink] of [[far ? 5 : 8, 'rgba(12,10,6,.72)'], [far ? 2 : 4, far ? 'rgba(222,214,196,.8)' : '#ffd98a']] as const) {
+          g.lineWidth = w;
+          g.strokeStyle = ink;
+          g.beginPath();
+          for (const [cx, cy, dx, dy] of [[L, T, 1, 1], [L + S, T, -1, 1], [L + S, T + S, -1, -1], [L, T + S, 1, -1]]) {
+            g.moveTo(cx + dx * k, cy);
+            g.lineTo(cx, cy);
+            g.lineTo(cx, cy + dy * k);
+          }
+          g.stroke();
+        }
+        g.lineCap = 'butt';
         continue;
       }
       if (h.kind === 'from') {
@@ -754,7 +775,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
   return (
     <div ref={wrap} className={`board ${className ?? ''}`} data-testid={testId} data-cols={cols} data-rows={rows}
       data-z={view2.z} data-ox={view2.x} data-oy={view2.y} data-grid-contrast={contrast} data-public={publicMode ? '1' : undefined}
-      data-heroes-drawn={hideHeroes ? '0' : '1'} data-looks={view.heroes.map((h) => `${h.id}=${heroLook(h, view.scene?.map).state}`).join(' ')} data-whole={whole ? '1' : '0'} data-grid-hidden={gridHidden ? '1' : '0'}>
+      data-heroes-drawn={hideHeroes ? '0' : '1'} data-looks={view.heroes.map((h) => `${h.id}=${heroLook(h, view.scene?.map).state}`).join(' ')} data-aims={lit.filter((h) => h.kind === 'aim' || h.kind === 'aimfar').map((h) => `${h.hero}=${h.kind}`).join(' ') || undefined} data-whole={whole ? '1' : '0'} data-grid-hidden={gridHidden ? '1' : '0'}>
       <canvas
         ref={canvas}
         style={{ width: size.w, height: size.h, touchAction: 'none', display: 'block' }}
@@ -769,7 +790,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
         onWheel={onWheel}
         onKeyDown={onKey}
       />
-      <BoardFx view={view} z={view2.z} ox={view2.x} oy={view2.y} cell={CELL} />
+      <BoardFx view={view} logs={onDrawn ? undefined : logs} z={view2.z} ox={view2.x} oy={view2.y} cell={CELL} />
       {/* §8: the scene's light atmosphere; the projector's warped output (onDrawn) keeps the plain field */}
       {!onDrawn && !scene && <AtmosphereLayer kinds={view.scene.ambience ?? []} w={size.w} h={size.h} testId={`${testId}-atmo`} />}
       {!publicMode && !gmFog && (

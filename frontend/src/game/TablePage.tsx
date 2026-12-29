@@ -55,7 +55,7 @@ export function TablePage({ pid }: { pid: string }) {
   // D22: projector correction is the computer's saved setting (Settings → Game), the same for every table window
   const corrected = view?.display?.projector_correction ?? false;
   const board = (onDrawn?: (c: HTMLCanvasElement) => void) => view && (
-    <Board view={view} publicMode hideHeroes={physical} highlights={lit} gridHidden={!dice && gridHiddenFor(view)} testId="table-board" onDrawn={onDrawn} scene={scene} />
+    <Board view={view} publicMode hideHeroes={physical} highlights={lit} gridHidden={!dice && gridHiddenFor(view)} testId="table-board" onDrawn={onDrawn} scene={scene} logs={g.logs} />
   );
   // all that lies on the map without being painted on it goes with the map: into the plane of a calibrated table, once
   const over = view && (
@@ -68,7 +68,7 @@ export function TablePage({ pid }: { pid: string }) {
     <div className="g-table" data-testid="table-display"
       onDoubleClick={() => (document.fullscreenElement ? void document.exitFullscreen() : void document.documentElement.requestFullscreen().catch(() => null))}>
       {!blackout && view && (corrected
-        ? <ProjectorTable onState={setCal} flat={board()} renderBoard={board} over={over} marks={<PlaneFx view={view} />} />
+        ? <ProjectorTable onState={setCal} flat={board()} renderBoard={board} over={over} marks={<PlaneFx view={view} logs={g.logs} />} />
         : <>{board()}{over}</>)}
       {!blackout && corrected && cal === 'no_profile' && <div className="g-table-calnote" data-testid="table-calibration" data-state={cal}>{t('table.no_profile')}</div>}
       {corrected && cal === 'calibrated' && <div className="g-sr" data-testid="table-calibration" data-state={cal} />}

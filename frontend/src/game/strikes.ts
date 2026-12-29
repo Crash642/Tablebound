@@ -1,0 +1,115 @@
+/**
+ * B5.2: what a blow, a shot, a spell and a help look like on the board, read from the log the server has sent (nothing is
+ * guessed from a changed health). Pure: the same log gives the same strikes, a packet that comes twice gives nothing new.
+ *
+ * - An attack is shown when its dice have landed (`cut`, rollStage.ts): it lands or it goes past, never the other way round.
+ * - Who strikes and whom is taken from the VIEW: a figure this screen does not show gives neither a place nor a direction.
+ * - The words at the cell are short: a miss, a state that has come, held or gone. Health has its own mark (BoardFx).
+ */
+import type { CharView, GameView, LogEntry } from './types';
+
+export type Way = 'blade' | 'maul' | 'claws' | 'bash' | 'sweep' | 'arrow' | 'knife' | 'sparks' | 'fire' | 'frost' | 'storm' | 'seal' | 'roots'
+  | 'roar' | 'mock' | 'song' | 'herbs' | 'gold' | 'rage' | 'ward' | 'cleanse' | 'feather' | 'flame';
+export interface Spot { x: number; y: number }
+export interface Strike {
+  /** the entry it stands for: played once */
+  seq: number; way: Way; from: Spot | null; to: Spot; hit: boolean; crit: boolean; holy: boolean; pin: boolean;
+}
+export type WordKind = 'miss' | 'good' | 'ill' | 'gone' | 'held';
+export interface Word { seq: number; at: Spot; kind: WordKind; effect?: string }
+/** One action: its strikes together, then its words when they arrive. */
+export interface Deed { seq: number; strikes: Strike[]; words: Word[] }
+
+const ABILITY: Record<string, Way> = {
+  'warrior.power_strike': 'blade', 'warrior.battle_cry': 'gold', 'guardian.shield_bash': 'bash', 'guardian.stance': 'ward', 'guardian.cover': 'ward',
+  'paladin.smite': 'blade', 'paladin.banish': 'seal', 'paladin.consecrate': 'gold', 'berserker.rage': 'rage', 'berserker.crush': 'maul', 'berserker.roar': 'roar',
+  'ranger.aimed_shot': 'arrow', 'ranger.pinning_shot': 'arrow', 'ranger.keen_eye': 'feather', 'wanderer.second_wind': 'herbs', 'wanderer.quick_wits': 'feather',
+  'wanderer.precise_hit': 'blade', 'mage.fire_bolt': 'fire', 'mage.frost_chains': 'frost', 'mage.lightning': 'storm', 'healer.prayer': 'herbs', 'healer.blessing': 'gold',
+  'healer.lift_curse': 'cleanse', 'envoy.inspire': 'song', 'envoy.mock': 'mock', 'envoy.rest_song': 'song', 'scout.flurry': 'knife', 'scout.sweep': 'sweep', 'scout.inner_calm': 'feather',
+};
+/** The attack of an enemy has a name for people only, so its look goes by who it is. */
+const FOE: Record<string, Way> = { mate: 'blade', leshy: 'roots', roots: 'roots', wolves: 'claws', wolf: 'claws', mara: 'roar', para: 'sparks', para1: 'sparks', dun: 'blade', dun1: 'blade', fiend: 'maul', shade: 'claws', black: 'claws', black1: 'claws', servant: 'maul' };
+const HOLY = new Set(['paladin.smite']), PIN = new Set(['ranger.pinning_shot']);
+
+export function wayOfWeapon(id: string): Way {
+  if (/bow|javelin|sling/.test(id)) return 'arrow';
+  if (/knives/.test(id)) return 'knife';
+  if (/frost/.test(id)) return 'frost';
+  if (/staff|wand|grimoire/.test(id)) return 'storm';
+  return /sword|axe|dagger|rapier|spear/.test(id) ? 'blade' : 'maul';
+}
+export function wayOfAbility(id: string, attack: boolean): Way {
+  return ABILITY[id.replace(/^ability\./, '')] ?? (attack ? 'maul' : 'gold');
+}
+const wayOfFoe = (c: CharView | undefined, weapon: string): Way => FOE[c?.ref.replace(/^.*enemy\./, '') ?? ''] ?? wayOfWeapon(weapon);
+
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+const HARM = new Set(['damage', 'heal', 'buff_applied', 'debuff_applied', 'status_resisted', 'status_ended', 'death']);
+/** Entries between a deed and its dice that are not the end of it. */
+const WAIT = new Set(['check_pending']);
+
+/** The deeds of the log after `top` whose dice have landed (`cut`: the first check still in the air). */
+export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Infinity): Deed[] {
+  const all = [...view.heroes, ...view.enemies, ...view.npcs];
+  const who = (id: string) => all.find((c) => c.id === id && !c.hidden && c.pos.x != null && c.pos.y != null && c.pos.scene === view.scene?.id);
+  const spot = (id: string): Spot | null => { const c = who(id); return c ? { x: c.pos.x!, y: c.pos.y! } : null; };
+  const out: Deed[] = [];
+  const deed = (seq: number): Deed => { const d = { seq, strikes: [], words: [] }; out.push(d); return d; };
+  const log = logs.filter((e) => e.seq > top && (e.audience === undefined || e.audience === 'all' || e.kind !== 'check')).sort((a, b) => a.seq - b.seq);
+  let act: { e: LogEntry; user: string; aim: string; way: Way; id: string } | null = null, cur: Deed | null = null, healed = '';
+  for (let i = 0; i < log.length; i++) {
+    const e = log[i], d = e.data;
+    if (e.kind === 'ability' || e.kind === 'attack' || e.kind === 'item_used') {
+      const user = str(d.user ?? d.attacker ?? d.hero), id = str(d.ability ?? d.weapon ?? d.item), next = log[i + 1];
+      const rolls = !!next && (WAIT.has(next.kind) || next.kind === 'check');
+      const way: Way = e.kind === 'ability' ? wayOfAbility(id, rolls) : e.kind === 'item_used' ? (/healing|food|bandage|cleanser/.test(id) ? 'herbs' : rolls ? 'fire' : 'gold')
+        : who(user)?.side === 'enemy' ? wayOfFoe(who(user), id) : wayOfWeapon(id);
+      act = { e, user, aim: str(d.target), way, id: id.replace(/^ability\./, '') };
+      cur = null;
+      if (rolls || e.kind === 'attack') continue;                     // its dice decide what is to be seen
+      if (e.seq >= cut) break;
+      cur = deed(e.seq);
+      const from = spot(user);
+      // a help for the whole party goes to everybody it has reached; one without a named target stays with its owner
+      const party = act.id === 'envoy.rest_song' ? view.heroes.filter((h) => h.alive).map((h) => h.id) : [act.aim || user];
+      for (const to of party) {
+        const p = spot(to);
+        if (p) cur.strikes.push({ seq: e.seq, way, from: to === user ? null : from, to: p, hit: true, crit: false, holy: false, pin: false });
+      }
+      continue;
+    }
+    if (e.kind === 'check') {
+      if (e.seq >= cut) break;
+      cur = null;
+      if (!act || str(d.actor) !== act.user || d.kind !== 'attack') { act = null; continue; }
+      const aim = str(d.against) || str(d.on) || act.aim, to = spot(aim);
+      cur = deed(e.seq);
+      if (to) cur.strikes.push({ seq: e.seq, way: act.way, from: spot(act.user), to, hit: !!d.success, crit: !!d.crit, holy: HOLY.has(act.id), pin: PIN.has(act.id) });
+      if (to && !d.success) cur.words.push({ seq: e.seq, at: to, kind: 'miss' });
+      act = null;
+      continue;
+    }
+    if (WAIT.has(e.kind)) continue;
+    if (!HARM.has(e.kind)) { if (e.kind !== 'flag') { act = null; cur = null; } continue; }
+    const at = spot(str(d.target)), effect = str(d.effect);
+    if (e.seq >= cut) break;
+    if (!at) continue;
+    // a wound that burns on is a flame of its own on its bearer
+    if (e.kind === 'damage' && !cur && /^effect\.burn/.test(str(d.cause))) { deed(e.seq).strikes.push({ seq: e.seq, way: 'flame', from: null, to: at, hit: true, crit: false, holy: false, pin: false }); continue; }
+    if (e.kind === 'heal' && !cur && healed !== str(d.target)) { healed = str(d.target); deed(e.seq).strikes.push({ seq: e.seq, way: 'herbs', from: null, to: at, hit: true, crit: false, holy: false, pin: false }); continue; }
+    const kind: WordKind | null = e.kind === 'buff_applied' ? 'good' : e.kind === 'debuff_applied' ? 'ill' : e.kind === 'status_resisted' ? 'held' : e.kind === 'status_ended' && d.reason !== 'expired' ? 'gone' : null;
+    if (kind && effect) (cur ?? deed(e.seq)).words.push({ seq: e.seq, at, kind, effect });
+  }
+  return out;
+}
+
+const far = (s: Strike) => (s.from ? Math.hypot(s.to.x - s.from.x, s.to.y - s.from.y) : 0);
+const FLIES = new Set<Way>(['arrow', 'knife', 'sparks', 'fire', 'frost', 'seal', 'song', 'mock', 'roar']);
+/** When it arrives, ms from its beginning: what flies needs its way, what strikes needs its swing. */
+export function arrives(s: Strike): number {
+  if (s.way === 'storm') return 170;
+  if (FLIES.has(s.way) && s.from) return Math.round(Math.min(460, 170 + far(s) * 42));
+  return s.way === 'blade' || s.way === 'maul' || s.way === 'claws' || s.way === 'bash' || s.way === 'sweep' ? 130 : s.way === 'roots' ? 200 : 120;
+}
+const AFTER: Partial<Record<Way, number>> = { herbs: 1150, song: 1050, gold: 950, ward: 850, cleanse: 1000, feather: 950, fire: 720, flame: 800, frost: 850, seal: 760, roots: 720 };
+export const lasts = (s: Strike): number => arrives(s) + (s.hit ? AFTER[s.way] ?? 520 : 420);

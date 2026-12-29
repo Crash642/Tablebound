@@ -971,6 +971,11 @@
   "play.use_on_target": "Use on target",
   "play.equip": "Equip",
   "play.ability_passive": "always active",
+  "play.aim.ready": "in reach: {n} of {all}",
+  "play.aim.step": "in reach after a step",
+  "play.aim.none": "nobody in reach",
+  "play.aim.whom": "On whom",
+  "play.aim.self": "On yourself",
   "play.ability_pick_target": "Select an enemy on the map first",
   "play.ability_hidden_combat": "Combat abilities: {n} (available in a fight)",
   "play.ability_hidden_exploration": "Exploration abilities: {n} (available outside a fight)",
@@ -2143,5 +2148,11 @@
   "transfer.then.export.map_missing": "Such a package will not open anywhere. Give the scene a map.",
   "transfer.then.import.background": "The map opens without the picture: the grid, the obstacles and the tokens remain. You can upload a background in the map editor.",
   "transfer.then.import.card": "An ordinary icon stands in for the picture. You can upload your own on the card.",
-  "transfer.then.import.other": "The game goes without this file."
+  "transfer.then.import.other": "The game goes without this file.",
+  "strike.miss": "Missed",
+  "strike.held": "No effect",
+  "strike.gone": "Gone: {name}",
+  "strike.gone_any": "Gone",
+  "strike.good": "Strengthened",
+  "strike.ill": "Weakened"
 }

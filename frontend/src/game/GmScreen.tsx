@@ -215,7 +215,7 @@ export function GmScreen({ pid, g }: { pid: string; g: GameHandle }) {
               </button>
             </div>
           </div>
-          <Board view={view} selected={sel} activeId={active} onCell={pick} gmFog={fog} names={names} legal={localHero ? legalCells : undefined} scene={scene} />
+          <Board view={view} selected={sel} activeId={active} onCell={pick} gmFog={fog} names={names} legal={localHero ? legalCells : undefined} scene={scene} logs={g.logs} />
           <div className="gm-map-caption muted small">
             <span><i className="gm-dot" />{t('gm.legend.heroes')}</span>
             <span><i className="gm-dot is-npc" />{t('gm.legend.npcs')}</span>

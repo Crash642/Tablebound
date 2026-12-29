@@ -186,7 +186,7 @@ export function PublicField({ view, pid, testId = 'field', onCell, onDrawn, boar
   const scene = useScene(view, { audience: 'public', heroes: !physical, hold: dice, epoch: logEpoch, where: 'field' });
   return (
     <div className="pf" data-testid={testId} data-figures={physical ? 'physical' : 'virtual'} data-pid={pid}>
-      <Board view={view} publicMode hideHeroes={physical} highlights={lit} gridHidden={!dice && gridHiddenFor(view)} onCell={onCell} testId={boardTestId ?? `${testId}-board`} onDrawn={onDrawn} scene={scene} />
+      <Board view={view} publicMode hideHeroes={physical} highlights={lit} gridHidden={!dice && gridHiddenFor(view)} onCell={onCell} testId={boardTestId ?? `${testId}-board`} onDrawn={onDrawn} scene={scene} logs={logs} />
       <FieldEvent view={view} testId={testId} on={!dice} />
       {logs && <PublicRolls view={view} logs={logs} epoch={logEpoch} testId={`${testId}-roll`} event={bigEvent(view)} />}
       <HighlightMarks lit={lit} testId={testId} />
