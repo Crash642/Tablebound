@@ -2,7 +2,7 @@
 
     python tools/scene/witches_import.py [<archive, directory or name of a revision>]   no name = the newest finished one
     python tools/scene/witches_import.py --back        the build that stood before the last change
-    python tools/scene/witches_import.py --rebuild     the same hand-over, the client built anew
+    python tools/scene/witches_import.py --rebuild     the same hand-over, the client built anew; the build to go back to stays
     python tools/scene/witches_import.py --status      what is connected
 
 The package is taken into a folder of its own and only that copy is looked at and built. It is checked by the three checks of the
@@ -219,8 +219,9 @@ def move(a, b):
             time.sleep(.25)
 
 
-def swap(new):
-    """The three folders of `new` take the places of the live ones, those go to PREV. On any failure all return."""
+def swap(new, keep=False):
+    """The three folders of `new` take the places of the live ones, those go to PREV. On any failure all return.
+    `keep`: PREV is another hand-over and stays the one to go back to; the build that is replaced was the same hand-over."""
     aside, done = PREV.with_name('previous.part'), []
     if aside.exists():
         raise Broken(f'прошлая замена оборвалась: верните папки из {aside} на место')
@@ -239,9 +240,19 @@ def swap(new):
                 move(aside / k, LIVE[k])
         aside.rmdir()
         raise Broken(f'папка занята другой программой, прежняя сборка возвращена: {e}')
+    if keep:
+        return shutil.rmtree(aside)
     if PREV.exists():
         shutil.rmtree(PREV)
     move(aside, PREV)
+
+
+def other(sha):
+    """The build to go back to holds another hand-over than `sha`."""
+    try:
+        return json.loads((PREV / 'dist/d10.json').read_text('utf8')).get('manifest') != sha
+    except (OSError, ValueError):
+        return False
 
 
 def main(args):
@@ -281,7 +292,7 @@ def main(args):
             dry = WORK.parent / 'dry.mjs'
             dry.write_text(DRY, 'utf8')
             tell('   пробных кадров:', run(['node', str(dry), src.as_posix()], WORK.parent, 'постановка не рисуется:', timeout=300))
-        swap(build(src))
+        swap(build(src), keep=not src and other(sha))
     except (Broken, ValueError, KeyError) as e:
         if '--rebuild' not in args:
             note(did='refused', revision=rev, source=' '.join(a for a in args if not a.startswith('--')), why=str(e)[:400])

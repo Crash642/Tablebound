@@ -106,6 +106,16 @@ def test_a_new_revision_once_twice_and_back(home):
     assert look(home / 'live') == first
 
 
+def test_a_client_built_anew_keeps_the_hand_over_to_go_back_to(home):
+    imp.main([str(pack(home / 'a', rev='D10.7'))])
+    imp.main([str(pack(home / 'b', rev='D10.8'))])
+    before = look(imp.PREV)
+    imp.main(['--rebuild'])                                    # here it builds the hand-over of the sources, the place it keeps is what matters
+    assert look(imp.PREV) == before
+    imp.main(['--back'])
+    assert imp.now()[0] == 'D10.7'
+
+
 def zipped(folder: Path, to: Path, *more):
     with zipfile.ZipFile(to, 'w') as z:
         for p in folder.rglob('*'):
