@@ -9,9 +9,9 @@ function fair9(canvas,B){
  g.globalCompositeOperation='soft-light';g.fillStyle='#669ad1';g.fillRect(0,0,day.width,day.height)
  // B5.2: what the gates of the wedding stand on. The post and the rail are cut out of this very painting; the post is set upright.
  const cutting=(w,h,f)=>{let m=document.createElement('canvas');m.width=w;m.height=h;let g=m.getContext('2d');f(g);return m}
- B={...B,post9:cutting(34,88,g=>{g.beginPath();g.moveTo(5.5,84);g.lineTo(5.5,33);g.quadraticCurveTo(-.5,27,-.5,14);g.ellipse(13.4,14.2,13.9,13.8,0,PI,0);g.quadraticCurveTo(27.8,24,28.6,34);g.lineTo(29.4,84);g.quadraticCurveTo(17,89,5.5,84);g.closePath();g.clip()
+ B=Object.assign(Object.create(B),{post9:cutting(34,88,g=>{g.beginPath();g.moveTo(5.5,84);g.lineTo(5.5,33);g.quadraticCurveTo(-.5,27,-.5,14);g.ellipse(13.4,14.2,13.9,13.8,0,PI,0);g.quadraticCurveTo(27.8,24,28.6,34);g.lineTo(29.4,84);g.quadraticCurveTo(17,89,5.5,84);g.closePath();g.clip()
   g.transform(1,0,-.278,1,17-353.2+.278*1044,-1030);g.drawImage(B.noon,0,0,1568,1120)}),
-  rail9:cutting(78,13,g=>{g.beginPath();g.roundRect(0,0,78,13,4);g.clip();g.drawImage(B.noon,-1122,-1055,1568,1120)})}
+  rail9:cutting(78,13,g=>{g.beginPath();g.roundRect(0,0,78,13,4);g.clip();g.drawImage(B.noon,-1122,-1055,1568,1120)})})
  function shadow(k){
  if(sil[k])return sil[k]
  let m=dupe(B[k]),g=m.getContext('2d');g.drawImage(B[k],0,0)

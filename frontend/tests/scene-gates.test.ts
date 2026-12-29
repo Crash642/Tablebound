@@ -102,20 +102,43 @@ const figures = (names: RegExp): { name: string; foot: P }[] => {
   return out.map(({ name, all }) => { const xs = all.map((q) => q[0]); return { name, foot: [(Math.min(...xs) + Math.max(...xs)) / 2, Math.max(...all.map((q) => q[1]))] }; });
 };
 const DOG = /^(ser|curled)$/;
+/** The left and the right board of the gate that opens: each is laid with the thickness of its wood, its face last. */
+const leaves = (): Laid[] => [0, 1].map((half) => laid.filter((x) => x.name === 'gate' && (half ? x.from > 0 : x.from === 0) && x.at.every((p) => p[0] < 760)).at(-1)!);
 describe('the gate of the wedding', () => {
   it('its boards turn on the outer hinges, both ways the same, and end as the picture of rest', () => {
-    const a = boards().length; expect(a).toBe(0);
-    hour('gate', .06, 2.55); const [shut] = boards().filter((b) => Math.max(...b.at.map((p) => p[0])) < 720);
+    hour('gate', .06, 2.55); const shut = leaves(), wide = (b: Laid) => Math.hypot(b.at[1][0] - b.at[0][0], b.at[1][1] - b.at[0][1]);
+    near(shut[0].at[1], shut[1].at[0], 2);                                       // shut, the two meet in the middle
+    let apart = 0;
     for (let t = .2; t < 2.18; t += .05) {
-      hour('gate', t, 2.55); const [l, r] = boards();
-      near(l.at[0], shut.at[0], 1); near(l.at[3], shut.at[3], 1); near(r.at[1], shut.at[1], 1); near(r.at[2], shut.at[2], 1);
+      hour('gate', t, 2.55); const [l, r] = leaves();
+      near(l.at[0], shut[0].at[0], .01); near(l.at[3], shut[0].at[3], .01); near(r.at[1], shut[1].at[1], .01); near(r.at[2], shut[1].at[2], .01);
+      for (const b of [l, r]) { expect(b.at[3][1] - b.at[0][1]).toBeCloseTo(shut[0].at[3][1] - shut[0].at[0][1], 3); expect(wide(b)).toBeGreaterThan(.9 * wide(shut[0])); }
+      apart = Math.max(apart, r.at[0][0] - l.at[1][0]);
     }
-    hour('gate', 2.3, 2.55); const [end] = boards(); end.at.forEach((p, i) => near(p, shut.at[i]));
+    expect(apart).toBeGreaterThan(150);
+    hour('gate', 2.3, 2.55); leaves().forEach((b, i) => b.at.forEach((p, j) => near(p, shut[i].at[j])));
   });
-  it('nobody stands where a board goes', () => {
+  it('either gate stands on two posts, before, during and after the sunset too', () => {
+    for (const [id, d] of [['gate', 2.55], ['day', 4], ['sunset', 3.1]] as const) for (const t of [0, .9, d]) {
+      hour(id, t, d); const all = laid.filter((x) => x.name === 'gate');
+      for (const [near1, far] of [[462, 697], [864, 1080]]) {
+        const mine = all.filter((x) => x.at.some((p) => p[0] > near1 - 20) && x.at.every((p) => p[0] < far + 40)), xs = mine.flatMap((x) => [x.from ? x.at[1][0] : x.at[0][0]]);
+        expect(mine.length, `${id} ${t}`).toBeGreaterThan(1); expect(Math.min(...xs)).toBeCloseTo(near1, -1); expect(Math.max(...xs)).toBeCloseTo(far, -1);
+      }
+    }
+  });
+  it('the lad goes round with the left board, on the same side of it all the way', () => {
+    for (let t = 0; t < 2.55; t += .05) {
+      hour('gate', t, 2.55); const [l] = leaves(), lad = laid.filter((x) => x.name === 'holdDoor')[0], mid: P = [0, 1].map((k) => lad.at.reduce((m, p) => m + p[k] / 4, 0)) as P;
+      const [hx, hy] = [l.at[0][0], (l.at[0][1] + l.at[3][1]) / 2], ax = l.at[1][0] - l.at[0][0], ay = l.at[1][1] - l.at[0][1];
+      expect(ax * (mid[1] - hy) - ay * (mid[0] - hx), t.toFixed(2)).toBeLessThan(0);
+      expect(Math.hypot(mid[0] - hx, mid[1] - hy)).toBeLessThan(100);
+    }
+  });
+  it('nobody else stands where a board goes', () => {
     for (let t = 0; t < 2.55; t += .04) {
       hour('gate', t, 2.55, { who: (k: string) => k !== 'ser3' });               // his third place is of the evening
-      for (const { name, foot: [px, py] } of figures(/^(holdDoor|guestBlue|curled|ser|LlooseFed)$/))
+      for (const { name, foot: [px, py] } of figures(/^(guestBlue|curled|ser|calm)$/))
         for (const [hx, hy, way] of [[462, 975, 1], [698, 947, -1]]) {
         const dx = (px - hx) * way, dy = hy - py, r = Math.hypot(dx, dy), deg = Math.atan2(dy, dx) * 180 / Math.PI;
         expect(r > 118 || deg > 72 || deg < -10, `${name} ${t.toFixed(2)} ${px.toFixed()},${py.toFixed()} r${r.toFixed()} ${deg.toFixed()}°`).toBe(true);
