@@ -96,6 +96,18 @@ GATES = """function gates(k,x,y,w,h,u,A=1.26,sx=8,sy=11,a=.66){
 """
 
 
+# The same for the yard of the wedding, in its own light; shut, the boards are the picture itself (`obj`).
+BOARDS = """ const boards=v=>{
+ const im=B.gate,sh=shadow('gate'),w=237,h=w*im.height/im.width*.34,z=h*.21,th=1.14*v,dx=(o.light?lerp(-.23,.22,dusk):0)*w,ca=cos(-.12),sa=sin(-.12)
+ // `d`: -1 = the left board, 1 = the right one; `lift`, `skew`, `flat`: the shadow lies on the ground, the board stands
+ const half=(pic,d,lift,skew,flat,top)=>{c.save();c.translate(462,936+lift);c.rotate(-.12);c.translate(d<0?.5:w+.5,0);c.transform(cos(th),d*sin(th),skew,flat,0,0);c.drawImage(pic,d<0?0:im.width/2,0,im.width/2,im.height,d<0?0:-w/2,top,w/2,h);c.restore()}
+ alpha(1-v,()=>haze(465+119*ca,936+119*sa+z,w*.77,h*.56,'#190e19dc'))
+ for(let d of [-1,1])alpha(.9*v,()=>{let f=(d<0?0:w)-d*w*.25*cos(th),g=-w*.25*sin(th);haze(462+f*ca-g*sa,936+f*sa+g*ca+z+h*.2,w*.3,h*.5,'#190e19b8')})
+ for(let d of [-1,1])alpha(o.light?.54:.32,()=>half(sh,d,z,-dx/(h*.65),.57,-h*.89))
+ for(let d of [-1,1]){half(im,d,0,0,1,-h/2);alpha(.3*sin(th),()=>half(sh,d,0,0,1,-h/2))}}
+"""
+
+
 def build(src: Path):
     eng = src / 'engine'
     L = (eng / 'fixed.js').read_text('utf8').split('\n')
@@ -325,6 +337,17 @@ def build(src: Path):
     t.sub(" obj('Lshop',869,710,162,.057)\n", " tag='ser3';man('curled',616,842,73,.1)\n obj('Lshop',869,710,162,.057)\n")
     t.sub("a=o.env?t:0", "a=o.env?(o.T??t):0").sub("landed=k==='sunset'||go||e.dog", "landed=k==='sunset'||go||e.dog||e.down").sub("||['greet','ost','call'].includes(k)", "")
     t.sub("if((jump||go)&&!o.heroes)", "if(0)")
+    # the gate of the yard: two boards, each on its own hinge. The lad steps out of the way of his board, takes hold of it when
+    # it has come round, and goes back to his place behind it; a gate left in the middle of its swing falls shut (`swing`)
+    t.sub(" let swing=go?win(.17,.62,1.86):kn?.03*bump(1.59,.16):0\n let ga=-.12-.96*swing\n obj('gate',462+119*cos(ga),936+119*sin(ga),237,ga)\n",
+          " let swing=max(go?u(.17,.68)*(1-u(1.5,2.2)):kn?.03*bump(1.59,.16):0,+o.swing||0),held=go?u(0,.4)*(1-u(1.75,2.4)):0\n"
+          " if(swing<=0)obj('gate',462+119*cos(-.12),936+119*sin(-.12),237,-.12);else boards(swing)\n m.swing=swing\n")
+    t.sub("man('holdDoor',478,854,118,.08+swing*.19)", "man('holdDoor',478-20*held,854-4*held,118,.08-.02*held,0,.5*sin(PI*held),go&&t>.36&&t<2.36?-1:1)")
+    t.sub(" const lamps=", BOARDS + " const lamps=")
+    # the greeting ends where the list of the game has the dog: under the bench again, unless it already names his second place
+    t.sub(" let arc=sin(PI*dest),dogX=840+224*dest-93*arc,dogY=747+93*dest+46*arc\n",
+          " let arc=sin(PI*dest),dogX=840+224*dest-93*arc,dogY=747+93*dest+46*arc\n"
+          " if(go&&!e.dog){let q=u(.3,2.4);dest=q<1?q:0;arc=sin(PI*q);dogX=815+75.3*cos(-1.232+tau*q);dogY=818+75.3*sin(-1.232+tau*q)}\n")
     t.sub("if(k==='honey'&&!o.detail)honey(1242,235,1.28)", "if(k==='honey')honey(1242,235,1.28)")
     t.s = t.s[:t.s.index('\n/* noon')] + '\nexport { fair9 };\n' if '\n/* noon' in t.s else t.s + '\nexport { fair9 };\n'
     out['fair.js'] = t.s
