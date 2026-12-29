@@ -204,7 +204,10 @@ def build(src: Path):
     t.sub(" let x=mill?840:888,y=mill?484:453\n alpha(win(.06,.68,.127,f),()=>clicks(x,y,[(z+.237)/len,(z+.466)/len],false,.94))",
           " let x=mill?840:888,y=mill?484:453\n if(o.knock)for(let b of [.237,.466])reply((mill?834:id=='fin3'?716:976)-25,mill?467:449,(t-z-b)*2.7/.54,117)\n"
           " else alpha(win(.06,.68,.127,f),()=>clicks(x,y,[(z+.237)/len,(z+.466)/len],false,.94))")
-    t.sub(" if(!mill)alpha(win(.62,.99,.10,f),()=>img('millDoor',1102,582,434))}\n })}", " if(!mill)alpha(win(.62,.99,.10,f),()=>img('millDoor',1102,582,434))}\n })\n if(t>=z&&t<z+1)o.knock?.(c,id+'.'+z,(t-z)*2700)}")
+    t.sub(" if(!mill)alpha(win(.62,.99,.10,f),()=>img('millDoor',1102,582,434))}\n })}", "}\n })\n if(t>=z&&t<z+1)o.knock?.(c,id+'.'+z,(t-z)*2700)}")
+    # the mill that answers in the eighth ending already stands far off on the map: the answer comes from it, not from a second one
+    t.sub(" let r=(f-.772)*4.65;reply(mill?826:1094,mill?424:558,r,148)", " let r=mill?(f-.772)*4.65:(f-.66)*5.4;reply(mill?826:1206,mill?424:246,r,mill?148:104);if(!mill)light(1212,262,96,'#ffdc9a',.3*win(.66,.98,.08,f))")
+    t.sub("door(1218,249);if(f>.65)light(1223,267,115,'#ffe1a6',win(.65,.96,.085,f))", "door(1218,249)")
     # how much of a large picture stands over the board now: the tokens of the heroes step back as much
     t.sub("alpha(a,()=>{frame.layers.push(k);glow(x,y,w*.74", "alpha(a,()=>{o.lit?.(c.globalAlpha);frame.layers.push(k);glow(x,y,w*.74")
     t.sub("alpha(win(a,b,fade),()=>{frame.layers.push(id);", "alpha(win(a,b,fade),()=>{o.lit?.(c.globalAlpha);frame.layers.push(id);")

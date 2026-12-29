@@ -1297,8 +1297,8 @@ function dawnStory(){
  if(o.knock)for(let b of [.237,.466])reply((mill?834:id=='fin3'?716:976)-25,mill?467:449,(t-z-b)*2.7/.54,117)
  else alpha(win(.06,.68,.127,f),()=>clicks(x,y,[(z+.237)/len,(z+.466)/len],false,.94))
  if(response){
- let r=(f-.772)*4.65;reply(mill?826:1094,mill?424:558,r,148)
- if(!mill)alpha(win(.62,.99,.10,f),()=>img('millDoor',1102,582,434))}
+ let r=mill?(f-.772)*4.65:(f-.66)*5.4;reply(mill?826:1206,mill?424:246,r,mill?148:104);if(!mill)light(1212,262,96,'#ffdc9a',.3*win(.66,.98,.08,f))
+}
  })
  if(t>=z&&t<z+1)o.knock?.(c,id+'.'+z,(t-z)*2700)}
  switch(id){
@@ -1434,7 +1434,7 @@ function finishRoom(){
  let z=cl(1-min(abs(f-.15),abs(f-.32))/.119)
  if(f<.58)item('grasp',469,459-56*z,64,-1.23)
  if(z>.59)light(461,397,54,'#f2d385',z*.91)
- if(id==='fin8'){door(1218,249);if(f>.65)light(1223,267,115,'#ffe1a6',win(.65,.96,.085,f))}}
+ if(id==='fin8'){door(1218,249)}}
  if(id==='fin4'&&i>0&&kat&&dog)item('grasp',dog.x-24,dog.y-16,57,.47)
  if(id==='fin5'&&i>0&&kat)item('cloth',kat.x+13,kat.y+17,58,.07)
  if(id==='fin7'&&i===2){alpha(U(0,.31),()=>{img('caustic',990,546,938,574);actor('fed','turnedBack',833,629,121,.07)})}
