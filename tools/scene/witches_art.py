@@ -5,6 +5,8 @@
 Writes `frontend/src/game/scene/witches/art/<id>.<ext>` and `art.json`: for every engine the names it asks for. With
 `witches_use.json` beside this file (the names the engines really asked for over every show and every look of every map,
 recorded by the viewer page of the build) only those are taken; `--all` takes the whole banks to record it again.
+A turn told by a row of numbered pictures (the lid of the casket `Kcap00..72`, the key in its lock `Kbit00..24`) is taken as a
+whole row: a recording made at chosen moments meets only some of them, the game at its own pace asks for any.
 """
 import hashlib, json, re, shutil, sys
 from pathlib import Path
@@ -13,6 +15,12 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'frontend/src/game/scene/witches/art'
 USE = Path(__file__).with_name('witches_use.json')
 DEC = json.JSONDecoder()
+
+
+def rows(names: list, bank: dict) -> list:
+    """The names with every row of numbered pictures made whole."""
+    heads = {k[:-2] for k in names if k[-2:].isdigit()}
+    return sorted({*names, *(k for k in bank if k[-2:].isdigit() and k[:-2] in heads)})
 
 
 def packs(src: Path) -> dict:
@@ -48,8 +56,9 @@ def main():
     for bank in banks.values():
         for k in bank.values():
             files.setdefault(k, img / ids[k] if k in ids else None)
+    use = {}
     if '--all' not in sys.argv and USE.is_file():
-        use = json.loads(USE.read_text('utf8'))
+        use = {g: rows(ks, banks[g.split('/')[0]]) for g, ks in json.loads(USE.read_text('utf8')).items()}
         for name, bank in banks.items():
             want = {k for g, ks in use.items() if g.split('/')[0] == name for k in ks}
             lost = want - set(bank)
@@ -68,7 +77,6 @@ def main():
         to = OUT / (k + files[k].suffix)
         if not to.is_file():
             shutil.copyfile(files[k], to)
-    use = json.loads(USE.read_text('utf8')) if '--all' not in sys.argv and USE.is_file() else {}
     (OUT.parent / 'art.json').write_text(json.dumps({'banks': {k: dict(sorted(b.items())) for k, b in banks.items()}, 'use': use}, indent=0) + '\n', 'utf8', newline='\n')
     print({k: len(b) for k, b in banks.items()}, len(took), 'files', round(sum((OUT / (k + files[k].suffix)).stat().st_size for k in took) / 1e6, 1), 'MB')
 
