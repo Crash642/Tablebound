@@ -4,12 +4,25 @@ import { fieldRenderer8, type FieldAsk, type FieldPose } from '../engine/field';
 import { publicPose, ramp, settings9, smooth } from '../engine/pose';
 import { ageOf, D4, type Gesture } from '../gesture';
 import type { Look } from '../look';
-import { enemies, partTime, quietGesture, wasThere, type Drawn, type Moment, type Painter, type Slots } from './painter';
+import { CONTRACT } from '../slots';
+import type { Drawn as Said } from '../d10';
+import { canvas, enemies, partTime, quietGesture, wasThere, type Drawn, type Moment, type Painter, type Slots } from './painter';
 
 const HILL: Record<string, string> = { 'hill.thread': 'HG', 'hill.wash': 'HW', 'hill.jerk': 'jerk', 'hill.knock': 'knock' };
 /** The people a gesture is about, when the data has already taken them away. */
 const GONE: Record<string, RegExp> = { H01: /^(guard|pole\d)$/, 'hill.call': /^boy\d$/, 'enemy.wolf': /^mom$/ };
 const TOUCH = .46, TURN = 2.86;
+/** The circle of a blow: who and what a hand-over draws in the place of the map's own. */
+const RITE: readonly string[] = ['yav', 'w1', 'w2', 'w3', 'w4', 'w5', 'mom', 'kat', 'pot', 'bucket'];
+/** A blow, s, and how fast the circle of the hand-over comes out of the map's own and goes back into it. */
+const BLOW = 1.31, COMES = .14, GOES = .18;
+
+/** The golden thread from the water to the seventh spoon, by the two points the picture itself has named. */
+export function threadOf({ rimCenter: r, threadAnchor: a }: Said): readonly number[] {
+  if (!r || !a) return [810, 522, 878, 376, 818, 509, 829, 442];
+  const [x, y] = [r[0] - 30, r[1] + 18], [w, h] = [a[0] - x, a[1] - y];
+  return [x, y, a[0], a[1], x + .12 * w, y + .09 * h, x + .28 * w, y + .55 * h];
+}
 
 /** The pose of the hill or of the mill as this screen may show it. */
 export function poseOf(scene: 'hill' | 'mill', look: Look, extra: readonly string[] = [], without: readonly string[] = []): FieldPose {
@@ -26,7 +39,7 @@ export function fieldPainter(scene: 'hill' | 'mill', raster: HTMLCanvasElement, 
   const paint = fieldRenderer8(raster, bank.images);
   const o = settings9({ publicOnly: true, order: [], heroes: 0, env: !still, particles: !still, rain: !still, big: false });
   /** told here, not yet in the data: the three have flown away; the wheel has begun to turn */
-  let flown = false, started = false;
+  let flown = false, started = false, melt: [HTMLCanvasElement, CanvasRenderingContext2D] | null = null;
 
   function draw(m: Moment): Drawn {
     const { look, now, T } = m, extra: string[] = [], without: string[] = [], foes: string[] = [];
@@ -48,7 +61,13 @@ export function fieldPainter(scene: 'hill' | 'mill', raster: HTMLCanvasElement, 
       q.act = { key, from, to: key, hit, duration: d };
     };
     if (slots.has('hill.kat')) q.kat = (g, x, y, n) => { slots.lay(g, 'hill.kat', { variant: `spent${n}`, age: 0, now, at: [x, y] }); };
-    if (slots.has('hill.ritual')) q.ritual = (g, n, age) => slots.lay(g, 'hill.ritual', { variant: `strike${n}`, age: age * 1000, now });
+    if (slots.has('hill.ritual')) q.ritual = (g, n, age, open) => {
+      const visibleIds = RITE.filter((k) => open.includes(k));
+      // the round before knows only the whole circle: with one of them in the fog the map draws those who are open itself
+      if (CONTRACT < 2 && visibleIds.length < RITE.length) return null;
+      const said = slots.lay(g, 'hill.ritual', { variant: `strike${n}`, age: age * 1000, now, visibleIds });
+      return said && { thread: pose.art.gold && open.includes('pot') && open.includes('mom') ? threadOf(said) : null };
+    };
     const bypass = pose.art.flow === 'bypass';
     if (pose.art.wheel === 'turning' || (started && pose.art.wheel !== 'hidden')) {
       pose.art.wheel = 'turning';
@@ -87,6 +106,22 @@ export function fieldPainter(scene: 'hill' | 'mill', raster: HTMLCanvasElement, 
       }
     }
     paint(q, o);
+    // from its second round on the circle of a blow stands larger than the one that waits: they melt into each other, nothing jumps
+    const age = q.act?.hit && q.act.hit < 7 && CONTRACT > 1 && slots.has('hill.ritual') ? q.local! : -1, own = age < 0 ? 0 : 1 - Math.min(smooth(age / COMES), smooth((BLOW - age) / GOES));
+    if (own > 0) {
+      const [c, g] = (melt ??= canvas());
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalAlpha = 1;
+      g.drawImage(raster, 0, 0);
+      paint({ ...q, act: undefined, local: undefined, ritual: undefined, pose: { ...pose, art: { ...pose.art, spent: q.act!.hit - Number(age < TOUCH) } } }, o);
+      const to = raster.getContext('2d')!;
+      to.save();
+      to.setTransform(1, 0, 0, 1, 0, 0);
+      to.globalAlpha = 1 - own;
+      to.globalCompositeOperation = 'source-over';
+      to.drawImage(c, 0, 0);
+      to.restore();
+    }
     return { figures: [...look.full(look.ids()), ...foes], things: [] };
   }
 
@@ -100,6 +135,6 @@ export function fieldPainter(scene: 'hill' | 'mill', raster: HTMLCanvasElement, 
       if (on(was) === 'false,true' && on(is) === 'true,false') return [quietGesture('boys', now, 1.73, { back: true })];
       return [];
     },
-    dispose: () => { paint.dispose(); },
+    dispose: () => { paint.dispose(); if (melt) melt[0].width = melt[0].height = 0; melt = null; },
   };
 }

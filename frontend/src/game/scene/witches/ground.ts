@@ -10,18 +10,14 @@ import { fairPainter } from './paint/fair';
 import { fieldPainter } from './paint/field';
 import { grovePainter } from './paint/grove';
 import { drawKeysSmall } from './paint/keys';
-import { H, partTime, W, type Drawn, type Moment, type Painter } from './paint/painter';
+import { canvas, H, partTime, W, type Drawn, type Moment, type Painter } from './paint/painter';
 import { roomsPainter } from './paint/rooms';
 import { partOf } from './shows';
-import { openSlots, type Slots } from './slots';
+import { handOver, openSlots, type Slots } from './slots';
 
 /** Gestures without a picture of their own: the open look alone shows what came of them. */
 const SILENT = new Set(['enemy.gone', 'mill.clear', 'mill.ease', 'mill.gone']);
 const IDLE_FPS = 30, RISE_MS = 320;
-export const canvas = (w = W, h = H): [HTMLCanvasElement, CanvasRenderingContext2D] => {
-  const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
-  return [c, c.getContext('2d')!];
-};
 
 /** Which bank a map is drawn from. */
 export const bankOf = (map: StoryMap): ['fair' | 'rooms' | 'field' | 'grove', string] =>
@@ -121,6 +117,7 @@ export function groundLayer(init: SceneInit, link: Link): SceneLayer | null {
       return raster;
     },
     moving: () => !still && !!painter,
+    about: () => ({ ...handOver, open: [...handOver.open.keys()] }),
     dispose() {
       closed = true;
       painter?.dispose?.();

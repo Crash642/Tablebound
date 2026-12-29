@@ -4,14 +4,18 @@ import type { Bank } from '../bank';
 import { settings9 } from '../engine/pose';
 import { rooms9 } from '../engine/rooms';
 import { ageOf, type Gesture } from '../gesture';
+import { CONTRACT } from '../slots';
 import type { Look } from '../look';
 import type { SceneState } from '../../api';
 import { partOf, SHOWS, type Part } from '../shows';
 import { partTime, quietGesture, wasThere, type Drawn, type Moment, type Painter, type Slots } from './painter';
 
 export type Room = 'house' | 'below' | 'slope' | 'court' | 'dawn';
-/** Fedor stands with the sabre, seconds of his show. */
-const STAND = 2.2;
+/** Fedor stands with the sabre, seconds of his show; it is over when he holds it out. */
+const STAND = 2.2, HELD = 4.2;
+/** How his show is asked for at `ms`. Standing he has a pose of his own from the second round on; before it his show was held there. */
+export const stance = (ms: number, contract: number = CONTRACT): { variant?: string; age: number; still?: boolean } =>
+  contract < 2 ? { age: ms } : ms === STAND * 1000 ? { variant: 'halt', age: 0, still: true } : ms >= HELD * 1000 ? { age: ms, still: true } : { age: ms };
 const REST: Record<Room, string> = { house: 'HA01', below: 'BE01', slope: 'SL01', court: 'CO01', dawn: 'fin1' };
 /** The shows that are cards of these rooms. */
 const CARD = /^([A-Z]{2}\d\d\/|fin|missing)/;
@@ -104,7 +108,7 @@ export function roomsPainter(room: Room, raster: HTMLCanvasElement, bank: Bank, 
       if (at !== null) {
         const who = o.who as (name: string) => boolean;
         paint(e, t, { ...base, ...o, who: (name: string) => name !== 'fed' && who(name) });
-        if (at < 0 || slots.lay(g, 'court.fedor', { age: at, now: m.now })) return { figures: m.look.full(m.look.ids()), things: [] };
+        if (at < 0 || slots.lay(g, 'court.fedor', { ...stance(at), now: m.now })) return { figures: m.look.full(m.look.ids()), things: [] };
       }
       paint(e, t, { ...base, ...o });
       return { figures: m.look.full(m.look.ids()), things: [] };

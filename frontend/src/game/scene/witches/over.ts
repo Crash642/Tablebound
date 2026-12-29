@@ -16,14 +16,14 @@ import { settings9, smooth } from './engine/pose';
 import { rooms9 } from './engine/rooms';
 import { create } from './engine/six';
 import type { Gesture } from './gesture';
-import { bankOf, canvas } from './ground';
+import { bankOf } from './ground';
 import type { Link } from './link';
 import { Look } from './look';
 import { mapOf, type StoryMap } from './maps';
 import { poseOf } from './paint/field';
 import { groveAsk } from './paint/grove';
 import { drawKeys } from './paint/keys';
-import { H, W, type Moment } from './paint/painter';
+import { canvas, H, W, type Moment } from './paint/painter';
 import { roomAsk, type Room } from './paint/rooms';
 import { OVER, partOf, type Part } from './shows';
 import { hasSlot, openSlots, type Slots } from './slots';
@@ -121,7 +121,7 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
   };
   const keys: Draw = (to, t, _m, x) => { drawKeys(to, images, x.part!.id, t, x.part!.show.d); return false; };
   /** the picture of the hand-over closes the whole field; without it, or when it fails, the own one */
-  const brought = (mine: Draw): Draw => (to, t, m, x) => slots!.lay(to, x.part!.show.slot!, { age: t * 1000, now: m.now }) || mine(to, t, m, x);
+  const brought = (mine: Draw): Draw => (to, t, m, x) => slots!.lay(to, x.part!.show.slot!, { age: t * 1000, now: m.now }) ? true : mine(to, t, m, x);
   const drawOf = ({ id, show }: Part): Draw | null => (id in OWN ? scene : show.draw === 'roofs' ? brought(roofs) : show.draw === 'keys' ? brought(keys) : id === 'honey' || id.startsWith('six/') ? six : engine);
 
   function open(part: Part, x: Gesture, choice: boolean, still: boolean): void {
@@ -135,14 +135,15 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
     }
     shot = { part, x, draw, from: beginOf(part), end: hold ?? part.to, waits: hold !== null, still, last: part.show.mode === 'ending' && part.line === (part.show.lines ?? 0) - 1, fade: !shown && !still && softIn(part), under };
   }
-  /** A line that was open when this screen came: what waits on it stands there, nothing is told. */
+  /** A line that was open when this screen came: what waits on it stands there, nothing is told. The wooden house stands again
+   * also after a word of the teller has come between two answers. */
   function find(now: number): void {
     fresh = false;
     for (const l of look!.s.lines ?? []) {
       if (init.coming?.(l.play)) continue;
       for (const c of l.cues) {
         const part = partOf(c);
-        if (part && OVER.has(part.show.mode) && part.show.map === map && !played.has(`${l.play}/${c.id}`) && holdOf(part, l.choice) !== null)
+        if (part && OVER.has(part.show.mode) && part.show.map === map && (part.show.mode === 'plan' || !played.has(`${l.play}/${c.id}`)) && holdOf(part, l.choice) !== null)
           open(part, { fx: c.fx, params: c.params, play: l.play, start: now, d: 0, part, before: null, stays: true }, l.choice, true);
       }
     }

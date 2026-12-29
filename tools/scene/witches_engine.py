@@ -103,7 +103,10 @@ def build(src: Path):
     # a hand-over may bring the whole circle of a blow, and Katrusya with the shadow the moon gives her
     t.sub("function assembly(key){\n let v=pose.visible,phase=pose.art.phase,hit=play?.hit||0,age=(play?.elapsed||0)-.46\n",
           "function assembly(key){\n let v=pose.visible,phase=pose.art.phase,hit=play?.hit||0,age=(play?.elapsed||0)-.46\n"
-          " if(hit&&q.ritual&&['kat','yav','mom','w1','w2','w3','w4','w5','pot','bucket'].every(k=>v.includes(k))&&q.ritual(c,hit,age+.46)){if(pose.art.gold)gilt(810,522,878,376,818,509,829,442,1.45);return}\n")
+          # it stands in the place of exactly those ten; who else is on the hill is drawn as ever, and the thread is ours alone
+          " let brought=hit&&q.ritual?q.ritual(c,hit,age+.46,v):null\n if(brought){if(brought.thread)gilt(...brought.thread,1.45);v=v.filter(k=>!RITE9.includes(k))}\n")
+    t.sub(' swayingGrass(wind)\n', ' if(!brought)swayingGrass(wind)\n').sub('function assembly(key){\n', "const RITE9=['kat','yav','mom','w1','w2','w3','w4','w5','pot','bucket']\nfunction assembly(key){\n")
+    t.sub("  if(pose.art.gold)gilt(810,522,878,376,818,509,829,442,1.45)\n }\n if(v.includes('bucket'))", "  if(pose.art.gold&&v.includes('mom'))gilt(810,522,878,376,818,509,829,442,1.45)\n }\n if(v.includes('bucket'))")
     t.sub("let {id,x,y,w,h,sil,flip}=a\n", "let {id,x,y,w,h,sil,flip}=a\n  if(id==='kat'&&q.kat)continue\n")
     t.sub(" for(let a of people){\n  const {x,y,w,h,id,tex,i,flip}=a\n", " if(q.kat)for(let {id,x,y,h} of people)if(id==='kat')q.kat(c,x,y+.44*h,min(6,hit?hit-Number(age<0):n))\n for(let a of people){\n  const {x,y,w,h,id,tex,i,flip}=a\n")
     t.sub("const {x,y,w,h,id,tex,i,flip}=a\n  frame.cast.push(id)\n", "const {x,y,w,h,id,tex,i,flip}=a\n  frame.cast.push(id)\n  if(id==='kat'&&q.kat)continue\n")

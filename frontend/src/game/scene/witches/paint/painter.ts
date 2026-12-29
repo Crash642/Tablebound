@@ -5,6 +5,10 @@ import { ageOf, type Gesture } from '../gesture';
 import { Look } from '../look';
 
 export const W = 1568, H = 1120;
+export const canvas = (w = W, h = H): [HTMLCanvasElement, CanvasRenderingContext2D] => {
+  const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  return [c, c.getContext('2d')!];
+};
 export interface Moment {
   look: Look;
   /** ms of the page's clock; `T` = the same in seconds for what always moves (water, fire), 0 when motion is not wanted */

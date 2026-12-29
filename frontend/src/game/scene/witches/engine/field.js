@@ -1152,14 +1152,16 @@ function embers8(){
   glow(800+14*sin(i)-30*k,543+12*cos(i)-56*k,3,'#ffaf51',1-k,2)
  }
 }
+const RITE9=['kat','yav','mom','w1','w2','w3','w4','w5','pot','bucket']
 function assembly(key){
  let v=pose.visible,phase=pose.art.phase,hit=play?.hit||0,age=(play?.elapsed||0)-.46
- if(hit&&q.ritual&&['kat','yav','mom','w1','w2','w3','w4','w5','pot','bucket'].every(k=>v.includes(k))&&q.ritual(c,hit,age+.46)){if(pose.art.gold)gilt(810,522,878,376,818,509,829,442,1.45);return}
+ let brought=hit&&q.ritual?q.ritual(c,hit,age+.46,v):null
+ if(brought){if(brought.thread)gilt(...brought.thread,1.45);v=v.filter(k=>!RITE9.includes(k))}
  let n=hit?hit-Number(age<0):+pose.art.spent||0,stopped=n===7&&phase==='struck'
  const wind=stopped?1-s(0,.24,hit?age:1):1
  const t=o.env!==false?T:0
  frame.art={phase,spent:n,gold:!!pose.art.gold};frame.rigs=[]
- swayingGrass(wind)
+ if(!brought)swayingGrass(wind)
  let people=[]
  for(let [i,[id,k,h,sx,sy,ink,flip,dx,dy]] of rosters.entries()){
   if(!v.includes(id))continue
@@ -1214,7 +1216,7 @@ function assembly(key){
     }
    },a)
   }
-  if(pose.art.gold)gilt(810,522,878,376,818,509,829,442,1.45)
+  if(pose.art.gold&&v.includes('mom'))gilt(810,522,878,376,818,509,829,442,1.45)
  }
  if(v.includes('bucket')){let [x,y]=mark('bucket');shadow(x,y,47,36);pic('Lbucket',x,y,66)}
  for(let id of v.filter(k=>k.startsWith('pole')||k.startsWith('boy')||k==='guard')){
