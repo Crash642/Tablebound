@@ -5,8 +5,8 @@
  */
 import type { SceneAction, SceneFactory, SceneInit, SceneLayer, SceneState, Surface } from './api';
 
-/** An action that is going on: `age` ms since its beginning, `k` = 0…1 of its length. */
-export interface Going { action: SceneAction; age: number; k: number }
+/** An action that is going on: `age` ms since its beginning, `k` = 0…1 of its length, `before`: the look from before its line. */
+export interface Going { action: SceneAction; age: number; k: number; before: SceneState | null }
 export interface Moment {
   /** ms of the page's clock: whatever turns or flows takes its phase from here, so two pictures of one `now` are alike */
   now: number;
@@ -48,7 +48,7 @@ export function pictureLayer<R>(p: Picture<R>): SceneFactory {
   return (init) => {
     if (!p.scenes.includes(init.scene)) return null;
     const c = document.createElement('canvas');
-    let surface = init.surface, look: SceneState | null = null, going: { a: SceneAction; ms: number }[] = [], painter: Painter | null = null, over = false, busy = false;
+    let surface = init.surface, look: SceneState | null = null, going: { a: SceneAction; ms: number; before: SceneState | null }[] = [], painter: Painter | null = null, over = false, busy = false;
     const fit = () => {
       const { w, h } = p.raster ?? surface;
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
@@ -60,10 +60,10 @@ export function pictureLayer<R>(p: Picture<R>): SceneFactory {
       get covers() { return look ? p.covers?.(look) : undefined; },
       resize(s) { surface = s; fit(); },
       state(s) { look = s; },
-      play(a) {
+      play(a, before) {
         const ms = p.lasts(a);
         if (ms === null) return false;
-        going.push({ a, ms });
+        going.push({ a, ms, before });
         busy = true;
         return true;
       },
@@ -72,7 +72,7 @@ export function pictureLayer<R>(p: Picture<R>): SceneFactory {
         const s = look;
         going = going.filter(({ a, ms }) => now - a.start < ms || p.keeps?.(a, s));
         busy = going.some(({ a, ms }) => now - a.start < ms);
-        painter.draw({ now, dt, state: s, surface, going: going.map(({ a, ms }) => { const age = Math.max(0, now - a.start); return { action: a, age, k: Math.min(1, age / ms) }; }) });
+        painter.draw({ now, dt, state: s, surface, going: going.map(({ a, ms, before }) => { const age = Math.max(0, now - a.start); return { action: a, age, k: Math.min(1, age / ms), before }; }) });
         return c;
       },
       moving: () => busy || !!(look && p.alive?.(look)),

@@ -33,8 +33,8 @@ describe('a whole scene as a layer', () => {
     await l.ready;
     l.frame({ now: 5000, dt: 0 });
     expect([seen[0].going, l.moving(), l.fps, l.covers]).toEqual([[], false, 30, { map: true, figures: ['hill.mom'] }]);
-    expect(l.play(act('hill.strike', 5000))).toBe(true);
-    expect(l.play(act('no.such', 5000))).toBe(false);
+    expect(l.play(act('hill.strike', 5000), null)).toBe(true);
+    expect(l.play(act('no.such', 5000), null)).toBe(false);
     expect(l.moving()).toBe(true);
     l.frame({ now: 5250, dt: 16 });
     expect(seen[1].going.map((g) => [g.action.params.n, g.age, g.k])).toEqual([[7, 250, .25]]);
@@ -48,7 +48,7 @@ describe('a whole scene as a layer', () => {
     const { make, seen } = hill({ keeps: (a, s) => a.fx === 'hill.strike' && s.npcs.length > 0 }), l = make(init())!;
     await l.ready;
     l.state(here(['hill.mom']));
-    l.play(act('hill.strike', 1000));
+    l.play(act('hill.strike', 1000), null);
     l.frame({ now: 1500, dt: 16 });
     expect([seen[0].going[0].k, l.moving()]).toEqual([.5, true]);
     l.frame({ now: 2100, dt: 16 });
@@ -61,6 +61,17 @@ describe('a whole scene as a layer', () => {
     l.state(here(['hill.mom']));               // it is over for good
     l.frame({ now: 90_032, dt: 16 });
     expect(seen[4].going).toEqual([]);
+  });
+
+  it('hands the look from before the line to an action whose look has lost the one who leaves', async () => {
+    const here = (ids: string[]) => ({ scene: { id: 'hill', look: ['over'] }, npcs: ids.map((id) => ({ id })) }) as unknown as SceneState;
+    const { make, seen } = hill(), l = make(init())!, was = here(['hill.mom', 'hill.kat']);
+    await l.ready;
+    l.state(was);
+    l.state(here(['hill.mom']));
+    l.play(act('hill.strike', 1000), was);
+    l.frame({ now: 1500, dt: 16 });
+    expect([seen[0].state.npcs.map((x) => x.id), seen[0].going[0].before!.npcs.map((x) => x.id)]).toEqual([['hill.mom'], ['hill.mom', 'hill.kat']]);
   });
 
   it('may keep a raster of its own, or follow the map', async () => {

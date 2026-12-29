@@ -6,6 +6,8 @@
  * - One loop (`pageLoop`) for all screens of the page; it runs only while something moves or has changed.
  * - An action begins when every layer has loaded what it needs and has drawn its first frame, and its delays are counted
  *   from there: a slow computer sees the whole of it. A telling that has left the screen by then is over, not late.
+ * - The look a telling brought waits for the first of its actions: while the layers load, the dice fly or a delay runs, the
+ *   picture stays as it was, so the seventh cut is never seen before the seventh blow. The players' data wait for nothing.
  * - Another map, another game or a loaded save (a new entry onto the map, or the log that went back: `epoch`) closes the
  *   pictures with everything that was going on or still to come.
  * - A layer that throws is taken away alone until the next map; the board without layers is the ordinary board.
@@ -70,6 +72,9 @@ export interface SceneReport {
 }
 
 const NOTHING: Covers = { map: false, figures: [] };
+/** `before`: what the layers were showing when the telling came (nothing of it is newer than that screen) */
+type Held = Fresh & { before: SceneState | null };
+interface Coming { a: SceneAction; before: SceneState | null }
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 160);
 
 export class SceneHost {
@@ -79,14 +84,18 @@ export class SceneHost {
   private factories: SceneFactory[] | null = null;
   private slots: Slot[] = [];
   private key = '';
+  /** the newest look, and the one the layers have been told */
   private state: SceneState | null = null;
+  private look: SceneState | null = null;
   private told = '';
+  /** tellings none of whose actions has begun: the look waits for them */
+  private readonly quiet = new Set<string>();
   private place: { scene: string; s: Surface } | null = null;
   private open = false;
   /** not begun: the dice are in the air, or a layer is not ready */
-  private held: Fresh[] = [];
+  private held: Held[] = [];
   private hold = false;
-  private waiting: SceneAction[] = [];
+  private waiting: Coming[] = [];
   private timer = 0;
   private dirty = false;
   private paint: (() => void) | null = null;
@@ -107,6 +116,7 @@ export class SceneHost {
   use(factories: SceneFactory[]): void {
     if (this.open) this.close();
     this.factories = factories;
+    if (!this.look) this.tell();
     this.enter();
   }
 
@@ -128,18 +138,14 @@ export class SceneHost {
     if (key !== this.key) {
       this.close();
       this.key = key;
-      this.told = '';
     }
     this.state = state;
-    const told = JSON.stringify(state);
-    if (state && this.open && told !== this.told) {
-      for (const x of this.slots) this.guard(x, 'state', () => { x.layer.state(state); x.dirty = true; });
-      this.recount();
-      this.redraw();
+    if (!state) return;
+    if (this.o.still) {
+      this.tell();
+      this.enter();
+      return;
     }
-    this.told = told;
-    this.enter();
-    if (!state || this.o.still) return;
     const now = this.o.loop.clock.now();
     // the dice keep what they led to; a slow layer does not: the look already shows what came of a telling that is over
     if (this.held.length && !this.hold && !this.settled(now)) {
@@ -147,12 +153,31 @@ export class SceneHost {
       if (gone.length) {
         this.held = this.held.filter((a) => on.includes(a.play));
         this.r.missed = [...this.r.missed, ...gone.map((a) => a.fx)].slice(-KEEP);
+        for (const a of gone) this.quiet.delete(a.play);
       }
     }
-    this.held.push(...fresh);
+    const before = this.look;
+    for (const a of fresh) this.quiet.add(a.play);
+    this.held.push(...fresh.map((a) => ({ ...a, before })));
     this.hold = !!o.hold;
     this.release(now);
+    // what begins with the very next frame is shown by that frame: its look may come now
+    for (const { a } of this.waiting) if (a.start <= now) this.quiet.delete(a.play);
+    if (!this.look || !this.quiet.size) this.tell();
+    this.enter();
     this.wake(now);
+  }
+
+  /** The layers hear the newest look. */
+  private tell(): void {
+    const s = this.state, told = JSON.stringify(s);
+    if (!s || told === this.told) return;
+    this.look = s;
+    this.told = told;
+    if (!this.open) return;
+    for (const x of this.slots) this.guard(x, 'state', () => { x.layer.state(s); x.dirty = true; });
+    this.recount();
+    this.redraw();
   }
 
   // ------------------------------------------------------------------ what the board asks
@@ -262,16 +287,19 @@ export class SceneHost {
   /** The clock of the held actions starts. */
   private release(now: number): void {
     if (this.hold || !this.held.length || !this.settled(now)) return;
-    this.waiting.push(...this.held.splice(0).map(({ delay, ...a }) => ({ ...a, start: now + delay })));
+    this.waiting.push(...this.held.splice(0).map(({ delay, before, ...a }) => ({ a: { ...a, start: now + delay }, before })));
   }
 
   private tick(now: number): boolean {
     this.now = now;
     this.release(now);
-    const ready = this.open ? this.waiting.filter((a) => a.start <= now) : [];
+    // a frame carries the time of its beginning: news that came within it are a little «later» and still belong to it
+    const till = Math.max(now, this.o.loop.clock.now()), ready = this.open ? this.waiting.filter(({ a }) => a.start <= till) : [];
     if (ready.length) {
-      this.waiting = this.waiting.filter((a) => a.start > now);
-      for (const a of ready.sort((p, q) => p.start - q.start)) this.begin(a);
+      this.waiting = this.waiting.filter(({ a }) => a.start > till);
+      for (const { a } of ready) this.quiet.delete(a.play);
+      if (!this.quiet.size) this.tell();
+      for (const c of ready.sort((p, q) => p.a.start - q.a.start)) this.begin(c);
     }
     if (this.dirty || this.slots.some((x) => !x.lost && this.due(x))) {
       this.dirty = false;
@@ -293,7 +321,7 @@ export class SceneHost {
     if (this.timer) clock.never(this.timer);
     this.timer = 0;
     if (!this.open) return false;
-    const at = this.waiting.map((a) => a.start);
+    const at = this.waiting.map(({ a }) => a.start);
     if (this.held.length && !this.hold) at.push(this.settled(now) ? now : Math.min(...this.slots.map((x) => x.until).filter((t) => t > now)));
     if (!at.length) return false;
     const left = Math.min(...at) - now;
@@ -302,10 +330,10 @@ export class SceneHost {
     return left <= NEAR_MS;
   }
 
-  private begin(a: SceneAction): void {
+  private begin({ a, before }: Coming): void {
     let known = false;
     for (const x of [...this.slots]) {
-      if (!x.ready || x.lost || !this.guard(x, 'play', () => x.layer.play(a))) continue;
+      if (!x.ready || x.lost || !this.guard(x, 'play', () => x.layer.play(a, before))) continue;
       known = true;
       x.dirty = true;
     }
@@ -317,7 +345,7 @@ export class SceneHost {
 
   // ------------------------------------------------------------------ opening and closing
   private enter(): void {
-    if (this.open || !this.factories || !this.state || this.place?.scene !== this.state.scene.id) return;
+    if (this.open || !this.factories || !this.look || this.place?.scene !== this.look.scene.id) return;
     this.open = true;
     this.r.opened++;
     this.slots = this.factories.flatMap((make, n) => this.make(n, make) ?? []);
@@ -326,7 +354,7 @@ export class SceneHost {
   }
 
   private make(n: number, make: SceneFactory): Slot | null {
-    const state = this.state!, { scene } = state;
+    const state = this.look!, { scene } = state;
     let slot: Slot | null = null;
     const init: SceneInit = { scene: scene.id, map: scene.map, surface: this.place!.s, audience: this.o.audience, still: this.o.still,
       redraw: () => { if (slot && this.slots.includes(slot)) { slot.dirty = true; this.recount(); this.redraw(); } }, renew: () => { if (slot) this.renew(slot); } };
@@ -357,6 +385,9 @@ export class SceneHost {
     this.open = false;
     this.held = [];
     this.waiting = [];
+    this.quiet.clear();
+    this.look = null;
+    this.told = '';
     if (this.timer) this.o.loop.clock.never(this.timer);
     this.timer = 0;
     this.recount();

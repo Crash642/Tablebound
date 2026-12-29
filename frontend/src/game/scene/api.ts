@@ -94,10 +94,12 @@ export interface SceneLayer {
    * Read after `state` and after `redraw`. Gone with the layer: a broken one gives the board's own figures back. */
   readonly covers?: { map?: boolean; figures?: readonly string[] };
   resize(s: Surface): void;
-  /** the look; the first one comes before any frame. Starts nothing */
+  /** the look; the first one comes before any frame. Starts nothing. A look that came with an action is told together with
+   * it: until then (the layers load, the dice fly, the delay runs) the layer keeps the one from before */
   state(s: SceneState): void;
-  /** true = the effect is known and has begun */
-  play(a: SceneAction): boolean;
+  /** true = the effect is known and has begun. `before`: the look this screen had before the telling, for whom the new one
+   * has no more (Katrusya has left the data in the very line in which she flies away). null = there was none on this map */
+  play(a: SceneAction, before: SceneState | null): boolean;
   /** draw and give the canvas (any size: it is laid over the whole map), or null = nothing to show now */
   frame(t: FrameTime): HTMLCanvasElement | OffscreenCanvas | null;
   /** whether the next frame will differ by itself (a flow, an action still going) */

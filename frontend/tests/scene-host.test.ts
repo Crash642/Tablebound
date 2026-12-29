@@ -225,6 +225,91 @@ describe('the actions', () => {
   });
 });
 
+describe('the look a telling brought', () => {
+  /** every shown picture: the look the layer had, and whether an action of it was going on */
+  const watch = (more: Partial<SceneLayer> = {}) => {
+    const seen: string[] = [], befores: (string | null)[] = []; let look = '', on = '';
+    const make: SceneFactory = () => { const c = new Canvas(); return { ...more, resize() {}, state: (s) => { look = s.scene.look.join() || '-'; }, play: (a, before) => { on = a.play; befores.push(before ? before.scene.look.join() || '-' : null); return true; },
+      frame: () => { seen.push(look + (on ? `+${on}` : '')); return c as unknown as HTMLCanvasElement; }, moving: () => true, dispose() {} } as SceneLayer; };
+    return { make, seen, befores, order: () => seen.filter((x, i) => x !== seen[i - 1]) };
+  };
+  const six = view({ look: ['six'] }), seven = (more: Partial<StageCue> = {}) => view({ look: ['seven'], play: 'a.1', cues: [{ ...cue('x'), ...more }] });
+  const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+
+  for (const ms of [0, 320, 700, 1040, 1200]) for (const beat of [1000 / 60, 1000 / 30]) it(`${ms} ms of loading, a frame every ${beat.toFixed(0)} ms: six, then the blow, and never seven before it`, async () => {
+    let come!: () => void;
+    const ready = new Promise<void>((r) => { come = r; }), w = watch({ ready }), s = screen([w.make]);
+    s.show(six);
+    s.run(2, beat);
+    s.show(seven());
+    s.run(Math.round(ms / beat), beat);
+    come();
+    await settle();
+    s.run(30, beat);
+    expect([w.order(), w.befores]).toEqual([['six', 'seven+a.1'], ['six']]);
+    expect(w.seen[0]).toBe('six');                     // the first picture of all
+  });
+
+  it('the layers themselves come after the telling: they are opened with the look from before it', () => {
+    const w = watch(), s = screen([], { late: true });
+    s.show(six);
+    s.show(seven());
+    s.run(20);
+    s.host.use([w.make]);
+    s.run(10);
+    expect(w.order()).toEqual(['six', 'seven+a.1']);
+  });
+
+  it('a layer that is ready shows the blow with the first new picture, whatever the beat of the screen', () => {
+    const w = watch(), s = screen([w.make]);
+    s.show(six);
+    s.run(3);
+    s.show(seven());
+    s.show(seven());
+    s.run(5);
+    expect(w.order()).toEqual(['six', 'seven+a.1']);
+  });
+
+  it('a delay and the dice hold it back in the same way, and other news of the view do not let it out', () => {
+    for (const how of ['delay', 'dice']) {
+      const w = watch(), s = screen([w.make]), v = seven(how === 'delay' ? { delay_ms: 400 } : {});
+      s.show(six);
+      s.run(3);
+      s.show(v, { hold: how === 'dice' });
+      s.run(10);
+      s.show({ ...v, exits: [{ point: 'p', x: 1, y: 1, condition_met: true }] } as unknown as GameView, { hold: how === 'dice' });
+      s.run(10);
+      expect(w.order()).toEqual(['six']);
+      s.show(v);
+      s.run(20);
+      expect(w.order()).toEqual(['six', 'seven+a.1']);
+    }
+  });
+
+  it('a telling that was over before the layers came leaves its look at once', () => {
+    const w = watch(), s = screen([], { late: true });
+    s.show(six);
+    s.show(seven());
+    s.show(view({ look: ['seven'], play: 'a.2', cues: [] }));
+    s.host.use([w.make]);
+    s.run(10);
+    expect([w.order(), w.befores]).toEqual([['seven'], []]);
+  });
+
+  it('a game opened or loaded upon the result shows the result, and a new entry forgets the old look', () => {
+    const w = watch(), s = screen([w.make]);
+    s.show(seven());
+    s.run(10);
+    expect([w.order(), w.befores]).toEqual([['seven'], []]);
+    s.show(view({ look: ['two'], play: 'a.9', entry: 'e2' }));
+    s.run(10);
+    expect([w.order(), w.befores]).toEqual([['seven', 'two'], []]);
+    s.show(view({ look: ['three'], play: 'b.1', entry: 'e2' }));
+    s.run(10);
+    expect(w.befores).toEqual(['two']);
+  });
+});
+
 describe('a layer that has to load its pictures', () => {
   const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
   const slow = (more: Partial<SceneLayer> = {}) => { let come!: () => void, fail!: (e: Error) => void; const ready = new Promise<void>((a, b) => { come = a; fail = b; }); const [f, log] = layer({ ready, ...more }); return { f, log, come, fail }; };
