@@ -20,6 +20,7 @@
  */
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '../i18n';
+import { figuresIn, mapIn } from './boardPlace';
 import { useDefs } from './names';
 import { charName, type NameOf } from './panels';
 import { checkTitle, consequences, Die, isContest, reduced } from './rolls';
@@ -55,21 +56,12 @@ export function twinNo(view: GameView, id: string): number | null {
 
 const maxSeq = (logs: LogEntry[]) => logs.reduce((m, e) => Math.max(m, e.seq), 0);
 
-/** The cells of the fighters and of everyone else in the panel's own coordinates (none while the map is warped away). */
+/** The cells of the fighters and of everyone else in the panel's own coordinates, on a calibrated table in its plane. */
 function figures(layer: HTMLElement, view: GameView, ids: Set<string>): { fighters: Box[]; others: Box[] } | null {
-  const board = layer.parentElement?.querySelector<HTMLElement>('.board[data-z]');
-  if (!board) return null;
-  const a = layer.getBoundingClientRect(), b = board.getBoundingClientRect();
-  if (b.right <= a.left || b.left >= a.right) return null;
-  const z = Number(board.dataset.z) * 48, ox = Number(board.dataset.ox) + b.left - a.left, oy = Number(board.dataset.oy) + b.top - a.top;
-  const fighters: Box[] = [], others: Box[] = [];
-  for (const c of [...view.heroes, ...view.enemies, ...view.npcs]) {
-    if (c.pos.x == null || c.pos.y == null || c.pos.scene !== view.scene?.id) continue;
-    const box = { x: ox + c.pos.x * z, y: oy + c.pos.y * z, w: z, h: z };
-    if (ids.has(c.id)) fighters.push(box);
-    else if (c.alive) others.push(box);
-  }
-  return { fighters, others };
+  const at = mapIn(layer);
+  if (!at) return null;
+  const all = figuresIn(view, at);
+  return { fighters: all.filter((c) => ids.has(c.id)), others: all.filter((c) => !ids.has(c.id) && c.alive) };
 }
 
 export function PublicRolls({ view, logs, epoch = 0, testId = 'public-roll', event = false }: {

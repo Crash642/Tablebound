@@ -22,11 +22,13 @@ import { useSession } from '../state/session';
  * Mounted only when the table setting asks for keystone correction (so the plain table never opens the
  * calibration session channel). Falls back to `flat` while there is no usable profile.
  */
-export function ProjectorTable({ renderBoard, flat, over, onState }: {
+export function ProjectorTable({ renderBoard, flat, over, marks, onState }: {
   renderBoard: (onDrawn?: (c: HTMLCanvasElement) => void) => ReactNode;
   flat: ReactNode;
-  /** what lies on the table over the board (the subtitles): in the same plane, turned and straightened with it */
+  /** what lies on the table over the board (the subtitles, the dice): in the same plane, turned and straightened with it */
   over?: ReactNode;
+  /** what an ordinary board carries itself and a calibrated one, painted off the screen, cannot show (the marks of a roll) */
+  marks?: ReactNode;
   onState?: (s: 'calibrated' | 'no_profile') => void;
 }) {
   const { state } = useSession('display');
@@ -34,7 +36,7 @@ export function ProjectorTable({ renderBoard, flat, over, onState }: {
   const ok = profileUsable(profile);
   useEffect(() => onState?.(ok ? 'calibrated' : 'no_profile'), [ok, onState]);
   if (!ok) return <>{flat}{over}</>;
-  return <CalibratedTable profile={profile} renderBoard={renderBoard} over={over} />;
+  return <CalibratedTable profile={profile} renderBoard={renderBoard} over={<>{marks}{over}</>} />;
 }
 
 export function profileUsable(p: ProjectionProfile | null): p is ProjectionProfile {

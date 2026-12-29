@@ -7,7 +7,8 @@
  * U3: on a page with the shared dice (rollStage.ts) the views arrive as far as the dice were shown, so a mark appears
  * with its roll; and while a roll stands on the map, the figure that rolls and the one it is aimed at are framed.
  */
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { boardOf, mapIn, type MapPlace } from './boardPlace';
 import { useRollStage } from './rollStage';
 import type { CharView, GameView } from './types';
 
@@ -29,6 +30,22 @@ function marks(prev: GameView, next: GameView): Fx[] {
       text: fell ? (d < 0 ? `−${-d} ✕` : '✕') : d > 0 ? `+${d}` : `−${-d}` });
   }
   return out;
+}
+
+/** The same marks in the plane of a calibrated table: the board there is painted off the screen, and its own marks with it. */
+export function PlaneFx({ view }: { view: GameView }) {
+  const layer = useRef<HTMLDivElement>(null), [at, setAt] = useState<MapPlace | null>(null);
+  useLayoutEffect(() => {
+    const el = layer.current, board = el && boardOf(el);
+    if (!el || !board) return undefined;
+    const look = () => setAt((was) => { const now = mapIn(el); return JSON.stringify(now) === JSON.stringify(was) ? was : now; });
+    look();
+    const size = new ResizeObserver(look), moved = new MutationObserver(look);
+    size.observe(el);
+    moved.observe(board, { attributes: true, attributeFilter: ['data-z', 'data-ox', 'data-oy'] });
+    return () => { size.disconnect(); moved.disconnect(); };
+  }, [view.scene?.id]);
+  return <div className="board-fx" ref={layer} data-testid="table-plane-fx">{at && <BoardFx view={view} z={1} ox={at.x} oy={at.y} cell={at.cell} />}</div>;
 }
 
 export function BoardFx({ view, z, ox, oy, cell }: { view: GameView; z: number; ox: number; oy: number; cell: number }) {

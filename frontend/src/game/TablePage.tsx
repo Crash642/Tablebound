@@ -9,6 +9,7 @@
 import { useEffect, useState } from 'react';
 import { useT } from '../i18n';
 import { Board } from './Board';
+import { PlaneFx } from './BoardFx';
 import { ProjectorTable } from './CalibratedTable';
 import { bigEvent, gridHiddenFor, HighlightMarks, isPhysical, useEventEffects, useFigureHighlights, useTableSettings } from './PublicField';
 import { useGameSfx } from './sfx';
@@ -52,18 +53,23 @@ export function TablePage({ pid }: { pid: string }) {
   const board = (onDrawn?: (c: HTMLCanvasElement) => void) => view && (
     <Board view={view} publicMode hideHeroes={physical} highlights={lit} gridHidden={!dice && gridHiddenFor(view)} testId="table-board" onDrawn={onDrawn} scene={scene} />
   );
-  const words = view && !dice && view.display?.projector_text !== false ? <FieldEvent view={view} testId="table" /> : null;
+  // all that lies on the map without being painted on it goes with the map: into the plane of a calibrated table, once
+  const over = view && (
+    <>
+      <FieldEvent view={view} testId="table" on={!dice && view.display?.projector_text !== false} />
+      <PublicRolls view={view} logs={g.logs} epoch={g.logCursor.epoch} testId="table-roll" event={bigEvent(view)} />
+    </>
+  );
   return (
     <div className="g-table" data-testid="table-display"
       onDoubleClick={() => (document.fullscreenElement ? void document.exitFullscreen() : void document.documentElement.requestFullscreen().catch(() => null))}>
       {!blackout && view && (corrected
-        ? <ProjectorTable onState={setCal} flat={board()} renderBoard={board} over={words} />
-        : <>{board()}{words}</>)}
+        ? <ProjectorTable onState={setCal} flat={board()} renderBoard={board} over={over} marks={<PlaneFx view={view} />} />
+        : <>{board()}{over}</>)}
       {!blackout && corrected && cal === 'no_profile' && <div className="g-table-calnote" data-testid="table-calibration" data-state={cal}>{t('table.no_profile')}</div>}
       {corrected && cal === 'calibrated' && <div className="g-sr" data-testid="table-calibration" data-state={cal} />}
       {blackout && <div className="g-blackout" data-testid="table-blackout" />}
       {!blackout && <HighlightMarks lit={lit} testId="table" />}
-      {!blackout && view && <PublicRolls view={view} logs={g.logs} epoch={g.logCursor.epoch} testId="table-roll" event={bigEvent(view)} />}
       {!view && <div className="g-table-wait">{g.live === 'offline' ? t('table.offline') : t('table.waiting')}</div>}
       {g.live === 'offline' && view && <div className="g-table-offline" title={t('table.offline')} />}
     </div>
