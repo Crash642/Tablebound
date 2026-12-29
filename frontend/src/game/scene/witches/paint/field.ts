@@ -7,7 +7,7 @@ import type { Look } from '../look';
 import { CONTRACT, FOOTING } from '../slots';
 import type { Drawn as Said } from '../d10';
 import type { Spot } from '../../spots';
-import { canvas, enemies, partTime, quietGesture, wasThere, type Drawn, type Moment, type Painter, type Slots } from './painter';
+import { canvas, enemies, partTime, quietGesture, wasThere, type Drawn, type Moment, type Painter, type Slots, type Thin } from './painter';
 
 const HILL: Record<string, string> = { 'hill.thread': 'HG', 'hill.wash': 'HW', 'hill.jerk': 'jerk', 'hill.knock': 'knock' };
 /** The people a gesture is about, when the data has already taken them away. */
@@ -29,6 +29,34 @@ export function spotsOf(look: Look, away: readonly string[] = []): Spot[] {
     const n = away.includes(k) ? undefined : look.get(k), a = deg * Math.PI / 180, x = 840 + 291 * Math.cos(a) - sx, y = 504 + 291 * Math.sin(a) - sy;
     return n ? [{ id: n.id, cell: [n.x, n.y] as const, box: [(x - 38) / 112, (y - h * .48) / 112, (x + 38) / 112, (y + h * .48) / 112] as const }] : [];
   });
+}
+/** Where the seven spoons meet the rim, clockwise from the right, and how far from the middle. */
+export const MARKS = [-26, 15, 62, 116, 164, 211, 269], MARK_R = 184;
+/** What is left of a token that stands before the mark of a blow, while the blow is told: it comes back when the ring has gone over the water. */
+const THIN = .26;
+export function beforeMark(n: number, age: number, cells: readonly (readonly [number, number])[]): Thin[] {
+  const deg = MARKS[n - 1], u = smooth((age - .1) / .2) * (1 - smooth((age - .98) / .32));
+  if (deg === undefined || u <= 0) return [];
+  const a = deg * Math.PI / 180, mx = 840 + MARK_R * Math.cos(a), my = 504 + MARK_R * Math.sin(a);
+  return cells.filter(([x, y]) => Math.hypot((x + .5) * 112 - mx, (y + .5) * 112 - my) < 66).map(([x, y]) => ({ x, y, a: 1 - (1 - THIN) * u }));
+}
+/** A real figure of a player lets nothing through: the heat of the blow runs along the rim to both sides of its cell. */
+function heat(g: CanvasRenderingContext2D, n: number, age: number): void {
+  const k = age < TOUCH ? 0 : Math.exp(-(age - TOUCH) * 1.7) * (1 - smooth((age - .95) / .35));
+  if (k <= .01) return;
+  const at = MARKS[n - 1] * Math.PI / 180;
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  g.lineCap = 'butt';
+  for (let i = -26; i < 26; i++) {
+    const u = (Math.abs(i + .5) - .5) / 26, a = at + i * .027;
+    g.strokeStyle = `rgba(255,${Math.round(178 - 90 * u)},${Math.round(84 - 60 * u)},${(k * .8 * (1 - u) ** 1.4).toFixed(3)})`;
+    g.lineWidth = 17 - 7 * u;
+    g.beginPath();
+    g.arc(840, 504, MARK_R, a, a + .0285);
+    g.stroke();
+  }
+  g.restore();
 }
 export const atPot = ([x, y]: readonly [number, number]): boolean => Math.max(Math.abs(x - POT[0]), Math.abs(y - POT[1])) === 1;
 
@@ -173,7 +201,10 @@ export function fieldPainter(scene: 'hill' | 'mill', raster: HTMLCanvasElement, 
       }
       drawnAt = now;
     }
-    return { figures: [...look.full(look.ids()), ...foes], things: [], ...(q.whole ? { spots: spotsOf(look, flown ? ['mom', 'yav'] : []) } : {}) };
+    // one of the first six with a hero before its mark (over the seventh lies the picture)
+    const blow = m.going.find((g) => g.fx === 'hill.strike' && typeof g.params.n === 'number'), thin = blow ? beforeMark(blow.params.n as number, ageOf(blow, now), cells) : [];
+    if (blow && thin.length) heat(raster.getContext('2d')!, blow.params.n as number, ageOf(blow, now));
+    return { figures: [...look.full(look.ids()), ...foes], things: [], ...(thin.length ? { thin } : {}), ...(q.whole ? { spots: spotsOf(look, flown ? ['mom', 'yav'] : []) } : {}) };
   }
 
   /** What has just been drawn, `own` of it, over another moment of the same hill (the hill is opaque). */

@@ -118,6 +118,9 @@ export interface SceneLayer {
    * everything on the board comes `k` times closer to it, cells and tokens too. A picture alone: nobody is moved by it.
    * Read with every frame */
   readonly near?: { x: number; y: number; k: number } | null;
+  /** B5.1: cells whose token lets through what is happening right behind it (`a`: what is left of the token). The token keeps
+   * its cell, its mark and its place under a finger. Read with every frame */
+  readonly thin?: readonly { x: number; y: number; a: number }[];
   resize(s: Surface): void;
   /** the look; the first one comes before any frame. Starts nothing. A look that came with an action is told together with
    * it: until then (the layers load, the dice fly, the delay runs) the layer keeps the one from before */

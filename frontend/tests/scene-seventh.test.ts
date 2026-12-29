@@ -1,10 +1,10 @@
-/** B5.1: the seventh blow comes out of the cauldron of the map by one camera. */
+/** B5.1: the seventh blow comes out of the cauldron of the map by one camera; whoever stands before a mark lets it be seen. */
 import { describe, expect, it } from 'vitest';
 import { HILL } from '../src/game/scene/witches/engine/own';
+import { beforeMark, MARK_R, MARKS } from '../src/game/scene/witches/paint/field';
 
 // the cauldron of the map (D10.2: middle, rim) and the painted one of the close picture (measured in the painting)
 const MAP = { x: 840, y: 504, rim: 195 }, BIG = { x: 780, y: 568, rim: 420 }, POT = [MAP.x, MAP.y, MAP.rim];
-const MARKS = [-26, 15, 62, 116, 164, 211, 269];
 const FRAME = 1 / 60, times = Array.from({ length: 37 }, (_, i) => i * FRAME);
 /** where a point of the board and a point of the close picture are on the screen at `t` */
 const board = (t: number, x: number, y: number) => { const c = HILL.near(t, POT); return [c.x + (x - c.x) * c.k, c.y + (y - c.y) * c.k]; };
@@ -46,5 +46,22 @@ describe('the camera of the seventh blow', () => {
       expect(r).toBeGreaterThan(BIG.rim + 15);
     }
     expect(HILL.lead(0)[2]).toBe(0);
+  });
+});
+
+describe('a hero before a mark', () => {
+  it('lets the sixth blow be seen on (6,3) and is whole again when it is told', () => {
+    expect(beforeMark(6, .46, [[6, 3]])).toEqual([{ x: 6, y: 3, a: .26 }]);
+    expect(beforeMark(6, 0, [[6, 3]])).toEqual([]);
+    expect(beforeMark(6, 1.31, [[6, 3]])).toEqual([]);
+  });
+  it('is asked only where he covers the mark that is struck', () => {
+    expect(beforeMark(6, .46, [[8, 5], [6, 5], [7, 5]])).toEqual([]);
+    expect(beforeMark(1, .46, [[6, 3]])).toEqual([]);
+    for (let n = 1; n <= 7; n++) {
+      const a = MARKS[n - 1] * Math.PI / 180, x = 840 + MARK_R * Math.cos(a), y = 504 + MARK_R * Math.sin(a), at: [number, number] = [Math.floor(x / 112), Math.floor(y / 112)];
+      const off = Math.hypot((at[0] + .5) * 112 - x, (at[1] + .5) * 112 - y);
+      expect(beforeMark(n, .46, [at]).length).toBe(off < 66 ? 1 : 0);
+    }
   });
 });

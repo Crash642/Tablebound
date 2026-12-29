@@ -253,7 +253,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
 
   // ---- draw
   const covers = useSyncExternalStore(scene?.subscribe ?? noSubscribe, scene?.covers ?? noCovers);
-  const sheets = useRef<{ list: HTMLCanvasElement[]; map: Rect } | null>(null);
+  const sheets = useRef<{ list: HTMLCanvasElement[]; cols: number; map: Rect } | null>(null);
   useEffect(() => {
     const c = canvas.current;
     if (!c) return;
@@ -589,7 +589,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
       return;
     }
     const cell = CELL * view2.z * dpr;
-    sheets.current = { list, map: { x: view2.x * dpr, y: view2.y * dpr, w: cols * cell, h: rows * cell } };
+    sheets.current = { list, cols, map: { x: view2.x * dpr, y: view2.y * dpr, w: cols * cell, h: rows * cell } };
     // the public field shows the whole map as it is; a personal map is panned and zoomed, its layers keep one size
     const side = Math.min(publicMode ? cell : CELL * dpr, (publicMode ? MAX_SURFACE : PERSONAL_SURFACE) / Math.max(cols, rows));
     const w = Math.max(1, Math.round(cols * side));
@@ -606,8 +606,22 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(map, 0, 0);
     scene.lay('ground', g, s.map);
-    g.globalAlpha = scene.bare();
+    const thin = scene.thin(), bare = scene.bare(), cw = s.map.w / s.cols;
+    g.save();
+    if (thin.length) {
+      g.beginPath();
+      g.rect(0, 0, c.width, c.height);
+      for (const { x, y } of thin) g.rect(s.map.x + x * cw, s.map.y + y * cw, cw, cw);
+      g.clip('evenodd');
+    }
+    g.globalAlpha = bare;
     g.drawImage(things, 0, 0);
+    g.restore();
+    for (const { x, y, a } of thin) {
+      const l = Math.max(0, s.map.x + x * cw), t = Math.max(0, s.map.y + y * cw), w = Math.min(cw, c.width - l), h = Math.min(cw, c.height - t);
+      g.globalAlpha = bare * a;
+      if (w > 0 && h > 0) g.drawImage(things, l, t, w, h, l, t, w, h);
+    }
     g.globalAlpha = 1;
     scene.lay('air', g, s.map);
     g.drawImage(over, 0, 0);

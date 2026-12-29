@@ -276,6 +276,10 @@ export class SceneHost {
   bare(): number {
     return 1 - Math.max(0, ...this.slots.map((x) => (x.ready && !x.lost && x.layer.hush) || 0));
   }
+  /** Cells whose tokens stand in front of something that is happening now. */
+  thin(): readonly { x: number; y: number; a: number }[] {
+    return this.slots.flatMap((x) => (x.ready && !x.lost && x.layer.thin) || []);
+  }
   subscribe = (fn: () => void): (() => void) => {
     this.listeners.add(fn);
     return () => { this.listeners.delete(fn); };
