@@ -1,0 +1,175 @@
+/** B5: the holder of the pictures on the maps of «The Seventh Spoon»: a line and its picture leave together, a large picture
+ * lies over the board, a map never shows another look while its own pictures are on their way. */
+import { describe, expect, it } from 'vitest';
+import type { SceneFactory, SceneLayer, SceneState } from '../src/game/scene/api';
+import { openPlays, sceneState } from '../src/game/scene/cues';
+import { asked } from '../src/game/scene/flag';
+import { FrameLoop, SceneHost } from '../src/game/scene/host';
+import type { GameView, StageCue } from '../src/game/types';
+
+class Canvas extends EventTarget { width = 10; height = 10; getContext(kind: string) { return kind === '2d' ? { clearRect() {}, drawImage() {} } : null; } }
+function bench(factories: SceneFactory[], story = (map: string) => map === 'm') {
+  let now = 1000, next: ((t: number) => void) | null = null, n = 0;
+  const timers: { at: number; fn: () => void; id: number }[] = [], laid: string[] = [];
+  const loop = new FrameLoop({ raf: (fn) => { next = fn; return ++n; }, caf: () => { next = null; }, now: () => now,
+    later: (fn, ms) => { timers.push({ at: now + ms, fn, id: ++n }); return n; }, never: (id) => { const i = timers.findIndex((t) => t.id === id); if (i >= 0) timers.splice(i, 1); } });
+  const step = (ms = 16) => { now += ms; for (const t of timers.splice(0)) { if (t.at <= now) t.fn(); else timers.push(t); } const f = next; next = null; f?.(now); };
+  const host = new SceneHost({ audience: 'public', loop, story, canvas: () => new Canvas() as unknown as HTMLCanvasElement });
+  host.use(factories);
+  let order = '';
+  const g = { save() {}, restore() {}, drawImage: () => laid.push(order) } as unknown as CanvasRenderingContext2D;
+  host.mount(() => { laid.length = 0; for (const o of ['ground', 'air', 'over'] as const) { order = o; host.lay(o, g, { x: 0, y: 0, w: 30, h: 30 }); } });
+  const show = (v: GameView, epoch = 0) => { host.surface(v.scene!.id, { w: 30, h: 30, cell: 10, px: 1, cols: 3, rows: 3 }); host.update(v, { heroes: true, epoch }); };
+  return { host, show, step, run: (k: number, ms = 16) => { for (let i = 0; i < k; i++) step(ms); }, laid, now: () => now };
+}
+interface Log { states: SceneState[]; plays: string[]; stops: string[][]; at: number[]; on: boolean; gone: number }
+function layer(more: Partial<SceneLayer> = {}): [SceneFactory, Log] {
+  const log: Log = { states: [], plays: [], stops: [], at: [], on: false, gone: 0 };
+  return [() => { const c = new Canvas(); return Object.defineProperties({ resize() {}, state: (s: SceneState) => { log.states.push(s); }, play: (a) => { log.plays.push(`${a.play}:${a.fx}`); log.at.push(a.start); log.on = true; return true; },
+    stop: (open: string[]) => { log.stops.push(open); log.on = log.on && open.length > 0; }, frame: () => c as unknown as HTMLCanvasElement, moving: () => log.on, dispose: () => { log.gone++; } } as SceneLayer, Object.getOwnPropertyDescriptors(more)); }, log];
+}
+const cue = (fx: string, delay_ms = 0, id = 'b5.0'): StageCue => ({ id, fx, delay_ms, volume: 1 });
+const view = (o: { play?: string; key?: string | null; cues?: StageCue[]; scene?: string; map?: string; entry?: string; look?: string[]; talk?: Record<string, unknown> | null; kind?: string; pending?: unknown; combat?: unknown } = {}) => ({
+  id: 'p', scene: { id: o.scene ?? 'yard', map: o.map ?? 'm', grid: { cols: 3, rows: 3, cell_px: 48 }, explored: [], look: o.look ?? [], ambience: [] }, table: { entry: o.entry ?? 'e1' }, pending: o.pending ?? null, combat: o.combat ?? null,
+  pause: o.play ? { kind: o.kind ?? 'narrative', key: o.key === undefined ? 'l' : o.key, play: o.play, cues: o.cues ?? [cue('x')] } : null, world: { dialogue: o.talk ?? null }, heroes: [], enemies: [], npcs: [], objects: [], exits: [] }) as unknown as GameView;
+
+describe('«Next»', () => {
+  it('takes the picture of the line away with the line, before the next frame', () => {
+    const [f, log] = layer(), s = bench([f]);
+    s.show(view());
+    s.run(2);
+    s.show(view({ play: 'a' }));
+    s.run(3);
+    expect(log.plays).toEqual(['a:x']);
+    s.show(view());                                     // no frame between: the layer already knows
+    expect([log.stops.at(-1), log.on]).toEqual([[], false]);
+  });
+
+  it('pressed before the picture is ready or within its delay: nothing of the line begins any more', () => {
+    const [f, log] = layer({ ready: new Promise(() => undefined) }), s = bench([f]);
+    s.show(view());
+    s.show(view({ play: 'a' }));
+    s.run(4);
+    s.show(view({ play: 'b', cues: [cue('y')] }));
+    s.run(4);
+    expect(log.plays).toEqual([]);
+    expect(s.host.report().missed).toEqual(['x']);
+    const [q, late] = layer(), t = bench([q]);
+    t.show(view());
+    t.run(2);
+    t.show(view({ play: 'a', cues: [cue('x'), cue('y', 500, 'b5.1')] }));
+    t.run(3);
+    t.show(view());
+    t.run(60);
+    expect(late.plays).toEqual(['a:x']);
+  });
+
+  it('a page turned, a repeated packet and `again` begin nothing; the same words told anew do, and a line may have no key', () => {
+    const [f, log] = layer(), s = bench([f]);
+    s.show(view());
+    s.run(2);
+    for (let i = 0; i < 4; i++) { s.show(view({ play: 'a', key: null })); s.run(2); }
+    s.show(view({ play: 'b', key: null }));
+    s.run(2);
+    expect(log.plays).toEqual(['a:x', 'b:x']);
+    expect(log.stops.at(-1)).toEqual(['b']);
+  });
+
+  it('all the effects of one telling begin at one moment, and two ways of one line do not double it', () => {
+    const [f, log] = layer(), s = bench([f]), cues = [cue('hill.strike'), cue('sp.show', 0, 'b5.1')];
+    s.show(view());
+    s.run(2);
+    s.show(view({ play: 'a', cues, talk: { play: 'a', key: 'l', cues, options: [] } }));
+    s.run(3);
+    expect(log.plays).toEqual(['a:hill.strike', 'a:sp.show']);
+    expect(new Set(log.at).size).toBe(1);
+  });
+});
+
+describe('what the layers hear', () => {
+  const talk = (more: Record<string, unknown>) => ({ play: 't', key: 'k', cues: [], options: [], ...more });
+  it('which lines are open, whether an answer is chosen and whether the game waits for a deed', () => {
+    const state = (v: GameView) => sceneState(v, true, 'public')!;
+    expect(state(view({ play: 'a' }))).toMatchObject({ asks: false, lines: [{ play: 'a', channel: 'pause', choice: false, cues: [{ fx: 'x' }] }] });
+    expect(state(view({ talk: talk({ options: [{ id: 'a' }, { id: 'b' }] }) })).lines![0].choice).toBe(true);
+    expect(state(view({ talk: talk({ options: [{ id: 'a' }, { id: 'b', available: false }] }) })).lines![0].choice).toBe(false);
+    for (const v of [view({ pending: {} }), view({ combat: true }), view({ play: 'a', kind: 'transition' }), view({ talk: talk({ awaiting_check: {} }) })]) expect(state(v).asks).toBe(true);
+    expect(sceneState(view({ play: 'a' }), true)).not.toHaveProperty('lines');
+    expect(openPlays(view({ play: 'a', talk: talk({}) }))).toEqual(['a', 't']);
+  });
+
+  it('nothing of it on a map without pictures of its own: there everything stays as in B4', () => {
+    const [f, log] = layer(), s = bench([f]);
+    s.show(view({ map: 'other' }));
+    s.run(2);
+    s.show(view({ map: 'other', play: 'a' }));
+    s.run(2);
+    s.show(view({ map: 'other' }));
+    expect(log.stops).toEqual([]);
+    expect(log.states.every((x) => !('lines' in x))).toBe(true);
+  });
+});
+
+describe('a picture over the board', () => {
+  it('is laid after the ground and the air, and the tokens step back as much as it stands', () => {
+    let hush = 0;
+    const [a] = layer({ order: 'over', get hush() { return hush; } } as Partial<SceneLayer>), [b] = layer({ order: 'ground' }), [c] = layer(), s = bench([a, b, c]);
+    s.show(view());
+    s.run(2);
+    expect(s.laid).toEqual(['ground', 'air', 'over']);
+    expect(s.host.bare()).toBe(1);
+    hush = .7;
+    expect(s.host.bare()).toBeCloseTo(.3);
+  });
+});
+
+describe('a map with pictures of its own', () => {
+  it('keeps the board still until they are here, but never for ever', async () => {
+    let come = () => undefined as void;
+    const [f] = layer({ order: 'ground', ready: new Promise<void>((ok) => { come = ok; }) }), s = bench([f]);
+    s.show(view());
+    s.run(1);
+    expect(s.host.covers().wait).toBe(true);
+    come();
+    await Promise.resolve();
+    await Promise.resolve();
+    s.run(2);
+    expect(s.host.covers().wait).toBeFalsy();
+    const [g] = layer({ order: 'ground', ready: new Promise(() => undefined) }), t = bench([g]);
+    t.show(view());
+    t.run(1);
+    expect(t.host.covers().wait).toBe(true);
+    t.run(6, 1500);
+    expect(t.host.covers().wait).toBeFalsy();
+  });
+
+  it('left while a story is told: the old pictures are closed and nothing of them begins on the new map', () => {
+    const [f, log] = layer(), s = bench([f]);
+    s.show(view());
+    s.run(2);
+    s.show(view({ play: 'a', cues: [cue('x'), cue('y', 400, 'b5.1')] }));
+    s.run(2);
+    s.show(view({ scene: 'hill', entry: 'e2' }));
+    s.run(60);
+    expect([log.plays, log.gone]).toEqual([['a:x'], 1]);
+  });
+
+  it('a saved game opened upon a line shows its look and begins nothing', () => {
+    const [f, log] = layer(), s = bench([f]);
+    s.show(view({ play: 'a' }));
+    s.run(5);
+    expect([log.plays, log.states.length > 0]).toEqual([[], true]);
+    s.show(view({ play: 'a' }), 1);                     // the log went back: loaded once more upon the same line
+    s.run(5);
+    expect(log.plays).toEqual([]);
+  });
+});
+
+describe('the switch in the address', () => {
+  it('is read by its name and leaves the rest of the address alone', () => {
+    const at = 'http://127.0.0.1:1/game?playthrough=7&b4=1&b5=0#x';
+    expect(asked(at, 'b5')).toEqual({ on: false, rest: '/game?playthrough=7&b4=1#x' });
+    expect(asked(at).on).toBe(true);
+    expect(asked('http://127.0.0.1:1/game', 'b5').on).toBeNull();
+  });
+});
