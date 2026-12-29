@@ -17,8 +17,8 @@ export interface Drawn { threadAnchor?: readonly number[]; rimCenter?: readonly 
 export type Draw = (ctx: CanvasRenderingContext2D, frame: DrawFrame) => unknown;
 export interface Show { draw: Draw; size: number[]; anchor: number[]; ms: number; assets: string[] }
 export interface Slot extends Show { variants: Record<string, Partial<Show>> }
-export const REVISION: string | null = "D10.2.2.1";
-export const MANIFEST: string | null = "3646ae57c5d656d5a5823ec76070e5611436b318a3fec68dbcc220ad209388d3";
+export const REVISION: string | null = "D10.2.2.2";
+export const MANIFEST: string | null = "5e8490e791339036ef0350138b20f615f9e59941e2f38faf0a89e02fcc7e0eff";
 /** 2 = from D10.2 on: a pose to stand still in, the blow by the open ids, the points of the thread. */
 export const CONTRACT: 1 | 2 = 2;
 /** The foregrounds a module draws on their own when `detail` names them. */
