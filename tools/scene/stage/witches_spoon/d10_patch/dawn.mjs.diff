@@ -38,7 +38,16 @@
   if(id==='missing'){
    if(use('set')){spot(733,689,343,94);pic('plank',730,657,545);for(let x of [529,669,839]){spot(x+9,672,36,19);pic('cup',x,657,68)}}
    man('fed',t>.79?'bootFixed':'fed',824+154*(1-s(.55,.88)),527,120)
-@@ -268,7 +269,7 @@
+@@ -258,6 +259,8 @@
+  if(id==='fin8')trail=[[704,313],[748,443],[697,573],paths.fin8]
+  let rush=id==='fin7'||id==='fin10'
+  if(rush)trail=[[592,427],[651,557],[811,648],[984,554],[1118,335],[1187,-60]]
++ // B5.2: he runs past the man at the gate, not over him
++ if(id==='fin7'){trail[0]=[678,431];trail[1]=[683,604]}
+  let u=s(.01,.91),[dx,dy]=route(trail,u),rest=u>.95
+  let hold=s(1.05,1.42),release=s(1.67,1.99),lift=hold-release
+  if(id==='fin6a'){dx-=34*hold-18*release;dy-=1*hold}
+@@ -268,7 +271,7 @@
   if(id==='fin6b'){fx=582-30*enter;fy=475-231*enter;kx=fx+148-63*linked;ky=fy+41-36*linked}
   if(id==='fin6a'){fx=mix(685+42*hold-34*release,552,enter);fy=mix(725+18*release,244,enter);kx=mix(856-52*hold+18*release,651,enter);ky=mix(735,246,enter)}
   if(id==='fin1'){fx=522;fy=467;[kx,ky]=route([[947,731],[687,544],[651,246]],enter)}
@@ -47,3 +56,15 @@
   if(id==='fin4'){let hug=s(1,1.39);kx-=90*hug;ky-=12*hug}
   if(id==='fin8'){kx=582;ky=508}
   const fed=['fin3','fin7'].includes(id)||['fin1','fin2','fin6a','fin6b'].includes(id)&&i>0
+@@ -320,6 +323,10 @@
+    arm('kat',S,L,1);arm('kat',R,H,-1)
+   }
+  }
++ // B5.2: nobody has opened the gate yet: the dog comes out from under the two leaves and is seen from their foot on, not over the wood
++ const under=gate<.05&&dx<712&&dy<485&&!down
++ if(under){c.save();c.beginPath();c.rect(0,438,1568,682);c.clip()}
+  if(!rush||u<1||down)man('ser',down?'curled':rest?'sit':'ser',dx,dy,down?79:rest?64:76,rest?-.06:-.26,14*u,id==='fin6a'?22*lift:0)
++ if(under)c.restore()
+  return done()
+ }
+\ No newline at end of file

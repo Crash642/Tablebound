@@ -259,6 +259,8 @@ export function draw(c,F){
  if(id==='fin8')trail=[[704,313],[748,443],[697,573],paths.fin8]
  let rush=id==='fin7'||id==='fin10'
  if(rush)trail=[[592,427],[651,557],[811,648],[984,554],[1118,335],[1187,-60]]
+ // B5.2: he runs past the man at the gate, not over him
+ if(id==='fin7'){trail[0]=[678,431];trail[1]=[683,604]}
  let u=s(.01,.91),[dx,dy]=route(trail,u),rest=u>.95
  let hold=s(1.05,1.42),release=s(1.67,1.99),lift=hold-release
  if(id==='fin6a'){dx-=34*hold-18*release;dy-=1*hold}
@@ -321,6 +323,10 @@ export function draw(c,F){
    arm('kat',S,L,1);arm('kat',R,H,-1)
   }
  }
+ // B5.2: nobody has opened the gate yet: the dog comes out from under the two leaves and is seen from their foot on, not over the wood
+ const under=gate<.05&&dx<712&&dy<485&&!down
+ if(under){c.save();c.beginPath();c.rect(0,438,1568,682);c.clip()}
  if(!rush||u<1||down)man('ser',down?'curled':rest?'sit':'ser',dx,dy,down?79:rest?64:76,rest?-.06:-.26,14*u,id==='fin6a'?22*lift:0)
+ if(under)c.restore()
  return done()
 }
