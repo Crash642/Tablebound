@@ -76,7 +76,7 @@ describe('a show of the hand-over', () => {
 
 describe('Fedor with the sabre', () => {
   it('before D10.2 his show is held at its moment, from D10.2 on he has a pose to stand in', () => {
-    expect([0, 1000, 2200, 3310, 4200].map((ms) => stance(ms, 1))).toEqual([0, 1000, 2200, 3310, 4200].map((age) => ({ age })));
+    expect([0, 1000, 2200, 3310, 4200].map((ms) => stance(ms, 1))).toEqual([0, 1000, 2200, 3310, 4200].map((age) => ({ age, at: [626, 728] })));
     expect(stance(2199, 2)).toEqual({ age: 2199 });
     expect(stance(2200, 2)).toEqual({ variant: 'halt', age: 0, still: true });
     expect(stance(2201, 2)).toEqual({ age: 2201 });

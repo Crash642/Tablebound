@@ -13,9 +13,10 @@ import { partTime, quietGesture, wasThere, type Drawn, type Moment, type Painter
 export type Room = 'house' | 'below' | 'slope' | 'court' | 'dawn';
 /** Fedor stands with the sabre, seconds of his show; it is over when he holds it out. */
 const STAND = 2.2, HELD = 4.2;
-/** How his show is asked for at `ms`. Standing he has a pose of his own from the second round on; before it his show was held there. */
-export const stance = (ms: number, contract: number = CONTRACT): { variant?: string; age: number; still?: boolean } =>
-  contract < 2 ? { age: ms } : ms === STAND * 1000 ? { variant: 'halt', age: 0, still: true } : ms >= HELD * 1000 ? { age: ms, still: true } : { age: ms };
+/** How his show is asked for at `ms`. Standing he has a pose of his own from the second round on; before it his show was held there,
+ * and it stands a little aside: in D10.1 the blade he holds out lies under the line of the grid to the last hair and cannot be seen. */
+export const stance = (ms: number, contract: number = CONTRACT): { variant?: string; age: number; still?: boolean; at?: [number, number] } =>
+  contract < 2 ? { age: ms, at: [626, 728] } : ms === STAND * 1000 ? { variant: 'halt', age: 0, still: true } : ms >= HELD * 1000 ? { age: ms, still: true } : { age: ms };
 const REST: Record<Room, string> = { house: 'HA01', below: 'BE01', slope: 'SL01', court: 'CO01', dawn: 'fin1' };
 /** The shows that are cards of these rooms. */
 const CARD = /^([A-Z]{2}\d\d\/|fin|missing)/;
