@@ -283,8 +283,8 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     g.translate(view2.x, view2.y);
     g.scale(view2.z, view2.z);
     // background
-    if (covers.map) {
-      g.fillStyle = COLORS.bg;               // a layer paints the map itself
+    if (covers.map || covers.wait) {
+      g.fillStyle = COLORS.bg;               // a layer paints the map itself, or is about to
       g.fillRect(0, 0, cols * CELL, rows * CELL);
     } else if (img && grid.cell_px > 0) {
       const s = CELL / grid.cell_px;
@@ -342,7 +342,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     }
     // objects: the game's own pictograms by kind and state (chest ≠ crate, an open door looks open)
     for (const o of view.objects) {
-      if (o.x == null || o.y == null) continue;
+      if (o.x == null || o.y == null || covers.wait || covers.things?.includes(o.id)) continue;
       const cx = o.x * CELL + CELL / 2, cy = o.y * CELL + CELL / 2;
       const { icon, tint } = objectIcon(o);
       g.globalAlpha = o.hidden ? 0.45 : o.looted ? 0.7 : 1;
@@ -360,7 +360,7 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     }
     // characters (D2: physical heroes are on the table, the shared field does not draw them again).
     // Shape by side (hero circle, enemy shield, NPC rounded square), a colour per hero, a class / family glyph inside.
-    const chars = [...view.npcs, ...view.enemies, ...(hideHeroes ? [] : view.heroes)].filter((ch) => ch.pos.scene === view.scene?.id && !covers.figures.includes(ch.id));
+    const chars = [...(covers.wait ? [] : [...view.npcs, ...view.enemies]), ...(hideHeroes ? [] : view.heroes)].filter((ch) => ch.pos.scene === view.scene?.id && !covers.figures.includes(ch.id));
     const tokenPath = (side: string, cx: number, cy: number, r: number) => {
       g.beginPath();
       if (side === 'enemy') {
@@ -595,9 +595,12 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(map, 0, 0);
     scene.lay('ground', g, s.map);
+    g.globalAlpha = scene.bare();
     g.drawImage(things, 0, 0);
+    g.globalAlpha = 1;
     scene.lay('air', g, s.map);
     g.drawImage(over, 0, 0);
+    scene.lay('over', g, s.map);            // a story over the whole field; the page keeps its own things above it
     onDrawnRef.current?.(c);
   }), [scene]);
 

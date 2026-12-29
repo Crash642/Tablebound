@@ -34,6 +34,9 @@ export interface SceneInit {
   /** «make me anew»: a graphics context inside the layer was lost and has come back. The board itself watches only the
    * canvas it is given by `frame` */
   renew(): void;
+  /** B5: an action of this telling is still to come (the dice fly, a delay runs). A picture that finds its line open and
+   * nothing coming was opened by a load: it stands in its last pose and tells nothing again */
+  coming?(play: string): boolean;
 }
 
 /** A figure, an object or an exit this screen shows. A figure the players do not see is in no list, for the Game Master too. */
@@ -55,6 +58,17 @@ export interface SceneState {
   enemies: readonly SceneFigure[];
   objects: readonly SceneThing[];
   exits: readonly SceneExit[];
+  /** B5, only where stories are told over the board: the lines this screen shows now with the actions bound to them */
+  lines?: readonly SceneLine[];
+  /** B5: the game waits for a deed of the players (a fight, a roll, a vote, a decision): the board has to be free */
+  asks?: boolean;
+}
+export interface SceneLine {
+  play: string;
+  channel: SceneAction['channel'];
+  /** the players have to choose between answers here, not only to read on */
+  choice: boolean;
+  cues: readonly { id: string; fx: string; params: Readonly<Record<string, unknown>> }[];
 }
 
 /** One thing that has just happened. It is told once, when its delay is over, and never again after a load. */
@@ -85,14 +99,17 @@ export interface SceneLayer {
    * `covers` do not count, and new actions wait for it (15 s at most). A failure takes this layer away alone.
    * None = the layer can draw at once */
   readonly ready?: Promise<unknown>;
-  /** `ground` lies on the map under the figures, `air` (the default) over them; both under the fog, the grid and the marks */
-  readonly order?: 'ground' | 'air';
+  /** `ground` lies on the map under the figures, `air` (the default) over them; both under the fog, the grid and the marks.
+   * `over` (B5) lies over all of the board, under everything the page puts there: subtitles, questions, dice, buttons */
+  readonly order?: 'ground' | 'air' | 'over';
   readonly blend?: 'source-over' | 'screen' | 'multiply' | 'lighter';
   /** frames a second this layer needs at most; none = as many as the screen shows */
   readonly fps?: number;
-  /** what the layer draws itself now, so that the board does not draw it too: the map's picture, figures by their ids.
+  /** what the layer draws itself now, so that the board does not draw it too: the map's picture, figures and things by their ids.
    * Read after `state` and after `redraw`. Gone with the layer: a broken one gives the board's own figures back. */
-  readonly covers?: { map?: boolean; figures?: readonly string[] };
+  readonly covers?: { map?: boolean; figures?: readonly string[]; things?: readonly string[] };
+  /** 0…1, B5: how far the tokens of the board step back under the large picture of this layer. Read with every frame */
+  readonly hush?: number;
   resize(s: Surface): void;
   /** the look; the first one comes before any frame. Starts nothing. A look that came with an action is told together with
    * it: until then (the layers load, the dice fly, the delay runs) the layer keeps the one from before */
@@ -100,6 +117,8 @@ export interface SceneLayer {
   /** true = the effect is known and has begun. `before`: the look this screen had before the telling, for whom the new one
    * has no more (Katrusya has left the data in the very line in which she flies away). null = there was none on this map */
   play(a: SceneAction, before: SceneState | null): boolean;
+  /** B5: only these tellings are still on the screen: whatever belonged to another one is over with the very next frame */
+  stop?(open: readonly string[]): void;
   /** draw and give the canvas (any size: it is laid over the whole map), or null = nothing to show now */
   frame(t: FrameTime): HTMLCanvasElement | OffscreenCanvas | null;
   /** whether the next frame will differ by itself (a flow, an action still going) */

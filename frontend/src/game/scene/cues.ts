@@ -7,7 +7,7 @@
  * screen when it opened, or when a saved game was loaded, is remembered without a start: the look shows what came of it.
  */
 import type { CharView, GameView, SpokenLine } from '../types';
-import type { SceneAction, SceneFigure, SceneInit, SceneState } from './api';
+import type { SceneAction, SceneFigure, SceneInit, SceneLine, SceneState } from './api';
 
 export type Audience = SceneInit['audience'];
 /** An action before its hour: `delay` ms from now, `start` is set by the one who holds the clock. */
@@ -45,8 +45,25 @@ function closed(view: GameView, x?: number, y?: number): boolean {
   return x != null && y != null && !!e?.length && e[y]?.[x] !== '1';
 }
 
-/** `heroes`: the board draws them itself (no real figures on the table). */
-export function sceneState(view: GameView, heroes: boolean): SceneState | null {
+/** The tellings this screen shows now. */
+export function openPlays(view: GameView): string[] {
+  return [view.pause?.play, view.world?.dialogue?.play].filter((p): p is string => !!p);
+}
+
+/** B5: the open lines with what is bound to them, and whether the game waits for a deed. Nothing the screen does not show. */
+function told(view: GameView, audience: Audience): Pick<SceneState, 'lines' | 'asks'> {
+  const talk = view.world?.dialogue, lines: SceneLine[] = [];
+  const add = (channel: SceneLine['channel'], line: (SpokenLine & { again?: boolean }) | null | undefined, choice: boolean) => {
+    if (!line?.play || line.again || lines.some((l) => l.play === line.play)) return;
+    lines.push({ play: line.play, channel, choice, cues: (line.cues ?? []).filter((c) => c.fx && (audience === 'gm' || !closed(view, c.x, c.y))).map((c) => ({ id: c.id, fx: c.fx!, params: c.params ?? {} })) });
+  };
+  add('pause', view.pause, false);
+  add('dialogue', talk, (talk?.options ?? []).filter((x) => x.available !== false && !x.done).length > 1);
+  return { lines, asks: view.combat || !!view.pending || !!talk?.awaiting_check || (!!view.pause && view.pause.kind !== 'narrative') };
+}
+
+/** `heroes`: the board draws them itself (no real figures on the table). `story`: the open lines too (B5). */
+export function sceneState(view: GameView, heroes: boolean, story?: Audience): SceneState | null {
   const s = view.scene;
   if (!s?.grid) return null;
   const here = (list: CharView[]): SceneFigure[] => list.filter((c) => !c.hidden && c.pos.scene === s.id && c.pos.x != null && c.pos.y != null)
@@ -58,5 +75,6 @@ export function sceneState(view: GameView, heroes: boolean): SceneState | null {
     heroes: heroes ? here(view.heroes) : [], npcs: here(view.npcs), enemies: here(view.enemies),
     objects: view.objects.filter((o) => !o.hidden && !o.removed && o.x != null && o.y != null).map((o) => ({ id: o.id, ref: o.ref, x: o.x!, y: o.y!, state: o.state })),
     exits: (view.exits ?? []).filter((e) => e.x != null && e.y != null).map((e) => ({ point: e.point, x: e.x!, y: e.y!, open: e.condition_met })),
+    ...(story ? told(view, story) : {}),
   };
 }
