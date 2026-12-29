@@ -1,0 +1,263 @@
+{
+ "o:sp.dlg.g.yav#start/hey#6": {
+  "fx": "hill.call",
+  "params": {}
+ },
+ "t:hill/t2#0": {
+  "fx": "hill.strike",
+  "params": {
+   "n": 1
+  }
+ },
+ "t:hill/t3#0": {
+  "fx": "hill.strike",
+  "params": {
+   "n": 2
+  }
+ },
+ "t:hill/t4#0": {
+  "fx": "hill.strike",
+  "params": {
+   "n": 3
+  }
+ },
+ "t:hill/t5#0": {
+  "fx": "hill.strike",
+  "params": {
+   "n": 4
+  }
+ },
+ "t:hill/t6#0": {
+  "fx": "hill.strike",
+  "params": {
+   "n": 5
+  }
+ },
+ "t:hill/t7#0": {
+  "fx": "hill.strike",
+  "params": {
+   "n": 6
+  }
+ },
+ "t:hill/done7#0": {
+  "fx": "hill.strike",
+  "params": {
+   "n": 7
+  }
+ },
+ "t:hill/brokea#0": {
+  "fx": "hill.strike",
+  "params": {
+   "n": 7
+  }
+ },
+ "t:hill/brokeb#0": {
+  "fx": "hill.strike",
+  "params": {
+   "n": 7
+  }
+ },
+ "t:hill/gold#0": {
+  "fx": "hill.thread",
+  "params": {}
+ },
+ "o:sp.dlg.g.pot#on/wash#0": {
+  "fx": "hill.wash",
+  "params": {}
+ },
+ "t:hill/pulled1#0": {
+  "fx": "hill.jerk",
+  "params": {}
+ },
+ "o:sp.dlg.g.pot#on/early#0": {
+  "fx": "hill.knock",
+  "params": {
+   "left": 0,
+   "right": 0
+  }
+ },
+ "o:sp.dlg.g.pot#on/knock#0": {
+  "fx": "hill.knock",
+  "params": {
+   "left": 1,
+   "right": 2
+  }
+ },
+ "t:hill/brokea#3": {
+  "fx": "hill.fall",
+  "params": {}
+ },
+ "t:hill/brokeb#3": {
+  "fx": "hill.fall",
+  "params": {}
+ },
+ "t:hill/done7#3": {
+  "fx": "hill.leave",
+  "params": {
+   "who": "all"
+  }
+ },
+ "t:hill/end2#2": {
+  "fx": "hill.leave",
+  "params": {
+   "who": "kat"
+  }
+ },
+ "o:sp.dlg.g.guard#dare/strike#0": {
+  "fx": "enemy.bear",
+  "params": {}
+ },
+ "o:sp.dlg.g.guard#start/bluff1!#1": {
+  "fx": "enemy.bear",
+  "params": {}
+ },
+ "o:sp.dlg.g.guard#start/bluff2!#1": {
+  "fx": "enemy.bear",
+  "params": {}
+ },
+ "o:sp.dlg.g.guard#start/bluff3!#1": {
+  "fx": "enemy.bear",
+  "params": {}
+ },
+ "o:sp.dlg.g.guard#start/bluff4!#1": {
+  "fx": "enemy.bear",
+  "params": {}
+ },
+ "o:sp.dlg.g.guard#start/bluff2#2": {
+  "fx": "enemy.bear",
+  "params": {}
+ },
+ "o:sp.dlg.g.guard#start/bluff4#2": {
+  "fx": "enemy.bear",
+  "params": {}
+ },
+ "o:sp.dlg.g.guard#start/oint_potb#2": {
+  "fx": "enemy.bear",
+  "params": {}
+ },
+ "o:sp.dlg.g.guard#start/oint_ragb#2": {
+  "fx": "enemy.bear",
+  "params": {}
+ },
+ "q:sp.q.black1#0": {
+  "fx": "enemy.gone",
+  "params": {}
+ },
+ "q:sp.q.black2#0": {
+  "fx": "enemy.gone",
+  "params": {}
+ },
+ "o:sp.dlg.m.lever#start/hook#0": {
+  "fx": "mill.water",
+  "params": {}
+ },
+ "o:sp.dlg.c8.gate#work/calm#0": {
+  "fx": "mill.trunk",
+  "params": {}
+ },
+ "o:sp.dlg.c8.gate#work/force#0": {
+  "fx": "mill.trunk",
+  "params": {}
+ },
+ "t:mill/spin#0": {
+  "fx": "mill.start",
+  "params": {}
+ },
+ "t:mill/jam#0": {
+  "fx": "mill.jam",
+  "params": {}
+ },
+ "t:mill/pay#4": {
+  "fx": "mill.loop",
+  "params": {}
+ },
+ "t:mill/pay#5": {
+  "fx": "mill.clear",
+  "params": {}
+ },
+ "o:sp.dlg.m.mom#start/push#0": {
+  "fx": "enemy.wolf",
+  "params": {}
+ },
+ "q:sp.q.wolf#0": {
+  "fx": "mill.wolfdown",
+  "params": {}
+ },
+ "q:sp.q.wolf#3": {
+  "fx": "mill.lid",
+  "params": {}
+ },
+ "o:sp.dlg.c8.knot#open/good#0": {
+  "fx": "mill.loop",
+  "params": {}
+ },
+ "o:sp.dlg.c8.knot#open/good#4": {
+  "fx": "mill.ease",
+  "params": {}
+ },
+ "o:sp.dlg.c8.knot#open/ill#0": {
+  "fx": "mill.undone",
+  "params": {}
+ },
+ "o:sp.dlg.c8.knot#open/ill#2": {
+  "fx": "mill.gone",
+  "params": {}
+ },
+ "t:mill/e7#3": {
+  "fx": "mill.serve",
+  "params": {}
+ },
+ "t:mill/e8#9": {
+  "fx": "mill.serve",
+  "params": {}
+ },
+ "t:mill/e9#11": {
+  "fx": "mill.serve",
+  "params": {}
+ },
+ "d:sp.dlg.c8.knot#try_0": {
+  "fx": "mill.test",
+  "params": {
+   "thread": "loop",
+   "near": false
+  }
+ },
+ "d:sp.dlg.c8.knot#ta_0": {
+  "fx": "mill.test",
+  "params": {
+   "thread": "loop",
+   "near": true
+  }
+ },
+ "d:sp.dlg.c8.knot#tb_0": {
+  "fx": "mill.test",
+  "params": {
+   "thread": "strand",
+   "near": true
+  }
+ },
+ "d:sp.dlg.g.pot#look1_0": {
+  "fx": "hill.look",
+  "params": {
+   "n": 1
+  }
+ },
+ "d:sp.dlg.g.pot#look2_0": {
+  "fx": "hill.look",
+  "params": {
+   "n": 2
+  }
+ },
+ "d:sp.dlg.g.pot#look3_0": {
+  "fx": "hill.look",
+  "params": {
+   "n": 3
+  }
+ },
+ "d:sp.dlg.g.pot#look4_0": {
+  "fx": "hill.look",
+  "params": {
+   "n": 4
+  }
+ }
+}
