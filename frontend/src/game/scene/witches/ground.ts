@@ -1,0 +1,127 @@
+/** B5: the map of a scene with everything that lives on it, straight from above, in its own cells, under the grid and the fog. */
+import type { SceneInit, SceneLayer, SceneState, Surface } from '../api';
+import { openBank, type Bank } from './bank';
+import { create } from './engine/six';
+import { ageOf, gestureOf, isOver, type Gesture } from './gesture';
+import type { Link } from './link';
+import { Look } from './look';
+import { mapOf, type StoryMap } from './maps';
+import { fairPainter } from './paint/fair';
+import { fieldPainter } from './paint/field';
+import { grovePainter } from './paint/grove';
+import { drawKeysSmall } from './paint/keys';
+import { H, partTime, W, type Drawn, type Moment, type Painter } from './paint/painter';
+import { roomsPainter } from './paint/rooms';
+import { partOf } from './shows';
+
+/** Gestures without a picture of their own: the open look alone shows what came of them. */
+const SILENT = new Set(['enemy.gone', 'mill.clear', 'mill.ease', 'mill.gone']);
+const IDLE_FPS = 30, RISE_MS = 320;
+export const canvas = (w = W, h = H): [HTMLCanvasElement, CanvasRenderingContext2D] => {
+  const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  return [c, c.getContext('2d')!];
+};
+
+/** Which bank a map is drawn from. */
+export const bankOf = (map: StoryMap): ['fair' | 'rooms' | 'field' | 'grove', string] =>
+  map === 'fair' ? ['fair', 'fair/fair'] : map === 'wood' ? ['grove', 'grove/wood'] : map === 'hill' || map === 'mill' ? ['field', `field/${map}`] : ['rooms', `rooms/${map}`];
+
+function painterOf(map: StoryMap, c: HTMLCanvasElement, bank: Bank, still: boolean): Painter {
+  if (map === 'fair') return fairPainter(c, bank, still);
+  if (map === 'wood') return grovePainter(c, bank, still);
+  if (map === 'hill' || map === 'mill') return fieldPainter(map, c, bank, still);
+  return roomsPainter(map, c, bank, still);
+}
+
+export function groundLayer(init: SceneInit, link: Link): SceneLayer | null {
+  const map = mapOf(init.map);
+  if (!map) return null;
+  const [raster, g] = canvas(), still = init.still, field = map === 'hill' || map === 'mill';
+  const banks: Bank[] = [];
+  let painter: Painter | null = null, six: { render(q: Parameters<ReturnType<typeof create>['render']>[0]): unknown; sheet: HTMLCanvasElement } | null = null;
+  let look: Look | null = null, going: Gesture[] = [], closed = false, drawn: Drawn = { figures: [], things: [] }, clock = 0, pristine = false, born = 0;
+  const played = new Set<string>();
+
+  const start = async () => {
+    const [engine, use] = bankOf(map);
+    const [bank, small] = await Promise.all([openBank(engine, use), field ? openBank('six', `six/${map}`) : null]);
+    banks.push(bank, ...(small ? [small] : []));
+    if (closed) { for (const b of banks.splice(0)) b.close(); return; }
+    painter = painterOf(map, raster, bank, still);
+    if (small) {
+      const [sheet] = canvas();
+      six = { sheet, render: create(sheet, small.images).render };
+    }
+    paint(clock);
+  };
+
+  function paint(now: number): void {
+    if (!painter || !look) return;
+    clock = now;
+    going = going.filter((x) => !isOver(x, now));
+    const m: Moment = { look, now, T: still ? 0 : now / 1000, going, quiet: link.over, still, coming: init.coming };
+    drawn = painter.draw(m);
+    for (const x of going) {
+      if (x.part?.show.mode === 'board' && x.part.id.startsWith('six/') && six) {
+        const { show } = x.part, t = partTime(x, now);
+        six.render({ scene: map!, effect: x.part.id.slice(4), time: m.T, progress: t / show.d, active: true, span: show.d, settings: { fx: true, lens: false }, visible: [...look.ids()] });
+        g.drawImage(six.sheet, 0, 0);
+      }
+      if (x.fx === 'mill.serve' && !link.over) {
+        const l = look, at = (k: unknown): [number, number][] => { const n = typeof k === 'string' ? l.get(k) : undefined; return n ? [[(n.x + .5) * 56, (n.y + .5) * 56]] : []; };
+        const { from, via, to, phase } = x.params;
+        if (phase === 'given' || phase === 'passed') drawKeysSmall(g, banks[0].images, ageOf(x, now), x.d, [...at(from), ...at(via), ...at(to)]);
+      }
+    }
+    // the map comes up out of the dark, not with a jump
+    if (!born) born = now;
+    const dim = still || !now ? 0 : 1 - Math.min(1, (now - born) / RISE_MS);
+    if (dim > 0) {
+      g.fillStyle = `rgba(11,15,18,${dim})`;
+      g.fillRect(0, 0, W, H);
+    }
+    pristine = true;
+  }
+
+  return {
+    order: 'ground',
+    ready: start(),
+    get fps() { return clock - born < RISE_MS || going.some((x) => !x.stays || ageOf(x, clock) < x.d) ? undefined : IDLE_FPS; },
+    get covers() { return { map: pristine, figures: pristine ? drawn.figures : [], things: pristine ? drawn.things : [] }; },
+    resize(_: Surface) { /* the raster is laid over the whole map: its size on the screen does not matter */ },
+    state(s: SceneState) {
+      const next = new Look(s), was = look;
+      look = next;
+      if (was && painter && !still) going.push(...(painter.change?.(was, next, clock) ?? []));
+      if (painter) paint(clock);
+    },
+    play(a, before) {
+      const id = `${a.play}/${a.id}`, part = partOf(a);
+      if (still || played.has(id)) return false;
+      if (!part && !SILENT.has(a.fx) && !(field && /^(hill|mill|enemy)\./.test(a.fx))) return false;
+      if (part && part.show.map !== map) return false;
+      played.add(id);
+      if (SILENT.has(a.fx)) return true;
+      const x = gestureOf(a, part, before, link.over);
+      if (x.d > 0) going.push(x);
+      return true;
+    },
+    stop(open) {
+      // gestures of the map itself (a step, a pit) belong to no line; one that has begun is never heard after its line
+      going = going.filter((x) => !x.play || open.includes(x.play));
+    },
+    frame({ now }) {
+      if (!painter || !look) return null;
+      if (!link.solid || !pristine) paint(now); else clock = now;
+      return raster;
+    },
+    moving: () => !still && !!painter,
+    dispose() {
+      closed = true;
+      painter?.dispose?.();
+      painter = six = null;
+      for (const b of banks.splice(0)) b.close();
+      raster.width = raster.height = 0;
+    },
+  };
+}

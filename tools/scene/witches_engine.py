@@ -1,0 +1,292 @@
+"""B5: the drawing code of the accepted pictures of «The Seventh Spoon», cut out of the review pages for the game.
+
+    python tools/scene/witches_engine.py <folder with the frozen sources>
+
+The sources are not in the repository (they are hundreds of megabytes of review pages); `sources.json` beside the modules
+names every file this was made of. The corrections («Исправлено») are already in `fixed.js`, once: nothing is patched here
+except what turns a review page into a layer of the board. Every replacement must meet its text exactly as often as said.
+
+What goes away: the words of the script, the rehearsal routes, the dice, the shelves of the review page, the party that
+stood in for the heroes. What is added: a sheet of its own for the pictures over the board (`sheet`), and the word of the
+board about who stands on the map now (`who`, `now`).
+"""
+import hashlib, json, re, subprocess, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / 'frontend/src/game/scene/witches/engine'
+DEC = json.JSONDecoder()
+
+
+def js(x):
+    return json.dumps(x, ensure_ascii=False, separators=(',', ':'))
+
+
+class Text:
+    def __init__(self, name, s):
+        self.name, self.s = name, s
+
+    def sub(self, old, new, n=1):
+        had = self.s.count(old)
+        if had != n:
+            raise SystemExit(f'{self.name}: «{old[:90]}» is met {had} times, {n} expected')
+        self.s = self.s.replace(old, new)
+        return self
+
+    def cut(self, a, b, new=''):
+        """Everything from the first `a` up to the next `b` (which stays)."""
+        i = self.s.index(a)
+        j = self.s.index(b, i + len(a))
+        self.s = self.s[:i] + new + self.s[j:]
+        return self
+
+    def table(self, name, fn):
+        """A JSON table `name=...` goes through `fn`."""
+        i = self.s.index(name + '=') + len(name) + 1
+        v, j = DEC.raw_decode(self.s, i)
+        self.s = self.s[:i] + js(fn(v)) + self.s[j:]
+        return self
+
+
+def block(lines, a, b):
+    return '\n'.join(lines[a - 1:b])
+
+
+def find(lines, start, begin=0):
+    return next(i + 1 for i in range(begin, len(lines)) if lines[i].startswith(start))
+
+
+def build(src: Path):
+    eng = src / 'engine'
+    L = (eng / 'fixed.js').read_text('utf8').split('\n')
+    at = {k: find(L, k) for k in ('function program8', 'function fieldRenderer8', 'function courtRenderer8', 'function rooms9', 'function grove9', 'function fair9', 'const options9', 'function publicPose', 'const shots=', 'const smooth=', 'const ramp=')}
+    out = {}
+
+    # ---------------------------------------------------------------- the hill and the mill
+    t = Text('field', block(L, at['function program8'], at['function courtRenderer8'] - 1))
+    t.table('const MAPS', lambda m: {k: {'grid': v['grid'], 'points': v['points'], 'placements': [{'id': x['id'], 'xy': x['xy']} for x in v['placements']]} for k, v in m.items()})
+    t.table(', CASES', lambda m: {'M10': {'art': {'flow': 'race'}}, 'M11': {'art': {'flow': 'bypass'}}, 'M12': {'art': {'flow': 'bypass'}}})
+    i = t.s.index('ROUTES=')
+    _, j = DEC.raw_decode(t.s, i + 7)
+    t.s = t.s[:i] + 'ROUTES=0' + t.s[j:]
+    t.cut('function choose()', 'function draw(dt)').sub('pose=q.pose||choose()', 'pose=q.pose')
+    t.sub('$=id=>document.getElementById(id)', '$=()=>({checked:false,value:0})').sub("c=board.getContext('2d',{alpha:false})", "c=board.getContext('2d')")
+    t.s = re.sub(r'^.*\b(?:party8|isolate)\(.*$\n', '', t.s, flags=re.M)
+    # one renderer, two sheets: the board under the grid, or only the picture over it
+    t.sub(" c.setTransform(rot?-1:1,0,0,rot?-1:1,rot?W:0,rot?H:0);c.lineJoin='round';c.lineCap='round'\n if(scene=='hill')summit()",
+          " if(q.sheet==='over'){c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.clearRect(0,0,W,H);c.lineJoin='round';c.lineCap='round';fx=true;story(act);return}\n"
+          " c.setTransform(rot?-1:1,0,0,rot?-1:1,rot?W:0,rot?H:0);c.lineJoin='round';c.lineCap='round'\n if(scene=='hill')summit()")
+    t.sub(' story(act)\n p=original', ' if(!q.quiet)story(act)\n p=original')
+    # an early knock is answered by nobody: only the two blows of the players are seen
+    t.sub("if(knock)for(let [start,x,force] of [[.12,784,1],[.23,784,1],[.43,366,.54],[.64,1202,1],[.75,1202,1]]){", "if(knock)for(let [start,x,force] of [[.12,784,1],[.23,784,1],[.43,366,.54],[.64,1202,1],[.75,1202,1]].filter(k=>!q.mute||k[1]===784)){")
+    # the bank says which picture is asked for: one that is not there is named instead of an error of nothing
+    t.sub("for(let [k,im] of Object.entries(bank))images.set(k,{im})", "images={get:k=>{const im=bank[k];if(!im)throw Error('Missing layer '+k);return {im}}}")
+    t.s += "\nexport { fieldRenderer8 };\n"
+    out['field.js'] = t.s
+
+    # ---------------------------------------------------------------- the house, the cellar, the slope, the court, the dawn
+    t = Text('rooms', block(L, at['function rooms9'], at['function grove9'] - 1))
+    t.table('const MAP', lambda m: {k: {'unit': v['unit'], 'rows': v['rows'], 'spots': v['spots'], 'points': v['points']} for k, v in m.items()})
+    t.table('BOOK', lambda m: {k: [v[0]] for k, v in m.items()})
+    t.table('PEOPLE', lambda m: {})
+    t.table('HERO', lambda m: {k: 1 for k in m})
+    t.table('DAWN', lambda m: {k: len(v) for k, v in m.items()})
+    t.s = t.s.replace('DAWN[id].length', 'DAWN[id]')
+    t.sub("pieces=['Засов','Ставня','Пёс','Свеча']", 'pieces=[]')
+    t.sub("c=board.getContext('2d',{alpha:false})", "c=board.getContext('2d')")
+    t.sub('Object.assign(images,bank);tabletop()', 'Object.setPrototypeOf(images,bank);tabletop()')
+    # a figure stands on the board only when the board says it is there
+    t.sub("function actor(name,k,x,y,size,ang=0,gait=0,breath=1,look=1){\n", "function actor(name,k,x,y,size,ang=0,gait=0,breath=1,look=1){\n if(onMap&&o.who&&!o.who(name))return\n")
+    t.sub("onMap=true;floorLight()", "if(o.sheet==='over'){c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.clearRect(0,0,W,H);\n"
+          "  if(scene==='slope'){onMap=true;c.save();c.beginPath();c.rect(0,0,0,0);c.clip();watchmen();c.restore();onMap=false}\n"
+          "  if(active||o.rest){stories[scene]()}else if(scene==='dawn'&&spoilers)lastPlate();return}\n onMap=true;floorLight()")
+    t.sub("if(large()&&(active||inspection()))stories[scene]()\n else if(scene==\"dawn\"&&large()&&spoilers&&mode===2)lastPlate()", "")
+    # `now`: the open facts of the map; `go`: a gesture runs. A gesture animates only what it is about (`busy` names its
+    # card), everything else on the map stays what the facts say
+    t.sub("function large(){", "const busy=(...k)=>!!o.go&&k.includes(no())\nfunction large(){")
+    # the house
+    t.sub("let n=no(),late=n>=10||is(9,2)&&p>.48,gone=n===12||n===11&&p>=.63", "const N=o.now;let n=N&&!o.go?1:no(),late=n>=10||is(9,2)&&p>.48,gone=n===12||n===11&&p>=.63")
+    t.sub(" let heat=(n==11?1-.54*win(.085,.812,.147):1)-.22*after", " if(N&&!busy(9,11)){late=N.night;gone=!N.kat;sett=N.asleep?1:0;after=N.away?1:0}\n let heat=(n==11?1-.54*win(.085,.812,.147):1)-.22*after")
+    t.sub(" let dark=n>=10?1:n==9&&v==2?s(.36,.88):0\n", " let dark=N&&!busy(9)?(N.night?1:0):n>=10?1:n==9&&v==2?s(.36,.88):0\n")
+    t.sub("let shift=n==9? (v==0?s(0,.15):1):n>9?1:0", "let shift=N&&!busy(9)?(N.bench?1:0):n==9? (v==0?s(0,.15):1):n>9?1:0")
+    t.sub("let draft=n>=12?1:n===11?s(.04,.18):0", "let draft=N&&!busy(11)?(N.away?1:0):n>=12?1:n===11?s(.04,.18):0")
+    t.sub(" let [cx,cy]=spot('cellar');if(reveal>.65)pin('cellar')", " if(N&&!(busy(8,12)&&v)){reveal=N.cellar||N.hatch?1:0;opened=N.hatch?1:0}\n let [cx,cy]=spot('cellar');if(reveal>.65)pin('cellar')")
+    t.sub("let seat=n>3||is(3)&&p>.26", "let seat=N&&!busy(3)?!!N.boot:n>3||is(3)&&p>.26")
+    t.sub("let u=n==4?(v==0?s(.08,.84):v==1?1-s(.08,.84):v==2?1:0):0", "let u=N&&!(busy(4)&&v<2)?(N.kat==='kat2'?1:0):n==4?(v==0?s(.08,.84):v==1?1-s(.08,.84):v==2?1:0):0")
+    t.sub("u>0&&u<1?'kat':'sew'", "u>0&&u<1||N&&N.bench?'kat':'sew'")
+    t.sub("let prior=c.globalAlpha,portrait=active&&large()?", "let prior=c.globalAlpha,portrait=0&&active&&large()?")
+    t.sub("let cover=!large()?0:", "let cover=1?0:")
+    t.sub("if(n==2&&active&&large())c.globalAlpha*=1-win(0,v?.49:1)", "")
+    # the watch: the cells they really stand on, the step they have really made
+    t.sub("let n=no(),both=is(4,5),travelling=n==4&&v!=2,ring=n==7", "const N=o.now;let n=N&&!o.go?0:no(),both=is(4,5),travelling=n==4&&v!=2,ring=n==7")
+    t.sub("let i=1,j=1\n if(n==2)", "let i=1,j=1\n if(N){i=N.p;j=N.d}else if(n==2)")
+    t.sub("if(n==5||n==7||n==8){i=2;j=2}", "if(!N&&(n==5||n==7||n==8)){i=2;j=2}")
+    t.sub(" let pinD=both||is(4,4)", " if(N&&!busy(5))pinP=pinP||N.pinp\n let pinD=both||is(4,4)")
+    t.sub(" let pair=[]\n for(let a of [true,false]){\n let letter=a?'p':'d',index=a?i:j,k=letter+index,locked=a?pinP:pinD\n let x=spot(k),walk=0\n",
+          " if(N&&!busy(5))pinD=pinD||N.pind\n let pair=[]\n for(let a of [true,false]){\n let letter=a?'p':'d',index=a?i:j,k=letter+index,locked=a?pinP:pinD\n if(N&&!index)continue\n let x=spot(k),walk=0,w=N?.walk?.[letter]\n"
+          " if(w){x=route([...w.from,k],w.u);if(a&&pinD&&index==='al')x[1]+=74*sin(w.u*PI);walk=sin(PI*w.u)}\n")
+    # whoever walks does it because the data have moved them; a card only tells about it
+    t.sub("if(n==5&&v>=2&&!locked){", "if(!N&&n==5&&v>=2&&!locked){").sub("if(travelling&&!locked){", "if(!N&&travelling&&!locked){")
+    t.sub("if(ring&&v!=6&&!locked||is(8,5)){", "if(!N&&(ring&&v!=6&&!locked||is(8,5))){")
+    # the beater over the basin: raised while the thread holds it, on a twig, out of the way, or hanging as before
+    t.sub("let n=no(),al=n==7&&v<3&&o.guards>0&&o.guards>0,hit=al?s(.08,.26):0,age=p-.26\n let lifted=n==6?1:al?1-hit:0",
+          "let n=no(),al=n==7&&v<3&&o.guards>0,hit=al?s(.08,.26):0,age=p-.26,N=n!=6&&!al?o.now:null\n let lifted=n==6||N?.raised?1:al?1-hit:0")
+    t.sub("let ox=-90+64*t,oy=-262-104*rise+84*hit", "let ox=-90+64*t-(N?.muted?74:0),oy=-262-104*rise+84*hit")
+    t.sub("286,PI)},angle+.025*sin(T*4))", "286,PI)},angle+(N?.muted?.42:0)+.025*sin(T*4))")
+    # a brace that has only scraped the lamp is not in the air: the lamp swings
+    t.sub("let d=is(5,0)?s(.3,.68):0", "let d=is(5,0)?s(.3,.68):is(5,6)?.5*sin(p*span*7)*win(.12,.9,.2):0")
+    t.sub("if(n==5&&v>=2&&active&&!large()){", "if(n==5&&v>=2&&v!=6&&active&&!large()){")
+    t.sub("if(n==2){\n let u=s(.04,.93)", "if(n==2&&!N){\n let u=s(.04,.93)")
+    t.sub("let alarm=n==7&&v<3&&p>=.26||is(8,5)", "let alarm=N&&!busy(7,8)?N.alarm:n==7&&v<3&&p>=.26||is(8,5)")
+    t.sub(" for(let [i,a] of pair.entries()){\n if(o.mod&&!(o.guards & (1<<i)))continue;let {name,k,img:key,x:[x,y],locked,walk,attack}=a",
+          " for(let a of pair){let i=a.name==='para'?0:1,mate=pair.find(b=>b!==a)\n let {name,k,img:key,x:[x,y],locked,walk,attack}=a")
+    t.sub("tx=mix(tx,(pair[0].x[0]+pair[1].x[0])*.5,u);ty=mix(ty,593,u)}", "if(mate){tx=mix(tx,(x+mate.x[0])*.5,u);ty=mix(ty,593,u)}}")
+    t.sub("let n=no()\n let [ox,oy]=spot('old')", "const N=o.now;let n=N&&!o.go?1:no()\n let [ox,oy]=spot('old')")
+    t.sub("if(n<10&&!(is(6,6)||is(7,6)))watchmen()", "if(N||n<10&&!(is(6,6)||is(7,6)))watchmen()")
+    t.sub("frame.hasIron=n!=1||v==0&&p>.24||v==1&&p<.53", "frame.hasIron=N&&!busy(1)?!N.oldout:n!=1||v==0&&p>.24||v==1&&p<.53")
+    t.sub("if(!is(3,2)||p<.65)iron('rack'", "if(N&&!(busy(3)&&v==2)?!N.spare:!is(3,2)||p<.65)iron('rack'")
+    t.sub("frame.rooster=!is(3,4)||p<.61", "frame.rooster=N&&!(busy(3)&&v==4)?!N.roostout:!is(3,4)||p<.61")
+    t.sub("away=n==4&&v!=2?1:is(12,5)?2:0\n", "away=N&&!busy(4,12)?0:n==4&&v!=2?1:is(12,5)?2:0\n")
+    t.sub("if(away!=1||u<1)actor('crow'", "if(N&&!N.crow&&!busy(4,12))delete frame.pins.crow;else if(away!=1||u<1)actor('crow'")
+    t.sub("let n=no(),released=n==9&&[1,2,3,5,6].includes(v)&&p>.54", "const N=o.now;let n=N&&!o.go?0:no(),released=n==9&&[1,2,3,5,6].includes(v)&&p>.54||!!N?.shut&&!busy(9)")
+    t.sub("if(z&&released&&[1,6].includes(v))", "if(z&&released&&(N?.shut&&!busy(9)||[1,6].includes(v)))")
+    t.sub("if(coward<1)actor('devil'", "if(N&&!N.devil&&!busy(11))delete frame.pins.devil;else if(coward<1)actor('devil'")
+    t.sub(" if(undo<1)item('braid'", " if(N&&!N.braid&&!busy(12))delete frame.pins.braid;else if(undo<1)item('braid'")
+    t.sub("if(n>=10)for(let i=0;i<count;i++){", "if(N?N.braid&&!N.devil||busy(10,11,12):n>=10)for(let i=0;i<count;i++){")
+    # the court
+    t.sub("let n=no(),[wx,wy]=pin('well')", "let N=o.now,n=N&&!o.go?3:no(),[wx,wy]=pin('well')")
+    t.sub("let op=n==1?win(.111,.53,.129):is(3,3)", "let op=N&&!busy(1,3,4)?0:n==1?win(.111,.53,.129):is(3,3)")
+    t.sub("let yaw=n==4?s(.26,.41):n>4?1:0", "let yaw=N&&!busy(4)?(N.yav?1:0):n==4?s(.26,.41):n>4?1:0")
+    t.sub("let [x,y]=n==1?route(", "let [x,y]=N&&!busy(1,2,6)?spot(N.fed||'fed2'):n==1?route(")
+    t.sub("frame.pins[n==1||n==2&&u<.55?'fed1':'fed2']=[x,y]", "frame.pins[N&&!busy(1,2,6)?N.fed||'fed2':n==1||n==2&&u<.55?'fed1':'fed2']=[x,y]")
+    t.sub("n<3||n==3&&p<.42||is(3,4)||n==4&&v!=3?'stepKat':'kat'", "N&&!busy(3)?(N.free?'kat':'stepKat'):n<3||n==3&&p<.42||is(3,4)||n==4&&v!=3?'stepKat':'kat'")
+    t.sub("if(n==3&&v<4){", "if((o.go||!N)&&n==3&&v<4){").sub("if(n==3&&v>=2&&v<4){", "if((o.go||!N)&&n==3&&v>=2&&v<4){")
+    t.sub("let h=n==4?s(.393,.45):1", "let h=N&&!busy(4)?1:n==4?s(.393,.45):1")
+    t.sub("alpha(s(.36,.382),()=>{item('bucket',X,Y,77)", "alpha(N&&!busy(4)?1:s(.36,.382),()=>{item('bucket',X,Y,77)")
+    # the review page's own way in: which card, how long
+    t.sub("p=cl(t/span);mode=p>=1?2:1;active=p<1", "p=cl(t/span);mode=p>=1?2:1;active=p<1&&(!o.now||o.go)")
+    t.sub("party=scene==='slope'?Array.from({length:o.heroes||0},(_,j)=>o.same?o.role||'cossack':(o.roles||['cossack','plastun','rubaka'])[j]):[]", "party=[]")
+    t.sub("lens=(o.detail?true:o.big===false?false:", "lens=(o.sheet==='over'?true:o.sheet==='ground'?false:")
+    # the air of the map keeps its own clock: a gesture that begins or ends does not make the lamps and the leaves jump
+    t.sub("active=p<1&&(!o.now||o.go);T=t;", "active=p<1&&(!o.now||o.go);T=o.T??t;")
+    # how much of a large picture stands over the board now: the tokens of the heroes step back as much
+    t.sub("alpha(a,()=>{frame.layers.push(k);glow(x,y,w*.74", "alpha(a,()=>{o.lit?.(c.globalAlpha);frame.layers.push(k);glow(x,y,w*.74")
+    t.sub("alpha(win(a,b,fade),()=>{frame.layers.push(id);", "alpha(win(a,b,fade),()=>{o.lit?.(c.globalAlpha);frame.layers.push(id);")
+    t.s += "\nexport { rooms9 };\n"
+    out['rooms.js'] = t.s
+
+    # ---------------------------------------------------------------- the wood
+    t = Text('grove', block(L, at['function grove9'], at['function fair9'] - 1))
+    t.cut(',CASES={', 'const GAIT=', ',DICE={};\n')
+    t.cut('function drawWood', 'const art={}').cut('const mats=', 'const reducedOS=').cut('function dice9', ' Object.assign(art,bank)')
+    t.cut('const audience=', 'function eventFocus').cut('function response(u)', 'function lake', 'function response(){}\n')
+    t.sub("if(ev?.mode==='roll')rollView(ev);else io.visible=null", "io.visible=null")
+    t.cut('if(s.old){', '{forest(list,t,a*(1-still),still)').sub("c.drawImage(s.old?art.oak:art.pine,0,0)", "c.drawImage(art.pine,0,0)")
+    t.cut('if(e.dice){c=g', 'return io.snapshot')
+    t.sub("g=board.getContext('2d',{alpha:false})", "g=board.getContext('2d')")
+    t.sub('Object.assign(art,bank)', 'Object.setPrototypeOf(art,bank)')
+    t.sub("matchMedia('(prefers-reduced-motion: reduce)').matches", 'false')
+    t.sub("for(let k of ['flux','blender','bone','wood','magic'])", "for(let k of ['flux','blender'])")
+    t.sub(" const list=entities()\n", " if(O.sheet==='over'){c=g;c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.clearRect(0,0,W,H);c.save();c.lineCap='round';c.lineJoin='round';if(ev?.mode==='vision')apparition(ev);c.restore();return}\n const list=O.list||entities()\n")
+    t.sub(" const open=state.wood>=1?1:ease(timeOf('open'),.16,1.75)\n const part=state.wood>=3?1:ease(timeOf('part'),.06,1.61)\n const listen=state.wood===2?1:ease(timeOf('inspect'),0,1.47)",
+          " const open=timeOf('open')>=0?ease(timeOf('open'),.16,1.75):O.open?1:0\n const part=timeOf('part')>=0?ease(timeOf('part'),.06,1.61):O.part?1:0\n const listen=0")
+    t.sub("if(ev?.mode==='vision')apparition(ev)\n io.visible", "if(ev?.mode==='vision'&&!O.quiet)apparition(ev)\n io.visible")
+    # pits: only those the board already shows, each in its own look
+    t.sub(" if(k.startsWith('pit')&&e.cell&&t>.38){\n let [x,y]=mid(e.cell),f=ease(t,.38,1.21)",
+          " for(let hole of O.pits||[]){let k=hole.k,[x,y]=mid(hole.cell),f=hole.age==null?1:ease(hole.age,.12,.95),u=hole.age==null?1:ease(clamp(hole.age/2.4),.23,.65)\n if(f<=0)continue")
+    t.sub("tr(x,y,0,f,f);shade(0,0,49,33)", "tr(x,y,0,.82*f,.82*f);shade(0,0,49,33)")
+    t.sub("if(k==='pitFall')stamp", "if(k==='pitFall'&&hole.age!=null)stamp")
+    t.sub("if(s.wood===2){\n fire(365,263,t,.55,true)\n shade(1089,269,119,62);stamp('tangle',1086,245,161,124,-.12)", "if(s.wood===2){")
+    t.sub("if(state.choice<0&&state.wood>=3){", "if(O.mara){")
+    t.sub(" if(state.wood===3){\n   fire(364,252,t,a,true);stamp('mara',418,251", " if(1){\n   fire(364,252,t,a,true);stamp('mara',418,251") if " if(state.wood===3){\n   fire(364,252" in t.s else None
+    t.sub("ev9=e;phase=t;", "ev9=opts.T!=null?{...e,t}:e;phase=opts.T??t;")
+    t.sub("p=clamp(t/e.d)", "now=e.t??t,p=clamp(now/e.d)").sub("if(k==='hunter'||t>1.53)", "if(k==='hunter'||now>1.53)")
+    t.s += "\nexport { grove9 };\n"
+    out['grove.js'] = t.s
+
+    # ---------------------------------------------------------------- the wedding
+    t = Text('fair', block(L, at['function fair9'], at['const options9'] - 1))
+    t.sub(" let man=(key,x,y,s=119,ang=0,dz=0,step=0,z=1)=>obj(key,x,y,s,ang,true,dz,step,z)",
+          " let man=(key,x,y,s=119,ang=0,dz=0,step=0,z=1)=>{let who=tag;tag=null;if(who?o.who&&!o.who(who):o.taken?.(x,y))return;obj(key,x,y,s,ang,true,dz,step,z)},tag=null")
+    for call, who in (("man('worried',392", 'yav'), ("man('horp',1176", 'hor'), ("man('ostap',504", 'ost'), ("man(d===1?'LlooseFed'", 'fed'), ("man(rest>.71?'curled'", 'ser'),
+                      ("man('calm',1288", 'fed2'), ("man('guestRed',1017", 'dance'), ("man('guestBlue',1102", 'dance'), ("man('guestBlue',1352", 'gil'), ("man('taras',278", 'mate'),
+                      ("man('fiddle',1123", 'swa'), ("man('lute',1249", 'swa')):
+        t.sub(call, f"tag='{who}';" + call)
+    t.sub(" obj('clothRed',1227,319,157,.4);obj('Lshop',867,708,157,.09)\n", " obj('clothRed',1227,319,157,.4);obj('Lshop',867,708,157,.09)\n tag='fedb';man('calm',1400,498,121,-.12);tag='ser3';man('curled',616,842,73,.1)\n")
+    t.sub("a=o.env?t:0", "a=o.env?(o.T??t):0").sub("landed=k==='sunset'||go||e.dog", "landed=k==='sunset'||go||e.dog||e.down").sub("||['greet','ost','call'].includes(k)", "")
+    t.sub("if((jump||go)&&!o.heroes)", "if(0)")
+    t.sub("if(k==='honey'&&!o.detail)honey(1242,235,1.28)", "if(k==='honey')honey(1242,235,1.28)")
+    t.s = t.s[:t.s.index('\n/* noon')] + '\nexport { fair9 };\n' if '\n/* noon' in t.s else t.s + '\nexport { fair9 };\n'
+    out['fair.js'] = t.s
+
+    # ---------------------------------------------------------------- what is common
+    s = block(L, at['const options9'], find(L, 'function heroes9') - 1) + '\n'
+    rules = re.search(r'const records\s*=\s*', '\n'.join(L))
+    recs = DEC.raw_decode('\n'.join(L), rules.end())[0]['rules'] if rules else None
+    s += 'const records={rules:' + js(recs) + '};\n' + block(L, at['function publicPose'], at['const shots='] - 1) + '\n'
+    s += L[at['const smooth='] - 1] + '\n' + block(L, at['const ramp='], at['const ramp='] + 3) + '\n'
+    s += 'export { settings9, publicPose, smooth, ramp };\n'
+    out['pose.js'] = s
+
+    # ---------------------------------------------------------------- the ten shows of D6.1 and its honey
+    B = (eng / 'before.js').read_text('utf8').split('\n')
+    a = next(i for i, l in enumerate(B) if 'globalThis.TableBoundD6=(()=>{' in l)
+    b = next(i for i, l in enumerate(B) if l.startswith('return {create,session,load,META,MAP,ENDING}})()'))
+    t = Text('six', '\n'.join(B[a:b]))
+    t.sub("'use strict';globalThis.TableBoundD6=(()=>{\n", '')
+    line = t.s[:t.s.index('\n')]
+    tab = {k: DEC.raw_decode(line, line.index(k + '=') + len(k) + 1)[0] for k in ('MAP', 'HERO', 'DAWN', 'ENDING')}
+    tab['MAP'] = {k: {f: v[f] for f in ('unit', 'rows', 'spots', 'points') if f in v} for k, v in tab['MAP'].items()}
+    t.s = 'const META={scenes:{}},' + ','.join(f'{k}={js(v)}' for k, v in tab.items()) + ';\n' + t.s[t.s.index('function create(board,library)'):]
+    t.cut('const wood=(()=>{', 'const river=(()=>{', 'const wood={field(){},show(){},dice(){}};\n')
+    t.sub("images={...library}", "images=Object.create(library)").sub("c=board.getContext('2d',{alpha:false})", "c=board.getContext('2d')")
+    t.sub("pieces=['Засов','Ставня','Пёс','Свеча']", 'pieces=[]')
+    t.sub('return {field,panel,silver,rimWave}', 'return {field,panel,silver,rimWave,puddles}')
+    # only the gesture itself, on a clear sheet: the board of D6.1 stays in the review
+    t.sub(' draw()\n frame.effect=eventKey', """ frame={scene,id,v,p,pins:{},people:[],layers:[],exits:[],guests:[],events:[],cast:[],combat:[],t:T}
+ c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.clearRect(0,0,W,H);c.lineJoin=c.lineCap='round'
+ if(/^trial/.test(eventKey)){let [x,y]=spot('w'+eventKey.slice(5));offerTrial(+eventKey.slice(5),x,y)}
+ else if(eventKey==='breakTie'||eventKey==='strain')alpha(s(0,.1)*(1-s(.9,1)),()=>{
+  // on the board this is as large as a finger: the picture over it shows the same thing close to
+  let tie=eventKey==='breakTie',[x,y]=tie?spot('yav'):[512,452],z=tie?4.3:4.5
+  glow(784,560,1010,tie?'#120d14':'#071521',.95,720)
+  c.save();c.translate(tie?620:784,tie?470:600);c.scale(z,z);c.translate(-x,-y)
+  if(tie){
+   actor('yav','worried',x,y,118,.07*sin(p*span*9)*(1-s(.1,.42)),0,1.3)
+   let torn=s(.06,.2)
+   for(let k of [-1,1])thread(x-4+k*9*torn,y+13,x-4+k*(26+13*torn),y+4+22*torn,7,1.7,true)
+   for(let j=0;j<7;j++){let v=s(.05+j*.02,.5+j*.05),b=Math.abs(sin(v*PI*1.5))*(1-.55*v)
+    item('pretzel',x-13+4*j-3*sin(j)+v*(22+13*j),y+12+3*sin(j*2)+v*(38+19*sin(j*17)),12.7,v*6+j,.3+b*2)}
+  }else{
+   let loop=win(.11,.91,.36)
+   river.puddles('strain')
+   actor('fed','roomFed',508+7*loop,410+15*loop,59,-.21+.06*sin(p*span*13)*win(.2,.62,.12),loop,1.6)
+  }
+  c.restore()
+ })
+ else if(['reflectA','reflectB'].includes(eventKey))river.puddles(eventKey)
+ else if(eventKey==='waterGlass')river.panel(eventKey)
+ else if(id==='honey')tableStory()
+ frame.effect=eventKey""")
+    t.s += '\nexport { create };\n'
+    out['six.js'] = t.s
+
+    # ---------------------------------------------------------------- the three scenes of my own
+    p = {n: (src / 'player' / f'claude_{n}.js').read_text('utf8') for n in ('gl', 'flight', 'hill', 'mill')}
+    out['own.js'] = '\n'.join(p[n] for n in ('gl', 'flight', 'hill', 'mill')) + '\nexport { stageGL, initFlight, drawFlight, initHill, drawHill, initMill, drawMill, FL, HILL, MILL };\n'
+    return out
+
+
+if __name__ == '__main__':
+    src = Path(sys.argv[1]).resolve()
+    out = build(src)
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, s in out.items():
+        (OUT / name).write_text('/* Made by tools/scene/witches_engine.py out of the accepted pictures; not to be edited by hand. */\n' + s, 'utf8', newline='\n')
+        r = subprocess.run(['node', '--input-type=module', '--check'], input=s.encode('utf8'), capture_output=True)
+        words = sorted(set(re.findall(r"['\"`]([^'\"`\n]*[а-яёА-ЯЁ][^'\"`\n]*)['\"`]", re.sub(r'//.*', '', s))))
+        print(name, len(s) // 1024, 'KB', 'ok' if r.returncode == 0 else r.stderr.decode('utf8')[:900], words[:12])
+        if r.returncode:
+            raise SystemExit(1)
+    names = sorted(x for d in ('engine', 'player', 'layers', 'still') for x in (src / d).iterdir() if x.is_file() and x.suffix != '.html')
+    (OUT / 'sources.json').write_text(json.dumps({f'{x.parent.name}/{x.name}': hashlib.sha256(x.read_bytes()).hexdigest() for x in names}, indent=1) + '\n', 'utf8', newline='\n')
