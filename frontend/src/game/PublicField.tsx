@@ -187,7 +187,7 @@ export function PublicField({ view, pid, testId = 'field', onCell, onDrawn, boar
   return (
     <div className="pf" data-testid={testId} data-figures={physical ? 'physical' : 'virtual'} data-pid={pid}>
       <Board view={view} publicMode hideHeroes={physical} highlights={lit} gridHidden={!dice && gridHiddenFor(view)} onCell={onCell} testId={boardTestId ?? `${testId}-board`} onDrawn={onDrawn} scene={scene} />
-      {!dice && <FieldEvent view={view} testId={testId} />}
+      <FieldEvent view={view} testId={testId} on={!dice} />
       {logs && <PublicRolls view={view} logs={logs} epoch={logEpoch} testId={`${testId}-roll`} event={bigEvent(view)} />}
       <HighlightMarks lit={lit} testId={testId} />
     </div>

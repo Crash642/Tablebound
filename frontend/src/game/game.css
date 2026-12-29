@@ -24,11 +24,13 @@
 /* a scene without a grid: its name heads the field */
 .pf .board-nogrid { align-content: start; }
 /* the words of a big public event (Subtitles.tsx): two lines at the lower edge of the field, the table window or the plane of a
- * calibrated table (.pf-sub is as large as any of them); the map above them stays open */
+ * calibrated table (.pf-sub is as large as any of them); the map above them stays open. --at and --room (shares of the width)
+ * and data-edge are where no figure stands (stripPlace) */
 .pf-sub { position: absolute; inset: 0; z-index: 6; container-type: size; pointer-events: none; }
-.pf-event { position: absolute; left: 50%; bottom: 1cqh; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: min(46em, 94cqw);
+.pf-event { position: absolute; left: calc(var(--at, .5) * 100%); bottom: 1cqh; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: min(46em, 94cqw, var(--room, 1) * 100cqw);
   padding: .3em 1em .36em; border-radius: .5em; background: rgba(8, 12, 14, .82); color: #f6efdf; text-align: center;
   font-family: Georgia, 'Times New Roman', serif; font-size: clamp(15px, min(2.5cqh, 2.7cqw), 72px); line-height: 1.35; }
+.pf-sub[data-edge='top'] .pf-event { top: 1cqh; bottom: auto; }
 .pf-event-lines { max-height: 2.7em; overflow: hidden; }
 .pf-event p { margin: 0; white-space: pre-wrap; text-wrap: balance; overflow-wrap: anywhere; transform: translateY(calc(var(--page, 0) * -2.7em)); }
 .host-side { background: var(--bg, #121316); }
