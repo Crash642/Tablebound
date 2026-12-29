@@ -56,13 +56,15 @@ def test_gameplay_display_settings_are_shared_and_reach_the_play_views(data_dir)
     with LoopbackClient(create_app(data_dir)) as c:
         s = c.get("/api/settings").json()
         assert s["gameplay"] == {"show_moves": True, "projector_correction": False, "grid_contrast": 75, "figure_highlight_s": 10,
-                                 "event_hide_grid": False, "projector_text": True, "dice_look": "bone"}
+                                 "event_hide_grid": False, "projector_text": True, "projector_text_mode": "auto", "projector_text_size": 100,
+                                 "projector_text_back": 72, "dice_look": "bone"}
         s["gameplay"] = {"show_moves": False, "projector_correction": True, "grid_contrast": 40, "figure_highlight_s": 5, "projector_text": False,
                          "dice_look": "wood"}
         assert c.put("/api/settings", json=s).status_code == 200
         assert _display(service_for(data_dir).plays) == {
             "show_moves": False, "projector_correction": True, "grid_contrast": 40, "figure_highlight_s": 5,
-            "event_hide_grid": False, "projector_text": False, "dice_look": "wood", "language": "ru"}        # C-FTS-17: phones follow the computer's language
+            "event_hide_grid": False, "projector_text": False, "projector_text_mode": "hide", "projector_text_size": 100, "projector_text_back": 72,
+            "dice_look": "wood", "language": "ru"}        # C-FTS-17: phones follow the computer's language
         assert c.put("/api/settings", json=dict(s, gameplay={"show_moves": "maybe"})).status_code == 422
         assert c.put("/api/settings", json=dict(s, gameplay={"dice_look": "glass"})).status_code == 422
 
@@ -93,3 +95,78 @@ def test_d2_grid_contrast_and_highlight_time_bounds_defaults_and_old_documents(d
     with LoopbackClient(create_app(data_dir)) as c:   # persists across a restart
         s2 = c.get("/api/settings").json()
         assert (s2["gameplay"]["grid_contrast"], s2["gameplay"]["figure_highlight_s"], s2["audio"]["voice"]) == (30, 15, 0.4)
+
+
+# The gameplay document as the builds know it that do not have the newer fields (B5, commit 7370974): anything else in it makes
+# them throw the whole document away.
+B5_GAMEPLAY = {"show_moves", "projector_correction", "grid_contrast", "figure_highlight_s", "event_hide_grid", "projector_text"}
+
+
+def _db(data_dir):
+    from app.api.play import service_for
+
+    return service_for(data_dir).plays.store.sm()
+
+
+def _rows(data_dir):
+    import json
+
+    from app.storage.db import AppSetting
+
+    with _db(data_dir) as db:
+        return {k: json.loads(r.value) for k in ("settings", "settings.later") if (r := db.get(AppSetting, k))}
+
+
+def test_b52_an_earlier_build_can_be_opened_on_the_same_data(data_dir):
+    """A1-SET-01: the newer fields never lie in the document an earlier build reads, so nothing makes it fall back to defaults."""
+    with LoopbackClient(create_app(data_dir)) as c:
+        s = c.get("/api/settings").json()
+        s["audio"]["master"] = 0.21
+        s["gameplay"] = {**s["gameplay"], "grid_contrast": 24, "dice_look": "magic", "projector_text_mode": "top", "projector_text_size": 130}
+        assert c.put("/api/settings", json=s).status_code == 200
+        rows = _rows(data_dir)
+        assert set(rows["settings"]["gameplay"]) == B5_GAMEPLAY
+        assert (rows["settings"]["audio"]["master"], rows["settings"]["gameplay"]["grid_contrast"]) == (0.21, 24)
+        assert c.get("/api/settings").json()["gameplay"] == s["gameplay"]      # and here nothing is lost
+
+
+def test_b52_a_document_of_b51_is_laid_out_at_the_start(data_dir):
+    import json
+
+    from app.storage.db import AppSetting
+
+    with LoopbackClient(create_app(data_dir)) as c:
+        c.get("/api/settings")
+        with _db(data_dir) as db:
+            mixed = {"schema": 1, "audio": {"master": 0.21}, "gameplay": {"grid_contrast": 24, "projector_text": False, "dice_look": "wood"}}
+            db.merge(AppSetting(key="settings", value=json.dumps(mixed)))
+            db.commit()
+    with LoopbackClient(create_app(data_dir)) as c:
+        rows = _rows(data_dir)
+        assert set(rows["settings"]["gameplay"]) == B5_GAMEPLAY and rows["settings"]["gameplay"]["projector_text"] is False
+        g = c.get("/api/settings").json()
+        assert (g["audio"]["master"], g["gameplay"]["dice_look"], g["gameplay"]["projector_text_mode"]) == (0.21, "wood", "hide")
+
+
+def test_b52_hidden_text_stays_hidden_and_the_two_words_never_disagree():
+    from app.services import settings as st
+
+    def g(raw, later=None):
+        import json
+        v = st.parse(json.dumps({"gameplay": raw}), json.dumps({"gameplay": later}) if later else None).gameplay
+        return v.projector_text, v.projector_text_mode
+
+    assert g({}) == (True, "auto")
+    assert g({"projector_text": False}) == (False, "hide")                                    # saved by an earlier build
+    assert g({"projector_text": True}, {"projector_text_mode": "bottom"}) == (True, "bottom")
+    assert g({"projector_text": False}, {"projector_text_mode": "bottom"}) == (False, "hide")  # hidden there meanwhile
+    assert g({"projector_text": True}, {"projector_text_mode": "hide"}) == (True, "auto")      # shown there meanwhile
+
+
+def test_b52_one_unreadable_field_costs_only_itself():
+    from app.services import settings as st
+
+    s = st.parse('{"schema": 1, "audio": {"master": 0.21, "pitch": 3}, "gameplay": {"grid_contrast": 24, "from_the_future": 1, "figure_highlight_s": 4}}')
+    assert (s.audio.master, s.gameplay.grid_contrast, s.gameplay.figure_highlight_s) == (0.21, 24, 10)
+    s = st.parse('{"audio": {"master": 0.21}}', '{broken')
+    assert (s.audio.master, s.gameplay.dice_look) == (0.21, "bone")

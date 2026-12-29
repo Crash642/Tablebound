@@ -98,6 +98,8 @@ def create_app(data_dir: Path | None = None,
         table_session()
         with sm() as db:  # active calibration: global default -> built-in (G0.3)
             hw.resolve(db)
+            if settings_svc.settle(db):
+                db.commit()
         yield
         await lan.stop()
         store2.close()  # close SQLite connections: the WAL is checkpointed on exit
