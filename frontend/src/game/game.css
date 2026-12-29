@@ -25,11 +25,12 @@
 .pf .board-nogrid { align-content: start; }
 /* the words of a big public event (Subtitles.tsx): two lines at the lower edge of the field, the table window or the plane of a
  * calibrated table (.pf-sub is as large as any of them); the map above them stays open. --at and --room (shares of the width)
- * and data-edge are where no figure stands (stripPlace) */
+ * and data-edge are where no figure stands (stripPlace); --letters and --back are the owner's (the session menu) */
 .pf-sub { position: absolute; inset: 0; z-index: 6; container-type: size; pointer-events: none; }
 .pf-event { position: absolute; left: calc(var(--at, .5) * 100%); bottom: 1cqh; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: min(46em, 94cqw, var(--room, 1) * 100cqw);
-  padding: .3em 1em .36em; border-radius: .5em; background: rgba(8, 12, 14, .82); color: #f6efdf; text-align: center;
-  font-family: Georgia, 'Times New Roman', serif; font-size: clamp(15px, min(2.5cqh, 2.7cqw), 72px); line-height: 1.35; }
+  padding: .3em 1em .36em; border-radius: .5em; background: rgba(8, 12, 14, var(--back, .82)); color: #f6efdf; text-align: center;
+  text-shadow: 0 0 .1em #05080a, 0 0 .22em #05080a, 0 .05em .3em rgba(5, 8, 10, .9);
+  font-family: Georgia, 'Times New Roman', serif; font-size: calc(clamp(15px, min(2.5cqh, 2.7cqw), 72px) * var(--letters, 1)); line-height: 1.35; }
 .pf-sub[data-edge='top'] .pf-event { top: 1cqh; bottom: auto; }
 .pf-event-lines { max-height: 2.7em; overflow: hidden; }
 .pf-event p { margin: 0; white-space: pre-wrap; text-wrap: balance; overflow-wrap: anywhere; transform: translateY(calc(var(--page, 0) * -2.7em)); }
@@ -232,6 +233,7 @@ img.g-item-icon { object-fit: contain; padding: 2px; }
 .g-modal { width: min(440px, 94vw); background: var(--panel, #1b1d23); border: 1px solid var(--line, #333); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
 .g-menu-buttons { display: flex; flex-direction: column; gap: 6px; }
 .g-menu-buttons > * { text-align: center; }
+.g-menu-part { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; }
 
 /* lobby */
 .lobby fieldset { border: none; margin: 0; padding: 5px 0; }

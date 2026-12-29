@@ -316,7 +316,7 @@ export interface HandView {
 export interface GameView {
   hand?: HandView;
   /** D19/D22: this computer's shared display settings (Settings → Game), the same for every screen and phone. */
-  display?: { show_moves: boolean; projector_correction: boolean; grid_contrast?: number; figure_highlight_s?: number; event_hide_grid?: boolean; projector_text?: boolean; dice_look?: 'bone' | 'wood' | 'magic'; language?: 'ru' | 'en' };
+  display?: { show_moves: boolean; projector_correction: boolean; grid_contrast?: number; figure_highlight_s?: number; event_hide_grid?: boolean; projector_text?: boolean; projector_text_mode?: 'auto' | 'hide' | 'top' | 'bottom'; projector_text_size?: number; projector_text_back?: number; dice_look?: 'bone' | 'wood' | 'magic'; language?: 'ru' | 'en' };
   /** D2: the physical table (lobby figures, the current entry onto the map, placement repeat / ready) — public. */
   table?: { figures: 'virtual' | 'physical'; entry: string; place_seq: number; ready: boolean; voice?: 'voice' | 'text' };
   format: number;

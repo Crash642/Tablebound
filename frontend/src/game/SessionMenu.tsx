@@ -18,6 +18,8 @@ import { play } from './api';
 import { lookOf, type DiceLook } from './dice/cast';
 import { LookPick } from './dice/LookPick';
 import { toMenu } from './leave';
+import { wordsOf, type Words } from './Subtitles';
+import { TableText, type TextChoice } from './TableText';
 import type { GameView } from './types';
 
 /** `live`: a running game, whose unsaved progress neither a system «Back» nor the cross of the program's window may drop
@@ -113,7 +115,7 @@ export function SessionMenu({ pid, revision, onClose, children, display }: { pid
             <a className="button" href="/settings?tab=projector" target="tb-settings" rel="noopener" data-testid="session-calibrate">{t('session.calibrate')}</a>
             {display && <p className="muted small" data-testid="session-correction" data-on={display.projector_correction ? '1' : '0'}>
               {t(display.projector_correction ? 'session.correction_on' : 'session.correction_off')}</p>}
-            {display && <TableTextItem on={display.projector_text !== false} onError={setErr} />}
+            {display && <TableTextItem words={wordsOf(display)} onError={setErr} />}
             {display && <DiceLookItem look={lookOf(display.dice_look)} onError={setErr} />}
             <FullscreenItem />
             {children}
@@ -132,24 +134,25 @@ export function SessionMenu({ pid, revision, onClose, children, display }: { pid
   );
 }
 
-/** The teller's words on the table window, on or off in the middle of a game: the same setting as in Settings → Game. */
-function TableTextItem({ on: saved, onError }: { on: boolean; onError: (text: string | null) => void }) {
+/** The teller's words on the table window, changed in the middle of a game: the same settings as in Settings → Game. The menu shows
+ * what was chosen at once; two choices made quickly go one after the other, so that the later one stays. */
+function TableTextItem({ words, onError }: { words: Words; onError: (text: string | null) => void }) {
   const t = useT();
-  const [on, setOn] = useState(saved), [busy, setBusy] = useState(false);
-  const turn = async () => {
-    setBusy(true);
+  const [now, setNow] = useState(words), queue = useRef<Promise<void>>(Promise.resolve());
+  const pick = (c: TextChoice) => {
+    setNow((w) => ({ mode: c.projector_text_mode ?? w.mode, size: c.projector_text_size !== undefined ? c.projector_text_size / 100 : w.size, back: c.projector_text_back !== undefined ? c.projector_text_back / 100 : w.back }));
     onError(null);
-    try {
+    queue.current = queue.current.then(async () => {
       const s = await api.get<{ gameplay?: Record<string, unknown> }>('/api/settings');
-      await api.put('/api/settings', { ...s, gameplay: { ...s.gameplay, projector_text: !on } });
-      setOn(!on);
-    } catch (e) {
-      onError(describeError(e));
-    } finally {
-      setBusy(false);
-    }
+      await api.put('/api/settings', { ...s, gameplay: { ...s.gameplay, ...c } });
+    }).catch((e) => { setNow(words); onError(describeError(e)); });
   };
-  return <button disabled={busy} onClick={() => void turn()} data-testid="session-table-text" data-on={on ? '1' : '0'}>{t(on ? 'session.text_off' : 'session.text_on')}</button>;
+  return (
+    <div className="g-menu-part">
+      <span className="muted small">{t('settings.gameplay.projector_text')}</span>
+      <TableText words={now} onPick={pick} />
+    </div>
+  );
 }
 
 /** The dice of the open rolls, in the middle of a game: the same setting as in Settings → Game, from the next roll on. */

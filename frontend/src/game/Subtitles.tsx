@@ -10,10 +10,15 @@
  * It hides no figure while there is room for it elsewhere: a hero in the lowest row has the strip beside them, and only a
  * full lower edge sends it to the upper one (`stripPlace`). The board never moves. The place is chosen when the teller begins
  * and holds until they have finished, whoever comes or goes meanwhile; the next telling on this map keeps it if it is free.
+ *
+ * B5.2: the ground on which this very line is played counts as taken too (`busy.ts`, measured on the shows themselves): the
+ * words do not lie on what they tell. The computer may keep them at one edge, change the letters and the ground behind them;
+ * the change is seen at once, in the middle of a phrase as well.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { useT } from '../i18n';
 import { boardOf, figuresIn, mapIn } from './boardPlace';
+import { busyOf, keyOf } from './scene/busy';
 import type { GameView } from './types';
 
 /** Lines on the screen at once: `.pf-event-lines` in game.css shows exactly so many. */
@@ -33,7 +38,17 @@ export interface StripPlace { edge: 'bottom' | 'top'; x0: number; x1: number }
  * (`.pf-event` in game.css) */
 const WIDE = 46, FAIR = 20, LEAST = 12, TALL = 3.4;
 
-export function stripPlace(box: { w: number; h: number; em: number }, figures: readonly { x: number; y: number; w: number; h: number }[], was: StripPlace | null = null): StripPlace {
+type Taken = readonly { x: number; y: number; w: number; h: number }[];
+/** `edge`: only there (the owner said so); `busy`: where the line is played, given up before a figure is. */
+export function stripPlace(box: { w: number; h: number; em: number }, figures: Taken, was: StripPlace | null = null, { edge = null, busy = [] }: { edge?: StripPlace['edge'] | null; busy?: Taken } = {}): StripPlace {
+  if (busy.length) {
+    const p = placeAt(box, [...figures, ...busy], was, edge);
+    if (p.free) return p.place;
+  }
+  return placeAt(box, figures, was, edge).place;
+}
+
+function placeAt(box: { w: number; h: number; em: number }, figures: Taken, was: StripPlace | null, only: StripPlace['edge'] | null): { place: StripPlace; free: boolean } {
   const { w, h, em } = box, full = Math.min(WIDE * em, .94 * w), high = TALL * em + .01 * h, side = .01 * w;
   const middle = (edge: StripPlace['edge']): StripPlace => ({ edge, x0: .5 - full / w / 2, x1: .5 + full / w / 2 });
   /** the free stretches of an edge, px */
@@ -46,20 +61,21 @@ export function stripPlace(box: { w: number; h: number; em: number }, figures: r
     return out;
   };
   const fits = (p: StripPlace) => free(p.edge).some(([a, b]) => a <= p.x0 * w + .5 && b >= p.x1 * w - .5);
-  if (was && fits(was)) return was;
+  const edges = only ? [only] : ['bottom', 'top'] as const, found = (place: StripPlace) => ({ place, free: true });
+  if (was && (!only || was.edge === only) && fits(was)) return found(was);
   /** the widest stretch of an edge, as near to the middle as it lets the strip be */
   const beside = (edge: StripPlace['edge']) => {
     const [a, b] = free(edge).reduce((m, x) => (x[1] - x[0] > m[1] - m[0] ? x : m), [0, 0] as [number, number]), room = Math.min(full, b - a), x = Math.min(Math.max(a, (w - room) / 2), b - room);
     return { room, place: { edge, x0: x / w, x1: (x + room) / w } };
   };
-  for (const edge of ['bottom', 'top'] as const) {
-    if (fits(middle(edge))) return middle(edge);
+  for (const edge of edges) {
+    if (fits(middle(edge))) return found(middle(edge));
     const b = beside(edge);
-    if (b.room >= Math.min(FAIR * em, full)) return b.place;
+    if (b.room >= Math.min(FAIR * em, full)) return found(b.place);
   }
   // a crowd at both edges: the widest gap there is, or the usual place over somebody
-  const [low, up] = [beside('bottom'), beside('top')], best = up.room > low.room * 1.3 ? up : low;
-  return best.room >= LEAST * em ? best.place : middle('bottom');
+  const [low, up] = [beside('bottom'), beside('top')], best = only ? (only === 'top' ? up : low) : up.room > low.room * 1.3 ? up : low;
+  return { place: best.room >= LEAST * em ? best.place : middle(only ?? 'bottom'), free: false };
 }
 const USUAL: StripPlace = { edge: 'bottom', x0: 0, x1: 1 };
 
@@ -70,8 +86,15 @@ export function eventText(view: GameView, t: (k: string, p?: Record<string, stri
   return view.outcome ? t(`play.outcome.${view.outcome}`) : null;
 }
 
+/** How the owner wants the words on the table: the mode, the letters (1 = usual) and the ground behind them (0–1). */
+export interface Words { mode: 'auto' | 'hide' | 'top' | 'bottom'; size: number; back: number }
+export const wordsOf = (d: GameView['display']): Words => ({
+  mode: d?.projector_text === false ? 'hide' : d?.projector_text_mode ?? 'auto', size: (d?.projector_text_size ?? 100) / 100, back: (d?.projector_text_back ?? 72) / 100,
+});
+
 /** `on`: nothing is said now (the dice are in the air, or the owner keeps the words off this screen). */
-export function FieldEvent({ view, testId, on = true }: { view: GameView; testId: string; on?: boolean }) {
+export function FieldEvent({ view, testId, on = true, words }: { view: GameView; testId: string; on?: boolean; words?: Words }) {
+  const edge = words?.mode === 'top' || words?.mode === 'bottom' ? words.mode : null, size = words?.size ?? 1, line = `${view.pause?.text_id} ${keyOf(view)}`;
   const t = useT(), text = on ? eventText(view, t) : null;
   const layer = useRef<HTMLDivElement>(null), kept = useRef<{ key: string; scene?: string; place: StripPlace; telling: boolean } | null>(null);
   const [place, setPlace] = useState(USUAL);
@@ -84,22 +107,30 @@ export function FieldEvent({ view, testId, on = true }: { view: GameView; testId
     const look = () => {
       const at = mapIn(el), strip = el.querySelector('.pf-event'), w = el.clientWidth, h = el.clientHeight, k = kept.current, scene = view.scene?.id;
       if (!at || !strip || !w || !h) return;
-      const key = JSON.stringify([scene, at, w, h]);
+      const key = JSON.stringify([scene, at, w, h, edge, size, line]);
       if (k?.telling && k.key === key) return;
-      const next = stripPlace({ w, h, em: parseFloat(getComputedStyle(strip).fontSize) }, figuresIn(view, at), k?.scene === scene ? k?.place : null);
+      const next = stripPlace({ w, h, em: parseFloat(getComputedStyle(strip).fontSize) }, figuresIn(view, at), k?.scene === scene ? k?.place : null, { edge, busy: busyOf(view, at) });
       kept.current = { key, scene, place: next, telling: true };
       setPlace(next);
     };
     look();
     // a window or a table of another size is another map to stand on
-    const size = new ResizeObserver(look), board = boardOf(el), moved = new MutationObserver(look);
-    size.observe(el);
-    if (board) moved.observe(board, { attributes: true, attributeFilter: ['data-z', 'data-ox', 'data-oy'] });
-    return () => { size.disconnect(); moved.disconnect(); };
-  }, [view, text]);
+    const sizes = new ResizeObserver(look), moved = new MutationObserver(look);
+    sizes.observe(el);
+    // the words of a new place may be here before its map is: they are laid out when it comes
+    let soon = 0;
+    const meet = () => {
+      const board = boardOf(el);
+      if (!board) { soon = window.setTimeout(meet, 60); return; }
+      moved.observe(board, { attributes: true, attributeFilter: ['data-z', 'data-ox', 'data-oy'] });
+      look();
+    };
+    meet();
+    return () => { window.clearTimeout(soon); sizes.disconnect(); moved.disconnect(); };
+  }, [view, text, edge, size, line]);
   if (!text) return null;
   return (
-    <div className="pf-sub" ref={layer} data-edge={place.edge} style={{ '--at': (place.x0 + place.x1) / 2, '--room': place.x1 - place.x0 } as CSSProperties}>
+    <div className="pf-sub" ref={layer} data-edge={place.edge} data-mode={words?.mode} style={{ '--at': (place.x0 + place.x1) / 2, '--room': place.x1 - place.x0, '--letters': size, '--back': words?.back ?? .82 } as CSSProperties}>
       <Strip key={`${view.pause?.id ?? view.outcome}:${text}`} text={text} testId={testId} />
     </div>
   );

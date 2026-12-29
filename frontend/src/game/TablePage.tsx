@@ -3,8 +3,8 @@
  * page never polls a route that could return more): the whole location with the grid, fog fully hidden, visible
  * tokens and objects — physical heroes are not drawn again; their real start/destination cells and the placement
  * cells are highlighted for the configured time (a display setting, never a turn timer) —, the teller's words as
- * subtitles at the lower edge while the game is paused (Settings → Game may leave them to the phones and the computer;
- * the voice does not depend on it), and blackout. No panels, no HUD, no private data.
+ * subtitles while the game is paused (by themselves only what is not heard anyway, on a free edge; the session menu of the
+ * computer keeps them at one edge or off the table; the voice does not depend on it), and blackout. No panels, no HUD, no private data.
  */
 import { useEffect, useState } from 'react';
 import { useT } from '../i18n';
@@ -19,7 +19,8 @@ import { useNarrationVoice, useSpeechLine } from './useNarrationVoice';
 import { useSpoonScore } from './useSpoonScore';
 import { PublicRolls } from './publicRolls';
 import { useScene } from './scene/useScene';
-import { FieldEvent } from './Subtitles';
+import { useNeeded } from './spoken';
+import { FieldEvent, wordsOf } from './Subtitles';
 import { useDiceBusy, useShown, useTellMaps } from './rollStage';
 import './game.css';
 
@@ -40,7 +41,10 @@ export function TablePage({ pid }: { pid: string }) {
   const line = useSpeechLine(view, g.logs);
   useSpoonScore(view, 'table');
   const mode = g.data?.mode || view?.mode;
-  useNarrationVoice(line.key, line.audio, (mode === 'solo' || mode === 'no_gm') && (view?.table?.voice ?? loadTableSettings(pid).voice) === 'voice', 'table', view?.id);
+  const voice = (mode === 'solo' || mode === 'no_gm') && (view?.table?.voice ?? loadTableSettings(pid).voice) === 'voice';
+  useNarrationVoice(line.key, line.audio, voice, 'table', view?.id);
+  // B5.2: the words on the table — by themselves only what is not heard anyway, or as the computer has it
+  const words = wordsOf(view?.display), needed = useNeeded(view?.id ?? pid, line.key?.startsWith('pause:') ? line.key : null, voice && !!line.audio);
   useGameSfx(g.logs, true, 'table');
 
   useEffect(() => {
@@ -56,7 +60,7 @@ export function TablePage({ pid }: { pid: string }) {
   // all that lies on the map without being painted on it goes with the map: into the plane of a calibrated table, once
   const over = view && (
     <>
-      <FieldEvent view={view} testId="table" on={!dice && view.display?.projector_text !== false} />
+      <FieldEvent view={view} testId="table" on={!dice && words.mode !== 'hide' && (words.mode !== 'auto' || needed)} words={words} />
       <PublicRolls view={view} logs={g.logs} epoch={g.logCursor.epoch} testId="table-roll" event={bigEvent(view)} />
     </>
   );

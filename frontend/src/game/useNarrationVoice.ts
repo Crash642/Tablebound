@@ -17,6 +17,7 @@ import { played } from './useSpoonScore';
 import { imageSrc } from './api';
 import { useAfterDice, useDiceBusy } from './rollStage';
 import { loadSoundSettings, playsHere, type AudioOutput, type SoundWindow } from './sfx';
+import { tellVoice, type Voice } from './spoken';
 import type { GameView, LogEntry } from './types';
 
 interface VoiceAudio { master?: number; voice?: number; muted?: boolean; output?: AudioOutput }
@@ -107,7 +108,7 @@ export function useSpeechLine(view: GameView | null | undefined, logs: LogEntry[
 /** `key` names the open narration (changes when another point opens); `audio` its asset id or null. */
 export function useNarrationVoice(key: string | null, audio: string | null | undefined, enabled: boolean, where: SoundWindow = 'game', pid = ''): void {
   const settings = useRef<VoiceAudio>({});
-  const current = useRef<HTMLAudioElement | null>(null);
+  const current = useRef<HTMLAudioElement | null>(null), told = useRef<(v: Voice) => void>(() => undefined);
   // the first narration waits for the computer's sound settings: a view arriving before them must not speak at the
   // default volume when the voice is muted (audit C-FTS-06); a failed request falls back to the defaults
   const loaded = useRef<Promise<void>>(Promise.resolve());
@@ -117,7 +118,9 @@ export function useNarrationVoice(key: string | null, audio: string | null | und
     loaded.current = loadSoundSettings(ctl.signal).then((s) => { settings.current = { ...s, ...settings.current }; }).catch(() => undefined);
     const onChange = (e: Event) => {
       settings.current = { ...settings.current, ...(e as CustomEvent<VoiceAudio>).detail };
-      if (current.current) current.current.volume = voiceVolume(settings.current);
+      if (!current.current) return;
+      current.current.volume = voiceVolume(settings.current);
+      if (!current.current.paused) told.current(voiceVolume(settings.current) ? 'sounds' : 'silent');
     };
     window.addEventListener(EVENT, onChange);
     return () => {
@@ -129,13 +132,17 @@ export function useNarrationVoice(key: string | null, audio: string | null | und
   useEffect(() => {
     if (!enabled || !key || !audio) return undefined;
     const remember = !!pid && audio.startsWith('sp.v.');
-    if (remember && played(pid, 'voice', key)) return;
+    // the table shows what is not heard: it is told what becomes of the line (spoken.ts), by the window that plays it
+    const tell = (v: Voice) => { if (pid && playsHere(where, settings.current.output)) tellVoice(pid, key, v); };
+    if (remember && played(pid, 'voice', key)) { void loaded.current.then(() => tell(voiceVolume(settings.current) ? 'said' : 'silent')); return; }
     const a = new Audio(voiceSrc(audio));
     if (remember) a.addEventListener('playing', () => played(pid, 'voice', key, true), { once: true });
     a.preload = 'auto';
     a.loop = false;
     a.dataset.voice = audio;
     current.current = a;
+    told.current = tell;
+    a.addEventListener('playing', () => tell(a.volume ? 'sounds' : 'silent'));
     const token = ++speechToken;
     let waiting = false;
     let done = false;
@@ -147,19 +154,20 @@ export function useNarrationVoice(key: string | null, audio: string | null | und
     function start() {
       if (done || token !== speechToken) return;   // a newer line was asked for meanwhile: this one is stale
       const v = voiceVolume(settings.current);
-      if (v === 0) return;                         // muted: nothing plays, the text stays
+      if (v === 0) return tell('silent');           // muted: nothing plays, the text stays
       if (!playsHere(where, settings.current.output)) return;   // C-FTS-05: the other window plays the sound
       a.volume = v;
       speaking = a;
       a.play().catch(() => {
         if (speaking === a) speaking = null;
+        if (!done) tell('silent');
         if (done || waiting) return;               // autoplay refused: wait for the next gesture
         waiting = true;
         for (const g of GESTURES) window.addEventListener(g, unlock);
       });
     }
-    a.addEventListener('ended', () => { done = true; if (speaking === a) speaking = null; });
-    a.addEventListener('error', () => { done = true; if (speaking === a) speaking = null; });   // missing file: silence, no wait
+    a.addEventListener('ended', () => { done = true; tell(voiceVolume(settings.current) ? 'said' : 'silent'); if (speaking === a) speaking = null; });
+    a.addEventListener('error', () => { if (!done) tell('silent'); done = true; if (speaking === a) speaking = null; });   // missing file: silence, no wait
     // U20: the previous line stops first (whoever started it), then this one may speak
     void Promise.all([loaded.current, stopSpeech()]).then(start);
     return () => {

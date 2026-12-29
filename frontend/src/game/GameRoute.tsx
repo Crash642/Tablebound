@@ -25,6 +25,7 @@ import { loadTableSettings } from './settings';
 import { SoloScreen } from './SoloScreen';
 import { useGame } from './useGame';
 import { isLeaving } from './leave';
+import { useTextHere } from './spoken';
 import { useNarrationVoice, useSpeechLine } from './useNarrationVoice';
 import { useSpoonScore } from './useSpoonScore';
 import { useGameSfx } from './sfx';
@@ -228,6 +229,7 @@ function LivePlaythrough({ pid, step, err, onReopen }: { pid: string; step: 1 | 
   const liveMode = g.data?.mode || view?.mode;
   useNarrationVoice(line.key, line.audio,
     (liveMode === 'solo' || liveMode === 'no_gm') && (view?.table?.voice ?? loadTableSettings(pid).voice) === 'voice', 'game', view?.id);   // C-FTS-07: the game's choice
+  useTextHere(view?.id ?? pid);     // B5.2: the table may leave to this screen what is heard anyway
   useGameSfx(g.logs, true);     // §8: short synthesised effects of confirmed results, at master × «Эффекты»
   useEffect(() => {
     if (view && !view.started) void g.refreshLobby();

@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { apply, projectionMatrices } from '../src/calibration/geometry';
 import { planeTransform } from '../src/game/CalibratedTable';
-import { eventText, pageMs, stripPlace, type StripPlace } from '../src/game/Subtitles';
+import { needed, EVERY, WAIT, type Heard } from '../src/game/spoken';
+import { eventText, pageMs, stripPlace, wordsOf, type StripPlace } from '../src/game/Subtitles';
 import type { GameView } from '../src/game/types';
 
 const t = (k: string, p?: Record<string, string | number>) => k + (p ? JSON.stringify(p) : '');
@@ -76,4 +77,41 @@ describe('the plane of a calibrated table', () => {
       }
     });
   }
+});
+
+describe('the words on the table, as the computer has them (B5.2)', () => {
+  const w = 1568, h = 1120, em = 28, box = { w, h, em }, cell = 112, at = (x: number, y: number) => ({ x: x * cell, y: y * cell, w: cell, h: cell });
+  const gate = [at(3, 9), at(4, 9), at(5, 9)];
+
+  it('hidden by an earlier build is hidden; anything else begins with «auto»', () => {
+    const d = (o: object) => wordsOf({ show_moves: true, projector_correction: false, ...o }).mode;
+    expect([d({}), d({ projector_text: true }), d({ projector_text: false }), d({ projector_text: false, projector_text_mode: 'top' }), d({ projector_text: true, projector_text_mode: 'top' })])
+      .toEqual(['auto', 'auto', 'hide', 'hide', 'top']);
+  });
+  it('do not lie on what is played: beside it, or at the other edge', () => {
+    const p = stripPlace(box, [], null, { busy: gate });
+    expect(p.x0 * w >= 6 * cell || p.x1 * w <= 3 * cell || p.edge === 'top').toBe(true);
+    expect(stripPlace(box, [], null, { busy: Array.from({ length: 14 }, (_, x) => at(x, 9)) }).edge).toBe('top');
+  });
+  it('give up the ground of the show before that of a hero', () => {
+    const all = [0, 9].flatMap((y) => Array.from({ length: 14 }, (_, x) => at(x, y))), hero = at(6, 9);
+    const p = stripPlace(box, [hero], null, { busy: all });
+    expect(p.x0 * w >= 7 * cell || p.x1 * w <= 6 * cell || p.edge === 'top').toBe(true);
+  });
+  it('stay at the edge that was asked for, whoever stands there, and leave it at once for the other', () => {
+    const row = Array.from({ length: 14 }, (_, x) => at(x, 9));
+    for (const edge of ['top', 'bottom'] as const) for (const f of [[], row, [at(6, 9)], [at(6, 0)]]) expect(stripPlace(box, f, null, { edge }).edge).toBe(edge);
+    const low = stripPlace(box, [], null, { edge: 'bottom' });
+    expect(stripPlace(box, [], low, { edge: 'top' }).edge).toBe('top');
+  });
+  it('are shown when they are not heard, or cannot be read elsewhere', () => {
+    const now = 100000, h = (o: Partial<Heard>): Heard => ({ key: 'pause:1:a', since: now - WAIT - 100, voice: 'sounds', text: now - 100, ...o });
+    expect(needed(h({}), now)).toBe(false);
+    expect(needed(h({ voice: 'said' }), now)).toBe(false);
+    expect(needed(h({ voice: 'silent', since: now }), now)).toBe(true);            // muted, no file, refused: at once
+    expect(needed(h({ voice: null }), now)).toBe(true);                            // nobody has said that it sounds
+    expect(needed(h({ voice: null, since: now - 100 }), now)).toBe(false);         // the voice may still begin
+    expect(needed(h({ text: 0 }), now)).toBe(true);                                // no screen of the computer
+    expect(needed(h({ text: now - 3 * EVERY }), now)).toBe(true);                  // it was there and is gone
+  });
 });
