@@ -13,7 +13,8 @@
  *
  * B5.2: the ground on which this very line is played counts as taken too (`busy.ts`, measured on the shows themselves): the
  * words do not lie on what they tell. The computer may keep them at one edge, change the letters and the ground behind them;
- * the change is seen at once, in the middle of a phrase as well.
+ * the change is seen at once, in the middle of a phrase as well. A page ends where a sentence ends, or where a long one takes
+ * breath (`pagesOf`), not in the middle of a thought.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { useT } from '../i18n';
@@ -30,6 +31,36 @@ const PACE = 14;
 export function pageMs(letters: number, lines: number, page: number): number {
   const all = Math.max(1, lines), own = Math.max(1, Math.min(LINES, all - page * LINES));
   return Math.max(2600, Math.round((letters * (own / all) / PACE) * 1000));
+}
+
+/** One page: what is read on it, where that begins in the whole text, and of a phrase longer than a page which of its lines. */
+export interface Page { text: string; from: number; shift: number; lines: number }
+/** The end of a sentence (what goes on after a reply — «Стой! — кричит он» — is the same one), and where a long one takes breath. */
+const BREAKS = [/(?<=[.!?…][»"”)]*)\s+(?!\p{Ll}|[—–-]\s*\p{Ll})|\n+/gu, /(?<=[,;:]|\s[—–])\s+/gu];
+
+/** The text by pages of `LINES` lines, as many whole sentences on each as it holds; `linesOf`: how many lines a text takes here. */
+export function pagesOf(text: string, linesOf: (part: string) => number): Page[] {
+  const out: Page[] = [];
+  const lay = (from: number, to: number, breaks: RegExp[]) => {
+    const parts: [number, number][] = [], lines = (a: number, b: number) => linesOf(text.slice(a, b));
+    let a = from, open: [number, number, number] | null = null;
+    for (const m of text.slice(from, to).matchAll(breaks[0])) { if (from + m.index > a) parts.push([a, from + m.index]); a = from + m.index + m[0].length; }
+    if (a < to) parts.push([a, to]);
+    const close = () => { if (open) out.push({ text: text.slice(open[0], open[1]), from: open[0], shift: 0, lines: open[2] }); open = null; };
+    for (const [x, y] of parts) {
+      const both: number = open ? lines(open[0], y) : Infinity;
+      if (open && both <= LINES) { open = [open[0], y, both]; continue; }
+      close();
+      const own = lines(x, y);
+      if (own <= LINES) open = [x, y, own];
+      else if (breaks.length > 1) lay(x, y, breaks.slice(1));
+      // no place to breathe at all: its lines go by two at a time
+      else for (let k = 0, n = Math.ceil(own / LINES); k < n; k++) out.push({ text: text.slice(x, y), from: x + Math.floor((y - x) * k / n), shift: k, lines: own });
+    }
+    close();
+  };
+  lay(0, text.length, BREAKS);
+  return out.length ? out : [{ text, from: 0, shift: 0, lines: 1 }];
 }
 
 /** Where the strip lies: at which edge and between which shares of the width (its text stands in the middle of them). */
@@ -137,27 +168,36 @@ export function FieldEvent({ view, testId, on = true, words }: { view: GameView;
 }
 
 function Strip({ text, testId }: { text: string; testId: string }) {
-  const words = useRef<HTMLParagraphElement>(null);
-  const [lines, setLines] = useState(1), [page, setPage] = useState(0), pages = Math.max(1, Math.ceil(lines / LINES));
+  const ruler = useRef<HTMLParagraphElement>(null);
+  const [pages, setPages] = useState<Page[]>(() => [{ text, from: 0, shift: 0, lines: 1 }]), [at, setAt] = useState(0);
   useLayoutEffect(() => {
-    const el = words.current;
+    const el = ruler.current;
     if (!el) return undefined;
     // the layout's own sizes: the correction of the projector does not change them
-    const count = () => setLines(Math.max(1, Math.round(el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight))));
-    count();
-    const ro = new ResizeObserver(count);
+    const lay = () => {
+      const line = parseFloat(getComputedStyle(el).lineHeight);
+      const next = pagesOf(text, (part) => { el.textContent = part; return Math.max(1, Math.round(el.offsetHeight / line)); });
+      el.textContent = text;
+      setPages((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
+    };
+    lay();
+    const ro = new ResizeObserver(lay);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
-  const now = Math.min(page, pages - 1);
+  }, [text]);
+  // other letters or another width in the middle of a phrase: the page with the same words goes on
+  const now = Math.max(0, pages.filter((p) => p.from <= at).length - 1), page = pages[now];
   useEffect(() => {
-    if (now >= pages - 1) return undefined;
-    const id = window.setTimeout(() => setPage(now + 1), pageMs(text.length, lines, now));
+    if (now >= pages.length - 1) return undefined;
+    const id = window.setTimeout(() => setAt(pages[now + 1].from), pageMs(page.text.length, page.lines, page.shift));
     return () => window.clearTimeout(id);
-  }, [now, pages, lines, text]);
+  }, [now, page, pages]);
   return (
-    <div className="pf-event" data-testid={`${testId}-event`} data-page={now + 1} data-pages={pages} role="status">
-      <div className="pf-event-lines"><p ref={words} style={{ '--page': now } as CSSProperties}>{text}</p></div>
-    </div>
+    <>
+      <div className="pf-event" data-testid={`${testId}-event`} data-page={now + 1} data-pages={pages.length} role="status">
+        <div className="pf-event-lines"><p style={{ '--page': page.shift } as CSSProperties}>{page.text}</p></div>
+      </div>
+      <div className="pf-ruler" aria-hidden="true"><p ref={ruler} /></div>
+    </>
   );
 }

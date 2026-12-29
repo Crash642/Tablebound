@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { apply, projectionMatrices } from '../src/calibration/geometry';
 import { planeTransform } from '../src/game/CalibratedTable';
 import { needed, EVERY, WAIT, type Heard } from '../src/game/spoken';
-import { eventText, pageMs, stripPlace, wordsOf, type StripPlace } from '../src/game/Subtitles';
+import { eventText, LINES, pageMs, pagesOf, stripPlace, wordsOf, type StripPlace } from '../src/game/Subtitles';
 import type { GameView } from '../src/game/types';
 
 const t = (k: string, p?: Record<string, string | number>) => k + (p ? JSON.stringify(p) : '');
@@ -24,6 +24,34 @@ describe('the words of a big event', () => {
   it('a page of two lines out of three is given two thirds of the time, and all the pages together the whole', () => {
     expect([0, 1].map((p) => pageMs(420, 3, p))).toEqual([20000, 10000]);
     for (const lines of [2, 3, 5, 8]) expect(Array.from({ length: Math.ceil(lines / 2) }, (_, p) => pageMs(1400, lines, p)).reduce((a, b) => a + b)).toBe(100000);
+  });
+});
+
+describe('the pages of the words (B5.2)', () => {
+  // thirty letters in a line, broken between words
+  const lines = (s: string) => s.split('\n').reduce((n, row) => { let own = 1, w = 0; for (const x of row.split(' ')) { if (w && w + 1 + x.length > 30) { own++; w = 0; } w += (w ? 1 : 0) + x.length; } return n + own + Math.floor(Math.max(0, w - 1) / 30); }, 0);
+  const cut = (s: string) => pagesOf(s, lines).map((p) => p.text);
+
+  it('end where a sentence ends, as many whole ones on a page as it holds', () => {
+    expect(cut('Нить тянется за клинком. Створка садится на петлю. Вода у ивы спадает.')).toEqual(['Нить тянется за клинком. Створка садится на петлю.', 'Вода у ивы спадает.']);
+    expect(cut('Коротко. И ещё.')).toEqual(['Коротко. И ещё.']);
+  });
+  it('do not tear a reply from who says it', () => {
+    expect(cut('Ворота скрипят и встают на место, а Фёдор не верит. «Стой!» — кричит он вслед уходящим гостям.')).toEqual(['Ворота скрипят и встают на место, а Фёдор не верит.', '«Стой!» — кричит он вслед уходящим гостям.']);
+    expect(cut('Мельник долго смотрит на воду. — Стой! — кричит он. — Не ходи туда.')).toEqual(['Мельник долго смотрит на воду. — Стой! — кричит он.', '— Не ходи туда.']);
+  });
+  it('let a sentence longer than a page take breath at a comma or a dash, and only a bare one go by its lines', () => {
+    const long = 'Старая мельница вздрагивает всем телом, колесо проворачивается, и вода идёт под камень — медленно, как в тот вечер.', bare = 'слово '.repeat(16).trim();
+    expect(cut(long).every((p) => lines(p) <= LINES && /[,—.]$/.test(p))).toBe(true);
+    expect(cut(long).join(' ')).toBe(long);
+    expect(pagesOf(bare, lines).map((p) => [p.shift, p.lines, p.text === bare])).toEqual([[0, 4, true], [1, 4, true]]);
+  });
+  it('lose no word, begin one after another, and a line of its own stays one', () => {
+    const text = 'Раз, два и три.\n— Кто там?\n— Свои… «Открывай!» Дверь отходит, но никого за ней нет, только ветер, снег и старая верёвка на гвозде.';
+    const all = pagesOf(text, lines);
+    expect(all.map((p) => p.text).join(' ').replace(/\s+/g, ' ')).toBe(text.replace(/\s+/g, ' '));
+    for (const [i, p] of all.entries()) expect([text.startsWith(p.text, p.from), i === 0 || p.from > all[i - 1].from]).toEqual([true, true]);
+    expect(pagesOf('', lines)).toHaveLength(1);
   });
 });
 
