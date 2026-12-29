@@ -87,6 +87,43 @@ describe('«Next»', () => {
   });
 });
 
+describe('a word of the teller before a talk', () => {
+  const talk = { play: 't', key: 'k', cues: [cue('sp.show', 0, 'b5.t')], options: [] };
+  it('the picture of the talk waits until the word has been read: the player does not see the talk before', () => {
+    const [f, log] = layer(), s = bench([f]);
+    s.show(view());
+    s.run(2);
+    s.show(view({ play: 'a', talk }));
+    s.run(40);
+    expect(log.plays).toEqual(['a:x']);
+    expect(log.states.at(-1)!.lines!.map((l) => l.play)).toEqual(['a']);
+    s.show(view({ talk }));
+    s.run(3);
+    expect(log.plays).toEqual(['a:x', 't:sp.show']);
+    s.show(view({ talk }));
+    s.run(3);
+    expect(log.plays).toHaveLength(2);
+  });
+
+  it('opened with both, the page begins neither, and the talk not after the word either', () => {
+    const [f, log] = layer(), s = bench([f]);
+    s.show(view({ play: 'a', talk }));
+    s.run(3);
+    s.show(view({ talk }));
+    s.run(3);
+    expect(log.plays).toEqual([]);
+  });
+
+  it('on a map without pictures of its own both begin at once, as in B4', () => {
+    const [f, log] = layer(), s = bench([f]);
+    s.show(view({ map: 'other' }));
+    s.run(2);
+    s.show(view({ map: 'other', play: 'a', talk }));
+    s.run(3);
+    expect(log.plays).toEqual(['a:x', 't:sp.show']);
+  });
+});
+
 describe('what the layers hear', () => {
   const talk = (more: Record<string, unknown>) => ({ play: 't', key: 'k', cues: [], options: [], ...more });
   it('which lines are open, whether an answer is chosen and whether the game waits for a deed', () => {

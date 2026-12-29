@@ -17,8 +17,9 @@ export class Heard {
   private plays = new Set<string>();
   private at: { game: string; scene?: string; entry?: string; epoch: number } | null = null;
 
-  /** `epoch`: how many times the log of this game went back (a loaded save), `useGame().logCursor.epoch` */
-  take(view: GameView, audience: Audience, epoch = 0): Fresh[] {
+  /** `epoch`: how many times the log of this game went back (a loaded save), `useGame().logCursor.epoch`. `story` (B5): a talk that
+   * waits under a word of the teller is not on the screen yet; it is met when the word has been read. */
+  take(view: GameView, audience: Audience, epoch = 0, story = false): Fresh[] {
     const was = this.at, now = { game: view.id, scene: view.scene?.id, entry: view.table?.entry, epoch };
     this.at = now;
     if (was?.game !== now.game) this.plays.clear();
@@ -27,7 +28,7 @@ export class Heard {
     const lines: [SceneAction['channel'], (SpokenLine & { again?: boolean }) | null | undefined][] = [['pause', view.pause], ['dialogue', view.world?.dialogue]];
     const out: Fresh[] = [];
     for (const [channel, line] of lines) {
-      if (!line?.play || this.plays.has(line.play)) continue;
+      if (!line?.play || this.plays.has(line.play) || (story && !known && channel === 'dialogue' && view.pause)) continue;
       this.plays.add(line.play);
       if (known || line.again) continue;
       for (const c of line.cues ?? []) {
@@ -58,7 +59,7 @@ function told(view: GameView, audience: Audience): Pick<SceneState, 'lines' | 'a
     lines.push({ play: line.play, channel, choice, cues: (line.cues ?? []).filter((c) => c.fx && (audience === 'gm' || !closed(view, c.x, c.y))).map((c) => ({ id: c.id, fx: c.fx!, params: c.params ?? {} })) });
   };
   add('pause', view.pause, false);
-  add('dialogue', talk, (talk?.options ?? []).filter((x) => x.available !== false && !x.done).length > 1);
+  if (!view.pause) add('dialogue', talk, (talk?.options ?? []).filter((x) => x.available !== false && !x.done).length > 1);
   return { lines, asks: view.combat || !!view.pending || !!talk?.awaiting_check || (!!view.pause && view.pause.kind !== 'narrative') };
 }
 

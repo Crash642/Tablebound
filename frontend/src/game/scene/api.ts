@@ -124,6 +124,8 @@ export interface SceneLayer {
   frame(t: FrameTime): HTMLCanvasElement | OffscreenCanvas | null;
   /** whether the next frame will differ by itself (a flow, an action still going) */
   moving(): boolean;
+  /** for the diagnostics of the page alone */
+  about?(): Readonly<Record<string, unknown>>;
   dispose(): void;
 }
 

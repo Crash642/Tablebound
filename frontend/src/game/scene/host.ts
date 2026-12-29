@@ -78,6 +78,8 @@ export interface SceneReport {
   loading: number; missed: string[];
   /** the last intervals between the paints, ms */
   gaps: number[];
+  /** what the layers say of themselves */
+  about: Readonly<Record<string, unknown>>[];
 }
 
 const NOTHING: Covers = { map: false, figures: [] };
@@ -163,8 +165,8 @@ export class SceneHost {
 
   /** `hold`: the dice of the table are still in the air, what they led to comes after them. */
   update(view: GameView, o: { heroes: boolean; hold?: boolean; epoch?: number }): void {
-    const fresh = this.heard.take(view, this.o.audience, o.epoch);
     const story = !!view.scene && this.o.story(view.scene.map);
+    const fresh = this.heard.take(view, this.o.audience, o.epoch, story);
     const state = sceneState(view, o.heroes, story ? this.o.audience : undefined), key = state ? JSON.stringify([view.id, state.scene.id, state.scene.map, view.table?.entry, o.epoch ?? 0]) : '';
     if (key !== this.key) {
       this.expect(!!key && story);
@@ -272,7 +274,7 @@ export class SceneHost {
   };
 
   report(): SceneReport {
-    return { audience: this.o.audience, scene: this.state?.scene.id ?? null, layers: this.slots.length, loading: this.slots.filter((x) => !x.ready).length, surface: this.place?.s ?? null, ...structuredClone(this.r) };
+    return { audience: this.o.audience, scene: this.state?.scene.id ?? null, layers: this.slots.length, loading: this.slots.filter((x) => !x.ready).length, surface: this.place?.s ?? null, about: this.slots.flatMap((x) => (x.layer.about ? [structuredClone(x.layer.about())] : [])), ...structuredClone(this.r) };
   }
 
   dispose(): void {
