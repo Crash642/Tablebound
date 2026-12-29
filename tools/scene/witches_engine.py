@@ -121,12 +121,13 @@ def build(src: Path):
     t.sub("if(v.includes('mom')&&v.includes('kat')&&!q.leave){", "if(v.includes('mom')&&v.includes('kat')&&!q.leave&&!q.whole){")
     # who lies there lies on the shadows, not under them
     t.sub("{actor('stillMother',x,y,127,.23,0);continue}", "{lying=[x,y];continue}").sub(" let people=[]\n", " let people=[],lying=null\n")
-    t.sub(" if(v.includes('mom')&&v.includes('kat')&&!q.leave", " if(lying)actor('stillMother',...lying,127,.23,0)\n if(v.includes('mom')&&v.includes('kat')&&!q.leave")
     t.sub("kat&&v.includes('mom')?cl(progress/6)", "kat&&pose.visible.includes('mom')?cl(progress/6)")
     t.sub("if(i<7&&v.includes('pot')&&fade===0)", "if(i<7&&pose.visible.includes('pot')&&fade===0)")
     t.sub("  if(pose.art.gold)gilt(810,522,878,376,818,509,829,442,1.45)\n }\n if(v.includes('bucket'))", "  if(pose.art.gold&&v.includes('mom'))gilt(810,522,878,376,818,509,829,442,1.45)\n }\n if(v.includes('bucket'))")
     t.sub("let {id,x,y,w,h,sil,flip}=a\n", "let {id,x,y,w,h,sil,flip}=a\n  if(id==='kat'&&q.kat)continue\n")
     t.sub(" for(let a of people){\n  const {x,y,w,h,id,tex,i,flip}=a\n", " if(q.kat)for(let {id,x,y,h} of people)if(id==='kat')q.kat(c,x,y+.44*h,min(6,hit?hit-Number(age<0):n))\n for(let a of people){\n  const {x,y,w,h,id,tex,i,flip}=a\n")
+    # (Katrusya comes with the shadow of hers in one picture)
+    t.sub("min(6,hit?hit-Number(age<0):n))\n", "min(6,hit?hit-Number(age<0):n))\n if(lying)actor('stillMother',...lying,127,.23,0)\n")
     t.sub("const {x,y,w,h,id,tex,i,flip}=a\n  frame.cast.push(id)\n", "const {x,y,w,h,id,tex,i,flip}=a\n  frame.cast.push(id)\n  if(id==='kat'&&q.kat)continue\n")
     t.sub("alpha(w,()=>gilt(817,543,888+(z==='jerk'?24*sin(T*11):0),367,831,461,906,442,3))", "let [a,b,X,Y,d,h,C,D]=frame.way||[817,543,888,367,831,461,906,442]\n alpha(w,()=>gilt(a,b,X+(z==='jerk'?24*sin(T*11):0),Y,d,h,C,D,3))")
     t.s += "\nexport { fieldRenderer8 };\n"

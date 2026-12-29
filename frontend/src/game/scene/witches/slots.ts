@@ -21,7 +21,7 @@ export { CONTRACT, DETAILS, FOOTING };
 export const handOver = { revision: REVISION, manifest: MANIFEST, contract: CONTRACT, open: new Map<string, number>(), failed: [] as { slot: string; variant: string; ms: number; error: string }[] };
 
 export interface Lay { variant?: string; /** ms of its show */ age: number; /** ms of the page's clock */ now: number; still?: boolean; /** the point of the field its anchor stands on; none = the same point */ at?: readonly [number, number]; alpha?: number; /** who of the show is open on the map now */ visibleIds?: readonly string[]; /** one foreground of the moment alone */ detail?: string;
-  /** the ritual at rest after so many blows, alive by `now` */ spent?: number; /** false = the map has a grass of its own */ grass?: boolean;
+  /** the ritual after so many blows; `rest`: nobody strikes now, it is only alive by `now` */ spent?: number; rest?: boolean; /** false = the map has a grass of its own */ grass?: boolean;
   /** open cells of the heroes a module may lay something under */ heroCells?: readonly (readonly [number, number])[] }
 export interface Slots {
   has(id: string): boolean;
@@ -77,18 +77,18 @@ export async function openSlots(names: readonly string[], rehearse = false): Pro
   const has = (id: string) => mine.includes(id) && !bad.has(id);
   return {
     has,
-    lay(to, id, { variant = 'default', age, now, still = false, at, alpha = 1, visibleIds, detail, spent, grass, heroCells }) {
+    lay(to, id, { variant = 'default', age, now, still = false, at, alpha = 1, visibleIds, detail, spent, rest, grass, heroCells }) {
       const x = has(id) ? showOf(id, variant) : null;
       if (!x) return null;
       const s = sheetOf(id);
       // the same moment of the same picture is not painted twice
-      const ms = Math.max(0, Math.min(x.ms, age)), told = `${variant}/${ms}/${still}/${visibleIds?.join() ?? '*'}/${detail ?? ''}/${spent == null ? '' : `${spent}@${now}`}/${grass ?? ''}/${heroCells?.join(';') ?? ''}`;
+      const ms = Math.max(0, Math.min(x.ms, age)), told = `${variant}/${ms}/${still}/${visibleIds?.join() ?? '*'}/${detail ?? ''}/${spent ?? ''}${rest ? `@${now}` : ''}/${grass ?? ''}/${heroCells?.join(';') ?? ''}`;
       if (told !== s.told) {
         const { g } = s;
         g.reset();
         try {
           const said = x.draw(g, { variant, ageMs: ms, nowMs: now, still, assets: imagesOf(`${id}/${variant}`, x), ...(visibleIds ? { visibleIds } : {}), ...(detail ? { detail } : {}),
-            ...(spent == null ? {} : { staticPose: true, control: false, spent }), ...(grass == null ? {} : { grass }), ...(heroCells ? { heroCells } : {}) });
+            ...(spent == null ? {} : { spent }), ...(rest ? { staticPose: true, control: false } : {}), ...(grass == null ? {} : { grass }), ...(heroCells ? { heroCells } : {}) });
           s.said = said && typeof said === 'object' ? said : {};
           s.told = told;
         } catch (e) {

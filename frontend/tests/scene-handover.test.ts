@@ -83,7 +83,7 @@ describe('what the second round adds', () => {
   });
 
   it('the ritual at rest is asked for by the blows that have fallen, never in the small pose, and lives on by the clock', async () => {
-    const s = await openSlots(['hill.ritual']), at = { age: 0, visibleIds: ['pot'], grass: false };
+    const s = await openSlots(['hill.ritual']), at = { age: 0, visibleIds: ['pot'], grass: false, rest: true };
     s.lay(to, 'hill.ritual', { ...at, now: 10, spent: 3 });
     s.lay(to, 'hill.ritual', { ...at, now: 10, spent: 3 });
     s.lay(to, 'hill.ritual', { ...at, now: 43, spent: 3 });
@@ -93,10 +93,10 @@ describe('what the second round adds', () => {
 
   it('a blow is asked for without the pose of rest, by the open cells of the heroes', async () => {
     const s = await openSlots(['hill.ritual']);
-    s.lay(to, 'hill.ritual', { variant: 'strike3', age: 460, now: 0, heroCells: [[8, 3]] });
-    s.lay(to, 'hill.ritual', { variant: 'strike3', age: 460, now: 5, heroCells: [[8, 3]] });
-    s.lay(to, 'hill.ritual', { variant: 'strike3', age: 460, now: 5, heroCells: [] });
-    expect(asked.map(({ f }) => [f.heroCells, 'staticPose' in f, 'spent' in f])).toEqual([[[[8, 3]], false, false], [[], false, false]]);
+    s.lay(to, 'hill.ritual', { variant: 'strike3', age: 459, now: 0, spent: 2, heroCells: [[8, 3]] });
+    s.lay(to, 'hill.ritual', { variant: 'strike3', age: 459, now: 5, spent: 2, heroCells: [[8, 3]] });
+    s.lay(to, 'hill.ritual', { variant: 'strike3', age: 460, now: 5, spent: 3, heroCells: [] });
+    expect(asked.map(({ f }) => [f.heroCells, 'staticPose' in f, f.spent])).toEqual([[[[8, 3]], false, 2], [[], false, 3]]);
   });
 
   it('a hero in the eight cells round the middle of the pot stands on boards, the others on the rock', () => {

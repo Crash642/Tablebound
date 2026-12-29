@@ -17,14 +17,14 @@ export interface Drawn { threadAnchor?: readonly number[]; rimCenter?: readonly 
 export type Draw = (ctx: CanvasRenderingContext2D, frame: DrawFrame) => unknown;
 export interface Show { draw: Draw; size: number[]; anchor: number[]; ms: number; assets: string[] }
 export interface Slot extends Show { variants: Record<string, Partial<Show>> }
-export const REVISION: string | null = "D10.2";
-export const MANIFEST: string | null = "11420f7abe938cf8b8f374aff5d2e86de197dbce0e161e0f38d4835cb0e2dcc6";
+export const REVISION: string | null = "D10.2.1";
+export const MANIFEST: string | null = "78477c86300285e027273a6b9f52aa6853775cf60c73199798faf21acbfe9f4f";
 /** 2 = from D10.2 on: a pose to stand still in, the blow by the open ids, the points of the thread. */
 export const CONTRACT: 1 | 2 = 2;
 /** The foregrounds a module draws on their own when `detail` names them. */
 export const DETAILS: readonly string[] = ["knock"];
 /** The ritual lays a support of its own under the heroes who stand at the pot (`heroCells`). */
-export const FOOTING: boolean = false;
+export const FOOTING: boolean = true;
 export const SLOTS: Readonly<Record<string, Slot>> = {
   'court.fedor': { draw: court, size: [1568, 1120], anchor: [616, 728], ms: 4200, assets: ["art/rooms_Lbare.webp", "art/rooms_sabre.webp"], variants: { 'dark': {}, 'halt': { ms: 0 }, 'halt-dark': { ms: 0 } } },
   'dawn.cast': { draw: dawn, size: [1568, 1120], anchor: [784, 560], ms: 2700, assets: ["art/d8_mother.webp", "art/rooms_gate.webp", "art/rooms_plank.webp", "art/rooms_cup.webp", "art/rooms_bootFixed.webp", "art/rooms_Lkat.webp", "art/rooms_oneFed.webp", "art/rooms_fed.webp", "art/rooms_sew.webp", "art/rooms_cloth.webp", "art/rooms_necklace.webp", "art/rooms_grasp.webp", "art/rooms_sit.webp", "art/rooms_ser.webp", "art/rooms_curled.webp", "art/rooms_caustic.webp", "art/rooms_millDoor.webp", "art/rooms_palm.webp"], variants: { 'fin1.0': {}, 'fin1.0.ser': {}, 'fin1.1': {}, 'fin1.1.ser': {}, 'fin1.2': {}, 'fin1.2.ser': {}, 'fin1.3': {}, 'fin1.3.ser': {}, 'fin1.4': {}, 'fin1.4.ser': {}, 'fin10.0': {}, 'fin10.0.ser': {}, 'fin10.1': {}, 'fin10.2': {}, 'fin10.3': {}, 'fin10.4': {}, 'fin10.5': {}, 'fin10.5.ser': {}, 'fin2.0': {}, 'fin2.0.ser': {}, 'fin2.1': {}, 'fin2.1.ser': {}, 'fin2.2': {}, 'fin2.2.ser': {}, 'fin2.3': {}, 'fin2.3.ser': {}, 'fin3.0': {}, 'fin3.0.ser': {}, 'fin3.1': {}, 'fin3.1.ser': {}, 'fin3.2': {}, 'fin3.2.ser': {}, 'fin4.0': {}, 'fin4.0.ser': {}, 'fin4.1': {}, 'fin4.1.ser': {}, 'fin4.2': {}, 'fin4.2.ser': {}, 'fin4.3': {}, 'fin4.3.ser': {}, 'fin5.0': {}, 'fin5.0.ser': {}, 'fin5.1': {}, 'fin5.1.ser': {}, 'fin5.2': {}, 'fin5.2.ser': {}, 'fin5.3': {}, 'fin5.3.ser': {}, 'fin6a.0': {}, 'fin6a.0.ser': {}, 'fin6a.1': {}, 'fin6a.1.ser': {}, 'fin6a.2': {}, 'fin6a.2.mom': {}, 'fin6a.2.ser': {}, 'fin6a.3': {}, 'fin6a.3.mom': {}, 'fin6a.3.ser': {}, 'fin6a.4': {}, 'fin6a.4.mom': {}, 'fin6a.4.ser': {}, 'fin6a.5': {}, 'fin6a.5.mom': {}, 'fin6a.5.ser': {}, 'fin6b.0': {}, 'fin6b.0.ser': {}, 'fin6b.1': {}, 'fin6b.1.ser': {}, 'fin6b.2': {}, 'fin6b.2.ser': {}, 'fin6b.3': {}, 'fin6b.3.ser': {}, 'fin7.0': {}, 'fin7.0.ser': {}, 'fin7.1': {}, 'fin7.2': {}, 'fin8.0': {}, 'fin8.0.ser': {}, 'fin8.1': {}, 'fin8.1.ser': {}, 'fin8.2': {}, 'fin8.2.ser': {}, 'fin8.3': {}, 'fin8.3.ser': {}, 'fin9.0': {}, 'fin9.0.ser': {}, 'fin9.1': {}, 'fin9.2': {}, 'fin9.3': {}, 'missing.0': { ms: 5900 }, 'missing.0.fed': { ms: 5900 }, 'missing.0.ser': { ms: 5900 } } },

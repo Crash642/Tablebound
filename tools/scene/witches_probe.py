@@ -31,7 +31,9 @@ RITUAL = r"""async ([d, src]) => {
  if (out.cells) {
    if (differs(bare.a, at({ ...all, heroCells: [] }).a)) out.fail.push('empty heroCells draws something');
    if (differs(at({ ...all, heroCells: eight }).a, at({ ...all, heroCells: [...eight].reverse() }).a)) out.fail.push('heroCells depend on their order');
-   if (differs(bare.a, one.a, (x, y) => x < 896 || x >= 1008 || y < 336 || y >= 448)) out.fail.push('the support leaves its cell');
+   // the boards themselves: their soft shadow may fall on the rock beside, their edge is up to 7 px thick
+   const dry = { ...all, noShadow: true }, off = differs(at(dry).a, at({ ...dry, heroCells: [[8, 3]] }).a, (x, y) => x < 893 || x >= 1011 || y < 333 || y >= 455);
+   if (off) out.fail.push('the support leaves its cell: ' + off + ' px');
    if (differs(at({ ...all, visibleIds: ['mom', 'yav'] }).a, at({ ...all, visibleIds: ['mom', 'yav'], heroCells: eight }).a)) out.fail.push('a support without the pot');
    if (differs(bare.a, at({ ...all, heroCells: [[7, 4], [9, 4], [2, 2]] }).a)) out.fail.push('a support where no hero can need it');
    const point = (p, q) => Array.isArray(p) && Array.isArray(q) && Math.hypot(p[0] - q[0], p[1] - q[1]) < .01;

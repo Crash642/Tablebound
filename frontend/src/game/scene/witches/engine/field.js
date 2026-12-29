@@ -1267,12 +1267,12 @@ function assembly(key){
   let dx=toX-x,dy=toY-y-h*.44,d=hypot(dx,dy)
   at(x,y+h*.44,()=>{c.globalAlpha=kat?.83:.46;c.drawImage(sil,-w*.60,-d,w*1.2,d+9)},Math.atan2(dy,dx)+pi/2,flip,1)
  }
- if(lying)actor('stillMother',...lying,127,.23,0)
  if(v.includes('mom')&&v.includes('kat')&&!q.leave&&!q.whole){
   glow(902,312,112,'#171022',.81,22)
   at(903,307,()=>{c.transform(1,.03,0,1,0,0);pic('clothRed',0,0,153,36)},-.08)
  }
  if(q.kat)for(let {id,x,y,h} of people)if(id==='kat')q.kat(c,x,y+.44*h,min(6,hit?hit-Number(age<0):n))
+ if(lying)actor('stillMother',...lying,127,.23,0)
  for(let a of people){
   const {x,y,w,h,id,tex,i,flip}=a
   frame.cast.push(id)

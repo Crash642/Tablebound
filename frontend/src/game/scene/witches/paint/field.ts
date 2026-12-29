@@ -106,7 +106,9 @@ export function fieldPainter(scene: 'hill' | 'mill', raster: HTMLCanvasElement, 
       const visibleIds = RITE.filter((k) => open.includes(k));
       // the round before knows only the whole circle: with one of them in the fog the map draws those who are open itself
       if (CONTRACT < 2 && visibleIds.length < RITE.length) return null;
-      const said = slots.lay(g, 'hill.ritual', { ...(n ? { variant: `strike${n}`, age: age * 1000, now } : { age: 0, now: still ? 0 : now, spent }), visibleIds, ...(CONTRACT > 1 ? { grass: false } : {}), ...(FOOTING ? { heroCells: cells } : {}) });
+      const said = slots.lay(g, 'hill.ritual', { ...(n ? { variant: `strike${n}`, age: age * 1000, now } : { rest: true, age: 0, now: still ? 0 : now }), visibleIds,
+        // the blows are told in a blow too: whoever strikes may stand in the fog, the marks on the rim are open all the same
+        ...(CONTRACT > 1 ? { grass: false, spent: n ? n - Number(age < TOUCH) : spent } : {}), ...(FOOTING ? { heroCells: cells } : {}) });
       const way = said && open.includes('pot') && open.includes('mom') ? threadOf(said) : undefined;
       return said && { way, thread: pose.art.gold && way ? way : null };
     };
@@ -149,13 +151,14 @@ export function fieldPainter(scene: 'hill' | 'mill', raster: HTMLCanvasElement, 
     }
     paint(q, o);
     if (q.whole && !still) {
-      // a blow, a flight and a fall come out of the circle at rest and a blow goes back into it: one goes over into the other
+      // a blow, a flight and a fall come out of the circle at rest and a blow goes back into it: one goes over into the other.
+      // From D10.2.1 on (`FOOTING`) a blow lives by the clock of the rest itself, and there is nothing to go over
       const hit = q.act?.hit ?? 0, away = m.going.filter((g) => g.fx === 'hill.fall' || g.fx === 'hill.leave').map((g) => ageOf(g, now)).filter((a) => a < SOFT);
       const calm = (spent: unknown, more: Partial<FieldAsk> = {}): FieldAsk => ({ ...q, act: undefined, local: undefined, ...more, pose: { ...pose, art: { ...pose.art, spent: spent as number } } });
-      if (hit) {
+      if (hit && !FOOTING) {
         const age = q.local!, own = Math.min(smooth(age / SOFT), smooth((BLOW - age) / SOFT));
         if (own < 1) over(calm(hit - Number(age < TOUCH)), own);
-      } else if (away.length) {
+      } else if (!hit && away.length) {
         const before = calm(pose.art.spent, { leave: undefined, katLeave: undefined, fall: undefined });
         if (before.pose.art.phase === 'broken') before.pose.art.phase = 'struck';
         over(before, smooth(Math.min(...away) / SOFT));
