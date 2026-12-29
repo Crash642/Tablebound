@@ -10,7 +10,7 @@ export type OwnKind = 'flight' | 'hill' | 'mill';
 interface Scene { init(s: Stage): void; draw(s: Stage, t: number, o?: Record<string, unknown>): void; args: Record<string, unknown>; pics: RegExp; d: number; solid: [number, number]; warm: number[] }
 const SCENES: Record<OwnKind, Scene> = {
   flight: { init: initFlight, draw: drawFlight, args: { from: [616, 392], to: [385, 485] }, pics: /^f_/, d: FL.d, solid: [.81, 7.46], warm: [.4, 3, 5.4] },
-  hill: { init: initHill, draw: drawHill, args: { map: [840, 504, 76] }, pics: /^h_|^f_5$|^m_wheel$/, d: HILL.d, solid: [.42, 9.4], warm: [.3, 2.6, 4.2, 7.2, 8.8] },
+  hill: { init: initHill, draw: drawHill, args: { map: [840, 504, 50] }, pics: /^h_|^f_5$|^m_wheel$/, d: HILL.d, solid: [.42, 9.4], warm: [.3, 2.6, 4.2, 7.2, 8.8] },
   mill: { init: initMill, draw: drawMill, args: { map: [784, 440, 170] }, pics: /^m_/, d: MILL.d, solid: [.5, 8.6], warm: [.3, 1.3, 2, 5] },
 };
 const KEEP_MS = 20000;

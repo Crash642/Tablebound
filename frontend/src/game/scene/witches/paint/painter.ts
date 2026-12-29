@@ -20,6 +20,8 @@ export interface Moment {
 }
 /** Ids the painter has drawn itself: the board does not draw them too. */
 export interface Drawn { figures: string[]; things: string[] }
+/** The part of a hand-over a map draws from; without one everything here says no. */
+export type { Slots } from '../slots';
 export interface Painter {
   draw(m: Moment): Drawn;
   /** gestures nobody tells about, read off two open looks that follow each other */

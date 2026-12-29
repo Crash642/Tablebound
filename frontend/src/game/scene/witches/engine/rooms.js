@@ -1250,6 +1250,7 @@ function dawnField(){
  for(let j=0;j<51;j++){
  let a=sin(T*1.1+27*hash(j+27))
  light(hash(j)*1510,187+912*hash(j+721),8,'#fff9d6',.81*a**9)}
+ if(o.cast?.(c))return
  pose(459,393,()=>img('gate',109,0,221,92),1.32*open)
  if(!spoilers)return
  let is=key=>id=='fin'+key,U=(a,b)=>s(a,b,t),step=U(.043,.863),inside=is(1)?U(4.09,4.85):is('6b')?U(3.21,3.98):is('6a')?U(4.47,5.63):0

@@ -42,7 +42,7 @@
  "sunset": {
   "map": "fair",
   "mode": "small",
-  "d": 2.65
+  "d": 3.1
  },
  "dance": {
   "map": "fair",
@@ -704,10 +704,16 @@
   "mode": "small",
   "d": 5.1
  },
+ "CO01/w": {
+  "map": "court",
+  "mode": "small",
+  "d": 0.1
+ },
  "CO01/0": {
   "map": "court",
   "mode": "small",
-  "d": 6.6
+  "d": 4.2,
+  "slot": "court.fedor"
  },
  "CO02/0": {
   "map": "court",

@@ -1137,10 +1137,10 @@ function swayingGrass(strength){
   glow(778+r*cos(k)+47*cos(t*.34+i),519+r*sin(k)*.76,152+84*hash(i),'#aac6e5',.123,56+38*hash(i+16))
  }
 }
-const POT9S=.42,clamp9=(v,a,b)=>v<a?a:v>b?b:v
+const POT9S=.274,clamp9=(v,a,b)=>v<a?a:v>b?b:v
 function embers8(){
  const t=o.env!==false?T:0
- glow(766,562,92,'#ff661c',.5+.03*sin(t*3),56)
+ glow(800,540,72,'#ff661c',.5+.03*sin(t*3),56)
  for(let i=0;i<42;i++){
   let a=2.19+i*.011,r=(203+hash(i+21)*17)*POT9S
   let x=840+r*cos(a),y=504+r*sin(a)
@@ -1149,11 +1149,12 @@ function embers8(){
  }
  if(fx)for(let i=0;i<9;i++){
   let k=(t*.57+hash(i))%1
-  glow(771+14*sin(i)-40*k,556+12*cos(i)-56*k,3,'#ffaf51',1-k,2)
+  glow(800+14*sin(i)-30*k,543+12*cos(i)-56*k,3,'#ffaf51',1-k,2)
  }
 }
 function assembly(key){
  let v=pose.visible,phase=pose.art.phase,hit=play?.hit||0,age=(play?.elapsed||0)-.46
+ if(hit&&q.ritual&&['kat','yav','mom','w1','w2','w3','w4','w5','pot','bucket'].every(k=>v.includes(k))&&q.ritual(c,hit,age+.46)){if(pose.art.gold)gilt(810,522,878,376,818,509,829,442,1.45);return}
  let n=hit?hit-Number(age<0):+pose.art.spent||0,stopped=n===7&&phase==='struck'
  const wind=stopped?1-s(0,.24,hit?age:1):1
  const t=o.env!==false?T:0
@@ -1178,7 +1179,11 @@ function assembly(key){
   glow(834,514,150,'#060a13',1,142);glow(840,508,118,'#05081a',.99,108)
   if(o.ember!==false)embers8()
   pic('sacred',840,504,399*POT9S,402*POT9S)
-  glow(842,522,124*POT9S,'#05101d',.6,82*POT9S)
+  c.save();c.beginPath();c.arc(840,504,42,0,TAU);c.clip();c.globalCompositeOperation='screen'
+  for(let j=0;j<7;j++){let a=marks[j].a,X=840+30*cos(a),Y=504+30*sin(a)+1.4*sin(3*t+j),w=people[j];if(w)at(X,Y,()=>{c.globalAlpha=.31;c.drawImage(w.tex,-6,-10,12,25)},a+pi*.5)}
+  for(let i=0;i<6;i++)arc(839,505,22+i*3,3.8+.05*sin(3*t+i),4.63+.13*sin(t+2*i),'#a2cde73f',1.33)
+  c.restore()
+  glow(842,510,124*POT9S,'#05101d',.6,82*POT9S)
   if(hit>0&&age>=0||stopped){
    let {x,y,a}=marks[(hit||7)-1],life=hit?age:.84
    let wave=stopped?Math.min(.84,life):life
@@ -1245,6 +1250,7 @@ function assembly(key){
  if(!o.publicOnly||v.includes('kat'))alpha(.41,()=>pic('trace',819,284,52,56,-.08))
  for(let a of people){
   let {id,x,y,w,h,sil,flip}=a
+  if(id==='kat'&&q.kat)continue
   glow(x,y+h*.38,w*.98,'#080d1f',.97,h*.23)
   if(o.moon===false)continue
   let kat=id==='kat',progress=hit?(hit-1)+s(hit===1?.13:0,.69,age):n
@@ -1258,9 +1264,11 @@ function assembly(key){
   glow(902,312,112,'#171022',.81,22)
   at(903,307,()=>{c.transform(1,.03,0,1,0,0);pic('clothRed',0,0,153,36)},-.08)
  }
+ if(q.kat)for(let {id,x,y,h} of people)if(id==='kat')q.kat(c,x,y+.44*h,min(6,hit?hit-Number(age<0):n))
  for(let a of people){
   const {x,y,w,h,id,tex,i,flip}=a
   frame.cast.push(id)
+  if(id==='kat'&&q.kat)continue
   let fade=id==='mom'&&q.fall?q.fall:0
   alpha(1-fade,()=>at(x,y,()=>{
    if(i===7)c.drawImage(tex,-w/2,-h/2,w,h)

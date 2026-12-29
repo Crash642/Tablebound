@@ -4,6 +4,7 @@
  * first frame. When nobody holds a picture it goes after a while: a passage back onto the map just left finds it there.
  */
 import art from './art.json';
+import { fileOf } from './d10';
 
 export type Images = Record<string, ImageBitmap>;
 export type Engine = keyof typeof art.banks;
@@ -17,7 +18,7 @@ let busy = 0;
 const queue: (() => void)[] = [];
 
 async function decode(id: string): Promise<ImageBitmap> {
-  const url = URLS.get(id);
+  const url = URLS.get(id) ?? fileOf(id);
   if (!url) throw new Error(`no picture ${id}`);
   if (busy >= AT_ONCE) await new Promise<void>((go) => { queue.push(go); });
   busy++;
@@ -69,6 +70,16 @@ function give(id: string): void {
 
 /** How many pictures are in memory now (for the checks). */
 export const heldPictures = (): number => held.size;
+
+/** Pictures of a hand-over by the names it gives them itself. */
+export async function openFiles(names: readonly string[]): Promise<Bank> {
+  const ids = [...names], got = await Promise.allSettled(ids.map(take)), images: Images = {};
+  const close = () => { for (const id of ids.splice(0)) give(id); };
+  const bad = got.find((g) => g.status === 'rejected');
+  if (bad) { close(); throw (bad as PromiseRejectedResult).reason; }
+  names.forEach((k, i) => { images[k] = (got[i] as PromiseFulfilledResult<ImageBitmap>).value; });
+  return { images, close };
+}
 
 declare global { interface Window { tbB5Use?: Record<string, Set<string>> } }
 

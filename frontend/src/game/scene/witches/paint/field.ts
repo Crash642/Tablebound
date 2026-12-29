@@ -4,7 +4,7 @@ import { fieldRenderer8, type FieldAsk, type FieldPose } from '../engine/field';
 import { publicPose, ramp, settings9, smooth } from '../engine/pose';
 import { ageOf, D4, type Gesture } from '../gesture';
 import type { Look } from '../look';
-import { enemies, partTime, quietGesture, wasThere, type Drawn, type Moment, type Painter } from './painter';
+import { enemies, partTime, quietGesture, wasThere, type Drawn, type Moment, type Painter, type Slots } from './painter';
 
 const HILL: Record<string, string> = { 'hill.thread': 'HG', 'hill.wash': 'HW', 'hill.jerk': 'jerk', 'hill.knock': 'knock' };
 /** The people a gesture is about, when the data has already taken them away. */
@@ -22,7 +22,7 @@ export function poseOf(scene: 'hill' | 'mill', look: Look, extra: readonly strin
   return pose;
 }
 
-export function fieldPainter(scene: 'hill' | 'mill', raster: HTMLCanvasElement, bank: Bank, still: boolean): Painter {
+export function fieldPainter(scene: 'hill' | 'mill', raster: HTMLCanvasElement, bank: Bank, still: boolean, slots: Slots): Painter {
   const paint = fieldRenderer8(raster, bank.images);
   const o = settings9({ publicOnly: true, order: [], heroes: 0, env: !still, particles: !still, rain: !still, big: false });
   /** told here, not yet in the data: the three have flown away; the wheel has begun to turn */
@@ -47,6 +47,8 @@ export function fieldPainter(scene: 'hill' | 'mill', raster: HTMLCanvasElement, 
       q.touch = TOUCH;
       q.act = { key, from, to: key, hit, duration: d };
     };
+    if (slots.has('hill.kat')) q.kat = (g, x, y, n) => { slots.lay(g, 'hill.kat', { variant: `spent${n}`, age: 0, now, at: [x, y] }); };
+    if (slots.has('hill.ritual')) q.ritual = (g, n, age) => slots.lay(g, 'hill.ritual', { variant: `strike${n}`, age: age * 1000, now });
     const bypass = pose.art.flow === 'bypass';
     if (pose.art.wheel === 'turning' || (started && pose.art.wheel !== 'hidden')) {
       pose.art.wheel = 'turning';

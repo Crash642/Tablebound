@@ -7,9 +7,11 @@ import { ageOf, type Gesture } from '../gesture';
 import type { Look } from '../look';
 import type { SceneState } from '../../api';
 import { partOf, SHOWS, type Part } from '../shows';
-import { partTime, quietGesture, wasThere, type Drawn, type Moment, type Painter } from './painter';
+import { partTime, quietGesture, wasThere, type Drawn, type Moment, type Painter, type Slots } from './painter';
 
 export type Room = 'house' | 'below' | 'slope' | 'court' | 'dawn';
+/** Fedor stands with the sabre, seconds of his show. */
+const STAND = 2.2;
 const REST: Record<Room, string> = { house: 'HA01', below: 'BE01', slope: 'SL01', court: 'CO01', dawn: 'fin1' };
 /** The shows that are cards of these rooms. */
 const CARD = /^([A-Z]{2}\d\d\/|fin|missing)/;
@@ -37,7 +39,7 @@ function facts(room: Room, l: Look): { now: Record<string, unknown>; box?: numbe
     case 'slope': return { now: { p: post(l, 'p'), d: post(l, 'd'), pinp: on('pinp'), pind: on('pind'), alarm: on('alarm'), oldout: on('oldout'), spare: on('spare'), roostout: on('roostout'),
       crow: l.has('crow'), devil: l.has('devil'), braid: l.has('braid'), shut: on('lamp_shut'),
       raised: on('ringing') && !on('rang') && !on('muted'), muted: on('muted') } };
-    case 'court': return { now: { fed: l.has('fed1') ? 'fed1' : l.has('fed2') ? 'fed2' : null, yav: l.has('yav'), free: on('freed') } };
+    case 'court': return { now: { fed: shown(l.s, 'CO01/w') ? null : l.has('fed1') ? 'fed1' : l.has('fed2') ? 'fed2' : null, yav: l.has('yav'), free: on('freed') } };
     case 'dawn': return { now: {} };
   }
 }
@@ -60,16 +62,31 @@ export function roomAsk(room: Room, m: Moment): { e: Parameters<ReturnType<typeo
   if (!g) return { e: { card: REST[room], v: 9, d: 1, blank: room === 'dawn' }, t: 9, o };
   // a story that has its own picture over the board: the map plays the card that belongs to it
   const part = g.part!, [id, from0, to0] = part.show.ground ?? [part.id, 0, 0], [card, v] = id.split('/');
-  const t = part.show.ground ? Math.min(to0, from0 + ageOf(g, now)) : partTime(g, now);
+  const t0 = part.show.ground ? Math.min(to0, from0 + ageOf(g, now)) : partTime(g, now);
+  // he runs in, stands, and only then holds the sabre out: the accepted card in the time of its two lines
+  const t = id === 'CO01/0' ? part.show.d * (t0 < STAND ? .69 * t0 / STAND : .69 + .31 * (t0 - STAND) / (part.show.d - STAND)) : t0;
   o.go = true;
   if (part.order) o.order = part.order;
   if (room === 'dawn') return dawnAsk(part, t, o);
   return { e: { card, v: Number(v ?? 0), d: SHOWS[id].d, id }, t, o };
 }
 
-export function roomsPainter(room: Room, raster: HTMLCanvasElement, bank: Bank, still: boolean): Painter {
-  const paint = rooms9(raster, bank.images), base = settings9({ publicOnly: true, order: [], guards: 0, env: !still, particles: !still, sheet: 'ground' });
+export function roomsPainter(room: Room, raster: HTMLCanvasElement, bank: Bank, still: boolean, slots: Slots): Painter {
+  const g = raster.getContext('2d')!, paint = rooms9(raster, bank.images), base = settings9({ publicOnly: true, order: [], guards: 0, env: !still, particles: !still, sheet: 'ground' });
   let last: Part | null = null;
+  /** the moment of Fedor's show in the hand-over that was drawn last, ms */
+  let fedor = 0;
+  /** ms of his show now; null = he is the ordinary figure, -1 = he is not here yet */
+  const runs = (m: Moment): number | null => {
+    const x = m.going.find((q) => q.part?.id === 'CO01/0');
+    if (x) return fedor = partTime(x, m.now) * 1000;
+    for (const l of m.look.s.lines ?? []) for (const c of l.cues) {
+      const p = partOf(c);
+      // its telling is still on the way: he stays as he stood with the line before
+      if (p?.id === 'CO01/0') return m.coming?.(l.play) ? p.from > 0 ? Math.min(fedor, p.from * 1000) : -1 : fedor = p.to * 1000;
+    }
+    return null;
+  };
   return {
     draw(m): Drawn {
       let { e, t, o } = roomAsk(room, m);
@@ -77,6 +94,17 @@ export function roomsPainter(room: Room, raster: HTMLCanvasElement, bank: Bank, 
         const told = m.going.filter((x) => x.part?.line !== undefined).at(-1)?.part ?? openDawn(m);
         if (told) last = told;
         else if (last) ({ e, t, o } = dawnAsk(last, last.to, o));
+      }
+      if (room === 'dawn' && slots.has('dawn.cast')) {
+        const line = e.lineNo !== undefined && e.id, told = m.going.filter((x) => x.part?.line !== undefined).at(-1);
+        const variant = line ? `${line}.${e.lineNo}` : 'default', age = line && told && told.part!.line === e.lineNo ? ageOf(told, m.now) * 1000 : Infinity;
+        o.cast = (to: CanvasRenderingContext2D) => slots.lay(to, 'dawn.cast', { variant, age, now: m.now });
+      }
+      const at = room === 'court' && slots.has('court.fedor') ? runs(m) : null;
+      if (at !== null) {
+        const who = o.who as (name: string) => boolean;
+        paint(e, t, { ...base, ...o, who: (name: string) => name !== 'fed' && who(name) });
+        if (at < 0 || slots.lay(g, 'court.fedor', { age: at, now: m.now })) return { figures: m.look.full(m.look.ids()), things: [] };
       }
       paint(e, t, { ...base, ...o });
       return { figures: m.look.full(m.look.ids()), things: [] };

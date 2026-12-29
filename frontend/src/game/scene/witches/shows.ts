@@ -2,6 +2,7 @@
  * part of it, never a line, an answer or what comes later. */
 import type { SceneAction } from '../api';
 import table from './shows.json';
+import { slotLength } from './slots';
 import type { StoryMap } from './maps';
 
 export type Mode = 'small' | 'board' | 'focus' | 'center' | 'story' | 'plan' | 'ending';
@@ -28,7 +29,12 @@ export interface Show {
   at?: string;
   need?: string;
 }
-export const SHOWS = table as unknown as Readonly<Record<string, Show>>;
+/** A large picture of a hand-over keeps its own time, and a moment more to give the board back. */
+const BACK = .35;
+export const SHOWS: Readonly<Record<string, Show>> = Object.fromEntries(Object.entries(table as unknown as Record<string, Show>).map(([id, s]) => {
+  const d = s.draw ? slotLength(s.slot) : null;
+  return [id, d === null ? s : { ...s, d: s.hold ? d : d + BACK, ...(s.hold ? { hold: d } : {}) }];
+}));
 
 /** What a signal asks for: a show, its part in seconds, and what was open when it was sent. */
 export interface Part { id: string; show: Show; from: number; to: number; whole: boolean; order?: number[]; line?: number }

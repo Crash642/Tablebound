@@ -81,6 +81,22 @@ def build(src: Path):
     t.sub("if(knock)for(let [start,x,force] of [[.12,784,1],[.23,784,1],[.43,366,.54],[.64,1202,1],[.75,1202,1]]){", "if(knock)for(let [start,x,force] of [[.12,784,1],[.23,784,1],[.43,366,.54],[.64,1202,1],[.75,1202,1]].filter(k=>!q.mute||k[1]===784)){")
     # the bank says which picture is asked for: one that is not there is named instead of an error of nothing
     t.sub("for(let [k,im] of Object.entries(bank))images.set(k,{im})", "images={get:k=>{const im=bank[k];if(!im)throw Error('Missing layer '+k);return {im}}}")
+    # the cauldron keeps to its cell (7,4) with its rim and its fire: the cells round it, (8,3) among them, stay open
+    t.sub('POT9S=.42', 'POT9S=.274')
+    # its fire and the faces in the water as in D10.1, so that a blow of the hand-over begins and ends on the same picture
+    t.sub("glow(766,562,92,'#ff661c'", "glow(800,540,72,'#ff661c'").sub('glow(771+14*sin(i)-40*k,556+12*cos(i)-56*k', 'glow(800+14*sin(i)-30*k,543+12*cos(i)-56*k')
+    t.sub("  glow(842,522,124*POT9S,'#05101d',.6,82*POT9S)\n",
+          "  c.save();c.beginPath();c.arc(840,504,42,0,TAU);c.clip();c.globalCompositeOperation='screen'\n"
+          "  for(let j=0;j<7;j++){let a=marks[j].a,X=840+30*cos(a),Y=504+30*sin(a)+1.4*sin(3*t+j),w=people[j];if(w)at(X,Y,()=>{c.globalAlpha=.31;c.drawImage(w.tex,-6,-10,12,25)},a+pi*.5)}\n"
+          "  for(let i=0;i<6;i++)arc(839,505,22+i*3,3.8+.05*sin(3*t+i),4.63+.13*sin(t+2*i),'#a2cde73f',1.33)\n"
+          "  c.restore()\n  glow(842,510,124*POT9S,'#05101d',.6,82*POT9S)\n")
+    # a hand-over may bring the whole circle of a blow, and Katrusya with the shadow the moon gives her
+    t.sub("function assembly(key){\n let v=pose.visible,phase=pose.art.phase,hit=play?.hit||0,age=(play?.elapsed||0)-.46\n",
+          "function assembly(key){\n let v=pose.visible,phase=pose.art.phase,hit=play?.hit||0,age=(play?.elapsed||0)-.46\n"
+          " if(hit&&q.ritual&&['kat','yav','mom','w1','w2','w3','w4','w5','pot','bucket'].every(k=>v.includes(k))&&q.ritual(c,hit,age+.46)){if(pose.art.gold)gilt(810,522,878,376,818,509,829,442,1.45);return}\n")
+    t.sub("let {id,x,y,w,h,sil,flip}=a\n", "let {id,x,y,w,h,sil,flip}=a\n  if(id==='kat'&&q.kat)continue\n")
+    t.sub(" for(let a of people){\n  const {x,y,w,h,id,tex,i,flip}=a\n", " if(q.kat)for(let {id,x,y,h} of people)if(id==='kat')q.kat(c,x,y+.44*h,min(6,hit?hit-Number(age<0):n))\n for(let a of people){\n  const {x,y,w,h,id,tex,i,flip}=a\n")
+    t.sub("const {x,y,w,h,id,tex,i,flip}=a\n  frame.cast.push(id)\n", "const {x,y,w,h,id,tex,i,flip}=a\n  frame.cast.push(id)\n  if(id==='kat'&&q.kat)continue\n")
     t.s += "\nexport { fieldRenderer8 };\n"
     out['field.js'] = t.s
 
@@ -169,6 +185,8 @@ def build(src: Path):
     t.sub("lens=(o.detail?true:o.big===false?false:", "lens=(o.sheet==='over'?true:o.sheet==='ground'?false:")
     # the air of the map keeps its own clock: a gesture that begins or ends does not make the lamps and the leaves jump
     t.sub("active=p<1&&(!o.now||o.go);T=t;", "active=p<1&&(!o.now||o.go);T=o.T??t;")
+    # a hand-over may bring the people of the dawn and the gate they come through
+    t.sub(" pose(459,393,()=>img('gate',109,0,221,92),1.32*open)\n", " if(o.cast?.(c))return\n pose(459,393,()=>img('gate',109,0,221,92),1.32*open)\n")
     # how much of a large picture stands over the board now: the tokens of the heroes step back as much
     t.sub("alpha(a,()=>{frame.layers.push(k);glow(x,y,w*.74", "alpha(a,()=>{o.lit?.(c.globalAlpha);frame.layers.push(k);glow(x,y,w*.74")
     t.sub("alpha(win(a,b,fade),()=>{frame.layers.push(id);", "alpha(win(a,b,fade),()=>{o.lit?.(c.globalAlpha);frame.layers.push(id);")

@@ -26,6 +26,7 @@ import { drawKeys } from './paint/keys';
 import { H, W, type Moment } from './paint/painter';
 import { roomAsk, type Room } from './paint/rooms';
 import { OVER, partOf, type Part } from './shows';
+import { hasSlot, openSlots, type Slots } from './slots';
 import { openScene, type OwnKind, type OwnScene } from './stage';
 
 type G = CanvasRenderingContext2D;
@@ -56,6 +57,8 @@ const OWN: Readonly<Record<string, { kind: OwnKind; at: number; rate: number; la
   flight: { kind: 'flight', at: 0, rate: 1, last: 6.72 }, wheel: { kind: 'mill', at: 0, rate: 1, last: 9 },
   strike7a: { kind: 'hill', at: 0, rate: 1, last: 5.28 }, strike7b: { kind: 'hill', at: 5.38, rate: 1.05, last: 9.37 },
 };
+/** What of a hand-over lies over the board of a map. */
+const PLACES: Partial<Record<StoryMap, string[]>> = { house: ['house.sparks'], mill: ['mill.keys.first', 'mill.keys.direct', 'mill.keys.via', 'mill.door'] };
 const KINDS: Partial<Record<StoryMap, OwnKind>> = { house: 'flight', hill: 'hill', mill: 'mill' };
 /** The wheel when the water already runs to it; the sky of the flight card, from its first spark on. */
 const GATE_OPEN = 1.4, SKY = 4.86;
@@ -70,8 +73,8 @@ export function holdOf({ show, to, line }: Part, choice: boolean): number | null
 /** Only the thing put in last is shown with its hand: the rest of the wooden house already stands. */
 const beginOf = (part: Part): number => (part.id === 'BE06/0' && part.order ? part.show.d * (.09 + (part.order.length - 1) * .18) : part.from);
 /** A shot cut out of a longer one has no edges of its own; neither has a shot that waited. */
-const softIn = ({ id, from, show }: Part): boolean => id === 'strike7b' || from > 0 || show.draw === 'damper' || show.mode === 'plan' || show.mode === 'ending';
-const softOut = ({ id, to, show }: Part): boolean => id.startsWith('strike7') || to < show.d;
+const softIn = ({ id, from, show }: Part): boolean => (show.draw === 'keys' && hasSlot(show.slot)) || id === 'strike7b' || from > 0 || show.draw === 'damper' || show.mode === 'plan' || show.mode === 'ending';
+const softOut = ({ id, to, show }: Part): boolean => (show.draw === 'keys' && hasSlot(show.slot)) || id.startsWith('strike7') || to < show.d;
 
 export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
   const map = mapOf(init.map);
@@ -79,7 +82,7 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
   const [out, g] = canvas(), more: HTMLCanvasElement[] = [out], banks: Bank[] = [], played = new Set<string>();
   const sheet = (): [HTMLCanvasElement, G] => { const c = canvas(); more.push(c[0]); return c; };
   let look: Look | null = null, shot: Shot | null = null, closed = false, ready = false, shown = false, fresh = false, clock = 0, lit = 0;
-  let engine: Draw | null = null, six: Draw | null = null, own: OwnScene | null = null, images: Images = {}, plate: [HTMLCanvasElement, G] | null = null;
+  let engine: Draw | null = null, six: Draw | null = null, own: OwnScene | null = null, slots: Slots | null = null, images: Images = {}, plate: [HTMLCanvasElement, G] | null = null;
 
   const start = async () => {
     const [name, use] = bankOf(map), kind = KINDS[map];
@@ -87,6 +90,7 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
       map === 'fair' ? null : openBank(name, use).then((b) => { banks.push(b); images = b.images; engine = engineOf(map, sheet()[0], b.images, (a) => { lit = Math.max(lit, a); }); }),
       map === 'fair' || map === 'hill' || map === 'mill' ? openBank('six', `six/${map}`).then((b) => { banks.push(b); six = sixOf(map, sheet()[0], b.images, sheet); }) : null,
       kind ? openScene(kind).then((x) => { own = x; }) : null,
+      openSlots(PLACES[map] ?? []).then((x) => { slots = x; }),
     ];
     const got = await Promise.allSettled(wait), bad = got.find((x) => x.status === 'rejected');
     if (closed) return free();
@@ -96,6 +100,8 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
   function free(): void {
     own?.close();
     own = null;
+    slots?.close();
+    slots = null;
     for (const b of banks.splice(0)) b.close();
     engine = six = null;
     for (const c of more.splice(0)) c.width = c.height = 0;
@@ -114,7 +120,9 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
     return true;
   };
   const keys: Draw = (to, t, _m, x) => { drawKeys(to, images, x.part!.id, t, x.part!.show.d); return false; };
-  const drawOf = ({ id, show }: Part): Draw | null => (id in OWN ? scene : show.draw === 'roofs' ? roofs : show.draw === 'keys' ? keys : id === 'honey' || id.startsWith('six/') ? six : engine);
+  /** the picture of the hand-over closes the whole field; without it, or when it fails, the own one */
+  const brought = (mine: Draw): Draw => (to, t, m, x) => slots!.lay(to, x.part!.show.slot!, { age: t * 1000, now: m.now }) || mine(to, t, m, x);
+  const drawOf = ({ id, show }: Part): Draw | null => (id in OWN ? scene : show.draw === 'roofs' ? brought(roofs) : show.draw === 'keys' ? brought(keys) : id === 'honey' || id.startsWith('six/') ? six : engine);
 
   function open(part: Part, x: Gesture, choice: boolean, still: boolean): void {
     const draw = drawOf(part), hold = holdOf(part, choice);

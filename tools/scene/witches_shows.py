@@ -49,7 +49,7 @@ F = D + 'c1.'
 for sid, d, ref in (
         ('day', 4, 't:fair/open#0'), ('rim', 2.2, F + 'fed#knock_0'), ('jump', 3.05, F + 'fed#knock_1'), ('gate', 2.55, F + 'fed#knock_3'),
         ('whistle', 2.63, F + 'fed#knock_5'), ('pet', 2.68, F + 'serko#pet_0'), ('ost', 3, F + 'ost#hold_0'),
-        ('call', 3, F + 'ost#bone_0'), ('sunset', 2.65, F + 'fed#evening_1'), ('dance', 4, F + 'dance#circle'), ('sing', 3, F + 'swa#start'),
+        ('call', 3, F + 'ost#bone_0'), ('sunset', 3.1, F + 'fed#evening_1'), ('dance', 4, F + 'dance#circle'), ('sing', 3, F + 'swa#start'),
         ('branch', 3, F + 'gil#start'), ('sparStart', 2, O + 'c1.mate#ring/spar#0'), ('sparPair', 2, 't:fair/spar_pair#0'), ('sparWin', 2.6, 't:fair/spar_win#0'),
         ('sparLoss', 2.6, 't:fair/spar_loss#0'), ('sparDraw', 2.6, 't:fair/spar_draw#0'), ('sparIdle', 2.6, 't:fair/spar_idle#0'), ('sparEnd', 2.6, 't:fair/spar_end#0'),
         ('warning', 3, F + 'toast#dropgo_0')):
@@ -185,7 +185,9 @@ show('SL12/5', 'slope', 'small', 5.1, ['t:slope/crowseen#0', 't:slope/crowseen2#
 
 # ------------------------------------------------------------------ the court
 Y = D + 'y.'
-show('CO01/0', 'court', 'small', 6.6, 't:court/open#1')
+# he is in the data from the first line on, but runs in with the second, stops, and gives the sabre with the third
+show('CO01/w', 'court', 'small', .1, 't:court/open#0')
+show('CO01/0', 'court', 'small', 4.2, ('t:court/open#1', 0, 2.2), ('t:court/open#2', 2.2, 4.2), ('t:court/open#3', 4.1, 4.2), slot='court.fedor')
 show('CO02/0', 'court', 'small', 5.2, Y + 'cat#conf1_0')
 show('CO02/1', 'court', 'small', 5.2, Y + 'cat#conf2_0')
 show('CO03/0', 'court', 'focus', 5.6, O + 'y.bench#start/ok1#0')

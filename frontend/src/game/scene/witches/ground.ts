@@ -1,6 +1,6 @@
 /** B5: the map of a scene with everything that lives on it, straight from above, in its own cells, under the grid and the fog. */
 import type { SceneInit, SceneLayer, SceneState, Surface } from '../api';
-import { openBank, type Bank } from './bank';
+import { openBank, type Bank, type Images } from './bank';
 import { create } from './engine/six';
 import { ageOf, gestureOf, isOver, type Gesture } from './gesture';
 import type { Link } from './link';
@@ -13,6 +13,7 @@ import { drawKeysSmall } from './paint/keys';
 import { H, partTime, W, type Drawn, type Moment, type Painter } from './paint/painter';
 import { roomsPainter } from './paint/rooms';
 import { partOf } from './shows';
+import { openSlots, type Slots } from './slots';
 
 /** Gestures without a picture of their own: the open look alone shows what came of them. */
 const SILENT = new Set(['enemy.gone', 'mill.clear', 'mill.ease', 'mill.gone']);
@@ -26,28 +27,32 @@ export const canvas = (w = W, h = H): [HTMLCanvasElement, CanvasRenderingContext
 export const bankOf = (map: StoryMap): ['fair' | 'rooms' | 'field' | 'grove', string] =>
   map === 'fair' ? ['fair', 'fair/fair'] : map === 'wood' ? ['grove', 'grove/wood'] : map === 'hill' || map === 'mill' ? ['field', `field/${map}`] : ['rooms', `rooms/${map}`];
 
-function painterOf(map: StoryMap, c: HTMLCanvasElement, bank: Bank, still: boolean): Painter {
-  if (map === 'fair') return fairPainter(c, bank, still);
+/** What of a hand-over lies on a map. */
+const PLACES: Partial<Record<StoryMap, string[]>> = { fair: ['fair.sunset'], court: ['court.fedor'], hill: ['hill.kat', 'hill.ritual'], dawn: ['dawn.cast'] };
+
+function painterOf(map: StoryMap, c: HTMLCanvasElement, bank: Bank, still: boolean, slots: Slots): Painter {
+  if (map === 'fair') return fairPainter(c, bank, still, slots);
   if (map === 'wood') return grovePainter(c, bank, still);
-  if (map === 'hill' || map === 'mill') return fieldPainter(map, c, bank, still);
-  return roomsPainter(map, c, bank, still);
+  if (map === 'hill' || map === 'mill') return fieldPainter(map, c, bank, still, slots);
+  return roomsPainter(map, c, bank, still, slots);
 }
 
 export function groundLayer(init: SceneInit, link: Link): SceneLayer | null {
   const map = mapOf(init.map);
   if (!map) return null;
   const [raster, g] = canvas(), still = init.still, field = map === 'hill' || map === 'mill';
-  const banks: Bank[] = [];
+  const banks: { close(): void }[] = [];
   let painter: Painter | null = null, six: { render(q: Parameters<ReturnType<typeof create>['render']>[0]): unknown; sheet: HTMLCanvasElement } | null = null;
-  let look: Look | null = null, going: Gesture[] = [], closed = false, drawn: Drawn = { figures: [], things: [] }, clock = 0, pristine = false, born = 0;
+  let look: Look | null = null, going: Gesture[] = [], closed = false, drawn: Drawn = { figures: [], things: [] }, clock = 0, pristine = false, born = 0, images: Images = {};
   const played = new Set<string>();
 
   const start = async () => {
     const [engine, use] = bankOf(map);
-    const [bank, small] = await Promise.all([openBank(engine, use), field ? openBank('six', `six/${map}`) : null]);
-    banks.push(bank, ...(small ? [small] : []));
+    const [bank, slots, small] = await Promise.all([openBank(engine, use), openSlots(PLACES[map] ?? []), field ? openBank('six', `six/${map}`) : null]);
+    images = bank.images;
+    banks.push(bank, slots, ...(small ? [small] : []));
     if (closed) { for (const b of banks.splice(0)) b.close(); return; }
-    painter = painterOf(map, raster, bank, still);
+    painter = painterOf(map, raster, bank, still, slots);
     if (small) {
       const [sheet] = canvas();
       six = { sheet, render: create(sheet, small.images).render };
@@ -70,7 +75,7 @@ export function groundLayer(init: SceneInit, link: Link): SceneLayer | null {
       if (x.fx === 'mill.serve' && !link.over) {
         const l = look, at = (k: unknown): [number, number][] => { const n = typeof k === 'string' ? l.get(k) : undefined; return n ? [[(n.x + .5) * 56, (n.y + .5) * 56]] : []; };
         const { from, via, to, phase } = x.params;
-        if (phase === 'given' || phase === 'passed') drawKeysSmall(g, banks[0].images, ageOf(x, now), x.d, [...at(from), ...at(via), ...at(to)]);
+        if (phase === 'given' || phase === 'passed') drawKeysSmall(g, images, ageOf(x, now), x.d, [...at(from), ...at(via), ...at(to)]);
       }
     }
     // the map comes up out of the dark, not with a jump

@@ -2562,12 +2562,45 @@
     }
    }
   ],
+  "t:court/open#0": [
+   {
+    "id": "b5.0",
+    "fx": "sp.show",
+    "params": {
+     "show": "CO01/w"
+    }
+   }
+  ],
   "t:court/open#1": [
    {
     "id": "b5.0",
     "fx": "sp.show",
     "params": {
-     "show": "CO01/0"
+     "show": "CO01/0",
+     "from": 0,
+     "to": 2.2
+    }
+   }
+  ],
+  "t:court/open#2": [
+   {
+    "id": "b5.0",
+    "fx": "sp.show",
+    "params": {
+     "show": "CO01/0",
+     "from": 2.2,
+     "to": 4.2
+    }
+   }
+  ],
+  "t:court/open#3": [
+   {
+    "id": "b5.0",
+    "fx": "sp.show",
+    "params": {
+     "show": "CO01/0",
+     "from": 4.1,
+     "to": 4.2
     }
    }
   ],
