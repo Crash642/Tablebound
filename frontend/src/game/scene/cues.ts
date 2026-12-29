@@ -76,6 +76,6 @@ export function sceneState(view: GameView, heroes: boolean, story?: Audience): S
     heroes: heroes ? here(view.heroes) : [], npcs: here(view.npcs), enemies: here(view.enemies),
     objects: view.objects.filter((o) => !o.hidden && !o.removed && o.x != null && o.y != null).map((o) => ({ id: o.id, ref: o.ref, x: o.x!, y: o.y!, state: o.state })),
     exits: (view.exits ?? []).filter((e) => e.x != null && e.y != null).map((e) => ({ point: e.point, x: e.x!, y: e.y!, open: e.condition_met })),
-    ...(story ? told(view, story) : {}),
+    ...(story ? { stand: here(view.heroes).map((h) => [h.x, h.y] as const), ...told(view, story) } : {}),
   };
 }

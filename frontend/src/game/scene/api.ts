@@ -6,6 +6,7 @@
  * is closed, the grid, the marks, the input and the correction of the projector. A layer is told only what this very
  * screen may show (`SceneState`), and a new action of the game exactly once (`SceneAction`).
  */
+import type { Spot } from './spots';
 
 /** The picture a layer draws: the whole map, cell (0,0) at its top left corner, y down. Never the margins of a window. */
 export interface Surface {
@@ -54,6 +55,8 @@ export interface SceneState {
   combat: boolean;
   /** empty when real figures stand on the table */
   heroes: readonly SceneFigure[];
+  /** B5: the cells the heroes stand on, the real figures on the table too: the map may lay something under them */
+  stand?: readonly (readonly [number, number])[];
   npcs: readonly SceneFigure[];
   enemies: readonly SceneFigure[];
   objects: readonly SceneThing[];
@@ -108,7 +111,7 @@ export interface SceneLayer {
   readonly fps?: number;
   /** what the layer draws itself now, so that the board does not draw it too: the map's picture, figures and things by their ids.
    * Read after `state` and after `redraw`. Gone with the layer: a broken one gives the board's own figures back. */
-  readonly covers?: { map?: boolean; figures?: readonly string[]; things?: readonly string[] };
+  readonly covers?: { map?: boolean; figures?: readonly string[]; things?: readonly string[]; /** those of them drawn beside their cell */ spots?: readonly Spot[] };
   /** 0…1, B5: how far the tokens of the board step back under the large picture of this layer. Read with every frame */
   readonly hush?: number;
   resize(s: Surface): void;

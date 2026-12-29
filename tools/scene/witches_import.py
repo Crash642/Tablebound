@@ -19,7 +19,7 @@ import witches_d10 as d10
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME = Path(os.environ.get('TB_B5_HOME') or ROOT.parent)            # WITCHES_B5: the viewer, the previous build and temp files
-OUT = [Path(p) for p in os.environ['TB_D10_OUT'].split(os.pathsep)] if os.environ.get('TB_D10_OUT') else [HOME.parent / 'WITCHES_D10_2/out', HOME.parent / 'WITCHES_D10/out']
+OUT = [Path(p) for p in os.environ['TB_D10_OUT'].split(os.pathsep)] if os.environ.get('TB_D10_OUT') else sorted(HOME.parent.glob('WITCHES_D10*/out'))
 CHECKS = HOME.parent / 'TABLEBOUND_B5_D10_2/checks'
 CHROME = [Path(os.environ.get(k, '')) / 'Google/Chrome/Application/chrome.exe' for k in ('ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA')]
 # the first round, as it was given: its probe in a browser is known to end with 1 and it is taken for the time being
@@ -143,19 +143,21 @@ def python_with_browser():
 
 
 def prove(src, rev, sha):
-    """The three checks of the kit, unchanged. Returns what they said; the first round alone may fail the last of them."""
+    """The three checks of the kit, unchanged. Returns what they said; the first round alone may fail the last of them. A round after
+    D10.2 is asked the same by way of `witches_probe.py`, which adds the demands of its own and lets nothing pass."""
+    later = [int(n) for n in re.findall(r'\d+', rev)] > [10, 2]
+    probe = [str(Path(__file__).with_name('witches_probe.py')), str(src), '--checks', str(CHECKS)] if later else [str(CHECKS / 'probe_102.py'), str(src)]
     if not (CHECKS / 'probe_102.py').is_file():
         raise Broken(f'нет проверок комплекта: {CHECKS}')
     run([sys.executable, '-X', 'utf8', '-B', str(CHECKS / 'verify_handoff.py'), str(src)], CHECKS, 'проверка описи не пройдена:')
-    run([sys.executable, '-X', 'utf8', '-B', str(CHECKS / 'probe_102.py'), str(src), '--structure'], CHECKS, 'проверка совместимости не пройдена:')
+    run([sys.executable, '-X', 'utf8', '-B', *probe, '--structure'], CHECKS, 'проверка совместимости не пройдена:')
     told, chrome = BOOK.with_name('out') / f'probe-{rev}-{time.strftime("%m%d-%H%M%S")}.json', next((p for p in CHROME if p.is_file()), None)
     told.parent.mkdir(parents=True, exist_ok=True)
-    r = subprocess.run([python_with_browser(), '-X', 'utf8', '-B', str(CHECKS / 'probe_102.py'), str(src), *(['--browser', str(chrome)] if chrome else []), '--json', str(told)],
+    r = subprocess.run([python_with_browser(), '-X', 'utf8', '-B', *probe, *(['--browser', str(chrome)] if chrome else []), '--json', str(told)],
                        cwd=CHECKS, capture_output=True, text=True, encoding='utf8', errors='replace', timeout=600)
     bad = json.loads(told.read_text('utf8')) if told.is_file() else {}
     sound = bool(bad) and not bad.get('browser_errors') and not bad.get('incomplete')
-    # the probe ends with 1 for every name but D10.2: a later round is good when it has nothing against it
-    if r.returncode and not (r.returncode == 1 and sound and (KNOWN.get(sha) == rev or not bad['fail'])):
+    if r.returncode and not (r.returncode == 1 and sound and KNOWN.get(sha) == rev):
         raise Broken(f"проба в браузере: код {r.returncode}\n" + (', '.join(bad.get('fail', []) + bad.get('incomplete', [])) or (r.stdout + r.stderr).strip()[-900:]))
     tell(f"   опись 0, совместимость 0, браузер {r.returncode}" + (f" (исходная {rev}, {len(bad['fail'])} известных расхождений: сборка предварительная)" if bad.get('fail') else ''))
     return {'verify': 0, 'structure': 0, 'browser': r.returncode, 'probe': told.name}

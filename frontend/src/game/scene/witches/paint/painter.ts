@@ -3,6 +3,7 @@
  * on this very screen and is still on its way into the data. */
 import { ageOf, type Gesture } from '../gesture';
 import { Look } from '../look';
+import type { Spot } from '../../spots';
 
 export const W = 1568, H = 1120;
 export const canvas = (w = W, h = H): [HTMLCanvasElement, CanvasRenderingContext2D] => {
@@ -23,7 +24,7 @@ export interface Moment {
   still: boolean;
 }
 /** Ids the painter has drawn itself: the board does not draw them too. */
-export interface Drawn { figures: string[]; things: string[] }
+export interface Drawn { figures: string[]; things: string[]; /** those of the figures that stand beside their cell */ spots?: Spot[] }
 /** The part of a hand-over a map draws from; without one everything here says no. */
 export type { Slots } from '../slots';
 export interface Painter {

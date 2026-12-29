@@ -91,8 +91,10 @@ def build(src: Path):
     t.sub("if(knock)for(let [start,x,force] of [[.12,784,1],[.23,784,1],[.43,366,.54],[.64,1202,1],[.75,1202,1]]){", "if(knock)for(let [start,x,force] of [[.12,784,1],[.23,784,1],[.43,366,.54],[.64,1202,1],[.75,1202,1]].filter(k=>!q.mute||k[1]===784)){")
     # the bank says which picture is asked for: one that is not there is named instead of an error of nothing
     t.sub("for(let [k,im] of Object.entries(bank))images.set(k,{im})", "images={get:k=>{const im=bank[k];if(!im)throw Error('Missing layer '+k);return {im}}}")
-    # the cauldron keeps to its cell (7,4) with its rim and its fire: the cells round it, (8,3) among them, stay open
-    t.sub('POT9S=.42', 'POT9S=.274')
+    # without a hand-over that stands all the time the cauldron keeps to its cell (7,4) with its rim and its fire; with one
+    # (`whole`) everything round it is measured by the large one, the same from the first look at the hill to the last
+    t.sub('const POT9S=.42,clamp9=(v,a,b)=>v<a?a:v>b?b:v', 'let POT9S=.274\nconst STAND9=[-26,15,62,116,164,211,269].map(a=>[840+291*Math.cos(a*Math.PI/180),504+291*Math.sin(a*Math.PI/180)])\nconst clamp9=(v,a,b)=>v<a?a:v>b?b:v')
+    t.sub(' current=q.key\n', ' current=q.key;POT9S=q.whole?1:.274\n')
     # its fire and the faces in the water as in D10.1, so that a blow of the hand-over begins and ends on the same picture
     t.sub("glow(766,562,92,'#ff661c'", "glow(800,540,72,'#ff661c'").sub('glow(771+14*sin(i)-40*k,556+12*cos(i)-56*k', 'glow(800+14*sin(i)-30*k,543+12*cos(i)-56*k')
     t.sub("  glow(842,522,124*POT9S,'#05101d',.6,82*POT9S)\n",
@@ -102,14 +104,31 @@ def build(src: Path):
           "  c.restore()\n  glow(842,510,124*POT9S,'#05101d',.6,82*POT9S)\n")
     # a hand-over may bring the whole circle of a blow, and Katrusya with the shadow the moon gives her
     t.sub("function assembly(key){\n let v=pose.visible,phase=pose.art.phase,hit=play?.hit||0,age=(play?.elapsed||0)-.46\n",
-          "function assembly(key){\n let v=pose.visible,phase=pose.art.phase,hit=play?.hit||0,age=(play?.elapsed||0)-.46\n"
-          # it stands in the place of exactly those ten; who else is on the hill is drawn as ever, and the thread is ours alone
-          " let brought=hit&&q.ritual?q.ritual(c,hit,age+.46,v):null\n if(brought){if(brought.thread)gilt(...brought.thread,1.45);v=v.filter(k=>!RITE9.includes(k))}\n")
-    t.sub(' swayingGrass(wind)\n', ' if(!brought)swayingGrass(wind)\n').sub('function assembly(key){\n', "const RITE9=['kat','yav','mom','w1','w2','w3','w4','w5','pot','bucket']\nfunction assembly(key){\n")
+          "function assembly(key){\n let v=pose.visible,phase=pose.art.phase,hit=play?.hit||0,age=(play?.elapsed||0)-.46\n")
+    # it stands in the place of exactly those it is given; who flies away or has fallen is drawn as ever, and so is everybody
+    # else on the hill; the thread is ours alone. A whole one leaves the grass to the map, whose wind never starts anew
+    t.sub(' swayingGrass(wind)\n', " if(q.whole)swayingGrass(wind)\n"
+          " let given=v.filter(k=>RITE9.includes(k)&&!(k==='kat'&&q.katLeave!=null||q.leave&&['mom','yav','kat'].includes(k)||k==='mom'&&(phase==='broken'||q.fall!=null)))\n"
+          " let brought=q.ritual&&(hit||q.whole)?q.ritual(c,hit,age+.46,given,+pose.art.spent||0):null\n"
+          " if(brought){frame.way=brought.way;if(brought.thread&&(q.quiet||!['jerk','HW','HG'].includes(key)))gilt(...brought.thread,1.45);v=v.filter(k=>!given.includes(k))}\n"
+          " if(!brought&&!q.whole)swayingGrass(wind)\n").sub('function assembly(key){\n', "const RITE9=['kat','yav','mom','w1','w2','w3','w4','w5','pot','bucket']\nfunction assembly(key){\n")
+    # those of the circle whom the map draws itself start from the very place they have in it
+    t.sub("x=mix(x+dx,791+dx,z);y=mix(y+dy,-146,z)", "if(q.whole&&i<7){x=STAND9[i][0]-sx-dx;y=STAND9[i][1]-sy-dy}\n   x=mix(x+dx,791+dx,z);y=mix(y+dy,-146,z)")
+    t.sub("let [x,y]=xy[id],a=Math.atan2(y+dy+sy-504,x+dx+sx-840)", "let [x,y]=xy[id],a=q.whole?Math.atan2(STAND9[i][1]-504,STAND9[i][0]-840):Math.atan2(y+dy+sy-504,x+dx+sx-840)")
+    t.sub("[bx,by]=mark('yav')", "[bx,by]=q.whole?[1120,399]:mark('yav')")
+    t.sub("alpha(.41,()=>pic('trace',819,284,52,56,-.08))", "alpha(q.whole?.34:.41,()=>q.whole?pic('trace',944,331,44,41,-.08):pic('trace',819,284,52,56,-.08))")
+    # the cloth between the two belongs to the circle: once one of them flies or lies there it is gone with the hands that held it
+    t.sub("if(v.includes('mom')&&v.includes('kat')&&!q.leave){", "if(v.includes('mom')&&v.includes('kat')&&!q.leave&&!q.whole){")
+    # who lies there lies on the shadows, not under them
+    t.sub("{actor('stillMother',x,y,127,.23,0);continue}", "{lying=[x,y];continue}").sub(" let people=[]\n", " let people=[],lying=null\n")
+    t.sub(" if(v.includes('mom')&&v.includes('kat')&&!q.leave", " if(lying)actor('stillMother',...lying,127,.23,0)\n if(v.includes('mom')&&v.includes('kat')&&!q.leave")
+    t.sub("kat&&v.includes('mom')?cl(progress/6)", "kat&&pose.visible.includes('mom')?cl(progress/6)")
+    t.sub("if(i<7&&v.includes('pot')&&fade===0)", "if(i<7&&pose.visible.includes('pot')&&fade===0)")
     t.sub("  if(pose.art.gold)gilt(810,522,878,376,818,509,829,442,1.45)\n }\n if(v.includes('bucket'))", "  if(pose.art.gold&&v.includes('mom'))gilt(810,522,878,376,818,509,829,442,1.45)\n }\n if(v.includes('bucket'))")
     t.sub("let {id,x,y,w,h,sil,flip}=a\n", "let {id,x,y,w,h,sil,flip}=a\n  if(id==='kat'&&q.kat)continue\n")
     t.sub(" for(let a of people){\n  const {x,y,w,h,id,tex,i,flip}=a\n", " if(q.kat)for(let {id,x,y,h} of people)if(id==='kat')q.kat(c,x,y+.44*h,min(6,hit?hit-Number(age<0):n))\n for(let a of people){\n  const {x,y,w,h,id,tex,i,flip}=a\n")
     t.sub("const {x,y,w,h,id,tex,i,flip}=a\n  frame.cast.push(id)\n", "const {x,y,w,h,id,tex,i,flip}=a\n  frame.cast.push(id)\n  if(id==='kat'&&q.kat)continue\n")
+    t.sub("alpha(w,()=>gilt(817,543,888+(z==='jerk'?24*sin(T*11):0),367,831,461,906,442,3))", "let [a,b,X,Y,d,h,C,D]=frame.way||[817,543,888,367,831,461,906,442]\n alpha(w,()=>gilt(a,b,X+(z==='jerk'?24*sin(T*11):0),Y,d,h,C,D,3))")
     t.s += "\nexport { fieldRenderer8 };\n"
     out['field.js'] = t.s
 

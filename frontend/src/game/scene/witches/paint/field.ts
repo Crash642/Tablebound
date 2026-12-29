@@ -4,8 +4,9 @@ import { fieldRenderer8, type FieldAsk, type FieldPose } from '../engine/field';
 import { publicPose, ramp, settings9, smooth } from '../engine/pose';
 import { ageOf, D4, type Gesture } from '../gesture';
 import type { Look } from '../look';
-import { CONTRACT } from '../slots';
+import { CONTRACT, FOOTING } from '../slots';
 import type { Drawn as Said } from '../d10';
+import type { Spot } from '../../spots';
 import { canvas, enemies, partTime, quietGesture, wasThere, type Drawn, type Moment, type Painter, type Slots } from './painter';
 
 const HILL: Record<string, string> = { 'hill.thread': 'HG', 'hill.wash': 'HW', 'hill.jerk': 'jerk', 'hill.knock': 'knock' };
@@ -14,11 +15,44 @@ const GONE: Record<string, RegExp> = { H01: /^(guard|pole\d)$/, 'hill.call': /^b
 const TOUCH = .46, TURN = 2.86;
 /** The circle of a blow: who and what a hand-over draws in the place of the map's own. */
 const RITE: readonly string[] = ['yav', 'w1', 'w2', 'w3', 'w4', 'w5', 'mom', 'kat', 'pot', 'bucket'];
-/** A blow, s, and how fast the circle of the hand-over comes out of the map's own and goes back into it. */
-const BLOW = 1.31, COMES = .14, GOES = .18;
-/** The water of a blow lies wider than its cell: a drawn token this near to its middle steps aside while the blow lasts. */
-const WATER = [840, 504, 230];
-export const atWater = ({ x, y }: { x: number; y: number }): boolean => Math.hypot((x + .5) * 112 - WATER[0], (y + .5) * 112 - WATER[1]) < WATER[2];
+/** A blow, s, and how fast one picture of the circle goes over into the next: at rest, in a blow, flying away, falling. */
+const BLOW = 1.31, SOFT = .14;
+/** The pot is as wide as three cells: a hero in one of the eight round its middle stands on boards, never in the water. */
+const POT = [7, 4], BOARDS_MS = 260;
+/** Where the ritual at its one size has its people: the angle of the shoulder round the pot, the shoulder in the figure, the height. */
+const CIRCLE: Record<string, readonly [number, number, number, number]> = {
+  yav: [-26, -19, -23, 157], w1: [15, -16, -23, 157], w2: [62, -37, -11, 127], w3: [116, 17, -21, 126], w4: [164, 21, -21, 157], w5: [211, 12, -17, 177], mom: [269, 10, -16, 156],
+};
+/** The people of the circle as they stand there, in cells, with the cells the rules know them in. */
+export function spotsOf(look: Look, away: readonly string[] = []): Spot[] {
+  return Object.entries(CIRCLE).flatMap(([k, [deg, sx, sy, h]]) => {
+    const n = away.includes(k) ? undefined : look.get(k), a = deg * Math.PI / 180, x = 840 + 291 * Math.cos(a) - sx, y = 504 + 291 * Math.sin(a) - sy;
+    return n ? [{ id: n.id, cell: [n.x, n.y] as const, box: [(x - 38) / 112, (y - h * .48) / 112, (x + 38) / 112, (y + h * .48) / 112] as const }] : [];
+  });
+}
+export const atPot = ([x, y]: readonly [number, number]): boolean => Math.max(Math.abs(x - POT[0]), Math.abs(y - POT[1])) === 1;
+
+/** Boards from the middle of the cell out onto the rim of the pot, their irons across. */
+function layBoards(g: CanvasRenderingContext2D, plank: ImageBitmap, [x, y]: readonly [number, number], alpha: number): void {
+  const X = (x + .5) * 112, Y = (y + .5) * 112, long = 128, wide = 114, half = plank.width * .5, cut = Math.min(half, long / 2 * plank.height / wide);
+  g.save();
+  g.globalAlpha = alpha;
+  g.translate(X, Y);
+  g.rotate(Math.atan2(y - POT[1], x - POT[0]));
+  g.shadowColor = 'rgba(4,8,18,.9)';
+  g.shadowBlur = 18;
+  g.shadowOffsetX = -4;
+  g.shadowOffsetY = 7;
+  g.fillStyle = '#2b1a12';
+  g.fillRect(-long / 2 + 2, -wide / 2 + 2, long - 4, wide - 4);
+  g.shadowColor = 'transparent';
+  g.drawImage(plank, 0, 0, cut, plank.height, -long / 2, -wide / 2, long / 2, wide);
+  g.drawImage(plank, plank.width - cut, 0, cut, plank.height, 0, -wide / 2, long / 2, wide);
+  // the night of the hill lies on them as on everything there
+  g.fillStyle = 'rgba(12,22,44,.34)';
+  g.fillRect(-long / 2, -wide / 2, long, wide);
+  g.restore();
+}
 
 /** The golden thread from the water to the seventh spoon, by the two points the picture itself has named. */
 export function threadOf({ rimCenter: r, threadAnchor: a }: Said): readonly number[] {
@@ -38,15 +72,15 @@ export function poseOf(scene: 'hill' | 'mill', look: Look, extra: readonly strin
   return pose;
 }
 
-export function fieldPainter(scene: 'hill' | 'mill', raster: HTMLCanvasElement, bank: Bank, still: boolean, slots: Slots): Painter {
+export function fieldPainter(scene: 'hill' | 'mill', raster: HTMLCanvasElement, bank: Bank, still: boolean, slots: Slots, plank?: ImageBitmap): Painter {
   const paint = fieldRenderer8(raster, bank.images);
   const o = settings9({ publicOnly: true, order: [], heroes: 0, env: !still, particles: !still, rain: !still, big: false });
   /** told here, not yet in the data: the three have flown away; the wheel has begun to turn */
-  let flown = false, started = false, melt: [HTMLCanvasElement, CanvasRenderingContext2D] | null = null;
+  let flown = false, started = false, melt: [HTMLCanvasElement, CanvasRenderingContext2D] | null = null, drawnAt = -1;
+  const boards = new Map<string, { at: readonly [number, number]; a: number }>();
 
   function draw(m: Moment): Drawn {
     const { look, now, T } = m, extra: string[] = [], without: string[] = [], foes: string[] = [];
-    let wide = false;
     if (flown && !['mom', 'yav', 'kat'].some((k) => look.has(k))) flown = false;
     if (started && (look.on('wheel') || look.on('jammed') || !look.has('wheel'))) started = false;
     for (const g of m.going) {
@@ -65,13 +99,16 @@ export function fieldPainter(scene: 'hill' | 'mill', raster: HTMLCanvasElement, 
       q.act = { key, from, to: key, hit, duration: d };
     };
     if (slots.has('hill.kat')) q.kat = (g, x, y, n) => { slots.lay(g, 'hill.kat', { variant: `spent${n}`, age: 0, now, at: [x, y] }); };
-    if (slots.has('hill.ritual')) q.ritual = (g, n, age, open) => {
+    const cells = (look.s.stand ?? []).filter((at) => look.has('pot') && atPot(at));
+    // from its second round on the ritual stands there from the first look at the hill to the last, always at one size
+    q.whole = CONTRACT > 1 && slots.has('hill.ritual');
+    if (slots.has('hill.ritual')) q.ritual = (g, n, age, open, spent) => {
       const visibleIds = RITE.filter((k) => open.includes(k));
       // the round before knows only the whole circle: with one of them in the fog the map draws those who are open itself
       if (CONTRACT < 2 && visibleIds.length < RITE.length) return null;
-      const said = slots.lay(g, 'hill.ritual', { variant: `strike${n}`, age: age * 1000, now, visibleIds });
-      wide = !!said && CONTRACT > 1 && visibleIds.includes('pot');
-      return said && { thread: pose.art.gold && open.includes('pot') && open.includes('mom') ? threadOf(said) : null };
+      const said = slots.lay(g, 'hill.ritual', { ...(n ? { variant: `strike${n}`, age: age * 1000, now } : { age: 0, now: still ? 0 : now, spent }), visibleIds, ...(CONTRACT > 1 ? { grass: false } : {}), ...(FOOTING ? { heroCells: cells } : {}) });
+      const way = said && open.includes('pot') && open.includes('mom') ? threadOf(said) : undefined;
+      return said && { way, thread: pose.art.gold && way ? way : null };
     };
     const bypass = pose.art.flow === 'bypass';
     if (pose.art.wheel === 'turning' || (started && pose.art.wheel !== 'hidden')) {
@@ -111,24 +148,45 @@ export function fieldPainter(scene: 'hill' | 'mill', raster: HTMLCanvasElement, 
       }
     }
     paint(q, o);
-    // from its second round on the circle of a blow stands larger than the one that waits: they melt into each other, nothing jumps
-    const age = q.act?.hit && CONTRACT > 1 && slots.has('hill.ritual') ? q.local! : -1, own = age < 0 ? 0 : 1 - Math.min(smooth(age / COMES), smooth((BLOW - age) / GOES));
-    if (own > 0) {
-      const [c, g] = (melt ??= canvas());
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.globalAlpha = 1;
-      g.drawImage(raster, 0, 0);
-      paint({ ...q, act: undefined, local: undefined, ritual: undefined, pose: { ...pose, art: { ...pose.art, spent: q.act!.hit - Number(age < TOUCH) } } }, o);
-      const to = raster.getContext('2d')!;
-      to.save();
-      to.setTransform(1, 0, 0, 1, 0, 0);
-      to.globalAlpha = 1 - own;
-      to.globalCompositeOperation = 'source-over';
-      to.drawImage(c, 0, 0);
-      to.restore();
+    if (q.whole && !still) {
+      // a blow, a flight and a fall come out of the circle at rest and a blow goes back into it: one goes over into the other
+      const hit = q.act?.hit ?? 0, away = m.going.filter((g) => g.fx === 'hill.fall' || g.fx === 'hill.leave').map((g) => ageOf(g, now)).filter((a) => a < SOFT);
+      const calm = (spent: unknown, more: Partial<FieldAsk> = {}): FieldAsk => ({ ...q, act: undefined, local: undefined, ...more, pose: { ...pose, art: { ...pose.art, spent: spent as number } } });
+      if (hit) {
+        const age = q.local!, own = Math.min(smooth(age / SOFT), smooth((BLOW - age) / SOFT));
+        if (own < 1) over(calm(hit - Number(age < TOUCH)), own);
+      } else if (away.length) {
+        const before = calm(pose.art.spent, { leave: undefined, katLeave: undefined, fall: undefined });
+        if (before.pose.art.phase === 'broken') before.pose.art.phase = 'struck';
+        over(before, smooth(Math.min(...away) / SOFT));
+      }
     }
-    const aside = wide && own < .5 ? look.s.heroes.filter(atWater).map((h) => h.id) : [];
-    return { figures: [...look.full(look.ids()), ...foes, ...aside], things: [] };
+    if (plank && q.whole) {
+      const step = still || drawnAt < 0 ? 1 : Math.max(0, now - drawnAt) / BOARDS_MS, on = new Set(cells.map(String));
+      for (const at of cells) if (!boards.has(String(at))) boards.set(String(at), { at, a: 0 });
+      for (const [k, b] of boards) {
+        b.a = Math.min(1, b.a + (on.has(k) ? step : -step));
+        if (b.a <= 0 && !on.has(k)) boards.delete(k); else layBoards(raster.getContext('2d')!, plank, b.at, smooth(b.a));
+      }
+      drawnAt = now;
+    }
+    return { figures: [...look.full(look.ids()), ...foes], things: [], ...(q.whole ? { spots: spotsOf(look, flown ? ['mom', 'yav'] : []) } : {}) };
+  }
+
+  /** What has just been drawn, `own` of it, over another moment of the same hill (the hill is opaque). */
+  function over(q: FieldAsk, own: number): void {
+    const [c, g] = (melt ??= canvas());
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1;
+    g.drawImage(raster, 0, 0);
+    paint(q, o);
+    const to = raster.getContext('2d')!;
+    to.save();
+    to.setTransform(1, 0, 0, 1, 0, 0);
+    to.globalAlpha = own;
+    to.globalCompositeOperation = 'source-over';
+    to.drawImage(c, 0, 0);
+    to.restore();
   }
 
   return {

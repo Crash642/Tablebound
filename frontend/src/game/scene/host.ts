@@ -20,6 +20,7 @@ import type { GameView } from '../types';
 import type { SceneAction, SceneFactory, SceneInit, SceneLayer, SceneState, Surface } from './api';
 import { Heard, openPlays, sceneState, type Audience, type Fresh } from './cues';
 import type { Peers } from './peers';
+import type { Spot } from './spots';
 
 interface Clock { raf: (fn: (now: number) => void) => number; caf: (id: number) => void; now: () => number; later: (fn: () => void, ms: number) => number; never: (id: number) => void }
 const BROWSER: Clock = {
@@ -68,7 +69,7 @@ interface Slot { n: number; make: SceneFactory; layer: SceneLayer; dirty: boolea
   ready: boolean; drawn: boolean; until: number; off: () => void }
 export interface Rect { x: number; y: number; w: number; h: number }
 /** `wait` (B5): this map has pictures of its own and they are on their way: the board keeps still instead of showing another look first */
-export interface Covers { map: boolean; figures: readonly string[]; things?: readonly string[]; wait?: boolean }
+export interface Covers { map: boolean; figures: readonly string[]; things?: readonly string[]; spots?: readonly Spot[]; wait?: boolean }
 export interface SceneReport {
   audience: Audience; scene: string | null; layers: number; opened: number; paints: number; surface: Surface | null;
   /** every action that has begun, how many times (more than one would be a mistake) and when by the clock on the wall */
@@ -493,10 +494,10 @@ export class SceneHost {
   }
 
   private recount(): void {
-    const all = this.slots.filter((x) => x.ready && !x.lost).map((x) => x.layer.covers), things = all.flatMap((c) => c?.things ?? []);
+    const all = this.slots.filter((x) => x.ready && !x.lost).map((x) => x.layer.covers), things = all.flatMap((c) => c?.things ?? []), spots = all.flatMap((c) => c?.spots ?? []);
     const wait = this.wait.until > 0 && (!this.open || this.slots.some((x) => x.layer.order === 'ground' && !x.ready));
-    const next: Covers = { map: all.some((c) => c?.map), figures: all.flatMap((c) => c?.figures ?? []), ...(things.length ? { things } : {}), ...(wait ? { wait } : {}) };
-    if (next.map === this.cover.map && !next.wait === !this.cover.wait && next.figures.join() === this.cover.figures.join() && (next.things ?? []).join() === (this.cover.things ?? []).join()) return;
+    const next: Covers = { map: all.some((c) => c?.map), figures: all.flatMap((c) => c?.figures ?? []), ...(things.length ? { things } : {}), ...(spots.length ? { spots } : {}), ...(wait ? { wait } : {}) };
+    if (next.map === this.cover.map && !next.wait === !this.cover.wait && next.figures.join() === this.cover.figures.join() && (next.things ?? []).join() === (this.cover.things ?? []).join() && JSON.stringify(next.spots) === JSON.stringify(this.cover.spots)) return;
     this.cover = next;
     for (const fn of this.listeners) fn();
   }

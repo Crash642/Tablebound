@@ -82,6 +82,8 @@ def write(to: Path, src: Path | None) -> str:
 
     details = sorted({k for s in m['slots'].values() for e in {s['entry']} for k in re.findall(r"\bdetail\s*===?\s*['\"](\w+)['\"]", (src / e).read_text('utf8'))}) if src else []
 
+    footing = bool(src and 'hill.ritual' in m['slots'] and re.search(r'\bheroCells\b', (src / m['slots']['hill.ritual']['entry']).read_text('utf8')))
+
     def said(d):
         return ', '.join(f"{k}: {d[k] if k == 'draw' else json.dumps(d[k])}" for k in d)
     for id, s in sorted(m['slots'].items()):
@@ -99,7 +101,7 @@ def write(to: Path, src: Path | None) -> str:
         shutil.copyfile(src / a, to / a)
     (to / 'index.ts').write_text(HEAD
         + ''.join(f"import {{ draw as {n} }} from './{e}';\n" for e, n in sorted(mods.items()))
-        + '\nexport interface DrawFrame { variant: string; ageMs: number; nowMs: number; still: boolean; assets: Readonly<Record<string, CanvasImageSource>>; visibleIds?: readonly string[]; detail?: string }\n'
+        + '\nexport interface DrawFrame { variant: string; ageMs: number; nowMs: number; still: boolean; assets: Readonly<Record<string, CanvasImageSource>>; visibleIds?: readonly string[]; detail?: string; staticPose?: boolean; control?: boolean; spent?: number; grass?: boolean; heroCells?: readonly (readonly [number, number])[] }\n'
         + '/** What a module may say of the moment it has drawn: points of the field. */\n'
         + 'export interface Drawn { threadAnchor?: readonly number[]; rimCenter?: readonly number[]; arm?: Readonly<Record<string, readonly number[]>> }\n'
         + 'export type Draw = (ctx: CanvasRenderingContext2D, frame: DrawFrame) => unknown;\n'
@@ -110,6 +112,8 @@ def write(to: Path, src: Path | None) -> str:
         + f"export const CONTRACT: 1 | 2 = {contract(m['revision'])};\n"
         + '/** The foregrounds a module draws on their own when `detail` names them. */\n'
         + f"export const DETAILS: readonly string[] = {json.dumps(details)};\n"
+        + '/** The ritual lays a support of its own under the heroes who stand at the pot (`heroCells`). */\n'
+        + f"export const FOOTING: boolean = {json.dumps(footing)};\n"
         + 'export const SLOTS: Readonly<Record<string, Slot>> = {\n' + ''.join(r + '\n' for r in rows) + '};\n'
         + ("const FILES = import.meta.glob('./**/*.{webp,png,jpg,jpeg}', { query: '?url', import: 'default', eager: true }) as Record<string, string>;\n" if arts else 'const FILES: Record<string, string> = {};\n')
         + "export const fileOf = (asset: string): string => FILES[`./${asset}`] ?? '';\n", 'utf8', newline='\n')

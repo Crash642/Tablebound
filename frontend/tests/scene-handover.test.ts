@@ -6,7 +6,7 @@ let said: unknown = undefined, fail = false;
 vi.mock('../src/game/scene/witches/d10', () => {
   const draw = (id: string) => (_: unknown, f: Record<string, unknown>) => { asked.push({ id, f }); if (fail) throw new Error('нет руки'); return said; };
   const show = (id: string, more = {}) => ({ draw: draw(id), size: [100, 100], anchor: [0, 0], ms: 1310, assets: ['art/a/one.webp'], variants: {}, ...more });
-  return { REVISION: 'D10.9', MANIFEST: 'ab', CONTRACT: 2, DETAILS: ['knock'], fileOf: (a: string) => a, SLOTS: {
+  return { REVISION: 'D10.9', MANIFEST: 'ab', CONTRACT: 2, DETAILS: ['knock'], FOOTING: true, fileOf: (a: string) => a, SLOTS: {
     'hill.ritual': show('ritual', { variants: { strike3: {}, long: { ms: 5000, assets: ['art/b/one.webp'], draw: draw('other') } } }),
     'court.fedor': show('court', { ms: 4200, variants: { halt: { ms: 0 } } }),
   } };
@@ -14,7 +14,7 @@ vi.mock('../src/game/scene/witches/d10', () => {
 vi.mock('../src/game/scene/witches/bank', () => ({ openFiles: async (names: string[]) => ({ images: Object.fromEntries(names.map((n) => [n, `image of ${n}`])), close: () => undefined }), openBank: vi.fn(), urlOf: vi.fn(), namesOf: () => [] }));
 const { handOver, openSlots, showOf } = await import('../src/game/scene/witches/slots');
 const { stance } = await import('../src/game/scene/witches/paint/rooms');
-const { atWater, threadOf } = await import('../src/game/scene/witches/paint/field');
+const { atPot, threadOf } = await import('../src/game/scene/witches/paint/field');
 
 const laid: unknown[][] = [];
 const to = { save() {}, restore() {}, drawImage: (...a: unknown[]) => { laid.push(a); }, globalAlpha: 1 } as unknown as CanvasRenderingContext2D;
@@ -82,10 +82,27 @@ describe('what the second round adds', () => {
     expect(asked.map(({ f }) => f.detail)).toEqual([undefined, 'knock']);
   });
 
-  it('a token beside the pot steps aside while the wide water of a blow lies there, the others stay', () => {
-    const near = [[8, 3], [6, 4], [8, 4], [7, 3], [7, 5], [9, 4]], far = [[6, 9], [9, 3], [10, 4], [4, 4], [7, 1]];
-    expect(near.filter(([x, y]) => !atWater({ x, y }))).toEqual([]);
-    expect(far.filter(([x, y]) => atWater({ x, y }))).toEqual([]);
+  it('the ritual at rest is asked for by the blows that have fallen, never in the small pose, and lives on by the clock', async () => {
+    const s = await openSlots(['hill.ritual']), at = { age: 0, visibleIds: ['pot'], grass: false };
+    s.lay(to, 'hill.ritual', { ...at, now: 10, spent: 3 });
+    s.lay(to, 'hill.ritual', { ...at, now: 10, spent: 3 });
+    s.lay(to, 'hill.ritual', { ...at, now: 43, spent: 3 });
+    s.lay(to, 'hill.ritual', { ...at, now: 43, spent: 4 });
+    expect(asked.map(({ f }) => [f.nowMs, f.spent, f.staticPose, f.control, f.grass])).toEqual([[10, 3, true, false, false], [43, 3, true, false, false], [43, 4, true, false, false]]);
+  });
+
+  it('a blow is asked for without the pose of rest, by the open cells of the heroes', async () => {
+    const s = await openSlots(['hill.ritual']);
+    s.lay(to, 'hill.ritual', { variant: 'strike3', age: 460, now: 0, heroCells: [[8, 3]] });
+    s.lay(to, 'hill.ritual', { variant: 'strike3', age: 460, now: 5, heroCells: [[8, 3]] });
+    s.lay(to, 'hill.ritual', { variant: 'strike3', age: 460, now: 5, heroCells: [] });
+    expect(asked.map(({ f }) => [f.heroCells, 'staticPose' in f, 'spent' in f])).toEqual([[[[8, 3]], false, false], [[], false, false]]);
+  });
+
+  it('a hero in the eight cells round the middle of the pot stands on boards, the others on the rock', () => {
+    const near = [[6, 3], [7, 3], [8, 3], [6, 4], [8, 4], [6, 5], [7, 5], [8, 5]] as const, far = [[7, 4], [9, 4], [9, 3], [5, 4], [7, 1], [7, 6], [6, 9]] as const;
+    expect(near.filter((c) => !atPot(c))).toEqual([]);
+    expect(far.filter((c) => atPot(c))).toEqual([]);
   });
 });
 

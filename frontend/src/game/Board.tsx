@@ -15,6 +15,7 @@ import { mediaObjectUrl } from './api';
 import { charGlyph, drawIcon, heroColor, objectIcon } from './icons';
 import { terrainImage } from './mapArt';
 import type { Covers, Rect, SceneHost } from './scene/host';
+import { aimed, crowded } from './scene/spots';
 import type { CharView, GameView, ObjView } from './types';
 
 /** to/from/place: physical figures (D2); damage/heal/magic: a confirmed event on that cell (D2-08) */
@@ -330,6 +331,16 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
       if (e.x == null || e.y == null) continue;
       g.strokeStyle = e.condition_met ? '#5fd38d' : '#f0a04b';
       g.lineWidth = 3;
+      if (crowded(covers.spots, e.x, e.y)) {          // somebody of the scene is drawn there: the sign leaves the face free
+        const [l, t, r, b] = [e.x * CELL + 3, e.y * CELL + 3, (e.x + 1) * CELL - 3, (e.y + 1) * CELL - 3];
+        g.beginPath();
+        for (const [x, y, u, v] of [[l, t, 1, 1], [r, t, -1, 1], [l, b, 1, -1], [r, b, -1, -1]]) { g.moveTo(x + 10 * u, y); g.lineTo(x, y); g.lineTo(x, y + 10 * v); }
+        g.moveTo(r - 13, b - 17);
+        g.lineTo(r - 5, b - 11.5);
+        g.lineTo(r - 13, b - 6);
+        g.stroke();
+        continue;
+      }
       g.setLineDash([4, 3]);
       g.strokeRect(e.x * CELL + 3, e.y * CELL + 3, CELL - 6, CELL - 6);
       g.setLineDash([]);
@@ -607,8 +618,10 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
   // ---- input
   const toCell = (clientX: number, clientY: number) => {
     const r = canvas.current!.getBoundingClientRect();
-    const x = Math.floor((clientX - r.left - view2.x) / (CELL * view2.z));
-    const y = Math.floor((clientY - r.top - view2.y) / (CELL * view2.z));
+    const { x, y } = aimed(covers.spots, (clientX - r.left - view2.x) / (CELL * view2.z), (clientY - r.top - view2.y) / (CELL * view2.z), (cx, cy) => {
+      const at = cellAt(view, cx, cy);
+      return at.chars.length + at.objs.length > 0 || !!view.exits?.some((e) => e.x === cx && e.y === cy);
+    });
     return x >= 0 && y >= 0 && x < cols && y < rows ? { x, y } : null;
   };
   // night task §1.3: the cell is taken where the finger came DOWN, with the geometry of that moment — a layout change

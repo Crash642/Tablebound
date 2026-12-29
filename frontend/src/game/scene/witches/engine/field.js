@@ -1137,7 +1137,9 @@ function swayingGrass(strength){
   glow(778+r*cos(k)+47*cos(t*.34+i),519+r*sin(k)*.76,152+84*hash(i),'#aac6e5',.123,56+38*hash(i+16))
  }
 }
-const POT9S=.274,clamp9=(v,a,b)=>v<a?a:v>b?b:v
+let POT9S=.274
+const STAND9=[-26,15,62,116,164,211,269].map(a=>[840+291*Math.cos(a*Math.PI/180),504+291*Math.sin(a*Math.PI/180)])
+const clamp9=(v,a,b)=>v<a?a:v>b?b:v
 function embers8(){
  const t=o.env!==false?T:0
  glow(800,540,72,'#ff661c',.5+.03*sin(t*3),56)
@@ -1155,25 +1157,28 @@ function embers8(){
 const RITE9=['kat','yav','mom','w1','w2','w3','w4','w5','pot','bucket']
 function assembly(key){
  let v=pose.visible,phase=pose.art.phase,hit=play?.hit||0,age=(play?.elapsed||0)-.46
- let brought=hit&&q.ritual?q.ritual(c,hit,age+.46,v):null
- if(brought){if(brought.thread)gilt(...brought.thread,1.45);v=v.filter(k=>!RITE9.includes(k))}
  let n=hit?hit-Number(age<0):+pose.art.spent||0,stopped=n===7&&phase==='struck'
  const wind=stopped?1-s(0,.24,hit?age:1):1
  const t=o.env!==false?T:0
  frame.art={phase,spent:n,gold:!!pose.art.gold};frame.rigs=[]
- if(!brought)swayingGrass(wind)
- let people=[]
+ if(q.whole)swayingGrass(wind)
+ let given=v.filter(k=>RITE9.includes(k)&&!(k==='kat'&&q.katLeave!=null||q.leave&&['mom','yav','kat'].includes(k)||k==='mom'&&(phase==='broken'||q.fall!=null)))
+ let brought=q.ritual&&(hit||q.whole)?q.ritual(c,hit,age+.46,given,+pose.art.spent||0):null
+ if(brought){frame.way=brought.way;if(brought.thread&&(q.quiet||!['jerk','HW','HG'].includes(key)))gilt(...brought.thread,1.45);v=v.filter(k=>!given.includes(k))}
+ if(!brought&&!q.whole)swayingGrass(wind)
+ let people=[],lying=null
  for(let [i,[id,k,h,sx,sy,ink,flip,dx,dy]] of rosters.entries()){
   if(!v.includes(id))continue
   let [x,y]=mark(id),z=id==='kat'&&q.katLeave!=null?q.katLeave:['mom','yav','kat'].includes(id)?q.leave||0:0
-  x=mix(x+dx,791+dx,z);y=mix(y+dy,-146,z)
-  if(id==='mom'&&phase==='broken'&&q.fall!==0&&!(q.fall<1)){actor('stillMother',x,y,127,.23,0);continue}
+  if(q.whole&&i<7){x=STAND9[i][0]-sx-dx;y=STAND9[i][1]-sy-dy}
+   x=mix(x+dx,791+dx,z);y=mix(y+dy,-146,z)
+  if(id==='mom'&&phase==='broken'&&q.fall!==0&&!(q.fall<1)){lying=[x,y];continue}
   let {tex,sil}=figure(id,k)
   let w=h*tex.width/tex.height
   let lean9=0;if(hit===i+1){let te=age+.46,far=clamp9(hypot(840-x,504-y)-172,14,58),g9=Math.atan2(504-y,840-x);lean9=s(.05,.43,te)*(1-s(.24,.80,age));x+=far*lean9*cos(g9);y+=far*lean9*sin(g9)}people.push({i,id,k,w,h,x,y,sx,sy,ink,flip,tex,sil,z,lean:lean9*.10*Math.sign(840-x)*(y>560?.55:1)})
  }
  let marks=rosters.slice(0,7).map(([id,k,h,sx,sy,col,f,dx,dy],i)=>{
-  let [x,y]=xy[id],a=Math.atan2(y+dy+sy-504,x+dx+sx-840)
+  let [x,y]=xy[id],a=q.whole?Math.atan2(STAND9[i][1]-504,STAND9[i][0]-840):Math.atan2(y+dy+sy-504,x+dx+sx-840)
   return {a,x:840+184*POT9S*cos(a),y:504+184*POT9S*sin(a)}
  })
  if(v.includes('pot')){
@@ -1243,26 +1248,27 @@ function assembly(key){
   for(let i=0;i<4;i++)alpha(r,()=>line('#b8804a',4,712+i*10,999,686+i*11,1031))
   frame.combat?.push('guard')
  }
- if(play?.key==='H10'){let p9=cl(play.elapsed/play.duration),[bx,by]=mark('yav')
+ if(play?.key==='H10'){let p9=cl(play.elapsed/play.duration),[bx,by]=q.whole?[1120,399]:mark('yav')
   alpha(1-s(.78,1,p9),()=>{for(let i=0;i<15;i++){let z=s(.02,.64,p9-i*.012),a=i*2.4,r=70+hash(i)*106,u=bx+cos(a)*r*z,w=by+30+sin(a)*r*z*.8-89*sin(z*pi)
    if(z<=0)continue
    glow(u,by+36+sin(a)*r*z*.8,13,'#070b18',.7,7)
    e(u,w,11,10,null,'#5a230e',9);e(u,w-1.5,11,10,null,'#e8a64a',6);e(u-1,w-3,10,8,null,'#ffd98f',1.6)}})
  }
- if(!o.publicOnly||v.includes('kat'))alpha(.41,()=>pic('trace',819,284,52,56,-.08))
+ if(!o.publicOnly||v.includes('kat'))alpha(q.whole?.34:.41,()=>q.whole?pic('trace',944,331,44,41,-.08):pic('trace',819,284,52,56,-.08))
  for(let a of people){
   let {id,x,y,w,h,sil,flip}=a
   if(id==='kat'&&q.kat)continue
   glow(x,y+h*.38,w*.98,'#080d1f',.97,h*.23)
   if(o.moon===false)continue
   let kat=id==='kat',progress=hit?(hit-1)+s(hit===1?.13:0,.69,age):n
-  let advance=kat&&v.includes('mom')?cl(progress/6):0
+  let advance=kat&&pose.visible.includes('mom')?cl(progress/6):0
   let toX=kat?mix(x+108,711,advance):x-124,toY=kat?mix(y-105,123,advance):y-121
   if(kat)frame.shadow=[toX,toY,advance]
   let dx=toX-x,dy=toY-y-h*.44,d=hypot(dx,dy)
   at(x,y+h*.44,()=>{c.globalAlpha=kat?.83:.46;c.drawImage(sil,-w*.60,-d,w*1.2,d+9)},Math.atan2(dy,dx)+pi/2,flip,1)
  }
- if(v.includes('mom')&&v.includes('kat')&&!q.leave){
+ if(lying)actor('stillMother',...lying,127,.23,0)
+ if(v.includes('mom')&&v.includes('kat')&&!q.leave&&!q.whole){
   glow(902,312,112,'#171022',.81,22)
   at(903,307,()=>{c.transform(1,.03,0,1,0,0);pic('clothRed',0,0,153,36)},-.08)
  }
@@ -1288,7 +1294,7 @@ function assembly(key){
    if(o.ember!==false&&i===3)glow(15,-24,69,'#ff9c36',.21,83)
   },a.lean||0,flip,1))
   if(fade)alpha(fade,()=>pic('stillMother',x,y,123,124,.23))
-  if(i<7&&v.includes('pot')&&fade===0)held8(a,marks[i],hit===i+1?age+.46:-1)
+  if(i<7&&pose.visible.includes('pot')&&fade===0)held8(a,marks[i],hit===i+1?age+.46:-1)
  }
 }
 function held8(person,target,t){
@@ -1617,7 +1623,8 @@ function story(k){
  }
  if(z==='jerk'||z==='HW'||z==='HG'){
  let w=z==='HW'?1-s(.22,.71):z==='HG'?s(.24,.55):1
- alpha(w,()=>gilt(817,543,888+(z==='jerk'?24*sin(T*11):0),367,831,461,906,442,3))}
+ let [a,b,X,Y,d,h,C,D]=frame.way||[817,543,888,367,831,461,906,442]
+ alpha(w,()=>gilt(a,b,X+(z==='jerk'?24*sin(T*11):0),Y,d,h,C,D,3))}
  }else{
  if(['inspect','ta','tb','M23','M24'].includes(z)){
  let a=z==='ta'?s(.21,.48):0,b=z==='tb'?s(.21,.48):0
@@ -1635,7 +1642,7 @@ function story(k){
  q=input;o=options;T=q.t;A=q.angle||0;opt.grid=o.grid
  scene=q.scene;layout=MAPS[scene]
  xy=Object.fromEntries(layout.placements.map(({id,xy})=>[id,xy.map(a=>(a+.5)*layout.grid.cell_px)]))
- current=q.key
+ current=q.key;POT9S=q.whole?1:.274
  play=q.act?{...q.act,touch:q.touch,elapsed:q.local}:null
  draw(0)
  return frame

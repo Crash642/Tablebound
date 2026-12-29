@@ -273,6 +273,9 @@
 "socket",
 "toy"
 ],
+"rooms/boards": [
+"plank"
+],
 "rooms/court": [
 "Lbare",
 "Lbowl",

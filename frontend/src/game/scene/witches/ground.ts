@@ -13,7 +13,7 @@ import { drawKeysSmall } from './paint/keys';
 import { canvas, H, partTime, W, type Drawn, type Moment, type Painter } from './paint/painter';
 import { roomsPainter } from './paint/rooms';
 import { partOf } from './shows';
-import { handOver, openSlots, type Slots } from './slots';
+import { CONTRACT, FOOTING, handOver, hasSlot, openSlots, type Slots } from './slots';
 
 /** Gestures without a picture of their own: the open look alone shows what came of them. */
 const SILENT = new Set(['enemy.gone', 'mill.clear', 'mill.ease', 'mill.gone']);
@@ -26,10 +26,10 @@ export const bankOf = (map: StoryMap): ['fair' | 'rooms' | 'field' | 'grove', st
 /** What of a hand-over lies on a map. */
 const PLACES: Partial<Record<StoryMap, string[]>> = { fair: ['fair.sunset'], court: ['court.fedor'], hill: ['hill.kat', 'hill.ritual'], dawn: ['dawn.cast'] };
 
-function painterOf(map: StoryMap, c: HTMLCanvasElement, bank: Bank, still: boolean, slots: Slots): Painter {
+function painterOf(map: StoryMap, c: HTMLCanvasElement, bank: Bank, still: boolean, slots: Slots, boards: Bank | null): Painter {
   if (map === 'fair') return fairPainter(c, bank, still, slots);
   if (map === 'wood') return grovePainter(c, bank, still);
-  if (map === 'hill' || map === 'mill') return fieldPainter(map, c, bank, still, slots);
+  if (map === 'hill' || map === 'mill') return fieldPainter(map, c, bank, still, slots, boards?.images.plank);
   return roomsPainter(map, c, bank, still, slots);
 }
 
@@ -44,11 +44,13 @@ export function groundLayer(init: SceneInit, link: Link): SceneLayer | null {
 
   const start = async () => {
     const [engine, use] = bankOf(map);
-    const [bank, slots, small] = await Promise.all([openBank(engine, use), openSlots(PLACES[map] ?? []), field ? openBank('six', `six/${map}`) : null]);
+    // the boards under a hero at the pot, as long as the hand-over has none of its own
+    const mine = map === 'hill' && CONTRACT > 1 && !FOOTING && hasSlot('hill.ritual');
+    const [bank, slots, small, boards] = await Promise.all([openBank(engine, use), openSlots(PLACES[map] ?? []), field ? openBank('six', `six/${map}`) : null, mine ? openBank('rooms', 'rooms/boards') : null]);
     images = bank.images;
-    banks.push(bank, slots, ...(small ? [small] : []));
+    banks.push(bank, slots, ...(small ? [small] : []), ...(boards ? [boards] : []));
     if (closed) { for (const b of banks.splice(0)) b.close(); return; }
-    painter = painterOf(map, raster, bank, still, slots);
+    painter = painterOf(map, raster, bank, still, slots, boards);
     if (small) {
       const [sheet] = canvas();
       six = { sheet, render: create(sheet, small.images).render };
@@ -61,9 +63,9 @@ export function groundLayer(init: SceneInit, link: Link): SceneLayer | null {
     clock = now;
     going = going.filter((x) => !isOver(x, now));
     const m: Moment = { look, now, T: still ? 0 : now / 1000, going, quiet: link.over, still, coming: init.coming };
-    const were = drawn.figures.join();
+    const were = drawn.figures.join() + (drawn.spots?.length ?? 0);
     drawn = painter.draw(m);
-    if (pristine && drawn.figures.join() !== were) init.redraw();      // the board draws the others again
+    if (pristine && drawn.figures.join() + (drawn.spots?.length ?? 0) !== were) init.redraw();      // the board draws the others again
     for (const x of going) {
       if (x.part?.show.mode === 'board' && x.part.id.startsWith('six/') && six) {
         const { show } = x.part, t = partTime(x, now);
@@ -90,7 +92,7 @@ export function groundLayer(init: SceneInit, link: Link): SceneLayer | null {
     order: 'ground',
     ready: start(),
     get fps() { return clock - born < RISE_MS || going.some((x) => !x.stays || ageOf(x, clock) < x.d) ? undefined : IDLE_FPS; },
-    get covers() { return { map: pristine, figures: pristine ? drawn.figures : [], things: pristine ? drawn.things : [] }; },
+    get covers() { return { map: pristine, figures: pristine ? drawn.figures : [], things: pristine ? drawn.things : [], spots: pristine ? drawn.spots : undefined }; },
     resize(_: Surface) { /* the raster is laid over the whole map: its size on the screen does not matter */ },
     state(s: SceneState) {
       const next = new Look(s), was = look;
