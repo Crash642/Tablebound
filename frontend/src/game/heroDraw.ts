@@ -48,8 +48,9 @@ export function heroBox(look: { w: number; h: number }, cell: number, span: numb
 }
 
 export function drawHero(g: CanvasRenderingContext2D, s: HeroSpot): void {
-  const { x, y, cell, look } = s, { w, h } = heroBox(look, cell, s.span);
-  const feet = y + h / 2 - cell * 0.045, a0 = g.globalAlpha;
+  const { x, cell, look } = s, { w, h } = heroBox(look, cell, s.span);
+  // the figure stands a little higher than the middle: its health lies at the feet and still within the cell
+  const y = s.y - cell * 0.04, feet = y + h / 2 - cell * 0.045, a0 = g.globalAlpha;
   // the ground: the figure parts from any map and stands on it
   const r = cell * 0.62, halo = g.createRadialGradient(x, y + cell * 0.05, 0, x, y + cell * 0.05, r);
   halo.addColorStop(0, 'rgba(7, 12, 22, .74)');
@@ -105,7 +106,8 @@ export function drawHero(g: CanvasRenderingContext2D, s: HeroSpot): void {
   if (s.alive && s.max > 0) {
     // the health lies in front of the feet: a full arc is a whole hero, a short warm one asks for help
     const part = Math.max(0, Math.min(1, s.hp / s.max)), from = Math.PI * 0.94, to = Math.PI * 0.2;
-    const arc = (k: number) => { g.beginPath(); g.ellipse(x, feet - cell * 0.03, cell * 0.41, cell * 0.125, 0, from, from + (to - from) * k, true); };
+    const base = s.y + cell * 0.37;
+    const arc = (k: number) => { g.beginPath(); g.ellipse(x, base, cell * 0.41, cell * 0.085, 0, from, from + (to - from) * k, true); };
     g.lineCap = 'round';
     arc(1);
     g.strokeStyle = 'rgba(8, 10, 16, .86)';

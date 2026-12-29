@@ -123,6 +123,24 @@ function posts(){
 """
 
 
+# Two large pictures that follow one another: each used to be half there at the change, and the board with the heroes looked through
+# both. The one that goes stays whole until the next one is. Which one is next is known from the frame before: every frame of a
+# show names all its pictures.
+RELAY = """let wins9=[],now9=[],mark9=''
+function relay9(){let k=id+'.'+v;wins9=mark9===k?now9:[];now9=[];mark9=k}
+function hold9(a,b,w){
+ w=min(w,(b-a)*.39);let i=now9.push([a,b,w]),z=b-w,e=b
+ for(let q of wins9.slice(i))if(q[0]<b&&q[1]>b){z=max(z,q[0]+q[2]);e=max(b,z+.6*w);break}
+ return s(a,a+w)*(1-s(z,e))}
+"""
+
+
+def follow(t) -> None:
+    t.sub("function vision(k,a=0,b=1,w=920,x=784,y=544,fade=.062){\n let f=win(a,b,fade),", RELAY + "function vision(k,a=0,b=1,w=920,x=784,y=544,fade=.062){\n let f=hold9(a,b,fade),")
+    t.sub("alpha(win(a,b,fade),()=>{", "alpha(hold9(a,b,fade),()=>{")
+    t.sub(" frame={scene,id,v,p,pins:{},people:[],layers:[],exits:[],guests:[],events:[],t:T}", " relay9()\n frame={scene,id,v,p,pins:{},people:[],layers:[],exits:[],guests:[],events:[],t:T}")
+
+
 # The gates of the wedding, the same text as in the hand-over's sunset (`fair.mjs`): a pair of boards between two posts each.
 CUTS, BOARDS = Path(__file__).with_name('fair_gates.js').read_text('utf8').split('//---- every frame\n')
 
@@ -133,6 +151,8 @@ def hill(s: str) -> str:
     same measure, and the seven spoons strike where they strike on the map: the mother from above. Nothing goes by way of a
     second sheet, so a weak card fills the screen once instead of three times."""
     t = Text('claude_hill.js', s)
+    # the hand that was stopped stays until the wrist is whole: the board and its heroes do not look through the change
+    t.sub("if(t>2.98&&t<4.5){let q=ss9(2.98,3.26,t)*(1-ss9(4.3,4.48,t)),", "if(t>2.98&&t<4.6){let q=ss9(2.98,3.26,t)*(1-ss9(4.47,4.6,t)),")
     # the marks of the map, clockwise from the right; the sleeves in the order of those who stand there
     t.sub(" at:[71,123,174,226,277,329,20].map(a=>a*Math.PI/180)}", """ at:[-26,164,62,15,116,211,269].map(a=>a*Math.PI/180),
  // `z` is the size of the close picture (1 = as painted), `k` how much closer the map is; `x`,`y` is the point that stands still
@@ -354,6 +374,7 @@ def build(src: Path):
     t.sub(" band(2.705,2.994,()=>{let u=s(.74,.96,f);close('door');leaf(784,544,920,u)})", " insert(2.735/len,3.4/len,()=>{let u=s(.74,.96,f);close('door');leaf(784,544,920,u)},.0005)")
     t.sub(" close(k,784,535,957)\n", " id=='fin3'?close(k):close(k,784,535,957)\n").sub("leaf(784,535,957,1)", "leaf(784,544,920,1)")
     t.s += "\nexport { rooms9 };\n"
+    follow(t)
     out['rooms.js'] = t.s
 
     # ---------------------------------------------------------------- the wood
@@ -470,6 +491,7 @@ def build(src: Path):
  else if(id==='honey')tableStory()
  frame.effect=eventKey""")
     t.s += '\nexport { create };\n'
+    follow(t)
     out['six.js'] = t.s
 
     # ---------------------------------------------------------------- the three scenes of my own

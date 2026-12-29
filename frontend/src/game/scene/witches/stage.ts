@@ -15,7 +15,7 @@ export interface Near { x: number; y: number; k: number }
 const POT = [840, 504, 195], OPEN = .6;
 const SCENES: Record<OwnKind, Scene> = {
   flight: { init: initFlight, draw: drawFlight, args: { from: [616, 392], to: [385, 485] }, pics: /^f_/, d: FL.d, solid: [.81, 7.46], full: [[.81, 6.7]], warm: [.4, 3, 5.4] },
-  hill: { init: initHill, draw: drawHill, args: { map: POT }, pics: /^h_|^f_5$|^m_wheel$/, d: HILL.d, solid: [OPEN, 9.4], full: [[OPEN, 4.3], [4.5, 5.1], [5.6, 9.37]], warm: [.3, 2.6, 4.2, 7.2, 8.8], near: (t) => (t < OPEN ? HILL.near(t, POT) : null) },
+  hill: { init: initHill, draw: drawHill, args: { map: POT }, pics: /^h_|^f_5$|^m_wheel$/, d: HILL.d, solid: [OPEN, 9.4], full: [[OPEN, 5.1], [5.6, 9.37]], warm: [.3, 2.6, 4.2, 7.2, 8.8], near: (t) => (t < OPEN ? HILL.near(t, POT) : null) },
   mill: { init: initMill, draw: drawMill, args: { map: [784, 440, 170] }, pics: /^m_/, d: MILL.d, solid: [.5, 8.6], full: [[.5, 8.6]], warm: [.3, 1.3, 2, 5] },
 };
 const KEEP_MS = 20000;

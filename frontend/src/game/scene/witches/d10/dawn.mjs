@@ -236,7 +236,8 @@ export function draw(c,F){
  if(use('set')){
   if(id==='fin6b'&&i>0){spot(1258,140,123,56,'#09162aab',.82);c.fillStyle='#18212e';c.fillRect(1230,119,38,44);c.fillStyle='#674a34';c.fillRect(1247,119,4,44);c.fillRect(1230,137,38,4)}
   if(id==='fin8'&&i>=1){door(1218,249);if(knocking)spot(1224,260,116,90,'#ffd680ed',reply)}
-  if(id==='fin7'&&i===2){alpha(.72,()=>pic('caustic',959,467,981,.02,579));door(1127,313)}
+  // the evening of the seventh ending has its mill in the large picture: a second, small one looked out from behind it
+  if(id==='fin7'&&i===2)alpha(.72,()=>pic('caustic',959,467,981,.02,579))
   if(id==='fin10'||id==='fin9'&&i>0)door(789,438)
  }
  function done(){return {people,i,hands,open:gate,gateParts:pair.panels,reply:id==='fin8'&&knocking?reply:0}}

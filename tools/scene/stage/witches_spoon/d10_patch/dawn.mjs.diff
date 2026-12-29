@@ -10,7 +10,7 @@
     return {people:[]}
   }
   const i=min(N-1,+n||0),p=F.still?1:max(0,min(1,F.ageMs/duration)),t=i+p
-@@ -226,20 +225,21 @@
+@@ -226,20 +225,22 @@
     c.fillStyle=h;c.beginPath();c.ellipse(3,-side*4,4,2,-side*.5,0,2*PI);c.fill()
    })
   }
@@ -28,7 +28,9 @@
 -  if(!pair)at(459,393,gate*1.32-.025*sound,()=>{if(!F.noShadow)spot(117,31,151,51);pic('gate',109,0,221,0,92)})
    if(id==='fin6b'&&i>0){spot(1258,140,123,56,'#09162aab',.82);c.fillStyle='#18212e';c.fillRect(1230,119,38,44);c.fillStyle='#674a34';c.fillRect(1247,119,4,44);c.fillRect(1230,137,38,4)}
    if(id==='fin8'&&i>=1){door(1218,249);if(knocking)spot(1224,260,116,90,'#ffd680ed',reply)}
-   if(id==='fin7'&&i===2){alpha(.72,()=>pic('caustic',959,467,981,.02,579));door(1127,313)}
+-  if(id==='fin7'&&i===2){alpha(.72,()=>pic('caustic',959,467,981,.02,579));door(1127,313)}
++  // the evening of the seventh ending has its mill in the large picture: a second, small one looked out from behind it
++  if(id==='fin7'&&i===2)alpha(.72,()=>pic('caustic',959,467,981,.02,579))
    if(id==='fin10'||id==='fin9'&&i>0)door(789,438)
   }
 - function done(){return {people,i,hands,open:gate,...(pair?{gateParts:pair.panels}:{}),reply:id==='fin8'&&knocking?reply:0}}
@@ -36,7 +38,7 @@
   if(id==='missing'){
    if(use('set')){spot(733,689,343,94);pic('plank',730,657,545);for(let x of [529,669,839]){spot(x+9,672,36,19);pic('cup',x,657,68)}}
    man('fed',t>.79?'bootFixed':'fed',824+154*(1-s(.55,.88)),527,120)
-@@ -268,7 +268,7 @@
+@@ -268,7 +269,7 @@
   if(id==='fin6b'){fx=582-30*enter;fy=475-231*enter;kx=fx+148-63*linked;ky=fy+41-36*linked}
   if(id==='fin6a'){fx=mix(685+42*hold-34*release,552,enter);fy=mix(725+18*release,244,enter);kx=mix(856-52*hold+18*release,651,enter);ky=mix(735,246,enter)}
   if(id==='fin1'){fx=522;fy=467;[kx,ky]=route([[947,731],[687,544],[651,246]],enter)}

@@ -238,12 +238,18 @@ function atmosphere(k,x,y,w,a){
  for(let i=0;i<20;i++)light(x+(hash(i+43)-.5)*w*.67+12*sin(T+i),y+(hash(i)-.5)*w*.69-16*sin(T*.74+i),3.7,'#fff4d7',.38*sin(T*2.04+i))}
  })
 }
+let wins9=[],now9=[],mark9=''
+function relay9(){let k=id+'.'+v;wins9=mark9===k?now9:[];now9=[];mark9=k}
+function hold9(a,b,w){
+ w=min(w,(b-a)*.39);let i=now9.push([a,b,w]),z=b-w,e=b
+ for(let q of wins9.slice(i))if(q[0]<b&&q[1]>b){z=max(z,q[0]+q[2]);e=max(b,z+.6*w);break}
+ return s(a,a+w)*(1-s(z,e))}
 function vision(k,a=0,b=1,w=920,x=784,y=544,fade=.062){
- let f=win(a,b,fade),t=s(a,b)
+ let f=hold9(a,b,fade),t=s(a,b)
  if(f>.001){close(k,x+8*(t-.5),y-3*sin(t*PI),w,f);atmosphere(k,x,y,w,f)}
 }
 function insert(a,b,fn,fade=.06){
- alpha(win(a,b,fade),()=>{o.lit?.(c.globalAlpha);frame.layers.push(id);glow(783,549,747,'#050d16',.97,570);fn(s(a,b))})
+ alpha(hold9(a,b,fade),()=>{o.lit?.(c.globalAlpha);frame.layers.push(id);glow(783,549,747,'#050d16',.97,570);fn(s(a,b))})
 }
 function beam(x,y,r,ang,spread=.32,color='#82ffc4'){
  if(!fx)return
@@ -285,6 +291,7 @@ function visitors(){
 }
 function draw(){
  if(!ready)return
+ relay9()
  frame={scene,id,v,p,pins:{},people:[],layers:[],exits:[],guests:[],events:[],t:T}
  c.setTransform(rot?-1:1,0,0,rot?-1:1,rot?W:0,rot?H:0)
  c.lineJoin=c.lineCap='round'
