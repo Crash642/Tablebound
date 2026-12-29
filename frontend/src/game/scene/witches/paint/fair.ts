@@ -15,15 +15,17 @@ export function fairPainter(raster: HTMLCanvasElement, bank: Bank, still: boolea
       const evening = look.on('evening'), post = evening && (look.has('fedb') || (look.on('table') && !look.has('ost')));
       const id = g ? g.part!.id : post ? 'post' : look.on('table') ? 'table' : evening ? 'eve' : 'day';
       const rest = id === 'sunset' && t > DUSK && slots.has('fair.sunset') ? (post ? 'post' : look.on('table') ? 'table' : 'eve') : id;
-      const s = look.s, busy = [...s.heroes, ...s.enemies.filter((e) => e.alive)];
+      // whoever stands on the field for real: a nameless guest of the picture gives way to him, on a screen without tokens too
+      const s = look.s, cells = [...(s.stand ?? s.heroes.map((h) => [h.x, h.y] as const)), ...s.enemies.filter((e) => e.alive).map((e) => [e.x, e.y] as const)];
       const who = (k: string) => (k === 'ser' ? look.has('ser1') || look.has('ser2') : look.has(k));
       // the sun goes down over the whole field and everybody on it: nothing of the ordinary picture lies under it
       const melt = id === 'sunset' ? Math.max(0, (t - DUSK) / (g!.part!.show.d - DUSK)) : 1;
-      if (!melt && slots.lay(g2, 'fair.sunset', { age: t * 1000, now })) return { figures: look.full(look.ids()), things: [] };
+      const cast = { visibleIds: [...look.ids()], heroCells: cells };
+      if (!melt && slots.lay(g2, 'fair.sunset', { age: t * 1000, now, ...cast })) return { figures: look.full(look.ids()), things: [] };
       const drawn = paint({ id: rest, d: g && !melt ? DUSK : g ? g.part!.show.d : 4, night: evening && rest !== 'sunset', post, dog: look.has('ser2'), down: look.on('down') }, t, { ...base, T, who, swing: still ? 0 : gate.least(now),
-        taken: (x: number, y: number) => busy.some((h) => Math.abs((h.x + .5) * CELL - x) < CELL * .8 && Math.abs((h.y + .5) * CELL - y) < CELL * .8) });
+        taken: (x: number, y: number) => cells.some(([i, j]) => Math.abs((i + .5) * CELL - x) < CELL * .8 && Math.abs((j + .5) * CELL - y) < CELL * .8) });
       gate.seen(drawn.swing, now);
-      if (melt > 0 && melt < 1) slots.lay(g2, 'fair.sunset', { age: DUSK * 1000, now, alpha: 1 - smooth(melt) });
+      if (melt > 0 && melt < 1) slots.lay(g2, 'fair.sunset', { age: DUSK * 1000, now, alpha: 1 - smooth(melt), ...cast });
       return { figures: look.full(look.ids()), things: [] };
     },
   };
