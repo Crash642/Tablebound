@@ -219,7 +219,9 @@ def build(src: Path):
     # the air of the map keeps its own clock: a gesture that begins or ends does not make the lamps and the leaves jump
     t.sub("active=p<1&&(!o.now||o.go);T=t;", "active=p<1&&(!o.now||o.go);T=o.T??t;")
     # a hand-over may bring the people of the dawn and the gate they come through
-    t.sub(" pose(459,393,()=>img('gate',109,0,221,92),1.32*open)\n", " if(o.cast?.(c))return\n pose(459,393,()=>img('gate',109,0,221,92),1.32*open)\n")
+    t.sub(" pose(459,393,()=>img('gate',109,0,221,92),1.32*open)\n", " if(frame.cast=!!o.cast?.(c))return\n pose(459,393,()=>img('gate',109,0,221,92),1.32*open)\n")
+    # who brings the people of an ending brings its mill, its hands and its things too: the map adds none of its own over them
+    t.sub(" if(scene!=='dawn'||!spoilers)return\n let {i,t,f}=part()", " if(scene!=='dawn'||!spoilers||frame.cast)return\n let {i,t,f}=part()")
     # the hand that knocks in the close-up of the gate may come with a hand-over: with its arm, at the same two moments
     t.sub(" let x=mill?840:888,y=mill?484:453\n alpha(win(.06,.68,.127,f),()=>clicks(x,y,[(z+.237)/len,(z+.466)/len],false,.94))",
           " let x=mill?840:888,y=mill?484:453\n if(o.knock)for(let b of [.237,.466])reply((mill?834:id=='fin3'?716:976)-25,mill?467:449,(t-z-b)*2.7/.54,117)\n"

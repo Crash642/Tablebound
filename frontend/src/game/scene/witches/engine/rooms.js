@@ -1256,7 +1256,7 @@ function dawnField(){
  for(let j=0;j<51;j++){
  let a=sin(T*1.1+27*hash(j+27))
  light(hash(j)*1510,187+912*hash(j+721),8,'#fff9d6',.81*a**9)}
- if(o.cast?.(c))return
+ if(frame.cast=!!o.cast?.(c))return
  pose(459,393,()=>img('gate',109,0,221,92),1.32*open)
  if(!spoilers)return
  let is=key=>id=='fin'+key,U=(a,b)=>s(a,b,t),step=U(.043,.863),inside=is(1)?U(4.09,4.85):is('6b')?U(3.21,3.98):is('6a')?U(4.47,5.63):0
@@ -1423,7 +1423,7 @@ function finishRoom(){
  light(1094,356,216,'#ffaf64',.17+.05*sin(T*7.1),166)
  }
  if(scene==='court')for(let x of [566,1021])light(x,268,135,'#ffcd72',.25,199)
- if(scene!=='dawn'||!spoilers)return
+ if(scene!=='dawn'||!spoilers||frame.cast)return
  let {i,t,f}=part(),U=(x,y)=>s(x,y,f)
  let dog=frame.people.find(a=>a.name==='ser'),kat=frame.people.find(a=>a.name==='kat'),fed=frame.people.find(a=>a.name==='fed')
  const door=(x,y)=>{glow(x,y+26,146,'#1e1120',.92,58);item('millDoor',x,y,225)}
