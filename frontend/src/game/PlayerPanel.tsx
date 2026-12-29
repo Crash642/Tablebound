@@ -21,6 +21,7 @@ import {
   Abilities, answerDue, CellActions, ChallengesPanel, charName, CombatOrder, deadNotice, DialoguePanel, ErrorLine, exitAvailability, goThenDo, HeroSheet, Inventory, LogList, OutcomeCard, ownTalk, PausePanel, standingWords,
   QuestList, Statuses, TeamList, TurnBanner, turnState, CLOSES_PANEL, type Defer,
 } from './panels';
+import { heroUrl } from './heroLook';
 import { HeroToken } from './Icon';
 import { RecapCard, RecapLines, useRecap } from './recap';
 import { PhysicalRoll, ROLLING_COMMANDS } from './rolls';
@@ -384,7 +385,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
       <div className="pp-hero-row">
         {hero ? (
           <div className="pp-me" data-testid="pp-hero-card">
-            <span className="pp-portrait" aria-hidden="true"><HeroToken index={view.heroes.findIndex((h) => h.id === hero.id)} classId={hero.class_id} look={hero.look} size={52} /></span>
+            <span className="pp-portrait" aria-hidden="true"><HeroToken index={view.heroes.findIndex((h) => h.id === hero.id)} classId={hero.class_id} look={hero.look} size={heroUrl(hero.look, true) ? 52 : 44} /></span>
             <span className="pp-me-text">
               <strong className="pp-me-name" data-testid="phone-hero-name">{hero.name}</strong>
               {cls && <span className="pp-me-class">{cls}</span>}
@@ -400,7 +401,7 @@ export function PlayerPanel({ g, layout, sel: picked, setSel, menu, extra, title
         <div className="pp-switch hero-switch" role="group" aria-label={t('play.my_heroes')}>
           {mine.map((m) => (
             <button key={m.id} className={m.id === hero?.id ? 'active' : ''} aria-pressed={m.id === hero?.id} onClick={() => setFocusId(m.id)}>
-              <HeroToken index={view.heroes.findIndex((h) => h.id === m.id)} classId={m.class_id} look={m.look} size={26} />
+              <HeroToken index={view.heroes.findIndex((h) => h.id === m.id)} classId={m.class_id} look={m.look} size={heroUrl(m.look, true) ? 26 : 22} />
               {m.name}{m.id === view.turn.active ? ' ●' : ''}
             </button>
           ))}

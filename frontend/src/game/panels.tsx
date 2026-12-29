@@ -237,18 +237,22 @@ function AllyButtons({ ability, me, aims, chosen, canAct, cmd, onDefer }: {
   ability: string; me: MeView; aims: Aim[]; chosen: string; canAct: boolean; cmd: Cmd; onDefer?: Defer }) {
   const t = useT();
   const main = aims.some((x) => x.id === chosen) ? chosen : me.id;
+  const reason = (x: Aim) => (!x.ready && !x.step && x.reason ? errorText({ code: `play.${x.reason}`, message: x.reason }) : undefined);
+  // P8: a closed button says why, visibly: a tooltip never shows on a phone
+  const closed = new Map<string, string[]>();
+  for (const x of aims) if (x.reason && !TURN_WIDE.has(x.reason) && reason(x)) closed.set(reason(x)!, [...closed.get(reason(x)!) ?? [], x.self ? t('play.aim.self') : x.name]);
   return (
     <span className="ability-aims" role="group" aria-label={t('play.aim.whom')}>
       {aims.map((x) => {
         const payload = { hero: me.id, ability, target: x.id };
-        const why = !x.ready && !x.step && x.reason ? errorText({ code: `play.${x.reason}`, message: x.reason }) : undefined;
         return (
-          <button key={x.id} type="button" className={x.id === main ? 'chosen' : ''} disabled={!canAct || (!x.ready && !x.step)} title={why}
+          <button key={x.id} type="button" className={x.id === main ? 'chosen' : ''} disabled={!canAct || (!x.ready && !x.step)} title={reason(x)}
             data-target={x.id} data-approach={x.step?.join(',')} data-reason={x.reason ?? ''} data-testid={x.id === main ? `ability-${ability}` : `ability-${ability}-on-${x.id}`}
             onClick={() => void (x.step ? goThenDo(cmd, me.id, x.step, 'use_ability', payload, onDefer) : cmd('use_ability', payload))}>
             {x.step && t('play.act.approach')}{x.self ? t('play.aim.self') : x.name}</button>
         );
       })}
+      {[...closed].map(([why, who]) => <span key={why} className="muted small" data-testid={`ability-closed-${ability}`}>{who.join(', ')}: {why}</span>)}
     </span>
   );
 }
@@ -261,6 +265,8 @@ export function Abilities({ me, nameOf, cmd, canAct, target, ally, compact, enem
   aims?: (ability: string) => Aim[]; onAim?: (ability: string | null) => void }) {
   const t = useT();
   const [about, setAbout] = useState<string | null>(null);
+  // the panel goes to another tab with a row open: its marks leave the map with it
+  useEffect(() => () => onAim?.(null), [onAim]);
   if (!me.abilities.length) return null;
   // D15: the server says each ability's context and whether it can be used now; an ability of the other context
   // (combat buff while exploring, exploration skill in a fight) is not offered, passives have no use button

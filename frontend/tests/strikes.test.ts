@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { aimsOf, verdictOf } from '../src/game/aims';
-import { arrives, deedsOf, lasts, wayOfAbility, wayOfWeapon } from '../src/game/strikes';
+import { arrives, deedsOf, lasts, MANY, missed, wayOfAbility, wayOfWeapon } from '../src/game/strikes';
 import type { CharView, GameView, LogEntry, MeView } from '../src/game/types';
 import { setLanguage } from '../src/i18n';
 
@@ -50,6 +50,26 @@ describe('deeds of the log', () => {
     const bite = [e(1, 'attack', { attacker: 'wolf', target: 'ann', weapon: 'клыки' }), e(2, 'check', { kind: 'attack', actor: 'wolf', against: 'ann', success: true }), e(3, 'damage', { target: 'ann', amount: 2 })];
     expect(deedsOf(v, bite, 0)[0].strikes).toMatchObject([{ from: null, to: { x: 1, y: 1 } }]);
     expect(deedsOf(v, bolt(true), 0).flatMap((d) => [...d.strikes, ...d.words])).toEqual([]);
+  });
+
+  it('what happened to an unseen figure is over: named, so that it is not told when the figure is met', () => {
+    const v = view({ enemies: [who('wolf', 'enemy', 5, 1, { hidden: true } as Partial<CharView>)] });
+    const burn = [e(7, 'damage', { target: 'wolf', amount: 1, cause: 'effect.burning' }), e(8, 'status_ended', { target: 'wolf', effect: 'effect.burning', reason: 'cured' })];
+    expect(deedsOf(v, burn, 0)).toEqual([{ seq: 7, strikes: [], words: [] }, { seq: 8, strikes: [], words: [] }]);
+    expect(deedsOf(view(), burn, 0).map((d) => [d.seq, d.strikes.length, d.words.length])).toEqual([[7, 1, 0], [8, 0, 1]]);   // the same seqs when seen
+  });
+
+  it('two heals of one hero in different turns are two; one heal told by two entries is one', () => {
+    const heal = (seq: number) => e(seq, 'heal', { target: 'ann', amount: 1 });
+    expect(deedsOf(view(), [heal(1), heal(2)], 0)).toHaveLength(1);
+    expect(deedsOf(view(), [heal(1), e(2, 'turn', { active: 'bob' }), heal(3)], 0).map((d) => d.strikes[0]?.way)).toEqual(['herbs', 'herbs']);
+  });
+
+  it('after a long break only the last deeds are played', () => {
+    const many = Array.from({ length: MANY + 5 }, (_, i) => bolt(true, 1 + i * 10)).flat(), deeds = deedsOf(view(), many, 0);
+    expect([deeds.length, missed(deeds, new Set()).size, [...missed(deeds, new Set())].every((q) => q < 10 * 5 + 1)]).toEqual([MANY + 5, 5, true]);
+    expect(missed(deeds, new Set(deeds.slice(0, 5).map((d) => d.seq))).size).toBe(0);
+    expect(missed(deedsOf(view(), bolt(true), 0), new Set()).size).toBe(0);
   });
 
   it('the song of rest goes to the whole party, a help without a named target stays with its owner', () => {
@@ -103,6 +123,7 @@ describe('whom an ability reaches', () => {
     expect(tag(html, 'ability-ability.healer.prayer')).toMatch(/data-target="ann".*На себя/);
     expect(tag(html, 'ability-ability.healer.prayer')).not.toContain('disabled');
     expect(tag(html, 'ability-ability.healer.prayer-on-bob')).toContain('disabled');
+    expect(html.replace(/<!-- -->/g, '')).toMatch(/ability-closed-ability\.healer\.prayer">bob: [А-Я]/);          // the reason is read, not only hovered
   });
 
   it('an attack waits for a target and says beforehand whether anybody is near enough', () => {

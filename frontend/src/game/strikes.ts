@@ -48,7 +48,8 @@ const HARM = new Set(['damage', 'heal', 'buff_applied', 'debuff_applied', 'statu
 /** Entries between a deed and its dice that are not the end of it. */
 const WAIT = new Set(['check_pending']);
 
-/** The deeds of the log after `top` whose dice have landed (`cut`: the first check still in the air). */
+/** The deeds of the log after `top` whose dice have landed (`cut`: the first check still in the air). What has happened to a figure
+ * this screen does not show comes as a deed with nothing in it: it is over, and is not told when the figure is met later. */
 export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Infinity): Deed[] {
   const all = [...view.heroes, ...view.enemies, ...view.npcs];
   const who = (id: string) => all.find((c) => c.id === id && !c.hidden && c.pos.x != null && c.pos.y != null && c.pos.scene === view.scene?.id);
@@ -59,6 +60,7 @@ export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Inf
   let act: { e: LogEntry; user: string; aim: string; way: Way; id: string } | null = null, cur: Deed | null = null, healed = '';
   for (let i = 0; i < log.length; i++) {
     const e = log[i], d = e.data;
+    if (e.kind !== 'heal') healed = '';          // the same heal in several entries is one; the next turn's is another
     if (e.kind === 'ability' || e.kind === 'attack' || e.kind === 'item_used') {
       const user = str(d.user ?? d.attacker ?? d.hero), id = str(d.ability ?? d.weapon ?? d.item), next = log[i + 1];
       const rolls = !!next && (WAIT.has(next.kind) || next.kind === 'check');
@@ -93,7 +95,7 @@ export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Inf
     if (!HARM.has(e.kind)) { if (e.kind !== 'flag') { act = null; cur = null; } continue; }
     const at = spot(str(d.target)), effect = str(d.effect);
     if (e.seq >= cut) break;
-    if (!at) continue;
+    if (!at) { deed(e.seq); continue; }
     // a wound that burns on is a flame of its own on its bearer
     if (e.kind === 'damage' && !cur && /^effect\.burn/.test(str(d.cause))) { deed(e.seq).strikes.push({ seq: e.seq, way: 'flame', from: null, to: at, hit: true, crit: false, holy: false, pin: false }); continue; }
     if (e.kind === 'heal' && !cur && healed !== str(d.target)) { healed = str(d.target); deed(e.seq).strikes.push({ seq: e.seq, way: 'herbs', from: null, to: at, hit: true, crit: false, holy: false, pin: false }); continue; }
@@ -102,6 +104,10 @@ export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Inf
   }
   return out;
 }
+
+/** After a break in the connection everything missed comes at once: only the last few deeds are played, the rest is in the journal. */
+export const MANY = 8;
+export const missed = (deeds: Deed[], done: ReadonlySet<number>): Set<number> => new Set(deeds.filter((d) => d.strikes.length > 0 && !done.has(d.seq)).slice(0, -MANY).map((d) => d.seq));
 
 const far = (s: Strike) => (s.from ? Math.hypot(s.to.x - s.from.x, s.to.y - s.from.y) : 0);
 const FLIES = new Set<Way>(['arrow', 'knife', 'sparks', 'fire', 'frost', 'seal', 'song', 'mock', 'roar']);

@@ -16,7 +16,7 @@ import { boardOf, mapIn, type MapPlace } from './boardPlace';
 import { reduced } from './rolls';
 import { useRollStage, useStageCut } from './rollStage';
 import { drawStrike, loadStrikes } from './strikeDraw';
-import { arrives, deedsOf, lasts, type Strike, type WordKind } from './strikes';
+import { arrives, deedsOf, lasts, missed, type Strike, type WordKind } from './strikes';
 import type { CharView, GameView, LogEntry } from './types';
 
 interface Fx { key: string; x: number; y: number; kind: 'hit' | 'heal' | 'down'; text: string; wait: number }
@@ -63,20 +63,22 @@ export function PlaneFx({ view, logs }: { view: GameView; logs?: LogEntry[] }) {
 /** The deeds that have come since the board was opened, each once, one after another; `told` counts them for the checks. */
 function useDeeds(view: GameView, logs: LogEntry[], on: boolean) {
   const cut = useStageCut(logs), t = useT();
-  const seen = useRef({ id: view.id, scene: view.scene?.id, top: newest(view, logs), last: logs, done: new Set<number>(), end: 0 });
+  const seen = useRef({ id: view.id, scene: view.scene?.id, top: newest(view, logs), high: 0, done: new Set<number>(), end: 0 });
   const [live, setLive] = useState<Playing[]>([]), [said, setSaid] = useState<Said[]>([]), waits = useRef<{ x: number; y: number; at: number }[]>([]);
   useLayoutEffect(() => {
-    const m = seen.current, end = newest({ ...view, chronicle: [] }, logs);
+    const m = seen.current, high = newest(view, logs);
     // another game, another map or a log that starts over: what is there now has been seen
-    if (m.id !== view.id || m.scene !== view.scene?.id || (logs !== m.last && end < m.top && !m.done.has(end) && logs.length < m.last.length)) {
-      Object.assign(m, { id: view.id, scene: view.scene?.id, top: newest(view, logs), last: logs, end: 0 }); m.done.clear();
+    if (m.id !== view.id || m.scene !== view.scene?.id || high < m.high) {
+      Object.assign(m, { id: view.id, scene: view.scene?.id, top: high, high, end: 0 }); m.done.clear();
       setLive([]); setSaid([]);
       return;
     }
-    m.last = logs;
+    m.high = high;
     if (!on) return;
     const now = performance.now(), play: Playing[] = [], words: Said[] = [];
-    for (const d of deedsOf(view, logs, m.top, cut)) {
+    const deeds = deedsOf(view, logs, m.top, cut), old = missed(deeds, m.done);
+    for (const d of deeds) {
+      if (old.has(d.seq) || (!d.strikes.length && !d.words.length)) { m.done.add(d.seq).add(-d.seq); for (const w of d.words) m.done.add(-w.seq); continue; }
       const fresh = d.strikes.filter((s) => !m.done.has(s.seq)), strikes = m.done.has(d.seq) ? [] : fresh;
       const at = strikes.length ? Math.max(now, m.end + PAUSE_MS) : Math.max(now, m.end - 400);
       for (const s of strikes) play.push({ s, at });
@@ -92,7 +94,7 @@ function useDeeds(view: GameView, logs: LogEntry[], on: boolean) {
         words.push({ key, x: w.at.x, y: w.at.y, kind: w.kind, line, wait: (reduced() ? 0 : at - now + arrive) + (w.kind === 'miss' ? 0 : 160),
           text: w.kind === 'miss' ? t('strike.miss') : w.kind === 'held' ? t('strike.held') : w.kind === 'gone' ? (name ? t('strike.gone', { name }) : t('strike.gone_any')) : name ?? t(w.kind === 'good' ? 'strike.good' : 'strike.ill') });
       }
-      m.done.add(d.seq);
+      m.done.add(d.seq).add(-d.seq);
     }
     if (play.length && !reduced()) setLive((l) => [...l, ...play].slice(-16));
     if (words.length) setSaid((l) => [...l, ...words].slice(-12));
