@@ -196,6 +196,10 @@ function leaf(x,y,w,u){
  let d=deep(GX-L),g=1+.27*(cos(a)-c0)/(1-c0),r=m(d,a)/m(d,a0);c.drawImage(boards9.grip,405,500,70,50,X(d)-(GX-405)*g,Y+(500-Y)*r,70*g,50*r)
  let old=c.globalAlpha;c.globalAlpha=old*.26*u;board(boards9.dark);c.globalAlpha=old
  c.restore()}
+function gates(k,x,y,w,h,u,A=1.26,sx=8,sy=11,a=.66){
+ const th=A*u,half=(im,z,dx,dy)=>{c.save();c.translate(x+z*w/2+dx,y+dy);c.transform(cos(th),z*sin(th),0,1,0,0);c.drawImage(im,z<0?0:im.width/2,0,im.width/2,im.height,z<0?0:-w/2,-h/2,w/2,h);c.restore()}
+ for(let z of [-1,1])alpha(a,()=>half(shape(k),z,sx,sy))
+ for(let z of [-1,1]){half(tex(k),z,0,0);alpha(.34*sin(th),()=>half(shape(k),z,0,0))}}
 function atmosphere(k,x,y,w,a){
  const warm=['clay','rail','collar','moon','oneBoot','steps','admit','admitDawn','bond','fiend','stare','shout','clawLoop','anger','throw','bite','wrist','oneBoot','stopped','offer','lanterns','yavScene','farewell']
  alpha(a,()=>{
@@ -1134,12 +1138,13 @@ function courtField(){
  for(let [x,y,w,r] of [[91,1100,76,1.1],[291,1113,91,-.7],[1120,1117,68,.4],[1436,1114,81,1.5]])drift('leaf',x,y,w,r)
  fog(312,702,412,276,T)
 
- let op=N&&!busy(1,3,4)?0:n==1?win(.111,.53,.129):is(3,3)?s(.42,.74):n==4?win(.192,.438,.08):0
- pose(gx-72,gy+49,()=>{cast('gate',81,11,153,59,0,.66);img('gate',73,0,149,57)},-1.42*op)
+ let op=N&&!busy(1,3,4)?0:n==1?s(.0314,.1945)*(1-s(.4642,.6147)):is(3,3)?s(.36,.58)*(1-s(.86,.985)):n==4?win(.192,.438,.08):0
+ if(N?.gate>op)op=N.gate
+ gates('gate',gx+1,gy+49,149,57,op)
  let yaw=N&&!busy(4)?(N.yav?1:0):n==4?s(.26,.41):n>4?1:0
  let after=n==6,hand=n==6&&v==0,far=n==6&&v==2
- let u=n==1?s(.149,.69):n==2?s(.11,.83):after?s(far?.26:.16,hand?.93:.993):1
- let [x,y]=N&&!busy(1,2,6)?spot(N.fed||'fed2'):n==1?route(['gate',[525,842],'fed1'],u):n==2?route(['fed1',[702,559],'fed2'],u):spot('fed2')
+ let u=n==1?s(0,.69):n==2?s(.11,.83):after?s(far?.26:.16,hand?.93:.993):1
+ let [x,y]=N&&!busy(1,2,6)?spot(N.fed||'fed2'):n==1?route([[506,1130],[506,980],[506,862],'fed1'],u):n==2?route(['fed1',[702,559],'fed2'],u):spot('fed2')
  let [kx,ky]=spot('cat'),run=after?s(.16,.91):0
  if(after){
  ;[kx,ky]=route(['cat',[968,354],[1137,410],'bridge',[1404,293],'exit'],run)
@@ -1155,7 +1160,7 @@ function courtField(){
  }
  let leave=is(5,5)&&p>.54||is(5,2)&&p>.76
  let startled=is(5,3)?s(.26,.69):0
- if((!after||u<.994)&&(n!=1||p>.155)){
+ if((!after||u<.994)&&(n!=1||p>.01)){
  frame.pins[N&&!busy(1,2,6)?N.fed||'fed2':n==1||n==2&&u<.55?'fed1':'fed2']=[x,y]
  actor('fed',n==1&&u<.89?'bare':'looseFed',x-56*startled,y+32*startled,134,leave?1.5:-.08,after||n<3?sin(PI*u):0,leave?0:.92)
  }
@@ -1180,7 +1185,7 @@ function courtField(){
  if(z<1)item('sabre',a,b,146,.49+.053*sin(T*32))}
  if(n==4&&v==3){item('sabre',tx,ty,138,1.43+.06*sin(T*23));item('belt',tx,ty,106,1.64)}
  if(yaw>0){
- let [a,b]=route(['gate',[613,771],[670,618],'yav'],yaw);frame.pins.yav=[a,b]
+ let [a,b]=route([[506,1130],[506,862],[613,771],[670,618],'yav'],yaw);frame.pins.yav=[a,b]
  actor('yav','yav',a,b,138,0,sin(PI*yaw))
  let h=N&&!busy(4)?1:n==4?s(.393,.45):1
  if(h){let X=mix(a-32,wx,h),Y=mix(b+32,wy,h);alpha(N&&!busy(4)?1:s(.36,.382),()=>{item('bucket',X,Y,77);img('bowl',X+18,Y+14,21,67,-.51);light(X,Y,58,'#b9edff',.32)})}}

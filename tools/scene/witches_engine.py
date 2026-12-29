@@ -87,6 +87,13 @@ function leaf(x,y,w,u){
  let old=c.globalAlpha;c.globalAlpha=old*.26*u;board(boards9.dark);c.globalAlpha=old
  c.restore()}
 """
+# A gate is one picture of two boards that meet in the middle, their hinges at its outer ends. Each board stands upright on
+# its own hinge: its foot goes round, its height stays its height, its shadow falls the way every shadow falls there.
+GATES = """function gates(k,x,y,w,h,u,A=1.26,sx=8,sy=11,a=.66){
+ const th=A*u,half=(im,z,dx,dy)=>{c.save();c.translate(x+z*w/2+dx,y+dy);c.transform(cos(th),z*sin(th),0,1,0,0);c.drawImage(im,z<0?0:im.width/2,0,im.width/2,im.height,z<0?0:-w/2,-h/2,w/2,h);c.restore()}
+ for(let z of [-1,1])alpha(a,()=>half(shape(k),z,sx,sy))
+ for(let z of [-1,1]){half(tex(k),z,0,0);alpha(.34*sin(th),()=>half(shape(k),z,0,0))}}
+"""
 
 
 def build(src: Path):
@@ -227,7 +234,13 @@ def build(src: Path):
     t.sub("if(n>=10)for(let i=0;i<count;i++){", "if(N?N.braid&&!N.devil||busy(10,11,12):n>=10)for(let i=0;i<count;i++){")
     # the court
     t.sub("let n=no(),[wx,wy]=pin('well')", "let N=o.now,n=N&&!o.go?3:no(),[wx,wy]=pin('well')")
-    t.sub("let op=n==1?win(.111,.53,.129):is(3,3)", "let op=N&&!busy(1,3,4)?0:n==1?win(.111,.53,.129):is(3,3)")
+    t.sub("let op=n==1?win(.111,.53,.129):is(3,3)", "let op=N&&!busy(1,3,4)?0:n==1?s(.0314,.1945)*(1-s(.4642,.6147)):is(3,3)")
+    # (`n==1`: 100 to 620 ms, shut from 1480 to 1960 ms of his running in; whoever goes out with the sabre shuts it behind him)
+    t.sub("is(3,3)?s(.42,.74):n==4", "is(3,3)?s(.36,.58)*(1-s(.86,.985)):n==4")
+    t.sub(" pose(gx-72,gy+49,()=>{cast('gate',81,11,153,59,0,.66);img('gate',73,0,149,57)},-1.42*op)", " if(N?.gate>op)op=N.gate\n gates('gate',gx+1,gy+49,149,57,op)")
+    # who comes in at the gate comes from outside: from the edge of the map, when the boards have cleared the way
+    t.sub("route(['gate',[525,842],'fed1'],u)", "route([[506,1130],[506,980],[506,862],'fed1'],u)").sub("let u=n==1?s(.149,.69)", "let u=n==1?s(0,.69)").sub("(n!=1||p>.155)", "(n!=1||p>.01)")
+    t.sub("route(['gate',[613,771],[670,618],'yav'],yaw)", "route([[506,1130],[506,862],[613,771],[670,618],'yav'],yaw)")
     t.sub("let yaw=n==4?s(.26,.41):n>4?1:0", "let yaw=N&&!busy(4)?(N.yav?1:0):n==4?s(.26,.41):n>4?1:0")
     t.sub("let [x,y]=n==1?route(", "let [x,y]=N&&!busy(1,2,6)?spot(N.fed||'fed2'):n==1?route(")
     t.sub("frame.pins[n==1||n==2&&u<.55?'fed1':'fed2']=[x,y]", "frame.pins[N&&!busy(1,2,6)?N.fed||'fed2':n==1||n==2&&u<.55?'fed1':'fed2']=[x,y]")
@@ -261,7 +274,7 @@ def build(src: Path):
     # the third one: it is the gate of the picture itself that shuts, not another one laid over it
     t.sub("close('door');img('gate',710+64*u,634,324*u,468)", "close('door');leaf(784,544,920,u)")
     t.sub("if(id=='fin3'){img('gate',832,622,316,459);glow(837,838,266,'#100d17',.57,69)}", "if(id=='fin3')leaf(784,535,957,1)")
-    t.sub("function atmosphere(k,x,y,w,a){", LEAF + "function atmosphere(k,x,y,w,a){")
+    t.sub("function atmosphere(k,x,y,w,a){", LEAF + GATES + "function atmosphere(k,x,y,w,a){")
     # the last plate of the third ending is the very picture its shutting ended with. The shutting takes the painting over from
     # the knocks at once (it is the same one: a slow change would show the board twice) and does not melt away under the plate
     t.sub(" band(2.705,2.994,()=>{let u=s(.74,.96,f);close('door');leaf(784,544,920,u)})", " insert(2.735/len,3.4/len,()=>{let u=s(.74,.96,f);close('door');leaf(784,544,920,u)},.0005)")

@@ -27,6 +27,16 @@ export interface Moment {
 export interface Drawn { figures: string[]; things: string[]; /** those of the figures that stand beside their cell */ spots?: Spot[] }
 /** The part of a hand-over a map draws from; without one everything here says no. */
 export type { Slots } from '../slots';
+/** The reader may go on while a gate stands open: then it falls shut from there, it does not jump. No gesture shuts it faster
+ * than this, so while one runs to its end nothing is added to it. `least(now)`: how far it still has to stand open. */
+export function falling(ms = 280): { least(now: number): number; seen(open: unknown, now: number): void } {
+  let open = 0, at = 0;
+  return {
+    least: (now) => Math.max(0, open - Math.max(0, now - at) / ms),
+    seen(is, now) { open = typeof is === 'number' ? is : 0; at = now; },
+  };
+}
+
 export interface Painter {
   draw(m: Moment): Drawn;
   /** gestures nobody tells about, read off two open looks that follow each other */

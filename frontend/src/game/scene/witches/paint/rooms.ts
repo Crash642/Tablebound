@@ -8,7 +8,7 @@ import { CONTRACT } from '../slots';
 import type { Look } from '../look';
 import type { SceneState } from '../../api';
 import { partOf, SHOWS, type Part } from '../shows';
-import { partTime, quietGesture, wasThere, type Drawn, type Moment, type Painter, type Slots } from './painter';
+import { falling, partTime, quietGesture, wasThere, type Drawn, type Moment, type Painter, type Slots } from './painter';
 
 export type Room = 'house' | 'below' | 'slope' | 'court' | 'dawn';
 /** Fedor stands with the sabre, seconds of his show; it is over when he holds it out. */
@@ -78,6 +78,7 @@ export function roomAsk(room: Room, m: Moment): { e: Parameters<ReturnType<typeo
 
 export function roomsPainter(room: Room, raster: HTMLCanvasElement, bank: Bank, still: boolean, slots: Slots): Painter {
   const g = raster.getContext('2d')!, paint = rooms9(raster, bank.images), base = settings9({ publicOnly: true, order: [], guards: 0, env: !still, particles: !still, sheet: 'ground' });
+  const gate = falling();
   let last: Part | null = null;
   /** the moment of Fedor's show in the hand-over that was drawn last, ms */
   let fedor = 0;
@@ -105,13 +106,15 @@ export function roomsPainter(room: Room, raster: HTMLCanvasElement, bank: Bank, 
         const variant = line ? `${line}.${e.lineNo}` : 'default', age = line && told && told.part!.line === e.lineNo ? ageOf(told, m.now) * 1000 : Infinity;
         o.cast = (to: CanvasRenderingContext2D) => slots.lay(to, 'dawn.cast', { variant, age, now: m.now });
       }
+      // the gate of the yard, when the line that moved it has been read away too early
+      if (room === 'court') (o.now as Record<string, unknown>).gate = still ? 0 : gate.least(m.now);
       const at = room === 'court' && slots.has('court.fedor') ? runs(m) : null;
       if (at !== null) {
         const who = o.who as (name: string) => boolean;
-        paint(e, t, { ...base, ...o, who: (name: string) => name !== 'fed' && who(name) });
+        gate.seen(paint(e, t, { ...base, ...o, who: (name: string) => name !== 'fed' && who(name) }).state?.op, m.now);
         if (at < 0 || slots.lay(g, 'court.fedor', { ...stance(at), now: m.now })) return { figures: m.look.full(m.look.ids()), things: [] };
       }
-      paint(e, t, { ...base, ...o });
+      gate.seen(paint(e, t, { ...base, ...o }).state?.op, m.now);
       return { figures: m.look.full(m.look.ids()), things: [] };
     },
     change(was, is, now): Gesture[] {
