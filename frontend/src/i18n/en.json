@@ -1729,6 +1729,7 @@
   "lost.yes": "Yes, take to the computer: {hero}",
   "lost.no": "Wait for the phone",
   "lost.back": "{hero}: the phone is connected again.",
+  "lost.lan_off": "Phones cannot connect: the access is off and is turned on again after the program restarts.",
   "host.hero_panel": "The hero at this computer",
   "host.to_table": "Table",
   "host.to_hero": "Play from the computer: {hero}",
