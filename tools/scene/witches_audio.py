@@ -32,6 +32,8 @@ sys.path.insert(0, str(ROOT / 'backend'))
 from app.game import builtin_campaigns, publish, soundpack, stage, voices  # noqa: E402
 
 RATE, CAMPAIGN, FLOOR = 24000, 'witches_spoon', 15 * 2**30
+# Windows does not let a folder or a file be renamed while a virus scanner still reads what has just been written
+PATIENCE, STEP = 30.0, .25
 INDEXES = ('VOICE_INDEX.json', 'voice_preview.json', 'SFX_INDEX.json', 'MUSIC_INDEX.json', 'BINDINGS.json', 'CAST_LOCK.json', 'IMPORT_CHECK.json')
 sha = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
 
@@ -43,7 +45,10 @@ class Refused(Exception):
 class Source:
     """The delivery: a folder or the archive it came in. Read only."""
     def __init__(self, p: Path) -> None:
-        self.zip = zipfile.ZipFile(p) if p.is_file() else None
+        try:
+            self.zip = zipfile.ZipFile(p) if p.is_file() else None
+        except (zipfile.BadZipFile, OSError) as e:
+            raise Refused(f'архив не читается целиком: {p.name} ({e})') from e
         self.at = p
         if self.zip:
             root = next((n[:-len('SHA256SUMS.txt')] for n in self.zip.namelist() if n.endswith('FINAL/SHA256SUMS.txt')), None)
@@ -186,6 +191,18 @@ def look(src: Source, accepted: Path | None, say=print) -> dict:
             'fades': {'rule': M['rule']}, 'accepted': kept}
 
 
+def patient(do, what: str) -> None:
+    """Does it as soon as nobody holds the file any more; after ``PATIENCE`` seconds it is a refusal and no broken half."""
+    end = time.monotonic() + PATIENCE
+    while True:
+        try:
+            return do()
+        except PermissionError as e:
+            if time.monotonic() >= end:
+                raise Refused(f'{what}: файлы держит другая программа ({e.strerror or e}). Закройте игру, подождите минуту и повторите команду') from e
+            time.sleep(STEP)
+
+
 def write(p: Path, d: dict) -> bytes:
     b = (json.dumps(d, ensure_ascii=False, separators=(',', ':')) + '\n').encode()
     t = p.with_name(p.name + f'.{os.getpid()}')
@@ -193,7 +210,11 @@ def write(p: Path, d: dict) -> bytes:
         f.write(b)
         f.flush()
         os.fsync(f.fileno())
-    os.replace(t, p)
+    try:
+        patient(lambda: os.replace(t, p), f'не записывается {p.name}')
+    except Refused:
+        t.unlink(missing_ok=True)
+        raise
     return b
 
 
@@ -227,11 +248,11 @@ def install(src: Source, root: Path, accepted: Path | None) -> str:
             if bad := soundpack.problems(part):
                 raise Refused(f'запись на диск не сошлась: {bad[:3]}')
             if home.exists():                  # a damaged copy of this very version is laid aside, not repaired in place
-                home.rename(root / 'packs' / f'{d["id"]}.damaged-{int(time.time())}')
-            part.rename(home)
+                patient(lambda: home.rename(root / 'packs' / f'{d["id"]}.damaged-{int(time.time())}'), 'повреждённая копия не убирается')
+            patient(lambda: part.rename(home), 'версия не ставится на место')
         finally:
             if part.exists():
-                shutil.rmtree(part)
+                shutil.rmtree(part, ignore_errors=True)
     was = soundpack.pointer(root)
     if not was or was['pack'] != d['id']:
         switch(root, d['id'], was['pack'] if was else None, [x for x in (was or {}).get('withdrawn') or [] if x != d['id']])
