@@ -215,8 +215,8 @@ def main() -> int:
     if not runtime_available():
         log.error("Microsoft Edge WebView2 Runtime missing")
         if not ARGS.selftest:
-            tell_user("Для игры нужен Microsoft Edge WebView2 Runtime.\\n"
-                      "Установите Evergreen Standalone Installer (x64) с сайта Microsoft и снова откройте игру.\\n"
+            tell_user("Для игры нужен Microsoft Edge WebView2 Runtime.\n"
+                      "Установите Evergreen Standalone Installer (x64) с сайта Microsoft и снова откройте игру.\n"
                       "https://developer.microsoft.com/microsoft-edge/webview2/")
         return 4
 
@@ -359,8 +359,8 @@ if __name__ == "__main__":
     except Exception:
         log.exception("fatal")
         if not ARGS.selftest:
-            tell_user("Не удалось открыть игру. Проверьте, что архив извлечён целиком.\\n"
-                      "Если это повторится, передайте дарителю файл launcher.log из папки %LOCALAPPDATA%\\\\Tablebound.")
+            tell_user("Не удалось открыть игру. Проверьте, что архив извлечён целиком.\n"
+                      "Если это повторится, передайте дарителю файл launcher.log из папки %LOCALAPPDATA%\\Tablebound.")
         code = 2
     logging.shutdown()
     os._exit(code)  # pythonnet/WebView2 threads must not keep the process alive
