@@ -70,7 +70,7 @@ export class FrameLoop {
 export const pageLoop = new FrameLoop();
 
 type Picture = HTMLCanvasElement | OffscreenCanvas;
-interface Slot { n: number; make: SceneFactory; layer: SceneLayer; dirty: boolean; last: number; canvas: Picture | null; seen: Picture | null; gl: boolean; copy: HTMLCanvasElement | null; lost: boolean;
+interface Slot { n: number; make: SceneFactory; layer: SceneLayer; dirty: boolean; last: number; /** the turn of its last frame: one is enough */ asked: number; canvas: Picture | null; seen: Picture | null; gl: boolean; copy: HTMLCanvasElement | null; lost: boolean;
   /** loaded; has drawn its first frame; nothing waits for it after `until` */
   ready: boolean; drawn: boolean; until: number; off: () => void }
 export interface Rect { x: number; y: number; w: number; h: number }
@@ -314,8 +314,10 @@ export class SceneHost {
   }
 
   covers = (): Covers => this.cover;
-  /** What is left of the board's tokens under a large picture: 1 = all of it. */
+  /** What is left of the board's tokens under a large picture: 1 = all of it. The tokens are laid before that picture, so it
+   *  is asked for its frame here: a line read away early closes the field at once, and nobody stands in it for one frame more. */
   bare(): number {
+    for (const x of [...this.slots]) if (x.layer.order === 'over' && !x.lost && this.due(x)) this.guard(x, 'frame', () => this.ask(x));
     return 1 - Math.max(0, ...this.slots.map((x) => ((x.ready || this.now < x.until) && !x.lost && x.layer.hush) || 0));
   }
   /** Cells whose tokens stand in front of something that is happening now. */
@@ -342,7 +344,7 @@ export class SceneHost {
 
   // ------------------------------------------------------------------ frames
   private due(x: Slot): boolean {
-    if (!x.ready) return false;
+    if (!x.ready || x.asked === this.turn) return false;
     if (x.dirty) return true;
     if (this.o.still || !this.guard(x, 'moving', () => x.layer.moving())) return false;
     return this.at || !x.layer.fps || this.now - x.last >= 1000 / x.layer.fps - SLACK_MS;
@@ -351,6 +353,7 @@ export class SceneHost {
   private ask(x: Slot): void {
     const c = x.layer.frame({ now: this.now, dt: x.last ? Math.min(100, this.now - x.last) : 0 });
     x.last = this.now;
+    x.asked = this.turn;
     x.dirty = false;
     x.drawn = true;
     x.canvas = c;
@@ -543,7 +546,7 @@ export class SceneHost {
       try { layer?.dispose(); } catch { /* it is broken anyway */ }
       return null;
     }
-    const made: Slot = { n, make, layer, dirty: true, last: 0, canvas: null, seen: null, gl: false, copy: null, lost: false,
+    const made: Slot = { n, make, layer, dirty: true, last: 0, asked: -1, canvas: null, seen: null, gl: false, copy: null, lost: false,
       ready: !layer.ready, drawn: false, until: this.time() + READY_MS, off: () => undefined };
     layer.ready?.then(() => {
       if (!this.slots.includes(made)) return;

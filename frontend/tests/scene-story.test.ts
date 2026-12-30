@@ -159,6 +159,26 @@ describe('a picture over the board', () => {
     hush = .7;
     expect(s.host.bare()).toBeCloseTo(.3);
   });
+
+  it('the tokens step back in the very frame the picture closes the field, and the picture is asked for once', () => {
+    // a line read away early: the next frame of the picture stands whole at once, and the board lays its tokens before it
+    let hush = 0, asked = 0, whole = false;
+    const c = new Canvas() as unknown as HTMLCanvasElement, seen: number[] = [], frames: number[] = [];
+    const [a, log] = layer({ order: 'over', get hush() { return hush; }, frame: () => { asked++; if (whole) hush = 1; return c; } } as Partial<SceneLayer>), [b] = layer({ order: 'ground' }), s = bench([a, b]);
+    const g = { save() {}, restore() {}, drawImage() {} } as unknown as CanvasRenderingContext2D, at = { x: 0, y: 0, w: 30, h: 30 };
+    s.host.mount(() => { asked = 0; s.host.lay('ground', g, at); seen.push(s.host.bare()); s.host.lay('air', g, at); s.host.lay('over', g, at); frames.push(asked); });
+    s.show(view());
+    s.run(2);
+    log.on = true;
+    s.show(view({ play: 'a' }));
+    s.run(3);
+    whole = true;
+    const before = seen.length;
+    s.run(1);
+    expect(seen.slice(before)).toEqual([0]);
+    expect(frames.every((n) => n <= 1)).toBe(true);
+    expect(frames.at(-1)).toBe(1);
+  });
 });
 
 describe('a map with pictures of its own', () => {
