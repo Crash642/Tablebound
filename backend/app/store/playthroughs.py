@@ -33,7 +33,7 @@ from app.store.db import (
     CampaignVersionRow, PlaythroughCommandRow, PlaythroughRow, PlaythroughSaveRow, Store, utcnow,
 )
 from app.game import engine as game_engine
-from app.game import stage
+from app.game import soundpack, stage
 from app.game import views as game_views
 from app.game.dice import new_seed
 from app.game.state import Playthrough
@@ -318,13 +318,19 @@ class Playthroughs:
             version = self._version(db, info["campaign_id"], info["campaign_version"])
         return self.role_view(state, version, aud)
 
-    def role_view(self, state: dict, version: dict, aud: Audience) -> dict:
+    def _sound(self, state: dict, version: dict) -> soundpack.SoundPack | None:
+        """B5.4: the finished set this game sounds with; None: no set is on, the game sounds as before."""
+        cid = (version.get("campaign") or {}).get("id")
+        return soundpack.for_game(self.store.data_dir, state.get("id"), cid) if cid else None
+
+    def role_view(self, state: dict, version: dict, aud: Audience, here: bool = False) -> dict:
         """The engine's role view; an icon is named only when the store really has it: an id of the imported media
         pack, or (0.3.2 «медиа прикреплено, но не видно») an image the Workshop uploaded from a local file — its row
         in `assets` and its file on disk. Any other id is dropped, so a client never requests a missing file."""
         from app.store import media
         view = self.viewer(state, version, aud)
-        stage.dress(view, state, version, {"gm": "gm", "heroes": "hero"}.get(aud.kind, "public"), media.available_ids(self.store))
+        stage.dress(view, state, version, {"gm": "gm", "heroes": "hero"}.get(aud.kind, "public"), media.available_ids(self.store),
+                    self._sound(state, version), here)
         names = view.get("names")
         if isinstance(names, dict):
             have = media.available_ids(self.store)
@@ -336,7 +342,7 @@ class Playthroughs:
         return view
 
     def read_log(self, log: list[dict], state: dict, version: dict, aud: Audience, view: dict | None = None,
-                 live: bool = True) -> list[dict]:
+                 live: bool = True, here: bool = False) -> list[dict]:
         """The log as this audience may read it, with the sounds and effects bound to its moments (``app.game.stage``).
         ``live``: False for whoever connects now or asks again about an old command — the past is not played."""
         from app.store import media
@@ -345,7 +351,8 @@ class Playthroughs:
             return out
         if view is None:
             view = self.role_view(state, version, aud) if live and stage.sounds(log, version) else {}
-        return stage.dress_log(out, log, view, state, version, _viewers(aud), media.available_ids(self.store), live)
+        return stage.dress_log(out, log, view, state, version, _viewers(aud), media.available_ids(self.store), live,
+                               self._sound(state, version), here)
 
     # ------------------------------------------------------------------ helpers
     def _row(self, db: Session, pid: str) -> PlaythroughRow:

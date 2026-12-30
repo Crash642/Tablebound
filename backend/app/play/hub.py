@@ -15,11 +15,13 @@ Server -> client
   {"type": "result", "result"}                              # answer to a WS command (same shape as REST)
   {"type": "error", "error": {"code", "message", "params"}}
   {"type": "stage", "maps": [{"id", "shown"}]}              # hero phones only, see «Shared dice»
+  {"type": "sound", "mine", "taken", "said": [<telling>]}   # screens of this computer only, see «One source of sound»
   {"type": "pong"}
 Client -> server
   {"type": "command", "command": {"command_id", "type", "expected_revision", "payload"}}
   {"type": "resync"}   {"type": "ping"}
   {"type": "stage", "shown": <log seq> | null}              # the shared map on this computer, see «Shared dice»
+  {"type": "sound", "can": bool[, "take": true]}   {"type": "said", "play": <telling>}     # screens of this computer only
 Log delivery (audit F09): every connection keeps a monotonic log cursor — the last log seq it was given.
 Each ``view`` carries EVERY log entry this viewer may read with ``cursor < seq <= log_seq`` (the rendered state's
 counter), read from the command registry and filtered by the same audience rule as before; the cursor then moves
@@ -52,6 +54,7 @@ from app.play.table import board_for, table_block
 from app.store.playthroughs import Audience, Playthroughs, _pc_heroes, audience_for
 
 PROTOCOL = "play-1"
+SAID = 400                                # tellings of a game that are remembered as begun
 
 
 def audience_of(who: PlayPrincipal, info: dict, state: dict) -> Audience:
@@ -194,7 +197,7 @@ def _hand(plays: Playthroughs, state: dict, version: dict) -> dict | None:
 def render(plays: Playthroughs, who: PlayPrincipal, info: dict, state: dict, version: dict,
            log: list[dict] | None = None, online: set[str] | frozenset[str] = frozenset()) -> dict:
     aud = audience_of(who, info, state)
-    view = plays.role_view(state, version, aud)
+    view = plays.role_view(state, version, aud, here=not who.lan)
     _asked(view, who, state, set(online))
     if who.kind == "pc" and info["mode"] == "no_gm" and not info["test"] and (hand := _hand(plays, state, version)):
         view = dict(view, hand=hand)
@@ -204,7 +207,7 @@ def render(plays: Playthroughs, who: PlayPrincipal, info: dict, state: dict, ver
     view = dict(view, display=_display(plays))     # D19/D22: the computer's shared display settings
     view = dict(view, table=table_block(plays, info["id"], state))   # D2: figures + placement (public, no secrets)
     return {"type": "view", "revision": info["revision"], "status": info["status"], "view": view,
-            "log": plays.read_log(log or [], state, version, aud, view)}
+            "log": plays.read_log(log or [], state, version, aud, view, here=not who.lan)}
 
 
 @dataclass(eq=False)
@@ -221,6 +224,7 @@ class PConn:
     ready: bool = True
     shown: int | None = None              # a shared map: the last log seq whose dice it has shown (None: shows none)
     map_id: int = 0
+    can: int = 0                          # B5.4: may sound (its place in the queue; 0: it cannot or must not)
     lock: threading.Lock = field(default_factory=threading.Lock)   # check + render + enqueue, one push at a time
 
     def push(self, msg: dict) -> None:
@@ -237,6 +241,9 @@ class PlayHub:
         self._lock = threading.Lock()
         self._conns: dict[str, set[PConn]] = {}
         self._maps = 0
+        self._queue = 0
+        self._speaker: dict[str, PConn] = {}
+        self._said: dict[str, list[str]] = {}
 
     # ------------------------------------------------------------------ registry
     def attach(self, c: PConn) -> None:
@@ -251,6 +258,7 @@ class PlayHub:
                 if not s:
                     self._conns.pop(c.pid, None)
         self.show(c, None)
+        self.sound(c, False)
 
     def conns(self, pid: str) -> list[PConn]:
         with self._lock:
@@ -282,6 +290,59 @@ class PlayHub:
             if x.who.kind == "hero":
                 x.push(msg)
 
+    # ------------------------------------------------------------------ one source of sound (presentation only, B5.4)
+    def sound(self, c: PConn, can: Any, take: Any = False) -> None:
+        """A window of this computer says whether it can sound (the chosen output, unlocked by a hand). One window of a game
+        sounds: the leading one before a mirror, the first that can, and it goes on until it cannot, leaves or another one is told
+        to take over. Nothing of it is saved."""
+        if c.who.kind not in ("pc", "display") or c.who.lan:
+            return
+        with self._lock:
+            was = self._speaker.get(c.pid)
+            if can is True:
+                if not c.can or take is True:
+                    self._queue += 1
+                    c.can = self._queue
+            else:
+                c.can = 0
+            now = was if was is not None and was.can and not (take is True and c.can) else None
+            if now is None:
+                able = [x for x in self._conns.get(c.pid, ()) if x.can]
+                now = c if take is True and c.can else min(able, key=lambda x: (x.who.kind != "pc", x.can), default=None)
+            if now is None:
+                self._speaker.pop(c.pid, None)
+            else:
+                self._speaker[c.pid] = now
+            changed = now is not was
+        for x in self.conns(c.pid) if changed else [c]:
+            if x.who.kind in ("pc", "display") and not x.who.lan:
+                x.push(self.sound_message(x))
+
+    def sound_message(self, c: PConn) -> dict:
+        with self._lock:
+            s = self._speaker.get(c.pid)
+            return {"type": "sound", "mine": s is c, "taken": s is not None and s is not c, "said": list(self._said.get(c.pid, ()))}
+
+    def said(self, c: PConn, play: Any) -> None:
+        """The window that sounds has begun this telling: no other one, no reload and no packet that comes late says it again."""
+        if not isinstance(play, str) or not 0 < len(play) <= 120:
+            return
+        with self._lock:
+            if self._speaker.get(c.pid) is not c:
+                return
+            had = self._said.setdefault(c.pid, [])
+            if play not in had:
+                had.append(play)
+                del had[:-SAID]
+
+    def told(self, pid: str, plays: list[str]) -> None:
+        """A game is opened from its save: what stands on the screen has been told, everything else may be told anew."""
+        with self._lock:
+            self._said[pid] = list(plays)
+        for x in self.conns(pid):
+            if x.who.kind in ("pc", "display") and not x.who.lan:
+                x.push(self.sound_message(x))
+
     def close_device(self, device_id: str) -> None:
         with self._lock:
             targets = [c for s in self._conns.values() for c in s if c.who.device_id == device_id]
@@ -299,7 +360,7 @@ class PlayHub:
         counter (the cursor moves). A state without a counter (a test reducer) keeps the committing command's log."""
         upto = state.get("log_seq") if isinstance(state, dict) else None
         if not isinstance(upto, int):
-            return dict(msg, log=self.plays.read_log(legacy or [], state, version, audience_of(c.who, info, state), msg["view"], live))
+            return dict(msg, log=self.plays.read_log(legacy or [], state, version, audience_of(c.who, info, state), msg["view"], live, here=not c.who.lan))
         extra: dict[str, Any] = {}
         cur = c.log_cursor
         if cur is None:
@@ -313,7 +374,7 @@ class PlayHub:
         if not complete:
             extra["log_gap"] = True
         c.log_cursor = upto
-        return dict(msg, log=self.plays.read_log(entries, state, version, audience_of(c.who, info, state), msg["view"], live),
+        return dict(msg, log=self.plays.read_log(entries, state, version, audience_of(c.who, info, state), msg["view"], live, here=not c.who.lan),
                     log_seq=upto, **extra)
 
     def resync(self, c: PConn, since: int | None = None) -> dict | None:

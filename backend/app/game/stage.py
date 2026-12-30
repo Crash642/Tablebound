@@ -28,15 +28,15 @@ import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable, Iterator, NamedTuple
+from typing import Any, Iterable, Iterator, Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from app.game import voices
+from app.game import soundpack, voices
 
 log = logging.getLogger("tablebound.stage")
 
-STAGE_SCHEMA, LOOKS_SCHEMA = "tablebound.stage/1", "tablebound.looks/1"
+STAGE_SCHEMA, LOOKS_SCHEMA, SOUNDS_SCHEMA = "tablebound.stage/1", "tablebound.looks/1", "tablebound.sounds/1"
 ENV_DIR = "TABLETOP_STAGE_DIR"        # tests and demos only: a file of <dir>/<campaign>/ takes the place of the shipped one
 ASSET = r"^[a-z0-9_.\-]{1,120}$"
 NAME = r"^[a-z0-9_.\-]{1,64}$"
@@ -123,6 +123,38 @@ class Score(_M):
     when: When = Field(default_factory=When)
 
 
+class Sound(_M):
+    """B5.4: a phase of the finished sound (``soundpack``) or a piece of its music at its moment of a line. ``at``: ms from the beginning
+    of the picture of this line (``show``), from the line itself (``line``) or from its last word (``after``)."""
+    code: str | None = Field(default=None, pattern=r"^[a-z][A-Za-z0-9_.]{0,63}$")
+    phase: str | None = Field(default=None, pattern=r"^[A-Za-z][A-Za-z0-9_]{0,63}$")
+    music: str | None = Field(default=None, pattern=r"^[A-Za-z]{1,40}$")
+    at: int = Field(default=0, ge=0, le=20_000)
+    since: Literal["show", "line", "after"] = Field(default="line", alias="from")
+    cue: str | None = Field(default=None, pattern=NAME)
+    lead: int = Field(default=0, ge=0, le=2000)      # the voice waits so long for it
+    contact: bool = False                            # seen: it has to fall together with the picture
+
+
+class Air(_M):
+    """What is heard in a place while nothing happens. The first rule of the scene that holds."""
+    scene: str
+    when: When = Field(default_factory=When)
+    lines: list[str] = Field(default_factory=list)   # only while one of these lines is open
+    beds: list[str] = Field(default_factory=list)
+    music: str | None = None                         # begins once when the rule comes to hold
+    hush: bool = False                               # no music here: what still sounds goes out
+
+
+class Going(_M):
+    """A phase that belongs to a state of the place: it goes on while the state holds, or falls when it comes or goes."""
+    scene: str
+    when: When
+    code: str
+    phase: str
+    does: Literal["loop", "enter", "leave"]
+
+
 @dataclass
 class SceneLooks:
     geometry: str | None
@@ -152,6 +184,11 @@ class Pack:
     roles: voices.Roles | None = None
     preview: voices.Preview | None = None            # a trial package, only while its folder is named
     problems: list[str] = field(default_factory=list)
+    # B5.4 (``sounds.json``): what of the finished sound belongs to a line, to a place, to a state and to a kind of enemy
+    heard: dict[str, list[Sound]] = field(default_factory=dict)
+    air: list[Air] = field(default_factory=list)
+    going: list[Going] = field(default_factory=list)
+    fights: dict[str, str] = field(default_factory=dict)
 
 
 def _json(p: Path, problems: list[str]) -> Any:
@@ -271,9 +308,20 @@ def read_pack(campaign: str, folder: Path, shipped: Path | None = None) -> Pack 
             v.get("geometry"),
             [x for i, r in enumerate(v.get("looks") or []) if (x := _one(Look, r, f"looks.{sid}[{i}]", problems)) is not None],
             [x for i, r in enumerate(v.get("score") or []) if (x := _one(Score, r, f"score.{sid}[{i}]", problems)) is not None])
+    _heard(p, _header(_json(_at(folder, shipped, "sounds.json"), problems), SOUNDS_SCHEMA, campaign, "sounds.json", problems))
     if not st and not lk and p.index is None and not problems:
         return None
     return p
+
+
+def _heard(p: Pack, d: dict[str, Any]) -> None:
+    for ref, rows in _dict(d.get("lines"), "sounds.lines", p.problems).items():
+        got = [x for i, r in enumerate(rows if isinstance(rows, list) else []) if (x := _one(Sound, r, f"sounds.{ref}[{i}]", p.problems)) is not None]
+        if got:
+            p.heard[ref] = got
+    for name, model, to in (("air", Air, p.air), ("states", Going, p.going)):
+        to += [x for i, r in enumerate(d.get(name) or []) if (x := _one(model, r, f"sounds.{name}[{i}]", p.problems)) is not None]
+    p.fights = {k: v for k, v in _dict(d.get("fights"), "sounds.fights", p.problems).items() if isinstance(v, str)}
 
 
 _packs: dict[str, tuple[tuple, Pack | None]] = {}
@@ -298,7 +346,7 @@ def pack(campaign: str) -> Pack | None:
     env = os.environ.get(ENV_DIR)
     folder = Path(env) / campaign if env and (Path(env) / campaign).is_dir() else home
     trial = os.environ.get(voices.ENV_PREVIEW) or None
-    mark = (str(folder), *(_stamp(_at(folder, home, n)) for n in ("stage.json", "looks.json", "roles.json")),
+    mark = (str(folder), *(_stamp(_at(folder, home, n)) for n in ("stage.json", "looks.json", "roles.json", "sounds.json")),
             _stamp(home / "media" / "voice_index.json"), trial, trial and _stamp(Path(trial) / "voice_preview.json"))
     had = _packs.get(campaign)
     if had is None or had[0] != mark:
@@ -405,6 +453,23 @@ def _unspoken(p: Pack | None, x: Line) -> bool:
     return x.ref[:2] == "a:" or (p is not None and x.ref in p.text_only)
 
 
+def pack_voice(p: Pack | None, x: Line, s: soundpack.SoundPack) -> tuple[str | None, str]:
+    """B5.4: the recording of this line in the finished set, or why there is none. Nothing else is asked: a game that sounds with
+    this set never takes a line out of another one, the line stays text."""
+    if _unspoken(p, x):
+        return None, "text_only"
+    r = s.voice.get(x.ref)
+    if p is None or r is None:
+        return None, "none"
+    why = _refused(p, x, r)
+    return (None, why) if why else (r.audio, "pack") if s.there(r.audio) else (None, "missing")
+
+
+def sound_of(version: dict, s: soundpack.SoundPack | None) -> soundpack.SoundPack | None:
+    """The set speaks of one edition of the campaign: a game begun with another one is played as text."""
+    return s if s is not None and s.campaign == version["campaign"]["id"] and s.edition == version.get("content_hash") else None
+
+
 def voice_of(p: Pack | None, x: Line, have: Iterable[str] | None) -> tuple[str | None, str]:
     """(asset or None, why): preview | bound | own — it sounds; stale | other_line | other_role | other_locale | scope |
     unproven | missing | text_only | none — it does not. A recording sounds only when it is of this very line: its words, its
@@ -448,11 +513,12 @@ def voice_of(p: Pack | None, x: Line, have: Iterable[str] | None) -> tuple[str |
 def coverage(version: dict, have: Iterable[str] | None = None) -> dict[str, Any]:
     """How much of the campaign's narration is really voiced: every place where a line is spoken, wherever it stands.
     Answers of the players, lines left as text on purpose and recordings that are not there never count."""
-    p = pack(version["campaign"]["id"])
+    p, whole = pack(version["campaign"]["id"]), soundpack.active(version["campaign"]["id"])
     said = [x for x in lines(version).values() if x.text.strip() and not _unspoken(p, x)]
-    how = [voice_of(p, x, have)[1] for x in said]
+    s = sound_of(version, whole)
+    how = [(voice_of(p, x, have) if whole is None else pack_voice(p, x, s) if s else (None, "none"))[1] for x in said]
     test = bool(p and p.fixture)
-    n = sum(1 for h in how if h == "own" or (h == "bound" and not test))
+    n = sum(1 for h in how if h in ("own", "pack") or (h == "bound" and not test))
     return {"voiced": n, "points": len(said), "state": "none" if not n else "full" if n == len(said) else "partial",
             **({"fixture": True} if test else {})}
 
@@ -579,8 +645,41 @@ def _scene(view: dict, version: dict, state: dict, p: Pack, have: Iterable[str] 
     sc["stage"] = d
 
 
+@dataclass
+class Ears:
+    """What this screen hears by: the finished set of this game (``of`` None: a set is on, and there is nothing of it for this screen)."""
+    of: soundpack.SoundPack | None
+
+
+def _sounds(p: Pack | None, ref: str, s: soundpack.SoundPack) -> list[dict[str, Any]]:
+    """The sounds of an open line as a screen of this computer gets them."""
+    out = []
+    for x in (p.heard.get(ref) if p else None) or ():
+        d: dict[str, Any] = {"at": x.at, "from": x.since} | ({"cue": x.cue} if x.cue else {}) | ({"lead": x.lead} if x.lead else {}) | ({"contact": True} if x.contact else {})
+        if x.music:
+            if t := s.track("music", x.music):
+                out.append(d | {"name": f"music.{x.music}", "music": t})
+        elif x.code and x.phase and (layers := s.phase(x.code, x.phase)) is not None:
+            out.append(d | {"name": f"{x.code}/{x.phase}", "layers": layers})
+    return out
+
+
+def _voice(d: dict, p: Pack | None, x: Line, have: Iterable[str] | None, ears: Ears | None) -> None:
+    if ears is None:
+        if (audio := voice_of(p, x, have)[0]) is not None:
+            d["audio"] = audio
+        return
+    s = ears.of
+    if s is None:
+        return
+    if (audio := pack_voice(p, x, s)[0]) is not None:
+        d["audio"], d["say"] = audio, s.more[x.ref]
+    if not _unspoken(p, x) and (got := _sounds(p, x.ref, s)):
+        d["sounds"] = got
+
+
 def _line(d: dict, ref: str | None, play: str | None, view: dict, version: dict, p: Pack | None, sid: str,
-          have: Iterable[str] | None, gm: bool, again: bool = False) -> None:
+          have: Iterable[str] | None, gm: bool, again: bool = False, ears: Ears | None = None) -> None:
     """An open line of the view: its key, this occurrence, its voice and its cues. Said again it is only text."""
     cid = version["campaign"]["id"]
     d.pop("audio", None)
@@ -596,8 +695,8 @@ def _line(d: dict, ref: str | None, play: str | None, view: dict, version: dict,
     x = lines(version).get(d["key"])
     if again or x is None:
         return
-    if (audio := voice_of(p, x, have)[0]) is not None:
-        d["audio"] = audio
+    if ears is None or not d.get("private"):           # a talk closed from the room is text for the one who holds it
+        _voice(d, p, x, have, ears)
     st = p.scenes.get(sid) if p else None
     fits = st is not None and st.geometry == geometry(_scene_map(version, sid)[1])
     if p and (c := _put(p.cues.get(ref, []), view, sid, have, fits)):
@@ -613,20 +712,63 @@ def _told_by_script(p: Pack) -> bool:
     return bool(p.roles or p.looks or p.scenes or p.voice or p.cues or p.events)
 
 
+def tellings(state: dict) -> list[str]:
+    """The tellings that stand on the screen right now: a line of a story or of a talk, this occurrence of it."""
+    pause, talk = state.get("pause") or {}, ((state.get("world") or {}).get("dialogue") or {}).get("active")
+    out = [(pause.get("data") or {}).get("play")] if pause.get("kind") == "narrative" else []
+    if talk:
+        out.append(talk.get("play") or f"{talk['id']}.{talk['step']}")
+    return [x for x in out if x]
+
+
 def _scripted(campaign: str) -> bool:
     p = pack(campaign)
     return p is not None and _told_by_script(p)
 
 
-def dress(view: dict, state: dict, version: dict, role: str, have: Iterable[str] | None = None) -> dict:
+def _place(view: dict, state: dict, p: Pack, s: soundpack.SoundPack, gm: bool) -> dict[str, Any]:
+    """What is heard where the party stands, from the facts the players have read of."""
+    sid, flags = state.get("scene") or "", state.get("flags") or {}
+    pause = state.get("pause") or {}
+    if not gm and pause:
+        flags = told_flags(state.get("world") or {}, flags)
+    refs = {(pause.get("data") or {}).get("ref")} if pause.get("kind") == "narrative" else set()
+    talk = ((state.get("world") or {}).get("dialogue") or {}).get("active")
+    d = (view.get("world") or {}).get("dialogue")
+    if talk and isinstance(d, dict) and not d.get("private"):
+        refs.add(f"d:{talk['dialogue']}#{talk['node']}")
+    out: dict[str, Any] = {"beds": [], "states": []}
+    n, rule = next(((i, r) for i, r in enumerate(p.air) if r.scene == sid and r.when.holds(flags) and (not r.lines or refs & set(r.lines))), (0, None))
+    if rule is not None:
+        out["beds"] = [t for k in rule.beds if (t := s.track("ambience", k))]
+        if rule.hush:
+            out["hush"] = True
+        if rule.music and (t := s.track("music", rule.music)):
+            out["music"] = t | {"of": f"{sid}.{n}"}
+    # a state that does not hold yet is named to nobody
+    out["states"] = [{"name": f"{g.code}/{g.phase}", "does": g.does, "layers": layers}
+                     for g in p.going if g.scene == sid and g.when.holds(flags) and (layers := s.phase(g.code, g.phase)) is not None]
+    if view.get("combat"):
+        kinds = [p.fights[e["ref"]] for e in view.get("enemies") or () if e.get("ref") in p.fights]
+        out["fight"] = max(kinds, key=kinds.count) if kinds else "combat"
+    return out
+
+
+def dress(view: dict, state: dict, version: dict, role: str, have: Iterable[str] | None = None, sound: soundpack.SoundPack | None = None,
+          here: bool = False) -> dict:
     """Add to a role view (``gm`` | ``hero`` | ``public``) how what it already shows looks and sounds. Changes only
-    ``view``; what the view does not show (another hero's private talk) gets nothing."""
+    ``view``; what the view does not show (another hero's private talk) gets nothing. ``sound`` (B5.4): the finished set of this
+    game; ``here``: a screen of this computer. While a set is on nothing sounds out of any other one, and a paired device gets no
+    sound at all."""
     if not told(version):
         return view
     p = pack(version["campaign"]["id"])
     gm, sid = role == "gm", state.get("scene") or ""
+    ears = None if sound is None else Ears(sound_of(version, sound) if here else None)
     if p is not None:
         _scene(view, version, state, p, have, gm)
+        if sound is not None and ears is not None and here:
+            view["sound"] = {"pack": sound.id, "silent": ears.of is None} | (_place(view, state, p, ears.of, gm) if ears.of else {})
     pause = (state.get("pause") or {})
     data = pause.get("data") or {}
     if pause.get("kind") == "narrative" and isinstance(view.get("pause"), dict):
@@ -637,17 +779,17 @@ def dress(view: dict, state: dict, version: dict, role: str, have: Iterable[str]
         for d in targets:
             if isinstance(d, dict):
                 if ref is None:         # opened by an older build: its words are known, where they are said is not
-                    a = _old_pause(p, version, data, have)
+                    a = _old_pause(p, version, data, have) if ears is None else None
                     d["audio"] = a
                 else:
-                    _line(d, ref, data.get("play"), view, version, p, sid, have, gm)
+                    _line(d, ref, data.get("play"), view, version, p, sid, have, gm, ears=ears)
                     d.setdefault("audio", None)
     talk = ((state.get("world") or {}).get("dialogue") or {}).get("active")
     d = (view.get("world") or {}).get("dialogue")
     if talk and isinstance(d, dict):
         again = bool(talk.get("again")) or (talk.get("play") is None and not (talk.get("render") or {}).get("audio"))
         _line(d, f"d:{talk['dialogue']}#{talk['node']}", talk.get("play") or f"{talk['id']}.{talk['step']}", view, version, p,
-              sid, have, gm, again)
+              sid, have, gm, again, ears)
     for e in view.get("chronicle") or ():
         _public_entry(e, gm)
     return view
@@ -682,20 +824,22 @@ def sounds(raw: list[dict], version: dict) -> bool:
 
 
 def dress_log(entries: list[dict], raw: list[dict], view: dict, state: dict, version: dict, viewers: list[str],
-              have: Iterable[str] | None = None, live: bool = True) -> list[dict]:
+              have: Iterable[str] | None = None, live: bool = True, sound: soundpack.SoundPack | None = None, here: bool = False) -> list[dict]:
     """The log of a delivery. ``entries``: what these viewers may read, ``raw``: all of it. A moment that has cues
     becomes one ``cue`` entry with the number it has in the journal — only in a live delivery: whoever connects or
     loads a game later sees the state and never hears the past."""
     if not told(version):
         return entries
     gm = "gm" in viewers
+    ears = None if sound is None else Ears(sound_of(version, sound) if here else None)
     out = [dict(e) for e in entries if e.get("kind") != "moment"]
     for e in out:
         data = e.get("data")
         if e.get("kind") == "narrate" and isinstance(data, dict) and data.get("key"):
             x = lines(version).get(data["key"])
-            a = voice_of(pack(version["campaign"]["id"]), x, have)[0] if x else None
-            e["data"] = {k: v for k, v in data.items() if k != "audio"} | ({"audio": a} if a else {})
+            e["data"] = {k: v for k, v in data.items() if k != "audio"}
+            if x and (ears is None or e.get("audience", "all") == "all"):
+                _voice(e["data"], pack(version["campaign"]["id"]), x, have, ears)
         else:
             _public_entry(e, gm)
     p = pack(version["campaign"]["id"])

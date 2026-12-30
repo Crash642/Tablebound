@@ -39,6 +39,7 @@ from fastapi import APIRouter, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from app.game import soundpack, stage
 from app.play import db as play_db
 from app.play.housekeeping import tidy_on_startup
 from app.play.hub import PROTOCOL, PConn, PlayHub, render
@@ -183,7 +184,7 @@ class PlayService:
             aud = audience_for(actor, who.lan, info["mode"], info["test"], st)
             if who.kind == "display":
                 aud = type(aud)("public")
-            res = dict(res, log=self.plays.read_log(log, st, self.plays.version_of(pid), aud, live=not res.get("replayed")))
+            res = dict(res, log=self.plays.read_log(log, st, self.plays.version_of(pid), aud, live=not res.get("replayed"), here=not who.lan))
         return res
 
     def take_over(self, pid: str, hero: str) -> None:
@@ -413,6 +414,15 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
     def command(pid: str, cmd: PlayCommand, request: Request):
         return svc.command(pid, cmd, who(request))
 
+    @ep("get", "/{pid}/sound")
+    def sound(pid: str, request: Request):
+        """B5.4: the common sounds of the set this game sounds with (a fight, a step, the dice) and how they are mixed. The sounds
+        of the story come with what is told, never ahead of it. This computer only."""
+        pc(request)
+        _, state = svc.plays.load(pid)
+        s = soundpack.for_game(store.data_dir, pid, svc.plays.version_of(pid)["campaign"]["id"])
+        return {"pack": None} if s is None or not state else s.common()
+
     @ep("post", "/{pid}/save-and-finish")
     def save(pid: str, body: SaveIn, request: Request):
         p = pc(request)
@@ -434,6 +444,7 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
             svc.lobby_changed(pid)              # the phones leave their hand-over screen
         if res["resumed"]:                      # S1: a repeated request finds the game running and disturbs nothing
             board_for(svc.plays).new_entry(pid)     # D2: physical figures are placed again after a resume
+            svc.hub.told(pid, stage.tellings(svc.plays.load(pid)[1]))    # B5.4: what stands on the screen is not said once more
             svc.hub.publish(pid)
         return svc.view(pid, p)
 
@@ -572,6 +583,10 @@ def build_router(store: Store, principal: Callable[[Request], Any], *, lan: Any 
                     await resync()
                 elif t == "stage":
                     svc.hub.show(conn, m.get("shown"))
+                elif t == "sound":
+                    svc.hub.sound(conn, m.get("can"), m.get("take"))
+                elif t == "said":
+                    svc.hub.said(conn, m.get("play"))
                 elif t == "command":
                     await ws_command(m.get("command"))
 
