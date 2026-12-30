@@ -94,6 +94,7 @@
       "y": 2
      },
      "ref": "cls.fighter",
+     "look": null,
      "revive": {
       "attempts_left": 0,
       "available": false,
@@ -124,6 +125,7 @@
       "y": 1
      },
      "ref": "cls.fighter",
+     "look": null,
      "revive": {
       "attempts_left": 0,
       "available": false,
@@ -262,6 +264,7 @@
       "y": 2
      },
      "ref": "cls.fighter",
+     "look": null,
      "revive": {
       "attempts_left": 0,
       "available": false,
@@ -292,6 +295,7 @@
       "y": 1
      },
      "ref": "cls.fighter",
+     "look": null,
      "revive": {
       "attempts_left": 0,
       "available": false,
@@ -437,6 +441,7 @@
       "y": 2
      },
      "ref": "cls.fighter",
+     "look": null,
      "revive": {
       "attempts_left": 0,
       "available": false,
@@ -467,6 +472,7 @@
       "y": 1
      },
      "ref": "cls.fighter",
+     "look": null,
      "revive": {
       "attempts_left": 0,
       "available": false,
@@ -605,6 +611,7 @@
       "y": 2
      },
      "ref": "cls.fighter",
+     "look": null,
      "revive": {
       "attempts_left": 0,
       "available": false,
@@ -635,6 +642,7 @@
       "y": 1
      },
      "ref": "cls.fighter",
+     "look": null,
      "revive": {
       "attempts_left": 0,
       "available": false,
@@ -780,6 +788,7 @@
       "y": 2
      },
      "ref": "cls.fighter",
+     "look": null,
      "revive": {
       "attempts_left": 0,
       "available": false,
@@ -810,6 +819,7 @@
       "y": 1
      },
      "ref": "cls.fighter",
+     "look": null,
      "revive": {
       "attempts_left": 0,
       "available": false,
@@ -948,6 +958,7 @@
       "y": 2
      },
      "ref": "cls.fighter",
+     "look": null,
      "revive": {
       "attempts_left": 0,
       "available": false,
@@ -978,6 +989,7 @@
       "y": 1
      },
      "ref": "cls.fighter",
+     "look": null,
      "revive": {
       "attempts_left": 0,
       "available": false,
