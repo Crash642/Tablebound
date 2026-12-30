@@ -703,6 +703,7 @@ CHRONICLE_KINDS = frozenset({
     "dialogue_started", "dialogue_choice", "dialogue_ended", "narrative", "narrate", "event", "challenge_resolved",
     "transition", "transition_declined", "transition_cancelled", "outcome", "equipped", "unequipped", "item_used",
     "damage", "heal",      # UX audit: who was hurt / healed and by how much belongs to the story (same audience)
+    "status_ended",        # B5.4: what a deed or the story has lifted (`_chronicle_worthy`), not what ran out by itself
     "spar_started", "spar_over",        # a training fight: who stepped into the ring and who stood up last
     "item_gained", "item_removed",      # S4: what was given or handed over, in the journal of the hero concerned
 })
@@ -714,6 +715,8 @@ def _chronicle_worthy(e: LogEntry) -> bool:
         return bool(e.data.get("changed")) or bool(e.data.get("nothing_visible")) or bool(e.data.get("hp_full"))
     if e.kind == "item_gained":
         return not e.data.get("told")       # a take has already named the thing
+    if e.kind == "status_ended":
+        return e.data.get("reason") in ("cleansed", "removed")
     return True
 
 

@@ -8,9 +8,10 @@ import pytest
 
 from app.game import effects as fx
 from app.game import engine as E
-from app.game.catalog import EffectDef, Objective, OpApplyEffect, QuestDef
+from app.game.catalog import EffectDef, Objective, OpApplyEffect, OpRemoveEffect, QuestDef
 from app.game.engine import Tx
 from app.game.issue_texts import RU
+from app.game.state import Playthrough
 from app.game.validate import validate_campaign
 from game.spoon_party import Party
 
@@ -74,6 +75,27 @@ def test_a_state_says_who_has_laid_it_and_what_is_lifted_keeps_its_name():
     gone = [e.data for e in g.logged("status_ended")]
     assert len(gone) == 2 and {d["effect_name"] for d in gone} == names and len(names) == 2
     assert not g.hero("b").debuffs
+    # the journal tab reads the chronicle, not the live log of a page: what was lifted is there too, for the whole table, after a load as well
+    kept = [c for c in Playthrough.model_validate_json(g.pt.model_dump_json()).chronicle if c["kind"] == "status_ended"]
+    assert {c["data"]["effect_name"] for c in kept} == names and len(kept) == 2 and {c["audience"] for c in kept} == {"all"}
+
+
+def test_a_state_that_has_run_out_is_no_news_for_the_journal():
+    g = Party(2, heroes=("znahar", "volhv"))
+    t = Tx(g.pt, g.ctx)
+    assert fx.apply_effect(t, g.hero("b"), "effect.weakness.weak", "a")
+    fx._remove(t, g.hero("b"), next(iter(g.hero("b").debuffs)), "expired")
+    assert [x.data["reason"] for x in t.logs if x.kind == "status_ended"] == ["expired"]
+    assert not [c for c in g.pt.chronicle if c["kind"] == "status_ended"]
+
+
+def test_what_a_story_takes_off_a_hero_is_in_the_journal_too():
+    g = Party(2, heroes=("znahar", "volhv"))
+    t = Tx(g.pt, g.ctx)
+    assert fx.apply_effect(t, g.hero("b"), "effect.weakness.weak", "a")
+    fx.apply_ops(t, [OpRemoveEffect(op="remove_effect", canonical="weakness", target="self")], g.hero("b"), g.hero("b"), "trial")
+    assert not g.hero("b").debuffs
+    assert [c["data"]["reason"] for c in g.pt.chronicle if c["kind"] == "status_ended"] == ["removed"]
 
 
 def test_the_neutral_copy_of_a_private_entry_names_no_giver():
