@@ -13,7 +13,7 @@ export function useScene(view: GameView | null | undefined, o: { audience: Audie
   const [host, setHost] = useState<SceneHost | null>(null);
   useEffect(() => {
     if (!on) return undefined;
-    const h = new SceneHost({ audience, still: reducedMotion(), ...(story ? { story: storyMap, peers: audience === 'player' ? null : openPeers() } : {}) });
+    const h = new SceneHost({ audience, still: reducedMotion(), lead: where === 'table', ...(story ? { story: storyMap, peers: audience === 'player' ? null : openPeers() } : {}) });
     let quiet = () => undefined as void, live = true;
     setHost(h);
     // the layers did not come: the ordinary board, with everything it always had

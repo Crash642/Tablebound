@@ -9,13 +9,13 @@ import type { Peers } from '../src/game/scene/peers';
 import type { GameView, StageCue } from '../src/game/types';
 
 class Canvas extends EventTarget { width = 10; height = 10; getContext(kind: string) { return kind === '2d' ? { clearRect() {}, drawImage() {} } : null; } }
-function bench(factories: SceneFactory[], story = (map: string) => map === 'm', peers: Peers | null = null) {
+function bench(factories: SceneFactory[], story = (map: string) => map === 'm', peers: Peers | null = null, lead = false) {
   let now = 1000, next: ((t: number) => void) | null = null, n = 0;
   const timers: { at: number; fn: () => void; id: number }[] = [], laid: string[] = [];
   const loop = new FrameLoop({ raf: (fn) => { next = fn; return ++n; }, caf: () => { next = null; }, now: () => now,
     later: (fn, ms) => { timers.push({ at: now + ms, fn, id: ++n }); return n; }, never: (id) => { const i = timers.findIndex((t) => t.id === id); if (i >= 0) timers.splice(i, 1); } });
   const step = (ms = 16) => { now += ms; for (const t of timers.splice(0)) { if (t.at <= now) t.fn(); else timers.push(t); } const f = next; next = null; f?.(now); };
-  const host = new SceneHost({ audience: 'public', loop, story, peers, canvas: () => new Canvas() as unknown as HTMLCanvasElement });
+  const host = new SceneHost({ audience: 'public', loop, story, peers, lead, canvas: () => new Canvas() as unknown as HTMLCanvasElement });
   host.use(factories);
   let order = '';
   const g = { save() {}, restore() {}, drawImage: () => laid.push(order) } as unknown as CanvasRenderingContext2D;
@@ -214,7 +214,7 @@ describe('the switch in the address', () => {
 
 describe('two windows of one computer', () => {
   /** the other window, as this one hears it */
-  const other = (near = true) => { let fn: (name: string, at: number) => void = () => undefined; const told: [string, number][] = []; return { told, say: (name: string, at: number) => fn(name, at), near, tell: (name: string, at: number) => { told.push([name, at]); }, hear: (f: typeof fn) => { fn = f; }, close() {} }; };
+  const other = (near = true) => { let fn: (name: string, at: number) => void = () => undefined; const told: [string, number][] = []; return { told, say: (name: string, at: number) => fn(name, at), near, tell: (name: string, at: number) => { told.push([name, at]); }, hear: (f: typeof fn) => { fn = f; }, close() {}, beat() {}, beats() {} }; };
 
   it('begin a telling together: the one that is late enters it where the first one is, delays and all', () => {
     const [f, log] = layer(), o = other(), s = bench([f], undefined, o);
@@ -259,5 +259,50 @@ describe('two windows of one computer', () => {
       expect(log.states.at(-1)!.scene.look).toEqual([log.plays.length ? 'struck7' : 'struck6']);
     }
     expect(log.plays).toEqual(['a:x']);
+  });
+});
+
+describe('two windows of one weak card', () => {
+  const pair = (): [Peers, Peers] => {
+    const beats: ((at: number) => void)[] = [];
+    const one = (k: number): Peers => ({ near: true, tell() {}, hear() {}, close() {}, beat: (at) => beats[1 - k]?.(at), beats: (fn) => { beats[k] = fn; } });
+    return [one(0), one(1)];
+  };
+  /** the refreshes of a 180 Hz screen in which each window has laid its board */
+  const play = (more: Partial<SceneLayer>, hz = 180, still = 0) => {
+    const [a, b] = pair(), moving = { moving: () => true }, [f] = layer({ ...more, ...moving }), [q] = layer({ ...more, ...moving });
+    const table = bench([f], undefined, a, true), game = bench([q], undefined, b), at: [number[], number[]] = [[], []];
+    table.show(view());
+    game.show(view());
+    for (let i = 0; i < 2 * hz; i++) {
+      const was = [table.host.report().paints, game.host.report().paints];
+      if (!still || i < still) table.step(1000 / hz);
+      game.step(1000 / hz);
+      if (table.host.report().paints > was[0]) at[0].push(i);
+      if (game.host.report().paints > was[1]) at[1].push(i);
+    }
+    return at;
+  };
+  const weak = { fps: 34.6, least: 1000 / 34.6 };
+
+  it.each([60, 144, 180])('lay their frames in turn and not both at once, %i Hz', (hz) => {
+    const [table, game] = play(weak, hz), late = game.filter((i) => i > hz / 2);
+    const apart = late.map((i) => Math.min(...table.map((t) => Math.abs(t - i))) * 1000 / hz);
+    expect(Math.min(...apart)).toBeGreaterThan(9);
+    const gaps = late.slice(1).map((i, k) => (i - late[k]) * 1000 / hz);
+    expect(Math.max(...gaps)).toBeLessThan(36);                                             // as often as before
+    const own = table.slice(1).map((i, k) => (i - table[k]) * 1000 / hz);
+    expect(Math.max(...own.slice(2))).toBeLessThan(36);                                     // the table waits for nobody
+  });
+
+  it('a strong card lays both at once, as ever', () => {
+    const [table, game] = play({ fps: 60 });
+    expect(game).toEqual(table);
+  });
+
+  it('a table that is closed is waited for no more', () => {
+    const [, game] = play(weak, 180, 90), late = game.filter((i) => i > 150), gaps = late.slice(1).map((i, k) => (i - late[k]) * 1000 / 180);
+    expect(late.length).toBeGreaterThan(30);
+    expect(Math.max(...gaps)).toBeLessThan(36);
   });
 });

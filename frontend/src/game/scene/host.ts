@@ -37,6 +37,8 @@ const READY_MS = 15000, LOST_MS = 3000;
 const WAIT_MS = 8000;
 /** B5: a window this much behind another one of the same computer joins it; a later one tells the story from its beginning. */
 const JOIN_MS = 250;
+/** B5.3: the part of the way between two frames of the leading window in which the other one lays its own, and how long a word of it holds. */
+const ASIDE = [.3, .7], BEAT_MS = 150;
 
 export class FrameLoop {
   private id = 0;
@@ -91,7 +93,7 @@ interface Coming { a: SceneAction; before: SceneState | null; set: number; turn:
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 160);
 
 export class SceneHost {
-  private readonly o: { audience: Audience; loop: FrameLoop; still: boolean; story: (map: string) => boolean; peers?: Peers | null; canvas?: () => HTMLCanvasElement };
+  private readonly o: { audience: Audience; loop: FrameLoop; still: boolean; story: (map: string) => boolean; peers?: Peers | null; lead?: boolean; canvas?: () => HTMLCanvasElement };
   private readonly heard = new Heard();
   /** null until the layers have come: a map opens with them, and what happens before that waits for them */
   private factories: SceneFactory[] | null = null;
@@ -122,9 +124,11 @@ export class SceneHost {
   private readonly listeners = new Set<() => void>();
   private readonly off: () => void;
   private lastPaint = 0;
+  /** the last frame of the leading window and the time between its frames, by the clock of this page */
+  private beat = { at: -Infinity, step: 0 };
   private readonly r = { opened: 0, paints: 0, lost: 0, fired: [] as SceneReport['fired'], unknown: [] as string[], broken: [] as string[], missed: [] as string[], gaps: [] as number[] };
 
-  constructor(o: { audience: Audience; loop?: FrameLoop; still?: boolean; story?: (map: string) => boolean; peers?: Peers | null; canvas?: () => HTMLCanvasElement }) {
+  constructor(o: { audience: Audience; loop?: FrameLoop; still?: boolean; story?: (map: string) => boolean; peers?: Peers | null; /** the table: the other windows of this computer lay their frames between its own */ lead?: boolean; canvas?: () => HTMLCanvasElement }) {
     this.o = { ...o, loop: o.loop ?? pageLoop, still: !!o.still, story: o.story ?? (() => false) };
     this.off = this.o.loop.add((now) => this.tick(now));
     this.o.peers?.hear((name, at) => {
@@ -132,6 +136,7 @@ export class SceneHost {
       if (this.begun.size > KEEP) this.begun.delete(this.begun.keys().next().value!);
       for (const c of this.waiting) if (this.nameOf(c.a.play) === name) this.join(c, at);
     });
+    if (!this.o.lead) this.o.peers?.beats((at) => { this.beat = { at, step: at - this.beat.at }; });
   }
 
   /** Another window has begun this telling a moment ago: this one enters it where that one is. */
@@ -378,6 +383,18 @@ export class SceneHost {
     for (const name of mine) this.o.peers?.tell(name, now);
   }
 
+  /**
+   * B5.3: the game and the table of one computer are drawn by one graphics card. An answer reaches both in the same moment, and
+   * from there their frames met in its queue every time: each waited for the other. On a weak card the game lays its board in the
+   * middle between two frames of the table: as often as before, only not at once with it.
+   */
+  private meets(now: number, least: number): boolean {
+    const { at, step } = this.beat;
+    if (this.o.lead || now - at > BEAT_MS || now - this.lastPaint >= 2 * least) return false;
+    const part = ((now - at) / (Math.abs(step - least) < least / 3 ? step : least)) % 1, on = part < 0 ? part + 1 : part;
+    return on < ASIDE[0] || on > ASIDE[1];
+  }
+
   private tick(now: number): boolean {
     this.now = now;
     this.turn++;
@@ -394,10 +411,12 @@ export class SceneHost {
     }
     // B5.3: an answer brings the look, the figures, the marks and the words within a few refreshes of a fast screen. Laid each by
     // itself they were a debt of five whole boards, and a weak card stood still for a tenth of a second to pay it
-    const early = !!this.lastPaint && now - this.lastPaint < Math.max(0, ...this.slots.map((x) => (x.ready && !x.lost && x.layer.least) || 0)) - SLACK_MS;
+    const least = Math.max(0, ...this.slots.map((x) => (x.ready && !x.lost && x.layer.least) || 0));
+    const early = !!this.lastPaint && least > 0 && (now - this.lastPaint < least - SLACK_MS || this.meets(now, least));
     if (!early && (this.dirty || this.slots.some((x) => !x.lost && this.due(x)))) {
       this.dirty = false;
       if (this.paint) {
+        if (least && this.o.lead) this.o.peers?.beat(now);
         this.paint();
         this.r.paints++;
         if (this.lastPaint && this.r.gaps.push(Math.round((now - this.lastPaint) * 10) / 10) > 1500) this.r.gaps.shift();
