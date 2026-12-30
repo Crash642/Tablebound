@@ -1,0 +1,596 @@
+{
+ "checker": "7917b0345e864d1064b45ff0e482be775764b5fb118569ec6fd30628d41bb56b",
+ "campaigns": {
+  "shadow_kingdom": {
+   "content_hash": "3d7398655795f672f221b079761c19eccdee5d35a8e6410da9ffd6fa1ee1cdbe",
+   "issues": [
+    {
+     "level": "warning",
+     "code": "contents_unresolved",
+     "message": "container 'rose_cart' contents are not resolved yet (resolved at publication)",
+     "scene": "street",
+     "ref": "rose_cart"
+    },
+    {
+     "level": "warning",
+     "code": "contents_unresolved",
+     "message": "container 'feast' contents are not resolved yet (resolved at publication)",
+     "scene": "garden",
+     "ref": "feast"
+    },
+    {
+     "level": "warning",
+     "code": "capacity_exceeded",
+     "message": "containers: 1 placed, budget 0 for 47 accessible cells",
+     "scene": "study",
+     "ref": null
+    },
+    {
+     "level": "warning",
+     "code": "capacity_exceeded",
+     "message": "event_triggers: 1 placed, budget 0 for 47 accessible cells",
+     "scene": "study",
+     "ref": null
+    },
+    {
+     "level": "warning",
+     "code": "capacity_exceeded",
+     "message": "event_triggers: 3 placed, budget 2 for 169 accessible cells",
+     "scene": "passages",
+     "ref": null
+    },
+    {
+     "level": "warning",
+     "code": "capacity_exceeded",
+     "message": "event_triggers: 1 placed, budget 0 for 48 accessible cells",
+     "scene": "tu_chamber",
+     "ref": null
+    },
+    {
+     "level": "warning",
+     "code": "capacity_exceeded",
+     "message": "enemies: 1 placed, budget 0 for 58 accessible cells",
+     "scene": "ambush",
+     "ref": null
+    },
+    {
+     "level": "warning",
+     "code": "capacity_exceeded",
+     "message": "event_triggers: 2 placed, budget 0 for 58 accessible cells",
+     "scene": "ambush",
+     "ref": null
+    },
+    {
+     "level": "warning",
+     "code": "capacity_exceeded",
+     "message": "event_triggers: 4 placed, budget 2 for 178 accessible cells",
+     "scene": "hall",
+     "ref": null
+    },
+    {
+     "level": "warning",
+     "code": "capacity_exceeded",
+     "message": "event_triggers: 5 placed, budget 1 for 92 accessible cells",
+     "scene": "accursed",
+     "ref": null
+    },
+    {
+     "level": "warning",
+     "code": "capacity_exceeded",
+     "message": "event_triggers: 7 placed, budget 1 for 106 accessible cells",
+     "scene": "council",
+     "ref": null
+    },
+    {
+     "level": "ok",
+     "code": "terminal_reachable",
+     "message": "an ending is reachable from the start (83 states checked)",
+     "scene": null,
+     "ref": null
+    },
+    {
+     "level": "ok",
+     "code": "door_route",
+     "message": "'Караул у лестницы' (patrol) is proved openable via a met condition (flag/quest)",
+     "scene": "passages",
+     "ref": "patrol"
+    },
+    {
+     "level": "ok",
+     "code": "door_route",
+     "message": "'Дверь в покои Ту' (tu_door) is proved openable via a key",
+     "scene": "passages",
+     "ref": "tu_door"
+    },
+    {
+     "level": "ok",
+     "code": "door_route",
+     "message": "'Потайная панель кабинета' (panel) is proved openable via a met condition (flag/quest)",
+     "scene": "study",
+     "ref": "panel"
+    },
+    {
+     "level": "ok",
+     "code": "quest_reachable",
+     "message": "quest 'Тень на троне' can be completed after it is given",
+     "scene": null,
+     "ref": "sk.q.shadow_throne"
+    },
+    {
+     "level": "ok",
+     "code": "quest_reachable",
+     "message": "quest 'Приглашение на пир' can be completed after it is given",
+     "scene": null,
+     "ref": "sk.q.feast"
+    },
+    {
+     "level": "ok",
+     "code": "quest_reachable",
+     "message": "quest 'Восемнадцать стражей' can be completed after it is given",
+     "scene": null,
+     "ref": "sk.q.eighteen"
+    },
+    {
+     "level": "ok",
+     "code": "quest_reachable",
+     "message": "quest 'Слово посла' can be completed after it is given",
+     "scene": null,
+     "ref": "sk.q.envoy"
+    },
+    {
+     "level": "ok",
+     "code": "quest_reachable",
+     "message": "quest 'Ход за панелью' can be completed after it is given",
+     "scene": null,
+     "ref": "sk.q.panel"
+    },
+    {
+     "level": "ok",
+     "code": "quest_reachable",
+     "message": "quest 'Кинжал за стеной' can be completed after it is given",
+     "scene": null,
+     "ref": "sk.q.stair"
+    },
+    {
+     "level": "ok",
+     "code": "quest_reachable",
+     "message": "quest 'Раб змея' can be completed after it is given",
+     "scene": null,
+     "ref": "sk.q.eallal"
+    },
+    {
+     "level": "ok",
+     "code": "quest_reachable",
+     "message": "quest 'Ту спит, не ведая' can be completed after it is given",
+     "scene": null,
+     "ref": "sk.q.true_tu"
+    },
+    {
+     "level": "ok",
+     "code": "quest_reachable",
+     "message": "quest 'Кинжал в ночи' can be completed after it is given",
+     "scene": null,
+     "ref": "sk.q.night_knife"
+    },
+    {
+     "level": "ok",
+     "code": "quest_reachable",
+     "message": "quest 'Созвать совет' can be completed after it is given",
+     "scene": null,
+     "ref": "sk.q.council_call"
+    },
+    {
+     "level": "ok",
+     "code": "quest_reachable",
+     "message": "quest 'Совет змей' can be completed after it is given",
+     "scene": null,
+     "ref": "sk.q.false_council"
+    },
+    {
+     "level": "ok",
+     "code": "quest_reachable",
+     "message": "quest 'Бой с двойником' can be completed after it is given",
+     "scene": null,
+     "ref": "sk.q.double_fight"
+    }
+   ]
+  },
+  "witches_spoon": {
+   "content_hash": "a20af42ecfe882e2481fd3b59bd6e157ad1946ccc27625b88a026863c44b6472",
+   "issues": [
+    {
+     "level": "warning",
+     "code": "capacity_exceeded",
+     "message": "event_triggers: 22 placed, budget 1 for 102 accessible cells",
+     "scene": "fair",
+     "ref": null
+    },
+    {
+     "level": "warning",
+     "code": "capacity_exceeded",
+     "message": "event_triggers: 11 placed, budget 1 for 88 accessible cells",
+     "scene": "house",
+     "ref": null
+    },
+    {
+     "level": "warning",
+     "code": "capacity_exceeded",
+     "message": "event_triggers: 5 placed, budget 1 for 88 accessible cells",
+     "scene": "below",
+     "ref": null
+    },
+    {
+     "level": "warning",
+     "code": "capacity_exceeded",
+     "message": "event_triggers: 17 placed, budget 4 for 278 accessible cells",
+     "scene": "wood",
+     "ref": null
+    },
+    {
+     "level": "warning",
+     "code": "capacity_exceeded",
+     "message": "event_triggers: 74 placed, budget 4 for 336 accessible cells",
+     "scene": "slope",
+     "ref": null
+    },
+    {
+     "level": "warning",
+     "code": "capacity_exceeded",
+     "message": "event_triggers: 30 placed, budget 1 for 91 accessible cells",
+     "scene": "hill",
+     "ref": null
+    },
+    {
+     "level": "warning",
+     "code": "capacity_exceeded",
+     "message": "event_triggers: 24 placed, budget 1 for 93 accessible cells",
+     "scene": "court",
+     "ref": null
+    },
+    {
+     "level": "warning",
+     "code": "capacity_exceeded",
+     "message": "event_triggers: 31 placed, budget 4 for 300 accessible cells",
+     "scene": "mill",
+     "ref": null
+    },
+    {
+     "level": "warning",
+     "code": "capacity_exceeded",
+     "message": "event_triggers: 6 placed, budget 1 for 70 accessible cells",
+     "scene": "dawn",
+     "ref": null
+    },
+    {
+     "level": "warning",
+     "code": "capacity_exceeded",
+     "message": "event_triggers: 8 placed, budget 1 for 70 accessible cells",
+     "scene": "late",
+     "ref": null
+    },
+    {
+     "level": "warning",
+     "code": "capacity_exceeded",
+     "message": "event_triggers: 4 placed, budget 1 for 70 accessible cells",
+     "scene": "after",
+     "ref": null
+    },
+    {
+     "level": "warning",
+     "code": "ending_choices_not_exclusive",
+     "message": "the ending flag 'repairend' is set by choices that do not exclude each other (sp.dlg.c8.gate:calm:fail, sp.dlg.c8.gate:force, sp.dlg.c8.gate:force:fail, sp.dlg.m.lever:turn): after one resolution the others stay open and a second ending can fire in the same playthrough — give each a flag_absent of a flag every other one sets",
+     "scene": null,
+     "ref": "repairend"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Ларец Катруси': once its opening line 'empty' holds, the answers pot, rag can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.b.box"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Деревянная хата': once its opening line 'open' holds, the answers pzsd_go can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.b.model"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Деревянная хата': once its opening line 'shut' holds, the answers pzsd_go can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.b.model"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Скрипач': once its opening line 'late' holds, the answers ground1, ground2, ground3, ground4, ground5, ground6 can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.c1.dance"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Скрипач': once its opening line 'wait' holds, the answers ground1, ground2, ground3, ground4, ground5, ground6 can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.c1.dance"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Фёдор, жених': once its opening line 'eve' holds, the answers bread can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.c1.fed"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Фёдор, жених': once its opening line 'call' holds, the answers bread can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.c1.fed"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Фёдор, жених': once its opening line 'away' holds, the answers bread can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.c1.fed"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Гильце, свадебная ветка': once its opening line 'done' holds, the answers pair, solo can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.c1.gil"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Тарас с деревянными саблями': once its opening line 'won' holds, the answers spar, spar2 can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.c1.mate"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Тарас с деревянными саблями': once its opening line 'lost' holds, the answers spar, spar2 can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.c1.mate"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Тарас с деревянными саблями': once its opening line 'idle' holds, the answers spar, spar2 can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.c1.mate"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Тарас с деревянными саблями': once its opening line 'was' holds, the answers spar, spar2 can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.c1.mate"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Тарас с деревянными саблями': once its opening line 'over' holds, the answers spar, spar2 can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.c1.mate"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Тарас с деревянными саблями': once its opening line 'wait' holds, the answers spar, spar2 can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.c1.mate"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Водяной': once its opening line 'overw' holds, the answers deal, p1, p2 can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.c8.pool"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Водяной': once its opening line 'over' holds, the answers deal, p1, p2 can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.c8.pool"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Водяной': once its opening line 'paid2' holds, the answers deal, p1, p2 can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.c8.pool"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Водяной': once its opening line 'work' holds, the answers deal, p1, p2 can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.c8.pool"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Водяной': once its opening line 'stonew' holds, the answers deal, p1, p2 can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.c8.pool"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Водяной': once its opening line 'ask' holds, the answers deal can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.c8.pool"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Счётчица': once its opening line 'busy' holds, the answers cg_bread, cg_pie, cg_treat, cg_wrap can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.g.w1"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Счётчица': once its opening line 'won' holds, the answers cg_bread, cg_pie, cg_treat, cg_wrap can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.g.w1"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Хозяйка котла': once its opening line 'busy' holds, the answers kg_bread, kg_pie, kg_treat, kg_wrap can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.g.w4"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Хозяйка котла': once its opening line 'won' holds, the answers kg_bread, kg_pie, kg_treat, kg_wrap can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.g.w4"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Кровать': once its opening line 'empty' holds, the answers take1, take2 can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.h.bed"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Кровать': once its opening line 'plain' holds, the answers take1, take2 can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.h.bed"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Печь': once its opening line 'quiet' holds, the answers hook can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.h.stove"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Ланцюжиха под навесом': once its opening line 'calm' holds, the answers push can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.m.mom"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Сработавшая ловушка': once its opening line 'empty' holds, the answers take can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.s.old"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Фонарь на столбе у ворот': once its opening line 'held' holds, the answers take can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.s.post"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Фонарь на столбе у ворот': once its opening line 'empty' holds, the answers take can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.s.post"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Задняя стенка навеса': once its opening line 'empty' holds, the answers take can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.s.roost"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Охотничий навес': once its opening line 'bare' holds, the answers dig can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.w.camp"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Разбитая повозка': once its opening line 'empty' holds, the answers lift can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.w.cart"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Дупло': once its opening line 'empty' holds, the answers take can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.w.hollow"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Сеть у брода': once its opening line 'empty' holds, the answers free can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.w.net"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Остап под корнями': once its opening line 'gone' holds, the answers cord, one, two can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.w.root"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Катруся на ступенях': once its opening line 'gone' holds, the answers go1, go2, go3 can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.y.cat"
+    },
+    {
+     "level": "warning",
+     "code": "dialogue_line_shuts_gain",
+     "message": "dialogue 'Седьмая ложка · Катруся на ступенях': once its opening line 'going' holds, the answers go1, go2, go3 can no longer be chosen — what they give is lost if not taken before",
+     "scene": null,
+     "ref": "sp.dlg.y.cat"
+    },
+    {
+     "level": "warning",
+     "code": "analysis_limit",
+     "message": "could not be checked completely: the search stopped at 20000 states, so reachability is NOT proven (and neither is any dead end) — play the story through yourself",
+     "scene": null,
+     "ref": null
+    },
+    {
+     "level": "ok",
+     "code": "quest_reachable",
+     "message": "quest 'Деревянные сабли' can be completed after it is given",
+     "scene": null,
+     "ref": "sp.q.spar"
+    },
+    {
+     "level": "ok",
+     "code": "quest_reachable",
+     "message": "quest 'Старые друзья' can be completed after it is given",
+     "scene": null,
+     "ref": "sp.q.invite"
+    },
+    {
+     "level": "ok",
+     "code": "quest_reachable",
+     "message": "quest 'Хата молодых' can be completed after it is given",
+     "scene": null,
+     "ref": "sp.q.visit"
+    }
+   ]
+  }
+ }
+}

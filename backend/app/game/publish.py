@@ -21,6 +21,7 @@ from typing import Any, Iterable
 from app.game import rules as rules_mod
 from app.game.catalog import Catalog
 from app.game.fill import GroupRequest, _rng, bind_open_groups, fill_campaign
+from app.game.proven import issues_of
 from app.game.validate import anonymise, has_errors, map_key, referenced_defs, validate_campaign
 from app.game.world import Campaign, CampaignVersion, Issue, MapDef
 
@@ -69,8 +70,9 @@ def prepare_for_publication(campaign: Campaign, maps: dict[str, MapDef], catalog
 
 def publish_campaign(campaign: Campaign, maps: dict[str, MapDef], catalog: Catalog, *, version: int = 1,
                      seed: int | None = None, ruleset: rules_mod.Ruleset | None = None, blind: bool = False,
-                     requests: Iterable[GroupRequest] = ()) -> CampaignVersion:
-    """Resolve, validate and freeze a draft. Raises ``PublishRefused`` on any validation/fill error."""
+                     requests: Iterable[GroupRequest] = (), proven: bool = True) -> CampaignVersion:
+    """Resolve, validate and freeze a draft. Raises ``PublishRefused`` on any validation/fill error.
+    proven: a shipped campaign takes the finished answer of the same check (``app.game.proven``)."""
     try:
         rs = ruleset or rules_mod.load(campaign.ruleset)
     except (KeyError, ValueError):
@@ -81,22 +83,32 @@ def publish_campaign(campaign: Campaign, maps: dict[str, MapDef], catalog: Catal
     fill_errors = [i for i in fill_issues if i.level == "error"]
     if blind:
         fill_errors = anonymise(fill_errors, c)
-    issues = fill_errors + validate_campaign(c, maps, catalog, rs, blind=blind,
-                                                                                 published=True)
+    known = _snapshot(c, maps, catalog, rs, seed) if proven and not blind else None
+    done = issues_of(known["content_hash"]) if known else None
+    issues = fill_errors + (validate_campaign(c, maps, catalog, rs, blind=blind, published=True) if done is None else done)
     if has_errors(issues):
         raise PublishRefused(issues)
+    known = known or _snapshot(c, maps, catalog, rs, seed)
+    return CampaignVersion(campaign_id=c.id, version=version, campaign=c, ruleset=rs.id, ruleset_version=rs.version, seed=seed,
+                           issues=issues, **known)
+
+
+def _snapshot(c: Campaign, maps: dict[str, MapDef], catalog: Catalog, rs: rules_mod.Ruleset, seed: int) -> dict | None:
+    """Step 5–6: what the version pins, and its hash. None: a scene names a map there is not (the check says it)."""
     used = sorted({map_key(s.map_id, s.map_version) for s in c.scenes})
+    if not all(k in maps for k in used):
+        return None
     map_snap = {k: maps[k].model_copy(deep=True) for k in used}
     found, _ = referenced_defs(c, maps, catalog)
+    if not all(r in catalog.defs for r in found):
+        return None
     defs = {r: catalog.defs[r].model_dump(mode="json") for r in sorted(found)}
     snap = rs.model_dump(mode="json")
     rhash = rules_mod.ruleset_hash(rs)
     payload = {"campaign": c.model_dump(mode="json"), "maps": {k: m.model_dump(mode="json") for k, m in map_snap.items()},
                "defs": defs, "ruleset": rs.id, "ruleset_version": rs.version, "seed": seed,
                "ruleset_snapshot": snap, "ruleset_hash": rhash}
-    return CampaignVersion(campaign_id=c.id, version=version, campaign=c, maps=map_snap, defs=defs, ruleset=rs.id,
-                           ruleset_version=rs.version, seed=seed, content_hash=content_hash(payload), issues=issues,
-                           ruleset_snapshot=snap, ruleset_hash=rhash)
+    return {"maps": map_snap, "defs": defs, "ruleset_snapshot": snap, "ruleset_hash": rhash, "content_hash": content_hash(payload)}
 
 
 def version_hash(v: CampaignVersion) -> str:

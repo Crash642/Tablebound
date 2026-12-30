@@ -189,12 +189,12 @@ def validate_builtin(b: Builtin, catalog: Catalog | None = None, *, blind: bool 
     return [i for i in fill_issues if i.level == "error"] + validate_campaign(c, b.maps, cat, rs, blind=blind)
 
 
-def publish_builtin(b: Builtin, catalog: Catalog | None = None, *, version: int = 1) -> CampaignVersion:
-    """Publish with the campaign's own seed. Raises ``publish.PublishRefused`` on any validation error."""
+def publish_builtin(b: Builtin, catalog: Catalog | None = None, *, version: int = 1, proven: bool = True) -> CampaignVersion:
+    """Publish with the campaign's own seed (proven: see ``publish_campaign``). Raises ``publish.PublishRefused`` on any validation error."""
     from app.game.publish import publish_campaign
 
     cat = catalog or catalog_for([b])
-    return publish_campaign(b.campaign, b.maps, cat, version=version, ruleset=rules_mod.load(b.campaign.ruleset))
+    return publish_campaign(b.campaign, b.maps, cat, version=version, ruleset=rules_mod.load(b.campaign.ruleset), proven=proven)
 
 
 # ------------------------------------------------------------------------------ store seeding
