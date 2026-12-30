@@ -1,5 +1,4 @@
 <div align="center">
-  <img src="assets/branding/tablebound-cover.jpg" alt="Tablebound: a projected fantasy map, miniatures and dice on a shared table" width="100%">
   <h1>Tablebound</h1>
   <p><strong>Bring your tabletop adventures to life.</strong></p>
   <p>A local game for friends around one table: a shared screen or projector, heroes on phones, real or digital dice.</p>
@@ -10,12 +9,13 @@
     <a href="docs/USER_GUIDE.md">User guide</a> ·
     <a href="docs/USER_GUIDE.ru.md">Руководство пользователя</a>
   </p>
-
 </div>
 
 **[Start on one PC](docs/players/first-game.md#launch)** · [Use two phones](docs/players/first-game.md#two-phones) · [Set up a projector](docs/players/table.md)
 
 > **There is no autosave.** On the PC choose **Esc → Save and finish**. Wait for the book. [How to resume](docs/players/first-game.md#take-a-break).
+
+<img src="assets/branding/tablebound-cover.jpg" alt="Tablebound: a projected fantasy map, miniatures and dice on a shared table" width="100%">
 
 ## Your first evening
 

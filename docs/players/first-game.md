@@ -16,7 +16,7 @@ You can play on one PC or use it as the shared board while each player controls 
 
 1. On the [project page](https://github.com/Crash642/Tablebound), choose **Code → Download ZIP**. In File Explorer, select **Extract All**. Open the folder containing `README.md` and `start.bat`.
 2. Install [Python 3.12 or later](https://www.python.org/downloads/) and [Node.js LTS](https://nodejs.org/). If the Python installer offers **Add python.exe to PATH**, select it.
-3. Double-click **`start.bat`**. The first run needs internet access to set up the game. Leave the launch window open while you play. If setup finishes and your browser hasn't opened, go to [the game on this PC](http://127.0.0.1:8000/).
+3. Double-click **`start.bat`**. The first run needs internet access and can take a few minutes. Give it time before opening anything again. Leave the launch window open while you play. If setup finishes and your browser hasn't opened, go to [the game on this PC](http://127.0.0.1:8000/).
 4. Wait for the open book. Next time, use the same file in the same folder. You can put a shortcut to it on your desktop.
 
 <details>

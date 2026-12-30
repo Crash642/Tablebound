@@ -1,5 +1,4 @@
 <div align="center">
-  <img src="assets/branding/tablebound-cover.jpg" alt="Tablebound: фэнтезийная карта, миниатюры и кубики на столе с проекцией" width="100%">
   <h1>Tablebound</h1>
   <p><strong>Приключения, которые оживают на вашем столе.</strong></p>
   <p>Локальная игра для компании за одним столом: общий экран или проектор, герои на телефонах, кубики настоящие или цифровые.</p>
@@ -10,12 +9,13 @@
     <a href="docs/USER_GUIDE.ru.md">Руководство пользователя</a> ·
     <a href="docs/DEVELOPMENT.ru.md">Разработчикам</a>
   </p>
-
 </div>
 
 **[Начните за одним компьютером](docs/players/first-game.ru.md#запуск)** · [С двумя телефонами](docs/players/first-game.ru.md#два-телефона) · [С проектором](docs/players/table.ru.md)
 
 > **Автосохранения нет.** На компьютере нажмите **Esc → Сохранить и завершить**. Дождитесь книги. [Как вернуться к партии](docs/players/first-game.ru.md#перерыв).
+
+<img src="assets/branding/tablebound-cover.jpg" alt="Tablebound: фэнтезийная карта, миниатюры и кубики на столе с проекцией" width="100%">
 
 ## Первый игровой вечер
 
