@@ -152,6 +152,55 @@ def tell_user(text: str) -> None:
         print(text, file=sys.stderr)
 
 
+def runtime_available() -> bool:
+    """Same WebView2 runtime registration as pywebview on 64-bit Windows."""
+    if os.name != "nt" or not config.FROZEN:
+        return True
+    import winreg
+    key = r"Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+    for user, path in ((winreg.HKEY_CURRENT_USER, "Software\\" + key),
+                       (winreg.HKEY_LOCAL_MACHINE, "SOFTWARE\\WOW6432Node\\" + key)):
+        try:
+            with winreg.OpenKey(user, path) as k:
+                if int(winreg.QueryValueEx(k, "pv")[0].split(".")[0]) >= 86:
+                    return True
+        except (OSError, ValueError, TypeError):
+            continue
+    return False
+
+
+def wait_window(stop: threading.Event) -> None:
+    """Show progress while the first local library is being prepared. No browser is needed."""
+    if stop.wait(.65):
+        return
+    import ctypes as ct
+    from ctypes import wintypes as wt
+
+    ui = ct.WinDLL("user32", use_last_error=True)
+    create = ui.CreateWindowExW
+    create.restype = wt.HWND
+    create.argtypes = [wt.DWORD, wt.LPCWSTR, wt.LPCWSTR, wt.DWORD, ct.c_int, ct.c_int,
+                       ct.c_int, ct.c_int, wt.HWND, wt.HMENU, wt.HINSTANCE, ct.c_void_p]
+    ui.DestroyWindow.argtypes = [wt.HWND]
+    ui.PostMessageW.argtypes = [wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM]
+    x, y = (ui.GetSystemMetrics(0) - 504) // 2, (ui.GetSystemMetrics(1) - 132) // 2
+    box = create(0, "STATIC", "TABLEBOUND", 0x10C00000, x, y, 504, 132, None, None, None, None)
+    if not box:
+        return
+    text = "Готовим книгу приключений…\nПри первом запуске это может занять несколько минут."
+    try:
+        create(0, "STATIC", text, 0x50000001, 5, 24, 486, 66, box, None, None, None)
+        log.info("preparing the library")
+        msg = wt.MSG()
+        while not stop.wait(.04):
+            while ui.PeekMessageW(ct.byref(msg), None, 0, 0, 1):
+                if msg.message not in (0x10, 0x112):
+                    ui.TranslateMessage(ct.byref(msg))
+                    ui.DispatchMessageW(ct.byref(msg))
+    finally:
+        ui.DestroyWindow(box)
+
+
 def main() -> int:
     from app.storage import instance_lock
 
@@ -163,6 +212,17 @@ def main() -> int:
             tell_user(str(e))
         return 3
 
+    if not runtime_available():
+        log.error("Microsoft Edge WebView2 Runtime missing")
+        if not ARGS.selftest:
+            tell_user("Для игры нужен Microsoft Edge WebView2 Runtime.\\n"
+                      "Установите Evergreen Standalone Installer (x64) с сайта Microsoft и снова откройте игру.\\n"
+                      "https://developer.microsoft.com/microsoft-edge/webview2/")
+        return 4
+
+    waiting = threading.Event()
+    if os.name == "nt" and not ARGS.selftest:
+        threading.Thread(target=wait_window, args=(waiting,), daemon=True).start()
     import webview
 
     # pywebview cancels every download by default: in the installed game «Экспорт» of a campaign or a map did nothing
@@ -170,8 +230,11 @@ def main() -> int:
     webview.settings["ALLOW_DOWNLOADS"] = True
 
     log.info("start frozen=%s data=%s no_gpu=%s", config.FROZEN, DATA_DIR, ARGS.no_gpu)
-    backend = Backend()
-    backend.start()
+    try:
+        backend = Backend()
+        backend.start()
+    finally:
+        waiting.set()
     report: dict = {"frozen": config.FROZEN, "no_gpu": ARGS.no_gpu, "port": backend.port,
                     "t_backend_ready_s": elapsed(), "downloads": bool(webview.settings["ALLOW_DOWNLOADS"])}
     log.info("backend on %s after %.2fs", backend.url, report["t_backend_ready_s"])
@@ -295,6 +358,9 @@ if __name__ == "__main__":
         code = main()
     except Exception:
         log.exception("fatal")
+        if not ARGS.selftest:
+            tell_user("Не удалось открыть игру. Проверьте, что архив извлечён целиком.\\n"
+                      "Если это повторится, передайте дарителю файл launcher.log из папки %LOCALAPPDATA%\\\\Tablebound.")
         code = 2
     logging.shutdown()
     os._exit(code)  # pythonnet/WebView2 threads must not keep the process alive
