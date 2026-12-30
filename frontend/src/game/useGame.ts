@@ -120,7 +120,8 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
     setLogs((old) => {
       const seen = new Set(old.map((e) => `${e.seq}:${e.kind}`));
       // what a command's own answer and its push both carry belongs to the one that came first
-      const add = entries.filter((e) => !seen.has(`${e.seq}:${e.kind}`)).map((e) => ({ ...e, batch }));
+      // (B5.4: and one that stands twice in the same packet is one)
+      const add = entries.filter((e) => !seen.has(`${e.seq}:${e.kind}`) && !!seen.add(`${e.seq}:${e.kind}`)).map((e) => ({ ...e, batch }));
       return add.length ? [...old, ...add].sort((a, b) => a.seq - b.seq).slice(-MAX_LOGS) : old;
     });
   }, []);

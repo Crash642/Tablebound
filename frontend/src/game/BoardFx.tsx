@@ -89,7 +89,7 @@ function useDeeds(view: GameView, logs: LogEntry[], on: boolean) {
         const key = `${w.seq}:${w.kind}`;
         if (m.done.has(-w.seq)) continue;
         m.done.add(-w.seq);
-        const cell = `${w.at.x},${w.at.y}`, line = lines.get(cell) ?? 0, name = w.effect ? view.names?.[w.effect]?.name : undefined;
+        const cell = `${w.at.x},${w.at.y}`, line = lines.get(cell) ?? 0, name = w.name ?? (w.effect ? view.names?.[w.effect]?.name : undefined);
         lines.set(cell, line + 1);
         words.push({ key, x: w.at.x, y: w.at.y, kind: w.kind, line, wait: (reduced() ? 0 : at - now + arrive) + (w.kind === 'miss' ? 0 : 160),
           text: w.kind === 'miss' ? t('strike.miss') : w.kind === 'held' ? t('strike.held') : w.kind === 'gone' ? (name ? t('strike.gone', { name }) : t('strike.gone_any')) : name ?? t(w.kind === 'good' ? 'strike.good' : 'strike.ill') });

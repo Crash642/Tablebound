@@ -16,7 +16,7 @@ export interface Strike {
   seq: number; way: Way; from: Spot | null; to: Spot; hit: boolean; crit: boolean; holy: boolean; pin: boolean;
 }
 export type WordKind = 'miss' | 'good' | 'ill' | 'gone' | 'held';
-export interface Word { seq: number; at: Spot; kind: WordKind; effect?: string }
+export interface Word { seq: number; at: Spot; kind: WordKind; effect?: string; /** its name, as the server wrote it down when it happened */ name?: string }
 /** One action: its strikes together, then its words when they arrive. */
 export interface Deed { seq: number; strikes: Strike[]; words: Word[] }
 
@@ -47,6 +47,15 @@ const wayOf = (c: CharView | undefined, id: string, rolls: boolean): Way => /^ab
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const HARM = new Set(['damage', 'heal', 'buff_applied', 'debuff_applied', 'status_resisted', 'status_ended', 'death']);
+interface Act { user: string; aim: string; way: Way; id: string; origin: string }
+/** B5.4: does this entry come of that deed? What names its giver (`source`) or its means (`cause`) has to name this deed; what names
+ * neither (an old log) has to stand right behind it (`next`). A blow is proved only upon the one it was aimed at. */
+function comesOf(e: LogEntry, a: Act, next: boolean): boolean {
+  const d = e.data, source = str(d.source), cause = str(d.cause);
+  if (e.kind === 'status_ended') return next && d.reason === 'cleansed' && str(d.target) === (a.aim || a.user);      // a state that has run out proves nothing
+  if (str(d.target) !== (a.aim || a.user) && !(e.kind === 'heal' && !a.aim)) return false;
+  return (!source || source === a.user) && (!cause || cause === a.origin || (e.kind === 'heal' && /^effect\./.test(cause))) && (!!source || !!cause || next);
+}
 /** What proves of a deed without dice that it has worked (a log written before the server said `rolls`). */
 const GIVES = new Set(['heal', 'buff_applied', 'debuff_applied', 'status_resisted', 'status_kept', 'status_ended']);
 /** B5.3: a heal that healed nothing (a song for all reaches the whole ones too) is not a sign of anything. */
@@ -62,26 +71,30 @@ export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Inf
   const spot = (id: string): Spot | null => { const c = who(id); return c ? { x: c.pos.x!, y: c.pos.y! } : null; };
   const out: Deed[] = [];
   const deed = (seq: number): Deed => { const d = { seq, strikes: [], words: [] }; out.push(d); return d; };
-  const log = logs.filter((e) => e.seq > top && (e.audience === undefined || e.audience === 'all' || e.kind !== 'check')).sort((a, b) => a.seq - b.seq);
-  let act: { user: string; aim: string; way: Way; id: string } | null = null, cur: Deed | null = null, healed = '';
+  // B5.4: an entry that came twice in one packet is one entry; two blows of one kind have two numbers and stay two
+  const twice = new Set<string>(), log = logs.filter((e) => e.seq > top && (e.audience === undefined || e.audience === 'all' || e.kind !== 'check') && !twice.has(`${e.seq}:${e.kind}`) && !!twice.add(`${e.seq}:${e.kind}`)).sort((a, b) => a.seq - b.seq);
+  let act: Act | null = null, cur: Deed | null = null, healed = '', actData: LogEntry['data'] | null = null;
   for (let i = 0; i < log.length; i++) {
     const e = log[i], d = e.data;
     if (e.kind !== 'heal') healed = '';          // the same heal in several entries is one; the next turn's is another
     if (e.kind === 'ability' || e.kind === 'attack' || e.kind === 'item_used') {
       const user = str(d.user ?? d.attacker ?? d.hero), id = str(d.ability ?? d.weapon ?? d.item), next = log[i + 1];
       // B5.3: the server says whether dice decide. No throw in the public log is not a success: it may be hidden or still to come
-      const rolls = typeof d.rolls === 'boolean' ? d.rolls : !next || !GIVES.has(next.kind);
+      const self: Act = { user, aim: str(d.target), way: 'maul', id: id.replace(/^ability\./, ''), origin: id };
+      const rolls = typeof d.rolls === 'boolean' ? d.rolls : !next || !GIVES.has(next.kind) || !comesOf(next, self, true);
       const way: Way = e.kind === 'item_used' ? (/healing|food|bandage|cleanser/.test(id) ? 'herbs' : rolls ? 'fire' : 'gold') : wayOf(who(user), id, rolls);
-      act = { user, aim: str(d.target), way, id: id.replace(/^ability\./, '') };
+      act = { ...self, way };
+      actData = d;
       cur = null;
       if (rolls || e.kind === 'attack') continue;                     // its dice decide what is to be seen
       if (e.seq >= cut) break;
       cur = deed(e.seq);
       const from = spot(user);
       // a help for the whole party goes to everybody it has reached; one without a named target stays with its owner
-      const whole = new Set<string>();
-      for (let k = i + 1; log[k]?.kind === 'heal'; k++) if (nothing(log[k])) whole.add(str(log[k].data.target));
-      const party = act.id === 'envoy.rest_song' ? view.heroes.filter((h) => h.alive && !whole.has(h.id)).map((h) => h.id) : [act.aim || user];
+      const whole = new Set<string>(), better = new Set<string>();
+      for (let k = i + 1; log[k]?.kind === 'heal'; k++) (nothing(log[k]) ? whole : better).add(str(log[k].data.target));
+      // B5.4: as soon as the journal names one it has helped, those it does not name are not told of
+      const party = act.id === 'envoy.rest_song' ? view.heroes.filter((h) => h.alive && (better.size ? better.has(h.id) : !whole.has(h.id))).map((h) => h.id) : [act.aim || user];
       for (const to of party) {
         const p = spot(to);
         if (p) cur.strikes.push({ seq: e.seq, way, from: to === user ? null : from, to: p, hit: true, crit: false, holy: false, pin: false });
@@ -92,7 +105,7 @@ export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Inf
       if (e.seq >= cut) break;
       cur = null;
       // the page was opened while the dice were in the hand, or a thing was thrown: the roll itself names what strikes
-      if (!act && d.kind === 'attack' && str(d.origin)) act = { user: str(d.actor), aim: str(d.against), way: wayOf(who(str(d.actor)), str(d.origin), true), id: str(d.origin).replace(/^ability\./, '') };
+      if (!act && d.kind === 'attack' && str(d.origin)) act = { user: str(d.actor), aim: str(d.against), way: wayOf(who(str(d.actor)), str(d.origin), true), id: str(d.origin).replace(/^ability\./, ''), origin: str(d.origin) };
       if (!act || str(d.actor) !== act.user || d.kind !== 'attack') { act = null; continue; }
       const aim = str(d.against) || str(d.on) || act.aim, to = spot(aim);
       cur = deed(e.seq);
@@ -107,7 +120,7 @@ export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Inf
     if (e.seq >= cut) break;
     if (!at) { deed(e.seq); continue; }
     // the dice were not for this screen (an unseen foe rolls in secret), but the wound is: it proves the blow, and only then
-    if (act && !cur && str(d.target) === act.aim && (e.kind === 'damage' ? !/^effect\./.test(str(d.cause)) : e.kind === 'debuff_applied')) {
+    if (act && !cur && (e.kind === 'damage' || e.kind === 'debuff_applied') && comesOf(e, act, log[i - 1]?.data === actData)) {
       cur = deed(e.seq);
       cur.strikes.push({ seq: e.seq, way: act.way, from: act.aim === act.user ? null : spot(act.user), to: at, hit: true, crit: false, holy: HOLY.has(act.id), pin: PIN.has(act.id) });
       act = null;
@@ -116,7 +129,7 @@ export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Inf
     if (e.kind === 'damage' && !cur && /^effect\.burn/.test(str(d.cause))) { deed(e.seq).strikes.push({ seq: e.seq, way: 'flame', from: null, to: at, hit: true, crit: false, holy: false, pin: false }); continue; }
     if (e.kind === 'heal' && !cur && healed !== str(d.target)) { healed = str(d.target); deed(e.seq).strikes.push({ seq: e.seq, way: 'herbs', from: null, to: at, hit: true, crit: false, holy: false, pin: false }); continue; }
     const kind: WordKind | null = e.kind === 'buff_applied' ? 'good' : e.kind === 'debuff_applied' ? 'ill' : e.kind === 'status_resisted' ? 'held' : e.kind === 'status_ended' && d.reason !== 'expired' ? 'gone' : null;
-    if (kind && effect) (cur ?? deed(e.seq)).words.push({ seq: e.seq, at, kind, effect });
+    if (kind && effect) (cur ?? deed(e.seq)).words.push({ seq: e.seq, at, kind, effect, ...(str(d.effect_name) ? { name: str(d.effect_name) } : {}) });
   }
   return out;
 }

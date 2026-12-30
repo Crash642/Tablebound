@@ -223,16 +223,16 @@ def apply_effect(tx: "Tx", target: Character, ref: str, source: str | None) -> b
                 _remove(tx, target, canon, "cleansed")
         return True
     if e.polarity != "buff" and resists(tx.ctx, target, e.canonical):
-        tx.log("status_resisted", aud, target=target.id, effect=ref, canonical=e.canonical, reason="gear")
+        tx.log("status_resisted", aud, target=target.id, effect=ref, canonical=e.canonical, reason="gear", source=source)
         return False
     duration = e.duration_turns
     if e.mode == "control":
         if target.control_immunity > 0:
-            tx.log("status_resisted", aud, target=target.id, effect=ref, canonical=e.canonical, reason="control_immunity")
+            tx.log("status_resisted", aud, target=target.id, effect=ref, canonical=e.canonical, reason="control_immunity", source=source)
             return False
         if any(s.mode == "control" for s in target.debuffs.values()):
             # no refresh / replacement while controlled: otherwise two stunners chain-lock a character
-            tx.log("status_resisted", aud, target=target.id, effect=ref, canonical=e.canonical, reason="already_controlled")
+            tx.log("status_resisted", aud, target=target.id, effect=ref, canonical=e.canonical, reason="already_controlled", source=source)
             return False
         duration = min(duration, tx.ctx.ruleset.statuses.max_control_turns)
     # C-ENG-04: an effect of N turns counts N turns the owner really has. A buff taken for free is used in this very
@@ -245,7 +245,7 @@ def apply_effect(tx: "Tx", target: Character, ref: str, source: str | None) -> b
     if e.polarity == "buff":
         old = target.temp_buff
         target.temp_buff = inst
-        tx.log("buff_applied", aud, target=target.id, effect=ref, canonical=e.canonical,
+        tx.log("buff_applied", aud, target=target.id, effect=ref, canonical=e.canonical, source=source,
                replaced=old.ref if old else None, remaining=duration)
         return True
     old = target.debuffs.get(e.canonical)
@@ -257,11 +257,11 @@ def apply_effect(tx: "Tx", target: Character, ref: str, source: str | None) -> b
         else:
             stronger = e.potency > old.potency or (e.potency == old.potency and duration > old.remaining)
         if not stronger:
-            tx.log("status_kept", aud, target=target.id, effect=ref, canonical=e.canonical,
+            tx.log("status_kept", aud, target=target.id, effect=ref, canonical=e.canonical, source=source,
                    kept=old.ref, remaining=old.remaining)
             return False
     target.debuffs[e.canonical] = inst
-    tx.log("debuff_applied", aud, target=target.id, effect=ref, canonical=e.canonical,
+    tx.log("debuff_applied", aud, target=target.id, effect=ref, canonical=e.canonical, source=source,
            replaced=old.ref if old else None, remaining=duration)
     return True
 

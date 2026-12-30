@@ -112,6 +112,52 @@ describe('deeds of the log', () => {
     expect(shown([smite(1), roll(3, false, { origin: 'ability.paladin.smite' })], 2)).toEqual([['blade', 5, false, true]]);
   });
 
+  // B5.4: the three findings of the audit (strike-probes.mjs) and what stands beside them
+  it('the wound another has given proves nobody else\'s blow; it is told by its own deed', () => {
+    const foreign = (seq: number) => e(seq, 'damage', { target: 'wolf', amount: 3, source: 'bob', cause: 'ability.paladin.smite' });
+    expect(shown([bash(1), roll(2, false, {}, 'gm'), foreign(3)])).toEqual([]);
+    const bob = e(3, 'ability', { user: 'bob', ability: 'ability.paladin.smite', target: 'wolf', rolls: true }), his = e(4, 'check', { kind: 'attack', actor: 'bob', against: 'wolf', success: true });
+    expect(shown([bash(1), roll(2, false, {}, 'gm'), bob, his, foreign(5)])).toEqual([['blade', 5, true, true]]);
+    expect(shown([bash(1), foreign(3), hurt(4)])).toEqual([['bash', 5, true, false]]);                              // her own wound still proves hers
+    expect(shown([bash(1), e(3, 'damage', { target: 'wolf', amount: 3, source: 'ann', cause: 'weapon.club' })])).toEqual([]);      // hers, but not with the shield
+  });
+
+  it('in a log from before `rolls` a state that has run out proves no blow; a direct wound and a sure help do', () => {
+    const ended = (reason: string, target = 'ann') => e(3, 'status_ended', { target, effect: 'effect.bless', reason });
+    expect(shown([bash(1, {}), roll(2, false, {}, 'gm'), ended('expired')])).toEqual([]);
+    expect(shown([bash(1, {}), ended('expired', 'wolf')])).toEqual([]);
+    expect(shown([bash(1, {}), hurt(3)])).toEqual([['bash', 5, true, false]]);
+    expect(shown([e(1, 'ability', { user: 'ann', ability: 'ability.healer.lift_curse', target: 'bob' }), ended('cleansed', 'bob')])).toEqual([['cleanse', 2, true, false]]);
+    expect(shown([e(1, 'ability', { user: 'ann', ability: 'ability.healer.prayer', target: 'bob' }), e(2, 'heal', { target: 'bob', amount: 4, source: 'ann', cause: 'effect.heal.std' })]).length).toBe(1);
+  });
+
+  it('one entry that came twice is one blow, two blows of one kind are two, several aims stay several', () => {
+    expect(shown([bash(1), roll(2, true), roll(2, true), hurt(3), hurt(3)])).toEqual([['bash', 5, true, false]]);
+    expect(shown([bash(1), roll(2, true), hurt(3), bash(11), roll(12, true), hurt(13)])).toHaveLength(2);
+    const both = view({ enemies: [who('wolf', 'enemy', 5, 1), who('fox', 'enemy', 6, 1)] });
+    const on = (seq: number, target: string) => [e(seq, 'attack', { attacker: 'ann', target, weapon: 'weapon.club' }), e(seq + 1, 'check', { kind: 'attack', actor: 'ann', against: target, success: true })];
+    expect(deedsOf(both, [...on(1, 'wolf'), ...on(3, 'fox')], 0).flatMap((d) => d.strikes.map((s) => s.to.x))).toEqual([5, 6]);
+  });
+
+  it('a state after a secret throw proves the blow only of the one who gave it', () => {
+    const state = (source?: string) => e(3, 'debuff_applied', { target: 'wolf', effect: 'effect.stun', ...(source ? { source } : {}) });
+    expect(shown([bash(1), state('ann')])).toEqual([['bash', 5, true, false]]);
+    expect(shown([bash(1), state('bob')])).toEqual([]);
+    expect(shown([bash(1), state()])).toEqual([['bash', 5, true, false]]);                                          // an old log: right behind the deed
+    expect(shown([bash(1), e(2, 'flag', {}), state()])).toEqual([]);
+  });
+
+  it('a song in a journal that has lost a line is told only over those it names', () => {
+    const song = e(1, 'ability', { user: 'ann', ability: 'ability.envoy.rest_song', rolls: false });
+    expect(shown([song, e(3, 'heal', { target: 'bob', amount: 2, source: 'ann', cause: 'ability.envoy.rest_song' })])).toEqual([['song', 2, true, false]]);
+  });
+
+  it('a lifted state is named although nobody bears it any more', () => {
+    const off = (seq: number, effect: string, name: string) => e(seq, 'status_ended', { target: 'ann', effect, effect_name: name, reason: 'cleansed' });
+    const calm = e(1, 'ability', { user: 'ann', ability: 'ability.scout.inner_calm', target: null, rolls: false });
+    expect(deedsOf(view(), [calm, off(2, 'effect.silence.weak', 'Безмолвие'), off(3, 'effect.slow.weak', 'Замедление')], 0).flatMap((d) => d.words.map((w) => [w.kind, w.name]))).toEqual([['gone', 'Безмолвие'], ['gone', 'Замедление']]);
+  });
+
   it('after a long break only the last deeds are played', () => {
     const many = Array.from({ length: MANY + 5 }, (_, i) => bolt(true, 1 + i * 10)).flat(), deeds = deedsOf(view(), many, 0);
     expect([deeds.length, missed(deeds, new Set()).size, [...missed(deeds, new Set())].every((q) => q < 10 * 5 + 1)]).toEqual([MANY + 5, 5, true]);

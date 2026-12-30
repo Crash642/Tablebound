@@ -1106,7 +1106,7 @@ export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: stri
     case 'attack': return t('log.attack', { a: n(d.attacker), b: n(d.target) });
     case 'damage': return t('log.damage', { who: n(d.target ?? d.character), n: Number(d.amount ?? d.damage ?? 0) });
     // B5.3: what a cleansing has really lifted is named; what ran out by itself is not news
-    case 'status_ended': return d.reason === 'expired' || !d.effect ? '' : t('log.status_lifted', { who: n(d.target), effect: nameOf(String(d.effect)).name });
+    case 'status_ended': return d.reason === 'expired' || !d.effect ? '' : t('log.status_lifted', { who: n(d.target), effect: (typeof d.effect_name === 'string' && d.effect_name) || nameOf(String(d.effect)).name });
     case 'heal': return !Number(d.amount ?? 0) ? '' : t('log.heal', { who: n(d.target ?? d.character), n: Number(d.amount ?? 0) });
     case 'death': return t('log.death', { who: n(d.character ?? d.target) });
     case 'item_taken': {

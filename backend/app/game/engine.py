@@ -398,6 +398,9 @@ class Tx:
             out["origin_name"] = n
         if "ability" in data and "ability_name" not in data and (n := def_name(data["ability"])):
             out["ability_name"] = n
+        # what has been lifted is on nobody any more when the journal is read, so no view names it (B5.4)
+        if "effect" in data and "effect_name" not in data and (n := def_name(data["effect"])):
+            out["effect_name"] = n
         who = {}
         for k in ("hero", "target", "attacker", "character", "actor", "against", "on"):
             c = self.pt.characters.get(data[k]) if isinstance(data.get(k), str) else None
