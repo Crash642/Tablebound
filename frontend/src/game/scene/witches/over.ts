@@ -43,7 +43,7 @@ interface Shot {
   waits: boolean;
   /** opened by a load: only the frame it waits on */
   still: boolean;
-  /** comes up out of the board by itself */
+  /** comes up out of the board, or out of a picture that had no time to come up, by itself */
   fade: boolean;
   /** an ending is over: from its last large picture to the accepted closing one */
   last: boolean;
@@ -53,6 +53,9 @@ interface Shot {
 
 const s = (a: number, b: number, t: number) => smooth((t - a) / (b - a));
 const IN = .22, OUT = .3, UNDER = 1, CLOSING = .55;
+/** The next line begins a frame or two after the last one has gone (the windows of one computer agree on the moment): so long the
+ *  picture stays where it is. Dice may fly between the lines: then it goes, ms. */
+const KEPT = 400;
 /** B5.2: moments of a picture at which it is drawn once before the map is seen, and the longest this may take, ms. */
 const REHEARSED = [.12, .5, .88], REHEARSE_MS = 700;
 /** The scenes with a clock of their own: where a part of them begins, how fast it goes, its last moment. */
@@ -84,7 +87,7 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
   if (!map || init.audience !== 'public') return null;
   const [out, g] = canvas(), more: HTMLCanvasElement[] = [out], banks: Bank[] = [], played = new Set<string>();
   const sheet = (): [HTMLCanvasElement, G] => { const c = canvas(); more.push(c[0]); return c; };
-  let look: Look | null = null, shot: Shot | null = null, closed = false, ready = false, shown = false, fresh = false, clock = 0, lit = 0;
+  let look: Look | null = null, shot: Shot | null = null, left: { shot: Shot; at: number; next: readonly string[]; laid?: boolean } | null = null, closed = false, ready = false, shown = false, fresh = false, clock = 0, lit = 0;
   let engine: Draw | null = null, six: Draw | null = null, own: OwnScene | null = null, slots: Slots | null = null, images: Images = {}, plate: [HTMLCanvasElement, G] | null = null, near: Near | null = null, full = false, width = init.surface.w;
 
   /** The hand at the gate of an ending, with its arm: of the hand-over; undefined = the painting knocks with its own fist. */
@@ -166,16 +169,36 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
   const brought = (mine: Draw): Draw => (to, t, m, x) => slots!.lay(to, x.part!.show.slot!, { age: t * 1000, now: m.now }) ? true : mine(to, t, m, x);
   const drawOf = ({ id, show }: Part): Draw | null => (id in OWN ? scene : show.draw === 'roofs' ? brought(roofs) : show.draw === 'keys' ? brought(keys) : id === 'honey' || id.startsWith('six/') ? six : engine);
 
+  /** Its picture has not closed the field yet. */
+  const thin = (a: Shot): boolean => !a.under && (lit < .98 || clock - a.x.start < IN * 1000);
+  /** The picture of a line as it stands when it has been told, without its coming up. */
+  function whole(q: G, a: Pick<Shot, 'part' | 'draw' | 'x'>, t: number): void {
+    const keep = lit;
+    // twice: with the first drawing of a line its painting only learns which of its pictures follow one another
+    for (let i = 0; i < 2; i++) {
+      q.clearRect(0, 0, W, H);
+      a.draw(q, t, { look: look!, now: clock, T: init.still ? 0 : clock / 1000, going: [], quiet: false, still: init.still }, a.x);
+    }
+    lit = keep;
+  }
   function open(part: Part, x: Gesture, choice: boolean, still: boolean): void {
     const draw = drawOf(part), hold = holdOf(part, choice);
     if (!draw) return;
-    let under: HTMLCanvasElement | null = null;
-    if (shown && !still) {
-      const [c, q] = canvas();
-      q.drawImage(out, 0, 0);
+    const ending = part.show.mode === 'ending', later = ending && !still && (part.line ?? 0) > 0;
+    let under: HTMLCanvasElement | null = null, fade = !shown && !still && softIn(part);
+    if (shown && !still || later) {
+      const [c, q] = canvas(), prior = shot ?? left?.shot, was = shown && ending && prior?.part.show.mode === 'ending' && !prior.still ? prior : null;
+      const laid = !shot && !!left?.laid, faint = was && !laid ? thin(was) : !shown;
+      // B5.4: a line may be read away before its picture has closed the field. Then the picture of that very line is laid under
+      // the next one whole: neither the field nor the tokens look through the change. Of the line to come nothing is told.
+      if (was && faint) whole(q, was, was.end);
+      // nothing has been shown yet (the paintings came later than the line went): a dark sheet in the shape of the picture
+      else if (later && !shown) { whole(q, { part, draw, x }, hold ?? part.to); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#08101c'; q.fillRect(0, 0, W, H); q.globalCompositeOperation = 'source-over'; }
+      if (shown) q.drawImage(out, 0, 0);
+      fade ||= later && (faint || laid);
       under = c;
     }
-    shot = { part, x, draw, from: beginOf(part), end: hold ?? part.to, waits: hold !== null, still, last: part.show.mode === 'ending' && part.line === (part.show.lines ?? 0) - 1, fade: !shown && !still && softIn(part), under };
+    shot = { part, x, draw, from: beginOf(part), end: hold ?? part.to, waits: hold !== null, still, last: part.show.mode === 'ending' && part.line === (part.show.lines ?? 0) - 1, fade, under };
   }
   /** A line that was open when this screen came: what waits on it stands there, nothing is told. The wooden house stands again
    * also after a word of the teller has come between two answers. */
@@ -237,7 +260,11 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
     ready: start(),
     get fps() { return shot && (shot.still || shot.waits && shot.from + (clock - shot.x.start) / 1000 > shot.end + UNDER) ? 24 : pace.fps; },
     /** an ending stands in the middle of the road: the tokens of the heroes do not show through its lower edge */
-    get hush() { return shot?.part.show.mode === 'ending' && shown ? lit : 0; },
+    get hush() {
+      // the paintings of an ending are still on their way: the board is dark, and nobody stands in that dark
+      if (!ready) return look?.s.lines?.some((l) => l.cues.some((c) => partOf(c)?.show.mode === 'ending')) ? 1 : 0;
+      return (shot ?? left?.shot)?.part.show.mode === 'ending' && shown ? lit : 0;
+    },
     get full() { return full && link.solid; },
     get near() { return near && { x: near.x / W, y: near.y / H, k: near.k }; },
     resize(s) { width = s.w; },
@@ -247,6 +274,7 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
       const line = shot && next.lines?.find((l) => l.play === shot!.x.play);
       // a deed is asked for, or answers to choose from have come: no picture waits in their way
       if (shot && (next.asks || line && shot.waits && holdOf(shot.part, line.choice) === null)) shot = null;
+      if (next.asks) left = null;
     },
     play(a, before) {
       const id = `${a.play}/${a.id}`, part = partOf(a);
@@ -258,15 +286,27 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
       open(part, { fx: a.fx, params: a.params, play: a.play, start: a.start, d: part.to - part.from, part, before, stays: false }, choice, false);
       return true;
     },
-    stop(plays) { if (shot && !plays.includes(shot.x.play)) shot = null; },
+    stop(plays) { if (shot && !plays.includes(shot.x.play)) { left = shot.waits && shown ? { shot, at: clock, next: plays } : null; shot = null; } },
     frame({ now }) {
       clock = now;
+      if (!shot && left && now - left.at < KEPT && left.next.some((x) => init.coming?.(x))) {
+        const { shot: a } = left;
+        if (a.part.show.mode === 'ending' && !a.last && !a.still && !left.laid && thin(a)) {
+          g.setTransform(1, 0, 0, 1, 0, 0);
+          g.globalAlpha = 1;
+          whole(g, a, a.end);                 // the words of the next line are on the screen already
+          lit = 1;
+          left.laid = true;
+        }
+        return out;
+      }
       near = null;
       full = false;
       if (!ready || !look) return null;
       if (!shot && fresh && !look.s.asks) find(now);
       fresh = false;
       if (shot && !shot.waits && !shot.still && shot.from + (now - shot.x.start) / 1000 >= shot.part.to) shot = null;
+      left = null;
       if (!shot) { shown = link.solid = false; return null; }
       if (now - shot.x.start > UNDER * 1000) shot.under = null;
       if (!shot.still) pace.seen(now);
@@ -274,11 +314,11 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
       shown = true;
       return out;
     },
-    moving: () => !!shot && !init.still,
+    moving: () => (!!shot || !!left) && !init.still,
     dispose() {
       closed = true;
       link.over = link.solid = false;
-      shot = look = null;
+      shot = left = look = null;
       if (ready) free();
     },
   };

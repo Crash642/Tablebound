@@ -314,7 +314,7 @@ export class SceneHost {
   covers = (): Covers => this.cover;
   /** What is left of the board's tokens under a large picture: 1 = all of it. */
   bare(): number {
-    return 1 - Math.max(0, ...this.slots.map((x) => (x.ready && !x.lost && x.layer.hush) || 0));
+    return 1 - Math.max(0, ...this.slots.map((x) => ((x.ready || this.now < x.until) && !x.lost && x.layer.hush) || 0));
   }
   /** Cells whose tokens stand in front of something that is happening now. */
   thin(): readonly { x: number; y: number; a: number; see?: readonly [number, number, number] }[] {
