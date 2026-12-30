@@ -237,3 +237,9 @@ def test_the_log_says_whether_dice_decide(hero, ability, attack):
     assert use(g, ability, foe.id if attack else None).ok
     e = g.logged("ability")[0]
     assert e.data["rolls"] is attack and e.audience == "all" and bool(g.logged("check")) is attack
+
+
+def test_the_bot_of_the_checks_knows_every_kind_of_healing():
+    g = party("znahar")
+    assert g._heals(PRAYER) and g._heals(WIND) and g._heals(SONG)                 # said by an effect, said outright
+    assert not g._heals(LIFT) and not g._heals("ability.healer.blessing") and not g._heals("ability.guardian.shield_bash")

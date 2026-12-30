@@ -399,9 +399,13 @@ class Driver:
         return False
 
     def _heals(self, ability: str) -> bool:
-        from app.game.catalog import AbilityDef, OpHeal
-        d = self.ctx.catalog.defs.get(ability)
-        return isinstance(d, AbilityDef) and any(isinstance(op, OpHeal) for op in d.ops)
+        """Healing said outright, or by an effect that heals (the healer's prayer is ``apply_effect`` of ``effect.heal.std``)."""
+        from app.game.catalog import AbilityDef, EffectDef, OpApplyEffect, OpHeal
+        defs = self.ctx.catalog.defs
+        d = defs.get(ability)
+        return isinstance(d, AbilityDef) and any(
+            isinstance(op, OpHeal) or isinstance(op, OpApplyEffect) and isinstance(e := defs.get(op.effect), EffectDef) and e.effect.heal > 0
+            for op in d.ops)
 
     def fight(self, max_steps: int = 400) -> None:
         for _ in range(max_steps):
