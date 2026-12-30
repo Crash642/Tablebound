@@ -283,6 +283,38 @@ def main() -> int:
             threading.Timer(0.05, main_win.destroy).start()
             return True
 
+    # pywebview forwards window.open to webbrowser. Keep the two local display
+    # routes inside the same WebView2 profile and close them with the game.
+    # Do not pass the desktop API into a child window.
+    import re
+    import webbrowser
+    from urllib.parse import urlsplit
+
+    class DisplayBrowser:
+        def open(self, url: str, new: int = 0, autoraise: bool = True) -> bool:
+            address = urlsplit(url)
+            if (address.scheme, address.netloc) != ("http", f"127.0.0.1:{backend.port}"):
+                return False
+            if address.query or address.fragment or not re.fullmatch(r"/(?:display|table/[A-Za-z0-9_.-]+)", address.path):
+                return False
+            is_game = address.path.startswith("/table/")
+
+            def show() -> None:
+                panels = webview.screens
+                wide = bool(is_game and len(panels) > 1)
+                child = webview.create_window(
+                    "Tablebound — общий стол" if is_game else "Tablebound — настройка стола",
+                    backend.url + address.path, screen=panels[-1] if panels else None,
+                    width=1040, height=730, fullscreen=wide, background_color="#101613",
+                )
+                projectors.append(child)
+                log.info("opened local table in the desktop profile, fullscreen=%s", wide)
+
+            threading.Timer(.08, show).start()
+            return True
+
+    webbrowser.register("tablebound-display", None, DisplayBrowser(), preferred=True)
+
     api = Api()
     main_win = webview.create_window("Tablebound", f"{backend.url}/", js_api=api, width=1400, height=900,
                                      min_size=(1000, 650), background_color="#111111")
