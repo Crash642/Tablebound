@@ -25,7 +25,7 @@ export interface Moment {
 }
 /** Ids the painter has drawn itself: the board does not draw them too. */
 export interface Drawn { figures: string[]; things: string[]; /** those of the figures that stand beside their cell */ spots?: Spot[]; /** tokens that let through what happens behind them now */ thin?: Thin[] }
-export interface Thin { x: number; y: number; a: number }
+export interface Thin { x: number; y: number; a: number; /** a round place of the cell (its middle and radius, in cells) where nothing is left of the token */ see?: readonly [number, number, number] }
 /** The part of a hand-over a map draws from; without one everything here says no. */
 export type { Slots } from '../slots';
 /** The reader may go on while a gate stands open: then it falls shut from there, it does not jump. No gesture shuts it faster

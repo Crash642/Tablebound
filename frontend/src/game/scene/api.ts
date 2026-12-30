@@ -125,8 +125,9 @@ export interface SceneLayer {
    * Read with every frame */
   readonly near?: { x: number; y: number; k: number } | null;
   /** B5.1: cells whose token lets through what is happening right behind it (`a`: what is left of the token). The token keeps
-   * its cell, its mark and its place under a finger. Read with every frame */
-  readonly thin?: readonly { x: number; y: number; a: number }[];
+   * its cell, its mark and its place under a finger. `see` (B5.4): a round place of the cell, its middle and radius in cells,
+   * where nothing of the token is laid at all. Read with every frame */
+  readonly thin?: readonly { x: number; y: number; a: number; see?: readonly [number, number, number] }[];
   resize(s: Surface): void;
   /** the look; the first one comes before any frame. Starts nothing. A look that came with an action is told together with
    * it: until then (the layers load, the dice fly, the delay runs) the layer keeps the one from before */

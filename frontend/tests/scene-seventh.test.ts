@@ -1,7 +1,7 @@
 /** B5.1: the seventh blow comes out of the cauldron of the map by one camera; whoever stands before a mark lets it be seen. */
 import { describe, expect, it } from 'vitest';
 import { HILL } from '../src/game/scene/witches/engine/own';
-import { beforeMark, MARK_R, MARKS } from '../src/game/scene/witches/paint/field';
+import { beforeMark, MARK_R, MARKS, openMarks } from '../src/game/scene/witches/paint/field';
 
 // the cauldron of the map (D10.2: middle, rim) and the painted one of the close picture (measured in the painting)
 const MAP = { x: 840, y: 504, rim: 195 }, BIG = { x: 780, y: 568, rim: 420 }, POT = [MAP.x, MAP.y, MAP.rim];
@@ -54,6 +54,16 @@ describe('a hero before a mark', () => {
     expect(beforeMark(6, .46, [[6, 3]])).toEqual([{ x: 6, y: 3, a: .26 }]);
     expect(beforeMark(6, 0, [[6, 3]])).toEqual([]);
     expect(beforeMark(6, 1.31, [[6, 3]])).toEqual([]);
+  });
+  it('leaves the mark itself open for as long as the marks are counted, told or not', () => {
+    const [q] = openMarks([[6, 3]]);
+    expect(q).toMatchObject({ x: 6, y: 3, a: 1 });
+    // the middle of the round place is the middle of the sixth mark
+    expect(Math.hypot((6 + q.see![0]) * 112 - (840 + MARK_R * Math.cos(MARKS[5] * Math.PI / 180)), (3 + q.see![1]) * 112 - (504 + MARK_R * Math.sin(MARKS[5] * Math.PI / 180)))).toBeLessThan(.01);
+    expect(openMarks([[6, 3]], beforeMark(6, .46, [[6, 3]]))[0].a).toBe(.26);
+    // whoever stands on the next cell and reaches over it gives way too; a cell without a mark stays whole
+    expect(openMarks([[5, 3]])).toHaveLength(1);
+    expect(openMarks([[2, 5]])).toEqual([]);
   });
   it('is asked only where he covers the mark that is struck', () => {
     expect(beforeMark(6, .46, [[8, 5], [6, 5], [7, 5]])).toEqual([]);

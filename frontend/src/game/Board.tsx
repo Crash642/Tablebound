@@ -670,12 +670,23 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
     g.globalAlpha = bare;
     g.drawImage(things, 0, 0);
     g.restore();
-    for (const { x, y, a } of thin) {
+    for (const { x, y, a, see } of thin) {
       const l = Math.max(0, s.map.x + x * cw), t = Math.max(0, s.map.y + y * cw), w = Math.min(cw, c.width - l), h = Math.min(cw, c.height - t);
+      if (w <= 0 || h <= 0) continue;
+      g.save();
       g.globalAlpha = bare * a;
-      if (w > 0 && h > 0) g.drawImage(things, l, t, w, h, l, t, w, h);
+      if (see) {                              // what he stands before stays open: the cell without a round place of it
+        g.beginPath();
+        g.rect(l, t, w, h);
+        g.clip();
+        g.beginPath();
+        g.rect(l - cw, t - cw, w + 2 * cw, h + 2 * cw);
+        g.arc(s.map.x + (x + see[0]) * cw, s.map.y + (y + see[1]) * cw, see[2] * cw, 0, Math.PI * 2);
+        g.clip('evenodd');
+      }
+      g.drawImage(things, l, t, w, h, l, t, w, h);
+      g.restore();
     }
-    g.globalAlpha = 1;
     scene.lay('air', g, s.map);
     g.drawImage(over, 0, 0);
     scene.lay('over', g, s.map);            // a story over the whole field; the page keeps its own things above it

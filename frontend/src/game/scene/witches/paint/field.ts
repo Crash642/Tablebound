@@ -40,6 +40,18 @@ export function beforeMark(n: number, age: number, cells: readonly (readonly [nu
   const a = deg * Math.PI / 180, mx = 840 + MARK_R * Math.cos(a), my = 504 + MARK_R * Math.sin(a);
   return cells.filter(([x, y]) => Math.hypot((x + .5) * 112 - mx, (y + .5) * 112 - my) < 66).map(([x, y]) => ({ x, y, a: 1 - (1 - THIN) * u }));
 }
+/** The mark itself stays open for as long as the marks are counted: no token lies over one, whoever stands on its cell or beside it. */
+const SEE = .165;
+export function openMarks(cells: readonly (readonly [number, number])[], thin: readonly Thin[] = []): Thin[] {
+  const out = [...thin];
+  for (const [x, y] of cells) for (const deg of MARKS) {
+    const a = deg * Math.PI / 180, mx = 7.5 + MARK_R / 112 * Math.cos(a) - x, my = 4.5 + MARK_R / 112 * Math.sin(a) - y;
+    if (Math.hypot(mx - Math.min(1, Math.max(0, mx)), my - Math.min(1, Math.max(0, my))) >= SEE) continue;
+    const i = out.findIndex((q) => q.x === x && q.y === y), at: Thin = { x, y, a: out[i]?.a ?? 1, see: [mx, my, SEE] };
+    if (i < 0) out.push(at); else out[i] = at;
+  }
+  return out;
+}
 /** A real figure of a player lets nothing through: the heat of the blow runs along the rim to both sides of its cell. */
 function heat(g: CanvasRenderingContext2D, n: number, age: number): void {
   const k = age < TOUCH ? 0 : Math.exp(-(age - TOUCH) * 1.7) * (1 - smooth((age - .95) / .35));
@@ -202,8 +214,9 @@ export function fieldPainter(scene: 'hill' | 'mill', raster: HTMLCanvasElement, 
       drawnAt = now;
     }
     // one of the first six with a hero before its mark (over the seventh lies the picture)
-    const blow = m.going.find((g) => g.fx === 'hill.strike' && typeof g.params.n === 'number'), thin = blow ? beforeMark(blow.params.n as number, ageOf(blow, now), cells) : [];
-    if (blow && thin.length) heat(raster.getContext('2d')!, blow.params.n as number, ageOf(blow, now));
+    const blow = m.going.find((g) => g.fx === 'hill.strike' && typeof g.params.n === 'number'), faint = blow ? beforeMark(blow.params.n as number, ageOf(blow, now), cells) : [];
+    const thin = q.whole && (blow || pose.art.phase === 'ritual') ? openMarks(cells, faint) : faint;
+    if (blow && faint.length) heat(raster.getContext('2d')!, blow.params.n as number, ageOf(blow, now));
     return { figures: [...look.full(look.ids()), ...foes], things: [], ...(thin.length ? { thin } : {}), ...(q.whole ? { spots: spotsOf(look, flown ? ['mom', 'yav'] : []) } : {}) };
   }
 

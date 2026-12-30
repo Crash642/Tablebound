@@ -55,6 +55,42 @@ const dawnAsk = (part: Part, t: number, o: Record<string, unknown>) =>
   ({ e: { card: part.id, v: 0, d: part.to, id: part.id, lineNo: part.line ?? 0 }, t: Math.min(t, part.show.holds?.[part.line ?? 0] ?? part.to), o: { ...o, go: true } });
 const openDawn = ({ look, coming }: Moment): Part | null => look.s.lines?.filter((l) => !coming?.(l.play)).flatMap((l) => l.cues.map(partOf)).find((p) => p?.line !== undefined) ?? null;
 
+/** B5.4: the raven who has seen the heroes. He flies up to them, sits there, and is back on his post when the show is over:
+ *  the post is where the game keeps him, and he may not get there without a flight. */
+const CROW = 'SL12/5', UP = 5.1 * .12, SAT = 5.1 * .47, BACK = 4;
+export const perch = (t: number): number => (t <= BACK ? t : SAT - (SAT - UP) * Math.min(1, (t - BACK) / (5.1 - BACK)));
+
+/** In the mist nobody sees him. What the line says is answered where the heroes stand: a shadow of two wings goes over their light.
+ *  It is the same on both sides and does not move aside, so that it tells neither where he was nor where he is. */
+export const SHADE = 1.5;
+export const wings = (t: number, still = false): { a: number; k: number } | null => {
+  if (t < .45 || t > .45 + SHADE) return null;
+  const u = (t - .45) / SHADE;
+  return { a: still ? .5 : .62 * Math.min(1, u / .16, (1 - u) / .3), k: still ? 1 : .74 + .26 * Math.cos(u * Math.PI * 4) };
+};
+/** The hero nearest to the middle of the party: always a cell that is seen. */
+export function amid(cells: SceneState['stand']): readonly [number, number] | null {
+  if (!cells?.length) return null;
+  const x = cells.reduce((n, c) => n + c[0], 0) / cells.length, y = cells.reduce((n, c) => n + c[1], 0) / cells.length;
+  return [...cells].sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y) || a[0] - b[0] || a[1] - b[1])[0];
+}
+function shade(g: CanvasRenderingContext2D, [cx, cy]: readonly [number, number], { a, k }: { a: number; k: number }): void {
+  g.save();
+  g.translate((cx + .5) * 56, (cy + .5) * 56);
+  g.fillStyle = '#03060d';
+  for (const soft of [1.12, 1.06, 1]) {                // the edge of a shadow is soft
+    g.globalAlpha = a * (soft === 1 ? .62 : .3);
+    for (const side of [-1, 1]) {
+      g.save(); g.scale(side * k * soft, soft);
+      g.beginPath(); g.moveTo(0, -30);
+      g.bezierCurveTo(40, -74, 104, -92, 176, -58);
+      for (const [x, y] of [[150, -40], [168, -14], [134, -12], [146, 18], [108, 8], [112, 42], [72, 20], [46, 40]]) g.lineTo(x, y);
+      g.quadraticCurveTo(22, 26, 0, 46); g.closePath(); g.fill(); g.restore();
+    }
+  }
+  g.restore();
+}
+
 /** What the engine is asked for: used by the map and by the pictures over it alike. */
 export function roomAsk(room: Room, m: Moment): { e: Parameters<ReturnType<typeof rooms9>>[0]; t: number; o: Record<string, unknown> } {
   const { look, now, T } = m, f = facts(room, look);
@@ -69,7 +105,7 @@ export function roomAsk(room: Room, m: Moment): { e: Parameters<ReturnType<typeo
   const part = g.part!, [id, from0, to0] = part.show.ground ?? [part.id, 0, 0], [card, v] = id.split('/');
   const t0 = part.show.ground ? Math.min(to0, from0 + ageOf(g, now)) : partTime(g, now);
   // he runs in, stands, and only then holds the sabre out: the accepted card in the time of its two lines
-  const t = id === 'CO01/0' ? part.show.d * (t0 < STAND ? .69 * t0 / STAND : .69 + .31 * (t0 - STAND) / (part.show.d - STAND)) : t0;
+  const t = id === 'CO01/0' ? part.show.d * (t0 < STAND ? .69 * t0 / STAND : .69 + .31 * (t0 - STAND) / (part.show.d - STAND)) : id === CROW ? perch(t0) : t0;
   o.go = true;
   if (part.order) o.order = part.order;
   if (room === 'dawn') return dawnAsk(part, t, o);
@@ -127,6 +163,10 @@ export function roomsPainter(room: Room, raster: HTMLCanvasElement, bank: Bank, 
         if (at < 0 || slots.lay(g, 'court.fedor', { ...stance(at), now: m.now })) return { figures: m.look.full(m.look.ids()), things: [] };
       }
       gate.seen(paint(e, t, { ...base, ...o }).state?.op, m.now);
+      if (e.id === CROW && !(o.who as (name: string) => boolean)('crow')) {
+        const x = m.going.find((q) => q.part?.id === CROW), at = amid(m.look.s.stand), w = x && at && wings(partTime(x, m.now), still);
+        if (w) shade(g, at!, w);
+      }
       return { figures: m.look.full(m.look.ids()), things: [] };
     },
     change(was, is, now): Gesture[] {
