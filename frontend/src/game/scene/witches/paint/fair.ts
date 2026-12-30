@@ -21,7 +21,7 @@ export function fairPainter(raster: HTMLCanvasElement, bank: Bank, still: boolea
       // the sun goes down over the whole field and everybody on it: nothing of the ordinary picture lies under it
       const melt = id === 'sunset' ? Math.max(0, (t - DUSK) / (g!.part!.show.d - DUSK)) : 1;
       const cast = { visibleIds: [...look.ids()], heroCells: cells };
-      if (!melt && slots.lay(g2, 'fair.sunset', { age: t * 1000, now, ...cast })) return { figures: look.full(look.ids()), things: [] };
+      if (!melt && slots.lay(g2, 'fair.sunset', { age: t * 1000, now, whole: true, ...cast })) return { figures: look.full(look.ids()), things: [] };
       const drawn = paint({ id: rest, d: g && !melt ? DUSK : g ? g.part!.show.d : 4, night: evening && rest !== 'sunset', post, dog: look.has('ser2'), down: look.on('down') }, t, { ...base, T, who, swing: still ? 0 : gate.least(now),
         taken: (x: number, y: number) => cells.some(([i, j]) => Math.abs((i + .5) * CELL - x) < CELL * .8 && Math.abs((j + .5) * CELL - y) < CELL * .8) });
       gate.seen(drawn.swing, now);

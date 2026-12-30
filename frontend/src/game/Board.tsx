@@ -653,8 +653,11 @@ export function Board({ view, legal, selected, highlight, highlights, publicMode
       scene.lay('over', g, s.map);
       if (scene.full()) { onDrawnRef.current?.(c); return; }
     }
+    // B5.3: a layer that paints the map itself leaves nothing to be seen of the sheet under it: only what lies round the map is laid
+    const l = Math.ceil(s.map.x) + 1, t = Math.ceil(s.map.y) + 1, r = Math.floor(s.map.x + s.map.w) - 1, b = Math.floor(s.map.y + s.map.h) - 1;
+    const round = same && scene.covers().map && r > l && b > t ? [[0, 0, c.width, t], [0, b, c.width, c.height - b], [0, t, l, b - t], [r, t, c.width - r, b - t]] : [[0, 0, c.width, c.height]];
     under.current = s;
-    g.drawImage(map, 0, 0);
+    for (const [x, y, w, h] of round) if (w > 0 && h > 0) g.drawImage(map, x, y, w, h, x, y, w, h);
     scene.lay('ground', g, s.map);
     const thin = scene.thin(), bare = scene.bare(), cw = s.map.w / s.cols;
     g.save();
