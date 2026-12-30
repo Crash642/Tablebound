@@ -1,33 +1,26 @@
 /**
- * B4 is off until this browser is told otherwise: `?b4=1` in an address turns it on for every window of the same address
- * (the game, the table, the Game Master), `?b4=0` turns it off. An ordinary start never sees it.
- * B5 (the pictures of «The Seventh Spoon») is the same with `?b5=1`, which turns on B4 under it too; `?b5=0` leaves B4.
+ * The living scenes. Where the server has files of a stage for the campaign (`scene.stage` in its view) they are on by themselves
+ * (B5.4: an ordinary start and the desktop build); where it has none the board is what it always was. A word in an address changes that
+ * for every window of the same browser (the game, the table, the Game Master): `?b5=0` leaves only the layers of B4, `?b4=0` takes
+ * everything off, `?b5=1` and `?b4=1` put them back, and the layers of B4 on a map without a stage too.
  */
 import { useSyncExternalStore } from 'react';
 
 const KEY = 'tb.b4.scene', STORY = 'tb.b5.story', EVENT = 'tb-b4';
 
-export function sceneOn(): boolean {
-  try { return localStorage.getItem(KEY) === '1'; } catch { return false; }
-}
+/** What this browser was told: '1', '0' or nothing. */
+const word = (key: string): string | null => { try { return localStorage.getItem(key); } catch { return null; } };
+export const sceneOn = (staged = false): boolean => (word(KEY) ?? (staged ? '1' : '0')) === '1';
 
 export function setSceneOn(on: boolean): void {
-  try {
-    if (on) localStorage.setItem(KEY, '1');
-    else localStorage.removeItem(KEY);
-  } catch { return; }
+  try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { return; }
   window.dispatchEvent(new Event(EVENT));
 }
 
-export function storyOn(): boolean {
-  try { return localStorage.getItem(KEY) === '1' && localStorage.getItem(STORY) === '1'; } catch { return false; }
-}
+export const storyOn = (staged = false): boolean => sceneOn(staged) && (word(STORY) ?? (staged ? '1' : '0')) === '1';
 
 export function setStoryOn(on: boolean): void {
-  try {
-    if (on) localStorage.setItem(STORY, '1');
-    else localStorage.removeItem(STORY);
-  } catch { return; }
+  try { localStorage.setItem(STORY, on ? '1' : '0'); } catch { return; }
   if (on) setSceneOn(true);
   else window.dispatchEvent(new Event(EVENT));
 }
@@ -48,8 +41,9 @@ function subscribe(fn: () => void): () => void {
     window.removeEventListener('storage', other);
   };
 }
-export const useSceneOn = (): boolean => useSyncExternalStore(subscribe, sceneOn, () => false);
-export const useStoryOn = (): boolean => useSyncExternalStore(subscribe, storyOn, () => false);
+/** `staged`: the server has a stage for the map that is shown */
+export const useSceneOn = (staged = false): boolean => useSyncExternalStore(subscribe, () => sceneOn(staged), () => false);
+export const useStoryOn = (staged = false): boolean => useSyncExternalStore(subscribe, () => storyOn(staged), () => false);
 
 if (typeof window !== 'undefined' && /[?&]b[45]=/.test(window.location?.search ?? '')) {
   for (const [name, set] of [['b4', setSceneOn], ['b5', setStoryOn]] as const) {

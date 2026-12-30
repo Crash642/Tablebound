@@ -17,7 +17,7 @@ export function p95(gaps: number[]): number {
 const clock = (at: number) => { const d = new Date(at); return `${d.toLocaleTimeString()}.${String(d.getMilliseconds()).padStart(3, '0')}`; };
 
 export default function PanelPage() {
-  const t = useT(), on = useSceneOn(), line = useRef<BroadcastChannel | null>(null);
+  const t = useT(), on = useSceneOn(true), line = useRef<BroadcastChannel | null>(null);
   const [screens, setScreens] = useState<Record<string, Screen>>({});
   const [set, setSet] = useState<Asked>({ marks: '', fail: false, cover: false });
   useEffect(() => {

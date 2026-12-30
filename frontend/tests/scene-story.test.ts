@@ -1,9 +1,9 @@
 /** B5: the holder of the pictures on the maps of «The Seventh Spoon»: a line and its picture leave together, a large picture
  * lies over the board, a map never shows another look while its own pictures are on their way. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { SceneFactory, SceneLayer, SceneState } from '../src/game/scene/api';
 import { openPlays, sceneState } from '../src/game/scene/cues';
-import { asked } from '../src/game/scene/flag';
+import { asked, sceneOn, setSceneOn, setStoryOn, storyOn } from '../src/game/scene/flag';
 import { FrameLoop, SceneHost } from '../src/game/scene/host';
 import type { Peers } from '../src/game/scene/peers';
 import type { GameView, StageCue } from '../src/game/types';
@@ -204,6 +204,19 @@ describe('a map with pictures of its own', () => {
 });
 
 describe('the switch in the address', () => {
+  it('is on by itself where the server has a stage, and the word of the address goes first', () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
+    vi.stubGlobal('window', { dispatchEvent: () => true });
+    expect([sceneOn(), storyOn(), sceneOn(true), storyOn(true)]).toEqual([false, false, true, true]);
+    setStoryOn(false);
+    expect([sceneOn(true), storyOn(true)]).toEqual([true, false]);
+    setSceneOn(false);
+    expect([sceneOn(true), storyOn(true)]).toEqual([false, false]);
+    setStoryOn(true);
+    expect([sceneOn(), storyOn()]).toEqual([true, true]);
+    vi.unstubAllGlobals();
+  });
   it('is read by its name and leaves the rest of the address alone', () => {
     const at = 'http://127.0.0.1:1/game?playthrough=7&b4=1&b5=0#x';
     expect(asked(at, 'b5')).toEqual({ on: false, rest: '/game?playthrough=7&b4=1#x' });

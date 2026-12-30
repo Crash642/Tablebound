@@ -1,7 +1,8 @@
 """B5.4: the finished sound of a campaign: a version of its own in a folder beside the game (``tools/scene/witches_audio.py``).
 
 ``<folder>/active.json`` names the version that is on, ``<folder>/packs/<version>/pack.json`` everything it holds,
-``files/<sha256>.wav`` the sounds themselves. The game only reads it, and only when the folder is named (``TABLETOP_AUDIO_DIR``).
+``files/<sha256>.wav`` the sounds themselves. The game only reads it: the folder that is named (``TABLETOP_AUDIO_DIR``),
+or the one the desktop build brings (``config.shipped``).
 
 - A line sounds when this very version has a recording of it: the edition, the name of the line, its whole text, the role, the
   language and the access agree and the file is whole. Otherwise it stays text: no other set is ever asked (``stage.voice_of``).
@@ -24,6 +25,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from app import config
 from app.game import voices
 
 log = logging.getLogger("tablebound.sound")
@@ -176,7 +178,7 @@ def read(root: Path, name: str) -> SoundPack | None:
 
 def root_now() -> Path | None:
     e = os.environ.get(ENV)
-    return Path(e) if e else None
+    return Path(e) if e else config.shipped("sound")
 
 
 def active(campaign: str) -> SoundPack | None:

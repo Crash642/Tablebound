@@ -32,12 +32,13 @@ from typing import Any, Iterable, Iterator, Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from app import config
 from app.game import soundpack, voices
 
 log = logging.getLogger("tablebound.stage")
 
 STAGE_SCHEMA, LOOKS_SCHEMA, SOUNDS_SCHEMA = "tablebound.stage/1", "tablebound.looks/1", "tablebound.sounds/1"
-ENV_DIR = "TABLETOP_STAGE_DIR"        # tests and demos only: a file of <dir>/<campaign>/ takes the place of the shipped one
+ENV_DIR = "TABLETOP_STAGE_DIR"        # a file of <dir>/<campaign>/ takes the place of the campaign's own; not named: config.shipped("stage")
 ASSET = r"^[a-z0-9_.\-]{1,120}$"
 NAME = r"^[a-z0-9_.\-]{1,64}$"
 AMBIENCE = frozenset({"mist", "smoke", "embers", "dust", "wind", "rain", "snow"})
@@ -380,7 +381,7 @@ def pack(campaign: str) -> Pack | None:
     home = next((d / campaign for d in (b.CAMPAIGNS_DIR, *b.EXTRA_DIRS) if (d / campaign / "campaign.json").is_file()), None)
     if home is None:
         return None
-    env = os.environ.get(ENV_DIR)
+    env = os.environ.get(ENV_DIR) or config.shipped("stage")
     folder = Path(env) / campaign if env and (Path(env) / campaign).is_dir() else home
     trial = os.environ.get(voices.ENV_PREVIEW) or None
     mark = (str(folder), *(_stamp(_at(folder, home, n)) for n in ("stage.json", "looks.json", "roles.json", "sounds.json")),

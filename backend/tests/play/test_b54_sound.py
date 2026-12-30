@@ -14,6 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from app import config
 from app.game import builtin_campaigns, soundpack, stage
 from app.game.engine import Tx
 from app.game.effects import apply_ops
@@ -137,6 +138,23 @@ def test_a_set_of_another_edition_or_an_unreadable_one_leaves_the_text_and_no_ol
     v = view(spoon.pc, pid)
     assert v["sound"] == {"pack": "other", "silent": True} and v["pause"]["audio"] is None and v["pause"]["text"]
     assert stage.coverage(sets.cv, {x.audio})["voiced"] == 0
+
+
+def test_the_desktop_build_finds_the_scenes_and_the_sound_it_brings(sets, spoon, monkeypatch, tmp_path):
+    """Nobody names a folder there: what lies beside the program is taken, and a named one still goes first."""
+    sets.make("whole", {OPEN: 1}), sets.on("whole")
+    home = tmp_path / "program"
+    shutil.copytree(sets.root, home / "sound")
+    (home / "stage" / CID).mkdir(parents=True)
+    (home / "stage" / CID / "sounds.json").write_text(json.dumps({"schema": stage.SOUNDS_SCHEMA, "campaign": CID, "fights": {"sp.enemy.wolves": "pack"}}), encoding="utf-8")
+    monkeypatch.delenv(stage.ENV_DIR, raising=False), monkeypatch.delenv(soundpack.ENV)
+    monkeypatch.setattr(config, "REPO_ROOT", home)
+    stage._packs.clear()
+    assert soundpack.active(CID) is None and not stage.pack(CID).fights                   # the sources: nobody has named anything
+    monkeypatch.setattr(config, "FROZEN", True)
+    assert soundpack.active(CID).id == "whole" and soundpack.root_now() == home / "sound" and stage.pack(CID).fights
+    monkeypatch.setenv(soundpack.ENV, str(sets.root))
+    assert soundpack.root_now() == sets.root
 
 
 def test_a_game_keeps_its_set_until_it_is_taken_back(sets, spoon):

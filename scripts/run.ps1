@@ -12,6 +12,12 @@ if ($busy) {
     Start-Process "http://127.0.0.1:$Port/"
     exit 0
 }
+# The living scenes of the campaigns are in the sources; the sound is not (hundreds of megabytes): it is put into data\sound once by
+# tools\scene\witches_audio.py install <the delivery> --root data\sound
+$stage = Join-Path $root 'tools\scene\stage'
+if (-not $env:TABLETOP_STAGE_DIR -and (Test-Path $stage)) { $env:TABLETOP_STAGE_DIR = $stage }
+$data = if ($env:TABLETOP_DATA_DIR) { $env:TABLETOP_DATA_DIR } else { Join-Path $root 'data' }
+if (-not $env:TABLETOP_AUDIO_DIR -and (Test-Path (Join-Path $data 'sound\active.json'))) { $env:TABLETOP_AUDIO_DIR = Join-Path $data 'sound' }
 $url = "http://127.0.0.1:$Port/"
 Write-Host "Tablebound: $url  (закройте это окно, чтобы остановить)"
 if ($Open) {

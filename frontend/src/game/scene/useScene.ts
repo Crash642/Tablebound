@@ -1,5 +1,5 @@
-/** B4: the moving pictures of one screen, or null while B4 is off (then the board is what it always was). */
-import { useEffect, useState } from 'react';
+/** The moving pictures of one screen, or null where there are none (then the board is what it always was). */
+import { useEffect, useRef, useState } from 'react';
 import { reducedMotion } from '../Atmosphere';
 import type { GameView } from '../types';
 import { useSceneOn, useStoryOn } from './flag';
@@ -11,7 +11,10 @@ import { onHold } from '../hold';
 import { hearScene } from '../sound/bus';
 
 export function useScene(view: GameView | null | undefined, o: { audience: Audience; heroes?: boolean; hold?: boolean; epoch?: number; where: string; off?: boolean }): SceneHost | null {
-  const on = useSceneOn() && !o.off, story = useStoryOn(), { audience, heroes = true, hold = false, epoch = 0, where } = o;
+  // a view between two places has no scene: the pictures of the last one stay on
+  const seen = useRef(false);
+  if (view?.scene) seen.current = view.scene.stage !== undefined && o.audience !== 'player';      // a phone has a small map of its own: there they are asked for
+  const on = useSceneOn(seen.current) && !o.off, story = useStoryOn(seen.current), { audience, heroes = true, hold = false, epoch = 0, where } = o;
   const [host, setHost] = useState<SceneHost | null>(null);
   useEffect(() => {
     if (!on) return undefined;
