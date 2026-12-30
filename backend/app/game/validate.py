@@ -59,7 +59,9 @@ from app.game.catalog import (
     Catalog,
     ClassDef,
     Condition,
+    ConsumableDef,
     DialogueDef,
+    EffectDef,
     EnemyDef,
     EventDef,
     GearDef,
@@ -713,7 +715,21 @@ def idle_card(d: Any, catalog: Catalog) -> tuple[str, str] | None:
             if not d.behaviour.weights.get("ability" if a.attack is not None or a.target == "enemy" else "support"):
                 return "enemy_ability_never_used", (f"enemy '{d.name}' never uses '{a.name}': the behaviour gives that "
                                                     "kind of action no weight")
+    if isinstance(d, QuestDef) and d.objective.type == "use_item":
+        item = catalog.defs.get(d.objective.target or "")
+        # B5.4: such a thing is refused while there is nothing to heal or to lift (effects.idle), and the task waits
+        if isinstance(item, ConsumableDef) and item.ops and all(_only_mends(op, catalog) for op in item.ops):
+            return "quest_item_refused_when_whole", (f"quest '{d.name}' asks to use '{item.name}', which only heals or cleanses: "
+                                                     "the game refuses it while nobody needs it")
     return None
+
+
+def _only_mends(op: Any, catalog: Catalog) -> bool:
+    """An op that the engine may find useless at the moment, the same way as ``effects.idle`` reads it."""
+    if op.op == "heal":
+        return True
+    e = catalog.defs.get(op.effect) if op.op == "apply_effect" else None
+    return isinstance(e, EffectDef) and e.effect.mode == "instant" and not e.effect.damage and bool(e.effect.heal or e.effect.cleanses)
 
 
 def _spawn_fit_checks(s: Scene, m: MapDef, eff: list, catalog: Catalog, rs: rules_mod.Ruleset, max_heroes: int,
