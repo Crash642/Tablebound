@@ -1,75 +1,112 @@
 # Tablebound — user guide
 
-[Home](../README.md) · [Полное руководство на русском](USER_GUIDE.ru.md)
+[Home](../README.md) · [First game](players/first-game.md) · [Русское руководство](USER_GUIDE.ru.md)
 
-Tablebound is a turn-based game for friends around one table. The computer shows the shared board on a monitor or through a projector. Heroes are played from phones or at the computer itself. Nothing needs the internet, an account or a cloud service.
+**0.3.3** · [Phones](#hero-phones) · [Turns](#playing) · [Saving](#saving) · [GM](players/gm.md) · [Projector](players/table.md) · [Workshop](players/workshop.md) · [Help](#troubleshooting)
+
+> **There is no autosave.** Before you leave, choose **Esc → Save and finish** on the PC. Wait for the book to show your new save.
 
 ## Install and start
 
-- **Installer:** run `Tablebound-Setup-0.3.3.exe`. It installs per user into `%LOCALAPPDATA%\Programs\Tablebound` without admin rights. The installer is unsigned, so Windows SmartScreen may warn: choose «More info» → «Run anyway».
-- **From source:** install Python 3.12+ (tick «Add python.exe to PATH») and Node.js LTS, then double-click `start.bat`. The first start needs the internet to fetch dependencies; after that the app opens at `http://127.0.0.1:8000/`.
+[Run the GitHub source or open an existing Windows app](players/first-game.md#launch). The first run from source needs internet access. After setup, phones connect to the computer over your home network. You can also play on the PC alone without phones or a projector.
 
-Starting the app a second time on the same data shows a message instead of running a second copy.
+## Main menu
+
+- **Start a game** opens the mode picker. Try **Campaign → Without a GM** first. In 0.3.3, «Ведьмы. Седьмая ложка» starts at a village fair. «Царство теней» is a separate adventure. The AI option is disabled.
+- **Continue game** opens the save shown in the book. Check **Other saves** to find an earlier party. To return to an older story, open its save.
+- **Workshop** holds your maps, heroes and adventures. **Settings** covers the language, gameplay, network, sound and projection. Changing the interface language leaves the built-in story text, names and recordings in Russian.
+- **Exit** closes the app. When playing in a browser, follow the prompt to close the tab and the launch window. Save first.
 
 ## Start a party
 
-Select «Ведьмы. Седьмая ложка» to start the new story. **Continue** opens the adventure associated with the save, including the original «Ведьмы». To hear the Russian dialogue, choose voice in a game without a GM. You can always read the lines on screen.
+Without a game master, the game runs the enemies. You can control several heroes in turn on one PC. [Two phones](players/first-game.md#two-phones) let each player answer privately. In **With a GM**, [the GM](players/gm.md) takes the computer. **Free table** opens [sets you've prepared](players/workshop.md#free-table).
 
-1. Select **Start game**, then **Campaign** for a story or **Free table** for your own game.
-   - **No Game Master**: a ready-made adventure, alone or together. In the party options choose phones (the computer is the shared screen) or this computer, which needs no phone.
-   - **With a Game Master**: a GM at the computer runs enemies and events; players use their phones.
-   - **Free table**: maps and surroundings for your own game, no story.
-2. Pick an adventure.
-3. **Step 1, party options:** number of heroes, dice (digital or physical, fixed for the whole party), death (permanent or with revival), figures (virtual or physical), and whether to open the shared table on a second screen.
-4. **Step 2, heroes and readiness:** take a seat and choose a ready-made hero (recommended ones are marked) or create your own. When every seat is ready, press **Start game**.
+Choose a number of heroes within the adventure's limits. Set the controls, dice, death rules, voiceover, screen and figures. Dice mode is fixed for the session. Each hero takes one seat. The GM doesn't need a seat.
+
+On the participants screen, read the class descriptions. A ready-made hero already has stats. If **Your own hero** is available, enter a name, choose a class and distribute the points within the limits shown. Clear any warnings before selecting **Ready**. Give each hero a distinct name.
 
 ### Hero phones
 
-Turn on local network access in the party setup. On the phone, scan the QR code, or open the shown address and type the **6-digit PIN**. The PIN works for 5 minutes; if it has run out, press «QR для телефона героя» («QR for a hero phone») again. The phone takes a seat, picks a hero and presses «Ready». If it cannot connect, open **«Не подключается?»** («Cannot connect?») under the invitation:
+[Connect one device at a time by QR or PIN](players/first-game.md#two-phones). Enable access on a trusted network. Use the address from the invitation on each phone. The launch address on the PC works only on the computer itself.
 
-- the phone must be on the same Wi‑Fi, not a guest network or mobile data;
-- pick the recommended address, not a VPN or virtual adapter;
-- **Allow in firewall** adds a private-network rule;
-- a Wi‑Fi marked «Public» in Windows can be switched to «Private».
+If the page won't load, check that both devices are on the same home network. A guest network can isolate devices. Check the help beside the invitation. Windows may request separate permission for local network access. Keep the firewall on, keep the invitation private and leave the game off the public internet.
 
-**A lost, broken or replaced phone.** Save and finish the party, press **Continue**, then **Connect the phones anew**. The old phones and codes stop working, and a new phone takes an existing hero with everything they carry. With a Game Master, the GM plays the heroes without a phone.
+After a disconnection, return to the same tab and check your hero's name. If you closed the tab, reopen the page from the same browser's history. For a replacement device, [reassign the existing heroes](players/first-game.md#take-a-break).
 
 ## Playing
 
-- **Turns.** Heroes act in the order fixed in the lobby, then the active enemies.
-  - A hero moves and takes any number of simple actions: doors, items, talk.
-  - A **check** (an attack, picking a lock, a risky answer) ends the turn whatever the result.
-- **Dice.** A check is two six-sided dice plus the hero's bonus; the sum must reach the difficulty. Two ones always fail, even when the bonus would be enough; two sixes in a successful attack add 2 damage. With digital dice the computer rolls and everybody sees it: the dice land on the shared map first, then health changes and the story is told. With physical dice the player enters the faces they rolled. Enemies and events always roll digitally.
-- **Revival.** In «Ведьмы. Седьмая ложка», with revival enabled, the party carries fallen allies with attempts left to the courtyard well. Stand beside the body at the well and choose the call. A failed check also spends the attempt. The last living hero falling ends the game.
-- **Saving.** There is no autosave. Open the session menu (**Esc**) and choose **Save and finish**; continue later from the main menu, also with different phones. Progress after the last save is lost when you quit without saving. **Back** in the browser, on a mouse or on a phone opens the session menu and loses nothing. Closing the program window in the middle of a party asks first.
+### Turns and conversations
 
-**Sound.** The quiet campfire and lake in the main menu follow «Ambience» in Settings → Sound; the click of the menu follows «Sound effects».
+Heroes act in order each round. Check your name and marker. Wait for **Your turn**, select a reachable cell on your own map and choose **Move here**. The path must fit your remaining steps. Even with no steps left, you may be able to use an adjacent object.
+
+Select a nearby character and choose **Interact**. Finish the conversation before ending your turn. Check the journal for a missed line or the quest list for your objective. An ordinary conversation, opening a door with a key or picking up an item may need no roll. You can take several simple actions in one turn.
+
+### Items and checks
+
+Open **Hero → Items**. Compare the changes to your stats before choosing **Equip**. If your class can use the item, check your gear afterwards. For a consumable, select **Use** and choose a valid target if prompted. Drinking a simple potion and attempting a risky action with an item can have different costs.
+
+A check decides whether an action succeeds. Look at the dice and bonus shown. For example, with two six-sided dice, 3 and 4 plus a bonus of 2 give 9. That meets a difficulty of 9. Under these rules, double ones always fail and double sixes on a successful attack add 2 damage. Other rulesets may differ.
+
+With digital dice, wait for the result. With physical dice, enter **each face** and confirm. The game rolls for enemies and events. While a check is open, you can't change equipment. Attacks and other checks that spend your action end the turn even on failure. Once a roll goes through, check the log and the next hero's name.
+
+### Combat and abilities
+
+1. Check whose turn it is. In combat, active enemies act after the heroes.
+2. Select an enemy on the map. Check the target's name and your weapon's range. If the enemy is too far away, move closer and select it again.
+3. Choose an attack or ability. For a support ability, check which hero will benefit. Look at weapon requirements, distance, remaining uses and cooldown. A countdown tells you when you can use an ability again.
+4. After the roll, check health and the log. A hit can change the target's condition. Temporary bonuses and penalties expire. Check the character card for the effect and how many turns it lasts. A stun can cost a turn.
+
+### Death and revival
+
+With permanent death, a player can watch the rest of the party. With revival enabled, a living ally must meet the story's conditions and use the available revival action. Attempts are limited. A failed attempt counts. Losing the last living hero ends the game. A lone hero has no ally to bring them back. A disconnection doesn't kill a hero.
+
+### Private information and waiting
+
+The shared display shows the board and public results. Players read personal goals, inventory and private replies on their own devices. Let each player decide what to share. If several heroes use the PC, remember who can see the hero panel.
+
+For a shared message, everyone who sees **Continue** should select it. If one hero is answering, the others listen. “Waiting for” tells you who needs to respond. If someone has dropped out, try reconnecting first. Use **Continue without waiting for the others** only where offered.
+
+### Travelling together
+
+Select the exit. If some heroes are too far away, bring them closer on their turns. Finish combat and active conversations. Check any conditions for leaving. When **Travel** becomes available, propose the move. If prompted, the others choose **Agree** or **Decline**. A refusal keeps the group in place. After travelling, check the scene name on each screen.
+
+### Saving
+
+Complete the current check or transition, then select **Esc → Save and finish**. Wait for the book and check the time of the save. Leaving without saving loses changes since your last save. [Resume a game or replace a phone](players/first-game.md#take-a-break).
 
 ## Projector
 
-Settings → Projector walks through four steps:
+[Open the map on a separate display](players/table.md#second-screen). Players should see the board without the GM controls. [Choose the window for sound](players/table.md#sound).
 
-1. Open the game screen on the projector and take its resolution.
-2. Measure the table rectangle in millimetres.
-3. Drag the four coloured corners onto the corners of the rectangle.
-4. Check it with a ruler: «100 mm» and five cells «127 mm» must match within ±5 mm at the centre and at every edge. Then tick «Checked with a ruler».
+### Calibration
 
-Settings → Game → «Correct the table window for the projector» warps the shared table with this profile. The board is fitted into the calibrated rectangle. Cells match physical miniatures only when the table and the map have the same proportions.
+[Field size, corners and ruler check](players/table.md#size-and-corners) · [Moving physical figures](players/table.md#miniatures).
+
+## Workshop
+
+[Make a map, a hero and your own adventure](players/workshop.md) · [Share an adventure](players/workshop.md#sharing).
+
+### Try the editor on a copy
+
+[Make a copy](players/workshop.md#try-a-copy), rename it and run the check. A test game leaves your regular saves alone.
 
 ## Data
 
-| Started as | Data folder |
+| How you started | Data folder |
 | --- | --- |
-| Installed app | `%LOCALAPPDATA%\Tablebound` |
-| From source | `data\` in the project folder |
+| Windows app | `%LOCALAPPDATA%\Tablebound` |
+| Source via `start.bat` | `data` inside the project folder |
 
-Campaigns, saves and settings are in `tablebound2.db`, with backups in `backups\`. Uninstalling keeps the data. To move to another PC, close the app and copy the whole data folder.
+This folder contains the `tablebound2.db` database, local assets and backups under `backups`. Before updating, fully close the game and copy the entire folder somewhere safe. Keep untested copies separate from your working data. Saves may be incompatible across versions. To share an adventure, export it from the Workshop.
+
+## Troubleshooting
+
+[Invitations, movement, waiting, sound and missing saves](players/first-game.md#help) · [Display problems](players/table.md#display-problems).
+
+If the game is already running, switch to its window. If your data came from a newer version, back it up and reopen it in that version. When asking for help, mention how you started, what you selected, what you saw and whether the game was saved. Hide names, links, codes and private answers.
 
 ## Check it on your hardware
 
-Automated tests cover the maths and the browser interface. They do not replace real devices. Before a serious game:
+Play a round before a long session. Try rotating each phone, putting it to sleep and reconnecting to the same hero. Measure the centre and edges of the projected board. Save, fully restart the game and return to the same party.
 
-- **Projector:** ±5 mm at the centre and edges.
-- **Each phone:** connects by QR and by PIN, plays a turn, and reconnects after Wi‑Fi is off for 10–20 s.
-- **iPhone Safari:** the same, plus rotation and returning from the background.
-- **Low-end PC:** the first scenes of «Ведьмы. Седьмая ложка» with the voice-over on, then save and continue; turns without noticeable delay.
+[First game](players/first-game.md) · [Home](../README.md)
