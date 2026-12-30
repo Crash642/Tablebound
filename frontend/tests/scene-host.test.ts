@@ -104,7 +104,7 @@ describe('the frames', () => {
       const first = log.frames.find((t) => t >= at)!, last = log.frames.filter((t) => t < at).at(-1)!;
       expect(first - at).toBeLessThanOrEqual(1000 / hz + .01);
       expect(at - last).toBeGreaterThanOrEqual(weak ? 28.8 : 14.9);
-      expect(first - last).toBeLessThanOrEqual((weak ? 45 : 26) + 2000 / hz);      // the rest before a blow is short: 56 ms at 180 Hz, 78 at most at 60
+      expect(first - last).toBeLessThanOrEqual((weak ? 34 : 24) + 2000 / hz);      // the rest before a blow is short: 45 ms at 180 Hz, 67 at most at 60
       expect(s.host.aims(at)).toBe(true);
       expect(s.host.aims(at + 40)).toBe(false);
       const after = log.frames.filter((t) => t > first && t < first + 300);

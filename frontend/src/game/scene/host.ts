@@ -345,7 +345,7 @@ export class SceneHost {
     if (!x.ready) return false;
     if (x.dirty) return true;
     if (this.o.still || !this.guard(x, 'moving', () => x.layer.moving())) return false;
-    return !x.layer.fps || this.now - x.last >= 1000 / x.layer.fps - SLACK_MS;
+    return this.at || !x.layer.fps || this.now - x.last >= 1000 / x.layer.fps - SLACK_MS;
   }
 
   private ask(x: Slot): void {
@@ -442,6 +442,8 @@ export class SceneHost {
   }
 
   private ticked = 0;
+  /** this frame is the one of a blow, or the last before it: every layer draws */
+  private at = false;
 
   private tick(wall: number): boolean {
     if (this.frozen !== null) return false;
@@ -464,6 +466,7 @@ export class SceneHost {
     const least = Math.max(0, ...this.slots.map((x) => (x.ready && !x.lost && x.layer.least) || 0));
     const blow = this.blow(now, least);
     this.ticked = now;
+    this.at = blow === 'now';
     const early = blow !== 'now' && (blow === 'soon' || !!this.lastPaint && least > 0 && (now - this.lastPaint < least - SLACK_MS || this.meets(now, least)));
     if (!early && (this.dirty || this.slots.some((x) => !x.lost && this.due(x)))) {
       this.dirty = false;
