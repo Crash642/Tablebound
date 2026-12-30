@@ -387,21 +387,27 @@ def _targets(tx: "Tx", target_kind: str, source: Character | None, primary: Char
 def idle(tx: "Tx", ops: list[Any], source: Character | None, primary: Character | None) -> str | None:
     """B5.3: why these ops would do nothing at all now; None: something of them would.
 
-    Healing alone needs somebody hurt: ``full_health`` (the one it is meant for is whole), ``nobody_hurt`` (nobody of the party
-    is). Anything else among the ops is a use of its own, and lasting effects are taken before they are needed."""
-    party = False
+    Healing needs somebody hurt: ``full_health`` (the one it is meant for is whole), ``nobody_hurt`` (nobody of the party is).
+    A cleansing needs something it can lift: ``nothing_to_lift``; ``no_need``: it does both, and neither is needed. Anything
+    else among the ops is a use of its own, and lasting effects are taken before they are needed."""
+    party = heals = lifts = False
     for op in ops:
+        canon: list[str] = []
         if isinstance(op, OpApplyEffect):
             e = _effect(tx.ctx, op.effect)
-            mends = e.mode == "instant" and e.heal > 0 and not e.damage and not e.cleanses
+            if e.mode != "instant" or e.damage:
+                return None
+            mends, canon = e.heal > 0, e.cleanses
+        elif isinstance(op, OpHeal):
+            mends = True
         else:
-            mends = isinstance(op, OpHeal)
-        if not mends:
             return None
-        if any(t.alive and t.hp < t.max_hp for t in _targets(tx, op.target, source, primary)):
+        if any(t.alive and (mends and t.hp < t.max_hp or any(c in t.debuffs for c in canon)) for t in _targets(tx, op.target, source, primary)):
             return None
-        party = party or op.target == "party"
-    return None if not ops else "nobody_hurt" if party else "full_health"
+        party, heals, lifts = party or op.target == "party", heals or mends, lifts or bool(canon)
+    if not heals and not lifts:
+        return None
+    return "no_need" if heals and lifts else "nothing_to_lift" if lifts else "nobody_hurt" if party else "full_health"
 
 
 def apply_ops(tx: "Tx", ops: list[Any], source: Character | None, primary: Character | None,

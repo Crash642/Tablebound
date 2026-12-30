@@ -226,10 +226,10 @@ export function targetFor(kind: string, enemy: string | null | undefined, ally: 
 }
 
 /** B5.3: a help that would change nothing now is not offered: the server names the reason, or whom the thing would help. */
-const IDLE = new Set(['full_health', 'nobody_hurt']);
+const IDLE = new Set(['full_health', 'nobody_hurt', 'nothing_to_lift', 'no_need']);
 export function idleItem(a: ItemAction, ally: string | null | undefined, self: string): string | null {
   if (!a.available) return a.reason && IDLE.has(a.reason) ? a.reason : null;
-  return a.helps && !a.helps.includes(targetFor(a.target ?? '', null, ally, self).target ?? self) ? 'full_health' : null;
+  return a.idle?.[targetFor(a.target ?? '', null, ally, self).target ?? self] ?? null;
 }
 
 /** How many of the visible enemies it reaches from here, before one of them is chosen. */
@@ -1105,6 +1105,8 @@ export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: stri
     case 'check_pending': return t('log.check_pending', { hero: n(d.hero), dice: String(d.dice) });
     case 'attack': return t('log.attack', { a: n(d.attacker), b: n(d.target) });
     case 'damage': return t('log.damage', { who: n(d.target ?? d.character), n: Number(d.amount ?? d.damage ?? 0) });
+    // B5.3: what a cleansing has really lifted is named; what ran out by itself is not news
+    case 'status_ended': return d.reason === 'expired' || !d.effect ? '' : t('log.status_lifted', { who: n(d.target), effect: nameOf(String(d.effect)).name });
     case 'heal': return !Number(d.amount ?? 0) ? '' : t('log.heal', { who: n(d.target ?? d.character), n: Number(d.amount ?? 0) });
     case 'death': return t('log.death', { who: n(d.character ?? d.target) });
     case 'item_taken': {

@@ -185,16 +185,17 @@ describe('a help that would change nothing', () => {
   it('the reason comes from the server: nobody is hurt, or the chosen one is whole', () => {
     expect(idleItem(pie({ available: false, reason: 'nobody_hurt' }), null, 'ann')).toBe('nobody_hurt');
     expect(idleItem(pie({ available: false, reason: 'not_your_turn' }), null, 'ann')).toBeNull();
-    expect(idleItem(pie({ helps: ['bob'] }), 'bob', 'ann')).toBeNull();
-    expect(idleItem(pie({ helps: ['bob'] }), null, 'ann')).toBe('full_health');         // nobody chosen: it is for oneself
+    expect(idleItem(pie({ idle: { ann: 'full_health' } }), 'bob', 'ann')).toBeNull();
+    expect(idleItem(pie({ idle: { ann: 'full_health' } }), null, 'ann')).toBe('full_health');         // nobody chosen: it is for oneself
+    expect(idleItem(pie({ idle: { bob: 'nothing_to_lift' } }), 'bob', 'ann')).toBe('nothing_to_lift');
     expect(idleItem(pie({}), null, 'ann')).toBeNull();                                    // an older server says nothing
   });
 
   it('the button is closed and the words are read without a pointer', () => {
-    const shut = bag(pie({ helps: ['bob'] }));
+    const shut = bag(pie({ idle: { ann: 'full_health' } }));
     expect(use(shut)).toContain('disabled');
     expect(shut).toContain('Здоровье полное');
-    const open = bag(pie({ helps: ['bob'] }), 'bob');
+    const open = bag(pie({ idle: { ann: 'full_health' } }), 'bob');
     expect(use(open)).not.toContain('disabled');
     expect(open).not.toContain('item-idle');
   });

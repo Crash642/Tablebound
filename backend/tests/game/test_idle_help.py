@@ -94,13 +94,13 @@ def test_a_thing_that_only_heals_is_kept_by_the_whole():
         return next(a for a in carried["actions"] if a["type"] == "use")
 
     o = offered()
-    assert not o["available"] and o["reason"] in E.IDLE and not o.get("helps")
+    assert not o["available"] and o["reason"] in E.IDLE and o.get("idle", {"a": "full_health"})["a"] == "full_health"
     before = g.pt.model_dump_json()
     r = g.try_({"type": "use_item", "hero": "a", "item": "sp.item.pie", "target": "a"})
     assert not r.ok and r.rejection.code == "full_health" and g.pt.model_dump_json() == before
     g.hero("a").hp -= 1
     o = offered()
-    assert o["available"] and o.get("helps", ["a"]) == ["a"]
+    assert o["available"] and "a" not in o.get("idle", {})
     assert g.try_({"type": "use_item", "hero": "a", "item": "sp.item.pie", "target": "a"}).ok
     assert g.hero("a").hp == g.hero("a").max_hp and "sp.item.pie" not in g.hero("a").inventory
 
@@ -112,8 +112,56 @@ def test_a_help_with_another_use_keeps_it():
     for d in g.ctx.catalog.defs.values():
         if getattr(d, "kind", "") not in ("ability", "consumable") or getattr(d, "attack", None) or not d.ops:
             continue
-        only = all(getattr(o, "op", "") == "heal" or getattr(o, "op", "") == "apply_effect" and "heal" in o.effect for o in d.ops)
-        why = fx.idle(t, list(d.ops), g.hero("a"), g.hero("b"))
-        assert why is None or only, (d.id, why)
+        lasting = [o for o in d.ops if o.op not in ("heal", "apply_effect") or o.op == "apply_effect" and g.ctx.catalog.get(o.effect).effect.mode != "instant"]
+        assert (fx.idle(t, list(d.ops), g.hero("a"), g.hero("b")) is None) == bool(lasting), d.id
     assert fx.idle(t, list(g.ctx.catalog.get("ability.healer.blessing").ops), g.hero("a"), g.hero("b")) is None
 
+
+
+# ------------------------------------------------------------------ cleansing
+
+LIFT, CALM = "ability.healer.lift_curse", "ability.scout.inner_calm"
+WEAK, CURSE, SLOW, ROOT, SILENCE = "effect.weakness.weak", "effect.curse.weak", "effect.slow.weak", "effect.root.weak", "effect.silence.weak"
+
+
+def ill(g, who, *effects):
+    """States laid by the rules themselves."""
+    t = Tx(g.pt, g.ctx)
+    for e in effects:
+        assert fx.apply_effect(t, g.hero(who), e, None), e
+    g.logs = []
+    return g
+
+
+def lifted(g):
+    return [(e.data["target"], e.data["canonical"], e.data["reason"]) for e in g.logged("status_ended")]
+
+
+def test_a_cleansing_with_nothing_to_lift_is_refused_and_costs_nothing():
+    g = party("znahar", "volhv")
+    assert button(g, LIFT) == (False, "nothing_to_lift")
+    refused(g, LIFT, "b", "nothing_to_lift")
+    ill(g, "b", SLOW)                                          # it is ill with what this help does not lift
+    assert button(g, LIFT) == (False, "nothing_to_lift")
+    refused(g, LIFT, "b", "nothing_to_lift")
+
+
+def test_a_cleansing_lifts_what_is_really_there_and_names_it():
+    g = ill(party("znahar", "volhv"), "b", WEAK, CURSE)
+    assert button(g, LIFT) == (True, None)
+    assert hero_actions(g.pt, g.ctx, "a")["abilities"][LIFT]["a"]["reason"] == "nothing_to_lift"
+    assert set(g.hero("b").debuffs) == {"weakness", "curse"}
+    assert use(g, LIFT, "b").ok
+    assert not g.hero("b").debuffs and sorted(lifted(g)) == [("b", "curse", "cleansed"), ("b", "weakness", "cleansed")]
+
+
+def test_a_thing_that_heals_and_lifts_works_for_either():
+    g = party("vityaz")
+    a, c = g.hero("a"), g.ctx.catalog
+    both = [*c.get(WIND).ops, c.get(LIFT).ops[0].model_copy(update={"target": "self"})]
+    assert fx.idle(Tx(g.pt, g.ctx), both, a, a) == "no_need"
+    ill(g, "a", WEAK)
+    assert fx.idle(Tx(g.pt, g.ctx), both, a, a) is None
+    a.debuffs.clear()
+    a.hp -= 1
+    assert fx.idle(Tx(g.pt, g.ctx), both, a, a) is None

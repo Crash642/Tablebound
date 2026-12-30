@@ -2196,7 +2196,8 @@ def use_ability(tx: Tx, ch: Character, ability: str, target_id: str | None) -> N
     fx.apply_ops(tx, list(d.ops), ch, target, ability)
 
 
-IDLE = {"full_health": "health is full already", "nobody_hurt": "nobody is hurt"}
+IDLE = {"full_health": "health is full already", "nobody_hurt": "nobody is hurt", "nothing_to_lift": "there is nothing it can lift",
+        "no_need": "health is full and there is nothing to lift"}
 
 
 def _refuse_idle(tx: Tx, d: AbilityDef | ConsumableDef, ch: Character, target: Character | None) -> None:
@@ -2320,8 +2321,8 @@ def item_options(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
                                      "heals": any(getattr(o, "op", None) == "heal" for o in d.ops),
                                      "available": (no := block or ("ring_weapon" if d.attack is not None and sparring.armed(pt, ch.id) else None)
                                                    or _idle_for(tx, d, ch)) is None,
-                                     # whom it would help, by the rule of the command: the button knows before the tap
-                                     **({"helps": [c.id for c in _helped(tx, ch) if fx.idle(tx, list(d.ops), ch, c) is None]}
+                                     # whom it would do nothing for, and why, by the rule of the command: the button knows before the tap
+                                     **({"idle": {c.id: why for c in _helped(tx, ch) if (why := fx.idle(tx, list(d.ops), ch, c))}}
                                         if d.target == "ally" and d.attack is None else {}),
                                      "reason": no})
         out["carried"].append(entry)
