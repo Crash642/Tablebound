@@ -222,3 +222,33 @@ export function drawStrike(g: G, s: Strike, t: number, cellPx = 56): boolean {
   }
   return true;
 }
+
+/** Every kind of strike at three moments of its way, and the longest this may take, ms. */
+const REHEARSED = [.3, .6, .85], REHEARSE_MS = 900;
+let rehearsal: Promise<void> | null = null;
+/**
+ * The graphics card builds its programs at the first drawing of a light, a line or a turned piece. A browser that had never
+ * shown a strike did so when the first one landed, and both screens stood still for 150 ms. Now every kind is drawn once on a
+ * spare sheet while the map opens, once for the page.
+ */
+export function rehearseStrikes(cellPx: number): Promise<void> {
+  rehearsal ??= loadStrikes().then(async (sheet) => {
+    const c = document.createElement('canvas'), g = sheet && c.getContext('2d'), size = max(24, min(120, cellPx)), until = performance.now() + REHEARSE_MS;
+    if (!g) { rehearsal = null; return; }
+    c.width = c.height = Math.ceil(size * 5);
+    try {
+      for (const k of REHEARSED) for (const way of Object.keys(DRAW) as Way[]) {
+        if (performance.now() > until) return;
+        const s: Strike = { seq: 1, way, from: { x: -1.6, y: -.3 }, to: { x: .4, y: .2 }, hit: true, crit: false, holy: way === 'blade', pin: way === 'arrow' };
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.clearRect(0, 0, c.width, c.height);
+        g.setTransform(size, 0, 0, size, c.width / 2, c.height / 2);
+        drawStrike(g, s, lasts(s) * k, size);
+        (await createImageBitmap(c, 0, 0, 1, 1)).close();      // the drawing is really done now, and nothing is read back
+      }
+    } finally {
+      c.width = c.height = 0;
+    }
+  }).catch(() => undefined);
+  return rehearsal;
+}

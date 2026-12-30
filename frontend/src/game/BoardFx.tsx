@@ -15,7 +15,7 @@ import { useT } from '../i18n';
 import { boardOf, mapIn, type MapPlace } from './boardPlace';
 import { reduced } from './rolls';
 import { useRollStage, useStageCut } from './rollStage';
-import { drawStrike, loadStrikes } from './strikeDraw';
+import { drawStrike, loadStrikes, rehearseStrikes } from './strikeDraw';
 import { arrives, deedsOf, lasts, missed, type Strike, type WordKind } from './strikes';
 import type { CharView, GameView, LogEntry } from './types';
 
@@ -133,6 +133,9 @@ export function BoardFx({ view, logs = NONE, z, ox, oy, cell }: { view: GameView
   const { live, said, waits, over, quiet } = useDeeds(view, logs, spoon);
   const fight = spoon && (view.combat || view.enemies.length > 0);
   useEffect(() => { if (fight || live.length) void loadStrikes(); }, [fight, live.length]);
+  const px = useRef(cell * z);
+  px.current = cell * z * Math.min(1.5, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+  useEffect(() => { if (spoon && !reduced()) void rehearseStrikes(px.current); }, [spoon]);
   const prev = useRef(view);
   const [fx, setFx] = useState<Fx[]>([]);
   // after the deeds of the same answer (useDeeds stands above): the number comes when its strike arrives
