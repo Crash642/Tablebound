@@ -9,11 +9,12 @@ import json
 import shutil
 import struct
 import wave
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from app.game import soundpack, stage
+from app.game import builtin_campaigns, soundpack, stage
 from app.game.engine import Tx
 from app.game.effects import apply_ops
 from app.game.views import hero_view, public_view
@@ -247,6 +248,57 @@ def test_the_sounds_of_a_line_come_with_the_line_and_those_of_a_state_when_it_ho
     hero = next(iter(spoon.state(pid)["heroes"]))
     spoon.write_state(pid, lambda s: s["flags"].update(serko=True))
     assert hero and view(spoon.pc, pid)["sound"]["states"][0]["does"] == "loop"
+
+
+def test_a_line_left_as_text_has_only_the_sound_of_its_picture(sets, spoon, notes):
+    """The parts of the model are told in silence, yet everybody sees the wooden piece fall into its place; the answer of a hero and a
+    sound that is not of the picture stay out."""
+    sets.make("whole", {OPEN: 1}), sets.on("whole")
+    part, mine = "d:sp.dlg.b.model#pc", next(r for r in sets.lines if r[:2] == "a:")
+    row = {"code": "fair.x", "phase": "hit", "at": 720, "from": "show", "cue": "b5.0"}
+    p = notes(lines={part: [row, {"code": "fair.x", "phase": "hit"}], mine: [row]})
+    s = soundpack.active(CID)
+    got = stage._sounds(p, sets.lines[part], s, {}, {})
+    assert [x["at"] for x in got] == [720] and got[0]["cue"] == "b5.0"
+    assert stage._sounds(p, sets.lines[mine], s, {}, {}) == []
+
+
+def test_a_recording_that_would_tell_what_is_not_so_gives_way_to_the_text(sets, spoon, notes):
+    sets.make("whole", {OPEN: 1}), sets.on("whole")
+    p, x, s = notes(text={OPEN: {"all": ["pout"]}}, lines={OPEN: [{"code": "fair.x", "phase": "hit"}]}), sets.lines[OPEN], soundpack.active(CID)
+    for flags, voiced in (({}, True), ({"pout": True}, False)):
+        d = {}
+        stage._voice(d, p, x, None, stage.Ears(s, flags), {})
+        assert ("audio" in d) is voiced and len(d["sounds"]) == 1
+
+
+def test_a_beat_and_a_sign_are_named_only_while_they_are_to_be_seen(sets, spoon, notes):
+    sets.make("whole", {OPEN: 1}), sets.on("whole")
+    p = notes(states=[{"scene": "wood", "when": {"all": ["wheel"]}, "but": ["d:x#*"], "code": "fair.x", "phase": "hit", "does": "loop", "every": 549.2, "shift": 10, "gain": -9}],
+              signs=[{"scene": "wood", "ref": "sp.obj.pit", "state": "triggered", "code": "fair.x", "phase": "hit"}, {"scene": "wood", "ref": "sp.npc.dun", "code": "fair.x", "phase": "hit"}])
+    assert not p.problems
+    s = soundpack.active(CID)
+    state = {"scene": "wood", "flags": {"wheel": True}, "world": {"dialogue": {"active": None}}}
+    pit = {"ref": "sp.obj.pit", "x": 6, "y": 10, "state": "armed"}
+    view = {"objects": [pit], "npcs": [{"ref": "sp.npc.dun", "hidden": True, "pos": {"x": 1, "y": 1}}], "enemies": []}
+    got = stage._place(view, state, p, s, True)
+    assert got["signs"] == [] and got["states"][0]["every"] == 549.2 and got["states"][0]["gain"] == -9
+    pit["state"], view["npcs"][0]["hidden"] = "triggered", False
+    assert [x["id"] for x in stage._place(view, state, p, s, True)["signs"]] == ["0:6,10", "1:1,1"]
+    state["world"]["dialogue"]["active"], view["world"] = {"dialogue": "x", "node": "a"}, {"dialogue": {}}
+    assert stage._place(view, state, p, s, True)["states"] == []
+
+
+def test_the_sounds_that_go_with_the_game_name_only_what_the_campaign_has(sets):
+    """``tools/scene/stage``: every line, picture, place and fact the table of the sounds speaks of is there."""
+    folder = Path(__file__).resolve().parents[3] / "tools" / "scene" / "stage" / CID
+    r = stage.verify(builtin_campaigns.CAMPAIGNS_DIR / CID, folder)
+    assert not [x for x in (*r["problems"], *r["unknown"]) if x.startswith("sounds")]
+    p = stage.read_pack(CID, folder, builtin_campaigns.CAMPAIGNS_DIR / CID)
+    assert len(p.heard) > 500 and p.air and p.signs
+    seven = [(r, x.phase) for r, xs in p.heard.items() for x in xs if x.code == "hill.strike"]
+    assert sorted(ph for r, ph in seven if r != "t:hill/brokea#0" and r != "t:hill/brokeb#0") == [f"strike{n}" for n in range(1, 8)]
+    assert all(x.contact and x.cue for xs in p.heard.values() for x in xs if x.code == "hill.strike")
 
 
 # ------------------------------------------------------------------ one source, one time

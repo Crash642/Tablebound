@@ -124,35 +124,57 @@ class Score(_M):
 
 
 class Sound(_M):
-    """B5.4: a phase of the finished sound (``soundpack``) or a piece of its music at its moment of a line. ``at``: ms from the beginning
-    of the picture of this line (``show``), from the line itself (``line``) or from its last word (``after``)."""
+    """B5.4: a phase of the finished sound (``soundpack``) or a piece of its music at its moment of a line, or the end of what sounds
+    (``stop``: music, beds, effects or one bed by its name). ``at``: ms from the beginning of the picture of this line (``show``), from
+    the line itself (``line``), from the beginning of its recording (``voice``) or from its last word (``after``)."""
     code: str | None = Field(default=None, pattern=r"^[a-z][A-Za-z0-9_.]{0,63}$")
     phase: str | None = Field(default=None, pattern=r"^[A-Za-z][A-Za-z0-9_]{0,63}$")
-    music: str | None = Field(default=None, pattern=r"^[A-Za-z]{1,40}$")
-    at: int = Field(default=0, ge=0, le=20_000)
-    since: Literal["show", "line", "after"] = Field(default="line", alias="from")
+    music: str | None = Field(default=None, pattern=r"^[A-Za-z0-9]{1,40}$")
+    stop: str | None = Field(default=None, pattern=r"^[A-Za-z0-9]{1,40}$")
+    at: int = Field(default=0, ge=0, le=60_000)
+    since: Literal["show", "line", "voice", "after"] = Field(default="line", alias="from")
     cue: str | None = Field(default=None, pattern=NAME)
     lead: int = Field(default=0, ge=0, le=2000)      # the voice waits so long for it
     contact: bool = False                            # seen: it has to fall together with the picture
+    delays: list[int] = Field(default_factory=list)  # of its layers, where the picture has other times than the set
+    once: bool = False                               # not again before the party comes here anew
+    when: When = Field(default_factory=When)
+    seen: tuple[int, int] | None = None              # only while this cell is open to the screen, or only while it is not
+    unseen: tuple[int, int] | None = None
 
 
 class Air(_M):
     """What is heard in a place while nothing happens. The first rule of the scene that holds."""
     scene: str
     when: When = Field(default_factory=When)
-    lines: list[str] = Field(default_factory=list)   # only while one of these lines is open
+    lines: list[str] = Field(default_factory=list)   # only while one of these lines is open (``…*``: every line that begins so)
     beds: list[str] = Field(default_factory=list)
     music: str | None = None                         # begins once when the rule comes to hold
+    gain: float = Field(default=0, ge=-60, le=0)     # of the music, dB
     hush: bool = False                               # no music here: what still sounds goes out
 
 
 class Going(_M):
     """A phase that belongs to a state of the place: it goes on while the state holds, or falls when it comes or goes."""
     scene: str
-    when: When
+    when: When = Field(default_factory=When)
+    lines: list[str] = Field(default_factory=list)   # as in ``Air``
+    but: list[str] = Field(default_factory=list)     # not while one of these is open
     code: str
     phase: str
     does: Literal["loop", "enter", "leave"]
+    gain: float = Field(default=0, ge=-60, le=0)
+    every: float = Field(default=0, ge=0, le=20_000)  # ms: a beat instead of a bed, by the clock of the picture that turns
+    shift: float = Field(default=0, ge=0, le=20_000)  # ms after the beginning of a beat
+
+
+class Sign(_M):
+    """What a thing or a figure in plain sight does without a word: it takes a state, or (without one) it stands in another place."""
+    scene: str
+    ref: str
+    state: str | None = None
+    code: str
+    phase: str
 
 
 @dataclass
@@ -189,6 +211,8 @@ class Pack:
     air: list[Air] = field(default_factory=list)
     going: list[Going] = field(default_factory=list)
     fights: dict[str, str] = field(default_factory=dict)
+    signs: list[Sign] = field(default_factory=list)
+    silent: dict[str, When] = field(default_factory=dict)   # a line that is text while this holds: its recording would tell what is not so
 
 
 def _json(p: Path, problems: list[str]) -> Any:
@@ -319,9 +343,10 @@ def _heard(p: Pack, d: dict[str, Any]) -> None:
         got = [x for i, r in enumerate(rows if isinstance(rows, list) else []) if (x := _one(Sound, r, f"sounds.{ref}[{i}]", p.problems)) is not None]
         if got:
             p.heard[ref] = got
-    for name, model, to in (("air", Air, p.air), ("states", Going, p.going)):
+    for name, model, to in (("air", Air, p.air), ("states", Going, p.going), ("signs", Sign, p.signs)):
         to += [x for i, r in enumerate(d.get(name) or []) if (x := _one(model, r, f"sounds.{name}[{i}]", p.problems)) is not None]
     p.fights = {k: v for k, v in _dict(d.get("fights"), "sounds.fights", p.problems).items() if isinstance(v, str)}
+    p.silent = {ref: w for ref, r in _dict(d.get("text"), "sounds.text", p.problems).items() if (w := _one(When, r, f"sounds.text.{ref}", p.problems)) is not None}
 
 
 _packs: dict[str, tuple[tuple, Pack | None]] = {}
@@ -647,24 +672,41 @@ def _scene(view: dict, version: dict, state: dict, p: Pack, have: Iterable[str] 
 
 @dataclass
 class Ears:
-    """What this screen hears by: the finished set of this game (``of`` None: a set is on, and there is nothing of it for this screen)."""
+    """What this screen hears by: the finished set of this game (``of`` None: a set is on, and there is nothing of it for this screen)
+    and the facts of the game a sound may depend on."""
     of: soundpack.SoundPack | None
+    flags: dict[str, bool] = field(default_factory=dict)
 
 
-def _sounds(p: Pack | None, ref: str, s: soundpack.SoundPack) -> list[dict[str, Any]]:
-    """The sounds of an open line as a screen of this computer gets them."""
+def _open(view: dict, cell: tuple[int, int]) -> bool:
+    explored, (x, y) = (view.get("scene") or {}).get("explored") or [], cell
+    return not explored or (0 <= y < len(explored) and 0 <= x < len(explored[y]) and explored[y][x] == "1")
+
+
+def _sounds(p: Pack | None, line: Line, s: soundpack.SoundPack, view: dict, flags: dict[str, bool]) -> list[dict[str, Any]]:
+    """The sounds of an open line as a screen of this computer gets them. A line that stays text has only those of its picture, which
+    everybody sees; an answer of a hero has none."""
     out = []
-    for x in (p.heard.get(ref) if p else None) or ():
-        d: dict[str, Any] = {"at": x.at, "from": x.since} | ({"cue": x.cue} if x.cue else {}) | ({"lead": x.lead} if x.lead else {}) | ({"contact": True} if x.contact else {})
-        if x.music:
+    for x in (p.heard.get(line.ref) if p else None) or ():
+        if _unspoken(p, line) and (not x.cue or line.ref[:2] == "a:"):
+            continue
+        if not x.when.holds(flags) or (x.seen and not _open(view, x.seen)) or (x.unseen and _open(view, x.unseen)):
+            continue
+        d: dict[str, Any] = {"at": x.at, "from": x.since} | ({"cue": x.cue} if x.cue else {}) | ({"lead": x.lead} if x.lead else {}) \
+            | ({"contact": True} if x.contact else {}) | ({"once": True} if x.once else {})
+        if x.stop:
+            out.append(d | {"name": f"stop.{x.stop}", "stop": x.stop})
+        elif x.music:
             if t := s.track("music", x.music):
                 out.append(d | {"name": f"music.{x.music}", "music": t})
         elif x.code and x.phase and (layers := s.phase(x.code, x.phase)) is not None:
+            if len(x.delays) == len(layers):
+                layers = [y if y["bus"] == "control" else y | {"delay": n} for y, n in zip(layers, x.delays)]
             out.append(d | {"name": f"{x.code}/{x.phase}", "layers": layers})
     return out
 
 
-def _voice(d: dict, p: Pack | None, x: Line, have: Iterable[str] | None, ears: Ears | None) -> None:
+def _voice(d: dict, p: Pack | None, x: Line, have: Iterable[str] | None, ears: Ears | None, view: dict) -> None:
     if ears is None:
         if (audio := voice_of(p, x, have)[0]) is not None:
             d["audio"] = audio
@@ -672,9 +714,10 @@ def _voice(d: dict, p: Pack | None, x: Line, have: Iterable[str] | None, ears: E
     s = ears.of
     if s is None:
         return
-    if (audio := pack_voice(p, x, s)[0]) is not None:
+    quiet = p.silent.get(x.ref) if p else None
+    if (audio := pack_voice(p, x, s)[0]) is not None and not (quiet and quiet.holds(ears.flags)):
         d["audio"], d["say"] = audio, s.more[x.ref]
-    if not _unspoken(p, x) and (got := _sounds(p, x.ref, s)):
+    if got := _sounds(p, x, s, view, ears.flags):
         d["sounds"] = got
 
 
@@ -696,7 +739,7 @@ def _line(d: dict, ref: str | None, play: str | None, view: dict, version: dict,
     if again or x is None:
         return
     if ears is None or not d.get("private"):           # a talk closed from the room is text for the one who holds it
-        _voice(d, p, x, have, ears)
+        _voice(d, p, x, have, ears, view)
     st = p.scenes.get(sid) if p else None
     fits = st is not None and st.geometry == geometry(_scene_map(version, sid)[1])
     if p and (c := _put(p.cues.get(ref, []), view, sid, have, fits)):
@@ -726,6 +769,21 @@ def _scripted(campaign: str) -> bool:
     return p is not None and _told_by_script(p)
 
 
+def _said_by(name: str, refs: set) -> bool:
+    return name in refs if name[-1] != "*" else any(r and r.startswith(name[:-1]) for r in refs)
+
+
+def _seen_of(view: dict, g: Sign) -> list[str]:
+    """Where this view shows what the sign is about; a figure or a thing it does not show makes no sound."""
+    all_ = [*(view.get("objects") or ()), *(view.get("npcs") or ()), *(view.get("enemies") or ())]
+    out = []
+    for c in all_:
+        at = c.get("pos") or c
+        if c.get("ref") == g.ref and not c.get("hidden") and not c.get("removed") and at.get("x") is not None and (g.state is None or c.get("state") == g.state):
+            out.append(f"{at['x']},{at['y']}")
+    return sorted(set(out))
+
+
 def _place(view: dict, state: dict, p: Pack, s: soundpack.SoundPack, gm: bool) -> dict[str, Any]:
     """What is heard where the party stands, from the facts the players have read of."""
     sid, flags = state.get("scene") or "", state.get("flags") or {}
@@ -737,17 +795,20 @@ def _place(view: dict, state: dict, p: Pack, s: soundpack.SoundPack, gm: bool) -
     d = (view.get("world") or {}).get("dialogue")
     if talk and isinstance(d, dict) and not d.get("private"):
         refs.add(f"d:{talk['dialogue']}#{talk['node']}")
+    here = lambda names: not names or any(_said_by(x, refs) for x in names)  # noqa: E731
     out: dict[str, Any] = {"beds": [], "states": []}
-    n, rule = next(((i, r) for i, r in enumerate(p.air) if r.scene == sid and r.when.holds(flags) and (not r.lines or refs & set(r.lines))), (0, None))
+    n, rule = next(((i, r) for i, r in enumerate(p.air) if r.scene == sid and r.when.holds(flags) and here(r.lines)), (0, None))
     if rule is not None:
         out["beds"] = [t for k in rule.beds if (t := s.track("ambience", k))]
         if rule.hush:
             out["hush"] = True
         if rule.music and (t := s.track("music", rule.music)):
-            out["music"] = t | {"of": f"{sid}.{n}"}
+            out["music"] = t | {"of": f"{sid}.{rule.music if 'end' in t else n}"} | ({"gain": rule.gain} if rule.gain else {})
     # a state that does not hold yet is named to nobody
-    out["states"] = [{"name": f"{g.code}/{g.phase}", "does": g.does, "layers": layers}
-                     for g in p.going if g.scene == sid and g.when.holds(flags) and (layers := s.phase(g.code, g.phase)) is not None]
+    out["states"] = [{"name": f"{g.code}/{g.phase}", "does": g.does, "layers": layers} | {k: v for k in ("gain", "every", "shift") if (v := getattr(g, k))}
+                     for g in p.going if g.scene == sid and g.when.holds(flags) and here(g.lines) and not (g.but and here(g.but)) and (layers := s.phase(g.code, g.phase)) is not None]
+    out["signs"] = [{"id": f"{i}:{at}", "name": f"{g.code}/{g.phase}", "layers": layers}
+                    for i, g in enumerate(p.signs) if g.scene == sid for at in _seen_of(view, g) if (layers := s.phase(g.code, g.phase))]
     if view.get("combat"):
         kinds = [p.fights[e["ref"]] for e in view.get("enemies") or () if e.get("ref") in p.fights]
         out["fight"] = max(kinds, key=kinds.count) if kinds else "combat"
@@ -764,7 +825,7 @@ def dress(view: dict, state: dict, version: dict, role: str, have: Iterable[str]
         return view
     p = pack(version["campaign"]["id"])
     gm, sid = role == "gm", state.get("scene") or ""
-    ears = None if sound is None else Ears(sound_of(version, sound) if here else None)
+    ears = None if sound is None else Ears(sound_of(version, sound) if here else None, state.get("flags") or {})
     if p is not None:
         _scene(view, version, state, p, have, gm)
         if sound is not None and ears is not None and here:
@@ -831,7 +892,7 @@ def dress_log(entries: list[dict], raw: list[dict], view: dict, state: dict, ver
     if not told(version):
         return entries
     gm = "gm" in viewers
-    ears = None if sound is None else Ears(sound_of(version, sound) if here else None)
+    ears = None if sound is None else Ears(sound_of(version, sound) if here else None, state.get("flags") or {})
     out = [dict(e) for e in entries if e.get("kind") != "moment"]
     for e in out:
         data = e.get("data")
@@ -839,7 +900,7 @@ def dress_log(entries: list[dict], raw: list[dict], view: dict, state: dict, ver
             x = lines(version).get(data["key"])
             e["data"] = {k: v for k, v in data.items() if k != "audio"}
             if x and (ears is None or e.get("audience", "all") == "all"):
-                _voice(e["data"], pack(version["campaign"]["id"]), x, have, ears)
+                _voice(e["data"], pack(version["campaign"]["id"]), x, have, ears, view)
         else:
             _public_entry(e, gm)
     p = pack(version["campaign"]["id"])
@@ -901,6 +962,7 @@ def verify(folder: Path, stage_folder: Path | None = None) -> dict[str, Any]:
     scenes = {s["id"] for s in v["campaign"]["scenes"]}
     for sid in {*p.scenes, *p.looks} - scenes:
         out["unknown"].append(f"scene {sid}")
+    out["unknown"] += _unheard(v, p, set(by_ref), scenes)
     for sid in sorted(scenes & {*p.scenes, *p.looks}):
         sd, m = _scene_map(v, sid)
         now = geometry(m)
@@ -936,6 +998,18 @@ def verify(folder: Path, stage_folder: Path | None = None) -> dict[str, Any]:
     out["ok"] = not (out["problems"] or out["unknown"] or out["missing_assets"] or out["geometry"] or out["places"]
                      or set(out["voice"]) - {"bound"})
     return out
+
+
+def _unheard(v: dict, p: Pack, refs: set[str], scenes: set[str]) -> list[str]:
+    """B5.4: what ``sounds.json`` names and the campaign (or its pictures) does not have."""
+    said, places = {r for r in refs}, [*p.air, *p.going, *p.signs]
+    whens = [*(x.when for xs in p.heard.values() for x in xs), *(x.when for x in (*p.air, *p.going)), *p.silent.values()]
+    known = set(re.findall(r'"([A-Za-z0-9_]+)"', json.dumps(v, ensure_ascii=False)))
+    out = [f"sounds {r}" for r in (*p.heard, *p.silent) if r not in said]
+    out += [f"sounds {r}: cue {x.cue}" for r, xs in p.heard.items() for x in xs if x.cue and x.cue not in {c.id for c in p.cues.get(r, ())}]
+    out += [f"sounds of scene {x.scene}" for x in places if x.scene not in scenes]
+    out += [f"sounds of line {n}" for x in (*p.air, *p.going) for n in (*x.lines, *getattr(x, "but", ())) if not _said_by(n, said)]
+    return out + sorted({f"sounds: flag {f}" for w in whens for f in (*w.all, *w.none) if f not in known})
 
 
 def _moments(v: dict) -> Iterator[str]:
