@@ -373,6 +373,19 @@ def lines(version: dict) -> dict[str, Line]:
     return got
 
 
+def trial_file(asset_id: str) -> bytes | None:
+    """The sound of a trial package, while its folder is named and the file is still the one that was approved."""
+    for cid in list(_packs):
+        p = pack(cid)
+        if p and p.preview and (src := p.preview.files.get(asset_id)):
+            try:
+                data = src.read_bytes()
+            except OSError:
+                return None
+            return data if voices.PREVIEW_ID + hashlib.sha256(data).hexdigest()[:16] == asset_id else None
+    return None
+
+
 def _words(x: Line) -> set[str]:
     """The fingerprints a recording of this line may carry: of its text, or (older recordings) of «speaker — text»."""
     return {sha(x.text)} | ({sha(f"{x.speaker} — {x.text}")} if x.speaker else set())

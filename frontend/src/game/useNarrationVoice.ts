@@ -13,11 +13,11 @@
  * or a refused autoplay never blocks anything (nothing waits for `ended`).
  */
 import { useEffect, useRef, useState } from 'react';
-import { played } from './useSpoonScore';
 import { imageSrc } from './api';
 import { useAfterDice, useDiceBusy } from './rollStage';
 import { loadSoundSettings, playsHere, type AudioOutput, type SoundWindow } from './sfx';
 import { tellVoice, type Voice } from './spoken';
+import { beginAlone, begun, forget, recorded } from './voiceOnce';
 import type { GameView, LogEntry } from './types';
 
 interface VoiceAudio { master?: number; voice?: number; muted?: boolean; output?: AudioOutput }
@@ -131,12 +131,11 @@ export function useNarrationVoice(key: string | null, audio: string | null | und
 
   useEffect(() => {
     if (!enabled || !key || !audio) return undefined;
-    const remember = !!pid && audio.startsWith('sp.v.');
+    const once = !!pid && recorded(audio);       // B5.3: begun once in the room (voiceOnce.ts)
     // the table shows what is not heard: it is told what becomes of the line (spoken.ts), by the window that plays it
     const tell = (v: Voice) => { if (pid && playsHere(where, settings.current.output)) tellVoice(pid, key, v); };
-    if (remember && played(pid, 'voice', key)) { void loaded.current.then(() => tell(voiceVolume(settings.current) ? 'said' : 'silent')); return; }
+    if (once && begun(pid, key)) { void loaded.current.then(() => tell(voiceVolume(settings.current) ? 'said' : 'silent')); return; }
     const a = new Audio(voiceSrc(audio));
-    if (remember) a.addEventListener('playing', () => played(pid, 'voice', key, true), { once: true });
     a.preload = 'auto';
     a.loop = false;
     a.dataset.voice = audio;
@@ -149,16 +148,20 @@ export function useNarrationVoice(key: string | null, audio: string | null | und
     const unlock = () => {
       waiting = false;
       for (const g of GESTURES) window.removeEventListener(g, unlock);
-      start();
+      void start();
     };
-    function start() {
-      if (done || token !== speechToken) return;   // a newer line was asked for meanwhile: this one is stale
+    const stale = () => done || token !== speechToken;       // a newer line was asked for meanwhile
+    async function start() {
+      if (stale()) return;
       const v = voiceVolume(settings.current);
       if (v === 0) return tell('silent');           // muted: nothing plays, the text stays
       if (!playsHere(where, settings.current.output)) return;   // C-FTS-05: the other window plays the sound
-      a.volume = v;
+      if (once && !await beginAlone(pid, key!)) { done = true; tell('said'); return; }      // another window says it
+      if (stale()) { if (once) forget(pid, key!); return; }
+      a.volume = voiceVolume(settings.current);
       speaking = a;
       a.play().catch(() => {
+        if (once && a.paused && !a.currentTime) forget(pid, key!);       // it has not been begun
         if (speaking === a) speaking = null;
         if (!done) tell('silent');
         if (done || waiting) return;               // autoplay refused: wait for the next gesture
@@ -167,7 +170,7 @@ export function useNarrationVoice(key: string | null, audio: string | null | und
       });
     }
     a.addEventListener('ended', () => { done = true; tell(voiceVolume(settings.current) ? 'said' : 'silent'); if (speaking === a) speaking = null; });
-    a.addEventListener('error', () => { if (!done) tell('silent'); done = true; if (speaking === a) speaking = null; });   // missing file: silence, no wait
+    a.addEventListener('error', () => { if (once && !done) forget(pid, key); if (!done) tell('silent'); done = true; if (speaking === a) speaking = null; });   // missing file: silence, no wait
     // U20: the previous line stops first (whoever started it), then this one may speak
     void Promise.all([loaded.current, stopSpeech()]).then(start);
     return () => {

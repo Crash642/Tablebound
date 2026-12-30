@@ -15,9 +15,10 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from fastapi import APIRouter, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 
+from app.game import stage, voices
 from app.services.lan import is_lan
 from app.store import media
 from app.store.db import Store
@@ -84,6 +85,11 @@ def build_router(store: Store, principal: Callable[[Request], Any],
     def media_file(asset_id: str, request: Request):
         if (denied := lan_device_missing(request)) is not None:
             return denied
+        if asset_id.startswith(voices.PREVIEW_ID):       # a trial recording: heard on this computer only, never a part of the pack
+            trial = None if is_lan(request.scope) else stage.trial_file(asset_id)
+            if trial is None:
+                return _err(404, "unknown_media", "Медиа не найдено")
+            return Response(trial, media_type="audio/wav", headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
         dev = play_principal(request) if is_lan(request.scope) else None
         pid = getattr(dev, "playthrough_id", None)
         if getattr(dev, "kind", None) == "hero" and pid \

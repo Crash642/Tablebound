@@ -203,3 +203,31 @@ def test_a_personal_line_is_never_open_whatever_is_written_beside_it(edition, st
     x = next(y for r, y in lines_of(edition).items() if r[:2] == "a:")
     p = staged(voice=bound(edition, **{x.ref: "sp.v.new"}))
     assert stage.voice_of(p, x, {"sp.v.new"})[0] is None
+
+
+def test_a_trial_sound_is_given_to_this_computer_only_and_only_while_it_is_the_approved_one(edition, trial, monkeypatch, tmp_path):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.api import media as api_media
+    from app.store import media
+
+    monkeypatch.setattr(media, "ensure_tables", lambda store: None)
+    app = FastAPI()
+    app.include_router(api_media.build_router(None, lambda r: None, play_principal=lambda r: object()))
+
+    async def phone(scope, receive, send):
+        scope["tabletop_lan"] = True
+        await app(scope, receive, send)
+
+    x, wav = lines_of(edition)[FED], tone()
+    aid = next(iter(trial([row(x, wav)], {"a.wav": wav}).preview.files))
+    url = f"/api/v2/media/{aid}"
+    r = TestClient(app).get(url)
+    assert r.status_code == 200 and r.content == wav and r.headers["content-type"] == "audio/wav" and r.headers["cache-control"] == "no-store"
+    assert TestClient(phone).get(url).status_code == 404                          # a phone never speaks
+    (tmp_path / "trial" / "a.wav").write_bytes(tone(hz=99.0))
+    assert TestClient(app).get(url).status_code == 404                            # swapped while the game runs
+    (tmp_path / "trial" / "a.wav").write_bytes(wav)
+    monkeypatch.delenv(voices.ENV_PREVIEW)
+    assert TestClient(app).get(url).status_code == 404                            # the flag is off: nothing is there
