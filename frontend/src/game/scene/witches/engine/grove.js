@@ -794,7 +794,8 @@ function fell(list,t,still){
  if(k==='pitFall')stamp('bootSolo',6,3+u*14,27-21*u,30-21*u,u*3)
  end()
  }
- if(k==='gift'){tr(668,1062-22*u,-.12,.5+.5*u);p('M-27 -4Q-9 -13 6 -3T31 -6L29 3Q12 11 -4 4T-27 5Z','#5d1019');p('M-27 -6Q-9 -15 6 -5T31 -8L29 1Q12 9 -4 2T-27 3Z','#c3283a');p('M-24 -3Q-9 -11 5 -3T28 -5','#f0898f',1.4);end()}
+ if(k==='gift'){c.save();c.globalAlpha*=u*(1-ease(p,.9,1));let z=1.7-.7*u;tr(682,1028,-.75,z,z);path(c,'M-15 -3Q0 2 15 -4L15 4Q0 10 -15 5Z','#5d1019',0);path(c,'M-15 -5Q0 0 15 -6L15 2Q0 8 -15 3Z','#c3283a',0);path(c,'M-13 -3Q0 2 13 -4','#f0898f',1.3);end()
+ tr(682,1029,0,z,z);path(c,'M-2 2Q-10 12 -6 25L1 21Q-3 12 4 4Z','#a51e30',0);path(c,'M1 2Q12 9 10 23L16 18Q17 8 6 0Z','#c3283a',0);path(c,'M-4 -4L5 -5L6 5L-3 6Z','#d8394b',0);path(c,'M-2 -2L4 -3','#f0898f',1.2);end();c.restore()}
  if(k==='fight')stamp('sabre',707-42*u,1047,27,63,-1+u*1.54)
  if(k==='chest'){shade(1426,382,40,18,.7);stamp('feather',1426,372-18*u,64,63)}
  if(k==='wolf')stamp('wolf',252,502,81,74,-.18)
