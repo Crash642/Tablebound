@@ -44,6 +44,7 @@ export function groundLayer(init: SceneInit, link: Link): SceneLayer | null {
   let painter: Painter | null = null, six: { render(q: Parameters<ReturnType<typeof create>['render']>[0]): unknown; sheet: HTMLCanvasElement } | null = null;
   let look: Look | null = null, going: Gesture[] = [], closed = false, drawn: Drawn = { figures: [], things: [] }, clock = 0, pristine = false, hurried = false, born = 0, images: Images = {};
   const played = new Set<string>();
+  link.dark = still ? 0 : 1;
 
   const start = async () => {
     const [engine, use] = bankOf(map);
@@ -86,6 +87,7 @@ export function groundLayer(init: SceneInit, link: Link): SceneLayer | null {
     // the map comes up out of the dark, not with a jump
     if (!born) born = now;
     const dim = still || !now ? 0 : 1 - Math.min(1, (now - born) / RISE_MS);
+    link.dark = dim;
     if (dim > 0) {
       g.fillStyle = `rgba(11,15,18,${dim})`;
       g.fillRect(0, 0, W, H);
@@ -140,6 +142,7 @@ export function groundLayer(init: SceneInit, link: Link): SceneLayer | null {
     about: () => ({ ...handOver, open: [...handOver.open.keys()] }),
     dispose() {
       closed = true;
+      link.dark = 0;
       painter?.dispose?.();
       painter = six = null;
       for (const b of banks.splice(0)) b.close();

@@ -261,9 +261,9 @@ export function overLayer(init: SceneInit, link: Link): SceneLayer | null {
     get fps() { return shot && (shot.still || shot.waits && shot.from + (clock - shot.x.start) / 1000 > shot.end + UNDER) ? 24 : pace.fps; },
     /** an ending stands in the middle of the road: the tokens of the heroes do not show through its lower edge */
     get hush() {
-      // the paintings of an ending are still on their way: the board is dark, and nobody stands in that dark
-      if (!ready) return look?.s.lines?.some((l) => l.cues.some((c) => partOf(c)?.show.mode === 'ending')) ? 1 : 0;
-      return (shot ?? left?.shot)?.part.show.mode === 'ending' && shown ? lit : 0;
+      // the paintings of an ending are still on their way, or its road comes up out of the dark: nobody stands in that dark
+      const dark = ready ? link.dark ?? 0 : 1, told = dark > 0 && look?.s.lines?.some((l) => l.cues.some((c) => partOf(c)?.show.mode === 'ending'));
+      return Math.max(told ? dark : 0, (shot ?? left?.shot)?.part.show.mode === 'ending' && shown ? lit : 0);
     },
     get full() { return full && link.solid; },
     get near() { return near && { x: near.x / W, y: near.y / H, k: near.k }; },

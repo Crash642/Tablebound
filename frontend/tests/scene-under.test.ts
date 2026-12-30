@@ -68,3 +68,21 @@ describe('from line to line of an ending', () => {
     expect(Math.min(...hush)).toBeGreaterThan(.95);  // and under so much of a picture a twentieth of a token is nothing
   });
 });
+
+describe('the field of an ending comes up out of the dark', () => {
+  it('and the tokens come up with it, not before it', async () => {
+    const { overLayer } = await import('../src/game/scene/witches/over'), link = { over: false, solid: false, dark: 1 };
+    const layer = overLayer({ map: MAP_IDS.dawn, audience: 'public', still: false, surface: { w: 1568, h: 1120 }, coming: () => false } as never, link)!;
+    layer.state(state(0));
+    await layer.ready;
+    layer.frame({ now: 1000, dt: 16 } as never);
+    expect(layer.hush).toBe(1);
+    link.dark = .4;
+    expect(layer.hush).toBeCloseTo(.4);
+    link.dark = 0;
+    expect(layer.hush).toBe(0);                              // the heroes stand on the road until the painting comes
+    link.dark = 1;
+    layer.state({ ...(state(0) as object), lines: [] } as never);
+    expect(layer.hush).toBe(0);                              // without an ending it is as on every map
+  });
+});
