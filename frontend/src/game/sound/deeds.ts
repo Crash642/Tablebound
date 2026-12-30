@@ -48,7 +48,7 @@ function arms(id: string): { start: Pair; hit: Pair } {
   if (/staff|wand|grimoire/.test(id)) return { start: ['skill.mage.lightning', 'flash'], hit: ['common.ranged', 'contact'] };
   if (/bow|sling/.test(id)) return { start: ['common.ranged', 'bow'], hit: ['common.ranged', 'contact'] };
   if (/knives|javelin/.test(id)) return { start: ['common.ranged', 'dagger'], hit: ['common.ranged', 'contact'] };
-  const kind = /sword/.test(id) ? 'sword' : /axe/.test(id) ? 'axe' : /spear|rapier|dagger/.test(id) ? 'spear' : 'club';
+  const kind = /sword|sabre/.test(id) ? 'sword' : /axe/.test(id) ? 'axe' : /spear|rapier|dagger/.test(id) ? 'spear' : 'club';
   return { start: ['common.melee', 'swing'], hit: ['common.melee', kind] };
 }
 const FOES: Record<string, { start: Pair; hit: Pair }> = {
@@ -68,7 +68,7 @@ const BEASTS = new Set(['wolves', 'wolf', 'black', 'black1']);
 
 export function soundsOf(d: Deed, view: GameView, arrive: number, ground: (id: string) => string): Beat[] {
   const all = [...view.heroes, ...view.enemies, ...view.npcs], who = (id: string) => all.find((c) => c.id === id);
-  const out: Beat[] = [], a: Act | undefined = d.act, facts = d.facts ?? [], spar = !!view.world?.spar;
+  const out: Beat[] = [], a: Act | undefined = d.act, facts = d.facts ?? [], spar = !!d.ring;
   const add = (code: string, phases: string[] | undefined, at: number, actor: string, contact = false) => { for (const phase of phases ?? []) out.push({ code, phase, at, actor, ...(contact ? { contact } : {}) }); };
   const strike = d.strikes.find((s) => s.way !== 'flame'), hit = strike?.hit ?? false, of = (kind: Fact['kind']) => facts.filter((f) => f.kind === kind);
   const own = a && a.kind === 'ability' ? SKILLS[a.id] : undefined;

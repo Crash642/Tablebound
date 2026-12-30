@@ -21,7 +21,7 @@ export interface Word { seq: number; at: Spot; kind: WordKind; effect?: string; 
 export interface Act { kind: 'ability' | 'attack' | 'item'; id: string; user: string; aim: string; /** dice decided */ rolls: boolean }
 export interface Fact { kind: 'damage' | 'heal' | 'buff_applied' | 'debuff_applied' | 'status_resisted' | 'status_ended' | 'death'; target: string; amount?: number; effect: string; cause: string; reason: string }
 /** One action: its strikes together, then its words when they arrive. */
-export interface Deed { seq: number; strikes: Strike[]; words: Word[]; act?: Act; facts?: Fact[] }
+export interface Deed { seq: number; strikes: Strike[]; words: Word[]; act?: Act; facts?: Fact[]; /** in the ring of a training bout */ ring?: boolean }
 
 const ABILITY: Record<string, Way> = {
   'warrior.power_strike': 'blade', 'warrior.battle_cry': 'gold', 'guardian.shield_bash': 'bash', 'guardian.stance': 'ward', 'guardian.cover': 'ward',
@@ -39,7 +39,7 @@ export function wayOfWeapon(id: string): Way {
   if (/knives/.test(id)) return 'knife';
   if (/frost/.test(id)) return 'frost';
   if (/staff|wand|grimoire/.test(id)) return 'storm';
-  return /sword|axe|dagger|rapier|spear/.test(id) ? 'blade' : 'maul';
+  return /sword|sabre|axe|dagger|rapier|spear/.test(id) ? 'blade' : 'maul';
 }
 export function wayOfAbility(id: string, attack: boolean): Way {
   return ABILITY[id.replace(/^ability\./, '')] ?? (attack ? 'maul' : 'gold');
@@ -67,15 +67,22 @@ const nothing = (e: LogEntry): boolean => e.kind === 'heal' && e.data.amount ===
 const WAIT = new Set(['check_pending']);
 
 /** The deeds of the log after `top` whose dice have landed (`cut`: the first check still in the air). What has happened to a figure
- * this screen does not show comes as a deed with nothing in it: it is over, and is not told when the figure is met later. */
-export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Infinity): Deed[] {
+ * this screen does not show comes as a deed with nothing in it: it is over, and is not told when the figure is met later.
+ * `gone`: where this screen has seen its figures last. The last blow of a training bout takes the partner off the table and ends the
+ * bout with the same answer of the server; only those whom the journal names so are looked for there. */
+export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Infinity, gone?: ReadonlyMap<string, CharView>): Deed[] {
   const all = [...view.heroes, ...view.enemies, ...view.npcs];
+  if (gone) for (const e of logs) if (e.kind === 'spar_over' && e.seq > top) for (const id of [e.data.winner, e.data.loser, e.data.foe]) {
+    const c = typeof id === 'string' && !all.some((b) => b.id === id) ? gone.get(id) : undefined;
+    if (c) all.push(c);
+  }
   const who = (id: string) => all.find((c) => c.id === id && !c.hidden && c.pos.x != null && c.pos.y != null && c.pos.scene === view.scene?.id);
   const spot = (id: string): Spot | null => { const c = who(id); return c ? { x: c.pos.x!, y: c.pos.y! } : null; };
   const out: Deed[] = [];
-  const deed = (seq: number): Deed => { const d = { seq, strikes: [], words: [] }; out.push(d); return d; };
+  const deed = (seq: number): Deed => { const d: Deed = { seq, strikes: [], words: [], ...(ring ? { ring } : {}) }; out.push(d); return d; };
   // B5.4: an entry that came twice in one packet is one entry; two blows of one kind have two numbers and stay two
   const twice = new Set<string>(), log = logs.filter((e) => e.seq > top && (e.audience === undefined || e.audience === 'all' || e.kind !== 'check') && !twice.has(`${e.seq}:${e.kind}`) && !!twice.add(`${e.seq}:${e.kind}`)).sort((a, b) => a.seq - b.seq);
+  let ring = (log.find((e) => /^spar_/.test(e.kind))?.kind ?? (view.world?.spar ? 'spar_over' : 'spar_started')) !== 'spar_started';     // what stood before the first word of a bout
   /** what has come by itself: no deed of this journal stands before it */
   const alone = (e: LogEntry): Deed => { const x = deed(e.seq); x.facts = [fact(e)]; return x; };
   const doing = ({ kind, id, user, aim, rolls }: Doing): Act => ({ kind, id, user, aim, rolls });
@@ -83,6 +90,15 @@ export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Inf
   let act: Doing | null = null, cur: Deed | null = null, healed = '', actData: LogEntry['data'] | null = null;
   for (let i = 0; i < log.length; i++) {
     const e = log[i], d = e.data;
+    if (e.kind === 'spar_started') ring = true;
+    if (e.kind === 'spar_over') ring = false;
+    if (e.kind === 'spar_down') {          // nobody has died: but down is down, and with the blow that did it
+      if (e.seq >= cut) break;
+      const down: Fact = { ...fact(e), kind: 'death', target: str(d.who) };
+      if (cur?.facts) cur.facts.push(down); else deed(e.seq).facts = [down];
+      act = null; cur = null;
+      continue;
+    }
     if (e.kind !== 'heal') healed = '';          // the same heal in several entries is one; the next turn's is another
     if (e.kind === 'ability' || e.kind === 'attack' || e.kind === 'item_used') {
       const user = str(d.user ?? d.attacker ?? d.hero), id = str(d.ability ?? d.weapon ?? d.item), next = log[i + 1];

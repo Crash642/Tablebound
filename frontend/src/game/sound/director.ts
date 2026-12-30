@@ -434,7 +434,6 @@ export class Director {
       } else if (e.kind === 'equipped' || e.kind === 'unequipped') once('gear', () => this.aside(() => this.one('common.gear', 'gear', this.now(), id)));
       else if (e.kind === 'item_gained' && !d.told) once('gear', () => this.aside(() => this.one('common.gear', /potion|elixir|flask|oil/.test(String(d.item)) ? 'vial' : 'bag', this.now(), id)));
       else if (e.kind === 'revived') this.one('common.rise', 'rise', t + 60, id);
-      else if (e.kind === 'spar_down') this.one('common.fall', 'spar', t + 300, id);
       else if (e.kind === 'dialogue_choice' && this.vote) once('vote', () => this.one('common.vote', 'result', t, id));
     }
     const a = v.turn.active;

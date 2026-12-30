@@ -4,7 +4,7 @@ import { db, fnv1a32, median, Takes, wavOf } from '../src/game/sound/mix';
 import { AHEAD, CEILING_DB, HELD_DB, limiterCore, LOOK, TAPS } from '../src/game/sound/limiter';
 import { SKILLS, soundsOf } from '../src/game/sound/deeds';
 import { deedsOf } from '../src/game/strikes';
-import type { GameView, LogEntry } from '../src/game/types';
+import type { CharView, GameView, LogEntry } from '../src/game/types';
 
 describe('which recording', () => {
   it('FNV-1a of 32 bits over UTF-8', () => {
@@ -73,6 +73,19 @@ describe('a deed is heard as it is seen', () => {
     expect(of(used('consumable.scroll.warding', false))).toEqual(['common.gear/bag@0']);
     // the throw of somebody else is not its throw
     expect(of([...used('consumable.elixir.berserk', true).slice(0, 2), e(3, 'check', { actor: 'bob', kind: 'use_item', success: true })])).toEqual([]);
+  });
+  it('the last blow of a training bout is wood too, though the bout and the partner have left the table with it', () => {
+    const mate = who('mate', 'enemy', 3, 'sp.enemy.mate') as unknown as CharView, gone = new Map([['mate', mate]]), ring = { ...view, world: { spar: { fighters: ['ann'], foe: 'mate' } } } as unknown as GameView;
+    const blow = (user: string, aim: string, ok = true) => [e(1, 'attack', { attacker: user, target: aim, weapon: 'sp.weapon.sabre' }), e(2, 'check', { kind: 'attack', actor: user, against: aim, success: ok }), ...(ok ? [e(3, 'damage', { target: aim, amount: 4, source: user, cause: 'sp.weapon.sabre' })] : [])];
+    const last = (user: string, aim: string) => [...blow(user, aim), e(4, 'spar_down', { who: aim, by: user }), e(5, 'spar_over', { winner: user, loser: aim })];
+    const heard = (v: GameView, logs: LogEntry[]) => deedsOf(v, logs, 0, Infinity, gone).flatMap((d) => soundsOf(d, v, 200, () => 'soil')).map((b) => `${b.code}/${b.phase}@${b.at}`);
+    expect(heard(ring, blow('ann', 'bob'))).toEqual(['common.melee/swing@0', 'common.melee/practice@200', 'common.hurt/damage@260']);
+    for (const pair of [['ann', 'mate'], ['mate', 'ann'], ['ann', 'bob']] as const)
+      expect(heard(view, last(...pair))).toEqual(['common.melee/swing@0', 'common.melee/practice@200', 'common.fall/spar@370']);
+    expect(deedsOf(view, last('ann', 'mate'), 0, Infinity, gone)[0].strikes).toMatchObject([{ way: 'blade', from: { x: 1 }, to: { x: 3 }, hit: true }]);
+    // the next real fight is a real one; who has gone out of sight in any other way is told of nowhere
+    expect(heard(view, [...last('ann', 'mate'), e(9, 'attack', { attacker: 'ann', target: 'bob', weapon: 'sp.weapon.sword' }), e(10, 'check', { kind: 'attack', actor: 'ann', against: 'bob', success: true })]).slice(3)).toEqual(['common.melee/swing@0', 'common.melee/sword@200']);
+    expect(deedsOf(view, blow('ann', 'mate'), 0, Infinity, gone).flatMap((d) => d.strikes)).toEqual([]);
   });
   it('every phase of the table belongs to one skill of the thirty two that can be used', () => {
     expect(Object.keys(SKILLS)).toHaveLength(29);

@@ -300,6 +300,18 @@ def test_the_ground_is_told_of_the_cell_a_figure_in_sight_stands_on_and_of_no_ot
     assert got["ground"] == {"h1": "wet", "h2": "forest"}
 
 
+@pytest.mark.parametrize("view, spar, kind", [
+    ({"heroes": []}, {"foe": None}, "training"), ({"enemies": [{"ref": "sp.enemy.mate"}]}, {"foe": "x"}, "training"),
+    ({"enemies": [{"ref": "sp.enemy.wolves"}]}, None, "pack"), ({"heroes": []}, None, "combat"),
+])
+def test_two_heroes_in_the_ring_are_at_a_training_too_though_there_is_no_enemy(sets, spoon, notes, view, spar, kind):
+    sets.make("whole", {OPEN: 1}), sets.on("whole")
+    p = notes(fights={"sp.enemy.mate": "training", "sp.enemy.wolves": "pack"})
+    world = {"spar": spar} if spar else {}
+    got = stage._place(view | {"combat": True, "world": world}, {"scene": "fair", "flags": {}, "world": world}, p, soundpack.active(CID), False)
+    assert got["fight"] == kind
+
+
 def test_the_sounds_that_go_with_the_game_name_only_what_the_campaign_has(sets):
     """``tools/scene/stage``: every line, picture, place and fact the table of the sounds speaks of is there."""
     folder = Path(__file__).resolve().parents[3] / "tools" / "scene" / "stage" / CID

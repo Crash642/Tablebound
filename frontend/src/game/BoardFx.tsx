@@ -64,20 +64,22 @@ export function PlaneFx({ view, logs }: { view: GameView; logs?: LogEntry[] }) {
 /** The deeds that have come since the board was opened, each once, one after another; `told` counts them for the checks. */
 function useDeeds(view: GameView, logs: LogEntry[], on: boolean) {
   const cut = useStageCut(logs), t = useT();
-  const seen = useRef({ id: view.id, scene: view.scene?.id, top: newest(view, logs), high: 0, done: new Set<number>(), end: 0 });
+  const seen = useRef({ id: view.id, scene: view.scene?.id, top: newest(view, logs), high: 0, done: new Set<number>(), end: 0, last: new Map<string, CharView>() });
   const [live, setLive] = useState<Playing[]>([]), [said, setSaid] = useState<Said[]>([]), waits = useRef<{ x: number; y: number; at: number }[]>([]);
   useLayoutEffect(() => {
     const m = seen.current, high = newest(view, logs);
+    const note = () => { for (const c of [...view.heroes, ...view.enemies, ...view.npcs]) if (!c.hidden && c.pos.x != null) m.last.set(c.id, c); else m.last.delete(c.id); };
     // another game, another map or a log that starts over: what is there now has been seen
     if (m.id !== view.id || m.scene !== view.scene?.id || high < m.high) {
-      Object.assign(m, { id: view.id, scene: view.scene?.id, top: high, high, end: 0 }); m.done.clear();
+      Object.assign(m, { id: view.id, scene: view.scene?.id, top: high, high, end: 0 }); m.done.clear(); m.last.clear(); note();
       setLive([]); setSaid([]);
       return;
     }
     m.high = high;
     if (!on) return;
+    note();
     const now = performance.now(), play: Playing[] = [], words: Said[] = [], heard: Shown[] = [];
-    const deeds = deedsOf(view, logs, m.top, cut), old = missed(deeds, m.done);
+    const deeds = deedsOf(view, logs, m.top, cut, m.last), old = missed(deeds, m.done);
     for (const d of deeds) {
       if (!old.has(d.seq) && !m.done.has(-d.seq) && !d.strikes.length && !d.words.length) heard.push({ deed: d, at: now, arrive: 0 });
       if (old.has(d.seq) || (!d.strikes.length && !d.words.length)) { m.done.add(d.seq).add(-d.seq); for (const w of d.words) m.done.add(-w.seq); continue; }

@@ -826,7 +826,8 @@ def _place(view: dict, state: dict, p: Pack, s: soundpack.SoundPack, gm: bool) -
                          if (at := h.get("pos") or {}).get("scene") == sid and at.get("x") is not None and not h.get("hidden")}
     if view.get("combat"):
         kinds = [p.fights[e["ref"]] for e in view.get("enemies") or () if e.get("ref") in p.fights]
-        out["fight"] = max(kinds, key=kinds.count) if kinds else "combat"
+        # two heroes in the ring have no enemy before them: the bout itself says what it is
+        out["fight"] = "training" if (state.get("world") or {}).get("spar") else max(kinds, key=kinds.count) if kinds else "combat"
     return out
 
 
