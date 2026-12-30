@@ -135,8 +135,8 @@ def test_the_pair_stands_in_one_place_from_the_first_line(flags, pair):
 def test_water_trunk_and_wheel_are_three_different_things():
     p = walked("bypass")
     assert p.at("o:sp.dlg.m.lever#start/hook#0")["look"] == ("drained",)
-    assert p.at("o:sp.dlg.c8.gate#work/calm#0")["look"] == ("drained", "clear")         # the trunk is out, nothing turns
-    assert p.at("o:sp.dlg.c8.gate#work/calm#0")["score"] is None
+    assert p.at("o:sp.dlg.c8.gate#quiet/calm#0")["look"] == ("drained", "clear")         # the trunk is out, nothing turns
+    assert p.at("o:sp.dlg.c8.gate#quiet/calm#0")["score"] is None
     assert p.at("t:mill/spin#0")["look"] == ("wheel",) and p.at("t:mill/spin#0")["score"] == "turning"
     q = walked("force")
     assert q.at("o:sp.dlg.c8.gate#work/force#0")["look"] == ("clear",) and q.at("t:mill/spin#0")["look"] == ("wheel",)

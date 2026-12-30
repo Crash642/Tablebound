@@ -1388,7 +1388,8 @@ d:sp.dlg.c8.gate#shade
 o:sp.dlg.c8.gate#shade/door#0
 d:sp.dlg.c8.gate#work
 o:sp.dlg.c8.gate#work/force#0
-o:sp.dlg.c8.gate#work/calm#0
+d:sp.dlg.c8.gate#quiet
+o:sp.dlg.c8.gate#quiet/calm#0
 d:sp.dlg.c8.gate#clear
 d:sp.dlg.c8.gate#go
 d:sp.dlg.c8.gate#jam

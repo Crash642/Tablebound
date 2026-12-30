@@ -498,7 +498,7 @@ def _writers():
 
 def test_the_wheel_never_both_turns_and_jams():
     ways = list(_writers())
-    assert sorted(w for w, *_ in ways) == ["sp.dlg.c8.gate#work/calm", "sp.dlg.c8.gate#work/calm!", "sp.dlg.c8.gate#work/force",
+    assert sorted(w for w, *_ in ways) == ["sp.dlg.c8.gate#quiet/calm", "sp.dlg.c8.gate#quiet/calm!", "sp.dlg.c8.gate#work/force",
                                            "sp.dlg.c8.gate#work/force!", "sp.dlg.m.lever#ready/turn", "sp.dlg.m.lever#start/hook"]
     raw = edition().model_dump_json()
     assert sum(raw.count(f'"op":"set_flag","flag":"{f}"') for f in WHEEL) == sum(len(x) for *_, x in ways), "and nothing else sets them"
@@ -512,6 +512,53 @@ def test_the_wheel_never_both_turns_and_jams():
     assert not [s for s in met if {"wheel", "jammed"} <= s] and not [s for s in met if {"cleared", "jammed"} <= s]
     assert {frozenset({"cleared", "wheel"}), frozenset({"cleared", "drained", "wheel"}), frozenset({"jammed"}),
             frozenset({"drained", "jammed"})} <= met, "all four ends are there"
+
+
+@pytest.mark.parametrize("lucky", [True, False])
+def test_the_words_at_the_wheel_are_of_the_water_that_is_there(lucky):
+    """B5.3 §2: with the water led away the trunk is not held by its pressure any more. Both heroes read the same, after a turn and
+    after a loaded save too; what is asked, how hard it is and how many tries there are has not changed."""
+    def reads(who, name="wheel"):
+        g.open(who, name)
+        r = g.dialogue()["render"]
+        out = g.node(), r["text"], {o["id"]: (o.get("check") or {}).get("difficulty") for o in r["options"]}
+        g.leave()
+        return out
+
+    g = Party(2)
+    g.jump("mill", *MILL, "remorse")
+    daylight(g)
+    ask_the_river(g, "t1", "p1")
+    g.leave()
+    pressed = reads("a")
+    assert pressed == reads("b") and pressed[0] == "work" and pressed[1].startswith("Ствол держит напором") and set(pressed[2]) == {"force", "leave_work"}
+    g.open("b", "lever")
+    g.select("see")
+    g.forward()
+    g.select("hook")
+    g.leave()
+    quiet = reads("a")
+    assert quiet == reads("b") and quiet[0] == "quiet" and set(quiet[2]) == {"calm", "leave_quiet"}
+    assert "напор" not in quiet[1] and quiet[1].startswith("Под колесом тихо.") and quiet[1].endswith(pressed[1][pressed[1].index("Попытка одна"):])
+    g.reload()
+    assert reads("b") == quiet == reads("a")
+    checks = {o.id: (o.check.stat, o.check.difficulty) for n in g.ctx.catalog.get("sp.dlg.c8.gate").nodes for o in n.options if o.check}
+    assert checks == {"force": ("strength", "hard"), "calm": ("strength", "normal")}
+    g.dice.low = not lucky
+    g.open("a", "wheel")
+    g.select("calm")
+    g.leave()
+    g.dice.low = False
+    if not lucky:                                        # broken: neither the water nor a second try is spoken of
+        for h in "ab" if not g.over else "":
+            assert reads(h)[0] == reads(h, "lever")[0] == "jam"
+        return
+    assert reads("b")[:2] == ("clear", "Под колесом чисто. Не хватает только воды.") and reads("a", "lever")[0] == "ready"
+    g.reload()
+    g.open("b", "lever")
+    g.select("turn")
+    g.leave()
+    assert reads("a")[0] == reads("b", "lever")[0] == "go"
 
 
 @pytest.mark.parametrize("size", [1, 2])

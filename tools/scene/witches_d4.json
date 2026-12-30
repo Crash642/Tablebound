@@ -151,7 +151,7 @@
   "fx": "mill.water",
   "params": {}
  },
- "o:sp.dlg.c8.gate#work/calm#0": {
+ "o:sp.dlg.c8.gate#quiet/calm#0": {
   "fx": "mill.trunk",
   "params": {}
  },
