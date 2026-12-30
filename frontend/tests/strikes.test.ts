@@ -73,6 +73,45 @@ describe('deeds of the log', () => {
     expect(deedsOf(view(), [song, heal(2, 'ann', 1), heal(3, 'bob', 2)], 0).flatMap((d) => d.strikes)).toHaveLength(2);
   });
 
+  // B5.3 §1.4: a deed whose dice nobody has shown yet is neither a hit nor a miss
+  const bash = (seq: number, extra: Record<string, unknown> = { rolls: true }) => e(seq, 'ability', { user: 'ann', ability: 'ability.guardian.shield_bash', target: 'wolf', ...extra });
+  const smite = (seq: number) => e(seq, 'ability', { user: 'ann', ability: 'ability.paladin.smite', target: 'wolf', rolls: true });
+  const roll = (seq: number, hit: boolean, more: Record<string, unknown> = {}, audience = 'all') => e(seq, 'check', { kind: 'attack', actor: 'ann', against: 'wolf', success: hit, ...more }, audience);
+  const hurt = (seq: number) => e(seq, 'damage', { target: 'wolf', amount: 3, source: 'ann', cause: 'ability.guardian.shield_bash' });
+  const shown = (log: LogEntry[], top = 0, cut = Infinity) => deedsOf(view(), log, top, cut).flatMap((d) => d.strikes.map((s) => [s.way, s.to.x, s.hit, s.holy]));
+
+  it('the bash of a shield and the punishing blow: a hit and a miss, each upon its own foe', () => {
+    expect(shown([bash(1), roll(2, true), hurt(3)])).toEqual([['bash', 5, true, false]]);
+    expect(shown([bash(1), roll(2, false)])).toEqual([['bash', 5, false, false]]);
+    expect(shown([smite(1), roll(2, true), hurt(3)])).toEqual([['blade', 5, true, true]]);
+    expect(shown([smite(1), roll(2, false)])).toEqual([['blade', 5, false, true]]);
+  });
+
+  it('while the throw is delayed nothing is drawn; when it comes, once', () => {
+    const wait = e(2, 'check_pending', { kind: 'attack', hero: 'ann' });
+    expect(shown([bash(1)])).toEqual([]);
+    expect(shown([bash(1), wait])).toEqual([]);
+    expect(shown([bash(1), wait, roll(3, true), hurt(4)], 0, 3)).toEqual([]);             // it has come, its dice still fly
+    expect(shown([bash(1), wait, roll(3, true), hurt(4)])).toEqual([['bash', 5, true, false]]);
+    expect(shown([bash(1), wait, roll(3, false)])).toEqual([['bash', 5, false, false]]);
+    expect(shown([bash(1), wait, roll(3, true), hurt(4)], 4)).toEqual([]);                   // the same packet again
+    expect(shown([bash(1), bash(1), roll(3, true), roll(3, true)].slice(0, 3))).toHaveLength(1);
+  });
+
+  it('a hidden throw is not a hit: only a wound everybody sees proves it', () => {
+    expect(shown([bash(1), roll(2, false, {}, 'gm')])).toEqual([]);
+    expect(shown([bash(1), e(3, 'turn_started', { character: 'bob' })])).toEqual([]);       // this is what the table is sent
+    expect(shown([bash(1), hurt(3)])).toEqual([['bash', 5, true, false]]);
+    expect(shown([bash(1), e(3, 'damage', { target: 'wolf', amount: 1, cause: 'effect.burn.weak' })])).toEqual([['flame', 5, true, false]]);
+    expect(shown([bash(1, {}), e(3, 'turn_started', { character: 'bob' })])).toEqual([]);   // a log written before the server said it
+    expect(shown([bash(1, {}), hurt(3)])).toEqual([['bash', 5, true, false]]);
+  });
+
+  it('a page opened while the dice were in the hand learns from the throw what struck', () => {
+    expect(shown([bash(1), roll(3, true, { origin: 'ability.guardian.shield_bash' }), hurt(4)], 2)).toEqual([['bash', 5, true, false]]);
+    expect(shown([smite(1), roll(3, false, { origin: 'ability.paladin.smite' })], 2)).toEqual([['blade', 5, false, true]]);
+  });
+
   it('after a long break only the last deeds are played', () => {
     const many = Array.from({ length: MANY + 5 }, (_, i) => bolt(true, 1 + i * 10)).flat(), deeds = deedsOf(view(), many, 0);
     expect([deeds.length, missed(deeds, new Set()).size, [...missed(deeds, new Set())].every((q) => q < 10 * 5 + 1)]).toEqual([MANY + 5, 5, true]);
@@ -81,8 +120,8 @@ describe('deeds of the log', () => {
   });
 
   it('the song of rest goes to the whole party, a help without a named target stays with its owner', () => {
-    expect(deedsOf(view(), [e(1, 'ability', { user: 'ann', ability: 'ability.envoy.rest_song' })], 0)[0].strikes.map((s) => s.to.x)).toEqual([1, 2]);
-    const own = deedsOf(view(), [e(1, 'ability', { user: 'bob', ability: 'ability.guardian.stance' }), e(2, 'buff_applied', { target: 'bob', effect: 'effect.guard' })], 0);
+    expect(deedsOf(view(), [e(1, 'ability', { user: 'ann', ability: 'ability.envoy.rest_song', rolls: false })], 0)[0].strikes.map((s) => s.to.x)).toEqual([1, 2]);
+    const own = deedsOf(view(), [e(1, 'ability', { user: 'bob', ability: 'ability.guardian.stance', rolls: false }), e(2, 'buff_applied', { target: 'bob', effect: 'effect.guard' })], 0);
     expect(own).toHaveLength(1);
     expect(own[0]).toMatchObject({ strikes: [{ way: 'ward', from: null, to: { x: 2, y: 1 } }], words: [{ kind: 'good' }] });
   });

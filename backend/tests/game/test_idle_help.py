@@ -224,3 +224,16 @@ def test_a_calm_that_does_not_name_this_silence_or_needs_a_throw_stays_closed():
     assert fx.silenced(g.ctx, a, d.model_copy(update={"target": "ally"}))
     a.debuffs["silence"].canonical = "dumbness"
     assert fx.silenced(g.ctx, a, d)
+
+
+# ------------------------------------------------------------------ what the log says of dice
+
+@pytest.mark.parametrize("hero, ability, attack", [("shield", "ability.guardian.shield_bash", True), ("shield", "ability.guardian.stance", False)])
+def test_the_log_says_whether_dice_decide(hero, ability, attack):
+    g = party(hero)
+    foe = next(iter(g.pt.enemies()))
+    x, y = g.hero("a").pos.cell()
+    foe.pos.x, foe.pos.y = x + 1, y
+    assert use(g, ability, foe.id if attack else None).ok
+    e = g.logged("ability")[0]
+    assert e.data["rolls"] is attack and e.audience == "all" and bool(g.logged("check")) is attack

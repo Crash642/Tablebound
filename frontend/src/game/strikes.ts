@@ -42,9 +42,13 @@ export function wayOfAbility(id: string, attack: boolean): Way {
   return ABILITY[id.replace(/^ability\./, '')] ?? (attack ? 'maul' : 'gold');
 }
 const wayOfFoe = (c: CharView | undefined, weapon: string): Way => FOE[c?.ref.replace(/^.*enemy\./, '') ?? ''] ?? wayOfWeapon(weapon);
+const wayOf = (c: CharView | undefined, id: string, rolls: boolean): Way => /^ability\./.test(id) ? wayOfAbility(id, rolls) : c?.side === 'enemy' ? wayOfFoe(c, id)
+  : /^consumable\.|\.item\./.test(id) ? 'fire' : wayOfWeapon(id);
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const HARM = new Set(['damage', 'heal', 'buff_applied', 'debuff_applied', 'status_resisted', 'status_ended', 'death']);
+/** What proves of a deed without dice that it has worked (a log written before the server said `rolls`). */
+const GIVES = new Set(['heal', 'buff_applied', 'debuff_applied', 'status_resisted', 'status_kept', 'status_ended']);
 /** B5.3: a heal that healed nothing (a song for all reaches the whole ones too) is not a sign of anything. */
 const nothing = (e: LogEntry): boolean => e.kind === 'heal' && e.data.amount === 0;
 /** Entries between a deed and its dice that are not the end of it. */
@@ -59,16 +63,16 @@ export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Inf
   const out: Deed[] = [];
   const deed = (seq: number): Deed => { const d = { seq, strikes: [], words: [] }; out.push(d); return d; };
   const log = logs.filter((e) => e.seq > top && (e.audience === undefined || e.audience === 'all' || e.kind !== 'check')).sort((a, b) => a.seq - b.seq);
-  let act: { e: LogEntry; user: string; aim: string; way: Way; id: string } | null = null, cur: Deed | null = null, healed = '';
+  let act: { user: string; aim: string; way: Way; id: string } | null = null, cur: Deed | null = null, healed = '';
   for (let i = 0; i < log.length; i++) {
     const e = log[i], d = e.data;
     if (e.kind !== 'heal') healed = '';          // the same heal in several entries is one; the next turn's is another
     if (e.kind === 'ability' || e.kind === 'attack' || e.kind === 'item_used') {
       const user = str(d.user ?? d.attacker ?? d.hero), id = str(d.ability ?? d.weapon ?? d.item), next = log[i + 1];
-      const rolls = !!next && (WAIT.has(next.kind) || next.kind === 'check');
-      const way: Way = e.kind === 'ability' ? wayOfAbility(id, rolls) : e.kind === 'item_used' ? (/healing|food|bandage|cleanser/.test(id) ? 'herbs' : rolls ? 'fire' : 'gold')
-        : who(user)?.side === 'enemy' ? wayOfFoe(who(user), id) : wayOfWeapon(id);
-      act = { e, user, aim: str(d.target), way, id: id.replace(/^ability\./, '') };
+      // B5.3: the server says whether dice decide. No throw in the public log is not a success: it may be hidden or still to come
+      const rolls = typeof d.rolls === 'boolean' ? d.rolls : !next || !GIVES.has(next.kind);
+      const way: Way = e.kind === 'item_used' ? (/healing|food|bandage|cleanser/.test(id) ? 'herbs' : rolls ? 'fire' : 'gold') : wayOf(who(user), id, rolls);
+      act = { user, aim: str(d.target), way, id: id.replace(/^ability\./, '') };
       cur = null;
       if (rolls || e.kind === 'attack') continue;                     // its dice decide what is to be seen
       if (e.seq >= cut) break;
@@ -87,6 +91,8 @@ export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Inf
     if (e.kind === 'check') {
       if (e.seq >= cut) break;
       cur = null;
+      // the page was opened while the dice were in the hand, or a thing was thrown: the roll itself names what strikes
+      if (!act && d.kind === 'attack' && str(d.origin)) act = { user: str(d.actor), aim: str(d.against), way: wayOf(who(str(d.actor)), str(d.origin), true), id: str(d.origin).replace(/^ability\./, '') };
       if (!act || str(d.actor) !== act.user || d.kind !== 'attack') { act = null; continue; }
       const aim = str(d.against) || str(d.on) || act.aim, to = spot(aim);
       cur = deed(e.seq);
@@ -100,6 +106,12 @@ export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Inf
     const at = spot(str(d.target)), effect = str(d.effect);
     if (e.seq >= cut) break;
     if (!at) { deed(e.seq); continue; }
+    // the dice were not for this screen (an unseen foe rolls in secret), but the wound is: it proves the blow, and only then
+    if (act && !cur && str(d.target) === act.aim && (e.kind === 'damage' ? !/^effect\./.test(str(d.cause)) : e.kind === 'debuff_applied')) {
+      cur = deed(e.seq);
+      cur.strikes.push({ seq: e.seq, way: act.way, from: act.aim === act.user ? null : spot(act.user), to: at, hit: true, crit: false, holy: HOLY.has(act.id), pin: PIN.has(act.id) });
+      act = null;
+    }
     // a wound that burns on is a flame of its own on its bearer
     if (e.kind === 'damage' && !cur && /^effect\.burn/.test(str(d.cause))) { deed(e.seq).strikes.push({ seq: e.seq, way: 'flame', from: null, to: at, hit: true, crit: false, holy: false, pin: false }); continue; }
     if (e.kind === 'heal' && !cur && healed !== str(d.target)) { healed = str(d.target); deed(e.seq).strikes.push({ seq: e.seq, way: 'herbs', from: null, to: at, hit: true, crit: false, holy: false, pin: false }); continue; }
