@@ -114,7 +114,12 @@ export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Inf
       cur = null;
       // the page was opened while the dice were in the hand, or a thing was thrown: the roll itself names what strikes
       if (!act && d.kind === 'attack' && str(d.origin)) act = { kind: /^ability\./.test(str(d.origin)) ? 'ability' : /^consumable\.|\.item\./.test(str(d.origin)) ? 'item' : 'attack', user: str(d.actor), aim: str(d.against), way: wayOf(who(str(d.actor)), str(d.origin), true), id: str(d.origin).replace(/^ability\./, ''), origin: str(d.origin), rolls: true };
-      if (!act || str(d.actor) !== act.user || d.kind !== 'attack') { act = null; continue; }
+      if (!act || str(d.actor) !== act.user || d.kind !== 'attack') {
+        // B5.4: a thing with a throw of its own (a strong drink, a scroll) is a deed too, and what the throw gave is its fruit
+        if (act?.kind === 'item' && d.kind === 'use_item' && str(d.actor) === act.user) { cur = deed(e.seq); cur.act = doing(act); }
+        act = null;
+        continue;
+      }
       const aim = str(d.against) || str(d.on) || act.aim, to = spot(aim);
       cur = deed(e.seq);
       cur.act = doing(act);

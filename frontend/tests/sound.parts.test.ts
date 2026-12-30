@@ -65,6 +65,15 @@ describe('a deed is heard as it is seen', () => {
     expect(of(bite)).toEqual(['common.beast/wolf@0', 'common.beast/attack@200!', 'common.hurt/damage@260']);
     expect(of([...bite, e(4, 'death', { target: 'ann' })])).toEqual(['common.beast/wolf@0', 'common.beast/attack@200!', 'common.fall/ground@370']);
   });
+  it('a drink that needs a throw is heard as a drink, a scroll as a thing from the bag; the state it gave stays a word on its owner', () => {
+    const used = (item: string, ok: boolean, more: LogEntry[] = []) => [e(1, 'item_used_up', { hero: 'ann', item }), e(2, 'item_used', { hero: 'ann', item, target: 'ann', rolls: true }), e(3, 'check', { actor: 'ann', kind: 'use_item', on: 'ann', success: ok }), ...more];
+    const might = e(4, 'buff_applied', { target: 'ann', source: 'ann', effect: 'effect.might.strong', effect_name: 'Rage' }), drunk = used('consumable.elixir.berserk', true, [might]);
+    expect(of(drunk)).toEqual(['common.drink/spent@0']);
+    expect(deedsOf(view, drunk, 0).map((d) => [d.strikes.length, d.words.map((w) => [w.kind, w.name])])).toEqual([[0, [['good', 'Rage']]]]);
+    expect(of(used('consumable.scroll.warding', false))).toEqual(['common.gear/bag@0']);
+    // the throw of somebody else is not its throw
+    expect(of([...used('consumable.elixir.berserk', true).slice(0, 2), e(3, 'check', { actor: 'bob', kind: 'use_item', success: true })])).toEqual([]);
+  });
   it('every phase of the table belongs to one skill of the thirty two that can be used', () => {
     expect(Object.keys(SKILLS)).toHaveLength(29);
     for (const row of Object.values(SKILLS)) expect(Object.keys(row).length).toBeGreaterThan(0);
