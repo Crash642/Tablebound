@@ -5,14 +5,18 @@
 .real-dice .die-real { position: absolute; top: 50%; left: calc(50% - .45 * var(--die)); width: calc(.7 * var(--die)); height: calc(.7 * var(--die)); transform: translate(-50%, -50%); }
 .real-dice .die-real:last-child { left: calc(50% + .45 * var(--die)); }
 @container (max-height: 300px) { .real-dice { --die: 2.9em; } }
+/* B5.3: the pair has one box on the card of the map, whether its pictures are drawn or not */
+.pr-dice.for-pair { --die: 5.2em; width: calc(1.66 * var(--die)); height: calc(.84 * var(--die)); align-items: center; justify-content: center; }
+.pr-dice.for-pair svg.die { width: calc(.7 * var(--die)); height: calc(.7 * var(--die)); }
+@container (max-height: 300px) { .pr-dice.for-pair { --die: 2.9em; } }
 
 /* the lying pair beside the map (rolls.tsx): the size of the drawn ones, and nothing of its sheet takes a tap */
-.dice-row.for-real { position: relative; min-width: 104px; min-height: 52px; align-items: center; justify-content: center; }
+.dice-row.for-pair { position: relative; width: 104px; height: 52px; align-items: center; justify-content: center; }
 .dice-row.for-real[data-rolling='1'] .real-dice { visibility: hidden; }
 .dice-row.for-now { position: absolute; inset: 0; align-items: center; justify-content: center; }
 .dice-row.for-real .real-dice { --die: 62px; }
 .dice-row.for-real canvas { pointer-events: none; }
-.beat-card:not([data-count='1']) .dice-row.for-real { min-width: 70px; min-height: 36px; }
+.beat-card:not([data-count='1']) .dice-row.for-pair { width: 70px; height: 36px; }
 .beat-card:not([data-count='1']) .dice-row.for-real .real-dice { --die: 42px; }
 .beat-card .dice-row.for-real .die-real { width: calc(.7 * var(--die)); height: calc(.7 * var(--die)); }
 

@@ -187,7 +187,7 @@ function RollRow({ view, logs, entry, slot, nameOf, testId, big, look }: { view:
         <span className="pr-how">{slot.target && t(kind) !== kind ? `${t(kind)} · ` : ''}{t(physical ? 'roll.physical' : 'roll.virtual')}</span>
       </div>
       <div className="pr-math">
-        <span className="pr-dice" data-testid={`${testId}-faces`} data-faces={landed ? faces.join(',') : ''}>
+        <span className={`pr-dice${isPair(faces, sides) ? ' for-pair' : ''}`} data-testid={`${testId}-faces`} data-faces={landed ? faces.join(',') : ''}>
           {real && isPair(faces, sides)
             ? <RealDice look={real} faces={faces} from={slot.from} landed={landed} onFail={() => setReal(null)} />
             : faces.map((f, i) => <Die key={i} value={landed ? f : 1 + ((i * 3 + slot.seq) % sides)} sides={sides} size={44} tone={landed ? (ok ? 'ok' : 'err') : 'plain'} rolling={!landed} />)}

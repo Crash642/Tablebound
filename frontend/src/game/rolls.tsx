@@ -45,7 +45,7 @@ export const reduced = () => typeof window !== 'undefined' && (document.document
 
 /** The dice of a resolved check: a short tumble (decoration, ~0.8 s; none with reduced motion or own physical
  * faces), then the real faces. */
-function DiceRow({ faces, sides, tone, animate, onSettled }: { faces: number[]; sides: number; tone: 'ok' | 'err'; animate: boolean; onSettled?: () => void }) {
+function DiceRow({ faces, sides, tone, animate, row, onSettled }: { faces: number[]; sides: number; tone: 'ok' | 'err'; animate: boolean; row: string; onSettled?: () => void }) {
   const [shown, setShown] = useState<(number | null)[]>(() => (animate ? faces.map(() => null) : faces));
   const [rolling, setRolling] = useState(animate);
   const settledRef = useRef(onSettled);
@@ -71,7 +71,7 @@ function DiceRow({ faces, sides, tone, animate, onSettled }: { faces: number[]; 
   }, [animate, faces, sides]);
   // at rest these are the faces of the roll the card stands at NOW: the card of the last roll goes from one to the next
   return (
-    <span className="dice-row" data-testid="roll-dice" data-rolling={rolling ? '1' : '0'}>
+    <span className={row} data-testid="roll-dice" data-rolling={rolling ? '1' : '0'}>
       {(rolling ? shown : faces).map((v, i) => <Die key={i} value={v ?? 1} sides={sides} tone={rolling ? 'plain' : tone} rolling={rolling} />)}
     </span>
   );
@@ -155,10 +155,11 @@ export function CheckResult({ view, entry, logs, nameOf, compact, animate, onSet
   useEffect(() => { if (awaited) rollStage.want(entry.seq); }, [awaited, entry.seq]);
   // B5.2: the same two dice as on that map, lying as they have fallen there: no second flight. Without their pictures the drawn ones
   const look = lookOf(view.display?.dice_look);
-  const [lost, setLost] = useState(false);
+  const [lost, setLost] = useState(0);                    // the roll whose pictures could not be drawn: the next one tries again
   const [ready, setReady] = useState(() => isReady(look));
   if (!ready && awaited === false && isReady(look)) setReady(true);           // a set that came while they flew
-  const pair = awaited !== null && !lost && ready && isPair(faces, sides) ? look : null;
+  const two = awaited !== null && isPair(faces, sides), pair = two && lost !== entry.seq && ready ? look : null;
+  const row = `dice-row${two ? ' for-pair' : ''}`;         // B5.3: one box for the pair, whichever way it is drawn
   const fx = lines ?? consequences(view, logs, entry, nameOf, t);
   const stat = d.stat ? t(`stat.${String(d.stat)}`) : '';
   return (
@@ -169,13 +170,13 @@ export function CheckResult({ view, entry, logs, nameOf, compact, animate, onSet
       </div>
       <div className="roll-math" data-testid="last-check-math">
         {pair ? (
-          <span className="dice-row for-real" data-testid="roll-dice" data-rolling={awaited ? '1' : '0'} data-real={pair}>
-            <RealDice look={pair} faces={faces} from={0} landed={!awaited} still onFail={() => setLost(true)} />
+          <span className={`${row} for-real`} data-testid="roll-dice" data-rolling={awaited ? '1' : '0'} data-real={pair}>
+            <RealDice look={pair} faces={faces} from={0} landed={!awaited} still onFail={() => setLost(entry.seq)} />
             {awaited && <span className="dice-row for-now" aria-hidden="true">{faces.map((_, i) => <Die key={i} value={null} sides={sides} />)}</span>}
           </span>
         ) : awaited
-          ? <span className="dice-row" data-testid="roll-dice" data-rolling="1">{faces.map((_, i) => <Die key={i} value={null} sides={sides} />)}</span>
-          : <DiceRow faces={faces} sides={sides} tone={good ? 'ok' : 'err'} animate={!!animate && awaited === null} onSettled={() => { setRolled(true); onSettled?.(); }} />}
+          ? <span className={row} data-testid="roll-dice" data-rolling="1">{faces.map((_, i) => <Die key={i} value={null} sides={sides} />)}</span>
+          : <DiceRow faces={faces} sides={sides} row={row} tone={good ? 'ok' : 'err'} animate={!!animate && awaited === null} onSettled={() => { setRolled(true); onSettled?.(); }} />}
         <span className="roll-sum">
           {mod !== 0 && <span className="roll-mod">{mod > 0 ? '+' : '−'}{Math.abs(mod)}</span>}
           <span className="roll-eq">=</span>
