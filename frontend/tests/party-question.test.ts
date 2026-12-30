@@ -5,7 +5,7 @@ import { answerDue, logLine, mayAnswer, mayGoWithout, ownTalk } from '../src/gam
 import { hudState } from '../src/game/PlayerPanel';
 import { isContest } from '../src/game/rolls';
 import type { DialogueView, GameView, LogEntry, PartyQuestionView } from '../src/game/types';
-import { sameVote } from '../src/game/useGame';
+import { sameAnswer, sameVote } from '../src/game/useGame';
 
 // one question to the whole party: who answers, who waits, and what a repeated command may do
 const opt = (id: string) => ({ id, text: id, available: true, risky: false } as never);
@@ -42,6 +42,28 @@ describe('a question to the whole party', () => {
     expect(sameVote(view(talk()), 'dialogue_choose', p)).toBe(false);
     expect(sameVote(view(null), 'dialogue_choose', p)).toBe(false);
     expect(sameVote(view(talk({})), 'end_turn', p)).toBe(false);
+  });
+
+  it('«read» said by two phones at the same moment counts for both, and is never carried over to the next words', () => {
+    const open = (more: object = {}) => ({ ...view(null), pause: { kind: 'narrative', id: 'p7', awaiting: ['b'], ...more } }) as GameView;
+    const p = { hero: 'b', accept: true, pause: 'p7' };
+    expect(sameAnswer(open(), 'ack', p)).toBe(true);
+    expect(sameAnswer(open({ id: 'p8' }), 'ack', p)).toBe(false);                          // others went on: these words nobody here has read
+    expect(sameAnswer(open({ awaiting: ['a'] }), 'ack', p)).toBe(false);                   // this answer is already there
+    expect(sameAnswer(view(null), 'ack', p)).toBe(false);
+    expect(sameAnswer(open(), 'ack', { hero: 'b', accept: true })).toBe(false);            // an answer that does not name its pause
+    expect(sameAnswer(open({ awaiting: ['gm'] }), 'ack', { accept: true, pause: 'p7' })).toBe(true);
+    expect(sameAnswer(open(), 'narrative_skip_wait', {})).toBe(false);
+  });
+
+  it('an answer to a call to go on is sent again only to the very same proposal', () => {
+    const open = (proposal: string, awaiting = ['b']) => ({ ...view(null), pause: { kind: 'transition', id: 'p7', awaiting, proposal } }) as GameView;
+    const p = { hero: 'b', accept: true, pause: 'p7', proposal: 'tr-2' };
+    expect(sameAnswer(open('tr-2'), 'ack', p)).toBe(true);
+    expect(sameAnswer(open('tr-3'), 'ack', p)).toBe(false);
+    expect(sameAnswer(open('tr-2'), 'ack', { ...p, accept: false })).toBe(true);
+    expect(sameAnswer(open('tr-2', ['a']), 'ack', p)).toBe(false);
+    expect(sameAnswer(view(talk({ voted: ['a'] })), 'dialogue_choose', { session: 's', step: 4, option: 'x', hero: 'b' })).toBe(true);
   });
 
   it('goes on without one lost phone at a time, and never without everybody', () => {

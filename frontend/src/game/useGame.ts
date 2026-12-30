@@ -57,6 +57,16 @@ export function sameVote(v: GameView | null | undefined, type: string, payload: 
   return type === 'dialogue_choose' && d?.party?.mode === 'vote' && !d.party.dispute && d.session === payload.session && Number(d.step) === Number(payload.step);
 }
 
+/** Two phones answer in the same moment and the second one missed only the news of the first: the same answer may go
+ * again while what it names is still open and still waits for this very hero. «Read» belongs to one pause and «agreed»
+ * to one proposal, so words that came meanwhile are never closed by it. */
+export function sameAnswer(v: GameView | null | undefined, type: string, payload: Record<string, unknown>): boolean {
+  if (type !== 'ack') return sameVote(v, type, payload);
+  const p = v?.pause;
+  if (!p || p.id !== payload.pause || !p.awaiting.includes(String(payload.hero ?? 'gm'))) return false;
+  return p.kind !== 'transition' || (p.proposal ?? p.data?.proposal) === payload.proposal;
+}
+
 export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPoll?: boolean } = {}): GameHandle {
   const [data, setData] = useState<StateResponse | null>(null);
   const [lb, setLobbyRaw] = useState<Lobby | null>(null);
@@ -210,9 +220,9 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
     setLastError(null);
     try {
       let out = await sendCommand(id, type, payload, () => Math.max(0, revRef.current), accept);
-      // two phones give their voices at the same moment: the second one missed only the news of the first — the question
-      // is still the same, so the same voice is sent again (once decided, or in any other talk, the refusal is shown)
-      for (let n = 0; n < 3 && out.error?.code === 'stale_revision' && sameVote(out.fresh?.state, type, payload); n++) {
+      // two phones give their voices or say «read» at the same moment: the second one missed only the news of the first — the
+      // question is still the same, so the same answer is sent again (once decided, or in any other talk, the refusal is shown)
+      for (let n = 0; n < 3 && out.error?.code === 'stale_revision' && sameAnswer(out.fresh?.state, type, payload); n++) {
         out = await sendCommand(id, type, payload, () => Math.max(0, revRef.current), accept);
       }
       if (out.error) {
