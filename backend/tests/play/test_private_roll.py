@@ -27,7 +27,7 @@ SEEN = Path(__file__).resolve().parents[3] / "shared/fixtures/private_roll.json"
 class Table:
     """Ann whispers the password from her phone, the real dice are asked for, and the phone is gone."""
 
-    def __init__(self, store, family="2d6", mode="no_gm", bag=(), whisper=True):
+    def __init__(self, store, family="2d6", mode="no_gm", bag=(), whisper=True, hurt=0):
         n, sides = DICE[family]
         self.svc = PlayService(store, lambda _: None)
         rules = load("candidate-1").model_copy(update={"dice": DiceSpec(family=family, count=n, sides=sides)})
@@ -42,6 +42,7 @@ class Table:
             pt.characters[h].controller = "device:" + dev["device_id"]
             self.phone[h] = dev
         pt.characters["ann"].inventory += list(bag)
+        pt.characters["ann"].hp -= hurt
         if whisper:
             for c in ({"type": "dialogue_start", "hero": "ann", "npc": "s1.g"},
                       {"type": "dialogue_choose", "session": "dlg-1", "step": 0, "option": "sly"}):
@@ -111,7 +112,7 @@ def test_the_right_dice_are_thrown_once_and_nothing_is_told(table, family):
 
 
 def test_the_ordinary_flask_is_offered_the_secret_one_is_not(table):
-    g = table(bag=[ITEM])
+    g = table(bag=[ITEM], hurt=1)                             # B5.3: the whole have nothing to heal
     g.svc.take_over(g.pid, "ann")
     g.roll([6, 6])
     g.send("dialogue_leave", session="dlg-1")

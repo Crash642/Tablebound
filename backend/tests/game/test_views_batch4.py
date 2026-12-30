@@ -25,6 +25,7 @@ def test_use_item_emits_item_used_for_world_listeners():
                       {"type": "start", "heroes": [hero("ann")]}, ctx).state
     pt = pt.model_copy(deep=True)
     pt.characters["ann"].inventory.append("pot.heal")
+    pt.characters["ann"].hp -= 1                              # B5.3: the whole have nothing to heal
     ok(pt, ctx, {"type": "use_item", "hero": "ann", "item": "pot.heal"})
     assert seen == [{"hero": "ann", "item": "pot.heal", "target": "ann"}]
 

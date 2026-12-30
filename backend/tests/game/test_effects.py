@@ -75,6 +75,7 @@ def test_g06_single_temp_buff_weaker_new_replaces_and_old_never_returns():
     assert ann0.temp_buff is None and ann0.permanent_effects == ["fx.tough"]    # passive: no buff slot
     pt = pt.model_copy(deep=True)
     pt.characters["ann"].inventory += ["pot.might", "pot.swift", "pot.heal"]
+    pt.characters["ann"].hp -= 1                              # B5.3: a thing that only heals is not taken by the whole
     pt, _ = ok(pt, ctx, {"type": "use_item", "hero": "ann", "item": "pot.might"})
     assert pt.characters["ann"].temp_buff.canonical == "might"
     assert fx.effective_stats(ctx, pt.characters["ann"])["strength"] == 5

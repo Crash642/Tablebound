@@ -62,6 +62,8 @@ def test_g02_simple_actions_then_one_meaningful_check_ends_turn_once():
     assert pt.turn.movement_left == 3
     pt, _ = ok(pt, ctx, {"type": "interact", "hero": "ann", "object": "chest", "action": "open"})
     pt, _ = ok(pt, ctx, {"type": "take_item", "hero": "ann", "object": "chest", "item": "pot.heal"})
+    pt = pt.model_copy(deep=True)
+    pt.characters["ann"].hp -= 1                              # B5.3: the whole have nothing to heal
     pt, out = ok(pt, ctx, {"type": "use_item", "hero": "ann", "item": "pot.heal"})
     assert "turn_ended" not in kinds(out) and pt.turn.active == "ann"
     pt, _ = ok(pt, ctx, {"type": "move", "hero": "ann", "x": 5, "y": 2})

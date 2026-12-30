@@ -137,6 +137,7 @@ def test_the_stun_of_the_fizzing_potion_costs_a_turn():
     item = "consumable.healing_potion.fizzing"
     g = duel(hero("a", "warrior", TOUGH), placements=[{"id": "p", "ref": item, "cell": (1, 2)}])
     g.do({"type": "take_item", "hero": "a", "object": "p"})
+    g.ch("a").hp -= 1                                            # B5.3: the whole are not let near the risk without a use
     g.use("a", item, None, 1, 2)                                 # the risk check fails
     assert g.logged("debuff_applied", target="a"), "the risk never landed"
     g.rng.push(1, 2)
