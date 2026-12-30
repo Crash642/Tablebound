@@ -112,6 +112,9 @@ export interface SceneLayer {
   /** B5.3, ms: what a weak card needs between two frames of the whole board. News that come sooner after a frame wait for the
    * next one, and come together; none or 0 = they are shown at once. Read with every frame */
   readonly least?: number;
+  /** B5.4, ms of the page's clock: the moments of blows that are still to be seen. The frame of such a moment waits for nothing,
+   * and none is begun right before it: in every window the blow, its light and its mark are one frame, and the same one */
+  readonly beats?: readonly number[];
   /** what the layer draws itself now, so that the board does not draw it too: the map's picture, figures and things by their ids.
    * Read after `state` and after `redraw`. Gone with the layer: a broken one gives the board's own figures back. */
   readonly covers?: { map?: boolean; figures?: readonly string[]; things?: readonly string[]; /** those of them drawn beside their cell */ spots?: readonly Spot[] };

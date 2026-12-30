@@ -20,6 +20,8 @@ import { CONTRACT, FOOTING, handOver, hasSlot, openSlots, type Slots } from './s
 const SILENT = new Set(['enemy.gone', 'mill.clear', 'mill.ease', 'mill.gone']);
 const IDLE_FPS = 30, RISE_MS = 320;
 
+/** The spoon meets the rim, ms after the beginning of a strike: the small ones and the large one alike. */
+const BLOW_MS = 460;
 /** Which bank a map is drawn from. */
 export const bankOf = (map: StoryMap): ['fair' | 'rooms' | 'field' | 'grove', string] =>
   map === 'fair' ? ['fair', 'fair/fair'] : map === 'wood' ? ['grove', 'grove/wood'] : map === 'hill' || map === 'mill' ? ['field', `field/${map}`] : ['rooms', `rooms/${map}`];
@@ -99,6 +101,7 @@ export function groundLayer(init: SceneInit, link: Link): SceneLayer | null {
     ready: start(),
     get fps() { return clock - born < RISE_MS || hurries(clock) ? pace.fps : IDLE_FPS; },
     get least() { return pace.least; },
+    get beats() { return going.filter((x) => x.fx === 'hill.strike').map((x) => x.start + BLOW_MS); },
     get covers() { return { map: pristine, figures: pristine ? drawn.figures : [], things: pristine ? drawn.things : [], spots: pristine ? drawn.spots : undefined }; },
     get thin() { return pristine ? drawn.thin : undefined; },
     resize(_: Surface) { /* the raster is laid over the whole map: its size on the screen does not matter */ },

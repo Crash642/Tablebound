@@ -32,6 +32,8 @@ const BROWSER: Clock = {
 /** A frame may come this much early and still count as the layer's next one (the screen does not beat evenly). */
 const SLACK_MS = 4;
 const NEAR_MS = 40;
+/** B5.4: so long before a blow no frame is begun, ms, on a card that keeps up; on a weak one it is a whole frame of its pace. */
+const CLEAR_MS = 15;
 const KEEP = 60;
 /** How long a new action waits for a layer that is still loading, and for one whose graphics context is away. */
 const READY_MS = 15000, LOST_MS = 3000;
@@ -423,6 +425,24 @@ export class SceneHost {
     return on < ASIDE[0] || on > ASIDE[1];
   }
 
+  /** B5.4: `soon` = a blow is so near that the frame of it comes next, `now` = this frame is the first that can show it, or the
+   *  last one before the rest: then the rest is no longer than it has to be. */
+  private blow(now: number, least: number): 'soon' | 'now' | null {
+    const clear = least || CLEAR_MS, step = Math.min(34, now - this.ticked);
+    let is: 'soon' | 'now' | null = null;
+    for (const x of this.slots) for (const at of (x.ready && !x.lost && x.layer.beats) || []) {
+      if (at > now && at - now < clear && this.lastPaint) is ??= 'soon';
+      else if (at <= now ? this.lastPaint < at : least > 0 && at - now < clear + step && now - this.lastPaint > least / 2) is = 'now';
+    }
+    return is;
+  }
+  /** Is a frame aimed at this moment of the page's clock? */
+  aims(at: number): boolean {
+    return this.slots.some((x) => x.ready && !x.lost && !!x.layer.beats?.some((t) => Math.abs(t + this.lag - at) < 2));
+  }
+
+  private ticked = 0;
+
   private tick(wall: number): boolean {
     if (this.frozen !== null) return false;
     const now = wall - this.lag;
@@ -442,7 +462,9 @@ export class SceneHost {
     // B5.3: an answer brings the look, the figures, the marks and the words within a few refreshes of a fast screen. Laid each by
     // itself they were a debt of five whole boards, and a weak card stood still for a tenth of a second to pay it
     const least = Math.max(0, ...this.slots.map((x) => (x.ready && !x.lost && x.layer.least) || 0));
-    const early = !!this.lastPaint && least > 0 && (now - this.lastPaint < least - SLACK_MS || this.meets(now, least));
+    const blow = this.blow(now, least);
+    this.ticked = now;
+    const early = blow !== 'now' && (blow === 'soon' || !!this.lastPaint && least > 0 && (now - this.lastPaint < least - SLACK_MS || this.meets(now, least)));
     if (!early && (this.dirty || this.slots.some((x) => !x.lost && this.due(x)))) {
       this.dirty = false;
       if (this.paint) {

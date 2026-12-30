@@ -94,6 +94,24 @@ describe('the frames', () => {
     expect(log.frames.length).toBeGreaterThan(asked + 30);
   });
 
+  it.each([[180, true], [180, false], [60, true], [60, false], [75, true]])('B5.4: at %i Hz (a weak card: %s) no frame is begun right before a blow, and the first refresh after it shows it, however the frames had fallen', (hz, weak) => {
+    const pace = weak ? { fps: 34.6, least: 1000 / 34.6 } : { fps: 60 };
+    for (let off = 0; off < 34; off += 3) {
+      const at = 1300 + off, [f, log] = layer({ ...pace, beats: [at] }), s = screen([f]);
+      log.moving = true;
+      s.show(view());
+      s.run(Math.round(.6 * hz), 1000 / hz);
+      const first = log.frames.find((t) => t >= at)!, last = log.frames.filter((t) => t < at).at(-1)!;
+      expect(first - at).toBeLessThanOrEqual(1000 / hz + .01);
+      expect(at - last).toBeGreaterThanOrEqual(weak ? 28.8 : 14.9);
+      expect(first - last).toBeLessThanOrEqual((weak ? 45 : 26) + 2000 / hz);      // the rest before a blow is short: 56 ms at 180 Hz, 78 at most at 60
+      expect(s.host.aims(at)).toBe(true);
+      expect(s.host.aims(at + 40)).toBe(false);
+      const after = log.frames.filter((t) => t > first && t < first + 300);
+      expect(after.length).toBeGreaterThan(weak ? 6 : 12);
+    }
+  });
+
   it('the first news after a rest is shown at once on a weak card too, and everywhere else always', () => {
     const [weak] = layer({ least: 1000 / 34.6 }), a = screen([weak]);
     a.show(view());

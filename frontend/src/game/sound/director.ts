@@ -33,6 +33,8 @@ export interface Desk {
 const SHOW_WAIT = 1200, AHEAD = 70, FRAME_LATE = 110;
 /** The page is seen this much after its frame was laid: about one refresh. */
 const SCREEN = 16;
+/** Before a blow the pictures may rest for so long, ms: the frame before the last one is the one that sends the sound. */
+const CLEAR = 45;
 const LEAVE_VOICE = 50, LEAVE_SOUND = 350, STORY_FIRST = 260;
 const FAR = /^(mill\.running\/behind|end\.fin8\/farAnswer|end\.fin9\/behind)$/;
 const READING = 62;                       // ms a letter, when nobody reads aloud
@@ -267,9 +269,10 @@ export class Director {
     if (gap > 4 && gap < 60) this.gap += (gap - this.gap) * .25;
     if (!run?.contacts.length) return;
     // the output needs its time: the sound leaves a frame or more before the one that will show the contact, for the moment of that one
-    const reach = now + this.engine.latency + this.gap;
+    const reach = now + this.engine.latency + Math.max(this.gap, CLEAR);
     for (const c of run.contacts.splice(0)) {
-      const shown = now + Math.max(0, Math.ceil((c.due - now) / this.gap - .1)) * this.gap;
+      // the frame of a blow comes with the first refresh after its moment, whatever the pace of the pictures is
+      const shown = this.host?.aims(this.wall(c.due)) && c.due > now ? c.due + SCREEN / 4 : now + Math.max(0, Math.ceil((c.due - now) / this.gap - .1)) * this.gap;
       if (c.due <= reach) this.fire(run, c.item, shown + SCREEN / 2); else run.contacts.push(c);
     }
   }

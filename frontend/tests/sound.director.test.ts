@@ -46,6 +46,8 @@ class FakeHost {
   still = false; ears: SceneEars[] = []; began = new Map<string, number>();
   listen(e: SceneEars) { this.ears.push(e); return () => { this.ears = this.ears.filter((x) => x !== e); }; }
   startOf(play: string, id: string) { return this.began.get(`${play}/${id}`); }
+  beats: number[] = [];
+  aims(at: number) { return this.beats.some((x) => Math.abs(x - at) < 2); }
   begin(play: string, id: string, at = now) { this.began.set(`${play}/${id}`, at); for (const e of this.ears) e.begin?.({ play, id, fx: 'x' }, at); }
   paint() { for (const e of this.ears) e.paint?.(now); }
 }
@@ -126,6 +128,18 @@ describe('the picture and the sound', () => {
     for (let i = 1; i < 20; i++) { await run(33); h.paint(); }
     const p = e.of('play'); expect(p).toHaveLength(1);
     expect(Math.abs(p[0].due! - (t0 + 460))).toBeLessThanOrEqual(33.3);
+  });
+  it('B5.4: a frame that is aimed at the blow comes with the next refresh, whatever the pace was: so does the sound', async () => {
+    for (let off = 0; off < 33; off += 4) {
+      const h = new FakeHost(); e = new FakeEngine(); d = make(); d.setScene(h as unknown as SceneHost); mine();
+      show(line('a', { cues: cue, sounds: [hit('hill.strike/contact', { at: 460, from: 'show', contact: true })] })); await run(20 + off); h.begin('a', 'k'); const t0 = now; h.beats = [t0 + 460];
+      for (let t = off; t < 460 - 36; t += 33) { await run(Math.min(33, 460 - 36 - t)); h.paint(); }
+      await run(t0 + 463 - now); h.paint(); await run(60);
+      const p = e.of('play'); expect(p).toHaveLength(1);
+      expect(p[0].due! - (t0 + 460)).toBeGreaterThanOrEqual(0);
+      expect(p[0].due! - (t0 + 460)).toBeLessThanOrEqual(14);
+      d.dispose();
+    }
   });
   it('no frame comes: the blow is heard all the same, once', async () => {
     const h = new FakeHost(); d.setScene(h as unknown as SceneHost); mine();
