@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { apply, projectionMatrices } from '../src/calibration/geometry';
 import { planeTransform } from '../src/game/CalibratedTable';
 import { needed, EVERY, WAIT, type Heard } from '../src/game/spoken';
-import { eventText, LINES, pageMs, pagesOf, stripPlace, wordsOf, type StripPlace } from '../src/game/Subtitles';
+import { eventText, LINES, paceOf, pageMs, pagesOf, stripPlace, wordsOf, type StripPlace } from '../src/game/Subtitles';
 import type { GameView } from '../src/game/types';
 
 const t = (k: string, p?: Record<string, string | number>) => k + (p ? JSON.stringify(p) : '');
@@ -20,6 +20,11 @@ describe('the words of a big event', () => {
   it('stay as long as they are read aloud, and no page is a flash', () => {
     expect(pageMs(280, 4, 0)).toBe(10000);
     expect(pageMs(10, 1, 0)).toBe(2600);
+  });
+  it('go at the pace of the recording that is heard, and a slip in its length is not believed', () => {
+    expect(paceOf(170, 10)).toBe(17);
+    expect([paceOf(100), paceOf(100, 0), paceOf(100, 1), paceOf(100, 90)]).toEqual([14, 14, 20, 9]);
+    expect(pageMs(140, 2, 0, paceOf(140, 8))).toBe(8000);
   });
   it('a page of two lines out of three is given two thirds of the time, and all the pages together the whole', () => {
     expect([0, 1].map((p) => pageMs(420, 3, p))).toEqual([20000, 10000]);

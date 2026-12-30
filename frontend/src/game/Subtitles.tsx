@@ -19,6 +19,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { useT } from '../i18n';
 import { boardOf, figuresIn, mapIn } from './boardPlace';
+import { onHold } from './hold';
 import { busyOf, keyOf } from './scene/busy';
 import type { GameView } from './types';
 
@@ -27,10 +28,13 @@ export const LINES = 2;
 /** Letters a second: the pace of the prepared voices of the game (13–15). */
 const PACE = 14;
 
+/** The pace of a line whose recording is known: `s` seconds for the whole text (a slip in the data is not believed). */
+export const paceOf = (letters: number, s?: number): number => (s && s > 0 ? Math.min(20, Math.max(9, letters / s)) : PACE);
+
 /** How long a page (0, 1, …) stays, ms: as long as its own lines are read aloud, and never a flash. */
-export function pageMs(letters: number, lines: number, page: number): number {
+export function pageMs(letters: number, lines: number, page: number, pace = PACE): number {
   const all = Math.max(1, lines), own = Math.max(1, Math.min(LINES, all - page * LINES));
-  return Math.max(2600, Math.round((letters * (own / all) / PACE) * 1000));
+  return Math.max(2600, Math.round((letters * (own / all) / pace) * 1000));
 }
 
 /** One page: what is read on it, where that begins in the whole text, and of a phrase longer than a page which of its lines. */
@@ -162,12 +166,12 @@ export function FieldEvent({ view, testId, on = true, words }: { view: GameView;
   if (!text) return null;
   return (
     <div className="pf-sub" ref={layer} data-edge={place.edge} data-mode={words?.mode} style={{ '--at': (place.x0 + place.x1) / 2, '--room': place.x1 - place.x0, '--letters': size, '--back': words?.back ?? .82 } as CSSProperties}>
-      <Strip key={`${view.pause?.id ?? view.outcome}:${text}`} text={text} testId={testId} />
+      <Strip key={`${view.pause?.id ?? view.outcome}:${text}`} text={text} testId={testId} pid={view.id} seconds={view.pause?.say?.s} />
     </div>
   );
 }
 
-function Strip({ text, testId }: { text: string; testId: string }) {
+function Strip({ text, testId, pid, seconds }: { text: string; testId: string; pid: string; seconds?: number }) {
   const ruler = useRef<HTMLParagraphElement>(null);
   const [pages, setPages] = useState<Page[]>(() => [{ text, from: 0, shift: 0, lines: 1 }]), [at, setAt] = useState(0);
   useLayoutEffect(() => {
@@ -189,9 +193,19 @@ function Strip({ text, testId }: { text: string; testId: string }) {
   const now = Math.max(0, pages.filter((p) => p.from <= at).length - 1), page = pages[now];
   useEffect(() => {
     if (now >= pages.length - 1) return undefined;
-    const id = window.setTimeout(() => setAt(pages[now + 1].from), pageMs(page.text.length, page.lines, page.shift));
-    return () => window.clearTimeout(id);
-  }, [now, page, pages]);
+    let left = pageMs(page.text.length, page.lines, page.shift, paceOf(text.length, seconds)), from = 0, id = 0;
+    // the menu of the session holds the picture and the voice: the words wait with them
+    const go = (held: boolean) => {
+      if (held === !id) return;
+      window.clearTimeout(id);
+      id = 0;
+      if (held) left -= performance.now() - from;
+      else { from = performance.now(); id = window.setTimeout(() => setAt(pages[now + 1].from), Math.max(0, left)); }
+    };
+    go(false);
+    const off = onHold(pid, go);
+    return () => { off(); window.clearTimeout(id); };
+  }, [now, page, pages, pid, seconds, text]);
   return (
     <>
       <div className="pf-event" data-testid={`${testId}-event`} data-page={now + 1} data-pages={pages.length} role="status">
