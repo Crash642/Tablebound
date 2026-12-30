@@ -567,9 +567,8 @@ def _scene(view: dict, version: dict, state: dict, p: Pack, have: Iterable[str] 
 
 
 def _line(d: dict, ref: str | None, play: str | None, view: dict, version: dict, p: Pack | None, sid: str,
-          have: Iterable[str] | None, gm: bool, again: bool = False, private: bool = False) -> None:
-    """An open line of the view: its key, this occurrence, its voice and its cues. Said again it is only text; of a talk
-    kept to one hero nobody gets a recording: the voice belongs to the room."""
+          have: Iterable[str] | None, gm: bool, again: bool = False) -> None:
+    """An open line of the view: its key, this occurrence, its voice and its cues. Said again it is only text."""
     cid = version["campaign"]["id"]
     d.pop("audio", None)
     if again:
@@ -584,7 +583,7 @@ def _line(d: dict, ref: str | None, play: str | None, view: dict, version: dict,
     x = lines(version).get(d["key"])
     if again or x is None:
         return
-    if not private and (audio := voice_of(p, x, have)[0]) is not None:
+    if (audio := voice_of(p, x, have)[0]) is not None:
         d["audio"] = audio
     st = p.scenes.get(sid) if p else None
     fits = st is not None and st.geometry == geometry(_scene_map(version, sid)[1])
@@ -635,7 +634,7 @@ def dress(view: dict, state: dict, version: dict, role: str, have: Iterable[str]
     if talk and isinstance(d, dict):
         again = bool(talk.get("again")) or (talk.get("play") is None and not (talk.get("render") or {}).get("audio"))
         _line(d, f"d:{talk['dialogue']}#{talk['node']}", talk.get("play") or f"{talk['id']}.{talk['step']}", view, version, p,
-              sid, have, gm, again, bool(talk.get("private")))
+              sid, have, gm, again)
     for e in view.get("chronicle") or ():
         _public_entry(e, gm)
     return view
@@ -682,7 +681,7 @@ def dress_log(entries: list[dict], raw: list[dict], view: dict, state: dict, ver
         data = e.get("data")
         if e.get("kind") == "narrate" and isinstance(data, dict) and data.get("key"):
             x = lines(version).get(data["key"])
-            a = voice_of(pack(version["campaign"]["id"]), x, have)[0] if x and e.get("audience", "all") == "all" else None
+            a = voice_of(pack(version["campaign"]["id"]), x, have)[0] if x else None
             e["data"] = {k: v for k, v in data.items() if k != "audio"} | ({"audio": a} if a else {})
         else:
             _public_entry(e, gm)

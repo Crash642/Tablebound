@@ -184,29 +184,19 @@ def test_a_trial_file_that_was_swapped_doubled_or_lies_outside_is_not_taken(edit
 
 # ------------------------------------------------------------------ what is not for the room
 
-def test_what_one_hero_hears_alone_gives_nobody_a_recording_or_its_address(version, edition, staged):
+def test_a_talk_kept_to_one_hero_gives_no_other_screen_a_recording_or_its_address(version, edition, staged):
     ref = "d:sp.dlg.c1.fed#start"
     staged(voice=bound(edition, **{ref: "sp.v.new"}))
     for private in (False, True):
-        d = drive(version)
+        d = drive(version, 2)
         d.settle()
         fed = next(c for c in d.pt.characters.values() if c.ref == "sp.npc.c1.fed")
         d.goto("a", fed.pos.cell(), near=True)
         d.act("a", {"type": "dialogue_start", "hero": "a", "npc": fed.id})
         d.dialogue()["private"] = private                       # nobody in this story talks in private at the start: set by hand
         raw = json.loads(d.pt.model_dump_json())
-        for v in (public_view(d.pt, d.ctx), hero_view(d.pt, d.ctx, "a")):
-            assert ("sp.v.new" in json.dumps(stage.dress(v, raw, edition, "public", {"sp.v.new"}))) is not private
-
-
-def test_a_private_word_of_the_storyteller_has_no_address_in_the_log(edition, staged):
-    x = lines_of(edition)["t:fair/open#0"]
-    staged(voice=bound(edition, **{x.ref: "sp.v.new"}))
-    key = next(k for k, y in stage.lines(edition).items() if y.ref == x.ref)
-    for audience, heard in (("all", True), ("hero:a", False)):
-        e = {"id": 1, "kind": "narrate", "audience": audience, "data": {"key": key, "text": x.text}}
-        out = stage.dress_log([e], [e], {}, {}, edition, ["public"], {"sp.v.new"}, False)
-        assert ("sp.v.new" in json.dumps(out)) is heard and out[0]["data"]["text"] == x.text
+        for v, role in ((public_view(d.pt, d.ctx), "public"), (hero_view(d.pt, d.ctx, "b"), "hero")):
+            assert ("sp.v.new" in json.dumps(stage.dress(v, raw, edition, role, {"sp.v.new"}))) is not private
 
 
 def test_a_personal_line_is_never_open_whatever_is_written_beside_it(edition, staged):

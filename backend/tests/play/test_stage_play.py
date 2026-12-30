@@ -82,13 +82,15 @@ class Socket:
 PC = PlayPrincipal(kind="pc")
 
 
-def line_sha(cv, ref):
-    return next(stage.sha(x.text) for x in stage.lines(cv).values() if x.ref == ref)
+def said(cv, ref, audio, **other):
+    """A binding as `stage keys` prints the line."""
+    x = next(x for x in stage.lines(cv).values() if x.ref == ref)
+    return {"audio": audio, "sha": stage.sha(x.text), "role": stage.role_of(stage.pack(CID), x), "locale": "ru", "scope": "open"} | other
 
 
 def test_every_screen_gets_the_open_line_and_only_the_gm_its_name(spoon):
     ref = "t:fair/open#0"
-    spoon.stage(voice={ref: {"audio": "sp.v.test", "sha": line_sha(spoon.cv, ref)}}, cues={ref: [{"id": "a", "sound": "sp.s.iron1"}]})
+    spoon.stage(voice={ref: said(spoon.cv, ref, "sp.v.test")}, cues={ref: [{"id": "a", "sound": "sp.s.iron1"}]})
     pid, devs = begin(spoon)
     for c, h in ((spoon.pc, None), (spoon.lan, devs[0][0]), (spoon.lan, devs[1][0])):
         v = view(c, pid, h)
@@ -105,7 +107,8 @@ def test_every_screen_gets_the_open_line_and_only_the_gm_its_name(spoon):
 def test_a_changed_text_or_a_lost_file_is_silent_everywhere(spoon):
     ref = "t:fair/open#0"
     pid, devs = None, None
-    for body in ({"audio": "sp.v.test", "sha": "0" * 64}, {"audio": "sp.v.gone", "sha": line_sha(spoon.cv, ref)}):
+    for body in (said(spoon.cv, ref, "sp.v.test", sha="0" * 64), said(spoon.cv, ref, "sp.v.gone"), said(spoon.cv, ref, "sp.v.test", role="dun"),
+                 said(spoon.cv, ref, "sp.v.test", locale="en"), said(spoon.cv, ref, "sp.v.test", scope="personal")):
         spoon.stage(voice={ref: body})
         if pid is None:
             pid, devs = begin(spoon)
@@ -188,7 +191,8 @@ def test_the_lobby_tells_no_part_and_all_of_the_voices_apart(spoon, monkeypatch)
     monkeypatch.setattr(media, "available_ids", lambda store: frozenset())
     assert note()["state"] == "none" and note()["voiced"] == 0 and note() == card()
     monkeypatch.setattr(media, "available_ids", lambda store: HAVE)
-    every = {x.ref: {"audio": "sp.v.test", "sha": stage.sha(x.text)} for x in refs}
+    p = stage.pack(CID)
+    every = {x.ref: {"audio": "sp.v.test", "sha": stage.sha(x.text), "role": stage.role_of(p, x), "locale": "ru", "scope": "open"} for x in refs}
     spoon.stage(voice=every)
     assert note()["state"] == "none" and note()["voiced"] == 0 and note()["fixture"]         # test voices are not a voice-over
     spoon.stage(fixture=False, voice=every)
@@ -222,10 +226,11 @@ def secrets(tmp_path, monkeypatch):
     (home / "campaign.json").write_text("{}", encoding="utf-8")
     d = json.loads(v.model_dump_json())
     refs = {x.ref: x for x in stage.lines(d).values()}
-    said = {r: {"audio": "sp.v." + r.split("#")[0].split(".")[-1] + ("n" if r[0] == "o" else "b"), "sha": stage.sha(x.text)}
-            for r, x in refs.items() if r.startswith("o:") or r.endswith("#b")}
+    said = {r: {"audio": "sp.v." + r.split("#")[0].split(".")[-1] + ("n" if r[0] == "o" else "b"), "sha": stage.sha(x.text),
+                "role": "guest" if x.speaker else "story", "locale": "ru", "scope": "open"} for r, x in refs.items() if r.startswith("o:") or r.endswith("#b")}
     cues = {r: [{"id": "c", "sound": b["audio"].replace("sp.v", "sp.s")}] for r, b in said.items()}
     cues |= {r.rsplit("#", 1)[0]: [{"id": "m", "sound": "sp.s.moment"}] for r in said if r[0] == "o"}
+    (home / "roles.json").write_text(json.dumps({"schema": "tablebound.roles/1", "campaign": v.campaign.id, "locale": "ru", "narrator": "story", "names": {"Гость": "guest"}}), encoding="utf-8")
     (home / "stage.json").write_text(json.dumps({"schema": stage.STAGE_SCHEMA, "campaign": v.campaign.id, "voice": said, "cues": cues}), encoding="utf-8")
     monkeypatch.setattr(builtin_campaigns, "EXTRA_DIRS", [tmp_path / "camps"])
     stage._packs.clear()
