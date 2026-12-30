@@ -247,13 +247,13 @@ def main() -> int:
             return [{"index": i, "x": s.x, "y": s.y, "width": s.width, "height": s.height}
                     for i, s in enumerate(webview.screens)]
 
-        def open_projector(self, index: int | None = None):
+        def open_projector(self, index: int | None = None) -> bool:
             screens = webview.screens
             i = len(screens) - 1 if index is None else max(0, min(int(index), len(screens) - 1))
             w = webview.create_window("Tablebound — проектор", f"{backend.url}/display", screen=screens[i],
                                       fullscreen=True, background_color="#000000")
             projectors.append(w)
-            return w
+            return True
 
         def toggle_fullscreen(self) -> bool:
             """U03: the main window enters/leaves full screen (not «maximize»); pywebview restores the window's own
@@ -334,7 +334,8 @@ def main() -> int:
             report["t_main_loaded_s"] = elapsed()
             report["main"] = main_win.evaluate_js(WEBGL_PROBE)
             report["screens"] = api.screens()
-            proj = api.open_projector(ARGS.screen)
+            api.open_projector(ARGS.screen)
+            proj = projectors[-1]
             proj.events.loaded.wait(60)
             time.sleep(2)  # first snapshot and first frame
             report["t_projector_loaded_s"] = elapsed()
