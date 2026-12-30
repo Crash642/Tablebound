@@ -13,6 +13,8 @@
 
 [Setup]
 AppId={code:Identity}
+UsePreviousLanguage=no
+UsePreviousPrivileges=no
 CreateUninstallRegKey=not IsRehearsal
 UpdateUninstallLogAppName=no
 AppName=Tablebound
