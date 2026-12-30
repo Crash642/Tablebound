@@ -23,6 +23,8 @@ All you need to get started is a Windows PC and a mouse. This repository contain
 
 In the book, choose **Start a game → Campaign → Without a GM**. The game tells the story and runs the enemies. Play solo or keep the shared map on your computer while each player controls a hero from their phone.
 
+> **Which edition are you playing?** In 0.3.3 a new game of «Ведьмы. Седьмая ложка» starts at the fair. If yours starts at a wedding, see [the newer edition](docs/USER_GUIDE.md#if-your-game-starts-at-the-wedding). Its extra features aren't in 0.3.3.
+
 ## Ways to play
 
 - **[With a GM](docs/players/gm.md)**. The game master describes scenes and runs events on the PC. Each player uses a phone.

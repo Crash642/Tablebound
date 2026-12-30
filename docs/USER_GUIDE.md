@@ -6,6 +6,8 @@
 
 > **There is no autosave.** Before you leave, choose **Esc → Save and finish** on the PC. Wait for the book to show your new save.
 
+> **Which edition are you playing?** In 0.3.3 a new game of «Ведьмы. Седьмая ложка» starts at the fair. If yours starts at a wedding, see [the newer edition](#if-your-game-starts-at-the-wedding). Its extra features aren't in 0.3.3.
+
 ## Install and start
 
 [Run the GitHub source or open an existing Windows app](players/first-game.md#launch). The first run from source needs internet access. After setup, phones connect to the computer over your home network. You can also play on the PC alone without phones or a projector.
@@ -74,6 +76,15 @@ Select the exit. If some heroes are too far away, bring them closer on their tur
 
 Complete the current check or transition, then select **Esc → Save and finish**. Wait for the book and check the time of the save. Leaving without saving loses changes since your last save. [Resume a game or replace a phone](players/first-game.md#take-a-break).
 
+## If your game starts at the wedding
+
+**The newer edition of «Ведьмы. Седьмая ложка» has no Windows release yet.** These notes cover a preview. The following options and rules are absent from 0.3.3. Identify the edition by starting a **new** game, since a save can belong to an older story. Scene art and available recordings depend on the copy you have. Check the voiceover information on the adventure card.
+
+- **Heroes and combat.** Read the new hero cards before choosing. Training fights restrict weapons. If you see “not in a training fight”, pick an available attack. Check the range hint and target's name. A heal that only restores health is unavailable at full health and costs nothing. An ability that also removes a condition may still help an uninjured hero.
+- **Group questions.** Check who answers. If anyone may respond, the first answer counts for the party. In a vote everyone picks on their own screen. You can change your selection before submitting. On a shared PC, use **Choose again** if the choice is hidden. **Give your voice. It cannot be changed later** makes your vote final. Until the decision, others see who has voted without seeing the choices. If there's a tie, follow the dice prompt. Read private replies and private check results on your own screen.
+- **Connections.** In a session, open **Esc → QR for a hero phone → Turn on** if access is off. If Robin's phone disconnects, give them a moment to return. **Go on without Robin…** skips one vote for this question. **Play from the computer: Robin… → Yes, take to the computer: Robin** hands control of that hero to the PC. Check the name before confirming. To return control to phones, save and reassign the heroes when resuming.
+- **Shared display.** [Narration placement and dice appearance](players/table.md#newer-edition) affect presentation only. The defaults are fine for a first session.
+
 ## Projector
 
 [Open the map on a separate display](players/table.md#second-screen). Players should see the board without the GM controls. [Choose the window for sound](players/table.md#sound).
@@ -92,10 +103,8 @@ Complete the current check or transition, then select **Esc → Save and finish*
 
 ## Data
 
-| How you started | Data folder |
-| --- | --- |
-| Windows app | `%LOCALAPPDATA%\Tablebound` |
-| Source via `start.bat` | `data` inside the project folder |
+- The Windows app stores its data in `%LOCALAPPDATA%\Tablebound`.
+- If you run `start.bat`, look for the `data` folder inside the project folder.
 
 This folder contains the `tablebound2.db` database, local assets and backups under `backups`. Before updating, fully close the game and copy the entire folder somewhere safe. Keep untested copies separate from your working data. Saves may be incompatible across versions. To share an adventure, export it from the Workshop.
 

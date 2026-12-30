@@ -8,6 +8,8 @@ You can play on one PC or use it as the shared board while each player controls 
 
 > **Before you stop**, open **Menu (Esc) → Save and finish** on the PC. There is no autosave.
 
+> **Which edition are you playing?** In 0.3.3 a new game of «Ведьмы. Седьмая ложка» starts at the fair. If yours starts at a wedding, see [the newer edition](../USER_GUIDE.md#if-your-game-starts-at-the-wedding). Its extra features aren't in 0.3.3.
+
 ## Launch
 
 **Starting from GitHub?** You need a Windows 10 or 11 PC, a mouse and a browser. The repository contains the source. You can run it without opening a code editor.
@@ -30,7 +32,7 @@ If you're unsure where the file came from or Windows warns you about an unknown 
 
 ![The open book before the first save. Start a game is at the top of the right page.](images/menu-en.webp)
 
-**On the PC**, choose **Start a game → Campaign → Without a GM**. The game tells the story and runs the enemies. Select **«Ведьмы. Седьмая ложка» → Prepare the game**. In 0.3.3 you start at a village fair.
+**On the PC**, choose **Start a game → Campaign → Without a GM**. The game tells the story and runs the enemies. Select **«Ведьмы. Седьмая ложка» → Prepare the game**.
 
 Try **Digital dice**, **Virtual** figures and **Monitor**. Select **Play the voiceover** to hear the shared narration. You can still read the text. Check **Hero death** before you start. Even with revival enabled, a fallen hero needs a living companion.
 

@@ -39,7 +39,7 @@ Select **Place object → Choose from the catalogue**. Pick an item and click an
 A map is a reusable board. A scene is a place in your adventure with its own events. We'll use the same map for two places.
 
 1. Choose **Campaigns → + Create**. Name it “At the bridge”. For the opening line, try “Someone left a lantern by the bridge.” Players will see it in the catalogue. Choose **Free table** to tell the story yourselves. Select **Go to maps**.
-2. In **Maps and transitions**, use **+ Add map → Add** twice to add Pine clearing twice. Select the second scene. Change **Instance name** to “Old bridge”. Editing this copy leaves the original library map intact.
+2. In **Maps and transitions**, choose **+ Add map → Add** for Pine clearing. Repeat with the same map. Select the second scene. Change **Instance name** to “Old bridge”. Editing this copy leaves the original library map intact.
 3. Check **Start** and **Start point**. You want the first clearing and its entry, `entry1`.
 4. Choose **+ Add transition**. Check the direction carefully. Under **From**, set Pine clearing and exit `exit1`. Under **To**, set Old bridge and entry `entry1`. Keep **Both ways** checked if players can return. Choose **with confirmation**.
 5. In **Settings → Party → Hero templates**, add Ash. Save the draft. Listing heroes limits the choices offered at setup. Include your custom hero here so the hero travels with the package.
