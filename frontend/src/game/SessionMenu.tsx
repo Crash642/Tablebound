@@ -14,6 +14,7 @@ import { describeError } from '../app/ui';
 import { holdWindow } from '../app/windowGuard';
 import { useT } from '../i18n';
 import { useFullscreen } from '../app/fullscreen';
+import { hold } from './hold';
 import { play } from './api';
 import { lookOf, type DiceLook } from './dice/cast';
 import { LookPick } from './dice/LookPick';
@@ -51,6 +52,7 @@ export function SessionMenu({ pid, revision, onClose, children, display }: { pid
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const first = useRef<HTMLButtonElement>(null);
+  useEffect(() => hold(pid), [pid]);          // B5.4: the pictures and the sound of the game stand still under it
   // like the windows of the main menu: Tab goes round the commands of the open menu, and the focus returns to where it was
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;

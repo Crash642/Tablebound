@@ -12,6 +12,7 @@
  * - Endpoints that this backend build does not have raise ApiError{missing:true}; screens say so.
  */
 import { ApiError } from '../api/http';
+import type { SoundWord } from './sound/types';
 import type { CommandResult, GameView, LogEntry, StateResponse } from './types';
 
 export const V2 = '/api/v2';
@@ -209,7 +210,9 @@ export async function sendCommand(pid: string, type: string, payload: Record<str
 export type LiveStatus = 'connecting' | 'live' | 'polling' | 'offline';
 
 export interface SharedMap { id: number; shown: number }
-export type Say = (m: { type: 'stage'; shown: number | null }) => void;
+export type Say = (m: { type: 'stage'; shown: number | null }
+  /** B5.4, screens of this computer: this window can sound (or must not); this telling has begun to sound here */
+  | { type: 'sound'; can: boolean; take?: boolean } | { type: 'said'; play: string }) => void;
 
 export type LiveMessage =
   | { type: 'hello'; role: string; playthrough_id: string; device_id: string | null; seat_id: string | null }
@@ -223,6 +226,8 @@ export type LiveMessage =
   | { type: 'lobby'; lobby: Lobby }
   /** hero phones: the shared maps that are open now and the last log entry whose dice each has shown */
   | { type: 'stage'; maps: SharedMap[] }
+  /** B5.4, screens of this computer: which window of the game sounds and what has been told aloud already */
+  | SoundWord
   | { type: 'result'; result: CommandResult }
   | { type: 'error'; error: { code: string; message: string } };
 

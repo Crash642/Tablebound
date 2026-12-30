@@ -13,10 +13,10 @@ import { PlaneFx } from './BoardFx';
 import { ProjectorTable } from './CalibratedTable';
 import { bigEvent, gridHiddenFor, HighlightMarks, isPhysical, useEventEffects, useFigureHighlights, useTableSettings } from './PublicField';
 import { useGameSfx } from './sfx';
-import { loadTableSettings } from './settings';
 import { useGame } from './useGame';
 import { useNarrationVoice, useSpeechLine } from './useNarrationVoice';
 import { useSpoonScore } from './useSpoonScore';
+import { useGameSound, voicedIn } from './sound/useGameSound';
 import { PublicRolls } from './publicRolls';
 import { useScene } from './scene/useScene';
 import { useNeeded } from './spoken';
@@ -39,13 +39,14 @@ export function TablePage({ pid }: { pid: string }) {
   const scene = useScene(view, { audience: 'public', heroes: !physical, hold: dice, epoch: g.logCursor.epoch, where: 'table' });
   // C-FTS-05: with Settings → «Устройство вывода: окно проектора» the game's voice and effects play here, not in the game window
   const line = useSpeechLine(view, g.logs);
-  useSpoonScore(view, 'table');
   const mode = g.data?.mode || view?.mode;
-  const voice = (mode === 'solo' || mode === 'no_gm') && (view?.table?.voice ?? loadTableSettings(pid).voice) === 'voice';
-  useNarrationVoice(line.key, line.audio, voice, 'table', view?.id);
+  const voice = voicedIn(view, mode, pid);
+  const set = useGameSound(g, view, 'table', voice);       // B5.4
+  useSpoonScore(set ? null : view, 'table');
+  useNarrationVoice(line.key, line.audio, voice && !set, 'table', view?.id);
   // B5.2: the words on the table — by themselves only what is not heard anyway, or as the computer has it
   const words = wordsOf(view?.display), needed = useNeeded(view?.id ?? pid, line.key?.startsWith('pause:') ? line.key : null, voice && !!line.audio);
-  useGameSfx(g.logs, true, 'table');
+  useGameSfx(g.logs, !set, 'table');
 
   useEffect(() => {
     document.body.classList.add('display-body');

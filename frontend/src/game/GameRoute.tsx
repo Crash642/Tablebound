@@ -21,14 +21,15 @@ import { lobby as lobbyApi, play, type Lobby } from './api';
 import { GmScreen } from './GmScreen';
 import { HostScreen } from './HostScreen';
 import { HandoverLobby, LobbyPage, LobbyStep1, type LaunchMode } from './Lobby';
-import { loadTableSettings } from './settings';
 import { SoloScreen } from './SoloScreen';
 import { useGame } from './useGame';
 import { isLeaving } from './leave';
 import { useTextHere } from './spoken';
 import { useNarrationVoice, useSpeechLine } from './useNarrationVoice';
 import { useSpoonScore } from './useSpoonScore';
+import { useGameSound, voicedIn } from './sound/useGameSound';
 import { useGameSfx } from './sfx';
+import { useShown } from './rollStage';
 import './game.css';
 
 const LAUNCH: LaunchMode[] = ['gm', 'no_gm', 'free_table'];   // «on this computer» is chosen in the party options
@@ -221,16 +222,17 @@ function PlaythroughPage({ pid, step, err }: { pid: string; step: 1 | 2; err: st
 function LivePlaythrough({ pid, step, err, onReopen }: { pid: string; step: 1 | 2; err: string | null; onReopen: () => void }) {
   const t = useT();
   const g = useGame(pid);
-  const view = g.data?.state;
+  const view = g.data?.state, shown = useShown(view ?? null, g.logs);
   // §12: the voice-over plays on the computer of a game without a GM, when the lobby chose «озвучка»
   // U10: the narration, the NPC's line of a dialogue and a trigger's narration share the one speech channel
   const line = useSpeechLine(view, g.logs);
-  useSpoonScore(view, 'game');
   const liveMode = g.data?.mode || view?.mode;
-  useNarrationVoice(line.key, line.audio,
-    (liveMode === 'solo' || liveMode === 'no_gm') && (view?.table?.voice ?? loadTableSettings(pid).voice) === 'voice', 'game', view?.id);   // C-FTS-07: the game's choice
+  const voiced = voicedIn(view, liveMode, pid);   // C-FTS-07: the game's choice
+  const set = useGameSound(g, shown, 'game', voiced);     // B5.4: a game with a set of sounds has one director for all of it
+  useSpoonScore(set ? null : view, 'game');
+  useNarrationVoice(line.key, line.audio, voiced && !set, 'game', view?.id);
   useTextHere(view?.id ?? pid);     // B5.2: the table may leave to this screen what is heard anyway
-  useGameSfx(g.logs, true);     // §8: short synthesised effects of confirmed results, at master × «Эффекты»
+  useGameSfx(g.logs, !set);     // §8: short synthesised effects of confirmed results, at master × «Эффекты»
   useEffect(() => {
     if (view && !view.started) void g.refreshLobby();
     // the lobby arrives by WS too; a fetch covers a slow socket

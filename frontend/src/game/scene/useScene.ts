@@ -7,6 +7,8 @@ import { SceneHost } from './host';
 import type { Audience } from './cues';
 import { openPeers } from './peers';
 import { storyMap } from './witches/maps';
+import { onHold } from '../hold';
+import { hearScene } from '../sound/bus';
 
 export function useScene(view: GameView | null | undefined, o: { audience: Audience; heroes?: boolean; hold?: boolean; epoch?: number; where: string; off?: boolean }): SceneHost | null {
   const on = useSceneOn() && !o.off, story = useStoryOn(), { audience, heroes = true, hold = false, epoch = 0, where } = o;
@@ -25,5 +27,9 @@ export function useScene(view: GameView | null | undefined, o: { audience: Audie
   useEffect(() => {
     if (host && view) host.update(view, { heroes, hold, epoch });
   }, [host, view, heroes, hold, epoch]);
+  // B5.4: the pictures stand while the menu of the session is open; the sound of the page follows them
+  const pid = view?.id;
+  useEffect(() => (host && pid ? onHold(pid, (x) => host.freeze(x)) : undefined), [host, pid]);
+  useEffect(() => (host && audience !== 'player' ? hearScene(host) : undefined), [host, audience]);
   return on ? host : null;
 }

@@ -17,8 +17,11 @@ export interface Strike {
 }
 export type WordKind = 'miss' | 'good' | 'ill' | 'gone' | 'held';
 export interface Word { seq: number; at: Spot; kind: WordKind; effect?: string; /** its name, as the server wrote it down when it happened */ name?: string }
+/** B5.4: whose deed it was and with what, and what the journal says has come of it (deeds.ts makes the sound of it). */
+export interface Act { kind: 'ability' | 'attack' | 'item'; id: string; user: string; aim: string; /** dice decided */ rolls: boolean }
+export interface Fact { kind: 'damage' | 'heal' | 'buff_applied' | 'debuff_applied' | 'status_resisted' | 'status_ended' | 'death'; target: string; amount?: number; effect: string; cause: string; reason: string }
 /** One action: its strikes together, then its words when they arrive. */
-export interface Deed { seq: number; strikes: Strike[]; words: Word[] }
+export interface Deed { seq: number; strikes: Strike[]; words: Word[]; act?: Act; facts?: Fact[] }
 
 const ABILITY: Record<string, Way> = {
   'warrior.power_strike': 'blade', 'warrior.battle_cry': 'gold', 'guardian.shield_bash': 'bash', 'guardian.stance': 'ward', 'guardian.cover': 'ward',
@@ -47,10 +50,10 @@ const wayOf = (c: CharView | undefined, id: string, rolls: boolean): Way => /^ab
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const HARM = new Set(['damage', 'heal', 'buff_applied', 'debuff_applied', 'status_resisted', 'status_ended', 'death']);
-interface Act { user: string; aim: string; way: Way; id: string; origin: string }
+interface Doing extends Act { way: Way; origin: string }
 /** B5.4: does this entry come of that deed? What names its giver (`source`) or its means (`cause`) has to name this deed; what names
  * neither (an old log) has to stand right behind it (`next`). A blow is proved only upon the one it was aimed at. */
-function comesOf(e: LogEntry, a: Act, next: boolean): boolean {
+function comesOf(e: LogEntry, a: Doing, next: boolean): boolean {
   const d = e.data, source = str(d.source), cause = str(d.cause);
   if (e.kind === 'status_ended') return next && d.reason === 'cleansed' && str(d.target) === (a.aim || a.user);      // a state that has run out proves nothing
   if (str(d.target) !== (a.aim || a.user) && !(e.kind === 'heal' && !a.aim)) return false;
@@ -73,22 +76,27 @@ export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Inf
   const deed = (seq: number): Deed => { const d = { seq, strikes: [], words: [] }; out.push(d); return d; };
   // B5.4: an entry that came twice in one packet is one entry; two blows of one kind have two numbers and stay two
   const twice = new Set<string>(), log = logs.filter((e) => e.seq > top && (e.audience === undefined || e.audience === 'all' || e.kind !== 'check') && !twice.has(`${e.seq}:${e.kind}`) && !!twice.add(`${e.seq}:${e.kind}`)).sort((a, b) => a.seq - b.seq);
-  let act: Act | null = null, cur: Deed | null = null, healed = '', actData: LogEntry['data'] | null = null;
+  /** what has come by itself: no deed of this journal stands before it */
+  const alone = (e: LogEntry): Deed => { const x = deed(e.seq); x.facts = [fact(e)]; return x; };
+  const doing = ({ kind, id, user, aim, rolls }: Doing): Act => ({ kind, id, user, aim, rolls });
+  const fact = (e: LogEntry): Fact => ({ kind: e.kind as Fact['kind'], target: str(e.data.target), ...(typeof e.data.amount === 'number' ? { amount: e.data.amount } : {}), effect: str(e.data.effect), cause: str(e.data.cause), reason: str(e.data.reason) });
+  let act: Doing | null = null, cur: Deed | null = null, healed = '', actData: LogEntry['data'] | null = null;
   for (let i = 0; i < log.length; i++) {
     const e = log[i], d = e.data;
     if (e.kind !== 'heal') healed = '';          // the same heal in several entries is one; the next turn's is another
     if (e.kind === 'ability' || e.kind === 'attack' || e.kind === 'item_used') {
       const user = str(d.user ?? d.attacker ?? d.hero), id = str(d.ability ?? d.weapon ?? d.item), next = log[i + 1];
       // B5.3: the server says whether dice decide. No throw in the public log is not a success: it may be hidden or still to come
-      const self: Act = { user, aim: str(d.target), way: 'maul', id: id.replace(/^ability\./, ''), origin: id };
+      const self: Doing = { kind: e.kind === 'item_used' ? 'item' : e.kind, user, aim: str(d.target), way: 'maul', id: id.replace(/^ability\./, ''), origin: id, rolls: true };
       const rolls = typeof d.rolls === 'boolean' ? d.rolls : !next || !GIVES.has(next.kind) || !comesOf(next, self, true);
       const way: Way = e.kind === 'item_used' ? (/healing|food|bandage|cleanser/.test(id) ? 'herbs' : rolls ? 'fire' : 'gold') : wayOf(who(user), id, rolls);
-      act = { ...self, way };
+      act = { ...self, way, rolls: rolls || e.kind === 'attack' };
       actData = d;
       cur = null;
       if (rolls || e.kind === 'attack') continue;                     // its dice decide what is to be seen
       if (e.seq >= cut) break;
       cur = deed(e.seq);
+      cur.act = doing(act);
       const from = spot(user);
       // a help for the whole party goes to everybody it has reached; one without a named target stays with its owner
       const whole = new Set<string>(), better = new Set<string>();
@@ -105,16 +113,18 @@ export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Inf
       if (e.seq >= cut) break;
       cur = null;
       // the page was opened while the dice were in the hand, or a thing was thrown: the roll itself names what strikes
-      if (!act && d.kind === 'attack' && str(d.origin)) act = { user: str(d.actor), aim: str(d.against), way: wayOf(who(str(d.actor)), str(d.origin), true), id: str(d.origin).replace(/^ability\./, ''), origin: str(d.origin) };
+      if (!act && d.kind === 'attack' && str(d.origin)) act = { kind: /^ability\./.test(str(d.origin)) ? 'ability' : /^consumable\.|\.item\./.test(str(d.origin)) ? 'item' : 'attack', user: str(d.actor), aim: str(d.against), way: wayOf(who(str(d.actor)), str(d.origin), true), id: str(d.origin).replace(/^ability\./, ''), origin: str(d.origin), rolls: true };
       if (!act || str(d.actor) !== act.user || d.kind !== 'attack') { act = null; continue; }
       const aim = str(d.against) || str(d.on) || act.aim, to = spot(aim);
       cur = deed(e.seq);
+      cur.act = doing(act);
       if (to) cur.strikes.push({ seq: e.seq, way: act.way, from: spot(act.user), to, hit: !!d.success, crit: !!d.crit, holy: HOLY.has(act.id), pin: PIN.has(act.id) });
       if (to && !d.success) cur.words.push({ seq: e.seq, at: to, kind: 'miss' });
       act = null;
       continue;
     }
-    if (WAIT.has(e.kind) || nothing(e)) continue;
+    if (WAIT.has(e.kind)) continue;
+    if (nothing(e)) { if (cur) (cur.facts ??= []).push(fact(e)); continue; }
     if (!HARM.has(e.kind)) { if (e.kind !== 'flag') { act = null; cur = null; } continue; }
     const at = spot(str(d.target)), effect = str(d.effect);
     if (e.seq >= cut) break;
@@ -122,14 +132,21 @@ export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Inf
     // the dice were not for this screen (an unseen foe rolls in secret), but the wound is: it proves the blow, and only then
     if (act && !cur && (e.kind === 'damage' || e.kind === 'debuff_applied') && comesOf(e, act, log[i - 1]?.data === actData)) {
       cur = deed(e.seq);
+      cur.act = doing(act);
       cur.strikes.push({ seq: e.seq, way: act.way, from: act.aim === act.user ? null : spot(act.user), to: at, hit: true, crit: false, holy: HOLY.has(act.id), pin: PIN.has(act.id) });
       act = null;
     }
+    if (cur) (cur.facts ??= []).push(fact(e));
     // a wound that burns on is a flame of its own on its bearer
-    if (e.kind === 'damage' && !cur && /^effect\.burn/.test(str(d.cause))) { deed(e.seq).strikes.push({ seq: e.seq, way: 'flame', from: null, to: at, hit: true, crit: false, holy: false, pin: false }); continue; }
-    if (e.kind === 'heal' && !cur && healed !== str(d.target)) { healed = str(d.target); deed(e.seq).strikes.push({ seq: e.seq, way: 'herbs', from: null, to: at, hit: true, crit: false, holy: false, pin: false }); continue; }
+    if (e.kind === 'damage' && !cur && /^effect\.burn/.test(str(d.cause))) { alone(e).strikes.push({ seq: e.seq, way: 'flame', from: null, to: at, hit: true, crit: false, holy: false, pin: false }); continue; }
+    if (e.kind === 'heal' && !cur && healed !== str(d.target)) { healed = str(d.target); alone(e).strikes.push({ seq: e.seq, way: 'herbs', from: null, to: at, hit: true, crit: false, holy: false, pin: false }); continue; }
     const kind: WordKind | null = e.kind === 'buff_applied' ? 'good' : e.kind === 'debuff_applied' ? 'ill' : e.kind === 'status_resisted' ? 'held' : e.kind === 'status_ended' && d.reason !== 'expired' ? 'gone' : null;
-    if (kind && effect) (cur ?? deed(e.seq)).words.push({ seq: e.seq, at, kind, effect, ...(str(d.effect_name) ? { name: str(d.effect_name) } : {}) });
+    if (kind && effect) (cur ?? alone(e)).words.push({ seq: e.seq, at, kind, effect, ...(str(d.effect_name) ? { name: str(d.effect_name) } : {}) });
+    else if (!cur && (e.kind === 'damage' || e.kind === 'death' || e.kind === 'status_ended')) {
+      const last = out.at(-1), same = last?.facts && !last.act && last.facts.every((f) => f.target === str(d.target));
+      if (same && e.kind === 'death') last.facts!.push(fact(e));          // the wound and the fall are one
+      else alone(e);
+    }
   }
   return out;
 }

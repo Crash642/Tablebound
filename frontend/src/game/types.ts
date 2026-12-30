@@ -4,6 +4,8 @@
  * received more than its role is allowed to see.
  */
 
+import type { LineSound, Say as SoundSay, SoundView } from './sound/types';
+
 export type Side = 'hero' | 'enemy' | 'npc';
 
 export interface Status {
@@ -132,6 +134,9 @@ export interface SpokenLine {
   key?: string | null;
   play?: string | null;
   cues?: StageCue[];
+  /** B5.4, screens of this computer in a game with a set of sounds: how loud the recording is and what sounds with the line */
+  say?: SoundSay;
+  sounds?: LineSound[];
   /** GM only: the author's address of the line */
   ref?: string | null;
 }
@@ -315,6 +320,8 @@ export interface HandView {
 
 export interface GameView {
   hand?: HandView;
+  /** B5.4: what is heard where the party stands; only for the screens of this computer, in a game with a set of sounds */
+  sound?: SoundView;
   /** D19/D22: this computer's shared display settings (Settings → Game), the same for every screen and phone. */
   display?: { show_moves: boolean; projector_correction: boolean; grid_contrast?: number; figure_highlight_s?: number; event_hide_grid?: boolean; projector_text?: boolean; projector_text_mode?: 'auto' | 'hide' | 'top' | 'bottom'; projector_text_size?: number; projector_text_back?: number; dice_look?: 'bone' | 'wood' | 'magic'; language?: 'ru' | 'en' };
   /** D2: the physical table (lobby figures, the current entry onto the map, placement repeat / ready) — public. */

@@ -12,6 +12,8 @@
  *   pictures with everything that was going on or still to come.
  * - A layer that throws is taken away alone until the next map; the board without layers is the ordinary board.
  * - A lost graphics context: the layer is made anew with the present look, and what has been told is not told again.
+ * - `freeze` (B5.4): the clock of the layers stands while the menu of the session is open, and goes on from the same moment.
+ * - `listen` (B5.4): the sound of the page hears when an action begins and when a frame of it is laid.
  * - `story` (B5, only on the maps it names): the layers also hear which lines are open, a line that leaves takes its picture and all that was still to
  *   come of it along at once, and a layer may lie over the whole board. The windows of one computer begin a telling together
  *   (`peers`).
@@ -85,6 +87,9 @@ export interface SceneReport {
   about: Readonly<Record<string, unknown>>[];
 }
 
+/** B5.4: what the sound of the page hears of the pictures. `start`, `now`: ms of the page's clock. */
+export interface SceneEars { begin?(a: { play: string; id: string; fx: string }, start: number): void; paint?(now: number): void }
+
 const NOTHING: Covers = { map: false, figures: [] };
 /** `before`: what the layers were showing when the telling came (nothing of it is newer than that screen) */
 type Held = Fresh & { before: SceneState | null };
@@ -124,6 +129,11 @@ export class SceneHost {
   private readonly listeners = new Set<() => void>();
   private readonly off: () => void;
   private lastPaint = 0;
+  /** how far the clock of the layers is behind the page's, and where it stands while it is held */
+  private lag = 0;
+  private frozen: number | null = null;
+  private readonly ears = new Set<SceneEars>();
+  private readonly started = new Map<string, number>();
   /** the last frame of the leading window and the time between its frames, by the clock of this page */
   private beat = { at: -Infinity, step: 0 };
   private readonly r = { opened: 0, paints: 0, lost: 0, fired: [] as SceneReport['fired'], unknown: [] as string[], broken: [] as string[], missed: [] as string[], gaps: [] as number[] };
@@ -131,13 +141,31 @@ export class SceneHost {
   constructor(o: { audience: Audience; loop?: FrameLoop; still?: boolean; story?: (map: string) => boolean; peers?: Peers | null; /** the table: the other windows of this computer lay their frames between its own */ lead?: boolean; canvas?: () => HTMLCanvasElement }) {
     this.o = { ...o, loop: o.loop ?? pageLoop, still: !!o.still, story: o.story ?? (() => false) };
     this.off = this.o.loop.add((now) => this.tick(now));
-    this.o.peers?.hear((name, at) => {
+    this.o.peers?.hear((name, wall) => {
+      const at = wall - this.lag;
       this.begun.set(name, at);
       if (this.begun.size > KEEP) this.begun.delete(this.begun.keys().next().value!);
       for (const c of this.waiting) if (this.nameOf(c.a.play) === name) this.join(c, at);
     });
-    if (!this.o.lead) this.o.peers?.beats((at) => { this.beat = { at, step: at - this.beat.at }; });
+    if (!this.o.lead) this.o.peers?.beats((wall) => { const at = wall - this.lag; this.beat = { at, step: at - this.beat.at }; });
   }
+
+  // ------------------------------------------------------------------ B5.4: the pause of the session, and the sound
+  private time(): number { return this.frozen ?? this.o.loop.clock.now() - this.lag; }
+  freeze(on: boolean): void {
+    if (on === (this.frozen !== null)) return;
+    if (on) { this.frozen = this.time(); return; }
+    this.lag = this.o.loop.clock.now() - this.frozen!;
+    this.frozen = null;
+    this.lastPaint = 0;
+    this.redraw();
+    this.wake(this.time());
+  }
+  /** The pictures stand (reduced motion): a sound of theirs keeps to the line instead. */
+  get still(): boolean { return this.o.still; }
+  listen(e: SceneEars): () => void { this.ears.add(e); return () => { this.ears.delete(e); }; }
+  /** When this action of a telling began on this screen, ms of the page's clock; none: it has not. */
+  startOf(play: string, id: string): number | undefined { const t = this.started.get(`${play}/${id}`); return t === undefined ? undefined : t + this.lag; }
 
   /** Another window has begun this telling a moment ago: this one enters it where that one is. */
   private join(c: Coming, at: number): void {
@@ -188,7 +216,7 @@ export class SceneHost {
       this.enter();
       return;
     }
-    const now = this.o.loop.clock.now();
+    const now = this.time();
     if (story) this.leave(openPlays(view));
     // the dice keep what they led to; a slow layer does not: the look already shows what came of a telling that is over
     if (this.held.length && !this.hold && !this.settled(now)) {
@@ -215,7 +243,7 @@ export class SceneHost {
   private expect(on: boolean): void {
     const { clock } = this.o.loop;
     if (this.wait.timer) clock.never(this.wait.timer);
-    this.wait = { until: on ? clock.now() + WAIT_MS : 0, timer: on ? clock.later(() => { this.wait = { until: 0, timer: 0 }; this.recount(); this.redraw(); }, WAIT_MS) : 0 };
+    this.wait = { until: on ? this.time() + WAIT_MS : 0, timer: on ? clock.later(() => { this.wait = { until: 0, timer: 0 }; this.recount(); this.redraw(); }, WAIT_MS) : 0 };
   }
 
   /** B5: a line that has left the screen begins nothing any more, and its picture is gone with the next frame. */
@@ -342,7 +370,7 @@ export class SceneHost {
     const lost = (e: Event) => {
       e.preventDefault();                      // lets the browser give the context back
       x.lost = true;
-      x.until = this.o.loop.clock.now() + LOST_MS;
+      x.until = this.time() + LOST_MS;
       this.r.lost++;
       this.recount();
       this.redraw();
@@ -380,7 +408,7 @@ export class SceneHost {
       else mine.add(name);
       this.waiting.push(c);
     }
-    for (const name of mine) this.o.peers?.tell(name, now);
+    for (const name of mine) this.o.peers?.tell(name, now + this.lag);
   }
 
   /**
@@ -395,12 +423,14 @@ export class SceneHost {
     return on < ASIDE[0] || on > ASIDE[1];
   }
 
-  private tick(now: number): boolean {
+  private tick(wall: number): boolean {
+    if (this.frozen !== null) return false;
+    const now = wall - this.lag;
     this.now = now;
     this.turn++;
     this.release(now, true);
     // a frame carries the time of its beginning: news that came within it are a little «later» and still belong to it
-    const till = Math.max(now, this.o.loop.clock.now()), due = ({ a, turn }: Coming) => a.start <= till && !(this.o.peers?.near && this.turn - turn < 2);
+    const till = Math.max(now, this.time()), due = ({ a, turn }: Coming) => a.start <= till && !(this.o.peers?.near && this.turn - turn < 2);
     // with another window near, one frame passes first: its word about the beginning may be on the way
     const ready = this.open ? this.waiting.filter(due) : [];
     if (ready.length) {
@@ -416,8 +446,9 @@ export class SceneHost {
     if (!early && (this.dirty || this.slots.some((x) => !x.lost && this.due(x)))) {
       this.dirty = false;
       if (this.paint) {
-        if (least && this.o.lead) this.o.peers?.beat(now);
+        if (least && this.o.lead) this.o.peers?.beat(wall);
         this.paint();
+        for (const x of this.ears) x.paint?.(wall);
         this.r.paints++;
         if (this.lastPaint && this.r.gaps.push(Math.round((now - this.lastPaint) * 10) / 10) > 1500) this.r.gaps.shift();
         this.lastPaint = now;
@@ -453,7 +484,12 @@ export class SceneHost {
     if (!known) this.r.unknown = [...this.r.unknown, a.fx].slice(-KEEP);
     const had = this.r.fired.find((f) => f.play === a.play && f.id === a.id);
     if (had) had.n++;
-    else this.r.fired = [...this.r.fired, { play: a.play, channel: a.channel, id: a.id, fx: a.fx, params: a.params, n: 1, at: Math.round(Date.now() - Math.max(0, this.o.loop.clock.now() - a.start)) }].slice(-KEEP);
+    else this.r.fired = [...this.r.fired, { play: a.play, channel: a.channel, id: a.id, fx: a.fx, params: a.params, n: 1, at: Math.round(Date.now() - Math.max(0, this.time() - a.start)) }].slice(-KEEP);
+    if (!had) {
+      this.started.set(`${a.play}/${a.id}`, a.start);
+      if (this.started.size > KEEP) this.started.delete(this.started.keys().next().value!);
+      for (const x of this.ears) x.begin?.({ play: a.play, id: a.id, fx: a.fx }, a.start + this.lag);
+    }
   }
 
   // ------------------------------------------------------------------ opening and closing
@@ -483,7 +519,7 @@ export class SceneHost {
       return null;
     }
     const made: Slot = { n, make, layer, dirty: true, last: 0, canvas: null, seen: null, gl: false, copy: null, lost: false,
-      ready: !layer.ready, drawn: false, until: this.o.loop.clock.now() + READY_MS, off: () => undefined };
+      ready: !layer.ready, drawn: false, until: this.time() + READY_MS, off: () => undefined };
     layer.ready?.then(() => {
       if (!this.slots.includes(made)) return;
       made.ready = true;

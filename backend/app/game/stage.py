@@ -138,6 +138,7 @@ class Sound(_M):
     contact: bool = False                            # seen: it has to fall together with the picture
     delays: list[int] = Field(default_factory=list)  # of its layers, where the picture has other times than the set
     once: bool = False                               # not again before the party comes here anew
+    stay: bool = False                               # it begins even when the line was closed before its last word (the music after it)
     when: When = Field(default_factory=When)
     seen: tuple[int, int] | None = None              # only while this cell is open to the screen, or only while it is not
     unseen: tuple[int, int] | None = None
@@ -166,6 +167,15 @@ class Going(_M):
     gain: float = Field(default=0, ge=-60, le=0)
     every: float = Field(default=0, ge=0, le=20_000)  # ms: a beat instead of a bed, by the clock of the picture that turns
     shift: float = Field(default=0, ge=0, le=20_000)  # ms after the beginning of a beat
+
+
+class Ground(_M):
+    """What one walks on in a place: the steps of the heroes sound of it."""
+    base: Literal["soil", "wood", "forest", "stone", "wet"]
+    areas: list[tuple[int, int, int, int, Literal["soil", "wood", "forest", "stone", "wet"]]] = Field(default_factory=list)
+
+    def at(self, x: int, y: int) -> str:
+        return next((k for ax, ay, w, h, k in self.areas if ax <= x < ax + w and ay <= y < ay + h), self.base)
 
 
 class Sign(_M):
@@ -212,6 +222,7 @@ class Pack:
     going: list[Going] = field(default_factory=list)
     fights: dict[str, str] = field(default_factory=dict)
     signs: list[Sign] = field(default_factory=list)
+    ground: dict[str, Ground] = field(default_factory=dict)
     silent: dict[str, When] = field(default_factory=dict)   # a line that is text while this holds: its recording would tell what is not so
 
 
@@ -346,6 +357,7 @@ def _heard(p: Pack, d: dict[str, Any]) -> None:
     for name, model, to in (("air", Air, p.air), ("states", Going, p.going), ("signs", Sign, p.signs)):
         to += [x for i, r in enumerate(d.get(name) or []) if (x := _one(model, r, f"sounds.{name}[{i}]", p.problems)) is not None]
     p.fights = {k: v for k, v in _dict(d.get("fights"), "sounds.fights", p.problems).items() if isinstance(v, str)}
+    p.ground = {sid: g for sid, r in _dict(d.get("ground"), "sounds.ground", p.problems).items() if (g := _one(Ground, r, f"sounds.ground.{sid}", p.problems)) is not None}
     p.silent = {ref: w for ref, r in _dict(d.get("text"), "sounds.text", p.problems).items() if (w := _one(When, r, f"sounds.text.{ref}", p.problems)) is not None}
 
 
@@ -693,7 +705,7 @@ def _sounds(p: Pack | None, line: Line, s: soundpack.SoundPack, view: dict, flag
         if not x.when.holds(flags) or (x.seen and not _open(view, x.seen)) or (x.unseen and _open(view, x.unseen)):
             continue
         d: dict[str, Any] = {"at": x.at, "from": x.since} | ({"cue": x.cue} if x.cue else {}) | ({"lead": x.lead} if x.lead else {}) \
-            | ({"contact": True} if x.contact else {}) | ({"once": True} if x.once else {})
+            | ({"contact": True} if x.contact else {}) | ({"once": True} if x.once else {}) | ({"stay": True} if x.stay else {})
         if x.stop:
             out.append(d | {"name": f"stop.{x.stop}", "stop": x.stop})
         elif x.music:
@@ -809,6 +821,9 @@ def _place(view: dict, state: dict, p: Pack, s: soundpack.SoundPack, gm: bool) -
                      for g in p.going if g.scene == sid and g.when.holds(flags) and here(g.lines) and not (g.but and here(g.but)) and (layers := s.phase(g.code, g.phase)) is not None]
     out["signs"] = [{"id": f"{i}:{at}", "name": f"{g.code}/{g.phase}", "layers": layers}
                     for i, g in enumerate(p.signs) if g.scene == sid for at in _seen_of(view, g) if (layers := s.phase(g.code, g.phase))]
+    if (g := p.ground.get(sid)) is not None:           # of the cell a figure is seen on, never of the map
+        out["ground"] = {h["id"]: g.at(at["x"], at["y"]) for h in (*(view.get("heroes") or ()), *(view.get("enemies") or ()))
+                         if (at := h.get("pos") or {}).get("scene") == sid and at.get("x") is not None and not h.get("hidden")}
     if view.get("combat"):
         kinds = [p.fights[e["ref"]] for e in view.get("enemies") or () if e.get("ref") in p.fights]
         out["fight"] = max(kinds, key=kinds.count) if kinds else "combat"
@@ -1007,7 +1022,7 @@ def _unheard(v: dict, p: Pack, refs: set[str], scenes: set[str]) -> list[str]:
     known = set(re.findall(r'"([A-Za-z0-9_]+)"', json.dumps(v, ensure_ascii=False)))
     out = [f"sounds {r}" for r in (*p.heard, *p.silent) if r not in said]
     out += [f"sounds {r}: cue {x.cue}" for r, xs in p.heard.items() for x in xs if x.cue and x.cue not in {c.id for c in p.cues.get(r, ())}]
-    out += [f"sounds of scene {x.scene}" for x in places if x.scene not in scenes]
+    out += [f"sounds of scene {x}" for x in (*(x.scene for x in places), *p.ground) if x not in scenes]
     out += [f"sounds of line {n}" for x in (*p.air, *p.going) for n in (*x.lines, *getattr(x, "but", ())) if not _said_by(n, said)]
     return out + sorted({f"sounds: flag {f}" for w in whens for f in (*w.all, *w.none) if f not in known})
 

@@ -8,6 +8,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiError } from '../api/http';
 import { lobby as lobbyApi, play, sendCommand, subscribe, type LiveStatus, type Lobby, type Say, type SharedMap } from './api';
+import { tellRefused } from './sound/bus';
+import type { SoundWord } from './sound/types';
 import type { CommandResult, GameView, LogEntry, StateResponse } from './types';
 
 export interface GameHandle {
@@ -28,6 +30,8 @@ export interface GameHandle {
   told: number;
   /** speak on the live connection; null while there is none */
   say: Say | null;
+  /** B5.4: the server's last word about which window of this game sounds */
+  sound: SoundWord | null;
   busy: boolean;
   lastError: { code: string; message: string } | null;
   refresh: () => Promise<boolean>;
@@ -90,6 +94,7 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
   const blind = useRef(false);                        // a view was accepted without its log …
   const line = useRef(false);                         // … while there was no live connection to bring that log
   const [say, setSay] = useState<Say | null>(null);
+  const [sound, setSound] = useState<SoundWord | null>(null);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [lastError, setLastErrorRaw] = useState<{ code: string; message: string } | null>(null);
@@ -175,6 +180,7 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
     setTold(0);
     blind.current = line.current = false;
     setSay(null);
+    setSound(null);
     if (!pid) return;
     void refresh();
     return subscribe(pid, {
@@ -205,6 +211,7 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
           accept({ id: pid, mode: m.view?.mode ?? '', test: false, status: m.status, revision: m.revision, state: m.view, campaign_id: '', campaign_version: 0 });
         } else if (m.type === 'lobby') setLobby(m.lobby);
         else if (m.type === 'stage') setMaps(m.maps);
+        else if (m.type === 'sound') setSound(m);
         else if (m.type === 'error') setError(Object.assign(new Error(m.error.message), { code: m.error.code, status: 0, params: {}, missing: false, body: m }) as unknown as ApiError);
       },
     });
@@ -228,11 +235,12 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
       }
       if (out.error) {
         setLastError({ code: out.error.code, message: out.error.message });
+        tellRefused();
         return null;
       }
       const r = out.result!;
       addLogs(r.log);
-      if (r.status === 'rejected') setLastError(r.error ?? { code: 'rejected', message: '' });
+      if (r.status === 'rejected') { setLastError(r.error ?? { code: 'rejected', message: '' }); tellRefused(); }
       if (r.revision > revRef.current) await refresh();
       return r;
     } finally {
@@ -241,5 +249,5 @@ export function useGame(pid: string | null, opts: { as?: 'pc' | 'display'; noPol
     }
   }, [accept, addLogs, refresh, setLastError]);
 
-  return { data, lobby: lb, lobbyState, lobbyError, hello, error, live, logs, logCursor, maps, told, say, busy, lastError, refresh, refreshLobby, command, clearError: () => setLastError(null) };
+  return { data, lobby: lb, lobbyState, lobbyError, hello, error, live, logs, logCursor, maps, told, say, sound, busy, lastError, refresh, refreshLobby, command, clearError: () => setLastError(null) };
 }

@@ -289,6 +289,17 @@ def test_a_beat_and_a_sign_are_named_only_while_they_are_to_be_seen(sets, spoon,
     assert stage._place(view, state, p, s, True)["states"] == []
 
 
+def test_the_ground_is_told_of_the_cell_a_figure_in_sight_stands_on_and_of_no_other(sets, spoon, notes):
+    sets.make("whole", {OPEN: 1}), sets.on("whole")
+    p = notes(ground={"wood": {"base": "forest", "areas": [[0, 0, 3, 2, "wet"]]}}, lines={OPEN: [{"code": "fair.x", "phase": "hit", "from": "after", "stay": True}]})
+    assert not p.problems and p.heard[OPEN][0].stay
+    at = lambda x, y, scene="wood": {"scene": scene, "x": x, "y": y}
+    view = {"heroes": [{"id": "h1", "pos": at(2, 1)}, {"id": "h2", "pos": at(3, 1)}, {"id": "h3", "pos": at(1, 1, "fair")}],
+            "enemies": [{"id": "e1", "hidden": True, "pos": at(1, 1)}, {"id": "e2", "pos": at(None, None)}]}
+    got = stage._place(view, {"scene": "wood", "flags": {}, "world": {}}, p, soundpack.active(CID), False)
+    assert got["ground"] == {"h1": "wet", "h2": "forest"}
+
+
 def test_the_sounds_that_go_with_the_game_name_only_what_the_campaign_has(sets):
     """``tools/scene/stage``: every line, picture, place and fact the table of the sounds speaks of is there."""
     folder = Path(__file__).resolve().parents[3] / "tools" / "scene" / "stage" / CID
