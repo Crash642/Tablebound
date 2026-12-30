@@ -11,6 +11,8 @@ export const pace = {
   get fps(): number { return fps; },
   /** what one frame of a large scene has cost, ms */
   price(ms: number): void { if (ms > SLOW_MS) fps = EVEN; },
+  /** something begins to move after a rest: its frames are counted from here */
+  begin(now: number): void { before = now; },
   /** a frame of something that moves has come */
   seen(now: number): void {
     const gap = now - before;

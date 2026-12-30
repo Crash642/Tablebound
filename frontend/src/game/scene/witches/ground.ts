@@ -40,7 +40,7 @@ export function groundLayer(init: SceneInit, link: Link): SceneLayer | null {
   const [raster, g] = canvas(), still = init.still, field = map === 'hill' || map === 'mill';
   const banks: { close(): void }[] = [];
   let painter: Painter | null = null, six: { render(q: Parameters<ReturnType<typeof create>['render']>[0]): unknown; sheet: HTMLCanvasElement } | null = null;
-  let look: Look | null = null, going: Gesture[] = [], closed = false, drawn: Drawn = { figures: [], things: [] }, clock = 0, pristine = false, born = 0, images: Images = {};
+  let look: Look | null = null, going: Gesture[] = [], closed = false, drawn: Drawn = { figures: [], things: [] }, clock = 0, pristine = false, hurried = false, born = 0, images: Images = {};
   const played = new Set<string>();
 
   const start = async () => {
@@ -52,6 +52,8 @@ export function groundLayer(init: SceneInit, link: Link): SceneLayer | null {
     banks.push(bank, slots, ...(small ? [small] : []), ...(boards ? [boards] : []));
     if (closed) { for (const b of banks.splice(0)) b.close(); return; }
     painter = painterOf(map, raster, bank, still, slots, boards);
+    // no large scene of this map tells the price of a frame when it opens; the sunset over the whole yard does
+    if (map === 'fair' && !still) pace.price(slots.price('fair.sunset'));
     if (small) {
       const [sheet] = canvas();
       six = { sheet, render: create(sheet, small.images).render };
@@ -89,10 +91,13 @@ export function groundLayer(init: SceneInit, link: Link): SceneLayer | null {
     pristine = true;
   }
 
+  /** a show of the map runs: it is drawn as often as the card can keep up with */
+  const hurries = (now: number): boolean => going.some((x) => !x.stays || ageOf(x, now) < x.d);
+
   return {
     order: 'ground',
     ready: start(),
-    get fps() { return clock - born < RISE_MS || going.some((x) => !x.stays || ageOf(x, clock) < x.d) ? pace.fps : IDLE_FPS; },
+    get fps() { return clock - born < RISE_MS || hurries(clock) ? pace.fps : IDLE_FPS; },
     get covers() { return { map: pristine, figures: pristine ? drawn.figures : [], things: pristine ? drawn.things : [], spots: pristine ? drawn.spots : undefined }; },
     get thin() { return pristine ? drawn.thin : undefined; },
     resize(_: Surface) { /* the raster is laid over the whole map: its size on the screen does not matter */ },
@@ -119,6 +124,10 @@ export function groundLayer(init: SceneInit, link: Link): SceneLayer | null {
     },
     frame({ now }) {
       if (!painter || !look) return null;
+      // B5.3: the late frames of a show of the map count as well: the sunset is one, and no large scene has told the price here
+      const hurry = hurries(now);
+      if (hurry && hurried) pace.seen(now); else if (hurry) pace.begin(now);
+      hurried = hurry;
       if (!link.solid || !pristine) paint(now); else clock = now;
       return raster;
     },

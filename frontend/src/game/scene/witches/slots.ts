@@ -18,7 +18,7 @@ export const slotLength = (id: string | undefined): number | null => (hasSlot(id
 
 export { CONTRACT, DETAILS, FOOTING };
 /** What of a hand-over runs here and what of it has failed: for the diagnostics of the page, never for the players. */
-export const handOver = { revision: REVISION, manifest: MANIFEST, contract: CONTRACT, open: new Map<string, number>(), failed: [] as { slot: string; variant: string; ms: number; error: string }[] };
+export const handOver = { revision: REVISION, manifest: MANIFEST, contract: CONTRACT, open: new Map<string, number>(), /** what a frame of a show has cost the graphics card, ms */ price: {} as Record<string, number>, failed: [] as { slot: string; variant: string; ms: number; error: string }[] };
 
 export interface Lay { variant?: string; /** ms of its show */ age: number; /** ms of the page's clock */ now: number; still?: boolean; /** the point of the field its anchor stands on; none = the same point */ at?: readonly [number, number]; alpha?: number; /** who of the show is open on the map now */ visibleIds?: readonly string[]; /** one foreground of the moment alone */ detail?: string;
   /** the ritual after so many blows; `rest`: nobody strikes now, it is only alive by `now` */ spent?: number; rest?: boolean; /** false = the map has a grass of its own */ grass?: boolean;
@@ -27,6 +27,8 @@ export interface Slots {
   has(id: string): boolean;
   /** what the module says of its moment; null = nothing has been drawn, the scene has to draw its own picture */
   lay(to: CanvasRenderingContext2D, id: string, l: Lay): Drawn | null;
+  /** what a frame of the show costs this graphics card, ms; asked before it is wanted: three frames of it are drawn for that */
+  price(id: string): number;
   close(): void;
 }
 interface Sheet { c: HTMLCanvasElement; g: CanvasRenderingContext2D; told: string; said: Drawn }
@@ -77,6 +79,25 @@ export async function openSlots(names: readonly string[], rehearse = false): Pro
   const has = (id: string) => mine.includes(id) && !bad.has(id);
   return {
     has,
+    price(id) {
+      if (!has(id)) return 0;
+      // one point of the finished sheet is read to know that the card is ready with it: off a copy, for a sheet that is read
+      // itself would be taken away from the card
+      const { c, g } = sheetOf(id), eye = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!, x = SLOTS[id];
+      const done = () => { eye.drawImage(c, c.width >> 1, c.height >> 1, 1, 1, 0, 0, 1, 1); eye.getImageData(0, 0, 1, 1); }, cost: number[] = [];
+      try {
+        done();
+        for (let i = 0; i < 3; i++) {
+          const at = performance.now();
+          g.reset();
+          x.draw(g, { variant: 'default', ageMs: x.ms / 2 + i, nowMs: 0, still: false, assets: imagesOf(id, x) });
+          done();
+          cost.push(performance.now() - at);
+        }
+      } catch { /* what cannot be drawn says so when it is asked for */ }
+      g.reset();
+      return cost.length ? handOver.price[id] = Math.round(Math.min(...cost) * 10) / 10 : 0;
+    },
     lay(to, id, { variant = 'default', age, now, still = false, at, alpha = 1, visibleIds, detail, spent, rest, grass, heroCells }) {
       const x = has(id) ? showOf(id, variant) : null;
       if (!x) return null;
