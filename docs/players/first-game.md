@@ -8,7 +8,7 @@ You can play on one PC or use it as the shared board while each player controls 
 
 > **Before you stop**, open **Menu (Esc) → Save and finish** on the PC. There is no autosave.
 
-> **Which edition are you playing?** In 0.3.3 a new game of «Ведьмы. Седьмая ложка» starts at the fair. If yours starts at a wedding, see [the newer edition](../USER_GUIDE.md#if-your-game-starts-at-the-wedding). Its extra features aren't in 0.3.3.
+> **Which edition are you playing?** Check the first map of a new game. The 0.3.3 source on GitHub (8f7b20b) opens «Ведьмы. Седьмая ложка» at the fair. The app version alone may not identify the story edition. If yours starts at a wedding, see [the guide to the newer edition](../USER_GUIDE.md#if-your-game-starts-at-the-wedding). A saved game can still use an earlier version of the story.
 
 ## Launch
 
@@ -22,7 +22,9 @@ You can play on one PC or use it as the shared board while each player controls 
 <details>
 <summary>I already have the Windows app</summary>
 
-If Tablebound is installed, open **Tablebound** from the Start menu. If the game came in a ZIP, extract the entire archive. In the game folder, double-click **Tablebound.exe**. Keep the files together. The ready-to-run app includes its own runtime.
+If Tablebound is installed, open **Tablebound** from the Start menu. If the game came in a ZIP, extract the entire archive. In File Explorer, open the **Tablebound** folder and double-click **Tablebound.exe**. Keep the files together. The Windows app needs neither Python nor Node.js.
+
+If Microsoft Edge WebView2 Runtime is missing, install the [Evergreen Standalone Installer for x64](https://developer.microsoft.com/microsoft-edge/webview2/) and open the game again. Preparing the book can take a few minutes the first time.
 
 If you're unsure where the file came from or Windows warns you about an unknown publisher, stop and check with whoever provided it. Keep Windows protection on.
 
@@ -34,7 +36,7 @@ If you're unsure where the file came from or Windows warns you about an unknown 
 
 **On the PC**, choose **Start a game → Campaign → Without a GM**. The game tells the story and runs the enemies. Select **«Ведьмы. Седьмая ложка» → Prepare the game**.
 
-Try **Digital dice**, **Virtual** figures and **Monitor**. Select **Play the voiceover** to hear the shared narration. You can still read the text. Check **Hero death** before you start. Even with revival enabled, a fallen hero needs a living companion.
+Try **Digital dice**, **Virtual** figures and **Monitor**. For shared narration, choose **Play the voiceover** or **Text only**. The adventure card shows how many lines have recordings. If a line has no recording, read it on screen. Check **Hero death** before you start. Even with revival enabled, a fallen hero needs a living companion.
 
 ## One PC
 
@@ -68,7 +70,7 @@ The address and codes in this example are covered. Use the invitation on your PC
 
 </details>
 
-**For example**, Sam could choose the warrior (Воин-ветеран) and Robin the guardian (Страж-бастион). Leave **Monitor** selected if you're sharing a single screen. The example below uses a second display.
+**For example**, Sam could pick a warrior (Воин) and Robin a guardian (Страж). Look for the class on each card. Leave **Monitor** selected if you're sharing a single screen. The example below uses a second display.
 
 ![Party settings for two heroes controlled from phones, with a separate display for the map. Next: participants is at the bottom right.](images/options-en.webp)
 
@@ -91,10 +93,10 @@ The address and codes in this example are covered. Use the invitation on your PC
 
 **Next time.** Launch the same copy of the game on the same PC under the same Windows account.
 
-1. If you use phones, open **Settings → General** and turn phone access back on **before resuming**. Access switches off when the app restarts. In version 0.3.3 the switch may be missing during a session.
+1. If you use phones, open **Settings → General** and turn phone access back on **before resuming**. Access switches off when the app restarts. In the fair edition the switch may be missing during a session.
 2. Select **Continue game** in the book. For a different save, check **Other saves**. Choose **From phones** or **On this computer**. Choosing the PC disconnects the phones from their heroes.
 
-Check the names, location and round on the recap screen. If you've opened the wrong save and haven't made any changes, choose **Esc → Exit without saving**. In the book, choose **Other saves**.
+If the recap appears, check the names, location and round. If you've opened the wrong save and haven't made any changes, choose **Esc → Exit without saving**. In the book, choose **Other saves**.
 
 Return to the same browser tabs on the phones. If a tab is closed, reopen the game page from the history of the same browser. Look for your hero’s name. If this fails, save the open session and return to the book. To replace a phone or restore a lost pairing, choose **Connect the phones anew** when resuming, create fresh invitations and take the existing heroes. You keep their progress.
 

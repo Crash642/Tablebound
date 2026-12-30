@@ -50,9 +50,9 @@ For missing sound, check **Mute**, **Master volume** and **Voiceover**. To hear 
 
 ## Newer edition
 
-Only for [the story that starts at the wedding](../USER_GUIDE.md#if-your-game-starts-at-the-wedding). These settings aren't available in 0.3.3.
+If your copy includes [the newer edition of «Ведьмы. Седьмая ложка»](../USER_GUIDE.md#if-your-game-starts-at-the-wedding), look in the general game settings. These options are unavailable in the fair edition.
 
-Go to **Settings → Game → Narration text on the projector**. **Auto** shows a line when it isn't spoken. **Hide** clears the table. **Top** and **Bottom** keep the text at that edge. Adjust **Letters** and **Backing**. Wait for the next shared line and check it from a player's seat. During play, use **Esc** to change the mode. Text stays available on the computer and phones.
+Go to **Settings → Game → Narration text on the projector**. **Auto** shows a line when it isn't spoken. **Hide** hides the narration on the projected board. **Top** and **Bottom** keep the text at that edge. Adjust **Letters** and **Backing**. Wait for the next shared line and check it from a player's seat. During play, use **Esc** to change the mode. Text stays available on the computer and phones.
 
 **Dice for open rolls** changes how the dice look on the shared board. The odds and results stay the same.
 

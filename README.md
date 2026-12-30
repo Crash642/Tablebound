@@ -19,11 +19,11 @@
 
 ## Your first evening
 
-All you need to get started is a Windows PC and a mouse. This repository contains the **0.3.3 source**. [Download the ZIP, install Python and Node.js, then open `start.bat`](docs/players/first-game.md#launch). If you already have the Windows app, open Tablebound. After setup you can play offline without an account.
+All you need to get started is a Windows PC and a mouse. You can get the source code on GitHub. [Download the ZIP, install Python and Node.js, then open `start.bat`](docs/players/first-game.md#launch). If you already have the Windows app, open Tablebound. After setup you can play offline without an account.
 
 In the book, choose **Start a game → Campaign → Without a GM**. The game tells the story and runs the enemies. Play solo or keep the shared map on your computer while each player controls a hero from their phone.
 
-> **Which edition are you playing?** In 0.3.3 a new game of «Ведьмы. Седьмая ложка» starts at the fair. If yours starts at a wedding, see [the newer edition](docs/USER_GUIDE.md#if-your-game-starts-at-the-wedding). Its extra features aren't in 0.3.3.
+> **Which edition are you playing?** Check the first map of a new game. The 0.3.3 source on GitHub (8f7b20b) opens «Ведьмы. Седьмая ложка» at the fair. The app version alone may not identify the story edition. If yours starts at a wedding, see [the guide to the newer edition](docs/USER_GUIDE.md#if-your-game-starts-at-the-wedding). A saved game can still use an earlier version of the story.
 
 ## Ways to play
 
@@ -33,10 +33,10 @@ In the book, choose **Start a game → Campaign → Without a GM**. The game tel
 
 ### Adventures
 
-- **«Ведьмы. Седьмая ложка»**. In 0.3.3 a party of 1–3 heroes starts at the village fair in Подгорье.
+- **«Ведьмы. Седьмая ложка»**. A folk tale set in the village of Подгорье for a party of 1–3 heroes.
 - **«Царство теней»**. An adventure inspired by Robert E. Howard’s *The Shadow Kingdom*.
 
-The interface supports English and Russian. The built-in stories and recordings are in Russian. Without a GM you can choose voiceover or text only.
+The interface supports English and Russian. The built-in stories and recordings are in Russian. Without a GM you can choose voiceover or text only. Check the adventure card before you start to see how many lines have recordings in your copy.
 
 ## What is inside
 
@@ -57,7 +57,7 @@ Python / FastAPI / SQLAlchemy / SQLite, React / TypeScript / Vite, Canvas 2D and
 
 ## Privacy and limitations
 
-Tablebound is meant for a trusted home network. It is not a server for playing over the internet. The main interface listens on this computer only, phone access is switched on by hand and is off again after a restart. Do not forward ports on your router. A phone sees only its own hero and what the party can see. Game control and calibration are available only on the computer.
+Tablebound is meant for a trusted home network. It is not a server for playing over the internet. The main window runs on the PC. Turn phone access back on each time you restart the game. Do not forward ports on your router. Use your phone to control your hero, follow the shared map and read private messages. Use the PC to save the game and calibrate the projector.
 
 ## License
 

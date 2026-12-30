@@ -2,11 +2,11 @@
 
 [Home](../README.md) · [First game](players/first-game.md) · [Русское руководство](USER_GUIDE.ru.md)
 
-**0.3.3** · [Phones](#hero-phones) · [Turns](#playing) · [Saving](#saving) · [GM](players/gm.md) · [Projector](players/table.md) · [Workshop](players/workshop.md) · [Help](#troubleshooting)
+[Phones](#hero-phones) · [Turns](#playing) · [Saving](#saving) · [GM](players/gm.md) · [Projector](players/table.md) · [Workshop](players/workshop.md) · [Help](#troubleshooting)
 
 > **There is no autosave.** Before you leave, choose **Esc → Save and finish** on the PC. Wait for the book to show your new save.
 
-> **Which edition are you playing?** In 0.3.3 a new game of «Ведьмы. Седьмая ложка» starts at the fair. If yours starts at a wedding, see [the newer edition](#if-your-game-starts-at-the-wedding). Its extra features aren't in 0.3.3.
+> **Which edition are you playing?** Check the first map of a new game. The 0.3.3 source on GitHub (8f7b20b) opens «Ведьмы. Седьмая ложка» at the fair. The app version alone may not identify the story edition. If yours starts at a wedding, see [the guide to the newer edition](#if-your-game-starts-at-the-wedding). A saved game can still use an earlier version of the story.
 
 ## Install and start
 
@@ -14,7 +14,7 @@
 
 ## Main menu
 
-- **Start a game** opens the mode picker. Try **Campaign → Without a GM** first. In 0.3.3, «Ведьмы. Седьмая ложка» starts at a village fair. «Царство теней» is a separate adventure. The AI option is disabled.
+- **Start a game** opens the mode picker. Try **Campaign → Without a GM** first. Try «Ведьмы. Седьмая ложка» for your first adventure. «Царство теней» is a separate adventure. The AI option is disabled.
 - **Continue game** opens the save shown in the book. Check **Other saves** to find an earlier party. To return to an older story, open its save.
 - **Workshop** holds your maps, heroes and adventures. **Settings** covers the language, gameplay, network, sound and projection. Changing the interface language leaves the built-in story text, names and recordings in Russian.
 - **Exit** closes the app. When playing in a browser, follow the prompt to close the tab and the launch window. Save first.
@@ -70,15 +70,15 @@ For a shared message, everyone who sees **Continue** should select it. If one he
 
 ### Travelling together
 
-Select the exit. If some heroes are too far away, bring them closer on their turns. Finish combat and active conversations. Check any conditions for leaving. When **Travel** becomes available, propose the move. If prompted, the others choose **Agree** or **Decline**. A refusal keeps the group in place. After travelling, check the scene name on each screen.
+Select the exit. If some heroes are too far away, bring them closer on their turns. Finish combat and active conversations. Check any conditions for leaving. Choose **Travel** or the button naming your destination, such as **Go to «Old bridge»**. If prompted, the others choose **Agree** or **Decline**. A refusal keeps the group in place. After travelling, check the scene name on each screen.
 
 ### Saving
 
-Complete the current check or transition, then select **Esc → Save and finish**. Wait for the book and check the time of the save. Leaving without saving loses changes since your last save. [Resume a game or replace a phone](players/first-game.md#take-a-break).
+Complete the current check or transition, then select **Esc → Save and finish**. Wait for the book and check the time of the save. Leaving without saving loses changes since your last save. When the story ends, select **Save and return to the menu** on the PC if that button appears. [Resume a game or replace a phone](players/first-game.md#take-a-break).
 
 ## If your game starts at the wedding
 
-**The newer edition of «Ведьмы. Седьмая ложка» has no Windows release yet.** These notes cover a preview. The following options and rules are absent from 0.3.3. Identify the edition by starting a **new** game, since a save can belong to an older story. Scene art and available recordings depend on the copy you have. Check the voiceover information on the adventure card.
+These tips cover the newer edition of «Ведьмы. Седьмая ложка». These options and rules are unavailable in the fair edition. Scene art and recordings depend on your copy. The source archive does not include the full Russian voice pack for the wedding. If your Windows copy includes that pack, a new game shows 1,331 out of 1,331. Older saves may use different recordings. If the adventure card says the voiceover is partial, some lines will appear as text only.
 
 - **Heroes and combat.** Read the new hero cards before choosing. Training fights restrict weapons. If you see “not in a training fight”, pick an available attack. Check the range hint and target's name. A heal that only restores health is unavailable at full health and costs nothing. An ability that also removes a condition may still help an uninjured hero.
 - **Group questions.** Check who answers. If anyone may respond, the first answer counts for the party. In a vote everyone picks on their own screen. You can change your selection before submitting. On a shared PC, use **Choose again** if the choice is hidden. **Give your voice. It cannot be changed later** makes your vote final. Until the decision, others see who has voted without seeing the choices. If there's a tie, follow the dice prompt. Read private replies and private check results on your own screen.
@@ -103,7 +103,7 @@ Complete the current check or transition, then select **Esc → Save and finish*
 
 ## Data
 
-- The Windows app stores its data in `%LOCALAPPDATA%\Tablebound`.
+- The installed and extracted Windows apps share the same user’s data in `%LOCALAPPDATA%\Tablebound`.
 - If you run `start.bat`, look for the `data` folder inside the project folder.
 
 This folder contains the `tablebound2.db` database, local assets and backups under `backups`. Before updating, fully close the game and copy the entire folder somewhere safe. Keep untested copies separate from your working data. Saves may be incompatible across versions. To share an adventure, export it from the Workshop.
