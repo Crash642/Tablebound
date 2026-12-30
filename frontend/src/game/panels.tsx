@@ -14,7 +14,7 @@ import { toMenu } from './leave';
 import { questLines } from './questText';
 import { useAfterDice, useStageCut } from './rollStage';
 import type { DefInfo } from './names';
-import type { AbilityOption, ActAvail, CharView, DialogueOptionView, DialogueView, ExitView, GameView, LogEntry, MeView, ObjView, PartyQuestionView, QuestView, Reach, ReviveState, UnmetReason } from './types';
+import type { AbilityOption, ActAvail, CharView, DialogueOptionView, DialogueView, ExitView, GameView, ItemAction, LogEntry, MeView, ObjView, PartyQuestionView, QuestView, Reach, ReviveState, UnmetReason } from './types';
 import { STAT_KEYS } from './types';
 
 /** keepPanel: a step of a two-command action (go there, then do it) — the cell panel stays on the target */
@@ -174,7 +174,7 @@ export function Inventory({ me, nameOf, cmd, canAct, big, target, ally }: { me: 
                 </button>
                 {d.flavor && <div className={`muted small g-flavor ${open === id ? 'full' : 'clamp'}`} data-testid="item-flavor">{d.flavor}</div>}
                 {sameWorn && <div className="muted small" data-testid="item-same-worn">{t('play.same_worn')}</div>}
-                {acts.some((a) => a.type === 'use' && a.heals) && me.hp >= me.max_hp && <div className="warn small" data-testid="item-hp-full">{t('play.hint.hp_full_use')}</div>}
+                {acts.filter((a) => a.type === 'use').map((a) => idleItem(a, ally, me.id)).filter(Boolean).map((r) => <div key={r} className="muted small" data-testid="item-idle">{errorText({ code: `play.${r}`, message: r! })}</div>)}
                 {acts.filter((a) => a.type === 'equip').map((a) => (
                   <div key="eq" className="muted small" data-testid="item-equip-info">
                     {t(`play.slot.${a.slot}`)}{a.replaces ? ` · ${t('play.replaces', { item: nameOf(a.replaces).name })}` : ''} · {changesText(t, a.changes)}
@@ -183,7 +183,7 @@ export function Inventory({ me, nameOf, cmd, canAct, big, target, ally }: { me: 
                 {!acts.length && (d.kind === 'tool' || d.kind === 'item') && <div className="muted small">{t(d.kind === 'tool' ? 'play.item_tool_hint' : 'play.item_plain_hint')}</div>}
               </div>
               {acts.map((a) => a.type === 'use'
-                ? <button key="use" disabled={!canAct || !a.available || (a.target === 'enemy' && !target)} title={why(a) ?? (a.target === 'enemy' && !target ? t('play.ability_pick_target') : undefined)}
+                ? <button key="use" disabled={!canAct || !a.available || !!idleItem(a, ally, me.id) || (a.target === 'enemy' && !target)} title={why(a) ?? (a.target === 'enemy' && !target ? t('play.ability_pick_target') : undefined)}
                     onClick={() => void cmd('use_item', { hero: me.id, item: id, ...(a.target === 'ally' || a.target === 'enemy' ? targetFor(a.target, target, ally, me.id) : a.target !== 'self' && target ? { target } : {}) })} data-testid="item-use">{t('play.use')}</button>
                 : <button key="equip" disabled={!canAct || !a.available} title={why(a)} onClick={() => void cmd('equip', { hero: me.id, item: id })} data-testid="item-equip">{t('play.equip')}</button>)}
             </li>
@@ -223,6 +223,13 @@ export function targetFor(kind: string, enemy: string | null | undefined, ally: 
   if (kind === 'ally') return ally ? { target: ally } : self ? { target: self } : {};
   if (kind === 'any_character') return enemy ? { target: enemy } : ally ? { target: ally } : {};
   return {};
+}
+
+/** B5.3: a help that would change nothing now is not offered: the server names the reason, or whom the thing would help. */
+const IDLE = new Set(['full_health', 'nobody_hurt']);
+export function idleItem(a: ItemAction, ally: string | null | undefined, self: string): string | null {
+  if (!a.available) return a.reason && IDLE.has(a.reason) ? a.reason : null;
+  return a.helps && !a.helps.includes(targetFor(a.target ?? '', null, ally, self).target ?? self) ? 'full_health' : null;
 }
 
 /** How many of the visible enemies it reaches from here, before one of them is chosen. */
@@ -1098,7 +1105,7 @@ export function logLine(view: GameView, e: LogEntry, nameOf: NameOf, t: (k: stri
     case 'check_pending': return t('log.check_pending', { hero: n(d.hero), dice: String(d.dice) });
     case 'attack': return t('log.attack', { a: n(d.attacker), b: n(d.target) });
     case 'damage': return t('log.damage', { who: n(d.target ?? d.character), n: Number(d.amount ?? d.damage ?? 0) });
-    case 'heal': return t('log.heal', { who: n(d.target ?? d.character), n: Number(d.amount ?? 0) });
+    case 'heal': return !Number(d.amount ?? 0) ? '' : t('log.heal', { who: n(d.target ?? d.character), n: Number(d.amount ?? 0) });
     case 'death': return t('log.death', { who: n(d.character ?? d.target) });
     case 'item_taken': {
       // UX audit: what was taken (older entries without the list still name the container)

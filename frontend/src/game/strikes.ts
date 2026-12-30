@@ -45,6 +45,8 @@ const wayOfFoe = (c: CharView | undefined, weapon: string): Way => FOE[c?.ref.re
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const HARM = new Set(['damage', 'heal', 'buff_applied', 'debuff_applied', 'status_resisted', 'status_ended', 'death']);
+/** B5.3: a heal that healed nothing (a song for all reaches the whole ones too) is not a sign of anything. */
+const nothing = (e: LogEntry): boolean => e.kind === 'heal' && e.data.amount === 0;
 /** Entries between a deed and its dice that are not the end of it. */
 const WAIT = new Set(['check_pending']);
 
@@ -73,7 +75,9 @@ export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Inf
       cur = deed(e.seq);
       const from = spot(user);
       // a help for the whole party goes to everybody it has reached; one without a named target stays with its owner
-      const party = act.id === 'envoy.rest_song' ? view.heroes.filter((h) => h.alive).map((h) => h.id) : [act.aim || user];
+      const whole = new Set<string>();
+      for (let k = i + 1; log[k]?.kind === 'heal'; k++) if (nothing(log[k])) whole.add(str(log[k].data.target));
+      const party = act.id === 'envoy.rest_song' ? view.heroes.filter((h) => h.alive && !whole.has(h.id)).map((h) => h.id) : [act.aim || user];
       for (const to of party) {
         const p = spot(to);
         if (p) cur.strikes.push({ seq: e.seq, way, from: to === user ? null : from, to: p, hit: true, crit: false, holy: false, pin: false });
@@ -91,7 +95,7 @@ export function deedsOf(view: GameView, logs: LogEntry[], top: number, cut = Inf
       act = null;
       continue;
     }
-    if (WAIT.has(e.kind)) continue;
+    if (WAIT.has(e.kind) || nothing(e)) continue;
     if (!HARM.has(e.kind)) { if (e.kind !== 'flag') { act = null; cur = null; } continue; }
     const at = spot(str(d.target)), effect = str(d.effect);
     if (e.seq >= cut) break;

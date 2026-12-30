@@ -2061,6 +2061,7 @@ def _h_use_item(tx: Tx, cmd: UseItemCmd) -> None:
         combat_mod.attack_check(tx, ch, t, d.attack, cmd.item, list(d.ops))
         return
     target = _target_in_range(tx, ch, d.target, cmd.target, d.range)
+    _refuse_idle(tx, d, ch, target)
     _consume(tx, ch, cmd.item)
     tx.log("item_used", "all", hero=ch.id, item=cmd.item, target=target.id if target else None)
     tx.emit("item_used", hero=ch.id, item=cmd.item, target=target.id if target else None)
@@ -2183,6 +2184,7 @@ def use_ability(tx: Tx, ch: Character, ability: str, target_id: str | None) -> N
         combat_mod.attack_check(tx, ch, t, d.attack, ability, list(d.ops))
         return
     target = _target_in_range(tx, ch, d.target, target_id, d.range)
+    _refuse_idle(tx, d, ch, target)
     _set_cooldown(ch, d)
     # an enemy may help an ally nobody has found yet: the players see the deed, not whom it was for (like its ``heal``)
     shown = target if target is not None and not tx.is_secret_char(target) else None
@@ -2192,6 +2194,33 @@ def use_ability(tx: Tx, ch: Character, ability: str, target_id: str | None) -> N
                                {"ability": ability, "target": target.id if target else None})
         return
     fx.apply_ops(tx, list(d.ops), ch, target, ability)
+
+
+IDLE = {"full_health": "health is full already", "nobody_hurt": "nobody is hurt"}
+
+
+def _refuse_idle(tx: Tx, d: AbilityDef | ConsumableDef, ch: Character, target: Character | None) -> None:
+    """B5.3: a help that would change nothing is not confirmed: the cooldown, the thing and the turn stay. The same words
+    (``fx.idle``) stand beforehand on the button, so what is offered and what is accepted cannot part."""
+    if (why := fx.idle(tx, list(d.ops), ch, target)) is not None:
+        raise EngineReject(why, IDLE[why])
+
+
+def _helped(tx: Tx, ch: Character) -> list[Character]:
+    """Whom a help for one's own side may be meant for here (the rule of ``_target_in_range`` without the distance)."""
+    pt = tx.pt
+    return [c for h in pt.heroes if (c := pt.characters[h]).alive and tx.in_scene(c) and not sparring.watches(pt, h)
+            and (h == ch.id or not sparring.against(pt, ch, c))]
+
+
+def _idle_for(tx: Tx, d: AbilityDef | ConsumableDef, ch: Character) -> str | None:
+    """Before a target is chosen: would it do nothing, whoever it is used on?"""
+    if d.attack is not None or d.target not in ("self", "ally", "party") or ch.side != "hero" or not ch.alive:
+        return None
+    if d.target != "ally":
+        return fx.idle(tx, list(d.ops), ch, ch if d.target == "self" else None)
+    whys = [fx.idle(tx, list(d.ops), ch, c) for c in _helped(tx, ch)]
+    return None if not whys or None in whys else "nobody_hurt" if len(whys) > 1 and whys[0] == "full_health" else whys[0]
 
 
 def _check_ability_context(pt: Playthrough, ctx: EngineContext, d: AbilityDef) -> None:
@@ -2211,6 +2240,7 @@ def ability_options(pt: Playthrough, ctx: EngineContext, hero_id: str) -> list[d
     if ch is None:
         return []
     out = []
+    tx = Tx(pt, ctx)
     for aid in ch.abilities:
         d = ctx.catalog.get(aid) if aid in ctx.catalog.defs else None
         if not isinstance(d, AbilityDef):
@@ -2232,6 +2262,8 @@ def ability_options(pt: Playthrough, ctx: EngineContext, hero_id: str) -> list[d
                 reason = "dead"
             elif reason is None and d.attack is not None and sparring.armed(pt, ch.id):
                 reason = "ring_weapon"
+            elif reason is None:
+                reason = _idle_for(tx, d, ch)
         rng = d.attack.range if d.attack is not None else d.range
         out.append({"id": aid, "context": c, "target": "enemy" if d.attack is not None else d.target, "range": rng,
                     "cooldown": ch.cooldowns.get(aid, 0), "cooldown_turns": d.cooldown_turns,
@@ -2286,7 +2318,11 @@ def item_options(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
                                      "range": d.attack.range if d.attack is not None else d.range,
                                      # UX audit: the client can warn before a heal is spent at full health
                                      "heals": any(getattr(o, "op", None) == "heal" for o in d.ops),
-                                     "available": (no := block or ("ring_weapon" if d.attack is not None and sparring.armed(pt, ch.id) else None)) is None,
+                                     "available": (no := block or ("ring_weapon" if d.attack is not None and sparring.armed(pt, ch.id) else None)
+                                                   or _idle_for(tx, d, ch)) is None,
+                                     # whom it would help, by the rule of the command: the button knows before the tap
+                                     **({"helps": [c.id for c in _helped(tx, ch) if fx.idle(tx, list(d.ops), ch, c) is None]}
+                                        if d.target == "ally" and d.attack is None else {}),
                                      "reason": no})
         out["carried"].append(entry)
     for slot, item in ch.equipped.items():
@@ -2960,12 +2996,12 @@ def hero_actions(pt: Playthrough, ctx: EngineContext, hero_id: str) -> dict[str,
     for o in ability_options(pt, ctx, hero_id):
         if o["target"] != "ally" or o["context"] == "passive":
             continue
-        for cid in pt.heroes:
-            c = pt.characters[cid]
-            if not c.alive or not tx.in_scene(c) or sparring.watches(pt, cid) or (cid != hero_id and sparring.against(pt, ch, c)):
-                continue
-            rng = max(1, o["range"])
-            r = block or o["reason"] or (None if near(c.pos.cell(), rng) else "out_of_range")
+        d = ctx.catalog.get(o["id"])
+        assert isinstance(d, AbilityDef)
+        for c in _helped(tx, ch):
+            cid, rng = c.id, max(1, o["range"])
+            r = (block or (o["reason"] if o["reason"] not in IDLE else None) or fx.idle(tx, list(d.ops), ch, c)
+                 or (None if near(c.pos.cell(), rng) else "out_of_range"))
             out["abilities"].setdefault(o["id"], {})[cid] = {
                 "available": r is None, "reason": r, **(approach(c.pos.cell(), rng) if r == "out_of_range" else {})}
 

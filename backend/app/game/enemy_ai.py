@@ -90,12 +90,12 @@ def _ability_options(tx: "Tx", e: Character) -> tuple[list[tuple[str, str | None
         heals = any(isinstance(o, OpHeal) for o in d.ops)
         buffs = any(isinstance(o, OpApplyEffect) for o in d.ops)
         if d.target == "self":
-            if (heals and e.hp < e.max_hp) or (buffs and e.temp_buff is None):
+            if fx.idle(tx, list(d.ops), e, e) is None and ((heals and e.hp < e.max_hp) or (buffs and e.temp_buff is None)):
                 sup.append((ab, None))
         elif d.target == "ally":
             for a in allies:
                 if tx.distance(e.pos.cell(), a.pos.cell()) <= max(1, d.range):
-                    if (heals and a.hp < a.max_hp) or (buffs and a.temp_buff is None):
+                    if fx.idle(tx, list(d.ops), e, a) is None and ((heals and a.hp < a.max_hp) or (buffs and a.temp_buff is None)):
                         sup.append((ab, a.id))
     return off, sup
 

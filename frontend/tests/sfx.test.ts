@@ -10,6 +10,8 @@ describe('§8 game sound effects', () => {
     expect(sfxFor(e('check', { success: false }))).toBe('fail');
     expect(sfxFor(e('damage'))).toBe('hit');
     expect(sfxFor(e('heal'))).toBe('heal');
+    expect(sfxFor(e('heal', { amount: 2 }))).toBe('heal');
+    expect(sfxFor(e('heal', { amount: 0 }))).toBeNull();          // B5.3: nobody was healed, nothing rings
     expect(sfxFor(e('item_gained'))).toBe('item');
     expect(sfxFor(e('quest_done'))).toBe('quest');
     expect(sfxFor(e('outcome', { outcome: 'defeat' }))).toBe('defeat');

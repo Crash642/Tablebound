@@ -4,14 +4,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { aimsOf, verdictOf } from '../src/game/aims';
 import { arrives, deedsOf, lasts, MANY, missed, wayOfAbility, wayOfWeapon } from '../src/game/strikes';
-import type { CharView, GameView, LogEntry, MeView } from '../src/game/types';
+import type { CharView, GameView, ItemAction, LogEntry, MeView } from '../src/game/types';
 import { setLanguage } from '../src/i18n';
 
 vi.mock('../src/i18n', async (real) => {
   const m = await real<typeof import('../src/i18n')>();
   return { ...m, useT: () => m.t };
 });
-const { Abilities, goThenDo } = await import('../src/game/panels');
+const { Abilities, goThenDo, idleItem, Inventory } = await import('../src/game/panels');
 
 // B5.2: what a blow, a shot and a spell look like is read from the server's log and nothing else; whom an ability reaches
 // is the server's verdict and nothing else.
@@ -63,6 +63,14 @@ describe('deeds of the log', () => {
     const heal = (seq: number) => e(seq, 'heal', { target: 'ann', amount: 1 });
     expect(deedsOf(view(), [heal(1), heal(2)], 0)).toHaveLength(1);
     expect(deedsOf(view(), [heal(1), e(2, 'turn', { active: 'bob' }), heal(3)], 0).map((d) => d.strikes[0]?.way)).toEqual(['herbs', 'herbs']);
+  });
+
+  it('a heal that healed nothing lights nothing; a song for all is seen only over those it has helped', () => {
+    const heal = (seq: number, target: string, amount: number) => e(seq, 'heal', { target, amount });
+    expect(deedsOf(view(), [heal(1, 'ann', 0)], 0)).toEqual([]);
+    const song = e(1, 'ability', { user: 'ann', ability: 'ability.envoy.rest_song', target: null });
+    expect(deedsOf(view(), [song, heal(2, 'ann', 0), heal(3, 'bob', 2)], 0).flatMap((d) => d.strikes.map((s) => [s.way, s.to.x]))).toEqual([['song', 2]]);
+    expect(deedsOf(view(), [song, heal(2, 'ann', 1), heal(3, 'bob', 2)], 0).flatMap((d) => d.strikes)).toHaveLength(2);
   });
 
   it('after a long break only the last deeds are played', () => {
@@ -164,5 +172,30 @@ describe('an action that waited for a story', () => {
     expect(await run({ path: [[15, 4]], stopped: 'enemy_spotted' })).toEqual({ sent: ['move'], kept: [] });
     expect(await run({ path: [[15, 4]], stopped: 'trap' }, true)).toEqual({ sent: ['move'], kept: [false] });
     expect(await run({ path: [[15, 4], [16, 3]], stopped: 'enemy_spotted' })).toEqual({ sent: ['move', 'dialogue_start'], kept: [] });
+  });
+});
+
+// B5.3 §1: a help that would change nothing is closed beforehand, with the server's reason beside it.
+describe('a help that would change nothing', () => {
+  const pie = (extra: Partial<ItemAction>): ItemAction => ({ type: 'use', target: 'ally', available: true, reason: null, heals: true, ...extra } as ItemAction);
+  const bag = (a: ItemAction, ally?: string) => renderToStaticMarkup(createElement(Inventory, { me: { ...who('ann', 'hero', 1, 1), inventory: ['pie'], equipped: {},
+    item_options: { carried: [{ item: 'pie', actions: [a] }], equipped: [] } } as unknown as MeView, nameOf: () => ({ name: 'Пирожок', kind: 'consumable' }) as never, cmd: async () => true, canAct: true, ally }));
+  const use = (html: string) => /<button([^>]*data-testid="item-use"[^>]*)>/.exec(html)![1];
+
+  it('the reason comes from the server: nobody is hurt, or the chosen one is whole', () => {
+    expect(idleItem(pie({ available: false, reason: 'nobody_hurt' }), null, 'ann')).toBe('nobody_hurt');
+    expect(idleItem(pie({ available: false, reason: 'not_your_turn' }), null, 'ann')).toBeNull();
+    expect(idleItem(pie({ helps: ['bob'] }), 'bob', 'ann')).toBeNull();
+    expect(idleItem(pie({ helps: ['bob'] }), null, 'ann')).toBe('full_health');         // nobody chosen: it is for oneself
+    expect(idleItem(pie({}), null, 'ann')).toBeNull();                                    // an older server says nothing
+  });
+
+  it('the button is closed and the words are read without a pointer', () => {
+    const shut = bag(pie({ helps: ['bob'] }));
+    expect(use(shut)).toContain('disabled');
+    expect(shut).toContain('Здоровье полное');
+    const open = bag(pie({ helps: ['bob'] }), 'bob');
+    expect(use(open)).not.toContain('disabled');
+    expect(open).not.toContain('item-idle');
   });
 });

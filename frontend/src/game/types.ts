@@ -441,7 +441,7 @@ export interface HeroActions {
   abilities?: Record<string, Record<string, ActAvail & Reach>>;
 }
 
-export interface ItemAction extends ActAvail { type: 'equip' | 'use'; slot?: string; replaces?: string | null; changes?: Record<string, number>; target?: string; range?: number; heals?: boolean }
+export interface ItemAction extends ActAvail { type: 'equip' | 'use'; slot?: string; replaces?: string | null; changes?: Record<string, number>; target?: string; range?: number; heals?: boolean; /** a help for one's own side: whom it would help now */ helps?: string[] }
 export interface ItemOptions {
   carried: { item: string; count: number; kind: string | null; actions: ItemAction[] }[];
   equipped: ({ slot: string; item: string; changes: Record<string, number> } & ActAvail)[];

@@ -40,7 +40,7 @@ export function sfxFor(e: LogEntry): Sfx | null {
   switch (e.kind) {
     case 'check': return d.crit ? 'success' : d.fumble ? 'fail' : d.success ? 'roll' : 'fail';
     case 'damage': return 'hit';
-    case 'heal': return 'heal';
+    case 'heal': return d.amount === 0 ? null : 'heal';          // the song reached somebody whole: nothing was healed
     case 'item_gained': case 'item_taken': return 'item';   // item_taken: the public line a shared window sees
     case 'quest_done': case 'quest_rewarded': return 'quest';
     case 'quest_failed': return 'quest_fail';
