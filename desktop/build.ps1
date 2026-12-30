@@ -37,7 +37,7 @@ if ($env:TB_RC_CLIENT) {
   Copy-Item -LiteralPath $env:TB_RC_CLIENT -Destination $fe -Recurse
 }
 
-Push-Location 
+Push-Location $PSScriptRoot
 $env:TB_FRONTEND_DIST = $fe
 & $py -m PyInstaller --noconfirm --clean --log-level WARN --distpath (Join-Path $Stage 'dist') --workpath (Join-Path $Stage 'work') tablebound.spec
 $pyiExit = $LASTEXITCODE
