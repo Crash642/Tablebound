@@ -2167,7 +2167,7 @@ def use_ability(tx: Tx, ch: Character, ability: str, target_id: str | None) -> N
     _check_ability_context(tx.pt, tx.ctx, d)
     if ch.cooldowns.get(ability, 0) > 0:
         raise EngineReject("cooldown", "the ability is not ready")
-    if fx.has_control(ch, "silence"):
+    if fx.silenced(tx.ctx, ch, d):
         raise EngineReject("silenced", "silenced characters cannot use abilities")
     if d.attack is not None:
         if target_id is None:
@@ -2257,7 +2257,7 @@ def ability_options(pt: Playthrough, ctx: EngineContext, hero_id: str) -> list[d
                 reason = e.code
             if reason is None and ch.cooldowns.get(aid, 0) > 0:
                 reason = "cooldown"
-            elif reason is None and fx.has_control(ch, "silence"):
+            elif reason is None and fx.silenced(ctx, ch, d):
                 reason = "silenced"
             elif reason is None and not ch.alive:
                 reason = "dead"

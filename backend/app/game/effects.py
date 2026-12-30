@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Any
 
 from app.game import sparring
 from app.game.catalog import (
-    ClassDef, EffectDef, EffectDef_, EncounterDef, GearDef, OpApplyEffect, OpAtmosphere, OpDamage, OpEndTurn, OpNpcState,
+    AbilityDef, ClassDef, EffectDef, EffectDef_, EncounterDef, GearDef, OpApplyEffect, OpAtmosphere, OpDamage, OpEndTurn, OpNpcState,
     OpGiveItem, OpHeal, OpNarrate, OpRemoveEffect, OpRemoveItem, OpRevealArea, OpSetFlag, OpSpawnEncounter,
     OpStartQuest, WeaponDef,
 )
@@ -105,6 +105,17 @@ def defense(ctx: "EngineContext", ch: Character) -> int:
 def has_control(ch: Character, control: str) -> bool:
     return any(s.control == control for s in ch.debuffs.values()) or (
         ch.temp_buff is not None and ch.temp_buff.control == control)
+
+
+def silenced(ctx: "EngineContext", ch: Character, d: AbilityDef) -> bool:
+    """Does the silence on ``ch`` close this ability? B5.3: not the one that is made to lift it — without an attack or a check, on
+    oneself, and its cleansing names every silence that is on the hero now. It is told by what the ability does, not by its name."""
+    if not has_control(ch, "silence"):
+        return False
+    held = {s.canonical for s in (*ch.debuffs.values(), *([ch.temp_buff] if ch.temp_buff else [])) if s.control == "silence"}
+    lifts = {c for op in d.ops if isinstance(op, OpApplyEffect) and op.target == "self" and (e := _effect(ctx, op.effect)).mode == "instant"
+             for c in e.cleanses} if d.attack is None and d.check is None and d.target == "self" else set()
+    return not held <= lifts
 
 
 def movement(ctx: "EngineContext", ch: Character) -> int:

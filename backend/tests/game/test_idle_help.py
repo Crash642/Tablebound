@@ -165,3 +165,62 @@ def test_a_thing_that_heals_and_lifts_works_for_either():
     a.debuffs.clear()
     a.hp -= 1
     assert fx.idle(Tx(g.pt, g.ctx), both, a, a) is None
+
+
+# ------------------------------------------------------------------ the calm that lifts a silence works in silence
+
+def held(g, who, *effects):
+    """By the rules a second control does not come upon the first, so several at once are laid by hand."""
+    for e in effects:
+        one = ill(party("plastun"), "a", e).hero("a").debuffs
+        g.hero(who).debuffs.update(one)
+    g.logs = []
+    return g
+
+
+@pytest.mark.parametrize("effects", [(SILENCE,), (SILENCE, SLOW), (SILENCE, ROOT), (SILENCE, SLOW, ROOT)])
+def test_the_inner_calm_lifts_the_silence_it_is_made_for(effects):
+    g = held(party("plastun"), "a", *effects)
+    assert fx.has_control(g.hero("a"), "silence") and len(g.hero("a").debuffs) == len(effects)
+    assert button(g, CALM) == (True, None)
+    assert use(g, CALM).ok
+    assert not g.hero("a").debuffs and {why for *_, why in lifted(g)} == {"cleansed"} and len(lifted(g)) == len(effects)
+    assert not fx.has_control(g.hero("a"), "silence") and g.hero("a").cooldowns[CALM] > 0
+
+
+def test_the_silence_closes_everything_else():
+    for hero in ("plastun", "znahar", "volhv", "chumak", "kobzar", "vityaz"):
+        g = held(party(hero, "lovchiy"), "a", SILENCE)
+        g.hero("b").hp -= 3
+        g.hero("a").hp -= 3
+        foe = next(iter(g.pt.enemies())).id
+        for o in ability_options(g.pt, g.ctx, "a"):
+            if o["context"] == "passive" or o["id"] == CALM:
+                continue
+            assert not o["usable"], o["id"]
+            before = g.pt.model_dump_json()
+            r = use(g, o["id"], foe if o["target"] == "enemy" else None if o["target"] in ("self", "party") else "b")
+            assert not r.ok and r.rejection.code in ("silenced", "wrong_context") and g.pt.model_dump_json() == before, (o["id"], r.rejection)
+
+
+def test_the_calm_in_silence_obeys_the_other_rules():
+    g = held(party("plastun", "volhv"), "a", SILENCE)
+    g.hero("a").cooldowns[CALM] = 2
+    refused(g, CALM, None, "cooldown")
+    g.hero("a").cooldowns.clear()
+    g.do({"type": "end_turn", "hero": "a"})
+    g.logs = []
+    assert not use(g, CALM).ok and "silence" in g.hero("a").debuffs                     # it is somebody else's turn
+    g = held(party("plastun", "volhv"), "a", SILENCE)
+    g.hero("a").hp, g.hero("a").alive = 0, False
+    assert not use(g, CALM).ok and button(g, CALM)[0] is False
+
+
+def test_a_calm_that_does_not_name_this_silence_or_needs_a_throw_stays_closed():
+    g = held(party("plastun"), "a", SILENCE)
+    d, a = g.ctx.catalog.get(CALM), g.hero("a")
+    assert not fx.silenced(g.ctx, a, d)
+    assert fx.silenced(g.ctx, a, g.ctx.catalog.get(LIFT))
+    assert fx.silenced(g.ctx, a, d.model_copy(update={"target": "ally"}))
+    a.debuffs["silence"].canonical = "dumbness"
+    assert fx.silenced(g.ctx, a, d)
