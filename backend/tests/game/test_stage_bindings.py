@@ -66,8 +66,10 @@ def ops_of(version, ref):
 
 
 def bound(edition, **audio):
-    ls = lines_of(edition)
-    return {ref: {"audio": a, "sha": stage.sha(ls[ref].text)} for ref, a in audio.items()}
+    """The bindings as a workshop writes them: everything `stage keys` prints of the line stands in them."""
+    ls, p = lines_of(edition), stage.pack(CID)
+    return {ref: {"audio": a, "sha": stage.sha(ls[ref].text), "role": stage.role_of(p, ls[ref]), "locale": "ru", "scope": "open"}
+            for ref, a in audio.items()}
 
 
 def told(ctx, pt, edition, have, role="public", live=True):
@@ -288,7 +290,7 @@ def test_the_count_of_the_voices_is_of_lines_that_can_be_heard(edition, staged):
     assert c == {"voiced": sum(1 for r in said if ls[r].audio), "points": len(said), "state": "partial"} and c["voiced"] > 0
     assert any(r.startswith("t:") for r in said) and any(r.startswith("q:") for r in said) and any(r.startswith("e:") for r in said)
     assert stage.coverage(edition, set())["state"] == "none"                    # named, but the files are not there
-    everything = {r: {"audio": "sp.v.all", "sha": stage.sha(ls[r].text)} for r in said}
+    everything = bound(edition, **dict.fromkeys(said, "sp.v.all"))
     assert stage.coverage(edition, {"sp.v.all"})["state"] == "none"
     staged(voice=everything)
     assert stage.coverage(edition, {"sp.v.all"}) == {"voiced": 0, "points": len(said), "state": "none", "fixture": True}
@@ -312,7 +314,7 @@ def home(tmp_path, monkeypatch):
     def write(kind):
         at = tmp_path / f"home-{kind}" / CID
         (at / "media").mkdir(parents=True)
-        for f in ("campaign.json", "looks.json"):
+        for f in ("campaign.json", "looks.json", "roles.json"):
             (at / f).write_bytes((real / f).read_bytes())
         body = {"whole": json.dumps(index), "broken": '{"sp.v.', "list": "[]", "lost": None,
                 "holes": json.dumps({k: None for k in index})}[kind]
@@ -334,7 +336,7 @@ def test_a_recording_of_the_edition_sounds_only_while_the_index_proves_its_words
     assert changed[0] is None and gone[0] is None
     assert same == ((x.audio, "own") if kind == "whole" else (None, "stale" if kind == "holes" else "unproven"))
     # a binding of stage.json carries the fingerprint itself and needs no index
-    p.voice[x.ref] = stage.Voice(audio="sp.v.new", sha=stage.sha(x.text))
+    p.voice[x.ref] = stage.Voice(**bound(edition, **{x.ref: "sp.v.new"})[x.ref])
     assert stage.voice_of(p, x, {"sp.v.new"}) == ("sp.v.new", "bound")
 
 

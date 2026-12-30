@@ -32,6 +32,8 @@ from typing import Any, Iterable, Iterator, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from app.game import voices
+
 log = logging.getLogger("tablebound.stage")
 
 STAGE_SCHEMA, LOOKS_SCHEMA = "tablebound.stage/1", "tablebound.looks/1"
@@ -59,8 +61,15 @@ class _M(BaseModel):
 
 
 class Voice(_M):
+    """A recording bound to a line. ``role``, ``locale``, ``scope`` are what `stage keys` prints of the line, ``audio_sha`` is
+    the sound itself (checked when the files are built and imported). Without them nothing proves whose voice it is."""
     audio: str = Field(pattern=ASSET)
-    sha: str = Field(pattern=r"^[0-9a-f]{64}$")      # of the whole text of the line, as `stage keys` prints it
+    sha: str = Field(pattern=voices.SHA)             # of the whole text of the line, as `stage keys` prints it
+    id: str | None = None                            # the line once more, as the recording itself names it
+    role: str | None = Field(default=None, pattern=voices.ROLE)
+    locale: str | None = Field(default=None, pattern=voices.LOCALE)
+    scope: voices.Scope | None = None
+    audio_sha: str | None = Field(default=None, pattern=voices.SHA)
 
 
 class Cue(_M):
@@ -139,7 +148,9 @@ class Pack:
     scenes: dict[str, SceneStage] = field(default_factory=dict)
     events: dict[str, list[Cue]] = field(default_factory=dict)
     looks: dict[str, SceneLooks] = field(default_factory=dict)
-    index: dict[str, str] | None = None              # shipped recordings: asset -> fingerprint of what it says
+    index: dict[str, dict[str, Any]] | None = None   # shipped recordings: asset -> what it says and who says it
+    roles: voices.Roles | None = None
+    preview: voices.Preview | None = None            # a trial package, only while its folder is named
     problems: list[str] = field(default_factory=list)
 
 
@@ -233,9 +244,10 @@ def read_pack(campaign: str, folder: Path, shipped: Path | None = None) -> Pack 
     p = Pack(campaign, problems=problems)
     idx = _json((shipped or folder) / "media" / "voice_index.json", problems)
     if isinstance(idx, dict):
-        p.index = {k: str(v.get("text_sha")) for k, v in idx.items() if isinstance(v, dict)}
+        p.index = {k: v for k, v in idx.items() if isinstance(v, dict)}
     elif idx is not None:
         problems.append("voice_index.json: an object is expected")
+    p.roles = voices.read_roles(_json(_at(folder, shipped, "roles.json"), problems), campaign, problems)
     p.fixture = bool(st.get("fixture"))
     for k in sorted(set(st) - {"schema", "campaign", "fixture", "voice", "text_only", "cues", "scenes", "events", "note"}):
         problems.append(f"stage.json: unknown field «{k}»")
@@ -285,10 +297,15 @@ def pack(campaign: str) -> Pack | None:
         return None
     env = os.environ.get(ENV_DIR)
     folder = Path(env) / campaign if env and (Path(env) / campaign).is_dir() else home
-    mark = (str(folder), _stamp(_at(folder, home, "stage.json")), _stamp(_at(folder, home, "looks.json")), _stamp(home / "media" / "voice_index.json"))
+    trial = os.environ.get(voices.ENV_PREVIEW) or None
+    mark = (str(folder), *(_stamp(_at(folder, home, n)) for n in ("stage.json", "looks.json", "roles.json")),
+            _stamp(home / "media" / "voice_index.json"), trial, trial and _stamp(Path(trial) / "voice_preview.json"))
     had = _packs.get(campaign)
     if had is None or had[0] != mark:
         p = read_pack(campaign, folder, home)
+        if p is not None and trial:
+            p.preview = voices.read_preview(Path(trial), campaign)
+            p.problems += p.preview.problems
         for x in p.problems if p else ():
             log.warning("%s: %s", campaign, x)
         _packs[campaign] = had = (mark, p)
@@ -361,29 +378,56 @@ def _words(x: Line) -> set[str]:
     return {sha(x.text)} | ({sha(f"{x.speaker} — {x.text}")} if x.speaker else set())
 
 
+def role_of(p: Pack | None, x: Line) -> str | None:
+    """The stable role of a line (``roles.json``); None: nothing proves who says it."""
+    return voices.role_of(p.roles if p else None, x.ref, x.speaker, x.text)
+
+
+def _refused(p: Pack, x: Line, rec: voices.Recording) -> str | None:
+    return voices.refused(rec, x.ref, {sha(x.text)}, role_of(p, x), p.roles.locale if p.roles else None, voices.scope_of(x.ref, p.text_only))
+
+
 def _unspoken(p: Pack | None, x: Line) -> bool:
     """Left as text on purpose; what one player alone understands is never read aloud, whatever is bound to it."""
     return x.ref[:2] == "a:" or (p is not None and x.ref in p.text_only)
 
 
 def voice_of(p: Pack | None, x: Line, have: Iterable[str] | None) -> tuple[str | None, str]:
-    """(asset or None, why): bound | own | stale | unproven | missing | text_only | none. A recording sounds only when it
-    says exactly these words and its file is there; a refused one is never replaced by another «just in case». What the
-    edition itself was published with is told by the index of the recordings: without the index (lost, unreadable)
-    nothing says that the words are still the same, and the line stays text."""
+    """(asset or None, why): preview | bound | own — it sounds; stale | other_line | other_role | other_locale | scope |
+    unproven | missing | text_only | none — it does not. A recording sounds only when it is of this very line: its words, its
+    role, its language, and its file is there; a refused one is never replaced by another «just in case». What the edition
+    itself was published with is told by the index of the recordings: without the index (lost, unreadable) or without
+    the role in it nothing says whose words they are, and the line stays text. That index is older than the names of the
+    languages: its words themselves, compared letter by letter, are the language."""
     def there(a: str) -> bool:
         return have is None or a in have
 
-    b = p.voice.get(x.ref) if p else None
     if _unspoken(p, x):
         return None, "text_only"
-    if b is not None and b.sha == sha(x.text):
+    if p and p.preview and (t := p.preview.voice.get(x.ref)) and _refused(p, x, t) is None:
+        return t.audio, "preview"
+    b = p.voice.get(x.ref) if p else None
+    why = _refused(p, x, voices.Recording(**{**b.model_dump(), "id": b.id or x.ref})) if p and b is not None else None
+    if b is not None and why is None:
         return (b.audio, "bound") if there(b.audio) else (None, "missing")
+    if b is not None and why != "stale":             # the words are the same and something else is not: silence, no other take
+        return None, str(why)
     if x.audio:
         if p is None or p.index is None:
             return None, "unproven"
-        if p.index.get(x.audio) not in _words(x):
+        rec = p.index.get(x.audio) or {}
+        if str(rec.get("text_sha")) not in _words(x):
             return None, "stale"
+        if _told_by_script(p):                       # elsewhere the index names the voice of a machine, not who speaks
+            role = role_of(p, x)
+            if role is None or not rec.get("speaker") or p.roles is None:
+                return None, "unproven"
+            if rec["speaker"] != role:
+                return None, "other_role"
+            if rec.get("locale", p.roles.locale) != p.roles.locale:
+                return None, "other_locale"
+            if rec.get("scope", "open") != "open":
+                return None, "scope"
         return (x.audio, "own") if there(x.audio) else (None, "missing")
     return None, "stale" if b is not None else "none"
 
@@ -523,8 +567,9 @@ def _scene(view: dict, version: dict, state: dict, p: Pack, have: Iterable[str] 
 
 
 def _line(d: dict, ref: str | None, play: str | None, view: dict, version: dict, p: Pack | None, sid: str,
-          have: Iterable[str] | None, gm: bool, again: bool = False) -> None:
-    """An open line of the view: its key, this occurrence, its voice and its cues. Said again it is only text."""
+          have: Iterable[str] | None, gm: bool, again: bool = False, private: bool = False) -> None:
+    """An open line of the view: its key, this occurrence, its voice and its cues. Said again it is only text; of a talk
+    kept to one hero nobody gets a recording: the voice belongs to the room."""
     cid = version["campaign"]["id"]
     d.pop("audio", None)
     if again:
@@ -539,7 +584,7 @@ def _line(d: dict, ref: str | None, play: str | None, view: dict, version: dict,
     x = lines(version).get(d["key"])
     if again or x is None:
         return
-    if (audio := voice_of(p, x, have)[0]) is not None:
+    if not private and (audio := voice_of(p, x, have)[0]) is not None:
         d["audio"] = audio
     st = p.scenes.get(sid) if p else None
     fits = st is not None and st.geometry == geometry(_scene_map(version, sid)[1])
@@ -552,9 +597,13 @@ def told(version: dict) -> bool:
     return pack(version["campaign"]["id"]) is not None and bool(lines(version)) and _scripted(version["campaign"]["id"])
 
 
+def _told_by_script(p: Pack) -> bool:
+    return bool(p.roles or p.looks or p.scenes or p.voice or p.cues or p.events)
+
+
 def _scripted(campaign: str) -> bool:
     p = pack(campaign)
-    return p is not None and bool(p.looks or p.scenes or p.voice or p.cues or p.events)
+    return p is not None and _told_by_script(p)
 
 
 def dress(view: dict, state: dict, version: dict, role: str, have: Iterable[str] | None = None) -> dict:
@@ -586,15 +635,19 @@ def dress(view: dict, state: dict, version: dict, role: str, have: Iterable[str]
     if talk and isinstance(d, dict):
         again = bool(talk.get("again")) or (talk.get("play") is None and not (talk.get("render") or {}).get("audio"))
         _line(d, f"d:{talk['dialogue']}#{talk['node']}", talk.get("play") or f"{talk['id']}.{talk['step']}", view, version, p,
-              sid, have, gm, again)
+              sid, have, gm, again, bool(talk.get("private")))
     for e in view.get("chronicle") or ():
         _public_entry(e, gm)
     return view
 
 
 def _old_pause(p: Pack | None, version: dict, data: dict, have: Iterable[str] | None) -> str | None:
-    text = data.get("text") or ""
-    return voice_of(p, Line("", text, None, data.get("audio")), have)[0] if data.get("audio") else None
+    """It does not say whose words these are; the edition does, when it has them with this very recording."""
+    text, audio = data.get("text") or "", data.get("audio")
+    if not audio:
+        return None
+    who = {x.speaker for x in lines(version).values() if x.audio == audio and x.text == text} or {None}
+    return voice_of(p, Line("", text, who.pop(), audio), have)[0] if len(who) == 1 else None
 
 
 def _public_entry(e: dict, gm: bool) -> None:
@@ -629,7 +682,7 @@ def dress_log(entries: list[dict], raw: list[dict], view: dict, state: dict, ver
         data = e.get("data")
         if e.get("kind") == "narrate" and isinstance(data, dict) and data.get("key"):
             x = lines(version).get(data["key"])
-            a = voice_of(pack(version["campaign"]["id"]), x, have)[0] if x else None
+            a = voice_of(pack(version["campaign"]["id"]), x, have)[0] if x and e.get("audience", "all") == "all" else None
             e["data"] = {k: v for k, v in data.items() if k != "audio"} | ({"audio": a} if a else {})
         else:
             _public_entry(e, gm)
@@ -667,7 +720,8 @@ def verify(folder: Path, stage_folder: Path | None = None) -> dict[str, Any]:
     cid = v["campaign"]["id"]
     p = read_pack(cid, stage_folder or folder, folder) or Pack(cid)
     man = _json(folder / "media" / "asset_manifest.json", []) or {}
-    have = {a["id"] for a in man.get("assets") or () if isinstance(a, dict) and a.get("id")}
+    sound = {a["id"]: a.get("sha256") for a in man.get("assets") or () if isinstance(a, dict) and a.get("id")}
+    have = set(sound)
     by_ref = {x.ref: x for x in lines(v).values()}
     moments = {r.rsplit("#", 1)[0] for r in by_ref if not r.startswith(("d:", "p:", "a:"))} | set(_moments(v))
     out: dict[str, Any] = {"campaign": cid, "fixture": p.fixture, "problems": list(p.problems), "voice": {}, "unknown": [],
@@ -681,6 +735,11 @@ def verify(folder: Path, stage_folder: Path | None = None) -> dict[str, Any]:
         out["voice"].setdefault(how, []).append(ref)
         if b.audio not in have:
             out["missing_assets"].add(b.audio)
+        elif b.audio_sha != sound[b.audio]:         # the file is another take than the one that was approved
+            out["voice"].setdefault("other_sound", []).append(ref)
+    if p.roles is not None:
+        out["unknown"] += [f"role of {r}" for r, x in by_ref.items() if x.text.strip() and role_of(p, x) is None]
+        out["unknown"] += [f"roles.json line {r}" for r in p.roles.lines if r not in by_ref]
     out["unknown"] += [f"cues {r}" for r in p.cues if r not in by_ref and r not in moments]
     out["unknown"] += [f"text_only {r}" for r in sorted(p.text_only) if r not in by_ref]
     scenes = {s["id"] for s in v["campaign"]["scenes"]}
@@ -758,8 +817,11 @@ def main(argv: list[str] | None = None) -> int:
     n = a.parse_args(argv)
     folder = n.src or b.CAMPAIGNS_DIR / n.campaign
     if n.what == "keys":
+        p = read_pack(n.campaign, n.stage or folder, folder)
         for k, x in lines(read_edition(folder)).items():
-            print(json.dumps({"ref": x.ref, "key": k, "sha": sha(x.text), "text_id": x.text_id, "speaker": x.speaker, "text": x.text}, ensure_ascii=False))
+            print(json.dumps({"ref": x.ref, "key": k, "sha": sha(x.text), "text_id": x.text_id, "speaker": x.speaker, "role": role_of(p, x),
+                              "locale": p.roles.locale if p and p.roles else None,
+                              "scope": voices.scope_of(x.ref, p.text_only if p else frozenset()), "text": x.text}, ensure_ascii=False))
         return 0
     r = verify(folder, n.stage)
     print(json.dumps(r, ensure_ascii=False, indent=1))
