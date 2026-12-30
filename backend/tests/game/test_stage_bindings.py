@@ -154,6 +154,29 @@ def test_a_line_said_again_is_silent_and_the_next_time_is_a_new_one(version, edi
     assert v["again"] and "audio" not in v and "cues" not in v and v["text"]
 
 
+def test_a_talk_that_comes_back_to_other_first_words_says_them(version, edition, staged):
+    """What the answer has done may change the first line: it has not been heard yet, so it is no repetition."""
+    from app.game.dialogue import _go_on
+    first, eve = "d:sp.dlg.c1.fed#start", "d:sp.dlg.c1.fed#eve"
+    staged(voice=bound(edition, **{first: "sp.v.new", eve: "sp.v.eve"}), cues={eve: [{"id": "c", "sound": "sp.s.iron1"}]})
+    d = drive(version)
+    d.settle()
+    fed = next(c for c in d.pt.characters.values() if c.ref == "sp.npc.c1.fed")
+    d.goto("a", fed.pos.cell(), near=True)
+    d.act("a", {"type": "dialogue_start", "hero": "a", "npc": fed.id})
+    s = d.dialogue()
+    assert s["node"] != "eve"
+    talk = d.ctx.catalog.get("sp.dlg.c1.fed")
+    d.pt.flags.update({f: True for f in next(x for x in talk.starts if x.node == "eve").condition.flags_all})
+    have = {"sp.v.new", "sp.v.eve", "sp.s.iron1"}
+    _go_on(Tx(d.pt, d.ctx), s)
+    v = told(d.ctx, d.pt, edition, have)["world"]["dialogue"]
+    assert s["node"] == "eve" and v["audio"] == "sp.v.eve" and [c["sound"] for c in v["cues"]] == ["sp.s.iron1"] and not v.get("again")
+    _go_on(Tx(d.pt, d.ctx), s)
+    v = told(d.ctx, d.pt, edition, have)["world"]["dialogue"]
+    assert v["again"] and "audio" not in v and "cues" not in v
+
+
 def test_after_a_loaded_save_the_same_moment_is_a_new_occurrence(version):
     d = drive(version)
     saved = d.pt.model_dump_json()

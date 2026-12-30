@@ -247,12 +247,15 @@ def _foes(tx: "Tx") -> int:
 
 
 def _go_on(tx: "Tx", session: dict[str, Any]) -> None:
-    """Back to the first node in the same window. Nothing is chosen for the player and its voice is not repeated."""
+    """Back to the first words in the same window. Nothing is chosen for the player and what was said is not said again; but the
+    answer may have changed what the talk begins with, and new words are a line like any other: with their voice and their show."""
+    heard = {session["node"], *session.get("heard", ())}
     session["node"] = _start_node(tx, _ddef(tx, session["dialogue"]), tx.pt.characters[session["hero"]], session["private"])
     _render(tx, session)
-    session["render"]["audio"] = None
-    session["again"] = True
-    tx.log("dialogue_node", _aud(session), session=session["id"], node=session["node"], again=True)
+    if again := session["node"] in heard:
+        session["render"]["audio"] = None
+    session["again"] = again
+    tx.log("dialogue_node", _aud(session), session=session["id"], node=session["node"], **({"again": True} if again else {}))
 
 
 def _render(tx: "Tx", session: dict[str, Any]) -> None:
