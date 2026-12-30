@@ -10,15 +10,32 @@
     return {people:[]}
   }
   const i=min(N-1,+n||0),p=F.still?1:max(0,min(1,F.ageMs/duration)),t=i+p
-@@ -226,20 +225,22 @@
+@@ -142,9 +141,11 @@
+ // Optional foreground of the existing dawn close-up, after the post, before the answer.
+  if(F.detail==='knock'){
+   const mill=id==='fin9'&&i===1
+-  if(only||!mill&&!(id==='fin3'&&i===2||id==='fin4'&&i===3||id==='fin8'&&(i===1||i===3)))return {people:[]}
+-  const hit=u=>p<u?s(u-.24/2.7,u,p):1-s(u,u+.35/2.7,p)
+-  const tap=hit(.237)+hit(.466),opacity=s(.06,.187,p)*(1-s(.553,.68,p))
++  if(only||!mill&&!(id==='fin3'&&i===2||id==='fin4'&&i===3||id==='fin8'&&i===1))return {people:[]}
++  // The knock of the watch: the second blow 264 ms after the first; between them the fist comes a third of the way off the wood.
++  const ONE=.237,TWO=.3348,HALF=(TWO-ONE)/2
++  const tap=p<ONE?s(ONE-.24/2.7,ONE,p):p<ONE+HALF?1-.66*s(ONE,ONE+HALF,p):p<TWO?.34+.66*s(TWO-HALF,TWO,p):1-s(TWO,TWO+.35/2.7,p)
++  const opacity=s(.06,.187,p)*(1-s(.48,.6,p))
+   let x=mill?834:id==='fin3'?716:976,y=(mill?467:449)+90*(1-tap)
+   let a=-.21-.11*(1-tap)
+   const sleeve=L('grasp'),fist=L('palm')
+@@ -226,20 +227,22 @@
     c.fillStyle=h;c.beginPath();c.ellipse(3,-side*4,4,2,-side*.5,0,2*PI);c.fill()
    })
   }
 - let gate=id==='fin3'?1-s(2.74,2.96):['fin7','fin9','fin10'].includes(id)?0:id==='fin1'?s(1,1.66):1
+- const tap=max(0,1-min(abs(p-.237),abs(p-.466))/.12),reply=s(.68,.77,p)*(1-s(.77,.94,p))
+- const knocking=(id==='fin8'&&(i===1||i===3))||(id==='fin3'&&i===2)||(id==='fin4'&&i===3)
 + // fin3: the leaves close behind him, when he is past them
 + let gate=id==='fin3'?1-s(2.8,2.985):['fin7','fin9','fin10'].includes(id)?0:id==='fin1'?s(1,1.66):1
-  const tap=max(0,1-min(abs(p-.237),abs(p-.466))/.12),reply=s(.68,.77,p)*(1-s(.77,.94,p))
-  const knocking=(id==='fin8'&&(i===1||i===3))||(id==='fin3'&&i===2)||(id==='fin4'&&i===3)
++ const tap=max(0,1-min(abs(p-.237),abs(p-.3348))/(p>.237&&p<.3348?.0489:.12)),reply=s(.59,.65,p)*(1-.5*s(.65,.86,p))
++ const knocking=(id==='fin8'&&i===1)||(id==='fin3'&&i===2)||(id==='fin4'&&i===3)
   const sound=knocking?tap:0
   function door(x,y){if(use('set')){spot(x+6,y+58,210,89);pic('millDoor',x,y,342)}}
 - const pair=id==='fin1'?hingePair(c,L('gate'),gate,F.noShadow,use('set')):null
@@ -38,7 +55,7 @@
   if(id==='missing'){
    if(use('set')){spot(733,689,343,94);pic('plank',730,657,545);for(let x of [529,669,839]){spot(x+9,672,36,19);pic('cup',x,657,68)}}
    man('fed',t>.79?'bootFixed':'fed',824+154*(1-s(.55,.88)),527,120)
-@@ -258,6 +259,8 @@
+@@ -258,6 +261,8 @@
   if(id==='fin8')trail=[[704,313],[748,443],[697,573],paths.fin8]
   let rush=id==='fin7'||id==='fin10'
   if(rush)trail=[[592,427],[651,557],[811,648],[984,554],[1118,335],[1187,-60]]
@@ -47,7 +64,7 @@
   let u=s(.01,.91),[dx,dy]=route(trail,u),rest=u>.95
   let hold=s(1.05,1.42),release=s(1.67,1.99),lift=hold-release
   if(id==='fin6a'){dx-=34*hold-18*release;dy-=1*hold}
-@@ -268,7 +271,7 @@
+@@ -268,7 +273,7 @@
   if(id==='fin6b'){fx=582-30*enter;fy=475-231*enter;kx=fx+148-63*linked;ky=fy+41-36*linked}
   if(id==='fin6a'){fx=mix(685+42*hold-34*release,552,enter);fy=mix(725+18*release,244,enter);kx=mix(856-52*hold+18*release,651,enter);ky=mix(735,246,enter)}
   if(id==='fin1'){fx=522;fy=467;[kx,ky]=route([[947,731],[687,544],[651,246]],enter)}
@@ -56,7 +73,7 @@
   if(id==='fin4'){let hug=s(1,1.39);kx-=90*hug;ky-=12*hug}
   if(id==='fin8'){kx=582;ky=508}
   const fed=['fin3','fin7'].includes(id)||['fin1','fin2','fin6a','fin6b'].includes(id)&&i>0
-@@ -320,6 +323,10 @@
+@@ -320,6 +325,10 @@
     arm('kat',S,L,1);arm('kat',R,H,-1)
    }
   }

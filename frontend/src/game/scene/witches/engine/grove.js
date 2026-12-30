@@ -794,11 +794,11 @@ function fell(list,t,still){
  if(k==='pitFall')stamp('bootSolo',6,3+u*14,27-21*u,30-21*u,u*3)
  end()
  }
- if(k==='gift')stamp('breadDish',674,1090-41*u,39,31)
+ if(k==='gift'){tr(668,1062-22*u,-.12,.5+.5*u);p('M-27 -4Q-9 -13 6 -3T31 -6L29 3Q12 11 -4 4T-27 5Z','#5d1019');p('M-27 -6Q-9 -15 6 -5T31 -8L29 1Q12 9 -4 2T-27 3Z','#c3283a');p('M-24 -3Q-9 -11 5 -3T28 -5','#f0898f',1.4);end()}
  if(k==='fight')stamp('sabre',707-42*u,1047,27,63,-1+u*1.54)
- if(k==='chest'){shade(1426,382,63,28);stamp('chest',1426,364,74,65)}
+ if(k==='chest'){shade(1426,382,40,18,.7);stamp('feather',1426,372-18*u,64,63)}
  if(k==='wolf')stamp('wolf',252,502,81,74,-.18)
- if(k==='glow')fire(204,669,t,.68,true)
+ if(k==='glow')halo(c,133,483,46+88*u,.66*u*(1-ease(p,.86,1)),'84,186,255')
  if(O.particles)for(let i=0;i<16;i++){let a=sin(t*.85+i),x=157+rand(i*8)*1161+14*a,y=130+rand(i*9)*786+11*cos(t+i)
  halo(c,x,y,10+i%4*4,.2+.18*a,'198,239,123')}
 }

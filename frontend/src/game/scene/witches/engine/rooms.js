@@ -428,11 +428,12 @@ function accents(){
 const no=()=>Number(id.slice(2)),is=(n,j)=>no()==n&&(j==null||j==v)
 function clicks(x,y,beats,right=false,size=1,weak=false){
  let dip=0
- for(let b of beats){
- let t=(p-b)*span
+ for(let [j,b] of beats.entries()){
+ let t=(p-b)*span,near=j?(b-beats[j-1])*span/2:1,far=j<beats.length-1?(beats[j+1]-b)*span/2:1
  if(t>-.24&&t<.55){
- let hit=t<0?s(-.24,0,t):1-s(0,.35,t)
- dip+=hit;reply(x,y+(right?25:-25),t/.54,weak?53:117);if(t>=0&&t<.05)frame.events.push(['knock',b,x,y])
+ let up=min(.24,near),down=min(.35,far),low=t<0?near<.24?.34:0:far<.35?.34:0
+ let hit=t<0?t<-up?0:low+(1-low)*s(-up,0,t):t>down?0:low+(1-low)*(1-s(0,down,t))
+ dip=max(dip,hit);reply(x,y+(right?25:-25),t/.54,weak?53:117);if(t>=0&&t<.05)frame.events.push(['knock',b,x,y])
  }}
  pose(x,y,()=>{let h=(weak?53:104)*(1-dip)
  glow(0,-14,136,'#090815',.84,75)
@@ -536,13 +537,13 @@ function houseField(){
  },-.015)}
  if(n==9&&v<2&&!large()&&active)pose(1062,536,()=>{
  alpha(win(.102,.95),()=>{
- alpha(win(.091,.54,.116),()=>clicks(-67,0,[.2,.36]))
- alpha(win(.515,.94,.13),()=>{if(!v)pose(164,2,()=>clicks(0,0,[.69],true,.92,true),.524)
+ alpha(v?win(.091,.54,.116):win(.091,.42,.09),()=>clicks(-67,0,[.2,.2433]))
+ alpha(v?win(.515,.94,.13):win(.27,.76,.08),()=>{if(!v)pose(164,2,()=>clicks(0,0,[.3605],true,.92,true),.524)
  else img('grasp',222,-87+8*sin(T*39)*win(.58,.8),285,179,-.48)})})
  },0,.35)
  if(n==12&&!v&&active&&!large()){
  alpha(win(.1,.48),()=>img('grasp',1407-73*win(.13,.41,.13),407+6*sin(37*T),148,94))
- alpha(win(.51,.91),()=>pose(1079,538,()=>clicks(0,0,[.613,.761]),0,.32))}
+ alpha(win(.51,.91),()=>pose(1079,538,()=>clicks(0,0,[.613,.6638]),0,.32))}
  if(!gone){
  let u=N&&!(busy(4)&&v<2)?(N.kat==='kat2'?1:0):n==4?(v==0?s(.08,.84):v==1?1-s(.08,.84):v==2?1:0):0
  let [X,Y]=route(['kat1','kat2'],u)
@@ -632,7 +633,7 @@ function houseStory(){
  });break
  case 8:if(!v)insert(.06,.95,()=>{let t=win(.17,.81,.24);close('oak');item('rug',784+37*t,560,647-78*t,.03+.035*t);alpha(t,()=>img('grasp',1117-91*t,660,384,262))});break
  case 9:
- if(v<2)insert(0,1,()=>{close('oak');clicks(651,553,[.2,.36]);if(!v)clicks(917,521,[.69],true,.92,true)
+ if(v<2)insert(0,1,()=>{close('oak');clicks(651,553,[.2,.2433]);if(!v)clicks(917,521,[.3605],true,.92,true)
  else img('grasp',1085,497+5*sin(T*39)*win(.58,.8),428,292)
  })
  else {vision('oneBoot',0,.39);vision('sleep',.4,1,886,784,544+2*sin(T*2.2))}
@@ -646,7 +647,7 @@ function houseStory(){
  if(p>.61){roofSoft();alpha(win(.64,.99),()=>{for(let i=0;i<41;i++){let t=s(.672+i*.0019,.95+i*.0009),q=t*2.2;let X=219+t*1190+7*sin(i*7),Y=806-520*sin(q)+9*cos(i*5),f=(1-t*.6)*win(.672,.99,.045)*(1-i/70);light(X,Y,13+17*hash(i)*(1-i/60),'#ff8a24',.62*f);light(X,Y,4+5*hash(i+9),'#fff0b4',f)}})}
  break
  case 12:
- if(!v){vision('sleep',0,1,910,784+2*sin(T*31)*win(.17,.41));alpha(win(.09,.47),()=>img('grasp',1209-181*win(.12,.45,.12),690+7*sin(37*T),484,298));alpha(win(.47,.921),()=>{img('plank',784,800,724,201);clicks(765,761,[.613,.761],false,.75)})}
+ if(!v){vision('sleep',0,1,910,784+2*sin(T*31)*win(.17,.41));alpha(win(.09,.47),()=>img('grasp',1209-181*win(.12,.45,.12),690+7*sin(37*T),484,298));alpha(win(.47,.921),()=>{img('plank',784,800,724,201);clicks(765,761,[.613,.6638],false,.75)})}
  else if(v<3)insert(.06,.93,()=>{let u=v==2?1:s(.16,.71),a=v==2?s(.18,.73):0
  close('oak');img('stair',735,540,493,458)
  pose(486,544,()=>{img('plank',246,0,496,457);img('handle',361,0,112)},0,1-a*.97,1)
@@ -1191,7 +1192,7 @@ function courtField(){
  img('grasp',x+55,y+3,57,38,.22)})}
  if(p>.73)exit('exit')
  }
- let leave=is(5,5)&&p>.54||is(5,2)&&p>.76
+ let leave=0
  let startled=is(5,3)?s(.26,.69):0
  if((!after||u<.994)&&(n!=1||p>.01)){
  frame.pins[N&&!busy(1,2,6)?N.fed||'fed2':n==1||n==2&&u<.55?'fed1':'fed2']=[x,y]
@@ -1353,10 +1354,10 @@ function dawnStory(){
  band(z+(id=='fin4'?.13:0),z+1,()=>{
  close(mill?'millDoor':'door')
  let x=mill?840:888,y=mill?484:453
- if(o.knock)for(let b of [.237,.466])reply((mill?834:id=='fin3'?716:976)-25,mill?467:449,(t-z-b)*2.7/.54,117)
- else alpha(win(.06,.68,.127,f),()=>clicks(x,y,[(z+.237)/len,(z+.466)/len],false,.94))
+ if(o.knock)for(let b of [.237,.3348])reply((mill?834:id=='fin3'?716:976)-25,mill?467:449,(t-z-b)*2.7/.54,117)
+ else alpha(win(.06,.68,.127,f),()=>clicks(x,y,[(z+.237)/len,(z+.3348)/len],false,.94))
  if(response){
- let r=mill?(f-.772)*4.65:(f-.66)*5.4;reply(mill?826:1206,mill?424:246,r,mill?148:104);if(!mill)light(1212,262,96,'#ffdc9a',.3*win(.66,.98,.08,f))
+ let r=mill?(f-.5996)*4.65:(f-.5996)*5.4;reply(mill?826:1206,mill?424:246,r,mill?148:104);if(!mill)light(1212,262,96,'#ffdc9a',.3*win(.5996,.98,.08,f))
 }
  })
  if(t>=z&&t<z+1)o.knock?.(c,id+'.'+z,(t-z)*2700)}
@@ -1390,7 +1391,7 @@ function dawnStory(){
  A('stillFed',.85,2);A('evening',2,3)
  alpha(win(2.32,2.98,.11,t),()=>{reply(1045,484,(t-2.67)*3.47,73);light(1032,474,86,'#ffbb6c',.41)})
  break
- case 'fin8':A('stopDog',.52,1);tap(1,true);A('stopDog',2,3);tap(3,true);break
+ case 'fin8':A('stopDog',.52,1);tap(1,true);A('stopDog',2,3);band(3,4,()=>close('door'));break
  case 'fin9':A('waitDog',.52,1);tap(1,true,true);A('millDoor',2,4);break
  case 'fin10':
  band(.12,1,()=>{

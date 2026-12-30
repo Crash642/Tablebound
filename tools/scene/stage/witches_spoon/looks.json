@@ -393,6 +393,24 @@
       ],
       "none": []
      }
+    },
+    {
+     "id": "devhid",
+     "when": {
+      "all": [
+       "devhid"
+      ],
+      "none": []
+     }
+    },
+    {
+     "id": "braidout",
+     "when": {
+      "all": [
+       "braidout"
+      ],
+      "none": []
+     }
     }
    ],
    "score": [

@@ -42,7 +42,7 @@ function facts(room: Room, l: Look): { now: Record<string, unknown>; box?: numbe
     case 'below': return { now: {}, box: on('cracked') ? (on('potout') ? 7 : 6) : on('boxjam') && !on('box') ? 5 : on('box') ? (on('potout') ? 2 : 1) : 0,
       toy: on('modelwon') ? (shown(l.s, 'BE07/0') ? 1 : 2) : on('model') ? 3 : 0 };
     case 'slope': return { now: { p: post(l, 'p'), d: post(l, 'd'), pinp: on('pinp'), pind: on('pind'), alarm: on('alarm'), oldout: on('oldout'), spare: on('spare'), roostout: on('roostout'),
-      crow: l.has('crow'), devil: l.has('devil'), braid: l.has('braid'), shut: on('lamp_shut'),
+      crow: l.has('crow'), devil: l.has('devil') && !on('devhid'), braid: l.has('braid') && !on('braidout'), shut: on('lamp_shut'),
       raised: on('ringing') && !on('rang') && !on('muted'), muted: on('muted') } };
     case 'court': return { now: { fed: shown(l.s, 'CO01/w') ? null : l.has('fed1') ? 'fed1' : l.has('fed2') ? 'fed2' : null, yav: l.has('yav'), free: on('freed') } };
     case 'dawn': return { now: {} };
@@ -76,10 +76,19 @@ export function roomAsk(room: Room, m: Moment): { e: Parameters<ReturnType<typeo
   return { e: { card, v: Number(v ?? 0), d: SHOWS[id].d, id }, t, o };
 }
 
+/** The second of the picture CO04 at which she is on her way from the gate. */
+const CAME = 2.9;
+
 export function roomsPainter(room: Room, raster: HTMLCanvasElement, bank: Bank, still: boolean, slots: Slots): Painter {
   const g = raster.getContext('2d')!, paint = rooms9(raster, bank.images), base = settings9({ publicOnly: true, order: [], guards: 0, env: !still, particles: !still, sheet: 'ground' });
   const gate = falling();
   let last: Part | null = null;
+  /** The data puts Yavdokha by the well with the first line of her coming; the fourth one tells how she comes in at the gate. */
+  let coming = false;
+  const awaited = (l: Look): boolean => {
+    const open = l.s.lines ?? [], p = open.flatMap((x) => x.cues.map(partOf)).find((x) => x?.id.startsWith('CO04/'));
+    return coming = p ? p.from < CAME : open.length > 0 && coming;
+  };
   /** the moment of Fedor's show in the hand-over that was drawn last, ms */
   let fedor = 0;
   /** ms of his show now; null = he is the ordinary figure, -1 = he is not here yet */
@@ -107,7 +116,10 @@ export function roomsPainter(room: Room, raster: HTMLCanvasElement, bank: Bank, 
         o.cast = (to: CanvasRenderingContext2D) => slots.lay(to, 'dawn.cast', { variant, age, now: m.now });
       }
       // the gate of the yard, when the line that moved it has been read away too early
-      if (room === 'court') (o.now as Record<string, unknown>).gate = still ? 0 : gate.least(m.now);
+      if (room === 'court') {
+        (o.now as Record<string, unknown>).gate = still ? 0 : gate.least(m.now);
+        if (awaited(m.look)) (o.now as Record<string, unknown>).yav = false;
+      }
       const at = room === 'court' && slots.has('court.fedor') ? runs(m) : null;
       if (at !== null) {
         const who = o.who as (name: string) => boolean;

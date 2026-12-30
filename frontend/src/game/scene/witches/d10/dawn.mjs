@@ -141,9 +141,11 @@ export function draw(c,F){
 // Optional foreground of the existing dawn close-up, after the post, before the answer.
  if(F.detail==='knock'){
   const mill=id==='fin9'&&i===1
-  if(only||!mill&&!(id==='fin3'&&i===2||id==='fin4'&&i===3||id==='fin8'&&(i===1||i===3)))return {people:[]}
-  const hit=u=>p<u?s(u-.24/2.7,u,p):1-s(u,u+.35/2.7,p)
-  const tap=hit(.237)+hit(.466),opacity=s(.06,.187,p)*(1-s(.553,.68,p))
+  if(only||!mill&&!(id==='fin3'&&i===2||id==='fin4'&&i===3||id==='fin8'&&i===1))return {people:[]}
+  // The knock of the watch: the second blow 264 ms after the first; between them the fist comes a third of the way off the wood.
+  const ONE=.237,TWO=.3348,HALF=(TWO-ONE)/2
+  const tap=p<ONE?s(ONE-.24/2.7,ONE,p):p<ONE+HALF?1-.66*s(ONE,ONE+HALF,p):p<TWO?.34+.66*s(TWO-HALF,TWO,p):1-s(TWO,TWO+.35/2.7,p)
+  const opacity=s(.06,.187,p)*(1-s(.48,.6,p))
   let x=mill?834:id==='fin3'?716:976,y=(mill?467:449)+90*(1-tap)
   let a=-.21-.11*(1-tap)
   const sleeve=L('grasp'),fist=L('palm')
@@ -227,8 +229,8 @@ export function draw(c,F){
  }
  // fin3: the leaves close behind him, when he is past them
  let gate=id==='fin3'?1-s(2.8,2.985):['fin7','fin9','fin10'].includes(id)?0:id==='fin1'?s(1,1.66):1
- const tap=max(0,1-min(abs(p-.237),abs(p-.466))/.12),reply=s(.68,.77,p)*(1-s(.77,.94,p))
- const knocking=(id==='fin8'&&(i===1||i===3))||(id==='fin3'&&i===2)||(id==='fin4'&&i===3)
+ const tap=max(0,1-min(abs(p-.237),abs(p-.3348))/(p>.237&&p<.3348?.0489:.12)),reply=s(.59,.65,p)*(1-.5*s(.65,.86,p))
+ const knocking=(id==='fin8'&&i===1)||(id==='fin3'&&i===2)||(id==='fin4'&&i===3)
  const sound=knocking?tap:0
  function door(x,y){if(use('set')){spot(x+6,y+58,210,89);pic('millDoor',x,y,342)}}
  // One gate for every ending: the same two leaves on the same two posts, open or shut as the story has it; a knock shakes them.

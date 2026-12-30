@@ -1202,7 +1202,7 @@
     "params": {
      "show": "HA10/1",
      "from": 0,
-     "to": 3.25
+     "to": 2.95
     }
    }
   ],
@@ -1212,7 +1212,7 @@
     "fx": "sp.show",
     "params": {
      "show": "HA10/1",
-     "from": 3.25,
+     "from": 2.95,
      "to": 5.2
     }
    }
@@ -1224,7 +1224,7 @@
     "params": {
      "show": "HA10/1",
      "from": 0,
-     "to": 3.25
+     "to": 2.95
     }
    }
   ],
@@ -1234,7 +1234,7 @@
     "fx": "sp.show",
     "params": {
      "show": "HA10/1",
-     "from": 3.25,
+     "from": 2.95,
      "to": 5.2
     }
    }
@@ -1490,6 +1490,15 @@
     "fx": "sp.show",
     "params": {
      "show": "six/strain"
+    }
+   }
+  ],
+  "d:sp.dlg.m.mom#warn_0": [
+   {
+    "id": "b5.0",
+    "fx": "sp.show",
+    "params": {
+     "show": "warn"
     }
    }
   ],
@@ -2306,15 +2315,6 @@
    {
     "id": "b5.0",
     "fx": "mill.water"
-   }
-  ],
-  "o:sp.dlg.m.mom#start/amb1#0": [
-   {
-    "id": "b5.0",
-    "fx": "sp.show",
-    "params": {
-     "show": "warn"
-    }
    }
   ],
   "o:sp.dlg.m.mom#start/push#0": [

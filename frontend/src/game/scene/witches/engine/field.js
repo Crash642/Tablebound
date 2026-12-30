@@ -1385,7 +1385,7 @@ function reflection(key){
  },-.27)}
  },0,i,1)}
  line('#aed3dc',2,784,233,772,405,790,491,778,584,792,718,782,850)
- if(knock)for(let [start,x,force] of [[.12,784,1],[.23,784,1],[.43,366,.54],[.64,1202,1],[.75,1202,1]].filter(k=>!q.mute||k[1]===784)){
+ if(knock)for(let [start,x,force] of [[.12,784,1],[.1762,784,1],[.3283,366,.54],[.4453,1202,1],[.5015,1202,1]].filter(k=>!q.mute||k[1]===784)){
  let z=cl((p-start)/.19);if(!z||z>=1)continue
  alpha((1-z)*force,()=>{
  glow(x,563,84,'#ede1b2',.83)

@@ -119,7 +119,7 @@ function fair9(canvas,B){
  obj('lamp',x,y,49);alpha(l,()=>{oval(x,y+5,7,10+sin(7*a+x),'#fff1a7');haze(x,y+4,39,42,'#ffbc39c9')})
  }
  let kn=k==='rim',jump=k==='jump',go=k==='gate',landed=k==='sunset'||go||e.dog||['greet','ost','call'].includes(k)
- let swing=go?win(.17,.62,1.86):kn?.03*bump(1.59,.16):0
+ let swing=go?win(.17,.62,1.86):kn?.03*bump(1.409,.16):0
  if(!post)alpha(1-u(.18,1.3,k==='sunset'?t:dusk*3),()=>keeper(swing))
  gates(swing)
  obj('feastTable',1260,268,313,.058)
@@ -175,7 +175,7 @@ function fair9(canvas,B){
  })
   let d=jump?u(.21,.92):landed?1:0,b=jump?win(0,.23,.49):0
  let rise=jump?127*sin(PI*d):0,lean=jump?win(1.02,1.41,2.64):0
- let n=kn?bump(.43,.17)+bump(.89,.17):0
+ let n=kn?max(bump(.43,.17),bump(.694,.17)):0 // two blows 264 ms apart, his heel 715 ms after the second
  let x=728+4*d+74*sin(PI*d),y=529+194*d+9*b
  alpha(change?1:1-dusk,()=>{
  if(change&&e.legacy)fedor();else if(!change)man(d===1?'calm':jump&&d>0?'pledge':'fed',x,y,d===0?126:120,.1*d-.19*b+.051*n,rise)
@@ -183,7 +183,7 @@ function fair9(canvas,B){
  move(X-4,Y,-.89,()=>c.drawImage(B.grasp,0,-11,71,45),-1,1)
  oval(X,Y,8,6,'#f4cb92')
  if(n>.88)haze(X,Y,29,19,'#fff196e7')
- let h=bump(1.59,.21);if(t>1.02)obj('bootSolo',754,573-18*win(1.05,1.38,1.59),29,.08-.21*h);if(h>.64)haze(748,574,45,19,'#ffe5adcb')}
+ let h=bump(1.409,.21);if(t>.84)obj('bootSolo',754,573-18*win(.87,1.2,1.409),29,.08-.21*h);if(h>.64)haze(748,574,45,19,'#ffe5adcb')}
  if((jump||go)&&!o.heroes){let h=jump?u(.76,1.42)*(1-u(2.18,2.77)):0
  man('Lcossack',646+20*h,791-37*h,114,-.03+.19*h,0,0,-1)
  if(h>.45){move(737,704,-.35,()=>c.drawImage(B.grasp,-9,-6,58,42),-1,1)}

@@ -84,7 +84,7 @@ show('HA09/0', 'house', 'small', 6.1, H + 'fed#guard_0')
 show('HA09/1', 'house', 'small', 6.1, H + 'fed#guard_1')
 show('HA09/2', 'house', 'small', 6.1, H + 'fed#guard_2')
 show('HA10/0', 'house', 'focus', 5.2, [H + 'fed#conf00_9', H + 'fed#conf01_10', H + 'fed#conf10_9', H + 'fed#conf11_10'])
-show('HA10/1', 'house', 'focus', 5.2, ([H + 'fed#cold1_2', H + 'fed#cold2_2'], 0, 3.25), ([H + 'fed#cold1_5', H + 'fed#cold2_5'], 3.25, 5.2))
+show('HA10/1', 'house', 'focus', 5.2, ([H + 'fed#cold1_2', H + 'fed#cold2_2'], 0, 2.95), ([H + 'fed#cold1_5', H + 'fed#cold2_5'], 2.95, 5.2))
 # the flight: the damper on the board, the room at full size, the roofs; the last one is the place of D10's own shot
 show('HA11/0', 'house', 'story', 7.4, (H + 'fed#fly', 0, 1.25), draw='damper')
 show('flight', 'house', 'story', 8, H + 'fed#flygo_0', draw='flight', hold=6.72, ground=['HA11/0', 1.25, 4.6])
@@ -238,7 +238,7 @@ show('six/reflectA', 'mill', 'board', 4.5, 't:mill/open_a#2')
 show('six/reflectB', 'mill', 'board', 4.5, 't:mill/open_b#2')
 show('six/strain', 'mill', 'focus', 4.5, D + 'm.fed#step_0')
 show('six/waterGlass', 'mill', 'focus', 5, D + 'c8.pool#show_0')
-show('warn', 'mill', 'focus', 3.15, O + 'm.mom#start/amb1#0', act='warn')
+show('warn', 'mill', 'focus', 3.15, D + 'm.mom#warn_0', act='warn')
 show('strand', 'mill', 'focus', 5, (K + 'ill#0', 0, 2.05), (K + 'ill#2', 1.95, 3.35), (K + 'ill#3', 3.1, 5), act='M24')
 show('wheel', 'mill', 'story', 9, draw='mill', hold=0)
 show('keysFirst', 'mill', 'focus', 3.6, draw='keys', slot='mill.keys.first')
@@ -255,7 +255,7 @@ for ref, frm, to, phase, *via in (('t:mill/jam#6', 'pool', 'cat', 'given'), ('t:
 # where the last large picture of each line has fully come: there it waits. The very last one goes on into the accepted
 # closing picture of the ending (the engine shows that at the end of a line, so no line but the last may run to its end)
 HOLDS = {'fin1': [2.2, 2.6, 2.2, 2.3, 2.66], 'fin2': [2.2, 2.6, 2.2, 2.2], 'fin3': [2.2, 2.2, 2.65], 'fin4': [2.2, 2.6, 2.2, 2.2], 'fin5': [2.6, 2.6, 2.2, 2.2],
-         'fin6a': [2.6, 2.2, 2.6, 2.2, 2.66, 2.66], 'fin6b': [2.2, 2.6, 2.2, 2.66], 'fin7': [2.6, 2.2, 2.2], 'fin8': [2.2, 2.3, 2.2, 2.3], 'fin9': [2.2, 2.2, 2.6, 2.2],
+         'fin6a': [2.6, 2.2, 2.6, 2.2, 2.66, 2.66], 'fin6b': [2.2, 2.6, 2.2, 2.66], 'fin7': [2.6, 2.2, 2.6], 'fin8': [2.2, 2.3, 2.2, 2.3], 'fin9': [2.2, 2.3, 2.6, 2.2],
          'fin10': [2.2, 2.6, 2.2, 2.6, 2.2, 2.2], 'missing': [5.1]}
 LINES = {'fin1': ('dawn', 5), 'fin2': ('late', 4), 'fin3': ('late', 3), 'fin4': ('late', 4), 'fin5': ('after', 4), 'fin6a': ('dawn', 6),
          'fin6b': ('dawn', 4), 'fin7': ('late', 3), 'fin8': ('late', 4), 'fin9': ('late', 4), 'fin10': ('after', 6)}
@@ -269,7 +269,7 @@ put('t:dawn/missing#0', 'sp.dawn', {'show': 'missing', 'line': 0})
 # ------------------------------------------------------------------ the open facts the pictures need: flags already told to the table
 FACTS = {'fair': {'down': 'downbarrel', 'gate': 'serko'}, 'house': {'boot': 'o_fed', 'flew': 'flew'},
          'below': {'cracked': 'cracked', 'potout': 'potout', 'boxjam': 'boxjam', 'modelwon': 'modelwon'},
-         'slope': {'pinp': 'pinp', 'pind': 'pind', 'oldout': 'oldout', 'spare': 'spare', 'roostout': 'roostout', 'ringing': 'ringing', 'rang': 'rang', 'slipped': 'slipped', 'muted': 'muted'},
+         'slope': {'pinp': 'pinp', 'pind': 'pind', 'oldout': 'oldout', 'spare': 'spare', 'roostout': 'roostout', 'ringing': 'ringing', 'rang': 'rang', 'slipped': 'slipped', 'muted': 'muted', 'devhid': 'devhid', 'braidout': 'braidout'},
          'court': {'freed': 'handfree'}}
 
 

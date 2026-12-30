@@ -48,6 +48,27 @@ class Text:
         return self
 
 
+# The knock of the watch is one and the same everywhere: two blows 264 ms apart and, where there is an answer, the answer
+# 715 ms after the second one. The hand comes off the wood between the two blows: a third of the way, as a wrist does it.
+def knocks(t):
+    t.sub(""" for(let b of beats){
+ let t=(p-b)*span
+ if(t>-.24&&t<.55){
+ let hit=t<0?s(-.24,0,t):1-s(0,.35,t)
+ dip+=hit;reply(""", """ for(let [j,b] of beats.entries()){
+ let t=(p-b)*span,near=j?(b-beats[j-1])*span/2:1,far=j<beats.length-1?(beats[j+1]-b)*span/2:1
+ if(t>-.24&&t<.55){
+ let up=min(.24,near),down=min(.35,far),low=t<0?near<.24?.34:0:far<.35?.34:0
+ let hit=t<0?t<-up?0:low+(1-low)*s(-up,0,t):t>down?0:low+(1-low)*(1-s(0,down,t))
+ dip=max(dip,hit);reply(""")
+    # at Fyodor's bed: two blows, and once a weak answer
+    t.sub(" alpha(win(.091,.54,.116),()=>clicks(-67,0,[.2,.36]))\n alpha(win(.515,.94,.13),()=>{if(!v)pose(164,2,()=>clicks(0,0,[.69],true,.92,true),.524)",
+          " alpha(v?win(.091,.54,.116):win(.091,.42,.09),()=>clicks(-67,0,[.2,.2433]))\n alpha(v?win(.515,.94,.13):win(.27,.76,.08),()=>{if(!v)pose(164,2,()=>clicks(0,0,[.3605],true,.92,true),.524)")
+    t.sub("clicks(651,553,[.2,.36]);if(!v)clicks(917,521,[.69],true,.92,true)", "clicks(651,553,[.2,.2433]);if(!v)clicks(917,521,[.3605],true,.92,true)")
+    # and when nobody answers any more
+    t.sub("clicks(0,0,[.613,.761])", "clicks(0,0,[.613,.6638])").sub("clicks(765,761,[.613,.761],false,.75)", "clicks(765,761,[.613,.6638],false,.75)")
+
+
 def block(lines, a, b):
     return '\n'.join(lines[a - 1:b])
 
@@ -211,7 +232,7 @@ def build(src: Path):
           " c.setTransform(rot?-1:1,0,0,rot?-1:1,rot?W:0,rot?H:0);c.lineJoin='round';c.lineCap='round'\n if(scene=='hill')summit()")
     t.sub(' story(act)\n p=original', ' if(!q.quiet)story(act)\n p=original')
     # an early knock is answered by nobody: only the two blows of the players are seen
-    t.sub("if(knock)for(let [start,x,force] of [[.12,784,1],[.23,784,1],[.43,366,.54],[.64,1202,1],[.75,1202,1]]){", "if(knock)for(let [start,x,force] of [[.12,784,1],[.23,784,1],[.43,366,.54],[.64,1202,1],[.75,1202,1]].filter(k=>!q.mute||k[1]===784)){")
+    t.sub("if(knock)for(let [start,x,force] of [[.12,784,1],[.23,784,1],[.43,366,.54],[.64,1202,1],[.75,1202,1]]){", "if(knock)for(let [start,x,force] of [[.12,784,1],[.1762,784,1],[.3283,366,.54],[.4453,1202,1],[.5015,1202,1]].filter(k=>!q.mute||k[1]===784)){")
     # the bank says which picture is asked for: one that is not there is named instead of an error of nothing
     t.sub("for(let [k,im] of Object.entries(bank))images.set(k,{im})", "images={get:k=>{const im=bank[k];if(!im)throw Error('Missing layer '+k);return {im}}}")
     # without a hand-over that stands all the time the cauldron keeps to its cell (7,4) with its rim and its fire; with one
@@ -352,13 +373,18 @@ def build(src: Path):
     t.sub(" pose(459,393,()=>img('gate',109,0,221,92),1.32*open)\n", " if(frame.cast=!!o.cast?.(c))return\n pose(459,393,()=>img('gate',109,0,221,92),1.32*open)\n")
     # who brings the people of an ending brings its mill, its hands and its things too: the map adds none of its own over them
     t.sub(" if(scene!=='dawn'||!spoilers)return\n let {i,t,f}=part()", " if(scene!=='dawn'||!spoilers||frame.cast)return\n let {i,t,f}=part()")
+    knocks(t)
+    # nobody lies down before the words say so: the line these two pictures belong to only tells that the hand is let go or taken
+    t.sub("let leave=is(5,5)&&p>.54||is(5,2)&&p>.76", "let leave=0")
     # the hand that knocks in the close-up of the gate may come with a hand-over: with its arm, at the same two moments
     t.sub(" let x=mill?840:888,y=mill?484:453\n alpha(win(.06,.68,.127,f),()=>clicks(x,y,[(z+.237)/len,(z+.466)/len],false,.94))",
-          " let x=mill?840:888,y=mill?484:453\n if(o.knock)for(let b of [.237,.466])reply((mill?834:id=='fin3'?716:976)-25,mill?467:449,(t-z-b)*2.7/.54,117)\n"
-          " else alpha(win(.06,.68,.127,f),()=>clicks(x,y,[(z+.237)/len,(z+.466)/len],false,.94))")
+          " let x=mill?840:888,y=mill?484:453\n if(o.knock)for(let b of [.237,.3348])reply((mill?834:id=='fin3'?716:976)-25,mill?467:449,(t-z-b)*2.7/.54,117)\n"
+          " else alpha(win(.06,.68,.127,f),()=>clicks(x,y,[(z+.237)/len,(z+.3348)/len],false,.94))")
     t.sub(" if(!mill)alpha(win(.62,.99,.10,f),()=>img('millDoor',1102,582,434))}\n })}", "}\n })\n if(t>=z&&t<z+1)o.knock?.(c,id+'.'+z,(t-z)*2700)}")
     # the mill that answers in the eighth ending already stands far off on the map: the answer comes from it, not from a second one
-    t.sub(" let r=(f-.772)*4.65;reply(mill?826:1094,mill?424:558,r,148)", " let r=mill?(f-.772)*4.65:(f-.66)*5.4;reply(mill?826:1206,mill?424:246,r,mill?148:104);if(!mill)light(1212,262,96,'#ffdc9a',.3*win(.66,.98,.08,f))")
+    t.sub(" let r=(f-.772)*4.65;reply(mill?826:1094,mill?424:558,r,148)", " let r=mill?(f-.5996)*4.65:(f-.5996)*5.4;reply(mill?826:1206,mill?424:246,r,mill?148:104);if(!mill)light(1212,262,96,'#ffdc9a',.3*win(.5996,.98,.08,f))")
+    # the winter of the last line is told, not knocked again: the gate stands shut and the light of the mill far behind it
+    t.sub("tap(1,true);A('stopDog',2,3);tap(3,true);break", "tap(1,true);A('stopDog',2,3);band(3,4,()=>close('door'));break")
     t.sub("door(1218,249);if(f>.65)light(1223,267,115,'#ffe1a6',win(.65,.96,.085,f))", "door(1218,249)")
     # how much of a large picture stands over the board now: the tokens of the heroes step back as much
     t.sub("alpha(a,()=>{frame.layers.push(k);glow(x,y,w*.74", "alpha(a,()=>{o.lit?.(c.globalAlpha);frame.layers.push(k);glow(x,y,w*.74")
@@ -400,6 +426,12 @@ def build(src: Path):
     t.sub(" if(state.wood===3){\n   fire(364,252,t,a,true);stamp('mara',418,251", " if(1){\n   fire(364,252,t,a,true);stamp('mara',418,251") if " if(state.wood===3){\n   fire(364,252" in t.s else None
     t.sub("ev9=e;phase=t;", "ev9=opts.T!=null?{...e,t}:e;phase=opts.T??t;")
     t.sub("p=clamp(t/e.d)", "now=e.t??t,p=clamp(now/e.d)").sub("if(k==='hunter'||t>1.53)", "if(k==='hunter'||now>1.53)")
+    # what the line names and nothing else: the still blue light by the wagon (it burns on the board already; a red camp fire
+    # was laid beside it), the ribbon and not a dish of bread, the owl's feather and not a chest
+    t.sub(" if(k==='glow')fire(204,669,t,.68,true)\n", " if(k==='glow')halo(c,133,483,46+88*u,.66*u*(1-ease(p,.86,1)),'84,186,255')\n")
+    t.sub(" if(k==='gift')stamp('breadDish',674,1090-41*u,39,31)\n",
+          " if(k==='gift'){tr(668,1062-22*u,-.12,.5+.5*u);p('M-27 -4Q-9 -13 6 -3T31 -6L29 3Q12 11 -4 4T-27 5Z','#5d1019');p('M-27 -6Q-9 -15 6 -5T31 -8L29 1Q12 9 -4 2T-27 3Z','#c3283a');p('M-24 -3Q-9 -11 5 -3T28 -5','#f0898f',1.4);end()}\n")
+    t.sub(" if(k==='chest'){shade(1426,382,63,28);stamp('chest',1426,364,74,65)}\n", " if(k==='chest'){shade(1426,382,40,18,.7);stamp('feather',1426,372-18*u,64,63)}\n")
     t.s += "\nexport { grove9 };\n"
     out['grove.js'] = t.s
 
@@ -423,13 +455,16 @@ def build(src: Path):
     # B5.2: one Fedor all through the wedding, in his cap and his boots: on the barrel, in the leap, on the ground, on the way to
     # the table and at it. The two who cross the yard keep the side they walk to and never turn over in the middle of it
     t.sub("man(d===1?'LlooseFed':jump", "man(d===1?'calm':jump").sub("man('guestBlue',540,762,120,-.08)", "man('guestBlue',540,762,120,-.08,0,0,-1)")
+    # two blows on the rim 264 ms apart, his heel 715 ms after the second
+    t.sub("let n=kn?bump(.43,.17)+bump(.89,.17):0", "let n=kn?max(bump(.43,.17),bump(.694,.17)):0")
+    t.sub("let h=bump(1.59,.21);if(t>1.02)obj('bootSolo',754,573-18*win(1.05,1.38,1.59)", "let h=bump(1.409,.21);if(t>.84)obj('bootSolo',754,573-18*win(.87,1.2,1.409)")
     # and the one with the brushwood stops short of the gate, not on it
     t.sub("man('helper',483,924,113,.08)", "man('helper',512,838,113,.08)")
     t.sub("man('guestRed',384,826,122,.12)", "man('guestRed',384,826,122,.12,0,0,-1)")
     # the gate of the yard: two boards, each on its own hinge. The lad steps out of the way of his board, takes hold of it when
     # it has come round, and goes back to his place behind it; a gate left in the middle of its swing falls shut (`swing`)
     t.sub(" let swing=go?win(.17,.62,1.86):kn?.03*bump(1.59,.16):0\n let ga=-.12-.96*swing\n obj('gate',462+119*cos(ga),936+119*sin(ga),237,ga)\n",
-          " let swing=max(go?u(.17,.68)*(1-u(1.5,2.2)):kn?.03*bump(1.59,.16):0,+o.swing||0)\n"
+          " let swing=max(go?u(.17,.68)*(1-u(1.5,2.2)):kn?.03*bump(1.409,.16):0,+o.swing||0)\n"
           " if(!post)alpha(1-dusk,()=>keeper(swing))\n gates(swing)\n m.swing=swing\n").sub(" obj('gate',972,932,217,.06)\n", "")
     t.sub(" man('holdDoor',478,854,118,.08+swing*.19)\n", "")
     t.sub(" function shadow(k){\n", CUTS + " function shadow(k){\n").sub(" const lamps=", BOARDS + " const lamps=")

@@ -80,13 +80,15 @@
   const lamps=[[235,218],[669,155],[930,155],[1361,205],[1442,688],[894,901],[280,840]]
   for(let [j,[x,y]]of lamps.entries()){
   let l=o.light?sat(2.4*N-.2*(j%5)):0
-@@ -80,9 +120,8 @@
+@@ -79,10 +119,9 @@
+  obj('lamp',x,y,49);alpha(l,()=>{oval(x,y+5,7,10+sin(7*a+x),'#fff1a7');haze(x,y+4,39,42,'#ffbc39c9')})
   }
   let kn=k==='rim',jump=k==='jump',go=k==='gate',landed=k==='sunset'||go||e.dog||['greet','ost','call'].includes(k)
-  let swing=go?win(.17,.62,1.86):kn?.03*bump(1.59,.16):0
+- let swing=go?win(.17,.62,1.86):kn?.03*bump(1.59,.16):0
 - let ga=-.12-.96*swing
 - obj('gate',462+119*cos(ga),936+119*sin(ga),237,ga)
 - obj('gate',972,932,217,.06)
++ let swing=go?win(.17,.62,1.86):kn?.03*bump(1.409,.16):0
 + if(!post)alpha(1-u(.18,1.3,k==='sunset'?t:dusk*3),()=>keeper(swing))
 + gates(swing)
   obj('feastTable',1260,268,313,.058)
@@ -122,7 +124,7 @@
    man('guestRed',1068,281,119,.07)
    man('guestBlue',1384,376,118,-.15)
    man('match',1151,393,159,.09)
-@@ -130,7 +169,6 @@
+@@ -130,22 +169,21 @@
    man('guestRed',1341,806,116,-.14,0,0,-1)
   }
   alpha(1-u(.18,1.3,change?t:dusk*3),()=>{
@@ -130,8 +132,11 @@
   man('carryBench',298+v,815+carry*.14,128,.017,0,.3)
   obj('Lplank',235+v,818+carry*.12,188,.061);for(let x of [209,260,322])oval(x+v,816+carry*.12,6,4,'#d48644',.22)
   obj('breadDish',1130,277+4*sin(a),62)
-@@ -140,7 +178,7 @@
-  let n=kn?bump(.43,.17)+bump(.89,.17):0
+  })
+   let d=jump?u(.21,.92):landed?1:0,b=jump?win(0,.23,.49):0
+  let rise=jump?127*sin(PI*d):0,lean=jump?win(1.02,1.41,2.64):0
+- let n=kn?bump(.43,.17)+bump(.89,.17):0
++ let n=kn?max(bump(.43,.17),bump(.694,.17)):0 // two blows 264 ms apart, his heel 715 ms after the second
   let x=728+4*d+74*sin(PI*d),y=529+194*d+9*b
   alpha(change?1:1-dusk,()=>{
 - if(change&&e.legacy)fedor();else if(!change)man(d===1?'LlooseFed':jump&&d>0?'pledge':'fed',x,y,d===0?126:120,.1*d-.19*b+.051*n,rise)
@@ -139,6 +144,12 @@
   if(kn){let A=-.52+n*.52,X=672-9*cos(A)+26*n,Y=542+16*sin(-A)+8*n
   move(X-4,Y,-.89,()=>c.drawImage(B.grasp,0,-11,71,45),-1,1)
   oval(X,Y,8,6,'#f4cb92')
+  if(n>.88)haze(X,Y,29,19,'#fff196e7')
+- let h=bump(1.59,.21);if(t>1.02)obj('bootSolo',754,573-18*win(1.05,1.38,1.59),29,.08-.21*h);if(h>.64)haze(748,574,45,19,'#ffe5adcb')}
++ let h=bump(1.409,.21);if(t>.84)obj('bootSolo',754,573-18*win(.87,1.2,1.409),29,.08-.21*h);if(h>.64)haze(748,574,45,19,'#ffe5adcb')}
+  if((jump||go)&&!o.heroes){let h=jump?u(.76,1.42)*(1-u(2.18,2.77)):0
+  man('Lcossack',646+20*h,791-37*h,114,-.03+.19*h,0,0,-1)
+  if(h>.45){move(737,704,-.35,()=>c.drawImage(B.grasp,-9,-6,58,42),-1,1)}
 @@ -158,7 +196,7 @@
   if(k==='pet'){let f=win(.15,.73,2.58);alpha(f,()=>obj('grasp',1095,914-56*f+4*sin(t*15)*f,70,1.37))}
   if(k==='whistle'){let f=win(.04,.44,1.63);move(704,719-32*f,.32,()=>c.drawImage(B.grasp,0,-9,40,28));if(f>.43)haze(706,696,25,15,'#f8dc9c91')}

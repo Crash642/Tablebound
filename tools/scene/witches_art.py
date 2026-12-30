@@ -36,7 +36,7 @@ def main():
     banks = {
         'field': {**p['field9'], **p['field'], **p['d8']},
         'rooms': {**pick(p['d8'], 'mother worried blossom sedge'), **p['rooms'], **p['locks']},
-        'grove': {**p['trees'], **pick(p['new'], 'ostap breadDish'), **pick(p['rooms'], 'bootSolo sabre chest'), **pick(p['field'], 'wolf'), **p['flux']},
+        'grove': {**p['trees'], **pick(p['new'], 'ostap breadDish'), **pick(p['rooms'], 'bootSolo sabre chest feather'), **pick(p['field'], 'wolf'), **p['flux']},
         'fair': {**pick(p['rooms'], 'LlooseFed LstepKat Lgate Lshop Lplank Lcossack Lrubaka Lleaf gate cup barrel lamp whistle bootSolo ser curled grasp'), **pick(p['d8'], 'mother worried blossom sedge'), **p['new']},
         'six': six,
     }
