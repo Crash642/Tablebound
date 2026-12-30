@@ -98,6 +98,7 @@ export function groundLayer(init: SceneInit, link: Link): SceneLayer | null {
     order: 'ground',
     ready: start(),
     get fps() { return clock - born < RISE_MS || hurries(clock) ? pace.fps : IDLE_FPS; },
+    get least() { return pace.least; },
     get covers() { return { map: pristine, figures: pristine ? drawn.figures : [], things: pristine ? drawn.things : [], spots: pristine ? drawn.spots : undefined }; },
     get thin() { return pristine ? drawn.thin : undefined; },
     resize(_: Surface) { /* the raster is laid over the whole map: its size on the screen does not matter */ },

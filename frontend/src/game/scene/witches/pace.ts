@@ -9,6 +9,8 @@ let fps = FULL, before = 0, late: boolean[] = [];
 
 export const pace = {
   get fps(): number { return fps; },
+  /** ms between two frames of the whole board; 0 = the card keeps up with whatever comes */
+  get least(): number { return fps === FULL ? 0 : 1000 / fps; },
   /** what one frame of a large scene has cost, ms */
   price(ms: number): void { if (ms > SLOW_MS) fps = EVEN; },
   /** something begins to move after a rest: its frames are counted from here */

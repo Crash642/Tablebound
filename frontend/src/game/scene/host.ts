@@ -392,7 +392,10 @@ export class SceneHost {
       if (!this.quiet.size) this.tell();
       for (const c of ready.sort((p, q) => p.a.start - q.a.start)) this.begin(c);
     }
-    if (this.dirty || this.slots.some((x) => !x.lost && this.due(x))) {
+    // B5.3: an answer brings the look, the figures, the marks and the words within a few refreshes of a fast screen. Laid each by
+    // itself they were a debt of five whole boards, and a weak card stood still for a tenth of a second to pay it
+    const early = !!this.lastPaint && now - this.lastPaint < Math.max(0, ...this.slots.map((x) => (x.ready && !x.lost && x.layer.least) || 0)) - SLACK_MS;
+    if (!early && (this.dirty || this.slots.some((x) => !x.lost && this.due(x)))) {
       this.dirty = false;
       if (this.paint) {
         this.paint();

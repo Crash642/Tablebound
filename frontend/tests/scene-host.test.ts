@@ -76,6 +76,40 @@ describe('the frames', () => {
     expect(s.paints()).toBe(log.frames.length);
   });
 
+  it('on a weak card news that come one after another wait for the next frame it can keep up with, and none is lost', () => {
+    const [f, log] = layer({ fps: 34.6, least: 1000 / 34.6 }), s = screen([f]);
+    log.moving = true;
+    s.show(view());
+    s.run(30, 1000 / 180);
+    const before = s.paints();
+    // an answer is pressed: the look, the figures, the marks and the words come within a few refreshes of a fast screen
+    for (let i = 0; i < 6; i++) { s.host.redraw(); s.run(1, 1000 / 180); }
+    expect(s.paints() - before).toBeLessThanOrEqual(2);
+    s.show(view({ look: ['drained'] }));
+    s.run(5, 1000 / 180);
+    expect(log.states.at(-1)!.scene.look).toEqual(['drained']);
+    const asked = log.frames.length;
+    s.run(180, 1000 / 180);
+    expect(s.paints()).toBeGreaterThan(before + 30);
+    expect(log.frames.length).toBeGreaterThan(asked + 30);
+  });
+
+  it('the first news after a rest is shown at once on a weak card too, and everywhere else always', () => {
+    const [weak] = layer({ least: 1000 / 34.6 }), a = screen([weak]);
+    a.show(view());
+    a.run(10);
+    a.host.redraw();
+    a.run(1, 1000 / 180);
+    expect(a.paints()).toBe(2);
+    const [f, log] = layer({ fps: 60 }), s = screen([f]);
+    log.moving = true;
+    s.show(view());
+    s.run(10);
+    const before = s.paints();
+    for (let i = 0; i < 6; i++) { s.host.redraw(); s.run(1, 1000 / 180); }
+    expect(s.paints() - before).toBe(6);
+  });
+
   it('the grounds go before the airs', () => {
     const [a, la] = layer(), [b, lb] = layer({ order: 'ground' }), s = screen([a, b]);
     s.show(view());

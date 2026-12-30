@@ -109,6 +109,9 @@ export interface SceneLayer {
   readonly blend?: 'source-over' | 'screen' | 'multiply' | 'lighter';
   /** frames a second this layer needs at most; none = as many as the screen shows */
   readonly fps?: number;
+  /** B5.3, ms: what a weak card needs between two frames of the whole board. News that come sooner after a frame wait for the
+   * next one, and come together; none or 0 = they are shown at once. Read with every frame */
+  readonly least?: number;
   /** what the layer draws itself now, so that the board does not draw it too: the map's picture, figures and things by their ids.
    * Read after `state` and after `redraw`. Gone with the layer: a broken one gives the board's own figures back. */
   readonly covers?: { map?: boolean; figures?: readonly string[]; things?: readonly string[]; /** those of them drawn beside their cell */ spots?: readonly Spot[] };
