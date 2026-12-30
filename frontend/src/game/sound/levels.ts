@@ -7,7 +7,8 @@ const EVENT = 'tb-audio-settings';
 export type Set = Levels & { output?: AudioOutput };
 let line: BroadcastChannel | null = null, own = false;
 
-/** From the first call on this window tells the others of its changes and hears theirs. */
+/** From the first call on this window tells the others of its changes and hears theirs: every window of a game, and the page of the
+ * settings, which has no game of its own. */
 export function shareLevels(): void {
   if (line || typeof BroadcastChannel === 'undefined') return;
   line = new BroadcastChannel('tb-b54-levels');

@@ -10,6 +10,7 @@ import { api } from '../api/http';
 import { v2, type ModuleInfo } from '../api/v2';
 import { MainMenu } from '../app/MainMenu';
 import { Modal } from '../app/menu/Modal';
+import { shareLevels } from '../game/sound/levels';
 import { MENU_AUDIO_SLOT, menuAudioPresent, publishAudio } from '../app/menu/useMenuAudio';
 import { navigate, setQuery, useRoute } from '../app/router';
 import { describeError, isMissing, LoadState, NotAvailable, useLoad } from '../app/ui';
@@ -107,7 +108,9 @@ function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' |
   // D0-10: the menu under this modal hears every volume / mute change at once, also while a slider moves.
   // The user's own changes are published inside their input handler: Safari starts audio only from within
   // the gesture, an effect after the render is too late. The effect carries values the server returns.
-  useEffect(() => publishAudio(s.audio), [s.audio]);
+  useEffect(() => { shareLevels(); publishAudio(s.audio); }, [s.audio]);      // this page may stand in a tab of its own beside the game
+  const output = s.hardware.audio_output;                                     // also a reset and a refused save: open game windows follow live
+  useEffect(() => { window.dispatchEvent(new CustomEvent('tb-audio-settings', { detail: { output } })); }, [output]);
   const audioInput = (audio: AppSettings['audio']): AppSettings => {
     publishAudio(audio);
     return { ...s, audio };
@@ -213,9 +216,7 @@ function SettingsForm({ initial, tab }: { initial: AppSettings; tab: 'general' |
           </Row>
           <Row label={t('settings.audio.output')} hint={t('settings.audio.output_hint')} htmlFor="set-out">
             <select id="set-out" value={s.hardware.audio_output} onChange={(e) => {
-              const out = e.target.value as AppSettings['hardware']['audio_output'];
-              void put({ ...s, hardware: { ...s.hardware, audio_output: out } });
-              window.dispatchEvent(new CustomEvent('tb-audio-settings', { detail: { output: out } }));   // open game windows follow live
+              void put({ ...s, hardware: { ...s.hardware, audio_output: e.target.value as AppSettings['hardware']['audio_output'] } });
             }} data-testid="audio-output">
               <option value="game_window">{t('settings.audio.output.game_window')}</option>
               <option value="projector_window">{t('settings.audio.output.projector_window')}</option>

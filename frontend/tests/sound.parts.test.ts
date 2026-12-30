@@ -111,3 +111,19 @@ describe('the pause of the session', () => {
     vi.useRealTimers(); vi.unstubAllGlobals();
   });
 });
+
+describe('the settings of the sound in a tab of their own', () => {
+  it('the windows of the game hear the volume and the chosen window at once', async () => {
+    const said: unknown[] = [];
+    class Line { onmessage: ((e: { data: unknown }) => void) | null = null; postMessage(data: unknown) { said.push(data); } }
+    const target = new EventTarget();
+    vi.stubGlobal('BroadcastChannel', Line); vi.stubGlobal('window', target);
+    vi.resetModules(); const { shareLevels } = await import('../src/game/sound/levels');
+    const say = (detail: object) => target.dispatchEvent(new CustomEvent('tb-audio-settings', { detail }));
+    say({ output: 'game_window' }); expect(said).toEqual([]);
+    shareLevels(); shareLevels();
+    say({ output: 'projector_window' }); say({ master: .5 });
+    expect(said).toEqual([{ output: 'projector_window' }, { master: .5 }]);
+    vi.unstubAllGlobals();
+  });
+});
