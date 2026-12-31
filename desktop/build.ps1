@@ -54,6 +54,10 @@ Remove-Item Env:TB_FRONTEND_DIST
 if ($pyiExit) { throw 'PyInstaller failed' }
 $bundle = Join-Path $Stage 'dist\Tablebound'
 
+# The first page of a player lies next to the program, in the archive and in the installed folder alike.
+& $py start_here.py $bundle
+if ($LASTEXITCODE) { throw 'the first page of a player was not made' }
+
 # Self-test on throw-away data dirs: WebGL2 in both windows, content bundled, every line voiced, clean shutdown. First on a new
 # folder, then on one an earlier version has left: the upgrade publishes the campaigns with other numbers there (P0 0.4.0).
 $data = Join-Path $Stage 'selftest-data'

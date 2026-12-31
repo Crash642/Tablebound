@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tablebound: начните здесь</title>
+<style>
+:root{--night:#0d1624;--deep:#15263a;--paper:#f6eedd;--ink:#2b2a26;--soft:#5e5747;--teal:#1d6b62;--gold:#c79a4b;--line:#dccfb4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night) radial-gradient(90rem 34rem at 70% -12rem,#1f5a5a 0,transparent 70%) no-repeat;color:var(--ink);font:17px/1.6 "Segoe UI",system-ui,sans-serif}
+header{max-width:60rem;margin:0 auto;padding:3.2rem 1.5rem 2rem;color:#f3ead6}
+h1{font:600 clamp(2.1rem,5vw,3.2rem)/1.1 Georgia,serif;margin:0 0 .6rem;letter-spacing:.01em}
+header p{margin:0;max-width:40rem;color:#cfd8d6}
+main{max-width:60rem;margin:0 auto 3rem;padding:0 1.5rem}
+section,.keep{background:var(--paper);border-radius:14px;padding:1.6rem 1.8rem;margin:0 0 1rem}
+h2{font:600 1.45rem/1.25 Georgia,serif;margin:0 0 .7rem;color:#23413c}
+ol,ul{margin:0;padding-left:1.35rem}li{margin:.35rem 0}li::marker{color:var(--teal);font-weight:600}
+p{margin:.6rem 0 0}b{color:#1f2f2b}
+.keep{background:#24453f;color:#f3ead6;border-left:6px solid var(--gold)}.keep b{color:#ffe1a6}.keep p{margin:0}
+.two{display:grid;grid-template-columns:1fr 210px;gap:1.8rem;align-items:start}
+figure{margin:0}img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+figcaption{font-size:.86rem;line-height:1.4;color:var(--soft);margin-top:.5rem}
+code{font:.92em Consolas,monospace;background:#eadfc6;border-radius:4px;padding:.05em .35em}
+dl{margin:0}dt{font-weight:600;margin-top:.9rem}dt:first-child{margin-top:0}dd{margin:.15rem 0 0;color:#413d33}
+a{color:var(--teal)}footer{max-width:60rem;margin:0 auto;padding:0 1.5rem 3rem;color:#a9b7b6;font-size:.92rem}footer a{color:#9fd6c8}footer code{background:#22354a;color:#dbe7e4}
+a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media(max-width:640px){.two{grid-template-columns:1fr}.two figure{max-width:230px}section,.keep{padding:1.25rem 1.2rem}}
+@media print{body{background:#fff}header,footer{color:#000}header p{color:#333}section,.keep{border:1px solid #bbb;background:#fff;color:#000;break-inside:avoid}.keep b{color:#000}}
+</style>
+</head>
+<body>
+<header>
+<h1>Tablebound</h1>
+<p>Настольное приключение для одного или нескольких игроков. Компьютер рассказывает историю и ведёт противников. Версия {{version}}.</p>
+</header>
+<main>
+<section>
+<h2>Запуск</h2>
+<ol>
+<li>Если вы видите этот файл внутри архива, сначала извлеките архив целиком: правая кнопка → <b>Извлечь всё…</b></li>
+<li>Дважды щёлкните <b>Tablebound.exe</b> рядом с этой страницей. Папку <code>_internal</code> не переносите и не удаляйте.</li>
+<li>Дождитесь раскрытой книги. Первый запуск дольше следующих.</li>
+</ol>
+<p>Нужна 64-битная Windows 10 или 11. Интернет и регистрация для игры не нужны.</p>
+</section>
+
+<div class="keep"><p><b>Автосохранения нет.</b> Перед перерывом нажмите на компьютере <b>Esc → Сохранить и завершить</b> и дождитесь книги.</p></div>
+
+<section>
+<h2>Первая партия за компьютером</h2>
+<ol>
+<li>В книге выберите <b>Начать игру → Кампания → Без мастера</b>.</li>
+<li>Откройте <b>«Ведьмы. Седьмая ложка»</b> и нажмите <b>Подготовить игру</b>.</li>
+<li>Оставьте одного героя, цифровые кубики и озвучку. Нажмите <b>Далее: участники</b>.</li>
+<li>Под понравившимся героем нажмите <b>Выбрать</b>, впишите имя, затем <b>Готов</b> и <b>Начать игру</b>.</li>
+</ol>
+</section>
+
+<section class="two">
+<div>
+<h2>Первый ход</h2>
+<ol>
+<li>Прочитайте вступление и нажимайте <b>Продолжить</b>.</li>
+<li>Когда появится <b>Ваш ход</b>, выберите голубую клетку на маленькой карте и нажмите <b>Переместиться сюда</b>.</li>
+<li>Встаньте рядом с персонажем, нажмите на него и начните разговор. Отвечайте за своего героя.</li>
+<li>Нажмите <b>Завершить ход</b>. Если нужен бросок, игра попросит сама.</li>
+</ol>
+</div>
+<figure><img src="{{img:docs/players/images/move.webp}}" alt="Телефон игрока: выбрана клетка на карте, под ней кнопка «Переместиться сюда»"><figcaption>Так ход выглядит на телефоне. На компьютере эта же панель справа от карты.</figcaption></figure>
+</section>
+
+<section>
+<h2>Вдвоём с телефонов</h2>
+<ol>
+<li>Подключите компьютер и телефоны к одной домашней сети. На телефоне нужен только браузер.</li>
+<li>В настройке партии выберите двух героев и <b>С телефонов</b>, затем <b>Далее: участники</b>.</li>
+<li>В разделе подключения телефонов нажмите <b>Включить</b>, затем <b>QR для телефона героя</b>.</li>
+<li>Отсканируйте код первым телефоном, нажмите <b>Подключиться</b> и займите место. Для второго телефона создайте новый код.</li>
+<li>Каждый выбирает героя, вписывает имя и нажимает <b>Готов</b>. На компьютере нажмите <b>Начать игру</b>.</li>
+</ol>
+<p>Без камеры откройте в браузере телефона адрес из строки <b>Без QR</b> и введите PIN.</p>
+</section>
+
+<section>
+<h2>Продолжить в другой день</h2>
+<ol>
+<li>Откройте тот же <b>Tablebound.exe</b> и выберите в книге <b>Продолжить игру</b>. Другие партии лежат в <b>Других сохранениях</b>.</li>
+<li>Если играете с телефонов, снова нажмите <b>Включить</b>: после перезапуска доступ всегда выключен.</li>
+<li>На телефонах откройте прежние вкладки. Герои останутся за своими игроками.</li>
+</ol>
+</section>
+
+<section>
+<h2>Если что-то не так</h2>
+<dl>
+<dt>Windows предупреждает о неизвестном издателе</dt>
+<dd>У программы нет цифровой подписи. Продолжайте, только если доверяете тому, от кого получили архив. Защиту Windows не отключайте.</dd>
+<dt>Игра просит WebView2</dt>
+<dd>Установите Evergreen Standalone Installer (x64) с сайта Microsoft: <a href="https://developer.microsoft.com/microsoft-edge/webview2/">developer.microsoft.com/microsoft-edge/webview2</a>. Затем снова откройте игру.</dd>
+<dt>Нет голосов или музыки</dt>
+<dd>Проверьте <b>Настройки → Звук</b>: громкость, пункт «Без звука» и окно, из которого идёт звук. В настройке партии должно быть выбрано <b>Воспроизводить озвучку</b>. Личные сообщения не озвучиваются.</dd>
+<dt>Телефон не открывает страницу</dt>
+<dd>Телефон и компьютер должны быть в одной сети, не в гостевой. Рядом с кодом игра подсказывает, что разрешить в Windows.</dd>
+<dt>Где хранятся сохранения</dt>
+<dd>В папке <code>%LOCALAPPDATA%\Tablebound</code>. Они остаются, если перенести или обновить программу.</dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Полное руководство: <a href="https://github.com/Crash642/Tablebound/blob/main/docs/players/first-game.ru.md">на русском</a> · <a href="https://github.com/Crash642/Tablebound/blob/main/docs/players/first-game.md" lang="en">in English</a>. Лицензии и авторы материалов: <code>_internal\THIRD_PARTY_NOTICES.md</code>.</p>
+</footer>
+</body>
+</html>
