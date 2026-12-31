@@ -124,7 +124,7 @@ powershell -ExecutionPolicy Bypass -File desktop\build.ps1 -NoSound             
 Каждая сборка получает новый каталог `desktop\build\stage-<дата-время>\`. Параметр `-Stage` задаёт другой, ещё не существующий каталог. Внутри него находятся следующие файлы.
 
 1. Vite собирает клиент в `frontend-dist\`.
-2. PyInstaller создаёт `dist\Tablebound\Tablebound.exe`. Переносите всю папку `Tablebound`.
+2. PyInstaller создаёт `dist\Tablebound\Tablebound.exe`. Переносите всю папку `Tablebound`. Рядом с программой `desktop\start_here.py` кладёт первую страницу игрока `НАЧНИ_ЗДЕСЬ.html`, её текст лежит в `desktop\start_here.html`. Тексты лицензий собираются в `_internal\licenses`.
 3. Самотест открывает главное окно и окно проектора с отдельными данными, проверяет WebGL2, каталог и полноту озвучки, затем пишет `selftest-data\selftest.json`. Второй проход делает то же на папке, которую оставила прежняя версия программы (`selftest-earlier\`). Проверка комплекта сопоставляет клиент и отслеживаемые файлы контента с поставкой и записывает `manifest.json`.
 4. Inno Setup создаёт `installer\Tablebound-Setup-0.4.0.exe`, если не указан `-SkipInstaller`.
 
