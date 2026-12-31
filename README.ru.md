@@ -11,6 +11,14 @@
   </p>
 </div>
 
+## Скачать игру для Windows
+
+**[Скачать `Tablebound-Windows-x64.zip`](https://github.com/Crash642/Tablebound/releases/latest/download/Tablebound-Windows-x64.zip)** (около 520 МБ) · [Страница выпуска и установщик](https://github.com/Crash642/Tablebound/releases/latest) · [Руководство](docs/USER_GUIDE.ru.md)
+
+1. Скачайте архив по ссылке выше.
+2. Нажмите на него правой кнопкой и выберите **«Извлечь всё…»**.
+3. В папке **Tablebound** откройте **`Tablebound.exe`**.
+
 **[Начните за одним компьютером](docs/players/first-game.ru.md#запуск)** · [С двумя телефонами](docs/players/first-game.ru.md#два-телефона) · [С проектором](docs/players/table.ru.md)
 
 > **Автосохранения нет.** На компьютере нажмите **Esc → Сохранить и завершить**. Дождитесь книги. [Как вернуться к партии](docs/players/first-game.ru.md#перерыв).
@@ -19,7 +27,7 @@
 
 ## Первый игровой вечер
 
-Нужен компьютер с Windows 10 или 11 и мышь. Скачайте **`Tablebound-Windows-x64.zip`** со [страницы выпусков](https://github.com/Crash642/Tablebound/releases/latest), извлеките архив целиком и откройте **`Tablebound.exe`**. Регистрация и интернет для игры не нужны. [Подробно по шагам](docs/players/first-game.ru.md#запуск).
+Нужен компьютер с Windows 10 или 11 и мышь. [Скачайте игру](https://github.com/Crash642/Tablebound/releases/latest/download/Tablebound-Windows-x64.zip), извлеките архив целиком и откройте **`Tablebound.exe`**. Регистрация и интернет для игры не нужны. [Подробно по шагам](docs/players/first-game.ru.md#запуск).
 
 В книге выберите **Начать игру → Кампания → Без мастера**. Игра расскажет историю и возьмёт на себя противников. Начать можно одному. Вдвоём удобно оставить на компьютере общую карту и вести героев со своих телефонов.
 

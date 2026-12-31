@@ -11,6 +11,14 @@
   </p>
 </div>
 
+## Download for Windows
+
+**[Download `Tablebound-Windows-x64.zip`](https://github.com/Crash642/Tablebound/releases/latest/download/Tablebound-Windows-x64.zip)** (about 520 MB) · [Release page and installer](https://github.com/Crash642/Tablebound/releases/latest) · [User guide](docs/USER_GUIDE.md)
+
+1. Download the archive from the link above.
+2. Right-click it and choose **Extract All…**
+3. Open **`Tablebound.exe`** in the **Tablebound** folder.
+
 **[Start on one PC](docs/players/first-game.md#launch)** · [Use two phones](docs/players/first-game.md#two-phones) · [Set up a projector](docs/players/table.md)
 
 > **There is no autosave.** On the PC choose **Esc → Save and finish**. Wait for the book. [How to resume](docs/players/first-game.md#take-a-break).
@@ -19,7 +27,7 @@
 
 ## Your first evening
 
-All you need is a Windows 10 or 11 PC and a mouse. Download **`Tablebound-Windows-x64.zip`** from the [releases page](https://github.com/Crash642/Tablebound/releases/latest), extract the whole archive and open **`Tablebound.exe`**. You can play offline without an account. [Step by step](docs/players/first-game.md#launch).
+All you need is a Windows 10 or 11 PC and a mouse. [Download the game](https://github.com/Crash642/Tablebound/releases/latest/download/Tablebound-Windows-x64.zip), extract the whole archive and open **`Tablebound.exe`**. You can play offline without an account. [Step by step](docs/players/first-game.md#launch).
 
 In the book, choose **Start a game → Campaign → Without a GM**. The game tells the story and runs the enemies. Play solo or keep the shared map on your computer while each player controls a hero from their phone.
 

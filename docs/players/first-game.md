@@ -14,7 +14,7 @@ You can play on one PC or use it as the shared board while each player controls 
 
 You need a PC with 64-bit Windows 10 or 11 and a mouse. Everything else is in the archive.
 
-1. On the [releases page](https://github.com/Crash642/Tablebound/releases/latest), download **`Tablebound-Windows-x64.zip`**.
+1. Download **[`Tablebound-Windows-x64.zip`](https://github.com/Crash642/Tablebound/releases/latest/download/Tablebound-Windows-x64.zip)**. It is also on the [release page](https://github.com/Crash642/Tablebound/releases/latest).
 2. In File Explorer, right-click the archive and choose **Extract All**. Don't start the game from inside the archive.
 3. Open the extracted **Tablebound** folder and double-click **`Tablebound.exe`**. Keep the other files next to it.
 4. Wait for the open book. The first start takes longer than usual. Next time, open the same file. You can create a shortcut to it.

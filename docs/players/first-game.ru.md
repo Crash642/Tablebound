@@ -14,7 +14,7 @@
 
 Нужен компьютер с 64-битной Windows 10 или 11 и мышь. Остальное уже есть в архиве.
 
-1. На [странице выпусков](https://github.com/Crash642/Tablebound/releases/latest) скачайте **`Tablebound-Windows-x64.zip`**.
+1. Скачайте **[`Tablebound-Windows-x64.zip`](https://github.com/Crash642/Tablebound/releases/latest/download/Tablebound-Windows-x64.zip)**. Он же лежит на [странице выпуска](https://github.com/Crash642/Tablebound/releases/latest).
 2. В Проводнике щёлкните архив правой кнопкой и выберите **Извлечь всё…**. Не запускайте игру прямо из архива.
 3. Откройте извлечённую папку **Tablebound** и дважды щёлкните **`Tablebound.exe`**. Соседние файлы оставьте рядом с ним.
 4. Дождитесь раскрытой книги. Первый запуск дольше обычного. В следующий раз открывайте тот же файл. Для него можно создать ярлык.
