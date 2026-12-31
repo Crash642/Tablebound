@@ -74,13 +74,17 @@ for dist in metadata.distributions():
         continue
     for f in dist.files or []:
         if f.suffix not in (".py", ".pyc") and re.match("LICEN[CS]E|COPYING|NOTICE", f.name, re.I) and "_vendor" not in f.parts:
-            datas.append((str(dist.locate_file(f)), f"licenses/{name}/{f.parent.name}" if f.parent.parent.name == "vendor" else f"licenses/{name}"))
+            inside = [x for x in f.parts[1:-1] if x not in ("licenses", "vendor")]      # two files of one name keep their own folders
+            datas.append((str(dist.locate_file(f)), "/".join(["licenses", name, *inside])))
 datas.append((str(Path(sys.base_prefix) / "LICENSE.txt"), "licenses/Python"))
 for name in ("react", "react-dom", "scheduler"):
     text = ROOT / "frontend" / "node_modules" / name / "LICENSE"
     if not text.is_file():
         raise SystemExit(f"no licence text of {name}: run npm ci in frontend")
     datas.append((str(text), f"licenses/{name}"))
+where = [f"{to}/{Path(f).name}".lower() for f, to in datas if to.startswith("licenses/")]
+if len(where) != len(set(where)):
+    raise SystemExit("two licence texts would lie under one name: " + ", ".join(sorted({x for x in where if where.count(x) > 1})))
 
 # The living scenes travel with every build, with the sound or without it.
 STAGE = ROOT / "tools" / "scene" / "stage" / "witches_spoon"
