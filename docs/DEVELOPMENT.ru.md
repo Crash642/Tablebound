@@ -39,6 +39,8 @@ npm run dev    # http://127.0.0.1:5173/, /api и /ws проксируются н
 | `TABLETOP_LAN_HOST` | Адрес LAN-слушателя, по умолчанию `0.0.0.0`. Слушатель запускается только по кнопке в интерфейсе |
 | `TABLETOP_LAN_PORT` | Порт LAN-слушателя, по умолчанию `8001` |
 
+| `TABLETOP_AUDIO_DIR` | Папка со звуком «Седьмой ложки» (`active.json` и `packs\`). Если переменная не задана, `run.ps1` берёт `data\sound`, а готовая программа — собственную папку `_internal\sound` |
+
 Для экспериментов используйте отдельную папку данных, например `$env:TABLETOP_DATA_DIR = "$PWD\.tmp-dev-data"`. Не коммитьте данные, базы, `.env`, виртуальные окружения, модели, архивы и отчёты тестов.
 
 ## Проверки
@@ -90,6 +92,22 @@ npx playwright test -c playwright.play.config.ts --browser=webkit   # те же 
 
 Задача — JSON в `work/queue`: вид (`defs`, `json`, `prose`, `svg_icon`, `map`, `svg_map`, `assemble`, `import_play`), параметры, зависимости и число попыток. Каждый ответ модели проверяется схемой (ограниченная генерация по JSON Schema с перечнями существующих id), проверками каталога, автобалансом и языковыми проверками; при ошибках модель получает список ошибок и правит только их. Принятый результат (`work/out/<id>/result.json`) повторно не генерируется: обработчик после сбоя, остановки или перезапуска продолжает с первой незавершённой задачи. Источник истины для кампании — реестр `work/campaigns/<id>/registry.json` (факты, персонажи, места, принятые id). Сгенерированный контент живёт только в `work/campaigns/<id>` и попадает в игру через импорт пакета после полной проверки движком.
 
+## Звук «Седьмой ложки»
+
+Полный звук кампании — отдельный пакет. В Git он не хранится, потому что занимает около 315 МБ. Без него игра из исходников запускается, но «Седьмая ложка» идёт почти без озвучки.
+
+| Поле | Значение |
+| --- | --- |
+| Пакет | `a22-73dbabc5` |
+| Описание | `packs\a22-73dbabc5\pack.json`, схема `tablebound.sound_pack/1` |
+| SHA-256 описания | `eb9c79dff8bfacf7eb4e3cb5ca5cf08e1503bc8487b19aa8e5a9ba3df4a9cd51` (записан в `active.json`) |
+| Состав | 1331 общая реплика (1020 разных записей), 236 звуков событий, 18 звуков места, 27 музыкальных дорожек |
+| Формат | WAV PCM16, моно, 24 кГц. Имя файла — его SHA-256 |
+
+**Где взять.** Пакет входит в готовую программу, это папка `Tablebound\_internal\sound`. Скопируйте её целиком в `data\sound` рядом с исходниками или укажите путь в `TABLETOP_AUDIO_DIR`. Отдельной загрузки пакета нет.
+
+**Проверка.** Карточка приключения показывает «1331 из 1331». Пакет привязан к тексту истории. Если изменить реплики кампании, игра отложит пакет и напишет причину в журнал. Условия использования записей — в [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
 ## Сборка установщика Windows
 
 Нужны Node.js, Inno Setup 7 и отдельное окружение `desktop\.venv`:
@@ -97,15 +115,18 @@ npx playwright test -c playwright.play.config.ts --browser=webkit   # те же 
 ```powershell
 py -3.14 -m venv desktop\.venv
 desktop\.venv\Scripts\python -m pip install -r backend\requirements.lock -r desktop\requirements.txt
-powershell -ExecutionPolicy Bypass -File desktop\build.ps1            # или -SkipInstaller
+powershell -ExecutionPolicy Bypass -File desktop\build.ps1 -Sound data\sound    # без установщика: -SkipInstaller
+powershell -ExecutionPolicy Bypass -File desktop\build.ps1 -NoSound              # сборка без полного звука
 ```
+
+Сборка требует явного выбора: `-Sound <папка с active.json>` или `-NoSound`. Без него она останавливается, чтобы готовая программа не осталась без голосов незаметно.
 
 Каждая сборка получает новый каталог `desktop\build\stage-<дата-время>\`. Параметр `-Stage` задаёт другой, ещё не существующий каталог. Внутри него находятся следующие файлы.
 
 1. Vite собирает клиент в `frontend-dist\`.
 2. PyInstaller создаёт `dist\Tablebound\Tablebound.exe`. Переносите всю папку `Tablebound`.
-3. Самотест открывает главное окно и окно проектора с отдельными данными, проверяет WebGL2 и каталог, затем пишет `selftest-data\selftest.json`. Проверка комплекта сопоставляет клиент и отслеживаемые файлы контента с поставкой и записывает `manifest.json`.
-4. Inno Setup создаёт `installer\Tablebound-Setup-0.3.3.exe`, если не указан `-SkipInstaller`.
+3. Самотест открывает главное окно и окно проектора с отдельными данными, проверяет WebGL2, каталог и полноту озвучки, затем пишет `selftest-data\selftest.json`. Второй проход делает то же на папке, которую оставила прежняя версия программы (`selftest-earlier\`). Проверка комплекта сопоставляет клиент и отслеживаемые файлы контента с поставкой и записывает `manifest.json`.
+4. Inno Setup создаёт `installer\Tablebound-Setup-0.4.0.exe`, если не указан `-SkipInstaller`.
 
 Версия Windows-приложения берётся из `frontend/package.json`. При выпуске сверяйте её с корневой записью `frontend/package-lock.json`, версией FastAPI в `backend/app/main.py` и `AppVersion` в `desktop/installer.iss`. Номера публикаций кампаний независимы от версии приложения.
 

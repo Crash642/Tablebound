@@ -6,11 +6,11 @@
 
 > **There is no autosave.** Before you leave, choose **Esc → Save and finish** on the PC. Wait for the book to show your new save.
 
-> **Which edition are you playing?** Check the first map of a new game. The 0.3.3 source on GitHub (8f7b20b) opens «Ведьмы. Седьмая ложка» at the fair. The app version alone may not identify the story edition. If yours starts at a wedding, see [the guide to the newer edition](#if-your-game-starts-at-the-wedding). A saved game can still use an earlier version of the story.
+> **Coming back to a 0.3.3 game?** In 0.4.0 a new game of «Ведьмы. Седьмая ложка» opens at a wedding. Games that began at the fair go on with the earlier story. [What is new for players](#seventh-spoon-in-version-040).
 
 ## Install and start
 
-[Run the GitHub source or open an existing Windows app](players/first-game.md#launch). The first run from source needs internet access. After setup, phones connect to the computer over your home network. You can also play on the PC alone without phones or a projector.
+[Where to download the game and how to open it](players/first-game.md#launch). You can play offline. Phones connect to the computer over your home network. You can also play on the PC alone without phones or a projector.
 
 ## Main menu
 
@@ -76,14 +76,14 @@ Select the exit. If some heroes are too far away, bring them closer on their tur
 
 Complete the current check or transition, then select **Esc → Save and finish**. Wait for the book and check the time of the save. Leaving without saving loses changes since your last save. When the story ends, select **Save and return to the menu** on the PC if that button appears. [Resume a game or replace a phone](players/first-game.md#take-a-break).
 
-## If your game starts at the wedding
+## Seventh Spoon in version 0.4.0
 
-These tips cover the newer edition of «Ведьмы. Седьмая ложка». These options and rules are unavailable in the fair edition. Scene art and recordings depend on your copy. The source archive does not include the full Russian voice pack for the wedding. If your Windows copy includes that pack, a new game shows 1,331 out of 1,331. Older saves may use different recordings. If the adventure card says the voiceover is partial, some lines will appear as text only.
+A new game of «Ведьмы. Седьмая ложка» opens at a wedding. The tips below are for it. Games started in 0.3.3 have none of these options and rules. In the Windows app every shared line is voiced in Russian, and the adventure card shows 1,331 out of 1,331. Private messages stay as text. Older games keep their earlier recordings.
 
 - **Heroes and combat.** Read the new hero cards before choosing. Training fights restrict weapons. If you see “not in a training fight”, pick an available attack. Check the range hint and target's name. A heal that only restores health is unavailable at full health and costs nothing. An ability that also removes a condition may still help an uninjured hero.
 - **Group questions.** Check who answers. If anyone may respond, the first answer counts for the party. In a vote everyone picks on their own screen. You can change your selection before submitting. On a shared PC, use **Choose again** if the choice is hidden. **Give your voice. It cannot be changed later** makes your vote final. Until the decision, others see who has voted without seeing the choices. If there's a tie, follow the dice prompt. Read private replies and private check results on your own screen.
 - **Connections.** After restarting, select **Turn on** if the notice next to a hero says phone access is off. Reopen the same tab on the phone. You can also use **Esc → QR for a hero phone → Turn on**. If Robin's phone disconnects, give them a moment to return. **Go on without Robin…** skips one vote for this question. **Play from the computer: Robin… → Yes, take to the computer: Robin** hands control of that hero to the PC. Check the name before confirming. To return control to phones, save and reassign the heroes when resuming.
-- **Shared display.** [Narration placement and dice appearance](players/table.md#newer-edition) affect presentation only. The defaults are fine for a first session.
+- **Shared display.** [Narration placement and dice appearance](players/table.md#text-and-dice-on-the-table) affect presentation only. The defaults are fine for a first session.
 
 ## Projector
 
@@ -106,7 +106,6 @@ The narrator's words run in two lines at the lower edge of the table; a long tex
 ## Data
 
 - The installed and extracted Windows apps share the same user’s data in `%LOCALAPPDATA%\Tablebound`.
-- If you run `start.bat`, look for the `data` folder inside the project folder.
 
 This folder contains the `tablebound2.db` database, local assets and backups under `backups`. Before updating, fully close the game and copy the entire folder somewhere safe. Keep untested copies separate from your working data. Saves may be incompatible across versions. To share an adventure, export it from the Workshop.
 

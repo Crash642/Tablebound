@@ -8,27 +8,29 @@ You can play on one PC or use it as the shared board while each player controls 
 
 > **Before you stop**, open **Menu (Esc) → Save and finish** on the PC. There is no autosave.
 
-> **Which edition are you playing?** Check the first map of a new game. The 0.3.3 source on GitHub (8f7b20b) opens «Ведьмы. Седьмая ложка» at the fair. The app version alone may not identify the story edition. If yours starts at a wedding, see [the guide to the newer edition](../USER_GUIDE.md#if-your-game-starts-at-the-wedding). A saved game can still use an earlier version of the story.
+> **Coming back to a 0.3.3 game?** In 0.4.0 a new game of «Ведьмы. Седьмая ложка» opens at a wedding. Games that began at the fair go on with the earlier story. [What is new for players](../USER_GUIDE.md#seventh-spoon-in-version-040).
 
 ## Launch
 
-**Starting from GitHub?** You need a Windows 10 or 11 PC, a mouse and a browser. The repository contains the source. You can run it without opening a code editor.
+You need a PC with 64-bit Windows 10 or 11 and a mouse. Everything else is in the archive.
 
-1. On the [project page](https://github.com/Crash642/Tablebound), choose **Code → Download ZIP**. In File Explorer, select **Extract All**. Open the folder containing `README.md` and `start.bat`.
-2. Install [Python 3.12 or later](https://www.python.org/downloads/) and [Node.js LTS](https://nodejs.org/). If the Python installer offers **Add python.exe to PATH**, select it.
-3. Double-click **`start.bat`**. The first run needs internet access and can take a few minutes. Give it time before opening anything again. Leave the launch window open while you play. If setup finishes and your browser hasn't opened, go to [the game on this PC](http://127.0.0.1:8000/).
-4. Wait for the open book. Next time, use the same file in the same folder. You can put a shortcut to it on your desktop.
+1. On the [releases page](https://github.com/Crash642/Tablebound/releases/latest), download **`Tablebound-Windows-x64.zip`**.
+2. In File Explorer, right-click the archive and choose **Extract All**. Don't start the game from inside the archive.
+3. Open the extracted **Tablebound** folder and double-click **`Tablebound.exe`**. Keep the other files next to it.
+4. Wait for the open book. The first start takes longer than usual. Next time, open the same file. You can create a shortcut to it.
 
 <details>
-<summary>I already have the Windows app</summary>
+<summary>Windows shows a warning, or no window opens</summary>
 
-If Tablebound is installed, open **Tablebound** from the Start menu. If the game came in a ZIP, extract the entire archive. In File Explorer, open the **Tablebound** folder and double-click **Tablebound.exe**. Keep the files together. The Windows app needs neither Python nor Node.js.
+**Unknown publisher.** The app is not digitally signed, so Windows may warn you about it. Continue only if you downloaded the archive from this project's releases page. The `SHA256SUMS.txt` file there lists the archive's checksum. Keep Windows protection on.
 
-If Microsoft Edge WebView2 Runtime is missing, install the [Evergreen Standalone Installer for x64](https://developer.microsoft.com/microsoft-edge/webview2/) and open the game again. Preparing the book can take a few minutes the first time.
+**Microsoft Edge WebView2 Runtime is missing.** Windows usually has it already. If the game says it is missing, install the [Evergreen Standalone Installer for x64](https://developer.microsoft.com/microsoft-edge/webview2/) and open the game again.
 
-If you're unsure where the file came from or Windows warns you about an unknown publisher, stop and check with whoever provided it. Keep Windows protection on.
+**Tablebound is already installed.** Open it from the Start menu.
 
 </details>
+
+Want to run the source code? See the [developer guide](../DEVELOPMENT.ru.md) (in Russian).
 
 **Seeing Russian menus?** Choose **Настройки → Общие → Язык → English**. Close Settings. Look for **Start a game** on the right. Names on hero cards, place names and story choices can still appear in Russian.
 
@@ -36,7 +38,7 @@ If you're unsure where the file came from or Windows warns you about an unknown 
 
 **On the PC**, choose **Start a game → Campaign → Without a GM**. The game tells the story and runs the enemies. Select **«Ведьмы. Седьмая ложка» → Prepare the game**.
 
-Try **Digital dice**, **Virtual** figures and **Monitor**. For shared narration, choose **Play the voiceover** or **Text only**. The adventure card shows how many lines have recordings. If a line has no recording, read it on screen. Check **Hero death** before you start. Even with revival enabled, a fallen hero needs a living companion.
+Try **Digital dice**, **Virtual** figures and **Monitor**. For shared narration, choose **Play the voiceover** or **Text only**. The text stays on screen either way. Check **Hero death** before you start. Even with revival enabled, a fallen hero needs a living companion.
 
 ## One PC
 
@@ -89,11 +91,11 @@ The address and codes in this example are covered. Use the invitation on your PC
 
 ## Take a break
 
-**Tonight.** On the PC select **Esc → Save and finish**. If a check or transition is in progress, complete it first. Wait for the book and check the names and save time. You can now close the app. If you started via `start.bat`, close the launch window too.
+**Tonight.** On the PC select **Esc → Save and finish**. If a check or transition is in progress, complete it first. Wait for the book and check the names and save time. You can now close the app.
 
 **Next time.** Launch the same copy of the game on the same PC under the same Windows account.
 
-1. If you use phones, open **Settings → General** and turn phone access back on **before resuming**. Access switches off when the app restarts. In the fair edition the switch may be missing during a session.
+1. If you use phones, open **Settings → General** and turn phone access back on **before resuming**. Access switches off when the app restarts.
 2. Select **Continue game** in the book. For a different save, check **Other saves**. Choose **From phones** or **On this computer**. Choosing the PC disconnects the phones from their heroes.
 
 If the recap appears, check the names, location and round. If you've opened the wrong save and haven't made any changes, choose **Esc → Exit without saving**. In the book, choose **Other saves**.
@@ -110,7 +112,7 @@ This step is optional. Connect the projector as a second display. Press **Win + 
 
 | What happened? | What to try and what to look for |
 | --- | --- |
-| No book | Once setup finishes, open [the local page](http://127.0.0.1:8000/). If setup failed, check both programs in [step 2](#launch). |
+| No book | Check that you extracted the whole archive and that `Tablebound.exe` sits next to the `_internal` folder. Give it a minute: the first start takes longer. [Windows warnings and WebView2](#launch). |
 | No invitation | Choose phone control, go to participants and turn on phone access. Select **QR for a hero phone**. A square code should appear. |
 | The second phone can't join | Check that you have two seats. Issue a fresh invitation, take the empty seat, choose a hero, enter a name and tap **Ready**. The PC shows “2 of 2 ready” once **both** players have tapped **Ready**. |
 | The phone can't open the page | Open the connection help beside the invitation. Check [your network](../USER_GUIDE.md#hero-phones) and the address from your game. Look for the connection form. |

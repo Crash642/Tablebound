@@ -19,11 +19,11 @@
 
 ## Your first evening
 
-All you need to get started is a Windows PC and a mouse. You can get the source code on GitHub. [Download the ZIP, install Python and Node.js, then open `start.bat`](docs/players/first-game.md#launch). If you already have the Windows app, open Tablebound. After setup you can play offline without an account.
+All you need is a Windows 10 or 11 PC and a mouse. Download **`Tablebound-Windows-x64.zip`** from the [releases page](https://github.com/Crash642/Tablebound/releases/latest), extract the whole archive and open **`Tablebound.exe`**. You can play offline without an account. [Step by step](docs/players/first-game.md#launch).
 
 In the book, choose **Start a game → Campaign → Without a GM**. The game tells the story and runs the enemies. Play solo or keep the shared map on your computer while each player controls a hero from their phone.
 
-> **Which edition are you playing?** Check the first map of a new game. The 0.3.3 source on GitHub (8f7b20b) opens «Ведьмы. Седьмая ложка» at the fair. The app version alone may not identify the story edition. If yours starts at a wedding, see [the guide to the newer edition](docs/USER_GUIDE.md#if-your-game-starts-at-the-wedding). A saved game can still use an earlier version of the story.
+> **Coming back to a 0.3.3 game?** In 0.4.0 a new game of «Ведьмы. Седьмая ложка» opens at a wedding. Games that began at the fair go on with the earlier story. [What is new for players](docs/USER_GUIDE.md#seventh-spoon-in-version-040).
 
 ## Ways to play
 
@@ -36,7 +36,7 @@ In the book, choose **Start a game → Campaign → Without a GM**. The game tel
 - **«Ведьмы. Седьмая ложка»**. A folk tale set in the village of Подгорье for a party of 1–3 heroes.
 - **«Царство теней»**. An adventure inspired by Robert E. Howard’s *The Shadow Kingdom*.
 
-The interface supports English and Russian. The built-in stories and recordings are in Russian. Without a GM you can choose voiceover or text only. Check the adventure card before you start to see how many lines have recordings in your copy.
+The interface supports English and Russian. The built-in stories and recordings are in Russian. In the Windows app «Седьмая ложка» has a full cast, music, and sounds for places and events. Without a GM you can choose voiceover or text only.
 
 ## What is inside
 
@@ -52,6 +52,8 @@ The interface supports English and Russian. The built-in stories and recordings 
 | Design decisions | [ADR](docs/ADR/) |
 
 ## For developers
+
+To run from source, test or build, see the [developer guide](docs/DEVELOPMENT.ru.md) (in Russian). The full voiceover of «Седьмая ложка» is not stored in Git. It comes with the Windows app.
 
 Python / FastAPI / SQLAlchemy / SQLite, React / TypeScript / Vite, Canvas 2D and WebGL2, pywebview + PyInstaller + Inno Setup on Windows. One rules engine (`backend/app/game`), idempotent commands with revisions, role-filtered WebSocket snapshots.
 

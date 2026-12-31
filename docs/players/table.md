@@ -46,11 +46,11 @@ Suppose Sam is on the blue marker. Choose a cell by the door and tap **Move here
 
 Under **Settings → Sound → Output**, choose one window. For PC speakers, start with the game window on this computer. To use the projector or TV, open the table display and select the projector window. Check the output device in Windows. If you hear an echo, close duplicate game tabs.
 
-For missing sound, check **Mute**, **Master volume** and **Voiceover**. To hear narration, start without a GM, enable voiceover and wait for the next shared line. Some lines are text only. Use the phones to read and act.
+For missing sound, check **Mute**, **Master volume** and **Voiceover**. To hear narration, start without a GM, enable voiceover and wait for the next shared line. Private messages are not voiced. Use the phones to read and act.
 
-## Newer edition
+## Text and dice on the table
 
-If your copy includes [the newer edition of «Ведьмы. Седьмая ложка»](../USER_GUIDE.md#if-your-game-starts-at-the-wedding), look in the general game settings. These options are unavailable in the fair edition.
+These options work in [«Ведьмы. Седьмая ложка» of version 0.4.0](../USER_GUIDE.md#seventh-spoon-in-version-040). Games started in 0.3.3 do not have them.
 
 Go to **Settings → Game → Narration text on the projector**. **Auto** shows a line when it isn't spoken. **Hide** hides the narration on the projected board. **Top** and **Bottom** keep the text at that edge. Adjust **Letters** and **Backing**. Wait for the next shared line and check it from a player's seat. During play, use **Esc** to change the mode. Text stays available on the computer and phones.
 
