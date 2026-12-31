@@ -33,7 +33,7 @@ from typing import Any, Iterable, Iterator, Literal, NamedTuple
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app import config
-from app.game import soundpack, voices
+from app.game import publish, soundpack, voices
 
 log = logging.getLogger("tablebound.stage")
 
@@ -504,8 +504,9 @@ def pack_voice(p: Pack | None, x: Line, s: soundpack.SoundPack) -> tuple[str | N
 
 
 def sound_of(version: dict, s: soundpack.SoundPack | None) -> soundpack.SoundPack | None:
-    """The set speaks of one edition of the campaign: a game begun with another one is played as text."""
-    return s if s is not None and s.campaign == version["campaign"]["id"] and s.edition == version.get("content_hash") else None
+    """The set speaks of one edition of the campaign, whatever numbers the library of this computer published it with
+    (``publish.tells``): a game begun with another one is played as text."""
+    return s if s is not None and s.campaign == version["campaign"]["id"] and publish.tells(version, s.edition) else None
 
 
 def voice_of(p: Pack | None, x: Line, have: Iterable[str] | None) -> tuple[str | None, str]:
@@ -548,12 +549,19 @@ def voice_of(p: Pack | None, x: Line, have: Iterable[str] | None) -> tuple[str |
     return None, "stale" if b is not None else "none"
 
 
+_aside: set[tuple[str, str | None]] = set()
+
+
 def coverage(version: dict, have: Iterable[str] | None = None) -> dict[str, Any]:
     """How much of the campaign's narration is really voiced: every place where a line is spoken, wherever it stands.
     Answers of the players, lines left as text on purpose and recordings that are not there never count."""
     p, whole = pack(version["campaign"]["id"]), soundpack.active(version["campaign"]["id"])
     said = [x for x in lines(version).values() if x.text.strip() and not _unspoken(p, x)]
     s = sound_of(version, whole)
+    if whole is not None and s is None and (mark := (whole.id, version.get("content_hash"))) not in _aside:
+        _aside.add(mark)              # nobody hears this: at least the log of the program says why
+        log.warning("the sound %s is made for edition %.12s of %s, version %s here is %.12s and stays text", whole.id, whole.edition,
+                    whole.campaign, version.get("version"), str(mark[1]))
     how = [(voice_of(p, x, have) if whole is None else pack_voice(p, x, s) if s else (None, "none"))[1] for x in said]
     test = bool(p and p.fixture)
     n = sum(1 for h in how if h in ("own", "pack") or (h == "bound" and not test))

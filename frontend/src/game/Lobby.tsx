@@ -169,12 +169,16 @@ function ParamsModal({ name, launch, initial, min, max, deathModes, allowedModes
   );
 }
 
-function localOf(v: Step1Values, launch?: LaunchMode) {
-  return { figures: v.figures, projector: v.display, voice: v.voice, ...(launch ? { launch_mode: launch } : {}) };
+/** With no recordings there is nothing to choose: the game keeps no word of it and follows the campaign (its voice, once it has one).
+ * A «text» nobody has chosen would stay with the game for good. */
+export const voiceChoice = (v: 'voice' | 'text', voice?: VoiceCoverage): 'voice' | 'text' | undefined => (voice?.voiced ? v : undefined);
+
+function localOf(v: Step1Values, voice?: VoiceCoverage, launch?: LaunchMode) {
+  return { figures: v.figures, projector: v.display, voice: voiceChoice(v.voice, voice), ...(launch ? { launch_mode: launch } : {}) };
 }
 
-function settingsOf(v: Step1Values): LobbySettings {
-  return { hero_count: v.hero_count, dice_mode: v.dice_mode, death_mode: v.death_mode, display: v.display, figures: v.figures, voice: v.voice };
+function settingsOf(v: Step1Values, voice?: VoiceCoverage): LobbySettings {
+  return { hero_count: v.hero_count, dice_mode: v.dice_mode, death_mode: v.death_mode, display: v.display, figures: v.figures, voice: voiceChoice(v.voice, voice) };
 }
 
 /** Step 1 before the playthrough exists: values from the public card; «Далее» creates the lobby. */
@@ -213,8 +217,8 @@ export function LobbyStep1({ campaign, version, mode }: { campaign: string; vers
     setErr(null);
     try {
       // one request: the server checks the choice against the campaign first, a refusal leaves nothing behind
-      const lb = await lobbyApi.create(campaign, card.version, serverMode(mode, v.control ?? undefined, v.gm), settingsOf(v));
-      patchTableSettings(lb.playthrough_id, localOf(v, mode));
+      const lb = await lobbyApi.create(campaign, card.version, serverMode(mode, v.control ?? undefined, v.gm), settingsOf(v, card.voice));
+      patchTableSettings(lb.playthrough_id, localOf(v, card.voice, mode));
       navigate(`/game?playthrough=${encodeURIComponent(lb.playthrough_id)}`, true);
     } catch (e) {
       setErr(describeError(e));
@@ -240,8 +244,8 @@ export function LobbyPage({ pid, lb, step, initialErr, refresh }: { pid: string;
       setBusy(true);
       setErr(null);
       try {
-        patchTableSettings(pid, localOf(v));
-        await lobbyApi.settings(pid, settingsOf(v), lb.revision);
+        patchTableSettings(pid, localOf(v, lb.campaign.voice));
+        await lobbyApi.settings(pid, settingsOf(v, lb.campaign.voice), lb.revision);
         navigate(`/game?playthrough=${encodeURIComponent(pid)}`, true);
         refresh();
       } catch (e) {

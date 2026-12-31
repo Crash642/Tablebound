@@ -3,6 +3,7 @@
  "campaigns": {
   "shadow_kingdom": {
    "content_hash": "3d7398655795f672f221b079761c19eccdee5d35a8e6410da9ffd6fa1ee1cdbe",
+   "story": "f124ac5a98bc3aed823af2fa83d01d2b76d98036c16be805424f36e395c73a5a",
    "issues": [
     {
      "level": "warning",
@@ -197,6 +198,7 @@
   },
   "witches_spoon": {
    "content_hash": "a20af42ecfe882e2481fd3b59bd6e157ad1946ccc27625b88a026863c44b6472",
+   "story": "35857850cc36770825027f4f5480558a71097b082b2c14e5b32bb6919f4ae4be",
    "issues": [
     {
      "level": "warning",

@@ -7,6 +7,7 @@ import pytest
 
 from app.game import proven, validate
 from app.game.builtin_campaigns import CAMPAIGNS_DIR, builtin_ids, load_builtin, publish_builtin
+from app.game.publish import story_hash
 
 SHIPPED = builtin_ids(CAMPAIGNS_DIR)
 
@@ -25,7 +26,7 @@ def test_the_proof_is_of_this_checker_and_of_every_shipped_campaign(held):
 @pytest.mark.parametrize("cid", SHIPPED)
 def test_the_full_check_says_the_same(cid, held):
     v = publish_builtin(load_builtin(cid, CAMPAIGNS_DIR), proven=False)
-    assert held["campaigns"][cid] == {"content_hash": v.content_hash, "issues": [i.model_dump(mode="json") for i in v.issues]}
+    assert held["campaigns"][cid] == {"content_hash": v.content_hash, "story": story_hash(json.loads(v.model_dump_json())), "issues": [i.model_dump(mode="json") for i in v.issues]}
 
 
 def test_a_shipped_campaign_is_published_without_the_search_and_a_changed_one_with_it(monkeypatch):
