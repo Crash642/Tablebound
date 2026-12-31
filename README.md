@@ -63,6 +63,6 @@ Tablebound is meant for a trusted home network. It is not a server for playing o
 
 ## License
 
-The code is [MIT licensed](LICENSE) © 2026 Crash642. «Царство теней» uses Silero narration marked [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Its noncommercial and attribution requirements also apply when sharing a bundle containing those recordings. See [third-party notices](THIRD_PARTY_NOTICES.md) and [cover credits](assets/branding/README.md).
+The code is [MIT licensed](LICENSE) © 2026 Crash642. The living scenes and voices of «Седьмая ложка» were made with AI models that ran locally and have terms of their own. «Царство теней» uses Silero narration marked [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Its noncommercial and attribution requirements also apply when sharing a bundle containing those recordings. See [third-party notices](THIRD_PARTY_NOTICES.md) and [cover credits](assets/branding/README.md).
 
 <div align="center"><strong>See you at the table.</strong></div>

@@ -1,6 +1,7 @@
 # PyInstaller spec of the desktop build (ADR-0010). Build: desktop/build.ps1.
 # One folder (onedir): starts faster than onefile and is what the installer ships.
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -63,6 +64,24 @@ datas = [
     (str(ROOT / "THIRD_PARTY_NOTICES.md"), "."),
 ]
 
+# The terms of what is packed go with it: MIT and BSD ask for their text in every copy, not only for a line in the notices.
+BUILD_ONLY = {"altgraph", "httpcore", "httpx", "iniconfig", "pefile", "pip", "pluggy", "pygments", "pyinstaller-hooks-contrib", "pytest",
+              "pywin32-ctypes"}
+import importlib.metadata as metadata  # noqa: E402
+for dist in metadata.distributions():
+    name = dist.metadata["Name"]
+    if name.lower() in BUILD_ONLY:
+        continue
+    for f in dist.files or []:
+        if f.suffix not in (".py", ".pyc") and re.match("LICEN[CS]E|COPYING|NOTICE", f.name, re.I) and "_vendor" not in f.parts:
+            datas.append((str(dist.locate_file(f)), f"licenses/{name}/{f.parent.name}" if f.parent.parent.name == "vendor" else f"licenses/{name}"))
+datas.append((str(Path(sys.base_prefix) / "LICENSE.txt"), "licenses/Python"))
+for name in ("react", "react-dom", "scheduler"):
+    text = ROOT / "frontend" / "node_modules" / name / "LICENSE"
+    if not text.is_file():
+        raise SystemExit(f"no licence text of {name}: run npm ci in frontend")
+    datas.append((str(text), f"licenses/{name}"))
+
 # The living scenes travel with every build, with the sound or without it.
 STAGE = ROOT / "tools" / "scene" / "stage" / "witches_spoon"
 datas += [(str(STAGE / name), "stage/witches_spoon") for name in ("stage.json", "looks.json", "sounds.json")]
@@ -82,7 +101,6 @@ else:
     index = json.loads((source / "pack.json").read_text(encoding="utf-8"))
     datas += [(str(sound / "active.json"), "sound"),
               (str(source / "pack.json"), f"sound/packs/{pack}")]
-    import re
     for item in index["files"].values():
         digest = item["sha"]
         if not re.fullmatch("[0-9a-f]{64}", digest):
