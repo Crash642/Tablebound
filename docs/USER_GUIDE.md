@@ -78,7 +78,7 @@ Complete the current check or transition, then select **Esc → Save and finish*
 
 ## Seventh Spoon in version 0.4.0
 
-A new game of «Ведьмы. Седьмая ложка» opens at a wedding. The tips below are for it. Games started in 0.3.3 have none of these options and rules. In the Windows app every shared line is voiced in Russian, and the adventure card shows 1,331 out of 1,331. Private messages stay as text. Older games keep their earlier recordings.
+A new game of «Ведьмы. Седьмая ложка» opens at a wedding. The tips below are for it. Games started in 0.3.3 have none of these options and rules. In the Windows app every shared line is voiced in Russian, and the adventure card shows 1,331 out of 1,331. Private messages stay as text. Games started in 0.3.3 go on as text, without voices. Start a new game to hear the full voice-over.
 
 - **Heroes and combat.** Read the new hero cards before choosing. Training fights restrict weapons. If you see “not in a training fight”, pick an available attack. Check the range hint and target's name. A heal that only restores health is unavailable at full health and costs nothing. An ability that also removes a condition may still help an uninjured hero.
 - **Group questions.** Check who answers. If anyone may respond, the first answer counts for the party. In a vote everyone picks on their own screen. You can change your selection before submitting. On a shared PC, use **Choose again** if the choice is hidden. **Give your voice. It cannot be changed later** makes your vote final. Until the decision, others see who has voted without seeing the choices. If there's a tie, follow the dice prompt. Read private replies and private check results on your own screen.
