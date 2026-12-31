@@ -29,6 +29,14 @@ npx vite build --outDir $fe --emptyOutDir
 if ($LASTEXITCODE) { throw 'frontend build failed' }
 Pop-Location
 
+# A release may bring its own clean Vite distribution, including the art revision marker.
+# Keep both outputs. stage_check compares the actual input to the packaged files.
+if ($env:TB_RC_CLIENT) {
+  if (!(Test-Path -LiteralPath (Join-Path $env:TB_RC_CLIENT 'index.html'))) { throw 'Missing release client' }
+  Move-Item -LiteralPath $fe -Destination (Join-Path $Stage 'independent-vite')
+  Copy-Item -LiteralPath $env:TB_RC_CLIENT -Destination $fe -Recurse
+}
+
 Push-Location $PSScriptRoot
 $env:TB_FRONTEND_DIST = $fe
 & $py -m PyInstaller --noconfirm --clean --log-level WARN --distpath (Join-Path $Stage 'dist') --workpath (Join-Path $Stage 'work') tablebound.spec
