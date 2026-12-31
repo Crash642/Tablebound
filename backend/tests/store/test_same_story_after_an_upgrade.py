@@ -9,20 +9,22 @@ A new data folder never shows it: there every entry is version 1.
 from __future__ import annotations
 
 import copy
+import importlib.util
 import json
-import shutil
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from app.game import proven, publish, soundpack, stage, validate
-from app.game.builtin_campaigns import CAMPAIGNS_DIR, install_builtin, load_builtin, publish_builtin
+from app.game.builtin_campaigns import load_builtin, publish_builtin
 from app.store.campaigns import Campaigns
-from app.store.content_upgrade import record_fresh_install, upgrade_builtin_content
-from app.store.db import open_store
-from app.store.library import Library
+from app.store.content_upgrade import upgrade_builtin_content
 
-CID, TALK, ENCOUNTER = "witches_spoon", "sp.dlg.c1.fed", "sp.enc.black1"
+_spec = importlib.util.spec_from_file_location("earlier_store", Path(__file__).resolve().parents[3] / "desktop" / "earlier_store.py")
+earlier = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(earlier)                # the self-test of a Windows build starts on the same folder
+CID, TALK, ENCOUNTER = earlier.CID, earlier.TALK, earlier.ENCOUNTER
 
 
 @pytest.fixture(scope="module")
@@ -34,20 +36,7 @@ def shipped() -> dict:
 def upgraded(tmp_path_factory):
     """A store with an earlier Spoon (other words in a talk, a fight of today's name under another id), started by this build."""
     tmp = tmp_path_factory.mktemp("earlier")
-    old = tmp / "campaigns"
-    shutil.copytree(CAMPAIGNS_DIR / CID, old / CID, ignore=shutil.ignore_patterns("media"))
-    f = old / CID / "defs.json"
-    raw = json.loads(f.read_text(encoding="utf-8"))
-    by = {d["id"]: d for d in raw["definitions"]}
-    by[TALK]["nodes"][0]["text"] = "Так он говорил прежде."
-    raw["definitions"].append(dict(copy.deepcopy(by[ENCOUNTER]), id="sp.enc.earlier"))
-    by[ENCOUNTER]["name"] = "Схватка · прежнее имя"
-    f.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
-    store = open_store(tmp / "data", seed=False)
-    Library(store).seed_core()
-    was = install_builtin(store, ids=[CID], root=old)["campaigns"][CID]
-    assert was["published"]["version"] == 1, was
-    record_fresh_install(store, campaigns_dir=old)
+    store = earlier.make(tmp / "data", tmp)
     asked, real = [], validate._reachability
     with pytest.MonkeyPatch.context() as m:
         m.setattr(validate, "_reachability", lambda *a, **k: asked.append(1) or real(*a, **k))

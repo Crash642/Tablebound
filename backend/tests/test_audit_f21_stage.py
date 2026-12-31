@@ -82,3 +82,32 @@ def test_f21_the_spec_takes_the_staged_client():
     assert 'Source: "{#SourceDir}\\*"' in iss
     ps = (ROOT / "desktop" / "build.ps1").read_text(encoding="utf-8")
     assert "--outDir $fe --emptyOutDir" in ps and "stage_check.py" in ps and "already exists" in ps
+
+
+def test_the_sound_and_the_scenes_of_a_build_are_exactly_the_named_ones(tmp_path):
+    """P0 0.4.0: a build without its sound was made without a word, and the scenes were left out together with it."""
+    import hashlib
+    sc = _checker()
+    _write(tmp_path / "fe", CLEAN)
+    b = _bundle(tmp_path, CLEAN)
+    name = hashlib.sha256(b"wav").hexdigest()
+    sound = {"active.json": '{"pack": "a-1"}', "packs/a-1/pack.json": json.dumps({"files": {"sx.1": {"sha": name}}}), f"packs/a-1/files/{name}.wav": "wav"}
+    _write(tmp_path / "sound", sound | {"packs/a-0/pack.json": "{}", "packs/a-1/files/other.wav": "a leftover"})
+    _write(tmp_path / "stage" / "witches_spoon", {"stage.json": "{}", "looks.json": "{}", "sounds.json": "{}"})
+    look = lambda s: sc.check(b, tmp_path / "fe", None, tmp_path / "stage", s)  # noqa: E731
+    assert len([p for p in look(None) if p.startswith("stage missing")]) == 3
+    _write(b / "_internal" / "stage" / "witches_spoon", {"stage.json": "{}", "looks.json": "{}", "sounds.json": "{}"})
+    assert look(None) == []
+    assert len([p for p in look(tmp_path / "sound") if p.startswith("sound missing")]) == 3
+    _write(b / "_internal" / "sound", sound)
+    assert look(tmp_path / "sound") == [] and len(look(None)) == 3
+    (b / "_internal" / "sound" / "packs" / "a-1" / "files" / f"{name}.wav").write_text("cut", encoding="utf-8")
+    assert look(tmp_path / "sound") == [f"sound different: packs/a-1/files/{name}.wav"]
+
+
+def test_a_build_names_its_sound_or_says_that_it_has_none():
+    ps = (ROOT / "desktop" / "build.ps1").read_text(encoding="utf-8")
+    assert "throw 'the finished sound is not named" in ps and "$NoSound" in ps and "'--sound', $Sound" in ps
+    assert "earlier_store.py" in ps                                  # the self-test runs on the data of an earlier version too
+    text = (ROOT / "desktop" / "tablebound.spec").read_text(encoding="utf-8")
+    assert text.index("looks.json") < text.index("TB_PUBLIC_SOUND")   # the scenes do not hang on the sound

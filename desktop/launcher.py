@@ -152,6 +152,19 @@ def tell_user(text: str) -> None:
         print(text, file=sys.stderr)
 
 
+def voiced_whole(cards: dict) -> bool:
+    """Is every line of the campaign the shipped sound belongs to voiced here? A build without the sound has nothing to prove."""
+    from app.game import soundpack
+
+    root = config.shipped("sound")
+    if root is None:
+        return True
+    was = soundpack.pointer(root)
+    pack = soundpack.read(root, was["pack"]) if was else None
+    v = (cards.get(pack.campaign) if pack else None) or {}
+    return pack is not None and not pack.bad and v.get("state") == "full" and v.get("voiced") == len(pack.voice)
+
+
 def runtime_available() -> bool:
     """Same WebView2 runtime registration as pywebview on 64-bit Windows."""
     if os.name != "nt" or not config.FROZEN:
@@ -345,6 +358,7 @@ def main() -> int:
                 report["core_seed"] = (json.load(r).get("seed") or {})
             with urllib.request.urlopen(f"{backend.url}/api/v2/catalog", timeout=5) as r:  # built-in campaigns
                 cat = json.load(r)
+                report["voice"] = {c["campaign_id"]: c.get("voice") for c in cat} if isinstance(cat, list) else {}
                 report["catalog_count"] = len(cat if isinstance(cat, list) else cat.get("items") or cat.get("campaigns") or [])
         except Exception as e:  # recorded, the checks below fail
             log.exception("selftest")
@@ -379,6 +393,9 @@ def main() -> int:
         # D39: the built-in campaigns publish only with the shipped ruleset files: an empty catalog means the
         # rules (or the campaigns) are missing from the build
         "builtin_campaigns": report.get("catalog_count", 0) > 0,
+        # P0 0.4.0: the files of the sound were there and nobody heard them (the edition of an upgraded folder was not
+        # recognised). The campaign the sound is made for must have every line voiced, whatever the folder was before
+        "voice": voiced_whole(report.get("voice") or {}),
         "backend_stopped": report["backend_stopped"],
         "port_released": report["port_released"],
     }
@@ -393,7 +410,7 @@ if __name__ == "__main__":
         log.exception("fatal")
         if not ARGS.selftest:
             tell_user("Не удалось открыть игру. Проверьте, что архив извлечён целиком.\n"
-                      "Если это повторится, передайте дарителю файл launcher.log из папки %LOCALAPPDATA%\\Tablebound.")
+                      "Если это повторится, сохраните файл launcher.log из папки %LOCALAPPDATA%\\Tablebound.")
         code = 2
     logging.shutdown()
     os._exit(code)  # pythonnet/WebView2 threads must not keep the process alive

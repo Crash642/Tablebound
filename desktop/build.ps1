@@ -2,6 +2,7 @@
 #   frontend build -> PyInstaller onedir -> self-test of the packaged exe -> manifest check -> Inno Setup installer.
 # Run from anywhere:  powershell -ExecutionPolicy Bypass -File desktop\build.ps1 [-SkipInstaller] [-Stage <new dir>]
 #                                                                            [-Compare <earlier manifest.json>]
+#                                                                            -Sound <folder with active.json> | -NoSound
 # Prerequisites: desktop\.venv with backend\requirements.lock + desktop\requirements.txt; Node; Inno Setup 7.
 #
 # F21 (re-audit of 5b9ff77): every build happens in its OWN new staging folder — the Vite output, PyInstaller's work
@@ -9,10 +10,17 @@
 # developer's folders is cleaned or deleted. Before the installer is made, desktop\stage_check.py proves that the
 # packaged client equals the clean Vite output file by file and that the content equals the git-tracked files, and
 # writes the delivery's exact manifest (manifest.json). -Compare checks a second consecutive build against the first.
-param([switch]$SkipInstaller, [string]$Stage = '', [string]$Compare = '')
+param([switch]$SkipInstaller, [string]$Stage = '', [string]$Compare = '', [string]$Sound = '', [switch]$NoSound)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $py = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
+# The finished sound of the campaigns is not in Git (tools\scene\witches_audio.py install puts it into a folder). A build that
+# would stay silent without a word is not made: name the folder, or say that this build has no sound.
+if (-not $Sound) { $Sound = $env:TB_PUBLIC_SOUND }
+if ($NoSound) { $Sound = '' }
+elseif (-not $Sound) { throw 'the finished sound is not named: -Sound <folder with active.json>, or -NoSound for a silent build' }
+elseif (-not (Test-Path -LiteralPath (Join-Path $Sound 'active.json'))) { throw "no active.json in $Sound" }
+else { $Sound = (Resolve-Path -LiteralPath $Sound).Path }
 # The default staging folder sits under desktop\build\, which .gitignore already ignores (a new ignore line would
 # collide with an owner's local edit of .gitignore on a fast-forward of main).
 if (-not $Stage) { $Stage = Join-Path $PSScriptRoot ('build\stage-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }
@@ -39,23 +47,32 @@ if ($env:TB_RC_CLIENT) {
 
 Push-Location $PSScriptRoot
 $env:TB_FRONTEND_DIST = $fe
+if ($Sound) { $env:TB_PUBLIC_SOUND = $Sound } else { Remove-Item Env:TB_PUBLIC_SOUND -ErrorAction SilentlyContinue }
 & $py -m PyInstaller --noconfirm --clean --log-level WARN --distpath (Join-Path $Stage 'dist') --workpath (Join-Path $Stage 'work') tablebound.spec
 $pyiExit = $LASTEXITCODE
 Remove-Item Env:TB_FRONTEND_DIST
 if ($pyiExit) { throw 'PyInstaller failed' }
 $bundle = Join-Path $Stage 'dist\Tablebound'
 
-# Self-test on a throw-away data dir: WebGL2 in both windows, content bundled, clean shutdown.
+# Self-test on throw-away data dirs: WebGL2 in both windows, content bundled, every line voiced, clean shutdown. First on a new
+# folder, then on one an earlier version has left: the upgrade publishes the campaigns with other numbers there (P0 0.4.0).
 $data = Join-Path $Stage 'selftest-data'
-$env:TABLETOP_DATA_DIR = $data
-$p = Start-Process -FilePath (Join-Path $bundle 'Tablebound.exe') -ArgumentList '--selftest' -Wait -PassThru
-Remove-Item Env:TABLETOP_DATA_DIR
-Get-Content (Join-Path $data 'selftest.json')
-if ($p.ExitCode -ne 0) { throw "self-test failed (exit $($p.ExitCode)), see $data" }
+$earlier = Join-Path $Stage 'selftest-earlier'
+& $py earlier_store.py $earlier
+if ($LASTEXITCODE) { throw 'the data of an earlier version was not made' }
+foreach ($dir in $data, $earlier) {
+  $env:TABLETOP_DATA_DIR = $dir
+  $p = Start-Process -FilePath (Join-Path $bundle 'Tablebound.exe') -ArgumentList '--selftest' -Wait -PassThru
+  Remove-Item Env:TABLETOP_DATA_DIR
+  Get-Content (Join-Path $dir 'selftest.json')
+  if ($p.ExitCode -ne 0) { throw "self-test failed (exit $($p.ExitCode)), see $dir" }
+}
 
 # F21: the delivery holds exactly the clean client and the tracked content (manifest of every file)
 $checkArgs = @('stage_check.py', '--bundle', $bundle, '--frontend', $fe, '--content', (Join-Path $root 'backend\content'),
                '--manifest', (Join-Path $Stage 'manifest.json'))
+$checkArgs += @('--stage', (Join-Path $root 'tools\scene\stage'))
+if ($Sound) { $checkArgs += @('--sound', $Sound) }
 if ($Compare) { $checkArgs += @('--compare', $Compare) }
 & $py @checkArgs
 if ($LASTEXITCODE) { throw 'the packaged files differ from the clean build (see above)' }

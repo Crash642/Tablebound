@@ -63,9 +63,16 @@ datas = [
     (str(ROOT / "THIRD_PARTY_NOTICES.md"), "."),
 ]
 
-# The optional desktop sound directory has already passed witches_audio.py.
-# Package only the active, public files. Never include working banks or older versions.
-if folder := os.environ.get("TB_PUBLIC_SOUND"):
+# The living scenes travel with every build, with the sound or without it.
+STAGE = ROOT / "tools" / "scene" / "stage" / "witches_spoon"
+datas += [(str(STAGE / name), "stage/witches_spoon") for name in ("stage.json", "looks.json", "sounds.json")]
+
+# The finished sound (tools/scene/witches_audio.py install) is not in Git: build.ps1 passes its folder here and refuses to
+# build without one unless it is told so. Package only the active, public files, never working banks or older versions.
+folder = os.environ.get("TB_PUBLIC_SOUND")
+if not folder:
+    print("WARNING: no sound is named, the build stays silent", file=sys.stderr)
+else:
     sound = Path(folder)
     active = json.loads((sound / "active.json").read_text(encoding="utf-8"))
     pack = active["pack"]
@@ -81,8 +88,6 @@ if folder := os.environ.get("TB_PUBLIC_SOUND"):
         if not re.fullmatch("[0-9a-f]{64}", digest):
             raise SystemExit("Unexpected WAV name")
         datas.append((str(source / "files" / f"{digest}.wav"), f"sound/packs/{pack}/files"))
-    for name in ("stage.json", "looks.json", "sounds.json"):
-        datas.append((str(ROOT / "tools" / "scene" / "stage" / "witches_spoon" / name), "stage/witches_spoon"))
 
 a = Analysis(  # noqa: F821
     [str(ROOT / "desktop" / "launcher.py")],
